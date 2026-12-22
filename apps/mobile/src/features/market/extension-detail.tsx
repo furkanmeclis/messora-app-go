@@ -27,6 +27,7 @@ import {
     needsRestore,
     useExtension,
     useInstallExtension,
+    usePackageMembers,
     type ExtensionDetail,
 } from './api';
 import { useExtensionConnections } from './connections';
@@ -69,6 +70,7 @@ function Loaded({ ext }: { ext: ExtensionDetail }) {
         isLocale(ext.workspace_language) ? ext.workspace_language : locale,
     );
     const p = ext.privacy;
+    const members = usePackageMembers(ext.key);
     const inst = ext.installation;
     const uninstall = useUninstall({
         extensionKey: ext.key,
@@ -287,40 +289,24 @@ function Loaded({ ext }: { ext: ExtensionDetail }) {
                     </>
                 )}
 
-                <FormSection title={t('market.detail.privacy')}>
-                    <FormItem
-                        title={p.role}
-                        subtitle={t('market.privacy.role')}
-                    />
-                    <FormItem
-                        title={
-                            p.flows.length === 0
-                                ? t('market.privacy.noFlows')
-                                : p.flows.map((f) => f.purpose).join('\n')
-                        }
-                        subtitle={t('market.privacy.flows')}
-                    />
-                    {p.not_done.length > 0 ? (
-                        <FormItem
-                            title={p.not_done.map((n) => `• ${n}`).join('\n')}
-                            subtitle={t('market.privacy.notDone')}
+                <PrivacySection
+                    title={t('market.detail.privacy')}
+                    privacy={p}
+                    name={ext.name}
+                />
+                {members.map((m) =>
+                    m.privacy ? (
+                        <PrivacySection
+                            key={m.key}
+                            testID={`member-privacy-${m.key}`}
+                            title={t('market.detail.memberPrivacy', {
+                                name: m.name,
+                            })}
+                            privacy={m.privacy}
+                            name={m.name}
                         />
-                    ) : null}
-                    <FormItem
-                        title={p.responsibility}
-                        subtitle={t('market.privacy.responsibility')}
-                    />
-                    <FormItem
-                        title={t('market.detail.privacyVersion', {
-                            version: p.version,
-                        })}
-                        subtitle={
-                            p.subprocessor
-                                ? t('market.privacy.subprocessor')
-                                : t('market.privacy.noSubprocessor')
-                        }
-                    />
-                </FormSection>
+                    ) : null,
+                )}
 
                 {ext.items.length > 0 ? (
                     <FormSection
@@ -354,5 +340,64 @@ function Loaded({ ext }: { ext: ExtensionDetail }) {
             </Form>
             {connections.sheets}
         </View>
+    );
+}
+
+/**
+ * A privacy declaration in short: role, flows, what is never done,
+ * responsibility, version and sub-processor; the footer says installing
+ * name accepts it. A package shows its members' too (spec §3.4).
+ */
+function PrivacySection({
+    title,
+    privacy: p,
+    name,
+    testID,
+}: {
+    title: string;
+    privacy: ExtensionDetail['privacy'];
+    name: string;
+    testID?: string;
+}) {
+    const { t } = useI18n();
+    return (
+        <FormSection
+            title={title}
+            footer={t('market.detail.privacyAccept', { name })}
+        >
+            <FormItem
+                testID={testID}
+                title={p.role}
+                subtitle={t('market.privacy.role')}
+            />
+            <FormItem
+                title={
+                    p.flows.length === 0
+                        ? t('market.privacy.noFlows')
+                        : p.flows.map((f) => f.purpose).join('\n')
+                }
+                subtitle={t('market.privacy.flows')}
+            />
+            {p.not_done.length > 0 ? (
+                <FormItem
+                    title={p.not_done.map((n) => `• ${n}`).join('\n')}
+                    subtitle={t('market.privacy.notDone')}
+                />
+            ) : null}
+            <FormItem
+                title={p.responsibility}
+                subtitle={t('market.privacy.responsibility')}
+            />
+            <FormItem
+                title={t('market.detail.privacyVersion', {
+                    version: p.version,
+                })}
+                subtitle={
+                    p.subprocessor
+                        ? t('market.privacy.subprocessor')
+                        : t('market.privacy.noSubprocessor')
+                }
+            />
+        </FormSection>
     );
 }

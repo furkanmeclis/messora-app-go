@@ -35,6 +35,8 @@ const market: Messages['market'] = {
             'Kurarken seçtiğiniz dilde oluşturulur. Aynı adla zaten var olan etiket, grup ve segmentler yeniden oluşturulmaz, onlar kullanılır.',
         privacy: 'Gizlilik beyanı',
         privacyVersion: 'Beyan sürümü {version}',
+        privacyAccept: '{name} kurulduğunda bu beyan kabul edilir.',
+        memberPrivacy: 'Gizlilik: {name}',
     },
     preview: {
         title: 'Önizleme',

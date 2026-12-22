@@ -436,3 +436,46 @@ settings:
 		t.Errorf("token type %q", got["token"].Type)
 	}
 }
+
+// Every folder's privacy declaration speaks all six languages: each text
+// it names (role, purposes, destinations, what is stored and why, what is
+// never done, responsibility) is in every locales/*.json, not empty. The
+// built-ins that send data to an AI provider declare it as Messora's
+// sub-processor (spec §3.4).
+func TestPrivacyComplete(t *testing.T) {
+	exts, err := LoadDir(repoDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(exts) < 25 {
+		t.Fatalf("%d folders", len(exts))
+	}
+	for _, e := range exts {
+		var p privacy
+		if err := json.Unmarshal(e.Privacy, &p); err != nil {
+			t.Fatalf("%s: %v", e.Key, err)
+		}
+		keys := p.localeKeys()
+		if len(p.Flows) == 0 && len(p.Stored) == 0 || len(p.NotDone) == 0 || p.Role == "" || p.Responsibility == "" {
+			t.Errorf("%s: an incomplete declaration: %+v", e.Key, p)
+		}
+		for _, lang := range Languages {
+			for _, k := range keys {
+				if strings.TrimSpace(e.Locales[lang][k]) == "" {
+					t.Errorf("%s: locales/%s.json lacks the privacy text %q", e.Key, lang, k)
+				}
+			}
+		}
+	}
+	for _, key := range []string{"ai-agents", "ai-assistant"} {
+		e, ok := findExt(exts, key)
+		if !ok {
+			t.Fatalf("no %s", key)
+		}
+		var p privacy
+		_ = json.Unmarshal(e.Privacy, &p)
+		if !p.Subprocessor || e.Runtime != RuntimeBuiltin {
+			t.Errorf("%s: subprocessor %v, runtime %s", key, p.Subprocessor, e.Runtime)
+		}
+	}
+}

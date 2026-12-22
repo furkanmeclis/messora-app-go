@@ -128,6 +128,10 @@ const market: Messages['market'] = {
             'In der Sprache angelegt, die Sie beim Installieren wählen. Vorhandene Tags, Gruppen und Segmente mit demselben Namen werden stattdessen verwendet.',
         privacy: 'Datenschutzerklärung',
         privacyVersion: 'Version {version} der Erklärung',
+        privacyAccept: 'Wer {name} installiert, akzeptiert diese Erklärung.',
+        membersPrivacy: 'Datenschutz der Erweiterungen im Paket',
+        membersPrivacyHint:
+            'Jede Erweiterung des Pakets hat ihre eigene Erklärung. Wer eine installiert, akzeptiert die Erklärung dieser Erweiterung.',
     },
     preview: {
         title: 'Vorschau',

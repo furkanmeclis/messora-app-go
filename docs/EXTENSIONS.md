@@ -301,6 +301,17 @@ responsibility: privacy.responsibility   # the third party's own processing is i
 subprocessor: false            # true if Messora itself sends data to the partner's servers
 ```
 
+Every folder's declaration is complete in all six languages: each locale
+key it names is in every `locales/*.json`, not empty, and the built-ins
+that send data to an AI provider (`ai-agents`, `ai-assistant`) declare
+`subprocessor: true` (`TestPrivacyComplete` in
+`internal/extensions/registry`). A package (a main extension and its
+sub-extensions, spec §3.4) shows its members' declarations together: the
+panel's package page lists each member's in full under its own, and the
+mobile app's detail screen a section per member. Each member keeps its own
+declaration: installing a member accepts that member's (its version is the
+one the install sends), never the main's or another member's.
+
 The website shows the declaration on the extension's page in every
 language; the privacy policy links the extensions' declarations instead of
 listing every flow. **The wording of `role`, `responsibility` and the
@@ -846,6 +857,26 @@ What the assistant may install (owner's answer O-1, 2026-12-22):
   `install_automation_preset` are gone: the ready automations are content
   packs of the Market (category `automation-recipes`, Task 3.4) and follow
   the rules above.
+
+
+### 15.2.1 The assistant and the Market (Stage 4)
+
+In its base mode the in-panel assistant (and an MCP app granted the
+`market` pack, which comes with `mcp` alone, no tool pack needed) knows
+the pool (spec §5.11). All four operations need `extensions.manage`:
+
+| Tool | Operation | What it does |
+| --- | --- | --- |
+| `list_extension_states` | `GET /extension-states` (`listExtensionsForAssistant`) | The Market with each extension's state in the workspace (`active`, `paused`, `not_installed`, `not_entitled`, `requires_inactive`), its offer (price, trial, the current right: `offer.right.source` `trial` while tried) and `url` (`/market/<key>`). |
+| `suggest_extension` | `GET /extensions/{key}/suggestion` (`suggestExtension`) | `{key, name, summary, offer, url: "/market/<key>"}`: what the assistant links when it recommends an extension. Writes nothing. |
+| `get_extension_settings` | `GET /extensions/{key}/settings` (`getExtensionSettings`) | The installed extension's settings with their values (stored, else the manifest's default). Sensitive settings and connection fields are never listed. 409 `EXTENSION_NOT_INSTALLED`. |
+| `update_extension_settings` | `PATCH /extensions/{key}/settings` (`updateExtensionSettings`) | `{values: {key: value}}` (null: back to the default). 403 `EXTENSION_SETTING_SENSITIVE` for a sensitive setting or a connection field (details `values.<key>`; nothing is applied), 422 for an unknown key or a value that does not fit the setting's type or options, 409 `EXTENSION_NOT_INSTALLED`. Changes only `extension_installations.settings`: never the state, a price, a trial or a right. Audited as `extension.settings_updated` (`via: assistant` when the assistant made it, after the member approved its card; `via: mcp` from an MCP app). |
+
+The assistant recommends and never installs, activates, buys, tries,
+cancels or removes an extension; the one exception is the ready content
+pack of §15.2 (every requirement active, the member's approval). The
+system prompt says so, and no tool calls an operation that writes rights,
+proformas or the plan (`TestAssistantCannotInstall`).
 
 ### 15.3 Activity
 

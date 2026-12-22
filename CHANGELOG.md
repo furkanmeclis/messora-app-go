@@ -252,6 +252,16 @@ All notable changes to this project are documented here. The format follows
   pack while an extension it requires is not active (`REQUIRES_INACTIVE`)
   and does not list such a pack. It no longer has the ready-made
   automation tools; connected apps keep them.
+- **The assistant recommends extensions and edits their settings.** The
+  Market pack (with `mcp` alone) adds list_extension_states (each
+  extension's state, offer, trial and Market link), suggest_extension (a
+  recommendation with `/market/<key>`, no write), get_extension_settings and
+  update_extension_settings (`GET`/`PATCH /extensions/{key}/settings`):
+  sensitive settings are never shown or changed (403
+  `EXTENSION_SETTING_SENSITIVE`), only the settings change (never the state,
+  price, trial or rights), audited as `extension.settings_updated`. The
+  assistant recommends and never installs, buys, tries, cancels or removes,
+  except a ready content pack after the member's approval.
 - **The workspace home ranks what waits** (web and mobile). "What waits"
   lists what needs the member's attention, most urgent first, and says so
   when nothing does. Figures are weekly and compare with the week before;

@@ -271,6 +271,23 @@ var toolDefs = []toolDef{
 			"first and show the member its privacy declaration: installing accepts it (accept_privacy: true, privacy_version: the declaration's " +
 			"version). The pack's items are created as drafts and disabled automations; nothing is sent to anyone. Built-in extensions, " +
 			"integrations, other kinds and paid extensions are installed by a member in the Market: give them the Market link from the answer."},
+	// The pool as the assistant knows it (spec §5.11): states, a
+	// recommendation with the Market's link, and an installed extension's
+	// settings except the sensitive ones. None installs, buys, tries,
+	// cancels or removes anything.
+	{Name: "list_extension_states", Category: "market", Op: "listExtensionsForAssistant", Title: "List the extensions with their states",
+		Description: "Every extension of the Market with its state in the workspace (active, paused, not_installed, not_entitled, " +
+			"requires_inactive), what the plan offers of it (included, purchasable with its price, trial, or hidden with the plans that " +
+			"include it; offer.right.source trial while it is tried) and its Market page (url)."},
+	{Name: "suggest_extension", Category: "market", Op: "suggestExtension", Title: "Recommend an extension",
+		Description: "The extension's name, summary, offer and Market page (url, /market/<key>) to recommend it to the member: " +
+			"\"the X extension could help, shall I take you to its page?\" Changes nothing. Installing, buying, trying and removing stay with a member in the Market."},
+	{Name: "get_extension_settings", Category: "market", Op: "getExtensionSettings", Title: "Get an installed extension's settings",
+		Description: "The installed extension's settings with their values. Sensitive settings and connection fields are never shown."},
+	{Name: "update_extension_settings", Category: "market", Op: "updateExtensionSettings", Title: "Change an installed extension's settings",
+		Description: "Sets the named settings (values: key → value, null: back to the default) of an installed extension; the others keep theirs. " +
+			"Read them with get_extension_settings first. A sensitive setting is refused (EXTENSION_SETTING_SENSITIVE): a member changes it in the panel. " +
+			"Never changes whether the extension is installed or active, its price, a trial or the company's rights."},
 
 	// AI profiles (docs/AI.md): reading and changing a number's AI agent,
 	// and handing a conversation to it. Creating and deleting a profile

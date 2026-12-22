@@ -179,12 +179,12 @@ read at every request, so a change applies immediately.
 | `webhooks` | `mcp_webhooks` | list_webhook_event_types, list_webhook_endpoints, get_webhook_endpoint, create_webhook_endpoint, update_webhook_endpoint, test_webhook_endpoint, list_webhook_deliveries |
 | `library` | `mcp_library` | list_media_assets, get_media_asset |
 | `insights` | `mcp_insights` | search (P5 `/search`), get_overview, get_tag_insights, get_segment_insights, get_group_insights, list_notifications, get_quiet_hours, list_meta_rates, get_referrals, list_data_requests, get_data_request; get_partner_usage for providers |
-| `market` | `mcp_market` | list_extensions, get_extension, list_installed_extensions, list_extension_connections; install_extension (free extensions only) in the in-panel assistant alone |
+| `market` | `mcp_market` (comes with `mcp`) | list_extensions, get_extension, list_installed_extensions, list_extension_connections, list_extension_states, suggest_extension, get_extension_settings, update_extension_settings; install_extension (ready free content packs only) in the in-panel assistant alone |
 | `ai_profiles` | `mcp_ai_profiles` (and `ai_agents`) | list_ai_profiles, get_ai_profile, update_ai_profile, set_conversation_ai_mode (also needs `inbox`) |
 | `support` | `mcp_support` | get_support_options, list_support_tickets, get_support_ticket, create_support_ticket, reply_to_support_ticket |
 | `departments` | extension `mcp-departments` (needs `mcp` and `departments`) | list_departments, get_department, create_department, update_department (name, description, assignment_mode, member_cap, business_hours, reopen_rule, reopen_days), set_department_members, get_department_routing, transfer_conversation, take_conversation, list_conversation_transfers (these three also need `inbox`), get_my_status, set_my_status, list_department_presence |
 
-106 tools in all, 105 for connected apps (install_extension is the assistant's only). A pack may gain tools later: an app that was granted the pack
+108 tools in all, 107 for connected apps (install_extension is the assistant's only). A pack may gain tools later: an app that was granted the pack
 gets them without asking again, within the member's role. Each addition is in
 CHANGELOG.md, and the pack's text on the consent screen (`mcp.categories` in
 the panel, `aiApps.packs` in the mobile app) names what is new.
@@ -208,6 +208,11 @@ docs/ASSISTANT.md). Removing an extension, restoring its items and
 connecting a store (credentials) stay in the panel; the extensions' "status"
 is list_extension_connections (each connection's health). There is no
 enable or disable operation for an extension, so there is no tool for it.
+list_extension_states shows each extension's state in the workspace,
+suggest_extension gives the Market link to recommend one (it writes
+nothing), and get_extension_settings / update_extension_settings read and
+change an installed extension's settings except the sensitive ones
+(`EXTENSION_SETTING_SENSITIVE`; docs/EXTENSIONS.md §15.2.1).
 
 **Error codes of the tools.** Besides the API's own codes, a tool call can
 answer: `PAID_EXTENSION` (install_extension for a paid extension; details

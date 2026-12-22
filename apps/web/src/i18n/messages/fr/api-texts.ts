@@ -1384,6 +1384,7 @@ const apiTexts: ApiTexts = {
             'Paiement tardif d’une extension converti en crédit',
         'extension.restore': 'Éléments de l’extension restaurés',
         'extension.purchase': 'Extension payée',
+        'extension.settings_updated': "Paramètres de l'extension modifiés",
         'extension.uninstall': 'Extension supprimée',
         'mobile_error.update': 'Erreur de l’application mobile modifiée',
         'platform.admin_mcp_connection_create':

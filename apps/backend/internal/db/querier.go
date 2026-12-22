@@ -2678,6 +2678,9 @@ type Querier interface {
 	UpdateContactGroup(ctx context.Context, arg UpdateContactGroupParams) (ContactGroup, error)
 	// Replaces every editable field (the service merges the request first).
 	UpdateDepartment(ctx context.Context, arg UpdateDepartmentParams) (Department, error)
+	// An installation's settings (the manifest's settings, values only); its
+	// state, version and everything else stay.
+	UpdateExtensionInstallationSettings(ctx context.Context, arg UpdateExtensionInstallationSettingsParams) (ExtensionInstallation, error)
 	// A restored item: the row it is now, its name and the fingerprint of its
 	// restored state.
 	UpdateExtensionInstalledItem(ctx context.Context, arg UpdateExtensionInstalledItemParams) error
