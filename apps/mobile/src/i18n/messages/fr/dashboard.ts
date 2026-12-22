@@ -6,6 +6,11 @@ const dashboard: Messages['dashboard'] = {
         afternoon: 'Bon après-midi {name}',
         evening: 'Bonsoir {name}',
     },
+    greetingPlain: {
+        morning: 'Bonjour',
+        afternoon: 'Bon après-midi',
+        evening: 'Bonsoir',
+    },
     heading: {
         waiting:
             '{greeting}, {count} chose vous attend|{greeting}, {count} choses vous attendent',

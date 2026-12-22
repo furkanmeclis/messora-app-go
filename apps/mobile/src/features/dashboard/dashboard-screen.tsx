@@ -52,7 +52,12 @@ import {
 } from '@/ui/kit';
 import { useAppearance } from '@/workspace/brand';
 
-import { useOpsLive, useOpsOverview, usePauseCampaign } from './api';
+import {
+    useOpsLive,
+    useOpsOverview,
+    useOpsRefresh,
+    usePauseCampaign,
+} from './api';
 import {
     attentionOf,
     dayPart,
@@ -171,13 +176,14 @@ export function DashboardScreen() {
     const { ws } = useApi();
     const tz = useTimeZone();
     const ops = useOpsOverview();
+    const refresh = useOpsRefresh();
     useOpsLive();
     const appearance = useAppearance(ws);
     const now = useNow();
     const { colors, spacing } = useTheme();
     const { width } = useLayout();
     const wide = width >= 900;
-    const firstName = me.data?.user.name.split(' ')[0] ?? '';
+    const firstName = me.data?.user.name.trim().split(/\s+/)[0] ?? '';
     const data = ops.data;
     const owner = me.data?.user.role.key === 'owner';
     const attention = data
@@ -191,9 +197,10 @@ export function DashboardScreen() {
           })
         : undefined;
     const waiting = attention ? waitingCount(attention.items) : 0;
-    const greeting = t(`dashboard.greeting.${dayPart(now, tz.zone)}`, {
-        name: firstName,
-    });
+    const part = dayPart(now, tz.zone);
+    const greeting = firstName
+        ? t(`dashboard.greeting.${part}`, { name: firstName })
+        : t(`dashboard.greetingPlain.${part}`);
     const heading = !data
         ? t('dashboard.title')
         : waiting > 0
@@ -259,7 +266,7 @@ export function DashboardScreen() {
                 grouped
                 padded={false}
                 refreshing={ops.isRefetching}
-                onRefresh={() => void ops.refetch()}
+                onRefresh={() => void refresh()}
             >
                 <View
                     style={{

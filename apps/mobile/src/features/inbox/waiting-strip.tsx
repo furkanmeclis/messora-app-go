@@ -26,9 +26,10 @@ export function WaitingStrip() {
     const { colors, spacing } = useTheme();
     const access = moduleAccess(findModule('overview')!, me.data);
     const on = Boolean(me.data) && access.visible && !access.locked;
-    const ops = useOpsOverview(on);
-    // New messages are left to the inbox; changes of state still count.
-    useOpsLive({ enabled: on, messages: false });
+    // No polling here; inbox events do not re-read it either (every
+    // message would): ops hints, re-syncs and going stale do.
+    const ops = useOpsOverview({ enabled: on, poll: false });
+    useOpsLive({ enabled: on, mode: 'strip' });
     if (!on || !ops.data) return null;
     const { items } = attentionOf(t, locale, ops.data, (iso) => iso, {
         mfaEnabled: true,

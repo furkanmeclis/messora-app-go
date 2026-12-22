@@ -15,6 +15,7 @@ import { writeSession } from '@/auth/token-store';
 import { ThemeProvider } from '@/design/theme';
 import { ConversationView } from '@/features/inbox/conversation-view';
 import { InboxScreen } from '@/features/inbox/inbox-screen';
+import * as navModules from '@/navigation/modules';
 import { I18nProvider } from '@/i18n/i18n';
 import { outbox } from '@/outbox/outbox';
 import {
@@ -405,9 +406,30 @@ test('the waiting strip counts what waits and opens the overview', async () => {
     ops = {
         generated_at: '2026-11-29T12:00:00Z',
         conversations: {
-            awaiting_human: [],
+            awaiting_human: [
+                {
+                    conversation_id: CID,
+                    contact_id: 'k1',
+                    contact_name: 'Ayşe Yılmaz',
+                    phone_e164: '+905321234567',
+                    escalated_at: '2026-11-29T11:30:00Z',
+                    reason: 'customer_request',
+                },
+            ],
             awaiting_human_total: 1,
-            unassigned: [],
+            unassigned: [
+                {
+                    conversation_id: 'c2',
+                    contact_id: 'k2',
+                    contact_name: 'Can',
+                    phone_e164: '+905320000000',
+                    waiting_since: '2026-11-29T11:00:00Z',
+                    unread_count: 1,
+                    owner_type: 'none',
+                    assignee_id: null,
+                    assignee_name: null,
+                },
+            ],
             unassigned_total: 2,
             waiting_reply: [],
             waiting_reply_total: 0,
@@ -435,6 +457,23 @@ test('the waiting strip stays hidden when nothing waits', async () => {
         ),
     );
     expect(screen.queryByTestId('waiting-strip')).toBeNull();
+});
+
+test('the waiting strip stays out when the overview is closed to the member', async () => {
+    mockWidth = 390;
+    ops = {
+        generated_at: '2026-11-29T12:00:00Z',
+        alerts: { failed_jobs: 2, accounts: [], numbers: [], events: [] },
+    };
+    const actual = navModules.moduleAccess;
+    jest.spyOn(navModules, 'moduleAccess').mockImplementation((m, me) =>
+        m.key === 'overview' ? { visible: false, locked: null } : actual(m, me),
+    );
+    await render(wrap(<InboxScreen />));
+    expect(await screen.findByText('Ayşe Yılmaz')).toBeTruthy();
+    expect(screen.queryByTestId('waiting-strip')).toBeNull();
+    // The overview is not even asked for.
+    expect(requests.some((r) => r.url.includes('/ops/overview'))).toBe(false);
 });
 
 test('tablets show the list and the conversation side by side', async () => {

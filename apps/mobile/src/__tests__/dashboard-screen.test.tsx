@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+    act,
     fireEvent,
     render,
     screen,
@@ -10,6 +11,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { writeSession } from '@/auth/token-store';
 import { ThemeProvider } from '@/design/theme';
+import { dashboardKeys, forcePulse } from '@/features/dashboard/api';
 import { DashboardScreen } from '@/features/dashboard/dashboard-screen';
 import { I18nProvider } from '@/i18n/i18n';
 import {
@@ -147,6 +149,8 @@ const alerts = {
 
 let withAlerts = false;
 let extra: Record<string, unknown> = {};
+let userName = 'Furkan Demir';
+let client: QueryClient;
 let calls: Request[] = [];
 let permissions = ['campaigns.read', 'campaigns.pause', 'conversations.read'];
 
@@ -164,7 +168,7 @@ function mockApi() {
                         permissions,
                         user: {
                             id: 'u1',
-                            name: 'Furkan Demir',
+                            name: userName,
                             timezone: 'Europe/Istanbul',
                             mfa_enabled: false,
                             role: { key: 'admin', name: 'Admin' },
@@ -172,15 +176,17 @@ function mockApi() {
                     },
                     meta,
                 });
-            case '/api/v1/ops/overview':
-                return json({
-                    data: {
-                        ...overview,
-                        ...(withAlerts && { alerts }),
-                        ...extra,
-                    },
-                    meta,
-                });
+            case '/api/v1/ops/overview': {
+                const data: Record<string, unknown> = {
+                    ...overview,
+                    ...(withAlerts && { alerts }),
+                    ...extra,
+                };
+                // The API answers only the sections asked for.
+                const asked = url.searchParams.get('sections')?.split(',');
+                if (asked && !asked.includes('pulse')) delete data.pulse;
+                return json({ data, meta });
+            }
             case '/api/v1/campaigns/camp1/pause':
                 return json({ data: { id: 'camp1' }, meta });
             default:
@@ -190,7 +196,7 @@ function mockApi() {
 }
 
 function wrap(children: ReactNode) {
-    const client = new QueryClient({
+    client = new QueryClient({
         defaultOptions: {
             queries: { retry: false, gcTime: Infinity },
             mutations: { gcTime: Infinity },
@@ -238,6 +244,7 @@ function wrap(children: ReactNode) {
 beforeEach(async () => {
     withAlerts = false;
     extra = {};
+    userName = 'Furkan Demir';
     mockPush.mockClear();
     permissions = ['campaigns.read', 'campaigns.pause', 'conversations.read'];
     await writeSession(WS, {
@@ -304,6 +311,46 @@ test('shows four figures from the pulse and none when both weeks are zero', asyn
     expect(screen.getByText('Answered by the AI alone')).toBeTruthy();
     expect(screen.getByText('+20%')).toBeTruthy();
     expect(screen.getByText('64%')).toBeTruthy();
+});
+
+test('figures are read once a minute, kept in between, and again on demand', async () => {
+    extra = {
+        pulse: {
+            window_days: 7,
+            inbound: { value: 120, previous: 100 },
+        },
+    };
+    await render(wrap(<DashboardScreen />));
+    expect(await screen.findByTestId('figure-inbound')).toBeTruthy();
+    const opsCalls = () => calls.filter((r) => r.url.includes('/ops/overview'));
+    const sections = (r: Request) =>
+        new URL(r.url).searchParams.get('sections');
+    expect(sections(opsCalls()[0]!)).toContain('pulse');
+
+    // A refetch inside the minute leaves pulse out and keeps the figures.
+    await act(() => client.invalidateQueries());
+    await waitFor(() => expect(opsCalls()).toHaveLength(2));
+    expect(sections(opsCalls()[1]!)).not.toContain('pulse');
+    await waitFor(() =>
+        expect(screen.getByTestId('figure-inbound')).toBeTruthy(),
+    );
+    expect(screen.getByText('120')).toBeTruthy();
+
+    // Pull to refresh and a re-sync ask for them again.
+    forcePulse(client, dashboardKeys.ops(WS, 'Europe/Istanbul'));
+    await act(() => client.invalidateQueries());
+    await waitFor(() => expect(opsCalls()).toHaveLength(3));
+    expect(sections(opsCalls()[2]!)).toContain('pulse');
+});
+
+test('without a name the greeting stands alone', async () => {
+    userName = ' ';
+    await render(wrap(<DashboardScreen />));
+    expect(
+        await screen.findByText(
+            /^Good (morning|afternoon|evening)\. 1 thing is waiting for you$/,
+        ),
+    ).toBeTruthy();
 });
 
 test('an all-zero pulse shows no figures', async () => {

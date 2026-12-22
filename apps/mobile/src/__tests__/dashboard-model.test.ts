@@ -5,7 +5,12 @@ import {
     waitingCount,
     type AttentionContext,
 } from '@/features/dashboard/attention';
-import { PULSE_MS, sectionsFor } from '@/features/dashboard/api';
+import {
+    PULSE_MS,
+    isLiveLeader,
+    opsEffect,
+    sectionsFor,
+} from '@/features/dashboard/api';
 import {
     figureView,
     homeFigures,
@@ -240,6 +245,35 @@ test('asks for the week figures at most once a minute', () => {
     expect(sectionsFor(true, undefined, 1000).join(',')).toBe(all);
     expect(sectionsFor(true, 1000, 1000 + PULSE_MS - 1)).not.toContain('pulse');
     expect(sectionsFor(true, 1000, 1000 + PULSE_MS).join(',')).toBe(all);
+});
+
+test('the strip leaves inbox events alone; the home re-reads on them', () => {
+    for (const type of [
+        'conversation.updated',
+        'conversation.handoff',
+        'message.created',
+    ]) {
+        expect(opsEffect('strip', 'inbox:all', type)).toBeNull();
+        expect(opsEffect('strip', 'personal:u1', type)).toBeNull();
+        expect(opsEffect('home', 'inbox:all', type)).toBe('refetch');
+    }
+    for (const mode of ['home', 'strip'] as const) {
+        expect(opsEffect(mode, 'system:ops', 'ops.updated')).toBe('refetch');
+        expect(opsEffect(mode, '', 'realtime.resynced')).toBe('resync');
+        expect(opsEffect(mode, 'campaign:all', 'campaign.progress')).toBe(
+            'campaign',
+        );
+    }
+});
+
+test('one listener acts per query: the home before the strip', () => {
+    const strip = { id: 's', mode: 'strip' as const };
+    const home = { id: 'h', mode: 'home' as const };
+    expect(isLiveLeader([strip], 's')).toBe(true);
+    expect(isLiveLeader([strip, home], 's')).toBe(false);
+    expect(isLiveLeader([strip, home], 'h')).toBe(true);
+    expect(isLiveLeader([home, { id: 'h2', mode: 'home' }], 'h2')).toBe(false);
+    expect(isLiveLeader([], 'x')).toBe(false);
 });
 
 describe('attention', () => {

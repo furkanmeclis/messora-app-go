@@ -7,6 +7,11 @@ const dashboard: Messages['dashboard'] = {
         afternoon: 'İyi günler {name}',
         evening: 'İyi akşamlar {name}',
     },
+    greetingPlain: {
+        morning: 'Günaydın',
+        afternoon: 'İyi günler',
+        evening: 'İyi akşamlar',
+    },
     heading: {
         waiting: '{greeting}, {count} iş sizi bekliyor',
         calm: '{greeting}, her şey yolunda',

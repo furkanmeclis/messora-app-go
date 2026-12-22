@@ -5,6 +5,11 @@ const dashboard = {
         afternoon: 'Good afternoon, {name}',
         evening: 'Good evening, {name}',
     },
+    greetingPlain: {
+        morning: 'Good morning',
+        afternoon: 'Good afternoon',
+        evening: 'Good evening',
+    },
     heading: {
         waiting:
             '{greeting}. {count} thing is waiting for you|{greeting}. {count} things are waiting for you',
