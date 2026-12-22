@@ -5723,7 +5723,7 @@ export interface paths {
         };
         /**
          * The plan's row of the plan × extension matrix
-         * @description Every published extension's cell on the plan: the stored cell, else the manifest's default (as the companies see it). `grace` is always empty.
+         * @description Every published extension's cell on the plan: the stored cell, else the manifest's default (as the companies see it: a purchasable cell on a free extension, which has no price, reads as included). `grace` is always empty.
          */
         get: operations['getPlatformPlanExtensions'];
         put?: never;
@@ -5733,7 +5733,7 @@ export interface paths {
         head?: never;
         /**
          * Change cells of the plan × extension matrix
-         * @description Sets what the plan offers of each named extension: included, purchasable or hidden. Cells left out keep their value. An extension cannot be included where an extension it requires is hidden (422). Taking an extension out of the plan (included → purchasable or hidden) never applies mid-period: every company on the plan with the extension installed gets a `grace` right until its period ends (the later of the paid period's end and a past-due company's grace, or the end of Messora's trial); without a period it applies at once; `grace` counts both. Applies to every company within 30 seconds (at once on this replica); recorded in the platform audit log.
+         * @description Sets what the plan offers of each named extension: included, purchasable or hidden. Cells left out keep their value. An extension cannot be included where an extension it requires is hidden (422). Taking an extension out of the plan (included → purchasable or hidden) never applies mid-period: every company on the plan with the extension installed gets a `grace` right until its period ends (the later of the paid period's end and a past-due company's grace, or the end of Messora's trial); without a period it applies at once; `grace` counts both. A purchasable cell on a free extension (no price) reads as included. Answers the whole row as the GET does. Applies to every company within 30 seconds (at once on this replica); recorded in the platform audit log.
          */
         patch: operations['updatePlatformPlanExtensions'];
         trace?: never;

@@ -112,7 +112,7 @@ func (w workspace) state(key string, m entitlements.OfferManifest) string {
 	}
 	if w.plan.Offers != nil {
 		if st := w.plan.Offer(key); st != "" {
-			return st
+			return entitlements.CellOffer(st, m)
 		}
 		return entitlements.DefaultOffer(w.plan.Key, m)
 	}
@@ -125,13 +125,16 @@ func (w workspace) state(key string, m entitlements.OfferManifest) string {
 	return entitlements.DefaultOffer(w.plan.Key, m)
 }
 
-// includedIn are the public plans that include key: the matrix row, else
-// the manifest's default.
+// includedIn are the public plans that include key: the matrix row (a
+// purchasable row on a free extension reads as included), else the
+// manifest's default.
 func (w workspace) includedIn(key string, m entitlements.OfferManifest) []string {
 	out := []string{}
 	for _, p := range w.public {
 		st, ok := w.rules[p][key]
-		if !ok {
+		if ok {
+			st = entitlements.CellOffer(st, m)
+		} else {
 			st = entitlements.DefaultOffer(p, m)
 		}
 		if st == entitlements.OfferIncluded {
