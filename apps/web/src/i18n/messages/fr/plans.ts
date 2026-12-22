@@ -142,6 +142,18 @@ const plans: Messages['plans'] = {
             name: 'MCP : recherche et statistiques',
             hint: 'Les applications IA effectuent des recherches et lisent les statistiques.',
         },
+        mcp_market: {
+            name: 'MCP : Market',
+            hint: 'Les applications IA lisent le Market ; l’installation reste dans le Market et l’assistant.',
+        },
+        mcp_ai_profiles: {
+            name: 'MCP : profils IA',
+            hint: 'Les applications IA lisent et modifient les profils IA (avec les agents IA dans le plan).',
+        },
+        mcp_support: {
+            name: 'MCP : support',
+            hint: 'Les applications IA lisent, ouvrent et répondent aux tickets de support de l’espace de travail.',
+        },
         partner: {
             name: 'Programme fournisseurs (Partner API)',
             hint: 'Sous-clients, leurs crédits avec date d’expiration et un tarif en crédits par modèle, via la Partner API.',

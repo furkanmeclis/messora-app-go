@@ -60,7 +60,8 @@ func TestNotificationsAnAIHelperReads(t *testing.T) {
 		{[]string{"insights"}, []string{}},
 		{[]string{"insights", "inbox"}, []string{"inbox"}},
 		{[]string{"contacts", "campaigns", "automations", "messaging"}, []string{"campaigns", "contacts", "automations", "channels"}},
-		{[]string{"", "billing", "security", "support"}, []string{}},
+		{[]string{"", "billing", "security"}, []string{}},
+		{[]string{"insights", "support"}, []string{"support"}},
 	} {
 		p := member
 		p.MCP = &principal.MCP{Scopes: c.packs}

@@ -38,6 +38,18 @@ const aiApps: Messages['aiApps'] = {
             name: 'Búsqueda y análisis',
             desc: 'Resumen y estadísticas, horas de silencio, precios de Meta; búsqueda y sus notificaciones en las áreas que permita aquí.',
         },
+        market: {
+            name: 'Market',
+            desc: 'Ver las extensiones del Market, sus conexiones y lo que añadieron (se instalan en el Market).',
+        },
+        ai_profiles: {
+            name: 'Perfiles de IA',
+            desc: 'Ver y cambiar perfiles de IA; pasar una conversación a la IA o recuperarla.',
+        },
+        support: {
+            name: 'Soporte',
+            desc: 'Las solicitudes de soporte de su espacio de trabajo con Messora: leer, abrir y responder.',
+        },
     },
     title: 'Aplicaciones de IA',
     heroTitle: 'Trabaje con Messora desde su aplicación de IA',

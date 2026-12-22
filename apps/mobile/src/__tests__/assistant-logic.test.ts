@@ -11,12 +11,16 @@ import {
     type RunEvent,
 } from '@/features/assistant/logic';
 import { streamAssistant } from '@/features/assistant/stream';
-import { toolFacts, toolTitle } from '@/features/assistant/tools';
+import { privacyLines, toolFacts, toolTitle } from '@/features/assistant/tools';
 import { ApiError } from '@/api/errors';
 import { dictionaries } from '@/i18n/messages';
 import { createTranslator } from '@/i18n/translate';
 
 jest.mock('expo/fetch', () => ({ fetch: jest.fn() }));
+jest.mock('expo-application', () => ({
+    nativeApplicationVersion: '1.0.2',
+    nativeBuildVersion: '20',
+}));
 
 const msg = (id: string, text: string): AssistantMessage => ({
     id,
@@ -137,6 +141,46 @@ test('tool card summaries', () => {
 // ── Tools in the reader's words ─────────────────────────────────────────
 
 const tr = createTranslator(dictionaries.tr, 'tr');
+
+test('the market, AI profiles and support packs bring their suggestions and titles', () => {
+    expect(
+        suggestionsFor([
+            { category: 'market' },
+            { category: 'ai_profiles' },
+            { category: 'support' },
+        ]),
+    ).toEqual([
+        'extensions',
+        'installedExtensions',
+        'aiProfiles',
+        'aiProfileHandoff',
+        'supportTickets',
+        'supportWaiting',
+    ]);
+    expect(tr('assistant.suggestions.extensions.prompt')).toBe(
+        'Hangi eklentiler var?',
+    );
+    for (const name of [
+        'list_extensions',
+        'get_extension',
+        'list_installed_extensions',
+        'list_extension_connections',
+        'install_extension',
+        'list_ai_profiles',
+        'get_ai_profile',
+        'update_ai_profile',
+        'set_conversation_ai_mode',
+        'get_support_options',
+        'list_support_tickets',
+        'get_support_ticket',
+        'create_support_ticket',
+        'reply_to_support_ticket',
+    ]) {
+        expect(toolTitle(tr, { type: 'tool', name, title: 'API' })).not.toBe(
+            'API',
+        );
+    }
+});
 
 test('a tool call reads in the language of the app', () => {
     expect(
@@ -401,6 +445,9 @@ test('streams events with the bearer token, refreshing once after expiry', async
     expect(init.headers.Authorization).toBe('Bearer new');
     expect(init.headers.Accept).toBe('text/event-stream');
     expect(init.headers['Accept-Language']).toBe('tr-TR');
+    // The API knows which app approves (an old one cannot show a privacy
+    // declaration).
+    expect(init.headers['X-App-Version']).toBe('1.0.2');
     expect(JSON.parse(init.body)).toEqual({ text: 'Hello' });
     expect(manager.renewAfterExpiry).toHaveBeenCalledWith('ws', 'old');
 });
@@ -422,4 +469,38 @@ test('an error before the stream starts throws the API error', async () => {
             manager: manager as never,
         }),
     ).rejects.toEqual(expect.any(ApiError));
+});
+
+test('installing an extension shows its privacy declaration before approval', () => {
+    const lines = privacyLines(tr, {
+        key: 'welcome-pack',
+        name: 'Karşılama paketi',
+        version: '1.0.0',
+        privacy: {
+            version: 2,
+            text_hash: 'h',
+            role: 'Messora işler',
+            flows: [],
+            stored: [
+                {
+                    data: ['telefon'],
+                    form: 'encrypted',
+                    retention: '30_days',
+                    purpose: 'Sipariş eşleme',
+                },
+            ],
+            not_done: ['Mesaj göndermez'],
+            responsibility: 'Müşterilerinizi bilgilendirin',
+            subprocessor: false,
+        },
+    });
+    expect(lines[0]).toBe('“Karşılama paketi” gizlilik beyanı (sürüm 2)');
+    const all = lines.join('\n');
+    expect(all).toContain('Mesaj göndermez');
+    expect(all).toContain('Veriyi kim işler: Messora işler');
+    expect(all).toContain('Sipariş eşleme (şifreli, 30 gün)');
+    expect(all).toContain(
+        'Sizin sorumluluğunuz: Müşterilerinizi bilgilendirin',
+    );
+    expect(lines[lines.length - 1]).toContain('kabul edilir');
 });

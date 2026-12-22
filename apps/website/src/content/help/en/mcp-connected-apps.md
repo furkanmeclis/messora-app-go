@@ -93,16 +93,19 @@ Your role is read on every request, so if it changes, the app's access changes i
 | **Webhooks** | Configure and test webhook endpoints. |
 | **Media library** | List the workspace's files. |
 | **Search and analytics** | Search the workspace, overview and insights, your notifications, quiet hours, Meta's message prices. The insights of a tag, segment or group name campaigns and contacts, so they come only with the Contacts and Campaigns packs as well. |
+| **Market** | Read the Market's extensions, the installed ones and their connections. An app never installs an extension, because it cannot show you the privacy declaration: install from the Market, or ask the AI assistant in the panel. |
+| **AI profiles** | Read and change AI profiles (with AI agents in your plan); hand a conversation to the AI or take it back, which needs the Inbox pack as well. |
+| **Support** | Your workspace's support tickets with Messora: read, open and reply. |
 
-Growth includes the Contacts, Inbox, Messages, Templates and offers, Media library and Search and analytics packs; Pro and Enterprise include every pack.
+Growth includes the Contacts, Inbox, Messages, Templates and offers, Media library and Search and analytics packs; Pro and Enterprise include every pack. Market and Support come with every plan that includes the AI assistant, AI profiles with every plan that includes AI agents.
 
 ### What search finds
 
-The app's search only returns records from the packs you allowed: contacts, groups, segments and tags need the Contacts pack, conversations and messages the Inbox pack, campaigns the Campaigns pack. With Search and analytics alone, it finds only the help articles. Team members, AI profiles, support tickets and extensions are never found by connected apps.
+The app's search only returns records from the packs you allowed: contacts, groups, segments and tags need the Contacts pack, conversations and messages the Inbox pack, campaigns the Campaigns pack. Extensions need the Market pack, AI profiles the AI profiles pack, support tickets the Support pack. With Search and analytics alone, it finds only the help articles. Team members are never found by connected apps.
 
 If you connected an app before this rule, it may find less than it used to. Connect it again and allow the packs it needs.
 
-Your notifications follow the same rule: an app reads a notification about a conversation only with the Inbox pack, one about a campaign only with the Campaigns pack. Notifications about payments, your plan, sign-ins and support tickets never reach an app.
+Your notifications follow the same rule: an app reads a notification about a conversation only with the Inbox pack, one about a campaign only with the Campaigns pack, one about a support ticket only with the Support pack. Notifications about payments, your plan and sign-ins never reach an app.
 
 When Messora adds a tool to a pack, apps you already allowed that pack can use it too, still only within your role.
 

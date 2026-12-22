@@ -1,0 +1,83 @@
+package mcp
+
+import (
+	"context"
+	"encoding/json"
+	"net/url"
+	"strings"
+
+	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
+)
+
+// Preparation is what a call needs before it runs, or before the in-panel
+// assistant asks the member to approve it.
+type Preparation struct {
+	// Refusal is the call's answer when it must not run at all (it did
+	// not: Status 0).
+	Refusal *Outcome
+	// Extension is the extension a call installs (key, name, version and
+	// the privacy declaration in the call's language): the approval card
+	// shows it, and approving accepts it.
+	Extension json.RawMessage
+}
+
+// extensionTool reads an extension as the member (GET /extensions/{key}).
+var extensionTool = &Tool{Method: "GET", Path: "/extensions/{extensionKey}", pathParams: []string{"extensionKey"},
+	queryParams: []string{"lang"}}
+
+// Prepare checks a call before it runs. A FreeOnly tool reads the
+// extension as the member: a paid one is refused with the Market's link
+// (tools install free extensions only), a free one comes back with its
+// privacy declaration. Other tools need nothing.
+func (s *Service) Prepare(ctx context.Context, t *Tool, args map[string]any) Preparation {
+	if !t.FreeOnly {
+		return Preparation{}
+	}
+	key, _ := args["extensionKey"].(string)
+	query := map[string]any{"extensionKey": key}
+	if l, ok := args["lang"]; ok {
+		query["lang"] = l
+	}
+	out := s.Invoke(ctx, extensionTool, query)
+	if out.IsError {
+		out.Status = 0
+		return Preparation{Refusal: &out}
+	}
+	var ext struct {
+		Key     string          `json:"key"`
+		Name    string          `json:"name"`
+		Version string          `json:"version"`
+		Free    bool            `json:"free"`
+		Privacy json.RawMessage `json:"privacy"`
+	}
+	if raw, ok := out.Structured["data"].(json.RawMessage); !ok || json.Unmarshal(raw, &ext) != nil || ext.Key == "" {
+		r := errorOutcome(0, "EXTENSION_UNREADABLE", "The extension could not be read: try again", nil)
+		return Preparation{Refusal: &r}
+	}
+	if !ext.Free {
+		link := s.panelLink(ctx, "/market/"+url.PathEscape(ext.Key))
+		r := errorOutcome(0, "PAID_EXTENSION", ext.Name+" is a paid extension: tools install free extensions only. "+
+			"A member installs it in the Market: "+link, map[string]any{"market_url": link})
+		return Preparation{Refusal: &r}
+	}
+	notice, _ := json.Marshal(map[string]any{"key": ext.Key, "name": ext.Name, "version": ext.Version, "privacy": ext.Privacy,
+		"market_url": s.panelLink(ctx, "/market/"+url.PathEscape(ext.Key))})
+	return Preparation{Extension: notice}
+}
+
+// panelLink is path in the panel at the request's host; at the shared app
+// host it names the workspace. Without a host (tests) it is the path.
+func (s *Service) panelLink(ctx context.Context, path string) string {
+	host := tenant.RequestHostOf(ctx)
+	if host == "" {
+		return path
+	}
+	origin := s.o.Hosts.URL(host)
+	if strings.HasPrefix(origin, "://") {
+		return path
+	}
+	if tenant.HostKindOf(ctx) == tenant.HostShared {
+		path += "?workspace=" + tenant.ID(ctx).String()
+	}
+	return origin + path
+}

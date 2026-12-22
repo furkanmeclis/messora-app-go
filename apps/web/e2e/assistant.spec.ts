@@ -164,6 +164,38 @@ test('the assistant answers with a read tool in the side panel', async () => {
     await expect(sheet).toHaveCount(0);
 });
 
+test('a market question is answered from the market tools', async () => {
+    await page.goto('/assistant');
+    await expect(page.getByTestId('assistant-chat')).toBeVisible();
+    await page.getByTestId('assistant-new').click();
+    // The market pack brings its own suggestion ("Hangi eklentiler var?"
+    // in Turkish); choosing it asks the question.
+    const suggestion = page
+        .getByTestId('assistant-suggestion')
+        .filter({ hasText: 'Which extensions are there?' });
+    await expect(suggestion).toBeVisible();
+    await suggestion.click();
+    await expect(
+        page
+            .getByTestId('assistant-user-message')
+            .filter({ hasText: 'Which extensions are there?' }),
+    ).toBeVisible();
+    await expect(page.getByTestId('assistant-message')).toHaveCount(1);
+    await expect(page.getByTestId('assistant-stop')).toHaveCount(0);
+    // The fake model routes only "fake:tool:<name>" to a tool, not a
+    // question in plain words: the market tool is asked for by name.
+    const input = page.getByTestId('assistant-input');
+    await input.fill('fake:tool:list_extensions {}');
+    await input.press('Enter');
+    const tool = page
+        .locator('[data-testid="assistant-tool"][data-tool="list_extensions"]')
+        .last();
+    await expect(tool).toHaveAttribute('data-state', 'done');
+    await expect(page.getByTestId('assistant-message').last()).toContainText(
+        'Fake answer from the tools',
+    );
+});
+
 test('a write tool runs only after approval, audited via the assistant', async () => {
     await page.goto('/assistant');
     await expect(page.getByTestId('assistant-chat')).toBeVisible();

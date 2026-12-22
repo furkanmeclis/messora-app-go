@@ -49,6 +49,30 @@ const assistant: Messages['assistant'] = {
             title: 'Résultats des campagnes',
             prompt: 'Quels ont été les résultats des dernières campagnes ? Comparez-les.',
         },
+        extensions: {
+            title: 'Extensions',
+            prompt: 'Quelles extensions existent ?',
+        },
+        installedExtensions: {
+            title: 'Extensions installées',
+            prompt: 'Quelles extensions sont installées, et leurs connexions fonctionnent-elles ?',
+        },
+        aiProfiles: {
+            title: 'Profils IA',
+            prompt: 'Quels profils IA avons-nous, et à quels numéros répondent-ils ?',
+        },
+        aiProfileHandoff: {
+            title: 'Passage à l’équipe',
+            prompt: 'Quand l’IA confie-t-elle une conversation à l’équipe ?',
+        },
+        supportTickets: {
+            title: 'Tickets de support',
+            prompt: 'Quels tickets de support sont ouverts ? Résumez-les.',
+        },
+        supportWaiting: {
+            title: 'Réponses du support',
+            prompt: 'L’équipe de support de Messora a-t-elle répondu à l’un de nos tickets ?',
+        },
     },
     tool: {
         running: 'En cours',
@@ -68,6 +92,11 @@ const assistant: Messages['assistant'] = {
         body: 'L’assistant souhaite exécuter « {tool} » en votre nom. L’action est consignée dans le journal d’audit.',
         approve: 'Approuver et exécuter',
         deny: 'Refuser',
+        privacy:
+            'Déclaration de confidentialité de « {name} » (version {version})',
+        privacyAccept:
+            'En approuvant, l’extension est installée et la déclaration complète acceptée pour l’espace de travail.',
+        privacyFull: 'Lire la déclaration complète',
     },
     status: {
         cancelled: 'Arrêté.',

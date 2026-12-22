@@ -70,7 +70,7 @@ Features (the keys are part of the API, see the error details below):
 | `custom_domain` | adding a custom domain | WP8 (platform panel, `POST /platform/tenants/{id}/domains`) |
 | `ai_agents` | AI replies, AI steps, AI profiles | WP8 (`ai.Service.resolve`, `CreateProfile`) |
 | `mcp_server` | AI clients through the MCP endpoint (docs/MCP.md) | P10 (`/mcp`, consent, API guard for connected apps) |
-| `mcp_contacts` … `mcp_insights` | the MCP tool packs | P10 (tool listing and calls) |
+| `mcp_contacts` … `mcp_insights`, `mcp_market`, `mcp_ai_profiles`, `mcp_support` | the MCP tool packs | P10 (tool listing and calls); market, AI profiles and support since migration 00125 |
 | `ai_assistant` | the in-panel AI assistant (docs/ASSISTANT.md); its tools are the plan's MCP packs | P11 (`POST /assistant/threads/{id}/messages` and decisions, `ai.Service.Assist`, the API guard for its tool calls) |
 
 Helpers on `Plan`: `Has(f)`, `Require(f) error` (403 below), `Count(r)`,

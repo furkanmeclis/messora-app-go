@@ -139,3 +139,25 @@ test('suggestions follow the member tools', () => {
     );
     assert.deepEqual(suggestionsFor([]), []);
 });
+
+test('the market, AI profiles and support packs bring two suggestions each', () => {
+    assert.deepEqual(
+        suggestionsFor([
+            { category: 'market' },
+            { category: 'ai_profiles' },
+            { category: 'support' },
+        ]),
+        [
+            'extensions',
+            'installedExtensions',
+            'aiProfiles',
+            'aiProfileHandoff',
+            'supportTickets',
+            'supportWaiting',
+        ],
+    );
+    assert.deepEqual(suggestionsFor([{ category: 'market' }]), [
+        'extensions',
+        'installedExtensions',
+    ]);
+});

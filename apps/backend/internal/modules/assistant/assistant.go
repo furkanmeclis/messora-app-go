@@ -79,6 +79,10 @@ type Model interface {
 type Tools interface {
 	Catalogue() *mcp.Catalogue
 	Invoke(ctx context.Context, t *mcp.Tool, args map[string]any) mcp.Outcome
+	// Prepare checks a call before it waits for approval: a refused call
+	// never reaches the member, an extension's privacy declaration goes on
+	// the approval card.
+	Prepare(ctx context.Context, t *mcp.Tool, args map[string]any) mcp.Preparation
 }
 
 // Tenants names a tenant (tenant.Resolver).

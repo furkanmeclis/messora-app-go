@@ -35,7 +35,7 @@ Asistana dört yoldan ulaşırsınız:
 
 {{shot:assistant|AI asistanı yan paneli: bir soru, asistanın kullandığı araçlar ve tablo halinde yanıt.}}
 
-İlk açılışta, rolünüzün kullanabildiği araçlara göre önerilen sorular görünür: **Bekleyen konuşmalar**, **Yeni kişiler**, **Onaylı şablonlar**, **Kampanya sonuçları** gibi.
+İlk açılışta, rolünüzün kullanabildiği araçlara göre önerilen sorular görünür: **Bekleyen konuşmalar**, **Yeni kişiler**, **Onaylı şablonlar**, **Kampanya sonuçları**, **Eklentiler**, **AI profilleri**, **Destek talepleri** gibi.
 
 ## Sohbetler
 
@@ -72,6 +72,8 @@ Okuma yapan araçlar (listeleme, arama, ayrıntı getirme) hemen çalışır ve 
 2. Parametreleri kontrol edin.
 3. **Onayla ve çalıştır** işlemi sizin adınıza yapar; **Reddet** işlemi iptal eder ve asistana reddettiğinizi bildirir.
 
+Asistan bir eklenti kurmayı önerdiğinde kartta eklentinin gizlilik beyanı da görünür: onaylarsanız eklenti kurulur ve beyan, Market'teki kur düğmesinde olduğu gibi çalışma alanı adına kabul edilir. Kartta beyanın tamamına giden Market bağlantısı da vardır. Asistan yalnızca ücretsiz eklentileri kurar; ücretli bir eklenti için kart yerine Market bağlantısını verir. Mobil uygulama eklenti kurulumunu 1.0.2 sürümünden itibaren onaylar; eski sürümler güncellemenizi ya da eklentiyi Market'ten kurmanızı ister.
+
 Onaylanan her değişiklik denetim kaydına sizin adınıza ve "AI asistanı üzerinden" notuyla yazılır. Onay beklerken yeni bir mesaj yazarsanız bekleyen işlem hiç çalıştırılmaz. Bir parametreyi değiştirmek istiyorsanız reddedip asistana düzeltmesini söyleyin.
 
 > **Önemli:** Asistan bir hata yapabilir; önemli yanıtları kontrol edin ve onay kartını okumadan onaylamayın.
@@ -83,7 +85,7 @@ Kritik işlemler asistanda hiç yoktur, onayla bile yapılamaz:
 - herhangi bir şeyi silmek (kişi, kampanya, çalışma alanı…),
 - üye, rol ve davet işlemleri ile sahiplik devri,
 - API anahtarı ve oturum yönetimi,
-- ödeme, fatura ve plan işlemleri,
+- ödeme, fatura ve plan işlemleri, kredi satın alma, ücretli eklenti kurma,
 - güvenlik ve iki adımlı doğrulama ayarları, çalışma alanı ayarlarını değiştirme,
 - veri dışa ve içe aktarma.
 

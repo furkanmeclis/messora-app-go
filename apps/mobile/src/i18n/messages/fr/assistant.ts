@@ -45,6 +45,30 @@ const assistant: Messages['assistant'] = {
             title: 'Résultats des campagnes',
             prompt: 'Comment se sont passées les dernières campagnes ? Compare leurs résultats.',
         },
+        extensions: {
+            title: 'Extensions',
+            prompt: 'Quelles extensions existent ?',
+        },
+        installedExtensions: {
+            title: 'Extensions installées',
+            prompt: 'Quelles extensions sont installées, et leurs connexions fonctionnent-elles ?',
+        },
+        aiProfiles: {
+            title: 'Profils IA',
+            prompt: 'Quels profils IA avons-nous, et à quels numéros répondent-ils ?',
+        },
+        aiProfileHandoff: {
+            title: 'Passage à l’équipe',
+            prompt: 'Quand l’IA confie-t-elle une conversation à l’équipe ?',
+        },
+        supportTickets: {
+            title: 'Tickets de support',
+            prompt: 'Quels tickets de support sont ouverts ? Résumez-les.',
+        },
+        supportWaiting: {
+            title: 'Réponses du support',
+            prompt: 'L’équipe de support de Messora a-t-elle répondu à l’un de nos tickets ?',
+        },
     },
     tool: {
         running: 'En cours',
@@ -66,6 +90,11 @@ const assistant: Messages['assistant'] = {
         body: 'L’assistant veut exécuter « {tool} » en votre nom. L’action est consignée dans le journal d’audit.',
         approve: 'Approuver et exécuter',
         deny: 'Refuser',
+        privacy:
+            'Déclaration de confidentialité de « {name} » (version {version})',
+        privacyAccept:
+            'En approuvant, l’extension est installée et la déclaration complète acceptée pour l’espace de travail.',
+        privacyFull: 'Lire la déclaration complète',
     },
     status: {
         cancelled: 'Arrêté.',
@@ -193,6 +222,21 @@ const assistant: Messages['assistant'] = {
         list_notifications: 'Consulter vos notifications',
         get_quiet_hours: 'Consulter les heures calmes',
         list_meta_rates: 'Consulter les tarifs des messages de Meta',
+        list_extensions: 'Consulter les extensions du Market',
+        get_extension: 'Consulter une extension',
+        list_installed_extensions: 'Consulter les extensions installées',
+        list_extension_connections: 'Consulter les connexions d’une extension',
+        install_extension: 'Installer une extension gratuite',
+        list_ai_profiles: 'Consulter les profils IA',
+        get_ai_profile: 'Consulter un profil IA',
+        update_ai_profile: 'Modifier un profil IA',
+        set_conversation_ai_mode:
+            'Confier une conversation à l’IA ou la reprendre',
+        get_support_options: 'Consulter les catégories du support',
+        list_support_tickets: 'Consulter les tickets de support',
+        get_support_ticket: 'Lire un ticket de support',
+        create_support_ticket: 'Ouvrir un ticket de support',
+        reply_to_support_ticket: 'Répondre à un ticket de support',
     },
     args: {
         q: 'Recherche',

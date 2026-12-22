@@ -38,6 +38,18 @@ const mcp: Messages['mcp'] = {
             name: 'Arama ve analiz',
             desc: 'Genel bakış, içgörüler, sessiz saatler, Meta fiyatları; arama ve bildirimleriniz burada izin verdiğiniz alanlarla sınırlıdır.',
         },
+        market: {
+            name: 'Market',
+            desc: 'Market’teki eklentileri, bağlantılarını ve eklediklerini görme (kurulum Market’te kalır).',
+        },
+        ai_profiles: {
+            name: 'AI profilleri',
+            desc: 'AI profillerini görme ve değiştirme; konuşmayı yapay zekâya devretme veya geri alma.',
+        },
+        support: {
+            name: 'Destek',
+            desc: 'Çalışma alanınızın Messora’ya açtığı destek talepleri: okuma, açma ve yanıtlama.',
+        },
     },
     consent: {
         metaTitle: 'Uygulama bağla',

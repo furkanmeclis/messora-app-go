@@ -139,7 +139,7 @@ var rules = map[Kind]kindRule{
 		url: func(_ map[string]any, id string) string { return "/automations/" + id }},
 	KindOffers: {pack: "templates", anyOf: []string{"templates.read"}, title: []string{"title"}, subtitle: []string{"product", "coupon_code", "description"},
 		crop: []string{"description"}, url: func(_ map[string]any, id string) string { return "/templates/offers?id=" + id }},
-	KindAIProfiles: {pack: noPack, anyOf: []string{"ai.read"}, session: true, feature: entitlements.AIAgents, title: []string{"name"}, subtitle: []string{"status"},
+	KindAIProfiles: {pack: "ai_profiles", anyOf: []string{"ai.read"}, session: true, feature: entitlements.AIAgents, title: []string{"name"}, subtitle: []string{"status"},
 		url: func(_ map[string]any, id string) string { return "/ai-profiles/" + id }},
 	KindWebhooks: {pack: "webhooks", anyOf: []string{"webhooks.manage"}, feature: entitlements.Webhooks, title: []string{"url"}, subtitle: []string{"description"},
 		url: func(_ map[string]any, id string) string { return "/settings/webhooks?id=" + id }},
@@ -161,10 +161,10 @@ var rules = map[Kind]kindRule{
 	KindQuickReplies: {pack: "inbox", anyOf: []string{"quick_replies.read"}, session: true, title: []string{"title"}, subtitle: []string{"shortcut", "body"},
 		crop: []string{"body"}, url: func(_ map[string]any, id string) string { return "/settings/quick-replies?id=" + id }},
 	// Every member sees the company's tickets (GET /support/tickets).
-	KindSupportTickets: {pack: noPack, session: true, member: true, title: []string{"subject"}, subtitle: []string{"number"},
+	KindSupportTickets: {pack: "support", session: true, member: true, title: []string{"subject"}, subtitle: []string{"number"},
 		url: func(_ map[string]any, id string) string { return "/support/" + id }},
 	KindPresets:    {pack: "automations", anyOf: []string{"automations.read"}, session: true},
-	KindExtensions: {pack: noPack, anyOf: []string{"extensions.manage"}, session: true},
+	KindExtensions: {pack: "market", anyOf: []string{"extensions.manage"}, session: true},
 	KindHelp:       {pack: "insights", session: true, member: true},
 }
 
@@ -201,7 +201,8 @@ func granted(c *principal.MCP, pack string) bool {
 }
 
 // notGranted are the kinds among kinds that the member behind a connected
-// app may search and the connection may not.
+// app may search and the connection may not. A kind no pack shows (the
+// team's members) is left out: no connection can be granted it.
 func notGranted(p *principal.Principal, plan entitlements.Plan, kinds []Kind) []Kind {
 	if p.MCP == nil {
 		return nil
@@ -210,7 +211,7 @@ func notGranted(p *principal.Principal, plan entitlements.Plan, kinds []Kind) []
 	member.MCP = nil
 	var out []Kind
 	for _, k := range AllKinds {
-		if containsKind(kinds, k) && allowed(&member, plan, k) && !allowed(p, plan, k) {
+		if containsKind(kinds, k) && rules[k].pack != noPack && allowed(&member, plan, k) && !allowed(p, plan, k) {
 			out = append(out, k)
 		}
 	}

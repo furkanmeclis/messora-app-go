@@ -39,6 +39,18 @@ const mcp: Messages['mcp'] = {
             name: 'Suche und Analysen',
             desc: 'Übersicht und Auswertungen, Ruhezeiten, Meta-Preise; Suche und Ihre Benachrichtigungen in den hier erlaubten Bereichen.',
         },
+        market: {
+            name: 'Market',
+            desc: 'Erweiterungen im Market, ihre Verbindungen und was sie hinzugefügt haben (installiert wird im Market).',
+        },
+        ai_profiles: {
+            name: 'KI-Profile',
+            desc: 'KI-Profile lesen und ändern; ein Gespräch an die KI übergeben oder zurücknehmen.',
+        },
+        support: {
+            name: 'Support',
+            desc: 'Die Support-Tickets Ihres Workspace bei Messora: lesen, eröffnen und beantworten.',
+        },
     },
     consent: {
         metaTitle: 'App verbinden',

@@ -46,6 +46,30 @@ const assistant: Messages['assistant'] = {
             title: 'Risultati delle campagne',
             prompt: 'Come sono andate le ultime campagne? Confronta i risultati.',
         },
+        extensions: {
+            title: 'Estensioni',
+            prompt: 'Quali estensioni ci sono?',
+        },
+        installedExtensions: {
+            title: 'Estensioni installate',
+            prompt: 'Quali estensioni sono installate e le loro connessioni funzionano?',
+        },
+        aiProfiles: {
+            title: 'Profili IA',
+            prompt: 'Quali profili IA abbiamo e a quali numeri rispondono?',
+        },
+        aiProfileHandoff: {
+            title: 'Passaggio al team',
+            prompt: 'Quando l’IA passa una conversazione al team?',
+        },
+        supportTickets: {
+            title: 'Ticket di supporto',
+            prompt: 'Quali dei nostri ticket di supporto sono aperti? Riassumili.',
+        },
+        supportWaiting: {
+            title: 'Risposte del supporto',
+            prompt: 'Il team di supporto di Messora ha risposto a uno dei nostri ticket?',
+        },
     },
     tool: {
         running: 'In esecuzione',
@@ -67,6 +91,10 @@ const assistant: Messages['assistant'] = {
         body: 'L’assistente vuole eseguire “{tool}” a Suo nome. L’azione viene annotata nel registro di controllo.',
         approve: 'Approva ed esegui',
         deny: 'Rifiuta',
+        privacy: 'Informativa sulla privacy di “{name}” (versione {version})',
+        privacyAccept:
+            'Approvando, l’estensione viene installata e l’informativa completa accettata per lo spazio di lavoro.',
+        privacyFull: 'Leggi l’informativa completa',
     },
     status: {
         cancelled: 'Interrotto.',
@@ -192,6 +220,21 @@ const assistant: Messages['assistant'] = {
         list_notifications: 'Consulta le tue notifiche',
         get_quiet_hours: 'Consulta le ore di silenzio',
         list_meta_rates: 'Consulta i prezzi dei messaggi di Meta',
+        list_extensions: 'Consulta le estensioni del Market',
+        get_extension: 'Consulta un’estensione',
+        list_installed_extensions: 'Consulta le estensioni installate',
+        list_extension_connections: 'Consulta le connessioni di un’estensione',
+        install_extension: 'Installa un’estensione gratuita',
+        list_ai_profiles: 'Consulta i profili IA',
+        get_ai_profile: 'Consulta un profilo IA',
+        update_ai_profile: 'Modifica un profilo IA',
+        set_conversation_ai_mode:
+            'Affida una conversazione all’IA o riprendila',
+        get_support_options: 'Consulta le categorie del supporto',
+        list_support_tickets: 'Consulta i ticket di supporto',
+        get_support_ticket: 'Leggi un ticket di supporto',
+        create_support_ticket: 'Apri un ticket di supporto',
+        reply_to_support_ticket: 'Rispondi a un ticket di supporto',
     },
     args: {
         q: 'Ricerca',

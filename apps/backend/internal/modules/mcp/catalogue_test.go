@@ -87,10 +87,21 @@ func TestCatalogueExcludesCriticalOperations(t *testing.T) {
 			}
 		}
 		op := strings.ToLower(tool.Op)
-		for _, w := range []string{"export", "download", "delete", "rotate", "apikey", "role", "invitation", "billing", "plan"} {
+		for _, w := range []string{"export", "download", "delete", "rotate", "apikey", "role", "invitation", "billing", "plan", "checkout", "purchase"} {
 			if strings.Contains(op, w) {
 				t.Errorf("%s calls %s", tool.Name, tool.Op)
 			}
+		}
+		// Credits are bought, granted and adjusted by people only: a partner
+		// for its customers, the platform admin for a workspace.
+		if slices.Contains([]string{"grantPartnerCredits", "adjustPartnerCredits", "grantPlatformTenantAICredits", "uninstallExtension",
+			"createExtensionConnection", "restoreExtensionItems"}, tool.Op) {
+			t.Errorf("%s calls %s", tool.Name, tool.Op)
+		}
+		// Installing costs nothing, or it is not a tool's to do: paid
+		// extensions are installed by a member in the Market.
+		if tool.Op == "installExtension" && !tool.FreeOnly {
+			t.Errorf("%s installs paid extensions too", tool.Name)
 		}
 		if tool.Op == "bulkContacts" {
 			var s map[string]any
@@ -433,10 +444,10 @@ func TestRedirectRules(t *testing.T) {
 // granted ones the plan still includes, and no scope that is not a pack.
 func TestGrantedPacks(t *testing.T) {
 	plan := &entitlements.Plan{Features: map[entitlements.Feature]bool{entitlements.MCPContacts: true, entitlements.MCPInsights: true}}
-	if got := grantedPacks([]string{"contacts", "inbox", "insights", "support", "none"}, plan); !slices.Equal(got, []string{"contacts", "insights"}) {
+	if got := grantedPacks([]string{"contacts", "inbox", "insights", "billing", "none"}, plan); !slices.Equal(got, []string{"contacts", "insights"}) {
 		t.Errorf("with a plan: %v", got)
 	}
-	if got := grantedPacks([]string{"inbox", "support"}, nil); !slices.Equal(got, []string{"inbox"}) {
+	if got := grantedPacks([]string{"inbox", "billing"}, nil); !slices.Equal(got, []string{"inbox"}) {
 		t.Errorf("without plans: %v", got)
 	}
 }

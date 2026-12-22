@@ -47,6 +47,11 @@ func (s *Service) Invoke(ctx context.Context, t *Tool, args map[string]any) Outc
 	if s.api == nil {
 		return errorOutcome(0, "SERVICE_UNAVAILABLE", "The tools are starting", nil)
 	}
+	if t.FreeOnly {
+		if prep := s.Prepare(ctx, t, args); prep.Refusal != nil {
+			return *prep.Refusal
+		}
+	}
 	path := t.Path
 	for _, name := range t.pathParams {
 		v, ok := args[name]

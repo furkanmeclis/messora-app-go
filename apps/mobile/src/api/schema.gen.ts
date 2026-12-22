@@ -374,7 +374,7 @@ export interface paths {
         put?: never;
         /**
          * Approve or deny a pending write tool (server-sent events)
-         * @description Approving runs the tool as the member (audited via assistant); denying tells the model the member declined. Once no call of the message is pending the assistant continues, with the same events as sendAssistantMessage.
+         * @description Approving runs the tool as the member (audited via assistant); denying tells the model the member declined. Once no call of the message is pending the assistant continues, with the same events as sendAssistantMessage. Approving install_extension from a mobile app older than 1.0.2 (X-App-Version, else the version the device last reported; unknown counts as older), whose card cannot show the privacy declaration, answers 409 UPDATE_REQUIRED with the Market link in `details` (field market_url); the call stays pending and can be approved in the panel or a newer app, or denied. A call whose privacy_version is not the declaration the card showed does not run (PRIVACY_DECLARATION_CHANGED in the tool's result).
          */
         post: operations["decideAssistantToolCall"];
         delete?: never;
@@ -3476,7 +3476,7 @@ export interface paths {
         };
         /**
          * Search the workspace
-         * @description Searches every kind of record the caller may read at once and answers the best hits per type, best first, with the matched parts of the title and subtitle (`highlights`, offsets in UTF-16 code units, as JavaScript strings count). Typos are tolerated and Turkish letters match their plain forms (`oguz` finds "Oğuz", `isik` finds "Işık"). Each type needs its own read permission or scope (contacts.read, also for groups and tags, segments.read, conversations.read, campaigns.read, templates.read, automations.read, ai.read, webhooks.manage, users.manage; the company's own phone numbers need channels.read, or with an API key messages.send, templates.read or templates.manage); types the caller may not read are left out silently. An app connected over MCP also needs the tool pack of the type (contacts: contacts, groups, segments and tags; inbox: conversations, messages and quick replies; messaging: phone numbers; campaigns; templates: templates and offers; automations: automations and ready-made ones; webhooks; library; insights: help articles), and never finds members, AI profiles, support tickets or extensions: no result does not mean that no record exists. `not_granted` names the types left out for that reason. Only a signed-in member finds AI profiles, members, library files, quick replies (quick_replies.read), ready-made automations (`automation_presets`, automations.read), the extensions of the market (extensions.manage), the company's support tickets and Messora's help articles (the last two need no permission); an API key never does. Conversations and their messages follow the inbox visibility rules: without conversations.read_all only conversations assigned to the caller or to nobody are found. When the search engine is unavailable the answer comes from the database (`engine: database`), covering contacts by name, phone or e-mail, and the ready-made automations, extensions and help articles, which do not need the engine. A session also gets `quick_actions`: panel actions matching the query that its permissions allow, marked `locked` when the plan does not include them.
+         * @description Searches every kind of record the caller may read at once and answers the best hits per type, best first, with the matched parts of the title and subtitle (`highlights`, offsets in UTF-16 code units, as JavaScript strings count). Typos are tolerated and Turkish letters match their plain forms (`oguz` finds "Oğuz", `isik` finds "Işık"). Each type needs its own read permission or scope (contacts.read, also for groups and tags, segments.read, conversations.read, campaigns.read, templates.read, automations.read, ai.read, webhooks.manage, users.manage; the company's own phone numbers need channels.read, or with an API key messages.send, templates.read or templates.manage); types the caller may not read are left out silently. An app connected over MCP also needs the tool pack of the type (contacts: contacts, groups, segments and tags; inbox: conversations, messages and quick replies; messaging: phone numbers; campaigns; templates: templates and offers; automations: automations and ready-made ones; webhooks; library; insights: help articles; market: extensions; ai_profiles: AI profiles; support: support tickets), and never finds members: no result does not mean that no record exists. `not_granted` names the types left out because a pack was not granted (never members, which no pack shows). Only a signed-in member finds AI profiles, members, library files, quick replies (quick_replies.read), ready-made automations (`automation_presets`, automations.read), the extensions of the market (extensions.manage), the company's support tickets and Messora's help articles (the last two need no permission); an API key never does. Conversations and their messages follow the inbox visibility rules: without conversations.read_all only conversations assigned to the caller or to nobody are found. When the search engine is unavailable the answer comes from the database (`engine: database`), covering contacts by name, phone or e-mail, and the ready-made automations, extensions and help articles, which do not need the engine. A session also gets `quick_actions`: panel actions matching the query that its permissions allow, marked `locked` when the plan does not include them.
          */
         get: operations["search"];
         put?: never;
@@ -4956,6 +4956,15 @@ export interface components {
              */
             assignee_id: string | null;
         };
+        /** @description The extension a call waiting for approval installs (install_extension), with its privacy declaration in the call's language. Show it on the approval card: approving accepts it. */
+        AssistantExtensionNotice: {
+            key: string;
+            /** @description The extension's page in the Market, with the full declaration. */
+            market_url?: string;
+            name: string;
+            privacy: components["schemas"]["ExtensionPrivacy"];
+            version: string;
+        };
         AssistantInfo: {
             available: boolean;
             /** @description The plan includes ai_assistant. */
@@ -5024,6 +5033,7 @@ export interface components {
             args?: {
                 [key: string]: unknown;
             };
+            extension?: components["schemas"]["AssistantExtensionNotice"];
             /** @description The tool call's id (tool parts). */
             id?: string;
             name?: string;
@@ -8985,10 +8995,10 @@ export interface components {
             version: string;
         };
         /**
-         * @description A pack of MCP tools; also the OAuth scope that grants it.
+         * @description A pack of MCP tools; also the OAuth scope that grants it. Clients show a value they do not know by its key.
          * @enum {string}
          */
-        MCPCategory: "contacts" | "inbox" | "messaging" | "templates" | "campaigns" | "automations" | "webhooks" | "library" | "insights";
+        MCPCategory: "contacts" | "inbox" | "messaging" | "templates" | "campaigns" | "automations" | "webhooks" | "library" | "insights" | "market" | "ai_profiles" | "support";
         MCPCategoryInfo: {
             in_plan: boolean;
             key: components["schemas"]["MCPCategory"];
@@ -10518,7 +10528,7 @@ export interface components {
          * @description custom_smtp: the company's own SMTP server; byo_ai_keys: the company's own AI keys; custom_domain: its own domain; public_api: API keys; webhooks: outgoing webhooks; ai_agents: AI replies and AI steps; mcp_server: AI clients through the MCP endpoint; mcp_*: the MCP tool packs (docs/MCP.md); ai_assistant: the in-panel AI assistant (docs/ASSISTANT.md).
          * @enum {string}
          */
-        PlanFeature: "custom_smtp" | "byo_ai_keys" | "custom_domain" | "public_api" | "webhooks" | "ai_agents" | "mcp_server" | "mcp_contacts" | "mcp_inbox" | "mcp_messaging" | "mcp_templates" | "mcp_campaigns" | "mcp_automations" | "mcp_webhooks" | "mcp_library" | "mcp_insights" | "ai_assistant";
+        PlanFeature: "custom_smtp" | "byo_ai_keys" | "custom_domain" | "public_api" | "webhooks" | "ai_agents" | "mcp_server" | "mcp_contacts" | "mcp_inbox" | "mcp_messaging" | "mcp_templates" | "mcp_campaigns" | "mcp_automations" | "mcp_webhooks" | "mcp_library" | "mcp_insights" | "mcp_market" | "mcp_ai_profiles" | "mcp_support" | "ai_assistant";
         /**
          * @example {
          *       "frees_at": "2026-11-26T09:00:00Z",

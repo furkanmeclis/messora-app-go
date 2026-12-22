@@ -142,6 +142,18 @@ const plans: Messages['plans'] = {
             name: 'MCP: búsqueda y analíticas',
             hint: 'Las aplicaciones de IA buscan y leen analíticas.',
         },
+        mcp_market: {
+            name: 'MCP: Market',
+            hint: 'Las aplicaciones de IA leen el Market; la instalación queda en el Market y el asistente.',
+        },
+        mcp_ai_profiles: {
+            name: 'MCP: perfiles de IA',
+            hint: 'Las aplicaciones de IA leen y cambian los perfiles de IA (con agentes de IA en el plan).',
+        },
+        mcp_support: {
+            name: 'MCP: soporte',
+            hint: 'Las aplicaciones de IA leen, abren y responden las solicitudes de soporte del espacio de trabajo.',
+        },
         partner: {
             name: 'Programa de proveedores (Partner API)',
             hint: 'Subclientes, sus créditos con fecha de caducidad y una tarifa en créditos por plantilla, mediante la Partner API.',

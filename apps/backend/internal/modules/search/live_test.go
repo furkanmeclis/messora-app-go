@@ -275,10 +275,12 @@ func TestKindsFollowTheConnectionsPacks(t *testing.T) {
 	packs := map[Kind]string{KindContacts: "contacts", KindGroups: "contacts", KindSegments: "contacts", KindTags: "contacts",
 		KindConversations: "inbox", KindMessages: "inbox", KindQuickReplies: "inbox", KindPhoneNumbers: "messaging", KindCampaigns: "campaigns",
 		KindTemplates: "templates", KindOffers: "templates", KindAutomations: "automations", KindPresets: "automations",
-		KindWebhooks: "webhooks", KindLibrary: "library", KindHelp: "insights"}
+		KindWebhooks: "webhooks", KindLibrary: "library", KindHelp: "insights", KindExtensions: "market", KindAIProfiles: "ai_profiles",
+		KindSupportTickets: "support"}
 	// No pack shows these, so no connected app finds them.
-	never := []Kind{KindUsers, KindAIProfiles, KindSupportTickets, KindExtensions}
-	all := []string{"contacts", "inbox", "messaging", "templates", "campaigns", "automations", "webhooks", "library", "insights", "", "none"}
+	never := []Kind{KindUsers}
+	all := []string{"contacts", "inbox", "messaging", "templates", "campaigns", "automations", "webhooks", "library", "insights", "market",
+		"ai_profiles", "support", "", "none"}
 	features := map[entitlements.Feature]bool{}
 	for _, f := range entitlements.AllFeatures {
 		features[f] = true
@@ -337,5 +339,21 @@ func TestKeysFollowTheLists(t *testing.T) {
 		if got := allowed(key, plan, k); got != (lists[k] != "") {
 			t.Errorf("%s: %v with %v", k, got, key.Permissions)
 		}
+	}
+}
+
+// not_granted names only kinds a connection could be granted: the team's
+// members are in no pack, so asking for them is never "not granted".
+func TestNotGrantedLeavesOutKindsWithoutAPack(t *testing.T) {
+	features := map[entitlements.Feature]bool{}
+	for _, f := range entitlements.AllFeatures {
+		features[f] = true
+	}
+	plan := entitlements.Plan{Features: features}
+	p := user("users.manage", "contacts.read", "ai.read")
+	p.MCP = &principal.MCP{Scopes: []string{"insights"}}
+	got := notGranted(p, plan, []Kind{KindUsers, KindContacts, KindAIProfiles})
+	if !slices.Equal(got, []Kind{KindContacts, KindAIProfiles}) {
+		t.Errorf("not granted: %v", got)
 	}
 }

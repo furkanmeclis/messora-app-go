@@ -11,6 +11,7 @@ export type AssistantMessage = Schemas['AssistantMessage'];
 export type AssistantPart = Schemas['AssistantPart'];
 export type AssistantThread = Schemas['AssistantThread'];
 export type AssistantInfo = Schemas['AssistantInfo'];
+export type AssistantExtensionNotice = Schemas['AssistantExtensionNotice'];
 
 export type RunEvent =
     | { event: 'message'; data: AssistantMessage }
@@ -252,6 +253,12 @@ export const SUGGESTIONS = [
     'contacts',
     'templates',
     'campaigns',
+    'extensions',
+    'installedExtensions',
+    'aiProfiles',
+    'aiProfileHandoff',
+    'supportTickets',
+    'supportWaiting',
 ] as const;
 export type SuggestionKey = (typeof SUGGESTIONS)[number];
 
@@ -261,6 +268,12 @@ export const SUGGESTION_CATEGORY: Record<SuggestionKey, string> = {
     contacts: 'contacts',
     templates: 'templates',
     campaigns: 'campaigns',
+    extensions: 'market',
+    installedExtensions: 'market',
+    aiProfiles: 'ai_profiles',
+    aiProfileHandoff: 'ai_profiles',
+    supportTickets: 'support',
+    supportWaiting: 'support',
 };
 
 /** The suggestions the member's tools can answer. */
