@@ -17,6 +17,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
@@ -80,6 +81,10 @@ func aiFailure(err error) *StepError {
 		return &StepError{Code: CodeAICreditsExhausted,
 			Message: "This month's AI credits are used up: the AI step stopped. AI steps run again after the monthly reset or a top-up (Settings → Plan)."}
 	case ai.KindNotInPlan:
+		if ai.ExtensionInactive(err) {
+			// The extension stopped between the step's gate and the call.
+			return extensionError(entitlements.ExtensionOf[entitlements.AIAgents], entitlements.ExtState(ai.ExtensionState(err)))
+		}
 		return &StepError{Code: CodeAINotInPlan, Message: "The workspace's plan does not include AI steps (Settings → Plan)."}
 	}
 	return &StepError{Code: CodeAIError, Message: "AI request failed: " + err.Error(), Retryable: ai.IsRetryable(err) || ai.KindOf(err) == ""}
@@ -88,6 +93,9 @@ func aiFailure(err error) *StepError {
 // aiStep runs an AI step: checks, the model call (outside a transaction)
 // and the effects (apply, in the recording transaction).
 func (s *Service) aiStep(ctx context.Context, st *Step, rc runCtx) stepResult {
+	if res := s.extensionGate(ctx, entitlements.AIAgents); res != nil {
+		return *res
+	}
 	if s.ai == nil {
 		return stepResult{err: aiConfigError(CodeAINotConfigured)}
 	}

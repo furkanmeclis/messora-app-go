@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"os"
@@ -32,11 +33,17 @@ var Version = "dev"
 const dependencyTimeout = 60 * time.Second
 
 func bootstrap(role config.Role) (*config.Config, *slog.Logger, error) {
+	return bootstrapTo(role, os.Stdout)
+}
+
+// bootstrapTo is bootstrap with the logs on w (commands whose standard
+// output is their result log to standard error).
+func bootstrapTo(role config.Role, w io.Writer) (*config.Config, *slog.Logger, error) {
 	cfg, err := config.Load()
 	if err != nil {
 		return nil, nil, fmt.Errorf("configuration: %w", err)
 	}
-	log := logger.New(os.Stdout, logger.Options{
+	log := logger.New(w, logger.Options{
 		Level: cfg.LogLevel, Format: cfg.LogFormat, Service: cfg.ServiceName, Role: string(role),
 	})
 	if err := cfg.Validate(role); err != nil {

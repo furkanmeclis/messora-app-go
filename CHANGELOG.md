@@ -225,6 +225,17 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **Modules became built-in extensions** (docs/EXTENSIONS.md §15). Public
+  API, Webhook, AI agents, the MCP server, the AI assistant and the nine MCP
+  tool packs are extensions in the Market, published by `messora migrate`.
+  A plan includes them, sells them or hides them (the plan matrix); a
+  company uses them once it installs them. Nothing is installed for existing
+  companies: until the owner installs from the Market, API keys answer 403
+  `EXTENSION_NOT_ACTIVE`, webhooks deliver nothing, AI replies hand over,
+  MCP connections are refused and the assistant is locked. HTTP request and
+  AI steps of automations fail with `extension_not_active` (the flow stays
+  on). `messora admin extensions-report` lists, read-only, what each
+  workspace would have to install to keep what it uses.
 - **Search through connected apps (MCP) follows the granted tool packs.** A
   connection finds a type of record only with the pack whose tools show it
   (docs/MCP.md); members are never found (AI profiles, support tickets and

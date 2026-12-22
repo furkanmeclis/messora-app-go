@@ -249,6 +249,20 @@ limits: { requests_per_minute: 100 }
 # previews: [automations, templates, tags, segments]
 ```
 
+Fields added for the built-in extensions (modules as extensions, §15):
+
+| Field | Meaning |
+|---|---|
+| `runtime: builtin` | The code is in the main app (the modules sold as add-ons). The main app publishes the version itself (`messora migrate`); the `messora-extensions` service skips it. A built-in may require only built-ins. |
+| `requires: [key, …]` | Extensions that must be **installed** first: installing refuses with 409 `EXTENSION_REQUIRES` (`missing`), and removing one that an installed extension requires refuses with 409 `EXTENSION_HAS_DEPENDENTS` (`dependents`). Activity follows: an extension whose requirement is not active is `requires_inactive`. No cycles. |
+| `package: key` | On a sub-extension (the MCP packs, the assistant): the main extension the Market shows it under. Equals `requires[0]`. |
+| `settings[].sensitive` | The assistant never reads or edits the setting (secrets, credentials, anything that changes billing or data sharing). Default `false`; every `connection.fields` entry counts as sensitive. |
+| `plans.visible` | No longer hides an extension: what a workspace sees is the rollout and, for the built-ins, the plan matrix's `hidden` cell (§15). `plans.included` only seeds the offer of an extension without a matrix row. |
+
+Privacy declarations gained the retention `until_deleted` (kept until the
+company deletes it or the workspace is deleted), for built-ins whose data
+stays after removal.
+
 Rules checked by CI: every locale key exists in `en.json` and `tr.json`
 (the other four may fall back to English, marked in the admin); every
 `permissions` entry is a known Messora scope; every `contributes` entry
@@ -723,3 +737,124 @@ Known limits: orders placed before connecting start status automations only
 from their next change; "shipped" and "delivered" need a plugin status; the
 payment check waits a fixed hour; an action's result is logged and the run
 does not wait for it.
+
+## 15. Built-in extensions and rights
+
+Spec: `docs/superpowers/specs/2026-12-13-modules-as-extensions-design.md`.
+Public API, Webhook, AI agents, the MCP server, the AI assistant and the
+nine MCP tool packs are **built-in extensions** (14 keys: `public-api`,
+`webhooks`, `ai-agents`, `mcp`, `ai-assistant`, `mcp-contacts`,
+`mcp-inbox`, `mcp-messaging`, `mcp-templates`, `mcp-campaigns`,
+`mcp-automations`, `mcp-webhooks`, `mcp-library`, `mcp-ai-profiles`). Their
+code is the main app's; the extension decides whether it runs in a
+workspace.
+
+### 15.1 Shipping and publishing
+
+- The folders live in `extensions/<key>/` like any extension (six locales
+  and six guides are required for a built-in), with `runtime: builtin`.
+- `make builtins` copies `extensions/schema/` and every built-in folder into
+  `apps/backend/internal/extensions/builtin/registry/` (committed; the
+  backend image cannot see `extensions/`). The backend embeds that copy.
+  `TestBuiltinCopyIsCurrent` fails when the copy is behind: run
+  `make builtins` after every edit.
+- **Any change to a built-in folder needs a version bump.** The golden
+  `apps/backend/internal/extensions/builtin/versions.json` pins the hash of
+  every published version; `TestBuiltinVersionsArePinned` fails on a
+  changed folder with the same version (`-update` adds a new version). A
+  published version is immutable: the same version with other content would
+  be a publish conflict, which `messora migrate` only logs.
+- `messora migrate` publishes the embedded copy **live**
+  (`builtin.PublishBuiltins`): new versions are published, an untouched
+  draft is promoted, a version an admin set to draft or disabled stays as
+  it is. A failure is not fatal (the versions published before stay) and is
+  recorded on the admin's Errors page.
+- The platform switches hide built-ins in the Market (list, detail,
+  install) while they are off: `mcp_server` hides `mcp`, the `mcp-*` packs
+  and `ai-assistant`; `ai_assistant` also hides `ai-assistant`
+  (`builtin.PlatformFlags`). Uninstall and the installed list still work.
+
+### 15.2 Offer: the plan matrix and rights
+
+Each catalogue plan has a cell per built-in in `extension_plan_rules`
+(migration 00127, seeded from the plans' features): `included`,
+`purchasable` or `hidden`. A workspace's offer (`offer` on `Extension` /
+`ExtensionDetail`, `Plan.Offers`) is that cell, or `owned` when a right valid
+now (`tenant_extension_rights`), a granted feature (`tenant_feature_grants`)
+or the company's override (`plan_overrides.features[f] = true`) gives it
+although the plan does not include it. An extension without a matrix row
+falls back to its manifest (`plans.included`, free or paid).
+
+Install refusals (409): `EXTENSION_NOT_OFFERED` (`extension`,
+`included_in`[]), `EXTENSION_PURCHASE_REQUIRED` (`extension`),
+`EXTENSION_REQUIRES` (`missing`[]); removal: `EXTENSION_HAS_DEPENDENTS`
+(`dependents`[]). Installs and removals of one workspace are serialised
+(`extensions.LockInstallations`). The assistant and connected apps never
+install a built-in: `install_extension` refuses it with `MARKET_ONLY`
+(docs/ASSISTANT.md).
+
+### 15.3 Activity
+
+For a workspace on a catalogue plan, a moved feature is on exactly when its
+extension is **active** (`entitlements.Plan.Extension`):
+
+| State | Meaning |
+|---|---|
+| `active` | Installed, entitled, not paused, everything it requires active. |
+| `not_installed` | The company has not installed it. |
+| `not_entitled` | Installed, but neither the plan, a right, a grant nor an override gives it, or the company's override `false` takes it away. |
+| `paused` | Installed and entitled, but the installation is paused (nothing pauses one yet; billing does in Stage 2). |
+| `requires_inactive` | An extension it requires is not active. |
+
+Without a catalogue plan (self-host, the default plan) there is no
+extension system and the features decide as before. What an inactive
+extension does: Public API keys and the gates answer 403
+`EXTENSION_NOT_ACTIVE` (details: the feature, `extension`, `state`);
+webhooks queue no deliveries and HTTP request steps fail; AI replies hand
+over with the reason `extension_inactive` and AI steps fail; MCP refuses
+connected apps; a pack's tools are withheld; the assistant's threads stay
+readable but take no new message. Automation steps fail with
+`extension_not_active` (the step's detail: `extension`, `state`): the steps
+before ran, the run fails at the step without retries, the flow stays
+active. Flows with such steps can still be saved. `GET /me` carries each
+built-in's state in `tenant.plan.extensions`, and the panel's locks point to
+the Market.
+
+**Cache.** Plans with their extension states are cached 30 s per tenant
+(`entitlements.DBProvider`). Install, uninstall and restore invalidate the
+tenant in the API process only; worker processes (webhook fan-out, AI
+replies, automation runs) follow within 30 s. The matrix is cached for every
+tenant for the same 30 s: an SQL edit of `extension_plan_rules` shows within
+30 s (Stage 3's matrix editor calls `InvalidateAll`).
+
+### 15.4 Existing workspaces: the hand-install report
+
+Nothing installs a built-in on a company's behalf (spec §5.2): there is no
+backfill and no consent written for anyone. After the release a workspace
+on a catalogue plan has the moved features only once its owner installs
+the extensions from the Market. The operator sees who needs what with
+
+```sh
+messora admin extensions-report [--tenant <id or slug>] [--json]
+```
+
+It runs on a read-only pool (every transaction read-only), changes nothing
+and exits 0. Per workspace that is not deleted: the plan, whether it is a
+partner (notification provider), and each built-in it has **not installed**
+but uses, with the offer (`included`/`owned` install from the Market;
+`purchasable`/`hidden` need a purchase or a right) and why:
+
+| Because | Meaning |
+|---|---|
+| `plan_feature` | The feature was on before: the plan's frozen features, the company's overrides and its granted features. |
+| `partner` | A notification provider; the Partner API needs `public-api`. |
+| `http_flows`, `ai_flows` | Active flows with HTTP request or AI steps. |
+| `ai_conversations` | Conversations in an AI mode. |
+| `mcp_grants` | Connected MCP apps (live grants); `mcp` and the packs of their scopes. |
+| `api_keys` | API keys used in the last 30 days. |
+| `required_by:<key>` | Another listed extension cannot be installed without it. |
+
+Usage counts are printed for every workspace. Hold a deployment of the
+change to an environment with real companies until the owner has the
+report and the installs are done.
+

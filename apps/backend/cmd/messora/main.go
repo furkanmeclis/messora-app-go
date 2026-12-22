@@ -25,6 +25,9 @@ Commands:
   migrate             Apply database migrations and exit
   init                Generate missing secrets into MESSORA_SECRETS_DIR and exit
   admin create        Make an account a platform admin (--email, --name, --password-stdin)
+  admin extensions-report
+                      List the built-in extensions each workspace would have to install by hand
+                      (--tenant <id or slug>, --json; read-only)
   tech-provider       Show, change or test Messora's Meta Tech Provider set-up
   search reindex      Rebuild the search documents (--tenant <id or slug>; default every workspace)
   status-page         Serve the public status page (status.<base domain>; STATUS_* variables)
@@ -54,11 +57,16 @@ func main() {
 	case "init":
 		err = app.RunInit(ctx)
 	case "admin":
-		if len(os.Args) < 3 || os.Args[2] != "create" {
+		switch {
+		case len(os.Args) >= 3 && os.Args[2] == "create":
+			err = app.RunAdminCreate(ctx, os.Args[3:])
+		case len(os.Args) >= 3 && os.Args[2] == "extensions-report":
+			err = app.RunAdminExtensionsReport(ctx, os.Args[3:])
+		default:
 			fmt.Fprintln(os.Stderr, "usage: messora admin create --email <address> [--name <name>] [--password-stdin]")
+			fmt.Fprint(os.Stderr, app.ExtensionsReportUsage)
 			os.Exit(2)
 		}
-		err = app.RunAdminCreate(ctx, os.Args[3:])
 	case "tech-provider":
 		err = app.RunTechProvider(ctx, os.Args[2:])
 		if err != nil {

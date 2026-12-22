@@ -65,6 +65,10 @@ const (
 	CodeAINotInPlan      = "ai_not_in_plan"
 	CodeRetriesExhausted = "retries_exhausted"
 	CodeStepFailed       = "step_failed"
+	// CodeExtensionNotActive: the step needs a built-in extension that is
+	// not active in the workspace (http_request: webhooks; AI steps:
+	// ai-agents). The step's detail names the extension and its state.
+	CodeExtensionNotActive = "extension_not_active"
 )
 
 // StepError is a step failure with a machine-readable code; Retryable
@@ -817,6 +821,43 @@ func (s *Service) conversation(ctx context.Context, q *db.Queries, ev trigger.Ev
 	return &conv, err
 }
 
+// extensionGate refuses a step whose built-in extension (feature f's) is
+// not active in the workspace (preflight F-17): the step fails with
+// extension_not_active and is not retried; the run fails at it, the steps
+// before it stay done and the flow stays active. Plans without the
+// extension system pass (nil): what decided before decides. A plan that
+// cannot be read fails the step with a retryable error.
+func (s *Service) extensionGate(ctx context.Context, f entitlements.Feature) *stepResult {
+	key, moved := entitlements.ExtensionOf[f]
+	if !moved || s.plans == nil {
+		return nil
+	}
+	plan, err := entitlements.For(ctx, s.plans)
+	if err != nil {
+		return &stepResult{err: fmt.Errorf("read the plan: %w", err)}
+	}
+	st := plan.Extension(key)
+	if st == "" || st == entitlements.ExtActive {
+		return nil
+	}
+	return &stepResult{err: extensionError(key, st), detail: map[string]any{"extension": key, "state": string(st)}}
+}
+
+// extensionError explains a step refused because extension key is not
+// active (shown on the run and the canvas).
+func extensionError(key string, st entitlements.ExtState) *StepError {
+	why := map[entitlements.ExtState]string{
+		entitlements.ExtNotInstalled:     "it is not installed: install it from the Market",
+		entitlements.ExtNotEntitled:      "the plan does not include it: get it in the Market",
+		entitlements.ExtPaused:           "it is paused: resume it in the Market",
+		entitlements.ExtRequiresInactive: "an extension it needs is not active: open it in the Market",
+	}[st]
+	if why == "" {
+		why = "it is not active: open it in the Market"
+	}
+	return &StepError{Code: CodeExtensionNotActive, Message: fmt.Sprintf("This step needs the %s extension, but %s.", key, why)}
+}
+
 // external runs HTTP, e-mail and AI steps (at least once).
 func (s *Service) external(ctx context.Context, st *Step, rc runCtx) stepResult {
 	if IsAIStep(st.Type) {
@@ -832,6 +873,9 @@ func (s *Service) external(ctx context.Context, st *Step, rc runCtx) stepResult 
 		}
 		return stepResult{outcome: "ok", detail: map[string]any{"to": rc.fill(st.To)}}
 	case "http_request":
+		if res := s.extensionGate(ctx, entitlements.Webhooks); res != nil {
+			return *res
+		}
 		if s.http == nil {
 			return stepResult{outcome: "skipped", detail: map[string]any{"reason": "http_not_configured"}}
 		}
