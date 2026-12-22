@@ -31,11 +31,11 @@ var presetsMoved = map[string]string{
 // InstallAutomationPreset implements api.ServerInterface. The former
 // install of a ready-made automation is gone (the presets are Market
 // content packs); store app 1.0.1 may still call it from a cached list,
-// so it answers 410 PRESETS_MOVED with a message the user can act on.
+// so it answers 409 PRESETS_MOVED (store app 1.0.1 shows the server text only for 409 and 422) with a message the user can act on.
 func (h *Handler) InstallAutomationPreset(w http.ResponseWriter, r *http.Request, _ string, _ api.InstallAutomationPresetParams) {
 	msg := presetsMoved[templates.SupportLocale(r.Header.Get("Accept-Language"))]
 	if msg == "" {
 		msg = presetsMoved["en"]
 	}
-	h.fail(w, r, &apperr.Error{Status: http.StatusGone, Code: "PRESETS_MOVED", Message: msg})
+	h.fail(w, r, &apperr.Error{Status: http.StatusConflict, Code: "PRESETS_MOVED", Message: msg})
 }

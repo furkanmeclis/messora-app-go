@@ -11,7 +11,7 @@ import (
 )
 
 // Store app 1.0.1 may still install a preset from a cached list: the
-// former endpoint answers 410 PRESETS_MOVED in the caller's language.
+// former endpoint answers 409 PRESETS_MOVED in the caller's language.
 func TestInstallAutomationPresetMoved(t *testing.T) {
 	cases := map[string]string{
 		"":               "Market",
@@ -30,7 +30,7 @@ func TestInstallAutomationPresetMoved(t *testing.T) {
 		}
 		w := httptest.NewRecorder()
 		(&Handler{}).InstallAutomationPreset(w, r, "welcome", api.InstallAutomationPresetParams{})
-		if w.Code != http.StatusGone {
+		if w.Code != http.StatusConflict {
 			t.Fatalf("%q: status %d", lang, w.Code)
 		}
 		var body struct {

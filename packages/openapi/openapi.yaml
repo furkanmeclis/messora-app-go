@@ -5799,9 +5799,9 @@ paths:
       x-mobile: true
       deprecated: true
       tags: [automations]
-      summary: The former install of a ready-made automation (always 410)
+      summary: The former install of a ready-made automation (always 409)
       description: >-
-        Always answers 410 with the code `PRESETS_MOVED`: the ready automations are content packs
+        Always answers 409 with the code `PRESETS_MOVED` (409 because store app 1.0.1 shows the server's text only for 409 and 422): the ready automations are content packs
         of the Market now (`GET /extensions`, category `automation-recipes`), installed with
         `POST /extensions/{extensionKey}/install`. Kept for store app 1.0.1, which may still offer
         a preset from a cached list; the message (in the language of Accept-Language) tells the
@@ -5823,7 +5823,7 @@ paths:
           application/json:
             schema: { type: object, description: Ignored. }
       responses:
-        "410":
+        "409":
           description: The ready automations moved to the Market (`PRESETS_MOVED`).
           content:
             application/json:
