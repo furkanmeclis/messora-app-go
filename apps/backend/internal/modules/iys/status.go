@@ -3,6 +3,7 @@ package iys
 import (
 	"context"
 	"errors"
+	"regexp"
 	"time"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
@@ -10,6 +11,9 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/iys/provider"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
+
+// turkishNumber is the shape of a Turkish number in İYS.
+var turkishNumber = regexp.MustCompile(`^\+90[0-9]{10}$`)
 
 // statusTTL is how long a looked-up status is used without asking again.
 const statusTTL = 24 * time.Hour
@@ -101,9 +105,21 @@ func (s *Service) Rule(ctx context.Context, q *db.Queries) (consent.TurkeyRule, 
 // caller blocks them as iys_unavailable); a credentials failure also
 // unverifies the settings and tells the company.
 func (s *Service) Statuses(ctx context.Context, q *db.Queries, phones []string) (map[string]consent.IYSStatus, error) {
-	if len(phones) == 0 {
-		return map[string]consent.IYSStatus{}, nil
+	// A +90 number that is not a Turkish number's shape (ten digits)
+	// cannot be in İYS: no record, not asked.
+	out := map[string]consent.IYSStatus{}
+	valid := phones[:0:0]
+	for _, p := range phones {
+		if turkishNumber.MatchString(p) {
+			valid = append(valid, p)
+		} else {
+			out[p] = consent.IYSNone
+		}
 	}
+	if len(valid) == 0 {
+		return out, nil
+	}
+	phones = valid
 	cached, err := q.GetIysStatuses(ctx, phones)
 	if err != nil {
 		return nil, err
@@ -122,7 +138,10 @@ func (s *Service) Statuses(ctx context.Context, q *db.Queries, phones []string) 
 		}
 		return p.Check(ctx, cfg, rs)
 	}
-	out, got, perr := resolve(ctx, s.o.Now(), cached, phones, checkBatch, check)
+	got0, got, perr := resolve(ctx, s.o.Now(), cached, phones, checkBatch, check)
+	for k, v := range got0 {
+		out[k] = v
+	}
 	for _, f := range got {
 		var call *string
 		if f.call != "" {

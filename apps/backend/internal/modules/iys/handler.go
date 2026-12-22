@@ -54,3 +54,17 @@ func (h *Handler) TestIysConnection(w http.ResponseWriter, r *http.Request) {
 	v, err := h.svc.TestConnection(r.Context())
 	h.respond(w, r, http.StatusOK, v, err)
 }
+
+// RecordIysGateChoice implements api.ServerInterface.
+func (h *Handler) RecordIysGateChoice(w http.ResponseWriter, r *http.Request) {
+	var in api.IysGateChoiceRequest
+	if err := httpx.Decode(r, &in); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	if err := h.svc.RecordGateChoice(r.Context(), in); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}

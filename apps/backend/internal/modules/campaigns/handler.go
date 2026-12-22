@@ -429,6 +429,11 @@ func (h *Handler) PreflightCampaign(w http.ResponseWriter, r *http.Request) {
 	if p.Room.Limited {
 		out.ContactsUsed, out.ContactLimit = &p.Room.Used, &p.Room.Limit
 	}
+	if p.IYS != nil {
+		out.Iys = &api.CampaignPreflightIys{Required: p.IYS.Required, ExtensionActive: p.IYS.ExtensionActive, InScope: p.IYS.InScope,
+			Unconsented: p.IYS.Unconsented, Ret: p.IYS.Ret, Unknown: p.IYS.Unknown, Unavailable: p.IYS.Unavail,
+			Suggested: p.IYS.Suggested, TextVersion: IYSGateTextVersion}
+	}
 	httpx.JSON(w, r, http.StatusOK, out)
 }
 

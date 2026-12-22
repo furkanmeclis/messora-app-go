@@ -28,6 +28,10 @@ type sendRules struct {
 	// phone numbers only.
 	account    uuid.UUID
 	needsPhone bool
+	// turkey is the İYS rule for marketing to +90 numbers (docs/IYS.md);
+	// consentedOnly: the audience sends only to recorded consent there.
+	turkey        consent.TurkeyRule
+	consentedOnly bool
 }
 
 // rulesFor reads the template category and the consent policy. A template
@@ -52,14 +56,57 @@ func rulesFor(ctx context.Context, q *db.Queries, phoneNumberID uuid.UUID, name,
 		return r, err
 	}
 	r.policy = st.Policy()
+	if r.category == consent.Marketing {
+		if r.turkey, err = consent.Guard().Rule(ctx, q); err != nil {
+			return r, err
+		}
+	}
 	return r, nil
 }
 
+// rulesOf is rulesFor with the audience's consented-only choice.
+func rulesOf(ctx context.Context, q *db.Queries, phoneNumberID uuid.UUID, name, language string, a Audience) (sendRules, error) {
+	r, err := rulesFor(ctx, q, phoneNumberID, name, language)
+	r.consentedOnly = a.ConsentedOnly
+	return r, err
+}
+
+// turkeyBase is the part of the İYS rule that needs no answer from İYS, for
+// a contact Decide allowed; needsStatus: İYS's answer decides the rest.
+func (r sendRules) turkeyBase(st consent.State, turkey bool) (d consent.Decision, needsStatus bool) {
+	d = consent.Decision{Verdict: consent.Allow}
+	if !turkey || r.category != consent.Marketing {
+		return d, false
+	}
+	if r.consentedOnly && !consent.HasRecordedMarketingConsent(st) {
+		return consent.Decision{Verdict: consent.Block, Reason: consent.ReasonIYSNoConsent}, false
+	}
+	if r.turkey.ExtensionActive {
+		return d, true
+	}
+	return consent.DecideTurkey(st, "", r.turkey), false
+}
+
+// needsStatuses: İYS's answers decide for the +90 recipients.
+func (r sendRules) needsStatuses() bool {
+	return r.category == consent.Marketing && r.turkey.ExtensionActive
+}
+
 // decide is what the rules say for one contact, and where its message goes:
-// consent first, then whether WhatsApp lets the number write to it.
-func (r sendRules) decide(ctx context.Context, q *db.Queries, c db.Contact) (consent.Decision, messaging.Address, error) {
-	d := consent.Decide(consent.StateOf(c), r.category, r.policy)
+// consent first (with the İYS rule for +90 numbers), then whether WhatsApp
+// lets the number write to it. statuses are İYS's answers; nil when they
+// were not looked up (the send path checks again right before Meta).
+func (r sendRules) decide(ctx context.Context, q *db.Queries, c db.Contact, statuses map[string]consent.IYSStatus) (consent.Decision, messaging.Address, error) {
+	st := consent.StateOf(c)
+	d := consent.Decide(st, r.category, r.policy)
 	if !d.Allowed() {
+		return d, messaging.Address{}, nil
+	}
+	td, needs := r.turkeyBase(st, consent.InTurkeyScope(c, r.category))
+	if needs && statuses != nil {
+		td = consent.DecideTurkey(st, statuses[*c.PhoneE164], r.turkey)
+	}
+	if d = consent.Combine(d, td); !d.Allowed() {
 		return d, messaging.Address{}, nil
 	}
 	a, reason, err := messaging.AddressOf(ctx, q, c, r.account, r.needsPhone)
@@ -69,10 +116,15 @@ func (r sendRules) decide(ctx context.Context, q *db.Queries, c db.Contact) (con
 	return d, a, err
 }
 
-// decideGroup is decide for contacts counted together.
-func (r sendRules) decideGroup(st consent.State, noPhone, noUserID bool) consent.Decision {
+// decideGroup is decide for contacts counted together; with the İYS
+// extension İYS's answers are counted apart (iysCounts).
+func (r sendRules) decideGroup(st consent.State, noPhone, noUserID, turkey bool) consent.Decision {
 	d := consent.Decide(st, r.category, r.policy)
 	if !d.Allowed() {
+		return d
+	}
+	td, _ := r.turkeyBase(st, turkey && !noPhone)
+	if d = consent.Combine(d, td); !d.Allowed() {
 		return d
 	}
 	if reason := messaging.Unaddressable(!noPhone, !noUserID, r.needsPhone); reason != "" {
@@ -113,6 +165,8 @@ type Preflight struct {
 	// yet; Room is the plan's contact limit.
 	NewContacts int64
 	Room        entitlements.CampaignRoom
+	// IYS is the İYS rule for a marketing template (nil otherwise).
+	IYS *IYSPreflight
 }
 
 // capOf is the number's fixed throughput limit, nil without one.
@@ -144,7 +198,7 @@ func (s *Service) Preflight(ctx context.Context, a Audience, phoneNumberID *uuid
 	} else if err != nil {
 		return Preflight{}, err
 	}
-	rules, err := rulesFor(ctx, s.q, pn.ID, name, language)
+	rules, err := rulesOf(ctx, s.q, pn.ID, name, language, a)
 	if err != nil {
 		return Preflight{}, err
 	}
@@ -164,7 +218,7 @@ func (s *Service) Preflight(ctx context.Context, a Audience, phoneNumberID *uuid
 	}
 	for _, g := range groups {
 		out.Total += g.N
-		d := rules.decideGroup(g.State, g.NoPhone, g.NoUserID)
+		d := rules.decideGroup(g.State, g.NoPhone, g.NoUserID, g.TurkeyPhone)
 		switch d.Verdict {
 		case consent.Block:
 			out.Blocked += g.N
@@ -179,6 +233,9 @@ func (s *Service) Preflight(ctx context.Context, a Audience, phoneNumberID *uuid
 		default:
 			out.Eligible += g.N
 		}
+	}
+	if err := s.iysPreflight(ctx, a, rules, groups, &out, blocked, warned); err != nil {
+		return out, err
 	}
 	out.BlockedReasons, out.WarnedReasons = sorted(blocked), sorted(warned)
 	if a.PreviousCampaign != nil {
@@ -202,7 +259,7 @@ func (s *Service) groups(ctx context.Context, tx db.DBTX, q *db.Queries, a Audie
 // towards the plan's contacts yet.
 func newContacts(groups []contacts.ConsentGroup, rules sendRules) (n int64) {
 	for _, g := range groups {
-		if g.New && rules.decideGroup(g.State, g.NoPhone, g.NoUserID).Allowed() {
+		if g.New && rules.decideGroup(g.State, g.NoPhone, g.NoUserID, g.TurkeyPhone).Allowed() {
 			n += g.N
 		}
 	}
@@ -228,7 +285,7 @@ func (s *Service) checkRoom(ctx context.Context, tx db.DBTX, q *db.Queries, c db
 	if err != nil {
 		return err
 	}
-	rules, err := rulesFor(ctx, q, pn.ID, c.TemplateName, c.TemplateLanguage)
+	rules, err := rulesOf(ctx, q, pn.ID, c.TemplateName, c.TemplateLanguage, a)
 	if err != nil {
 		return err
 	}

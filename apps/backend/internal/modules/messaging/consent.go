@@ -35,10 +35,11 @@ func (s *Service) checkConsent(ctx context.Context, q *db.Queries, c db.Contact,
 
 // turkeyDecision applies the Turkish rule (docs/IYS.md) to a marketing
 // message to a +90 number that Decide allowed. cachedOnly is the last check
-// right before Meta: it reads the İYS status cache only, whatever its age,
+// right before Meta: it reads the İYS status cache, whatever its age,
 // because queueing looked the status up at most a day earlier and the hot
 // path makes no integrator call; a RET recorded since (a refusal report or
-// an integrator push) still blocks.
+// an integrator push) still blocks. A number missing from the cache is
+// looked up.
 func turkeyDecision(ctx context.Context, q *db.Queries, g consent.MarketingGuard, c db.Contact, category string, st consent.State,
 	cachedOnly bool) (consent.Decision, error) {
 	if !consent.InTurkeyScope(c, category) {
@@ -57,7 +58,10 @@ func turkeyDecision(ctx context.Context, q *db.Queries, g consent.MarketingGuard
 		var m map[string]consent.IYSStatus
 		if cs, ok := g.(consent.CachedStatuses); ok && cachedOnly {
 			m, err = cs.CachedStatuses(ctx, q, phones)
-		} else {
+		}
+		if _, cached := m[*c.PhoneE164]; err == nil && !cached {
+			// Never looked up (queued before the extension was set up, or
+			// a campaign recipient queued without asking): ask now.
 			m, err = g.Statuses(ctx, q, phones)
 		}
 		if err != nil {

@@ -258,7 +258,10 @@ type ConsentGroup struct {
 	NoPhone, NoUserID bool
 	// New: the contacts do not count towards the plan's contacts yet.
 	New bool
-	N   int64
+	// TurkeyPhone: their phone number is Turkish (+90), where the İYS rule
+	// applies to marketing (docs/IYS.md).
+	TurkeyPhone bool
+	N           int64
 }
 
 // noAddress are the NoPhone and NoUserID columns; account is the
@@ -277,8 +280,9 @@ func (s *Service) ConsentGroups(ctx context.Context, tx db.DBTX, f Filter, accou
 	}
 	args = append(args, accountID)
 	rows, err := tx.Query(ctx, `SELECT c.marketing_consent, c.service_consent, c.opted_out_at IS NOT NULL,
-			c.meta_marketing_stopped_at IS NOT NULL, c.undeliverable_at IS NOT NULL, `+noAddress(fmt.Sprintf("$%d", len(args)))+`, NOT c.counted, count(*)
-		FROM contacts c WHERE `+where+` GROUP BY 1, 2, 3, 4, 5, 6, 7, 8`, args...)
+			c.meta_marketing_stopped_at IS NOT NULL, c.undeliverable_at IS NOT NULL, `+noAddress(fmt.Sprintf("$%d", len(args)))+`, NOT c.counted,
+			coalesce(c.phone_e164 LIKE '+90%', false), count(*)
+		FROM contacts c WHERE `+where+` GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9`, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -293,12 +297,12 @@ func (s *Service) ConsentGroups(ctx context.Context, tx db.DBTX, f Filter, accou
 	}
 	for rows.Next() {
 		var m, sv string
-		var out1, stopped, undeliverable, noPhone, noUserID, fresh bool
+		var out1, stopped, undeliverable, noPhone, noUserID, fresh, turkey bool
 		var n int64
-		if err := rows.Scan(&m, &sv, &out1, &stopped, &undeliverable, &noPhone, &noUserID, &fresh, &n); err != nil {
+		if err := rows.Scan(&m, &sv, &out1, &stopped, &undeliverable, &noPhone, &noUserID, &fresh, &turkey, &n); err != nil {
 			return nil, err
 		}
-		out = append(out, ConsentGroup{N: n, NoPhone: noPhone, NoUserID: noUserID, New: fresh, State: consent.StateOf(db.Contact{MarketingConsent: m, ServiceConsent: sv,
+		out = append(out, ConsentGroup{N: n, NoPhone: noPhone, NoUserID: noUserID, New: fresh, TurkeyPhone: turkey, State: consent.StateOf(db.Contact{MarketingConsent: m, ServiceConsent: sv,
 			OptedOutAt: flag(out1), MetaMarketingStoppedAt: flag(stopped), UndeliverableAt: flag(undeliverable)})})
 	}
 	return out, rows.Err()

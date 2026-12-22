@@ -1507,6 +1507,29 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         default: { $ref: "#/components/responses/Error" }
 
+  /iys/gate-choices:
+    post:
+      operationId: recordIysGateChoice
+      x-mobile: true
+      tags: [iys]
+      summary: Record what a member chose in the İYS dialog (audited)
+      description: >-
+        The panel and the app call this when a member answers the İYS dialog shown
+        before a campaign: install the extension, send only to people with recorded
+        consent, or close it. Not gated by the extension.
+      security: [{ session: [campaigns.start] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IysGateChoiceRequest" }
+      responses:
+        "204": { description: Recorded }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        default: { $ref: "#/components/responses/Error" }
+
   /iys/settings:
     get:
       operationId: getIysSettings
@@ -4374,7 +4397,13 @@ paths:
         People who do not count towards the plan's contacts yet (imported
         from a phone) count once they are written to: a campaign that does
         not fit is refused with 409 PLAN_LIMIT_REACHED, and the detail
-        new_contacts says how many of its people are new.
+        new_contacts says how many of its people are new. A marketing
+        campaign with Turkish (+90) recipients without recorded marketing
+        consent is refused with 409 IYS_EXTENSION_REQUIRED while the platform
+        requires İYS and the İYS extension is not set up (details: in_scope,
+        unconsented, text_version); set audience.consented_only or set up the
+        extension. While İYS cannot be asked a starting campaign pauses with
+        the reason iys_unavailable and goes on when resumed.
       security: [{ session: [campaigns.start] }, { apiKey: [campaigns.start] }]
       parameters:
         - { $ref: "#/components/parameters/CampaignId" }
@@ -21171,10 +21200,16 @@ components:
     CampaignAudience:
       type: object
       additionalProperties: false
-      description: Exactly one of the properties.
+      description: Exactly one of the sources (every property but consented_only).
       minProperties: 1
-      maxProperties: 1
+      maxProperties: 2
       properties:
+        consented_only:
+          type: boolean
+          description: >-
+            Send only to people who have marketing consent recorded in Messora
+            (Turkish +90 numbers; others are unaffected). The others are
+            skipped with the reason iys_no_consent.
         segment_id: { type: string, format: uuid }
         group_id: { type: string, format: uuid }
         tag_id: { type: string, format: uuid }
@@ -21352,7 +21387,7 @@ components:
         offer_id: { type: [string, "null"], format: uuid, description: The offer the campaign promotes (see Offer). }
         priority: { $ref: "#/components/schemas/CampaignPriority" }
         max_mps: { type: [number, "null"], format: double, description: Rate cap in messages per second; null = its fair share. }
-        paused_reason: { type: [string, "null"], description: "Why it is paused: manual, messaging_limit, offer_expired, channel_disconnected (its WhatsApp account is disconnected; it goes on by itself after the reconnect), template_unavailable (after a reconnect its template is missing or not approved), contact_limit (the plan's contact limit is full and the next recipient would be a new contact) … (license_restricted on campaigns paused by the former licence check)" }
+        paused_reason: { type: [string, "null"], description: "Why it is paused: manual, messaging_limit, offer_expired, channel_disconnected (its WhatsApp account is disconnected; it goes on by itself after the reconnect), template_unavailable (after a reconnect its template is missing or not approved), contact_limit (the plan's contact limit is full and the next recipient would be a new contact), iys_unavailable (İYS could not be asked while collecting recipients; resume to try again) … (license_restricted on campaigns paused by the former licence check)" }
         paused_at: { type: [string, "null"], format: date-time }
         paused_by: { type: [string, "null"], format: uuid }
         resume_at: { type: [string, "null"], format: date-time, description: "When it resumes by itself (limit frees up, or a scheduled resume)." }
@@ -21490,8 +21525,8 @@ components:
       properties:
         reason:
           type: string
-          enum: [opted_out, meta_marketing_stopped, undeliverable, opt_out_requested, consent_unknown, replied_after_opt_out, authentication_needs_phone, no_whatsapp_id]
-          description: "authentication_needs_phone: one-time code templates need a phone number and the contact has none; no_whatsapp_id: the contact has neither a phone number nor a user id this number can send to."
+          enum: [opted_out, meta_marketing_stopped, undeliverable, opt_out_requested, consent_unknown, replied_after_opt_out, authentication_needs_phone, no_whatsapp_id, iys_required, iys_ret, iys_unknown, iys_unavailable, iys_no_consent]
+          description: "iys_required: the platform requires İYS for marketing to +90 numbers and the contact has no recorded consent; iys_ret: İYS records a refusal; iys_unknown: İYS has no record (sent with a warning); iys_unavailable: İYS could not be asked; iys_no_consent: skipped by a consented-only audience. authentication_needs_phone: one-time code templates need a phone number and the contact has none; no_whatsapp_id: the contact has neither a phone number nor a user id this number can send to."
         count: { type: integer, format: int64 }
         hard: { type: boolean, description: A hard block cannot be overridden by any setting. }
 
@@ -21539,6 +21574,8 @@ components:
           description: >-
             The plan's contact limit (null without one). The campaign cannot
             start when contacts_used + new_contacts is above it.
+        iys:
+          $ref: "#/components/schemas/CampaignPreflightIys"
         by_failure_class:
           type: object
           description: >-
@@ -21546,6 +21583,23 @@ components:
             why they were not reached (all classes, including those that cannot
             be selected, and "reached").
           additionalProperties: { type: integer, format: int64 }
+
+    CampaignPreflightIys:
+      type: object
+      description: >-
+        The İYS rule for a marketing template; absent for other categories.
+        in_scope counts +90 recipients the consent rules otherwise allow.
+      required: [required, extension_active, in_scope, unconsented, ret, unknown, unavailable, suggested, text_version]
+      properties:
+        required: { type: boolean, description: The platform requires İYS (or recorded consent) for this workspace. }
+        extension_active: { type: boolean, description: The İYS extension is installed and its connection verified. }
+        in_scope: { type: integer, format: int64 }
+        unconsented: { type: integer, format: int64, description: "Of in_scope, without recorded marketing consent." }
+        ret: { type: integer, format: int64, description: "With the extension, İYS records a refusal (blocked)." }
+        unknown: { type: integer, format: int64, description: "With the extension, İYS has no record (sent with a warning)." }
+        unavailable: { type: integer, format: int64, description: "With the extension, not looked up now; they are looked up when the campaign starts." }
+        suggested: { type: boolean, description: The İYS extension is not installed and the audience has +90 recipients. }
+        text_version: { type: string, description: "The version of the İYS dialog text; send it back with recordIysGateChoice." }
 
     CampaignPreflightResponse:
       type: object
@@ -21597,7 +21651,7 @@ components:
         status: { $ref: "#/components/schemas/CampaignStatus" }
         reason:
           type: string
-          description: manual, system, messaging_limit, contact_limit, offer_expired, or a later automatic reason (license_restricted on pauses made by the former licence check).
+          description: manual, system, messaging_limit, contact_limit, offer_expired, iys_unavailable, or a later automatic reason (license_restricted on pauses made by the former licence check).
         detail: { type: object, additionalProperties: true }
         paused_at: { type: string, format: date-time }
         paused_by: { type: [string, "null"], format: uuid }
@@ -24016,6 +24070,15 @@ components:
           description: The provider's fields (see `providers`); replaces every stored credential.
           additionalProperties: { type: string, maxLength: 500 }
         clear_credentials: { type: boolean }
+    IysGateChoiceRequest:
+      type: object
+      additionalProperties: false
+      required: [choice, text_version]
+      properties:
+        campaign_id: { type: string, format: uuid }
+        choice: { type: string, enum: [install, consented_only, dismissed] }
+        text_version: { type: string, minLength: 1, maxLength: 40 }
+        unconsented: { type: integer, format: int64, minimum: 0, description: The number of unconsented recipients the dialog showed. }
     IysConnectionTest:
       type: object
       required: [ok]

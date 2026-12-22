@@ -10,6 +10,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/modules/iys/provider/iysfake"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
+	"github.com/google/uuid"
 )
 
 // iysAudits counts the audit rows of an İYS action: the platform log and
@@ -246,5 +247,160 @@ func TestIysStatusDecidesSends(t *testing.T) {
 	}
 	if m := h.message(owner, id); m["status"] != "skipped" || m["error_code"] != "iys_ret" {
 		t.Fatalf("recheck: %v", m)
+	}
+}
+
+// iysAudience seeds 3 +90 contacts with unknown consent, 2 +90 contacts
+// with recorded marketing consent and 1 +49 contact, all tagged; it
+// returns the tag.
+func (h *harness) iysAudience() string {
+	h.t.Helper()
+	tag := h.seedContacts(3, "+9053")
+	h.seedContacts(2, "+9054")
+	h.seedContacts(1, "+49151")
+	h.ownerExec(`UPDATE contacts SET marketing_consent = 'opted_in' WHERE phone_e164 LIKE '+9054%'`)
+	return tag
+}
+
+func (h *harness) marketingCampaign(token, tag string, consentedOnly bool) string {
+	h.t.Helper()
+	aud := map[string]any{"tag_id": tag}
+	if consentedOnly {
+		aud["consented_only"] = true
+	}
+	r := h.do(call{method: "POST", path: "/api/v1/campaigns", token: token, body: map[string]any{"name": "Sale " + uuid.NewString()[:8],
+		"template_name": "spring_sale", "template_language": "en", "audience": aud, "window_size": 10}})
+	h.expect(r, 201, "")
+	return r.data()["id"].(string)
+}
+
+func (h *harness) preflightIYS(token, tag string) map[string]any {
+	h.t.Helper()
+	r := h.do(call{method: "POST", path: "/api/v1/campaigns/preflight", token: token, body: map[string]any{
+		"template_name": "spring_sale", "template_language": "en", "audience": map[string]any{"tag_id": tag}}})
+	h.expect(r, 200, "")
+	return r.data()["iys"].(map[string]any)
+}
+
+func (h *harness) recipientsBy(campaign string) map[string]int {
+	h.t.Helper()
+	rows, err := h.pool.Query(h.ctx(), `SELECT state || ':' || coalesce(skip_reason, ''), count(*) FROM campaign_recipients WHERE campaign_id = $1 GROUP BY 1`, campaign)
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	defer rows.Close()
+	out := map[string]int{}
+	for rows.Next() {
+		var k string
+		var n int
+		if err := rows.Scan(&k, &n); err != nil {
+			h.t.Fatal(err)
+		}
+		out[k] = n
+	}
+	return out
+}
+
+func TestCampaignStartNeedsIYS(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.connect()
+	h.addMarketingTemplate()
+	h.svc.campaigns.TickInterval = 0
+	h.iysRequire(true)
+	h.uninstall("iys")
+	tag := h.iysAudience()
+
+	p := h.preflightIYS(owner, tag)
+	if p["in_scope"] != float64(5) || p["unconsented"] != float64(3) || p["required"] != true || p["suggested"] != true || p["text_version"] == "" {
+		t.Fatalf("preflight: %v", p)
+	}
+	id := h.marketingCampaign(owner, tag, false)
+	r := h.do(call{method: "POST", path: "/api/v1/campaigns/" + id + "/start", token: owner})
+	h.expect(r, 409, "IYS_EXTENSION_REQUIRED")
+	if !strings.Contains(string(r.raw), `"unconsented"`) || !strings.Contains(string(r.raw), "iys-gate-2026-12") {
+		t.Fatalf("details: %s", r.raw)
+	}
+
+	only := h.marketingCampaign(owner, tag, true)
+	h.expect(h.do(call{method: "POST", path: "/api/v1/campaigns/" + only + "/start", token: owner}), 200, "")
+	h.pump(h.ctx(), 1) // materialise
+	got := h.recipientsBy(only)
+	if got["skipped:iys_no_consent"] != 3 || got["pending:"]+got["queued:"]+got["sent:"] != 3 {
+		t.Fatalf("recipients: %v", got)
+	}
+}
+
+func TestCampaignWithExtension(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.connect()
+	h.addMarketingTemplate()
+	h.svc.campaigns.TickInterval = 0
+	f := h.iysFake()
+	h.iysConfigure(owner)
+	tag := h.seedContacts(3, "+9055")
+	f.SetStatus("+905500000001", "RET")
+	f.SetStatus("+905500000003", "ONAY")
+
+	p := h.preflightIYS(owner, tag)
+	if p["extension_active"] != true || p["ret"] != float64(1) || p["unknown"] != float64(1) || p["unavailable"] != float64(0) {
+		t.Fatalf("preflight: %v", p)
+	}
+	id := h.marketingCampaign(owner, tag, false)
+	h.expect(h.do(call{method: "POST", path: "/api/v1/campaigns/" + id + "/start", token: owner}), 200, "")
+	h.pump(h.ctx(), 1)
+	got := h.recipientsBy(id)
+	if got["skipped:iys_ret"] != 1 || got["pending:"] != 2 {
+		t.Fatalf("recipients: %v", got)
+	}
+}
+
+func TestCampaignPausesOnIYSOutage(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.connect()
+	h.addMarketingTemplate()
+	h.svc.campaigns.TickInterval = 0
+	f := h.iysFake()
+	h.iysConfigure(owner)
+	tag := h.seedContacts(3, "+9056")
+	id := h.marketingCampaign(owner, tag, false)
+	f.SetDown(true)
+	h.expect(h.do(call{method: "POST", path: "/api/v1/campaigns/" + id + "/start", token: owner}), 200, "")
+	h.pump(h.ctx(), 1)
+	var status, reason string
+	if err := h.pool.QueryRow(h.ctx(), `SELECT status, coalesce(paused_reason, '') FROM campaigns WHERE id = $1`, id).Scan(&status, &reason); err != nil {
+		t.Fatal(err)
+	}
+	if status != "paused" || reason != "iys_unavailable" {
+		t.Fatalf("%s %s", status, reason)
+	}
+	f.SetDown(false)
+	h.expect(h.do(call{method: "POST", path: "/api/v1/campaigns/" + id + "/resume", token: owner}), 200, "")
+	if st := h.runCampaign(id, time.Minute); st != "completed" {
+		t.Fatalf("campaign %s", st)
+	}
+	h.assertExactlyOnce(id, 3)
+}
+
+func TestGateChoiceAudited(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.connect()
+	h.addMarketingTemplate()
+	tag := h.seedContacts(1, "+9057")
+	id := h.marketingCampaign(owner, tag, false)
+	h.expect(h.do(call{method: "POST", path: "/api/v1/iys/gate-choices", token: owner, body: map[string]any{
+		"campaign_id": id, "choice": "consented_only", "text_version": "iys-gate-2026-12", "unconsented": 1}}), 204, "")
+	h.expect(h.do(call{method: "POST", path: "/api/v1/iys/gate-choices", token: owner, body: map[string]any{
+		"choice": "maybe", "text_version": "iys-gate-2026-12"}}), 422, "")
+	if _, c := h.iysAudits("iys.gate_choice"); c != 1 {
+		t.Fatalf("%d audit rows", c)
+	}
+	var changes string
+	if err := h.owner.QueryRow(h.ctx(), `SELECT changes::text FROM audit_logs WHERE action = 'iys.gate_choice'`).Scan(&changes); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"consented_only", id, "iys-gate-2026-12", `"unconsented": 1`} {
+		if !strings.Contains(changes, want) {
+			t.Fatalf("audit %s lacks %s", changes, want)
+		}
 	}
 }
