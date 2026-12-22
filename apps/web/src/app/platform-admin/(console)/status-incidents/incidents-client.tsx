@@ -276,13 +276,24 @@ export function IncidentList({ incidents }: { incidents: Incident[] }) {
                                     ),
                                 },
                                 {
+                                    // The incident's status and whether the
+                                    // status page shows it, in one row.
                                     label: t('ops.incidents.columns.status'),
                                     value: (
-                                        <ToneBadge level={shown.status}>
-                                            {t(
-                                                `ops.incidents.status.${shown.status}`,
-                                            )}
-                                        </ToneBadge>
+                                        <span className="flex flex-wrap items-center gap-1.5">
+                                            <ToneBadge level={shown.status}>
+                                                {t(
+                                                    `ops.incidents.status.${shown.status}`,
+                                                )}
+                                            </ToneBadge>
+                                            <span className="text-muted-foreground">
+                                                {shown.published
+                                                    ? t(
+                                                          'ops.incidents.published',
+                                                      )
+                                                    : t('ops.incidents.draft')}
+                                            </span>
+                                        </span>
                                     ),
                                 },
                                 {
@@ -298,12 +309,6 @@ export function IncidentList({ incidents }: { incidents: Incident[] }) {
                                     value: shown.components
                                         .map((c) => t(`ops.components.${c}`))
                                         .join(', '),
-                                },
-                                {
-                                    label: t('ops.incidents.published'),
-                                    value: shown.published
-                                        ? t('ops.incidents.published')
-                                        : t('ops.incidents.draft'),
                                 },
                             ]}
                         />
