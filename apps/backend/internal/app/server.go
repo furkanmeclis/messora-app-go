@@ -592,6 +592,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	out.iys = iys.New(pool, iys.Options{Sealer: sealer, Plans: func() entitlements.Provider { return out.plans }, Runtime: rt,
 		PlatformTx: idsvc.PlatformTx, InvalidateRuntime: rt.Invalidate, WebhookBaseURL: cfg.Meta.WebhookBaseURL, Logger: log})
 	plat.SetTenantIYS(out.iys.TenantState)
+	consent.SetMarketingGuard(out.iys)
 	// Webhook limits and the webhooks feature come from the tenant's plan;
 	// an endpoint switched off automatically is reported to the
 	// workspace's owners and admins by e-mail.
