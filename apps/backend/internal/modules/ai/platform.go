@@ -456,6 +456,23 @@ func (s *Service) plan(ctx context.Context) (entitlements.Plan, error) {
 	return entitlements.For(ctx, s.plans)
 }
 
+// AgentsRefusal is the refusal of AI work when the workspace's AI agents
+// extension is not active (ExtensionInactive reports it), nil otherwise.
+// A plan without the extension system answers nil: Generate refuses it as
+// before.
+func (s *Service) AgentsRefusal(ctx context.Context) error {
+	plan, err := s.plan(ctx)
+	if err != nil {
+		return err
+	}
+	if err := plan.Require(entitlements.AIAgents); err != nil {
+		if e := NotInPlan("AI is not included in the workspace's plan", err); ExtensionInactive(e) {
+			return e
+		}
+	}
+	return nil
+}
+
 // OwnKeysAllowed reports whether the context's company may use its own AI
 // keys (byo_ai_keys).
 func (s *Service) OwnKeysAllowed(ctx context.Context) bool {

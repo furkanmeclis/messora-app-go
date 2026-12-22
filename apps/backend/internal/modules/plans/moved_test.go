@@ -2,6 +2,7 @@ package plans
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
@@ -62,5 +63,38 @@ func TestPlanEditorMovedFeatures(t *testing.T) {
 	if rules["public-api"] != entitlements.OfferIncluded || rules["mcp"] != entitlements.OfferIncluded ||
 		rules["webhooks"] != entitlements.OfferPurchasable || rules["ai-assistant"] != entitlements.OfferPurchasable {
 		t.Fatalf("rules: %v", rules)
+	}
+}
+
+// The plan.update audit entry does not claim the moved features an older
+// editor sent: they were ignored, and it says so.
+func TestUpdateAuditLeavesIgnoredFeatures(t *testing.T) {
+	patch := func(body string) api.PlatformPlanPatch {
+		var in api.PlatformPlanPatch
+		if err := json.Unmarshal([]byte(body), &in); err != nil {
+			t.Fatal(err)
+		}
+		return in
+	}
+	c := updateChanges("growth", patch(`{"features": {"custom_smtp": true, "webhooks": true, "mcp_insights": false}}`))
+	if c["key"] != "growth" {
+		t.Fatalf("key: %v", c)
+	}
+	f, _ := c["features"].(map[string]any)
+	if f["custom_smtp"] != true || f["webhooks"] != nil || f["mcp_insights"] != nil {
+		t.Fatalf("features: %v", c["features"])
+	}
+	ign, _ := c["ignored_features"].([]string)
+	if strings.Join(ign, ",") != "mcp_insights,webhooks" {
+		t.Fatalf("ignored: %v", c["ignored_features"])
+	}
+	// Only moved features: no features entry is left.
+	if c := updateChanges("growth", patch(`{"features": {"public_api": true}}`)); c["features"] != nil {
+		t.Fatalf("only moved: %v", c)
+	}
+	// No features at all: nothing about them.
+	if c := updateChanges("growth", patch(`{"name_en": "Growth"}`)); c["features"] != nil || c["ignored_features"] != nil ||
+		c["name_en"] != "Growth" {
+		t.Fatalf("none: %v", c)
 	}
 }

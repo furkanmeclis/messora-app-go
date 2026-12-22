@@ -4,6 +4,20 @@ const gates = {
     includedIn: 'Included in',
     notSoldYet: 'Coming soon as an add-on pack.',
     upgrade: 'Upgrade plan',
+    market: {
+        badge: 'Market extension',
+        install: 'Install from Market',
+        get: 'Get it in the Market',
+        resume: 'Resume in the Market',
+        open: 'Open in the Market',
+        not_installed:
+            'This module is a Market extension. Your plan can use it: install it from the Market.',
+        not_entitled:
+            'This module is a Market extension that your plan does not include. You can get it in the Market.',
+        paused: 'This module’s Market extension is paused. Resume it in the Market to use it again.',
+        requires_inactive:
+            'This module’s Market extension needs another extension that is not active. Check it in the Market.',
+    },
     learnMore: 'Learn more',
     close: 'Not now',
     existing:

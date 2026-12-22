@@ -6,6 +6,20 @@ const gates: Messages['gates'] = {
     includedIn: 'Incluso in',
     notSoldYet: 'Presto disponibile come pacchetto aggiuntivo.',
     upgrade: 'Passa a un piano superiore',
+    market: {
+        badge: 'Estensione del Market',
+        install: 'Installi dal Market',
+        get: 'La ottenga nel Market',
+        resume: 'Riprenda nel Market',
+        open: 'Apra nel Market',
+        not_installed:
+            'Questo modulo è un’estensione del Market. Il Suo piano può usarla: la installi dal Market.',
+        not_entitled:
+            'Questo modulo è un’estensione del Market che il Suo piano non include. Può ottenerla nel Market.',
+        paused: 'L’estensione del Market di questo modulo è in pausa. La riprenda nel Market per usarla di nuovo.',
+        requires_inactive:
+            'L’estensione del Market di questo modulo ha bisogno di un’altra estensione che non è attiva. La controlli nel Market.',
+    },
     learnMore: 'Scopri di più',
     close: 'Non ora',
     existing:

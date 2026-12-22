@@ -192,8 +192,6 @@ const plans: Messages['plans'] = {
         limitShort: 'Das Limit Ihres Tarifs für {resource} ist erreicht.',
         market: 'Im Market installieren',
         marketTitle: 'Eine Market-Erweiterung',
-        marketHint:
-            '{feature} ist eine Market-Erweiterung. Installieren Sie sie im Market, um sie zu nutzen.',
         extension: {
             not_installed:
                 '{feature} ist eine Market-Erweiterung: Installieren Sie sie, um sie zu nutzen.',

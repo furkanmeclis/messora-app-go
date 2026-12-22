@@ -123,6 +123,7 @@ export default async function PanelLayout({
                                 me,
                                 NAV.map((i) => i.id),
                             )}
+                            extensionStates={me.tenant?.plan?.extensions}
                         />
                         <SidebarInset>
                             <Shortcuts

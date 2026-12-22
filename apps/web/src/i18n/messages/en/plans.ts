@@ -189,8 +189,6 @@ const plans = {
         limitShort: 'Your plan’s limit for {resource} is reached.',
         market: 'Install from the Market',
         marketTitle: 'A Market extension',
-        marketHint:
-            '{feature} is a Market extension. Install it from the Market to use it.',
         extension: {
             not_installed:
                 '{feature} is a Market extension: install it to use it.',

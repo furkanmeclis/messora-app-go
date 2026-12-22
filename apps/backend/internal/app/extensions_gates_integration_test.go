@@ -4,7 +4,10 @@ package app
 
 import (
 	"context"
+	"fmt"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -72,10 +75,20 @@ func TestGatesWithoutInstallation(t *testing.T) {
 		t.Fatalf("assistant without mcp: %s", r.raw)
 	}
 
+	// /me tells the panel each extension's state (its locks point to the
+	// Market).
+	me := h.do(call{method: "GET", path: "/api/v1/me", token: owner})
+	h.expect(me, 200, "")
+	ext, _ := me.data()["tenant"].(map[string]any)["plan"].(map[string]any)["extensions"].(map[string]any)
+	if ext["mcp"] != "not_installed" || ext["ai-assistant"] != "requires_inactive" || ext["public-api"] != "active" {
+		t.Fatalf("/me extensions: %v", ext)
+	}
+
 	// A feature that did not move keeps FEATURE_NOT_IN_PLAN.
 	h.setPlan(h.tenantID, "growth", `{"features": {"custom_smtp": false}}`)
 	h.reinstall()
 	h.expect(h.do(call{method: "GET", path: "/api/v1/contacts", token: key}), 200, "")
+	featureErr(t, h.do(call{method: "PUT", path: "/api/v1/settings/smtp", token: owner, body: map[string]any{}}), "custom_smtp")
 }
 
 // With the ai-agents extension inactive an AI-owned conversation goes to
@@ -93,15 +106,35 @@ func TestAIInactiveHandsOff(t *testing.T) {
 	if n := len(env.script.turns()); n != 1 {
 		t.Fatalf("first turn: %d", n)
 	}
+	// The monthly budget is used up too: the inactive extension decides
+	// first, so no budget notice goes out and no "thinking" shows.
+	today := time.Now().UTC().Format(time.DateOnly)
+	h.expect(h.adminDo(call{method: "POST", path: "/ai-prices", body: map[string]any{"provider_kind": "fake",
+		"model_pattern": "fake-*", "input": "1", "output": "2", "effective_from": today}}), 201, "")
+	h.expect(h.do(call{method: "PUT", path: "/api/v1/ai/settings", token: env.owner, body: map[string]any{
+		"enabled": true, "default_provider_id": env.providerID, "default_model": "fake-small", "monthly_budget": "0.000001",
+		"disclosure":          map[string]any{"tr": "Yapay zekâ asistanı yanıtlıyor.", "en": "An AI assistant is answering."},
+		"data_sharing_notice": map[string]any{"tr": "", "en": ""}}}), 200, "")
+	h.say("wamid.x1b", "Bir sorum var") // spends over the budget
 	h.uninstall("ai-agents")
 	before := len(env.script.requests)
+	events := len(h.rtEvents())
 	h.say("wamid.x2", "Orada mısınız?")
+	for _, e := range h.rtEvents()[events:] {
+		if e.body["type"] == "ai.status" && e.body["status"] == "thinking" {
+			t.Fatalf("thinking shown: %v", e.body)
+		}
+	}
+	if n := h.count("SELECT count(*) FROM audit_logs WHERE action = 'ai.budget_exceeded'"); n != 0 {
+		t.Fatalf("budget notices = %d", n)
+	}
 	c := h.conversation(env.owner, id)
 	if c["owner_type"] != "human" || c["pending_handoff_id"] == nil {
 		t.Fatalf("conversation: %v", c)
 	}
 	x := h.handoffs(env.owner, id)[0]
-	if x["reason"] != "extension_inactive" || x["reason_detail"] != "not_installed" || x["summary_source"] != "fallback" {
+	if x["reason"] != "extension_inactive" || x["reason_detail"] != "not_installed" || x["summary_source"] != "fallback" ||
+		!strings.Contains(fmt.Sprint(x["summary"]), "Orada mısınız?") {
 		t.Fatalf("handoff: %v", x)
 	}
 	if len(env.script.requests) != before {

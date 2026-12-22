@@ -342,6 +342,15 @@ func (s *Service) MePlan(ctx context.Context, id uuid.UUID) *api.MePlan {
 			out.Features = append(out.Features, api.PlanFeature(f))
 		}
 	}
+	// The built-in extensions' states: a locked module points to the
+	// Market with what to do there.
+	if plan.Extensions != nil {
+		ext := make(map[string]api.MePlanExtensions, len(entitlements.MatrixKeys()))
+		for _, k := range entitlements.MatrixKeys() {
+			ext[k] = api.MePlanExtensions(plan.Extension(k))
+		}
+		out.Extensions = &ext
+	}
 	if s.o.Credits != nil && s.o.AI != nil && s.o.AI.Enabled(ctx) {
 		if b, err := s.o.Credits.Balance(ctx); err == nil {
 			out.AiCreditsExhausted = b.Exhausted()
@@ -690,11 +699,7 @@ func (s *Service) UpdatePlan(ctx context.Context, key string, in api.PlatformPla
 				return err
 			}
 		}
-		b, _ := json.Marshal(in)
-		var changes map[string]any
-		_ = json.Unmarshal(b, &changes)
-		changes["key"] = key
-		return audit.Record(pctx(ctx), q, audit.Entry{Action: "plan.update", EntityType: "plan", Changes: changes})
+		return audit.Record(pctx(ctx), q, audit.Entry{Action: "plan.update", EntityType: "plan", Changes: updateChanges(key, in)})
 	})
 	if err != nil {
 		return api.PlatformPlan{}, err

@@ -61,7 +61,11 @@ export default async function WebhooksPage() {
     // Locked and nothing to clean up: the feature intro, full page.
     if (!enabled && endpoints.data.length === 0) {
         return (
-            <FeatureLockedPage feature="webhooks" plans={await planCatalog()} />
+            <FeatureLockedPage
+                feature="webhooks"
+                plans={await planCatalog()}
+                states={me.tenant?.plan?.extensions}
+            />
         );
     }
     return (
@@ -80,7 +84,11 @@ export default async function WebhooksPage() {
             />
             {!enabled && (
                 <div className="mb-4">
-                    <UpgradeHint testId="webhooks-locked" feature="webhooks">
+                    <UpgradeHint
+                        testId="webhooks-locked"
+                        feature="webhooks"
+                        states={me.tenant?.plan?.extensions}
+                    >
                         {t('plans.gate.webhooks')}
                     </UpgradeHint>
                 </div>

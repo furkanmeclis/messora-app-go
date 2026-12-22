@@ -34,6 +34,7 @@ export default async function AssistantPage() {
                 <FeatureLockedPage
                     feature="ai_assistant"
                     plans={await planCatalog()}
+                    states={me.tenant?.plan?.extensions}
                 />
             );
         }

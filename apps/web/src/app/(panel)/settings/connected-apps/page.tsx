@@ -46,6 +46,7 @@ export default async function ConnectedAppsPage({
             <FeatureLockedPage
                 feature="mcp_server"
                 plans={await planCatalog()}
+                states={me.tenant?.plan?.extensions}
             />
         );
     }
@@ -54,7 +55,11 @@ export default async function ConnectedAppsPage({
             <SettingsHeading page="mcp" />
             {!info.in_plan && (
                 <div className="mb-4">
-                    <UpgradeHint testId="mcp-locked" feature="mcp_server">
+                    <UpgradeHint
+                        testId="mcp-locked"
+                        feature="mcp_server"
+                        states={me.tenant?.plan?.extensions}
+                    >
                         {t('mcp.consent.planBody')}
                     </UpgradeHint>
                 </div>

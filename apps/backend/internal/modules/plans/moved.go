@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
@@ -120,4 +121,33 @@ func (s *Service) PlanFeatures(ctx context.Context, key string) (map[string]bool
 		out[string(f)] = on
 	}
 	return out, r.Active, nil
+}
+
+// updateChanges is the plan.update audit entry of a PATCH: the request as
+// sent, but the moved features it named (ignored, the matrix decides them)
+// are listed under ignored_features instead of features.
+func updateChanges(key string, in api.PlatformPlanPatch) map[string]any {
+	b, _ := json.Marshal(in)
+	var changes map[string]any
+	_ = json.Unmarshal(b, &changes)
+	if changes == nil {
+		changes = map[string]any{}
+	}
+	changes["key"] = key
+	f, _ := changes["features"].(map[string]any)
+	var ignored []string
+	for k := range f {
+		if moved(k) {
+			ignored = append(ignored, k)
+			delete(f, k)
+		}
+	}
+	if len(ignored) > 0 {
+		slices.Sort(ignored)
+		changes["ignored_features"] = ignored
+	}
+	if f != nil && len(f) == 0 {
+		delete(changes, "features")
+	}
+	return changes
 }

@@ -233,8 +233,14 @@ test('a module outside the plan shows a lock and its intro', async ({
         'href',
         'https://messora.tech/en/features/api-and-webhooks',
     );
-    await intro.getByRole('link', { name: 'Upgrade plan' }).click();
-    await expect(page).toHaveURL(/\/settings\/plan$/);
+    // The public API is a Market extension: installed in beta, but the
+    // Starter plan does not include it, so the way out is the Market.
+    await expect(intro.getByTestId('feature-intro-market')).toContainText(
+        'your plan does not include',
+    );
+    await expect(
+        intro.getByRole('link', { name: 'Get it in the Market' }),
+    ).toHaveAttribute('href', '/market/public-api');
 
     // The address itself: the same intro, full page.
     await page.goto(PLATFORM.platformUrl + '/settings/api-keys');

@@ -190,8 +190,6 @@ const plans: Messages['plans'] = {
         limitShort: 'Planınızın {resource} sınırına ulaşıldı.',
         market: 'Market’ten kurun',
         marketTitle: 'Market eklentisi',
-        marketHint:
-            '{feature} bir Market eklentisi. Kullanmak için Market’ten kurun.',
         extension: {
             not_installed:
                 '{feature} bir Market eklentisi; kullanmak için Market’ten kurun.',

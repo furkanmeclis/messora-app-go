@@ -6,6 +6,20 @@ const gates: Messages['gates'] = {
     includedIn: 'Inclus dans',
     notSoldYet: 'Bientôt disponible en module complémentaire.',
     upgrade: 'Changer de forfait',
+    market: {
+        badge: 'Extension du Market',
+        install: 'Installer depuis le Market',
+        get: 'L’obtenir dans le Market',
+        resume: 'Reprendre dans le Market',
+        open: 'Ouvrir dans le Market',
+        not_installed:
+            'Ce module est une extension du Market. Votre forfait peut l’utiliser : installez-la depuis le Market.',
+        not_entitled:
+            'Ce module est une extension du Market que votre forfait n’inclut pas. Vous pouvez l’obtenir dans le Market.',
+        paused: 'L’extension du Market de ce module est en pause. Reprenez-la dans le Market pour l’utiliser à nouveau.',
+        requires_inactive:
+            'L’extension du Market de ce module a besoin d’une autre extension qui n’est pas active. Vérifiez-la dans le Market.',
+    },
     learnMore: 'En savoir plus',
     close: 'Pas maintenant',
     existing:

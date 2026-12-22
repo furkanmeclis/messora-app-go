@@ -6,6 +6,20 @@ const gates: Messages['gates'] = {
     includedIn: 'Dahil olduğu planlar',
     notSoldYet: 'Yakında ek paket olarak.',
     upgrade: 'Planı yükselt',
+    market: {
+        badge: 'Market eklentisi',
+        install: 'Market’ten kurun',
+        get: 'Market’ten edinin',
+        resume: 'Market’te devam ettirin',
+        open: 'Market’te açın',
+        not_installed:
+            'Bu modül bir Market eklentisi. Planınız bunu kullanabilir: Market’ten kurun.',
+        not_entitled:
+            'Bu modül, planınıza dahil olmayan bir Market eklentisi. Market’ten edinebilirsiniz.',
+        paused: 'Bu modülün Market eklentisi duraklatılmış. Yeniden kullanmak için Market’te devam ettirin.',
+        requires_inactive:
+            'Bu modülün Market eklentisi, etkin olmayan başka bir eklentiye ihtiyaç duyuyor. Market’te kontrol edin.',
+    },
     learnMore: 'Daha fazla bilgi',
     close: 'Şimdi değil',
     existing:

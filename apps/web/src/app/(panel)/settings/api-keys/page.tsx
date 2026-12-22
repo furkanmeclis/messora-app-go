@@ -41,6 +41,7 @@ export default async function ApiKeysPage() {
             <FeatureLockedPage
                 feature="public_api"
                 plans={await planCatalog()}
+                states={me.tenant?.plan?.extensions}
             />
         );
     }
@@ -66,6 +67,7 @@ export default async function ApiKeysPage() {
                     <UpgradeHint
                         testId="public-api-locked"
                         feature="public_api"
+                        states={me.tenant?.plan?.extensions}
                     >
                         {t('plans.gate.apiKeys')}
                     </UpgradeHint>

@@ -13,7 +13,7 @@ import {
     planError,
     type PlanFeature,
 } from '@/lib/plan';
-import { marketHrefFor } from '@/lib/feature-gates';
+import { lockFor, marketHref } from '@/lib/feature-gates';
 import { BILLING_PAGE, isBillingError } from '@/lib/billing';
 
 type ApiErrorLike = {
@@ -89,7 +89,7 @@ export function toastApiError(
         const p = planError(e?.code, e?.details);
         const market =
             p?.kind === 'extension' && p.extension
-                ? `/market/${p.extension}`
+                ? marketHref(p.extension)
                 : null;
         toast.error(text, {
             action: {
@@ -116,47 +116,56 @@ export function toastApiError(
 /** An inline note that a feature is not part of the plan. */
 export function UpgradeHint({
     feature,
+    states,
     children,
     testId,
 }: {
     feature?: PlanFeature;
+    /** The built-in extensions' states (/me tenant.plan.extensions). */
+    states?: Record<string, string> | null;
     children?: React.ReactNode;
     testId?: string;
 }) {
     const t = useT();
-    // A feature that became a Market extension is installed there.
-    const market = marketHrefFor(feature);
+    // A feature that became a Market extension is installed (bought,
+    // resumed) there, with a text for its state; the plan's own text
+    // (children) is for the features that stay in plans.
+    const lock = feature ? lockFor(feature, states) : null;
+    if (lock?.market) {
+        return (
+            <Alert data-testid={testId ?? 'upgrade-hint'}>
+                <Sparkles />
+                <AlertTitle>{t('plans.upgrade.marketTitle')}</AlertTitle>
+                <AlertDescription>
+                    <p>{t(lock.text as MessageKey)}</p>
+                    <Link
+                        href={lock.href}
+                        data-testid="upgrade-hint-market"
+                        className="font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                        {t(lock.label as MessageKey)}
+                    </Link>
+                </AlertDescription>
+            </Alert>
+        );
+    }
     return (
         <Alert data-testid={testId ?? 'upgrade-hint'}>
             <Sparkles />
-            <AlertTitle>
-                {market
-                    ? t('plans.upgrade.marketTitle')
-                    : t('plans.upgrade.title')}
-            </AlertTitle>
+            <AlertTitle>{t('plans.upgrade.title')}</AlertTitle>
             <AlertDescription>
                 <p>
                     {children ??
                         (feature &&
-                            t(
-                                market
-                                    ? 'plans.upgrade.marketHint'
-                                    : 'plans.upgrade.hint',
-                                {
-                                    feature: t(
-                                        `plans.features.${feature}.name`,
-                                    ),
-                                },
-                            ))}
+                            t('plans.upgrade.hint', {
+                                feature: t(`plans.features.${feature}.name`),
+                            }))}
                 </p>
                 <Link
-                    href={market ?? PLAN_PAGE}
-                    data-testid={market ? 'upgrade-hint-market' : undefined}
+                    href={PLAN_PAGE}
                     className="font-medium text-primary underline-offset-4 hover:underline"
                 >
-                    {market
-                        ? t('plans.upgrade.market')
-                        : t('plans.upgrade.link')}
+                    {t('plans.upgrade.link')}
                 </Link>
             </AlertDescription>
         </Alert>

@@ -265,6 +265,26 @@ func (s *Service) HandleAIReply(ctx context.Context, convID, msgID uuid.UUID) er
 	if t.contact, err = s.q.GetContact(ctx, c.ContactID); err != nil {
 		return err
 	}
+	// An inactive AI agents extension decides first: before the profile,
+	// the rate cap and the budget (no budget notice), and without showing
+	// "thinking". The handoff summary is built from the messages.
+	if err := s.ai.AgentsRefusal(ctx); err != nil {
+		if !ai.ExtensionInactive(err) {
+			return err
+		}
+		st, serr := s.ai.Settings(ctx)
+		if serr != nil {
+			return serr
+		}
+		rows, lerr := s.q.ListThreadMessages(ctx, db.ListThreadMessagesParams{ContactID: c.ContactID, PhoneNumberID: c.PhoneNumberID,
+			Lim: int32(st.ContextSize())}) //nolint:gosec // bounded by MaxContextMessages
+		if lerr != nil {
+			return lerr
+		}
+		slices.Reverse(rows)
+		t.msgs = rows
+		return s.fail(ctx, t, ReasonExtensionInactive, ai.ExtensionState(err))
+	}
 	prof, ok, why := s.availability(ctx, c, t.contact)
 	t.profile = prof
 	if !ok {

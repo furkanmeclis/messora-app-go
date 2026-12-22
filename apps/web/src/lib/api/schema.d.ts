@@ -21048,6 +21048,15 @@ export interface components {
             trial_ends_at: string | null;
             /** Format: date-time */
             grace_ends_at: string | null;
+            /** @description The state of each built-in Market extension in the workspace (the features that became extensions), so a locked module can say what to do in the Market. active: usable; not_installed; not_entitled: the plan does not include it and no purchase or grant gives it; paused; requires_inactive: an extension it needs is not active. Absent while the workspace has no extension system. */
+            extensions?: {
+                [key: string]:
+                    | 'active'
+                    | 'not_installed'
+                    | 'not_entitled'
+                    | 'paused'
+                    | 'requires_inactive';
+            };
         };
         EmailSettings: {
             /**

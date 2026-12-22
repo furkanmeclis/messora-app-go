@@ -103,6 +103,7 @@ export function AppSidebar({
     workspaces = [],
     locks = {},
     features = [],
+    extensionStates,
 }: {
     user: User;
     permissions: string[];
@@ -115,6 +116,8 @@ export function AppSidebar({
     locks?: Record<string, GatedFeature>;
     /** Features that show their own sections (the provider programme). */
     features?: string[];
+    /** The built-in extensions' states (/me tenant.plan.extensions). */
+    extensionStates?: Record<string, string>;
 }) {
     const [intro, setIntro] = useState<GatedFeature | null>(null);
     const t = useT();
@@ -412,6 +415,7 @@ export function AppSidebar({
             </SidebarFooter>
             <FeatureIntroDialog
                 feature={intro}
+                states={extensionStates}
                 open={intro !== null}
                 onOpenChange={(o) => !o && setIntro(null)}
             />
