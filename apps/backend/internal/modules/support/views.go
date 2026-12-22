@@ -30,11 +30,14 @@ func hideFromAIClient(v *api.SupportTicket) {
 }
 
 // supportTeamForAIClient names the support team's replies "Messora" for an
-// AI client, without the agent's name or id, and drops any e-mail.
+// AI client, without the agent's name or id, drops who caused a system event
+// (often a support agent) and drops any e-mail.
 func supportTeamForAIClient(msgs []api.SupportMessage) {
 	for i := range msgs {
 		switch {
 		case msgs[i].Author == nil:
+		case msgs[i].AuthorKind == api.SupportMessageAuthorKindSystem:
+			msgs[i].Author = nil
 		case msgs[i].AuthorKind == api.SupportMessageAuthorKindSupport:
 			msgs[i].Author = &api.SupportPerson{Name: "Messora"}
 		default:
