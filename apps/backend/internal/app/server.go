@@ -517,6 +517,11 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// Conversation and message events reach department channels in the
 	// mode (process-wide: published from many modules).
 	realtime.SetAudience(out.departments.Audience)
+	// Search finds what the inbox shows.
+	out.search.SetInbox(func(ctx context.Context, p *principal.Principal) (search.Inbox, error) {
+		v, err := inbox.Viewer(ctx, p)
+		return search.Inbox{SeesAll: v.SeesAll, DeptMode: v.DeptMode, Departments: v.Departments}, err
+	})
 	out.mobile = mobileapp.New(pool, mobileapp.Options{Store: stores.Private, TempDir: stores.Scratch, Limiter: ratelimit.New(rdb, "messora:rl"), Alerts: alertSvc,
 		Logger: log, Viewer: inbox.Viewer})
 	// Support tickets: attachments in the private store,

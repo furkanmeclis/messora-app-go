@@ -96,8 +96,9 @@ func without(ks, drop []Kind) []Kind {
 // reconcile run (search:reconcile).
 //
 // 2: the media library; 3: WhatsApp usernames; 4: groups, segments, tags
-// and phone numbers; 5: quick replies and support tickets.
-const SchemaVersion = 5
+// and phone numbers; 5: quick replies and support tickets; 6: department
+// and read-only readers of conversations and messages (Departmanlar).
+const SchemaVersion = 6
 
 // indexSettings are each index's attributes. Every index filters on
 // tenant_id (the isolation filter) and rev (stale documents after a
@@ -109,9 +110,9 @@ var indexSettings = map[Kind]struct {
 	KindContacts: {searchable: []string{"name", "profile_name", "phones", "username", "email", "tags", "fields", "folded"},
 		sortable: []string{"updated_at"}, noTypos: []string{"phones", "username", "email"}},
 	KindConversations: {searchable: []string{"contact_name", "phones", "username", "snippet", "folded"},
-		filterable: []string{"assignee", "status", "contact_id"}, sortable: []string{"at"}, noTypos: []string{"phones", "username"}},
+		filterable: []string{"assignee", "status", "contact_id", "department", "readers"}, sortable: []string{"at"}, noTypos: []string{"phones", "username"}},
 	KindMessages: {searchable: []string{"body", "contact_name", "folded"},
-		filterable: []string{"assignee", "conversation_id", "contact_id", "at"}, sortable: []string{"at"}},
+		filterable: []string{"assignee", "conversation_id", "contact_id", "at", "department", "readers"}, sortable: []string{"at"}},
 	KindCampaigns:   {searchable: []string{"name", "template_name", "folded"}, filterable: []string{"status"}, sortable: []string{"updated_at"}},
 	KindTemplates:   {searchable: []string{"name", "body", "folded"}, filterable: []string{"status"}},
 	KindAutomations: {searchable: []string{"name", "description", "folded"}},

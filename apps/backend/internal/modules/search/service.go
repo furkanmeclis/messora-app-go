@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -76,6 +77,21 @@ type Service struct {
 	sources map[Kind]Source
 	// languageOf is the panel language of a person (language; tests).
 	languageOf func(ctx context.Context, p *principal.Principal) string
+	// inbox describes the caller as a viewer of the inbox (nil: without
+	// Departments mode).
+	inbox func(ctx context.Context, p *principal.Principal) (Inbox, error)
+}
+
+// Inbox is the caller as a viewer of the inbox (conversations.Viewer,
+// which this package cannot import).
+type Inbox struct {
+	SeesAll, DeptMode bool
+	Departments       []uuid.UUID
+}
+
+// SetInbox installs the inbox viewer (Departments mode).
+func (s *Service) SetInbox(fn func(ctx context.Context, p *principal.Principal) (Inbox, error)) {
+	s.inbox = fn
 }
 
 // NewService returns the service; engine may be nil (database only).
@@ -238,14 +254,40 @@ func defaultKinds(p *principal.Principal) []Kind {
 // visibility is the inbox rule as an engine filter (conversations.go):
 // without read_all, only conversations assigned to the caller or nobody.
 func visibility(p *principal.Principal, k Kind) []string {
+	return inboxVisibility(p, k, Inbox{SeesAll: p.Has("conversations.read_all")})
+}
+
+// inboxVisibility is the one visibility rule of the inbox (conversations.
+// Viewer) as an engine filter. Outside Departments mode: assigned to the
+// caller or to nobody. In it: assigned to the caller, or (not while
+// routing runs) the caller's departments or a read-only grant (readers:
+// the user, or "dept:<id>" of their departments); a user without a
+// department sees unassigned conversations without one.
+func inboxVisibility(p *principal.Principal, k Kind, v Inbox) []string {
 	if k == KindLibrary {
 		// A private library file is its uploader's only (docs/LIBRARY.md).
 		return []string{`visibility = "team" OR owner = "` + p.ID.String() + `"`}
 	}
-	if (k != KindConversations && k != KindMessages) || p.Has("conversations.read_all") {
+	if (k != KindConversations && k != KindMessages) || v.SeesAll || p.Has("conversations.read_all") {
 		return nil
 	}
-	return []string{`assignee IN ["none", "` + p.ID.String() + `"]`}
+	me := p.ID.String()
+	if !v.DeptMode {
+		return []string{`assignee IN ["none", "` + me + `"]`}
+	}
+	readers := []string{strconv.Quote(me)}
+	for _, d := range v.Departments {
+		readers = append(readers, strconv.Quote("dept:"+d.String()))
+	}
+	inner := `(assignee = "none" AND department = "none")`
+	if len(v.Departments) > 0 {
+		ids := make([]string, len(v.Departments))
+		for i, d := range v.Departments {
+			ids[i] = strconv.Quote(d.String())
+		}
+		inner = `department IN [` + strings.Join(ids, ", ") + `]`
+	}
+	return []string{`assignee = "` + me + `" OR (department != "pending" AND (` + inner + ` OR readers IN [` + strings.Join(readers, ", ") + `]))`}
 }
 
 // Search answers q for p in the tenant of ctx. kinds empty means every
@@ -330,9 +372,16 @@ func containsKind(ks []Kind, k Kind) bool {
 }
 
 func (s *Service) meili(ctx context.Context, tid uuid.UUID, p *principal.Principal, q string, kinds []Kind, limit int) ([]Group, error) {
+	inbox := Inbox{SeesAll: p.Has("conversations.read_all")}
+	if s.inbox != nil && (containsKind(kinds, KindConversations) || containsKind(kinds, KindMessages)) {
+		var err error
+		if inbox, err = s.inbox(ctx, p); err != nil {
+			return nil, err
+		}
+	}
 	query := func(k Kind) *meilisearch.SearchRequest {
 		r := rules[k]
-		filter := append([]string{tenantFilter(tid)}, visibility(p, k)...)
+		filter := append([]string{tenantFilter(tid)}, inboxVisibility(p, k, inbox)...)
 		hl := append(append([]string{}, r.title...), r.subtitle...)
 		return &meilisearch.SearchRequest{
 			IndexUID: s.engine.Index(k), Query: q, Limit: int64(limit), Filter: filter,
