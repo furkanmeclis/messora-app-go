@@ -142,7 +142,7 @@ func (s *Service) createTenant(ctx context.Context, q *db.Queries, nt NewTenant,
 	// (growth); without a trial the starter plan until the platform admin
 	// assigns another. What happens when the trial ends is billing's.
 	plan := entitlements.PlanStarter
-	params := db.CreateTenantParams{Slug: nt.Slug, Name: nt.Name, SubscriptionStatus: "active", PlanKey: &plan}
+	params := db.CreateTenantParams{Slug: nt.Slug, Name: nt.Name, SubscriptionStatus: "active", PlanKey: &plan, Country: "TR", CountrySource: "backfill"}
 	if nt.Trial > 0 {
 		end := s.now().Add(nt.Trial)
 		trial := entitlements.TrialPlan
@@ -301,7 +301,7 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 		if locale == "tr" {
 			tz = "Europe/Istanbul"
 		}
-		params := db.CreateUserParams{Email: email, Name: name, PasswordHash: hash, Locale: locale, Timezone: tz}
+		params := db.CreateUserParams{Email: email, Name: name, PasswordHash: hash, Locale: locale, Timezone: tz, Country: "TR"}
 		if ticket != nil {
 			now := s.now()
 			params.EmailVerifiedAt = &now

@@ -354,3 +354,8 @@ RETURNING id;
 -- name: DeleteTryPriceRate :execrows
 -- Only a rate that has not taken effect yet.
 DELETE FROM try_price_rates WHERE id = @id AND valid_from > now();
+
+-- name: TenantHasBillingDocuments :one
+-- Whether the connection's tenant has a proforma or an invoice: after the
+-- first one the company's region is locked for the owner.
+SELECT (EXISTS (SELECT 1 FROM proformas) OR EXISTS (SELECT 1 FROM invoices))::bool AS has_documents;

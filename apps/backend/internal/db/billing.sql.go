@@ -2526,7 +2526,7 @@ func (q *Queries) SetInvoicePDF(ctx context.Context, arg SetInvoicePDFParams) (I
 const setTenantPlanKey = `-- name: SetTenantPlanKey :one
 UPDATE tenants SET plan_key = $1, plan_changed_at = now(), updated_at = now()
 WHERE id = $2
-RETURNING id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at, industry
+RETURNING id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at, industry, country, country_source, country_changed_at
 `
 
 type SetTenantPlanKeyParams struct {
@@ -2553,6 +2553,9 @@ func (q *Queries) SetTenantPlanKey(ctx context.Context, arg SetTenantPlanKeyPara
 		&i.PlanOverrides,
 		&i.PlanChangedAt,
 		&i.Industry,
+		&i.Country,
+		&i.CountrySource,
+		&i.CountryChangedAt,
 	)
 	return i, err
 }
@@ -2560,7 +2563,7 @@ func (q *Queries) SetTenantPlanKey(ctx context.Context, arg SetTenantPlanKeyPara
 const setTenantSubscriptionStatus = `-- name: SetTenantSubscriptionStatus :one
 UPDATE tenants SET subscription_status = $1, updated_at = now()
 WHERE id = $2
-RETURNING id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at, industry
+RETURNING id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at, industry, country, country_source, country_changed_at
 `
 
 type SetTenantSubscriptionStatusParams struct {
@@ -2588,8 +2591,24 @@ func (q *Queries) SetTenantSubscriptionStatus(ctx context.Context, arg SetTenant
 		&i.PlanOverrides,
 		&i.PlanChangedAt,
 		&i.Industry,
+		&i.Country,
+		&i.CountrySource,
+		&i.CountryChangedAt,
 	)
 	return i, err
+}
+
+const tenantHasBillingDocuments = `-- name: TenantHasBillingDocuments :one
+SELECT (EXISTS (SELECT 1 FROM proformas) OR EXISTS (SELECT 1 FROM invoices))::bool AS has_documents
+`
+
+// Whether the connection's tenant has a proforma or an invoice: after the
+// first one the company's region is locked for the owner.
+func (q *Queries) TenantHasBillingDocuments(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, tenantHasBillingDocuments)
+	var has_documents bool
+	err := row.Scan(&has_documents)
+	return has_documents, err
 }
 
 const updateSubscription = `-- name: UpdateSubscription :one

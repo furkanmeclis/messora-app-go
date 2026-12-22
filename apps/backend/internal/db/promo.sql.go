@@ -1309,7 +1309,7 @@ func (q *Queries) SetPromoRedemptionProforma(ctx context.Context, arg SetPromoRe
 }
 
 const setTenantTrialEnd = `-- name: SetTenantTrialEnd :one
-UPDATE tenants SET trial_ends_at = $1, updated_at = now() WHERE id = $2 RETURNING id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at, industry
+UPDATE tenants SET trial_ends_at = $1, updated_at = now() WHERE id = $2 RETURNING id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at, industry, country, country_source, country_changed_at
 `
 
 type SetTenantTrialEndParams struct {
@@ -1337,6 +1337,9 @@ func (q *Queries) SetTenantTrialEnd(ctx context.Context, arg SetTenantTrialEndPa
 		&i.PlanOverrides,
 		&i.PlanChangedAt,
 		&i.Industry,
+		&i.Country,
+		&i.CountrySource,
+		&i.CountryChangedAt,
 	)
 	return i, err
 }
