@@ -3120,6 +3120,88 @@ paths:
         "422": { $ref: "#/components/responses/ValidationFailed" }
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteDepartment
+      tags: [departments]
+      summary: Delete a department that never held anything
+      description: >-
+        Owners and admins delete a department for good only when no conversation, transfer, message,
+        access grant or ticket ever named it (409 DEPARTMENT_IN_USE otherwise; archive it instead). The
+        default department is never deleted (409 DEPARTMENT_IS_DEFAULT).
+      security: [{ session: [departments.manage] }, { apiKey: [departments.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/DepartmentId" }
+      responses:
+        "204": { description: "Deleted" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /departments/{departmentId}/archive:
+    post:
+      operationId: archiveDepartment
+      x-mobile: true
+      tags: [departments]
+      summary: Archive a department and move its open work
+      description: >-
+        Owners and admins archive a department. With `target_department_id` (another, active department)
+        its open conversations and the tickets that are not closed move there (logged as transfers of kind
+        `archive` and ticket events `archive_moved`), its number and tag routing rules name the target, and
+        a default department hands the default to the target. Without a target only a department that is
+        not the default and has no open conversation is archived (409 DEPARTMENT_IS_DEFAULT,
+        DEPARTMENT_HAS_OPEN_CONVERSATIONS). Memberships, closed conversations and reports keep the archived
+        department. Sends `department.archived`.
+      security: [{ session: [departments.manage] }, { apiKey: [departments.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/DepartmentId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ArchiveDepartmentRequest" }
+      responses:
+        "200":
+          description: The archived department and what moved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ArchiveDepartmentResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /departments/{departmentId}/restore:
+    post:
+      operationId: restoreDepartment
+      x-mobile: true
+      tags: [departments]
+      summary: Restore an archived department
+      description: >-
+        Owners and admins make an archived department active again; what moved away when it was archived
+        stays where it went. Restoring an active department changes nothing. Sends `department.updated`.
+      security: [{ session: [departments.manage] }, { apiKey: [departments.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/DepartmentId" }
+      responses:
+        "200":
+          description: The department
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /departments/{departmentId}/members:
     put:
       operationId: setDepartmentMembers
@@ -20496,6 +20578,44 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/Department" }, meta: { $ref: "#/components/schemas/Meta" } }
+    ArchiveDepartmentRequest:
+      type: object
+      example: { target_department_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f }
+      properties:
+        target_department_id:
+          type: [string, "null"]
+          format: uuid
+          description: Where the open work, the routing rules and the default go.
+    ArchiveDepartmentResult:
+      type: object
+      required: [department, moved_conversations, moved_tickets]
+      example:
+        department:
+          id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d
+          name: Satış
+          code: sales
+          description: Orders, prices and stock questions.
+          is_default: false
+          assignment_mode: round_robin
+          member_cap: 8
+          business_hours: null
+          reopen_rule: window
+          reopen_days: 7
+          ai_profile_id: null
+          status: archived
+          member_count: 3
+          created_at: "2026-12-14T09:00:00Z"
+          updated_at: "2026-12-22T10:00:00Z"
+        moved_conversations: 12
+        moved_tickets: 2
+      properties:
+        department: { $ref: "#/components/schemas/Department" }
+        moved_conversations: { type: integer }
+        moved_tickets: { type: integer }
+    ArchiveDepartmentResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/ArchiveDepartmentResult" }, meta: { $ref: "#/components/schemas/Meta" } }
     DepartmentListResponse:
       type: object
       required: [data, meta]

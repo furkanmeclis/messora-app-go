@@ -2288,6 +2288,26 @@ export interface paths {
         patch: operations['updateDepartment'];
         trace?: never;
     };
+    '/departments/{departmentId}/archive': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive a department and move its open work
+         * @description Owners and admins archive a department. With `target_department_id` (another, active department) its open conversations and the tickets that are not closed move there (logged as transfers of kind `archive` and ticket events `archive_moved`), its number and tag routing rules name the target, and a default department hands the default to the target. Without a target only a department that is not the default and has no open conversation is archived (409 DEPARTMENT_IS_DEFAULT, DEPARTMENT_HAS_OPEN_CONVERSATIONS). Memberships, closed conversations and reports keep the archived department. Sends `department.archived`.
+         */
+        post: operations['archiveDepartment'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/departments/{departmentId}/members': {
         parameters: {
             query?: never;
@@ -2322,6 +2342,26 @@ export interface paths {
         get: operations['listDepartmentPresence'];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/departments/{departmentId}/restore': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore an archived department
+         * @description Owners and admins make an archived department active again; what moved away when it was archived stays where it went. Restoring an active department changes nothing. Sends `department.updated`.
+         */
+        post: operations['restoreDepartment'];
         delete?: never;
         options?: never;
         head?: never;
@@ -5667,6 +5707,50 @@ export interface components {
         /** @enum {string} */
         ApprovalStatus:
             'pending' | 'approved' | 'rejected' | 'cancelled' | 'failed';
+        /**
+         * @example {
+         *       "target_department_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f"
+         *     }
+         */
+        ArchiveDepartmentRequest: {
+            /**
+             * Format: uuid
+             * @description Where the open work, the routing rules and the default go.
+             */
+            target_department_id?: string | null;
+        };
+        ArchiveDepartmentResponse: {
+            data: components['schemas']['ArchiveDepartmentResult'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "department": {
+         *         "ai_profile_id": null,
+         *         "assignment_mode": "round_robin",
+         *         "business_hours": null,
+         *         "code": "sales",
+         *         "created_at": "2026-12-14T09:00:00Z",
+         *         "description": "Orders, prices and stock questions.",
+         *         "id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d",
+         *         "is_default": false,
+         *         "member_cap": 8,
+         *         "member_count": 3,
+         *         "name": "Satış",
+         *         "reopen_days": 7,
+         *         "reopen_rule": "window",
+         *         "status": "archived",
+         *         "updated_at": "2026-12-22T10:00:00Z"
+         *       },
+         *       "moved_conversations": 12,
+         *       "moved_tickets": 2
+         *     }
+         */
+        ArchiveDepartmentResult: {
+            department: components['schemas']['Department'];
+            moved_conversations: number;
+            moved_tickets: number;
+        };
         /**
          * @example {
          *       "assignee_id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007"
@@ -19286,6 +19370,39 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    archiveDepartment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                departmentId: components['parameters']['DepartmentId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ArchiveDepartmentRequest'];
+            };
+        };
+        responses: {
+            /** @description The archived department and what moved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ArchiveDepartmentResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
     setDepartmentMembers: {
         parameters: {
             query?: never;
@@ -19337,6 +19454,34 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['DepartmentPresenceList'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    restoreDepartment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                departmentId: components['parameters']['DepartmentId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The department */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentResponse'];
                 };
             };
             401: components['responses']['Unauthorized'];

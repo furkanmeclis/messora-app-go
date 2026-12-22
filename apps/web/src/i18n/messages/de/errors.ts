@@ -447,5 +447,7 @@ const errors: Messages['errors'] = {
     DEPARTMENTS_MODE_OFF:
         'Schließen Sie zuerst die Einrichtung der Abteilungen ab.',
     CONVERSATION_TAKEN: 'Jemand hat dieses Gespräch bereits übernommen.',
+    DEPARTMENT_IN_USE:
+        'Die Abteilung hatte bereits Gespräche oder Tickets; archivieren Sie sie stattdessen.',
 };
 export default errors;

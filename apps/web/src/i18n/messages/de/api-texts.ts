@@ -985,6 +985,8 @@ const apiTexts: ApiTexts = {
             'Die Warnung kommt 0 bis 10080 Minuten vor dem Ziel.',
         'The range ends after it starts and spans at most 93 days.':
             'Der Zeitraum endet nach seinem Beginn und umfasst höchstens 93 Tage.',
+        'Choose another, active department.':
+            'Wählen Sie eine andere, aktive Abteilung.',
     },
     stored: {
         'The uploaded file is missing.': 'Die hochgeladene Datei fehlt.',
@@ -1446,6 +1448,8 @@ const apiTexts: ApiTexts = {
             'Inhaberschaft des Arbeitsbereichs übertragen',
         'conversation.transfer': 'Gespräch übergeben',
         'template.departments': 'Vorlage für Abteilungen freigegeben',
+        'department.restore': 'Abteilung wiederhergestellt',
+        'department.delete': 'Abteilung gelöscht',
     },
     schema: {
         'minimum string length is 1': 'Dieses Feld ist erforderlich.',

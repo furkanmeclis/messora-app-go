@@ -436,5 +436,7 @@ const errors: Messages['errors'] = {
     ROUTING_NOT_PENDING: 'La conversation n’attend plus le routage.',
     DEPARTMENTS_MODE_OFF: 'Terminez d’abord la configuration des départements.',
     CONVERSATION_TAKEN: 'Quelqu’un a déjà pris cette conversation.',
+    DEPARTMENT_IN_USE:
+        'Le département a déjà eu des conversations ou des tickets ; archivez-le plutôt.',
 };
 export default errors;

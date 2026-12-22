@@ -374,5 +374,7 @@ const errors: Messages['errors'] = {
     ROUTING_NOT_PENDING: 'Konuşma artık yönlendirme beklemiyor.',
     DEPARTMENTS_MODE_OFF: 'Önce departman kurulumunu tamamlayın.',
     CONVERSATION_TAKEN: 'Bu görüşmeyi başka biri aldı.',
+    DEPARTMENT_IN_USE:
+        'Departman görüşme ya da talep barındırdı; bunun yerine arşivleyin.',
 };
 export default errors;

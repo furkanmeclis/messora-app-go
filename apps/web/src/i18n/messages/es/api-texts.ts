@@ -979,6 +979,7 @@ const apiTexts: ApiTexts = {
             'El aviso llega de 0 a 10080 minutos antes del objetivo.',
         'The range ends after it starts and spans at most 93 days.':
             'El rango termina después de empezar y abarca como máximo 93 días.',
+        'Choose another, active department.': 'Elija otro departamento activo.',
     },
     stored: {
         'The uploaded file is missing.': 'Falta el archivo subido.',
@@ -1460,6 +1461,8 @@ const apiTexts: ApiTexts = {
             'Propiedad del espacio de trabajo transferida',
         'conversation.transfer': 'Conversación transferida',
         'template.departments': 'Plantilla abierta a departamentos',
+        'department.restore': 'Departamento restaurado',
+        'department.delete': 'Departamento eliminado',
     },
     schema: {
         'minimum string length is 1': 'Este campo es obligatorio.',

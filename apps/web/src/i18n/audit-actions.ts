@@ -1372,6 +1372,8 @@ const ACTIONS: [string, string, string][] = [
         'Template opened to departments',
         'Şablonun departmanları değişti',
     ],
+    ['department.restore', 'Department restored', 'Departman geri yüklendi'],
+    ['department.delete', 'Department deleted', 'Departman silindi'],
 ];
 
 /** Every audit action code (api-texts.test.ts checks the translations). */

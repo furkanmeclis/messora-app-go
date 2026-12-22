@@ -1999,6 +1999,9 @@ type Querier interface {
 	// market's and the "Other" market's.
 	MetaRateCandidates(ctx context.Context, arg MetaRateCandidatesParams) ([]MetaRateCandidatesRow, error)
 	MoveConversationToContact(ctx context.Context, arg MoveConversationToContactParams) error
+	MoveConversationToDepartment(ctx context.Context, arg MoveConversationToDepartmentParams) (Conversation, error)
+	// The number and tag rules of an archived department name its successor.
+	MoveDepartmentRules(ctx context.Context, arg MoveDepartmentRulesParams) error
 	// A feedback item turned into a ticket brings its files along.
 	MoveFeedbackAttachments(ctx context.Context, arg MoveFeedbackAttachmentsParams) error
 	// A number stored under another account of the same workspace moves to the
@@ -2012,6 +2015,7 @@ type Querier interface {
 	// that end at one of @ends (the old period end, the grace's end) move to
 	// @to_at with the period.
 	MoveRenewingRights(ctx context.Context, arg MoveRenewingRightsParams) (int64, error)
+	MoveTicketToDepartment(ctx context.Context, arg MoveTicketToDepartmentParams) error
 	// Usernames can be given up and taken by someone else: it belongs to the
 	// person who writes with it now.
 	MoveUsernameIdentity(ctx context.Context, arg MoveUsernameIdentityParams) error
@@ -2053,12 +2057,15 @@ type Querier interface {
 	OpenAccountDeletion(ctx context.Context, userID uuid.UUID) (AccountDeletion, error)
 	// ── Contact quota (tenant) ──────────────────────────────────────────────────
 	OpenContactQuotaPeriod(ctx context.Context, arg OpenContactQuotaPeriodParams) (int64, error)
+	// The open conversations of a department being archived, locked.
+	OpenConversationsOfDepartment(ctx context.Context, departmentID *uuid.UUID) ([]Conversation, error)
 	OpenMemberStatusHistory(ctx context.Context, arg OpenMemberStatusHistoryParams) error
 	// Open proformas of every company still owing exactly amount (matching a
 	// transfer without a reference) in its currency.
 	OpenProformasByAmount(ctx context.Context, arg OpenProformasByAmountParams) ([]Proforma, error)
 	// The conversation's tickets that are not resolved or closed.
 	OpenTicketsOfConversation(ctx context.Context, conversationID *uuid.UUID) ([]Ticket, error)
+	OpenTicketsOfDepartment(ctx context.Context, departmentID *uuid.UUID) ([]Ticket, error)
 	// Open conversations the AI answers, visible to the viewer.
 	OpsAIActiveCount(ctx context.Context, arg OpsAIActiveCountParams) (int64, error)
 	// Meta's account alerts since since (restrictions, quality changes, …),

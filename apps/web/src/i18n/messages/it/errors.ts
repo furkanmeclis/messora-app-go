@@ -414,5 +414,7 @@ const errors: Messages['errors'] = {
         'La conversazione non è più in attesa di instradamento.',
     DEPARTMENTS_MODE_OFF: 'Completa prima la configurazione dei reparti.',
     CONVERSATION_TAKEN: 'Qualcun altro ha già preso questa conversazione.',
+    DEPARTMENT_IN_USE:
+        'Il reparto ha già avuto conversazioni o ticket; archivialo invece.',
 };
 export default errors;

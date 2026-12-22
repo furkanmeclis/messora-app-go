@@ -211,6 +211,7 @@ WHERE d.id = $1
   AND NOT EXISTS (SELECT 1 FROM conversation_transfers t WHERE t.from_department_id = d.id OR t.to_department_id = d.id)
   AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.department_id = d.id)
   AND NOT EXISTS (SELECT 1 FROM conversation_access_grants g WHERE g.department_id = d.id)
+  AND NOT EXISTS (SELECT 1 FROM tickets k WHERE k.department_id = d.id)
 `
 
 // Only a department that never held anything goes for good: no
@@ -1041,6 +1042,184 @@ func (q *Queries) MarkRoutingResumed(ctx context.Context, id uuid.UUID) (Convers
 		&i.WindowWarnedAt,
 	)
 	return i, err
+}
+
+const moveConversationToDepartment = `-- name: MoveConversationToDepartment :one
+UPDATE conversations SET department_id = $1, routing_state = 'placed', routing_reason = $2
+WHERE id = $3
+RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at
+`
+
+type MoveConversationToDepartmentParams struct {
+	DepartmentID  *uuid.UUID
+	RoutingReason *string
+	ID            uuid.UUID
+}
+
+func (q *Queries) MoveConversationToDepartment(ctx context.Context, arg MoveConversationToDepartmentParams) (Conversation, error) {
+	row := q.db.QueryRow(ctx, moveConversationToDepartment, arg.DepartmentID, arg.RoutingReason, arg.ID)
+	var i Conversation
+	err := row.Scan(
+		&i.ID,
+		&i.ContactID,
+		&i.PhoneNumberID,
+		&i.Status,
+		&i.AssigneeID,
+		&i.LastMessageID,
+		&i.LastMessageAt,
+		&i.LastInboundAt,
+		&i.UnreadCount,
+		&i.ClosedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.OwnerType,
+		&i.AiMode,
+		&i.AiProfileID,
+		&i.AiPausedReason,
+		&i.AiStatus,
+		&i.AiStatusDetail,
+		&i.AiModeSetAt,
+		&i.AiHandledMessageID,
+		&i.AiDisclosedAt,
+		&i.PendingHandoffID,
+		&i.TenantID,
+		&i.DepartmentID,
+		&i.RoutingState,
+		&i.RoutingReason,
+		&i.RoutingStartedAt,
+		&i.RoutedAt,
+		&i.RoutingResumedAt,
+		&i.WindowWarnedAt,
+	)
+	return i, err
+}
+
+const moveDepartmentRules = `-- name: MoveDepartmentRules :exec
+WITH n AS (
+    UPDATE department_number_rules nr SET department_id = $1::uuid WHERE nr.department_id = $2::uuid
+)
+UPDATE department_tag_rules tr SET department_id = $1::uuid WHERE tr.department_id = $2::uuid
+`
+
+type MoveDepartmentRulesParams struct {
+	TargetID     uuid.UUID
+	DepartmentID uuid.UUID
+}
+
+// The number and tag rules of an archived department name its successor.
+func (q *Queries) MoveDepartmentRules(ctx context.Context, arg MoveDepartmentRulesParams) error {
+	_, err := q.db.Exec(ctx, moveDepartmentRules, arg.TargetID, arg.DepartmentID)
+	return err
+}
+
+const moveTicketToDepartment = `-- name: MoveTicketToDepartment :exec
+UPDATE tickets SET department_id = $1, updated_at = now() WHERE id = $2
+`
+
+type MoveTicketToDepartmentParams struct {
+	DepartmentID *uuid.UUID
+	ID           uuid.UUID
+}
+
+func (q *Queries) MoveTicketToDepartment(ctx context.Context, arg MoveTicketToDepartmentParams) error {
+	_, err := q.db.Exec(ctx, moveTicketToDepartment, arg.DepartmentID, arg.ID)
+	return err
+}
+
+const openConversationsOfDepartment = `-- name: OpenConversationsOfDepartment :many
+SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at FROM conversations WHERE department_id = $1 AND status = 'open' ORDER BY id FOR UPDATE
+`
+
+// The open conversations of a department being archived, locked.
+func (q *Queries) OpenConversationsOfDepartment(ctx context.Context, departmentID *uuid.UUID) ([]Conversation, error) {
+	rows, err := q.db.Query(ctx, openConversationsOfDepartment, departmentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Conversation{}
+	for rows.Next() {
+		var i Conversation
+		if err := rows.Scan(
+			&i.ID,
+			&i.ContactID,
+			&i.PhoneNumberID,
+			&i.Status,
+			&i.AssigneeID,
+			&i.LastMessageID,
+			&i.LastMessageAt,
+			&i.LastInboundAt,
+			&i.UnreadCount,
+			&i.ClosedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.OwnerType,
+			&i.AiMode,
+			&i.AiProfileID,
+			&i.AiPausedReason,
+			&i.AiStatus,
+			&i.AiStatusDetail,
+			&i.AiModeSetAt,
+			&i.AiHandledMessageID,
+			&i.AiDisclosedAt,
+			&i.PendingHandoffID,
+			&i.TenantID,
+			&i.DepartmentID,
+			&i.RoutingState,
+			&i.RoutingReason,
+			&i.RoutingStartedAt,
+			&i.RoutedAt,
+			&i.RoutingResumedAt,
+			&i.WindowWarnedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const openTicketsOfDepartment = `-- name: OpenTicketsOfDepartment :many
+SELECT id, tenant_id, number, subject, status, priority, department_id, assignee_id, contact_id, conversation_id, created_by, created_at, updated_at, resolved_at, closed_at FROM tickets WHERE department_id = $1 AND status <> 'closed' ORDER BY id FOR UPDATE
+`
+
+func (q *Queries) OpenTicketsOfDepartment(ctx context.Context, departmentID *uuid.UUID) ([]Ticket, error) {
+	rows, err := q.db.Query(ctx, openTicketsOfDepartment, departmentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Ticket{}
+	for rows.Next() {
+		var i Ticket
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.Number,
+			&i.Subject,
+			&i.Status,
+			&i.Priority,
+			&i.DepartmentID,
+			&i.AssigneeID,
+			&i.ContactID,
+			&i.ConversationID,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.ResolvedAt,
+			&i.ClosedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const pooledConversations = `-- name: PooledConversations :many

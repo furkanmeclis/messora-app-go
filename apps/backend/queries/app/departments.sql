@@ -76,7 +76,8 @@ WHERE d.id = @id
   AND NOT EXISTS (SELECT 1 FROM conversations c WHERE c.department_id = d.id)
   AND NOT EXISTS (SELECT 1 FROM conversation_transfers t WHERE t.from_department_id = d.id OR t.to_department_id = d.id)
   AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.department_id = d.id)
-  AND NOT EXISTS (SELECT 1 FROM conversation_access_grants g WHERE g.department_id = d.id);
+  AND NOT EXISTS (SELECT 1 FROM conversation_access_grants g WHERE g.department_id = d.id)
+  AND NOT EXISTS (SELECT 1 FROM tickets k WHERE k.department_id = d.id);
 
 -- name: ReplaceDepartmentMembers :exec
 -- The department's members become exactly @members, a JSON array of
@@ -275,3 +276,25 @@ INSERT INTO note_mentions (note_kind, note_id, user_id, department_id) VALUES (@
 
 -- name: DepartmentMemberIDs :one
 SELECT coalesce(array_agg(user_id ORDER BY user_id), '{}')::uuid[] FROM department_members WHERE department_id = @department_id;
+
+-- name: OpenConversationsOfDepartment :many
+-- The open conversations of a department being archived, locked.
+SELECT * FROM conversations WHERE department_id = @department_id AND status = 'open' ORDER BY id FOR UPDATE;
+
+-- name: MoveConversationToDepartment :one
+UPDATE conversations SET department_id = @department_id, routing_state = 'placed', routing_reason = @routing_reason
+WHERE id = @id
+RETURNING *;
+
+-- name: OpenTicketsOfDepartment :many
+SELECT * FROM tickets WHERE department_id = @department_id AND status <> 'closed' ORDER BY id FOR UPDATE;
+
+-- name: MoveTicketToDepartment :exec
+UPDATE tickets SET department_id = @department_id, updated_at = now() WHERE id = @id;
+
+-- name: MoveDepartmentRules :exec
+-- The number and tag rules of an archived department name its successor.
+WITH n AS (
+    UPDATE department_number_rules nr SET department_id = @target_id::uuid WHERE nr.department_id = @department_id::uuid
+)
+UPDATE department_tag_rules tr SET department_id = @target_id::uuid WHERE tr.department_id = @department_id::uuid;

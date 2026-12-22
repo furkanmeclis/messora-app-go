@@ -962,4 +962,5 @@ export const validationMessages: Record<string, string> = {
         'Uyarı hedeften 0 ile 10080 dakika önce gelir.',
     'The range ends after it starts and spans at most 93 days.':
         'Aralık başladıktan sonra biter ve en fazla 93 gün sürer.',
+    'Choose another, active department.': 'Başka, etkin bir departman seçin.',
 };

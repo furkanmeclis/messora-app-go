@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-122 operations.
+125 operations.
 
 ## Messaging
 
@@ -192,9 +192,12 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | POST | `/departments/setup/complete` | Finish the setup and start Departments mode | `departments.manage` | 300/min per key |
 | GET | `/departments/{departmentId}` | One department with its members | `departments.read` | 300/min per key |
 | PATCH | `/departments/{departmentId}` | Change a department | `departments.manage` | 300/min per key |
+| DELETE | `/departments/{departmentId}` | Delete a department that never held anything | `departments.manage` | 300/min per key |
+| POST | `/departments/{departmentId}/archive` | Archive a department and move its open work | `departments.manage` | 300/min per key |
 | POST | `/departments/{departmentId}/default` | Make a department the default | `departments.manage` | 300/min per key |
 | PUT | `/departments/{departmentId}/members` | Set a department's members | `departments.manage` | 300/min per key |
 | GET | `/departments/{departmentId}/presence` | The department's members and their status | `departments.read` | 300/min per key |
+| POST | `/departments/{departmentId}/restore` | Restore an archived department | `departments.manage` | 300/min per key |
 | GET | `/departments/{departmentId}/sla-policies` | The department's SLA targets | `departments.read` | 300/min per key |
 | PUT | `/departments/{departmentId}/sla-policies` | Replace the department's SLA targets | `departments.manage` | 300/min per key |
 | GET | `/sla/report` | Missed targets per day, department and member | `departments.manage` | 300/min per key |

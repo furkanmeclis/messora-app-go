@@ -982,6 +982,8 @@ const apiTexts: ApiTexts = {
             'L’avertissement arrive 0 à 10080 minutes avant l’objectif.',
         'The range ends after it starts and spans at most 93 days.':
             'La période se termine après son début et couvre au plus 93 jours.',
+        'Choose another, active department.':
+            'Choisissez un autre département actif.',
     },
     stored: {
         'The uploaded file is missing.': 'Le fichier importé est introuvable.',
@@ -1451,6 +1453,8 @@ const apiTexts: ApiTexts = {
         'user.owner_transferred': 'Propriété de l’espace de travail transférée',
         'conversation.transfer': 'Conversation transférée',
         'template.departments': 'Modèle ouvert à des départements',
+        'department.restore': 'Département restauré',
+        'department.delete': 'Département supprimé',
     },
     schema: {
         'minimum string length is 1': 'Ce champ est obligatoire.',

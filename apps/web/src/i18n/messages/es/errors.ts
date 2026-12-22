@@ -435,5 +435,7 @@ const errors: Messages['errors'] = {
     DEPARTMENTS_MODE_OFF:
         'Primero termine la configuración de los departamentos.',
     CONVERSATION_TAKEN: 'Otra persona ya tiene esta conversación.',
+    DEPARTMENT_IN_USE:
+        'El departamento ya tuvo conversaciones o tickets; archívelo en su lugar.',
 };
 export default errors;
