@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { homeHeading } from './regexp';
+import { totp } from './totp';
 
 /**
  * Ready automations: Market content packs (category automation-recipes).
@@ -71,6 +72,15 @@ test.beforeAll(async ({ browser }) => {
     await page.getByLabel('Your name').fill(ADMIN.name);
     await page.getByLabel('Password', { exact: true }).fill(ADMIN.password);
     await page.getByRole('button', { name: 'Join' }).click();
+    // Admins must use two-factor authentication: enrol first.
+    await expect(page).toHaveURL(/\/account\/security\?enroll=1/);
+    await page.getByRole('button', { name: 'Set up now' }).click();
+    const secret = (await page.locator('code.break-all').innerText()).trim();
+    await page.getByLabel('Code from the app').fill(totp(secret));
+    await page.getByRole('button', { name: 'Turn on' }).click();
+    await expect(page.locator('pre span')).toHaveCount(10);
+    await page.getByRole('button', { name: 'I saved them' }).click();
+    await page.goto('/');
     await expect(
         page.getByRole('heading', { name: homeHeading('Pia') }),
     ).toBeVisible();
