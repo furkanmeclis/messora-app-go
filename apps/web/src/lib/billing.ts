@@ -117,6 +117,7 @@ type BillingMe = {
     read_only?: boolean;
     trial_ends_at?: string | null;
     grace_ends_at?: string | null;
+    trial_pausing_extensions?: string[];
 };
 
 /** Which billing banner the panel shows (most urgent first), or null. */

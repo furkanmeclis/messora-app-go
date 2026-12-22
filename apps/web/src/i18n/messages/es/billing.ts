@@ -168,6 +168,8 @@ const billing: Messages['billing'] = {
         pastDueNoDate: 'La renovación aún no está pagada.',
         trial: 'Su prueba termina dentro de {days} días.',
         trialToday: 'Su prueba termina hoy.',
+        trialPausing:
+            'El plan elegido no incluye estas extensiones; se pausarán cuando se pague: {extensions}.',
         link: 'Ir a Facturación',
     },
     admin: {

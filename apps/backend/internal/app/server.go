@@ -547,7 +547,10 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		Sealer: sealer, PublicURL: cfg.ExtensionsPublicURL,
 		Origin: func(ctx context.Context) string { return hosts.URL(tenant.RequestHostOf(ctx)) },
 		// Removing an extension may delete its templates at Meta.
-		DeleteTemplate: ch.DeleteTemplate})
+		DeleteTemplate: ch.DeleteTemplate,
+		// Removing a bought extension stops its renewal; a reinstall
+		// within the paid period resumes it (docs/BILLING.md "Extensions").
+		OnInstalled: bill.ExtensionInstalled})
 	wireSearch(out.search, out.market, rt)
 	// The automation editor's extension triggers and actions are checked
 	// against the installed extensions.

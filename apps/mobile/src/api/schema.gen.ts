@@ -8516,6 +8516,17 @@ export interface components {
             trigger: components["schemas"]["AutomationTrigger"];
             trigger_type: components["schemas"]["AutomationTriggerType"];
         };
+        /** @description An extension a code or a referral reward gives: free (a right for `months`, for good without) or a discount on its proforma lines (`percent` or a dollar `amount` off each line) for `months` (for good without). A discount always leaves 1.00 to pay on a line. */
+        ExtensionBenefit: {
+            amount?: components["schemas"]["Amount"] | null;
+            /** @enum {string} */
+            benefit: "free" | "percent" | "amount";
+            extension: string;
+            /** @description How long; null: for good. */
+            months?: number | null;
+            /** @description percent: 0.01–100. */
+            percent?: string | null;
+        };
         ExtensionConnection: {
             /** @description oauth2, on creation: where the member approves the connection (open it in the browser). */
             authorize_url?: string;
@@ -9303,6 +9314,8 @@ export interface components {
             subscription_status: components["schemas"]["SubscriptionStatus"];
             /** Format: date-time */
             trial_ends_at: string | null;
+            /** @description In the last three days of Messora's trial with a plan chosen (an open plan proforma): the installed extensions that plan does not include and nothing else gives — they pause when the plan is paid. Absent otherwise. */
+            trial_pausing_extensions?: string[];
         };
         MeResponse: {
             data: components["schemas"]["Me"];
@@ -11547,6 +11560,8 @@ export interface components {
             /** Format: int64 */
             credits?: number | null;
             days?: number | null;
+            /** @description extension: what the reward gives. */
+            extension_benefit?: components["schemas"]["ExtensionBenefit"] | null;
             feature?: string | null;
             kind: components["schemas"]["ReferralRewardKind"];
             /** @description period_extension: months instead of days. */
@@ -11565,10 +11580,10 @@ export interface components {
             tier: number;
         };
         /**
-         * @description What a reward tier gives: AI credits, trial days, a plan feature for some days, or a free extension of the current paid period (days or months; the next renewal moves by as much). message_balance is retired: earlier programmes may still show it, new tiers are refused and it is not granted.
+         * @description What a reward tier gives: AI credits, trial days, a plan feature for some days, a free extension of the current paid period (days or months; the next renewal moves by as much), or an extension free or at a discount (extension_benefit). message_balance is retired: earlier programmes may still show it, new tiers are refused and it is not granted.
          * @enum {string}
          */
-        ReferralRewardKind: "ai_credits" | "message_balance" | "trial_days" | "feature" | "period_extension";
+        ReferralRewardKind: "ai_credits" | "message_balance" | "trial_days" | "feature" | "period_extension" | "extension";
         /**
          * @description pending (granted when the company can get it, e.g. once a period runs), granted, revoked.
          * @enum {string}

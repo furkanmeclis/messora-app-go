@@ -294,6 +294,15 @@ func RewardOf(r api.ReferralReward) (rewards.Reward, error) {
 		}
 	case rewards.PeriodExtension:
 		out.Days, out.Months = derefInt(r.Days), derefInt(r.Months)
+	case rewards.Extension:
+		if r.ExtensionBenefit == nil {
+			return out, fmt.Errorf("%w: choose the extension and what it gives", rewards.ErrInvalid)
+		}
+		b, err := billing.RewardOfBenefit(r.ExtensionBenefit)
+		if err != nil {
+			return out, fmt.Errorf("%w: %s", rewards.ErrInvalid, err.Error())
+		}
+		out = b
 	}
 	return out, out.Validate()
 }
@@ -313,6 +322,8 @@ func rewardSpec(r api.ReferralReward) api.ReferralReward {
 		if out.Months != nil && *out.Months > 0 {
 			out.Days = nil
 		}
+	case rewards.Extension:
+		out.ExtensionBenefit = r.ExtensionBenefit
 	}
 	return out
 }

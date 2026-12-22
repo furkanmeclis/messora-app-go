@@ -349,6 +349,8 @@ const errors = {
         'Pay the plan first; extensions are bought for a paid period.',
     EXTENSION_NOT_PURCHASABLE:
         'Your plan does not sell this extension: it includes it, does not offer it, or it is free.',
+    EXTENSION_TRIAL_USED: 'This workspace has tried this extension already.',
+    EXTENSION_NO_TRIAL: 'This extension has no free trial.',
     EXTENSION_NOT_PRICED: 'This extension has no price yet; ask Messora.',
     EXTENSION_OWNED:
         'The workspace has this extension already, or it waits for the first plan proforma.',

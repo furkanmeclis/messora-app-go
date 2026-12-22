@@ -740,6 +740,11 @@ func (s *Service) Tick(ctx context.Context) (TickResult, error) {
 		default:
 			return nil
 		}
+		// Extensions about to pause are announced first (a downgrade at
+		// the period's end, a matrix edit's kept time that ends).
+		if err := s.pauseNotices(ctx, q, id, sub, t, now, pricing.API.RenewalLeadDays, fx); err != nil {
+			return err
+		}
 		if sub.PeriodEnd == nil {
 			return nil // a company without a period is not renewed automatically
 		}

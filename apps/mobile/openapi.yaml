@@ -8377,6 +8377,43 @@ components:
         - trigger
         - steps
       type: object
+    ExtensionBenefit:
+      additionalProperties: false
+      description: 'An extension a code or a referral reward gives: free (a right
+        for `months`, for good without) or a discount on its proforma lines (`percent`
+        or a dollar `amount` off each line) for `months` (for good without). A discount
+        always leaves 1.00 to pay on a line.'
+      properties:
+        amount:
+          oneOf:
+            - $ref: '#/components/schemas/Amount'
+            - type: "null"
+        benefit:
+          enum:
+            - free
+            - percent
+            - amount
+          type: string
+        extension:
+          pattern: ^[a-z0-9][a-z0-9-]{1,39}$
+          type: string
+        months:
+          description: 'How long; null: for good.'
+          maximum: 120
+          minimum: 1
+          type:
+            - integer
+            - "null"
+        percent:
+          description: 'percent: 0.01–100.'
+          pattern: ^[0-9]{1,3}(\.[0-9]{1,2})?$
+          type:
+            - string
+            - "null"
+      required:
+        - extension
+        - benefit
+      type: object
     ExtensionConnection:
       properties:
         authorize_url:
@@ -10231,6 +10268,13 @@ components:
           type:
             - string
             - "null"
+        trial_pausing_extensions:
+          description: 'In the last three days of Messora''s trial with a plan chosen
+            (an open plan proforma): the installed extensions that plan does not include
+            and nothing else gives — they pause when the plan is paid. Absent otherwise.'
+          items:
+            type: string
+          type: array
       required:
         - key
         - name_tr
@@ -14776,6 +14820,11 @@ components:
           type:
             - integer
             - "null"
+        extension_benefit:
+          description: 'extension: what the reward gives.'
+          oneOf:
+            - $ref: '#/components/schemas/ExtensionBenefit'
+            - type: "null"
         feature:
           maxLength: 60
           type:
@@ -14825,15 +14874,17 @@ components:
       type: object
     ReferralRewardKind:
       description: 'What a reward tier gives: AI credits, trial days, a plan feature
-        for some days, or a free extension of the current paid period (days or months;
-        the next renewal moves by as much). message_balance is retired: earlier programmes
-        may still show it, new tiers are refused and it is not granted.'
+        for some days, a free extension of the current paid period (days or months;
+        the next renewal moves by as much), or an extension free or at a discount
+        (extension_benefit). message_balance is retired: earlier programmes may still
+        show it, new tiers are refused and it is not granted.'
       enum:
         - ai_credits
         - message_balance
         - trial_days
         - feature
         - period_extension
+        - extension
       type: string
     ReferralRewardStatus:
       description: pending (granted when the company can get it, e.g. once a period

@@ -1,0 +1,12 @@
+{{define "subject"}}Algunas extensiones se pausarán el {{.D.PauseAt.Format "02/01/2006"}}{{end}}
+{{define "preheader"}}Sus datos se conservan; cómprelas para seguir usándolas.{{end}}
+{{define "title"}}Algunas extensiones se pausarán{{end}}
+{{define "reason"}}Recibe este correo porque los avisos de facturación de su suscripción a Messora se envían a esta dirección.{{end}}
+{{define "content"}}{{if .D.Plan}}El {{.D.PauseAt.Format "02/01/2006"}}, {{with .C.TenantName}}el espacio de trabajo {{.}}{{else}}su espacio de trabajo{{end}} pasa al plan {{.D.Plan}}, que no incluye estas extensiones:{{else}}El plan {{with .C.TenantName}}del espacio de trabajo {{.}}{{else}}de su espacio de trabajo{{end}} ya no incluye estas extensiones, y el tiempo en que podía conservarlas termina el {{.D.PauseAt.Format "02/01/2006"}}:{{end}}
+{{range .D.Extensions}}- {{.}}
+{{end}}
+Se pausarán, no se eliminarán: sus datos y ajustes se conservan. Cómprelas, o elija un plan que las incluya, y funcionarán de nuevo al instante.
+
+Ver las extensiones:
+{{.D.ExtensionsURL}}
+{{end}}

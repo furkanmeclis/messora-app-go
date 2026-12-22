@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/furkanmeclis/messora-app-go/internal/db"
 )
 
 // A subscription bought with 10 of the period's 30 days left costs a
@@ -99,5 +101,40 @@ func TestLineKeys(t *testing.T) {
 	got := lineKeys(raw)
 	if len(got) != 1 || got["public-api"] != ModelSubscription {
 		t.Fatalf("keys: %v", got)
+	}
+}
+
+// A code's or a referral reward's discount takes a percentage or a dollar
+// amount (in the company's currency) off the extension's line only, never
+// below 1.00, and says so in every language.
+func TestDiscountedLine(t *testing.T) {
+	l := extensionLine("public-api", map[string]string{"en": "Public API"}, CycleMonthly, 3000, time.Time{}, time.Time{})
+	pct := discountedLine(l, db.TenantExtensionDiscount{PercentBp: p64(2000)}, USDPrices)
+	if pct.NetKurus != 2400 || pct.UnitKurus != 2400 || pct.Extension != "public-api" {
+		t.Fatalf("20 %%: %+v", pct)
+	}
+	for lang, d := range pct.Descriptions {
+		if !strings.Contains(d, "−20%") {
+			t.Fatalf("%s: %q", lang, d)
+		}
+	}
+	if pct.DescriptionTR != pct.Descriptions["tr"] || pct.DescriptionEN != pct.Descriptions["en"] {
+		t.Fatalf("tr/en not refreshed: %+v", pct)
+	}
+	rate, err := ParseRate("40")
+	if err != nil {
+		t.Fatal(err)
+	}
+	try := Prices{Currency: TRY, Rate: rate, Rounding: RoundLira}
+	tl := extensionLine("public-api", nil, CycleMonthly, 120000, time.Time{}, time.Time{})
+	if got := discountedLine(tl, db.TenantExtensionDiscount{AmountCents: p64(500)}, try); got.NetKurus != 100000 {
+		t.Fatalf("$5 off 1200 TL at 40 = %d, want 1000.00 TL", got.NetKurus)
+	}
+	small := extensionLine("public-api", nil, CycleMonthly, 150, time.Time{}, time.Time{})
+	if got := discountedLine(small, db.TenantExtensionDiscount{PercentBp: p64(10000)}, USDPrices); got.NetKurus != MinPayableCents {
+		t.Fatalf("100 %% of 1.50 = %d, want the minimum", got.NetKurus)
+	}
+	if got := discountedLine(l, db.TenantExtensionDiscount{}, USDPrices); got.NetKurus != 3000 || got.DescriptionEN != l.DescriptionEN {
+		t.Fatalf("no discount: %+v", got)
 	}
 }

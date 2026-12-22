@@ -65,6 +65,7 @@ var categories = map[Kind]category{
 	DataRequestUpdate: catPrivacy, DataRequestReview: catPlatform, AccountDeletionUpdate: catPrivacy,
 	ReferralUpdate:           catReferral,
 	PartnerApplicationUpdate: catPartner,
+	ExtensionPauseNotice:     catBilling,
 }
 
 var chromes = map[string]chrome{
@@ -121,7 +122,7 @@ var chromes = map[string]chrome{
 		Support:        "Besuchen Sie unser Hilfe-Center",
 		Unsubscribe:    "Diese Benachrichtigungen abschalten",
 		Automated:      "Diese E-Mail wurde automatisch gesendet.",
-		Category:       map[category]string{catSupport: "Support"},
+		Category:       map[category]string{catSupport: "Support", catBilling: "Abrechnung"},
 	},
 	"fr": {
 		Hello:          "Bonjour",
@@ -131,7 +132,7 @@ var chromes = map[string]chrome{
 		Support:        "Consultez notre centre d’aide",
 		Unsubscribe:    "Désactiver ces notifications",
 		Automated:      "Cet e-mail a été envoyé automatiquement.",
-		Category:       map[category]string{catSupport: "Support"},
+		Category:       map[category]string{catSupport: "Support", catBilling: "Facturation"},
 	},
 	"it": {
 		Hello:          "Buongiorno",
@@ -141,7 +142,7 @@ var chromes = map[string]chrome{
 		Support:        "Consulti il nostro centro assistenza",
 		Unsubscribe:    "Disattiva queste notifiche",
 		Automated:      "Questa e-mail è stata inviata automaticamente.",
-		Category:       map[category]string{catSupport: "Supporto"},
+		Category:       map[category]string{catSupport: "Supporto", catBilling: "Fatturazione"},
 	},
 	"es": {
 		Hello:          "Hola",
@@ -151,7 +152,7 @@ var chromes = map[string]chrome{
 		Support:        "Consulte nuestro centro de ayuda",
 		Unsubscribe:    "Desactivar estas notificaciones",
 		Automated:      "Este correo se ha enviado automáticamente.",
-		Category:       map[category]string{catSupport: "Soporte"},
+		Category:       map[category]string{catSupport: "Soporte", catBilling: "Facturación"},
 	},
 }
 

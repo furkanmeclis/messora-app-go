@@ -76,3 +76,35 @@ SELECT * FROM proformas
 WHERE tenant_id = app_tenant_id() AND kind = 'extension' AND status IN ('open', 'partially_paid')
   AND lines @> jsonb_build_array(jsonb_build_object('extension', @extension_key::text))
 ORDER BY created_at;
+
+-- name: ExtensionKnown :one
+-- Whether @key is an extension with settings (an extension benefit names
+-- one).
+SELECT EXISTS (SELECT 1 FROM extension_settings WHERE key = @key)::boolean AS known;
+
+-- name: GetExtensionTrialDays :one
+-- The platform admin's trial length of @key (0: no trial).
+SELECT trial_days FROM extension_settings WHERE key = @key;
+
+-- name: InsertExtensionDiscount :one
+-- A discount on the context company's extension line (a code's or a
+-- referral reward's benefit; platform role).
+INSERT INTO tenant_extension_discounts (extension_key, percent_bp, amount_cents, source, starts_at, ends_at, note)
+VALUES (@extension_key, sqlc.narg(percent_bp), sqlc.narg(amount_cents), @source, @starts_at, sqlc.narg(ends_at), @note)
+RETURNING *;
+
+-- name: GetExtensionDiscountAt :one
+-- The context company's newest discount on @extension_key running at @at.
+SELECT * FROM tenant_extension_discounts
+WHERE tenant_id = app_tenant_id() AND extension_key = @extension_key AND starts_at <= @at AND (ends_at IS NULL OR ends_at > @at)
+ORDER BY created_at DESC, id DESC
+LIMIT 1;
+
+-- name: ListPlanGraceEnding :many
+-- The context company's grace rights of a matrix edit (note "plan …") that
+-- end after @from_at and by @to_at: the extension pauses then unless
+-- something else gives it.
+SELECT * FROM tenant_extension_rights
+WHERE tenant_id = app_tenant_id() AND source = 'grace' AND note LIKE 'plan %'
+  AND ends_at > @from_at AND ends_at <= @to_at
+ORDER BY ends_at, extension_key;

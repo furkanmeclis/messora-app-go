@@ -73,6 +73,19 @@ func (q *Queries) ExtendRenewingRights(ctx context.Context, arg ExtendRenewingRi
 	return result.RowsAffected(), nil
 }
 
+const extensionKnown = `-- name: ExtensionKnown :one
+SELECT EXISTS (SELECT 1 FROM extension_settings WHERE key = $1)::boolean AS known
+`
+
+// Whether @key is an extension with settings (an extension benefit names
+// one).
+func (q *Queries) ExtensionKnown(ctx context.Context, key string) (bool, error) {
+	row := q.db.QueryRow(ctx, extensionKnown, key)
+	var known bool
+	err := row.Scan(&known)
+	return known, err
+}
+
 const getExtensionBilling = `-- name: GetExtensionBilling :one
 
 SELECT s.key, s.price_model, s.price_month_cents, s.price_year_cents, s.price_once_cents,
@@ -136,6 +149,93 @@ func (q *Queries) GetExtensionBilling(ctx context.Context, arg GetExtensionBilli
 		&i.Requires,
 		&i.Overrides,
 		&i.RuleState,
+	)
+	return i, err
+}
+
+const getExtensionDiscountAt = `-- name: GetExtensionDiscountAt :one
+SELECT id, tenant_id, extension_key, percent_bp, amount_cents, source, starts_at, ends_at, note, created_at FROM tenant_extension_discounts
+WHERE tenant_id = app_tenant_id() AND extension_key = $1 AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2)
+ORDER BY created_at DESC, id DESC
+LIMIT 1
+`
+
+type GetExtensionDiscountAtParams struct {
+	ExtensionKey string
+	At           time.Time
+}
+
+// The context company's newest discount on @extension_key running at @at.
+func (q *Queries) GetExtensionDiscountAt(ctx context.Context, arg GetExtensionDiscountAtParams) (TenantExtensionDiscount, error) {
+	row := q.db.QueryRow(ctx, getExtensionDiscountAt, arg.ExtensionKey, arg.At)
+	var i TenantExtensionDiscount
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.ExtensionKey,
+		&i.PercentBp,
+		&i.AmountCents,
+		&i.Source,
+		&i.StartsAt,
+		&i.EndsAt,
+		&i.Note,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getExtensionTrialDays = `-- name: GetExtensionTrialDays :one
+SELECT trial_days FROM extension_settings WHERE key = $1
+`
+
+// The platform admin's trial length of @key (0: no trial).
+func (q *Queries) GetExtensionTrialDays(ctx context.Context, key string) (int32, error) {
+	row := q.db.QueryRow(ctx, getExtensionTrialDays, key)
+	var trial_days int32
+	err := row.Scan(&trial_days)
+	return trial_days, err
+}
+
+const insertExtensionDiscount = `-- name: InsertExtensionDiscount :one
+INSERT INTO tenant_extension_discounts (extension_key, percent_bp, amount_cents, source, starts_at, ends_at, note)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id, tenant_id, extension_key, percent_bp, amount_cents, source, starts_at, ends_at, note, created_at
+`
+
+type InsertExtensionDiscountParams struct {
+	ExtensionKey string
+	PercentBp    *int64
+	AmountCents  *int64
+	Source       string
+	StartsAt     time.Time
+	EndsAt       *time.Time
+	Note         string
+}
+
+// A discount on the context company's extension line (a code's or a
+// referral reward's benefit; platform role).
+func (q *Queries) InsertExtensionDiscount(ctx context.Context, arg InsertExtensionDiscountParams) (TenantExtensionDiscount, error) {
+	row := q.db.QueryRow(ctx, insertExtensionDiscount,
+		arg.ExtensionKey,
+		arg.PercentBp,
+		arg.AmountCents,
+		arg.Source,
+		arg.StartsAt,
+		arg.EndsAt,
+		arg.Note,
+	)
+	var i TenantExtensionDiscount
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.ExtensionKey,
+		&i.PercentBp,
+		&i.AmountCents,
+		&i.Source,
+		&i.StartsAt,
+		&i.EndsAt,
+		&i.Note,
+		&i.CreatedAt,
 	)
 	return i, err
 }
@@ -238,6 +338,55 @@ func (q *Queries) ListOpenExtensionProformas(ctx context.Context, extensionKey s
 			&i.PricesIncludeTax,
 			&i.TaxExemptionCode,
 			&i.TaxExemptionNote,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPlanGraceEnding = `-- name: ListPlanGraceEnding :many
+SELECT id, tenant_id, extension_key, source, starts_at, ends_at, cancel_at_period_end, model, proforma_id, discount, note, created_by, created_at FROM tenant_extension_rights
+WHERE tenant_id = app_tenant_id() AND source = 'grace' AND note LIKE 'plan %'
+  AND ends_at > $1 AND ends_at <= $2
+ORDER BY ends_at, extension_key
+`
+
+type ListPlanGraceEndingParams struct {
+	FromAt *time.Time
+	ToAt   *time.Time
+}
+
+// The context company's grace rights of a matrix edit (note "plan …") that
+// end after @from_at and by @to_at: the extension pauses then unless
+// something else gives it.
+func (q *Queries) ListPlanGraceEnding(ctx context.Context, arg ListPlanGraceEndingParams) ([]TenantExtensionRight, error) {
+	rows, err := q.db.Query(ctx, listPlanGraceEnding, arg.FromAt, arg.ToAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TenantExtensionRight{}
+	for rows.Next() {
+		var i TenantExtensionRight
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.ExtensionKey,
+			&i.Source,
+			&i.StartsAt,
+			&i.EndsAt,
+			&i.CancelAtPeriodEnd,
+			&i.Model,
+			&i.ProformaID,
+			&i.Discount,
+			&i.Note,
+			&i.CreatedBy,
+			&i.CreatedAt,
 		); err != nil {
 			return nil, err
 		}

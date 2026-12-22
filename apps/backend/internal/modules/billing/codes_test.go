@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
@@ -171,3 +172,51 @@ func TestBatchCode(t *testing.T) {
 		seen[c] = true
 	}
 }
+
+// An extension benefit is free (no value) or a percent (0.01–100) or a
+// dollar amount off the line, for 1–120 months or for good.
+func TestExtensionBenefitOf(t *testing.T) {
+	m := func(v int) *int { return &v }
+	ok := []struct {
+		in      api.ExtensionBenefit
+		benefit string
+		value   *int64
+		months  *int64
+	}{
+		{api.ExtensionBenefit{Extension: "public-api", Benefit: "free", Months: m(3)}, "free", nil, p64(3)},
+		{api.ExtensionBenefit{Extension: "mcp", Benefit: "free"}, "free", nil, nil},
+		{api.ExtensionBenefit{Extension: "public-api", Benefit: "percent", Percent: ps("20")}, "percent", p64(2000), nil},
+		{api.ExtensionBenefit{Extension: "public-api", Benefit: "amount", Amount: ps("5.00"), Months: m(120)}, "amount", p64(500), p64(120)},
+	}
+	for _, c := range ok {
+		b, err := extensionBenefitOf(&c.in)
+		if err != nil {
+			t.Fatalf("%+v: %v", c.in, err)
+		}
+		if b.key != c.in.Extension || b.benefit != c.benefit || !eq64(b.value, c.value) || !eq64(b.months, c.months) {
+			t.Fatalf("%+v: got %+v", c.in, b)
+		}
+	}
+	bad := []*api.ExtensionBenefit{
+		nil,
+		{Extension: "", Benefit: "free"},
+		{Extension: "Public API", Benefit: "free"},
+		{Extension: "public-api", Benefit: "gift"},
+		{Extension: "public-api", Benefit: "free", Percent: ps("10")},
+		{Extension: "public-api", Benefit: "percent"},
+		{Extension: "public-api", Benefit: "percent", Percent: ps("0")},
+		{Extension: "public-api", Benefit: "percent", Percent: ps("100.01")},
+		{Extension: "public-api", Benefit: "amount", Amount: ps("0")},
+		{Extension: "public-api", Benefit: "free", Months: m(0)},
+		{Extension: "public-api", Benefit: "free", Months: m(121)},
+	}
+	for _, in := range bad {
+		if _, err := extensionBenefitOf(in); err == nil {
+			t.Fatalf("%+v accepted", in)
+		} else if _, isApp := apperr.As(err); !isApp {
+			t.Fatalf("%+v: %v is not a validation error", in, err)
+		}
+	}
+}
+
+func eq64(a, b *int64) bool { return (a == nil) == (b == nil) && (a == nil || *a == *b) }

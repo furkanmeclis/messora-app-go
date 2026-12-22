@@ -401,6 +401,9 @@ const errors: Messages['errors'] = {
         'Payez d’abord le forfait ; les extensions s’achètent pour une période payée.',
     EXTENSION_NOT_PURCHASABLE:
         'Votre forfait ne vend pas cette extension : il l’inclut, ne la propose pas, ou elle est gratuite.',
+    EXTENSION_TRIAL_USED:
+        'Cet espace de travail a déjà essayé cette extension.',
+    EXTENSION_NO_TRIAL: 'Cette extension n’a pas d’essai gratuit.',
     EXTENSION_NOT_PRICED:
         'Cette extension n’a pas encore de prix ; demandez à Messora.',
     EXTENSION_OWNED:

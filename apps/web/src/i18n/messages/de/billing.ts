@@ -171,6 +171,8 @@ const billing: Messages['billing'] = {
         pastDueNoDate: 'Die Verlängerung ist noch nicht bezahlt.',
         trial: 'Ihre Testphase endet in {days} Tagen.',
         trialToday: 'Ihre Testphase endet heute.',
+        trialPausing:
+            'Ihr gewählter Plan enthält diese Erweiterungen nicht; sie werden pausiert, sobald er bezahlt ist: {extensions}.',
         link: 'Zur Abrechnung',
     },
     admin: {

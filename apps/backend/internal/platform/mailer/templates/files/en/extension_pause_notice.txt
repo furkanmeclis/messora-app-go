@@ -1,0 +1,12 @@
+{{define "subject"}}Extensions will be paused on {{date .D.PauseAt}}{{end}}
+{{define "preheader"}}Their data is kept; buy them to keep using them.{{end}}
+{{define "title"}}Some extensions will be paused{{end}}
+{{define "reason"}}You're receiving this because billing notices for your Messora subscription are sent to this address.{{end}}
+{{define "content"}}{{if .D.Plan}}On {{date .D.PauseAt}}, {{with .C.TenantName}}the {{.}} workspace{{else}}your workspace{{end}} moves to the {{.D.Plan}} plan, which does not include these extensions:{{else}}The plan of {{with .C.TenantName}}the {{.}} workspace{{else}}your workspace{{end}} no longer includes these extensions, and the time you had to keep them ends on {{date .D.PauseAt}}:{{end}}
+{{range .D.Extensions}}- {{.}}
+{{end}}
+They will be paused then, not removed: their data and settings are kept. Buy them, or choose a plan that includes them, and they work again at once.
+
+See the extensions:
+{{.D.ExtensionsURL}}
+{{end}}

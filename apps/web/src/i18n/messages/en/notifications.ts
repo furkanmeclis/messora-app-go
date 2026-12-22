@@ -56,6 +56,7 @@ const notifications = {
         'plan.limit_reached': 'A plan limit is reached',
         'billing.payment_due': 'A payment is due',
         'billing.payment_failed': 'A payment fails',
+        'billing.extension_pause': 'Extensions are about to be paused',
         'support.reply': 'Support replies to my request',
         'security.new_login': 'A new sign-in to my account',
     },

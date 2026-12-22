@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 /**
  * The subscription's state on every page: read-only (red),
  * an unpaid renewal in its grace period (amber), a trial ending within
- * three days (info).
+ * three days (info), with the extensions the chosen plan pauses.
  */
 export async function BillingBanner({
     plan,
@@ -66,6 +66,13 @@ export async function BillingBanner({
                 aria-hidden
             />
             <strong className="font-semibold">{text}</strong>
+            {b.kind === 'trial' && plan?.trial_pausing_extensions?.length ? (
+                <span data-testid="billing-banner-pausing">
+                    {t('billing.banner.trialPausing', {
+                        extensions: plan.trial_pausing_extensions.join(', '),
+                    })}
+                </span>
+            ) : null}
             <Link
                 href={BILLING_PAGE}
                 className="ml-auto font-medium text-primary underline-offset-4 hover:underline"

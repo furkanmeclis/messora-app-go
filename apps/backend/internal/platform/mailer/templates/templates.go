@@ -112,7 +112,7 @@ var kinds = []Kind{
 	WebhookDisabled, PlanChangeRequest, ChannelAttention, SMTPTest, CardPaymentFailed,
 	OpsAlert, OpsRecovered, Notification, NotificationDigest,
 	DataRequestUpdate, DataRequestReview, ReferralUpdate,
-	PartnerApplicationUpdate, AccountDeletionUpdate,
+	PartnerApplicationUpdate, AccountDeletionUpdate, ExtensionPauseNotice,
 }
 
 // unsubscribable kinds are notifications the recipient may opt out of; only
@@ -129,7 +129,8 @@ var Locales = []string{"tr", "en"}
 // customer: people write to support in them, and answers come in them.
 var MoreLocales = []string{"de", "fr", "it", "es"}
 
-var inMoreLocales = map[Kind]bool{SupportTicketReceived: true, SupportReply: true, SupportEmailReply: true, SupportEmailReceived: true}
+var inMoreLocales = map[Kind]bool{SupportTicketReceived: true, SupportReply: true, SupportEmailReply: true, SupportEmailReceived: true,
+	ExtensionPauseNotice: true}
 
 // LocalesOf are the locales kind exists in.
 func LocalesOf(kind Kind) []string {

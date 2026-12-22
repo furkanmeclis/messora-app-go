@@ -634,6 +634,9 @@ type Querier interface {
 	ExtendRenewingRights(ctx context.Context, arg ExtendRenewingRightsParams) (int64, error)
 	// The last day's webhooks of a connection (the panel's health card).
 	ExtensionDeliveryStats(ctx context.Context, connectionID uuid.UUID) (ExtensionDeliveryStatsRow, error)
+	// Whether @key is an extension with settings (an extension benefit names
+	// one).
+	ExtensionKnown(ctx context.Context, key string) (bool, error)
 	ExtensionRolloutTenants(ctx context.Context, ids []uuid.UUID) ([]ExtensionRolloutTenantsRow, error)
 	FailAccountDeletion(ctx context.Context, arg FailAccountDeletionParams) (AccountDeletion, error)
 	FailCampaignExport(ctx context.Context, arg FailCampaignExportParams) error
@@ -769,9 +772,13 @@ type Querier interface {
 	GetExtensionBilling(ctx context.Context, arg GetExtensionBillingParams) (GetExtensionBillingRow, error)
 	GetExtensionConnection(ctx context.Context, id uuid.UUID) (ExtensionConnection, error)
 	GetExtensionDelivery(ctx context.Context, id uuid.UUID) (ExtensionDelivery, error)
+	// The context company's newest discount on @extension_key running at @at.
+	GetExtensionDiscountAt(ctx context.Context, arg GetExtensionDiscountAtParams) (TenantExtensionDiscount, error)
 	GetExtensionInstallation(ctx context.Context, extensionKey string) (ExtensionInstallation, error)
 	GetExtensionRecord(ctx context.Context, arg GetExtensionRecordParams) (ExtensionRecord, error)
 	GetExtensionSettings(ctx context.Context, key string) (ExtensionSetting, error)
+	// The platform admin's trial length of @key (0: no trial).
+	GetExtensionTrialDays(ctx context.Context, key string) (int32, error)
 	// The Messora Market (migration 00098, docs/EXTENSIONS.md): one published
 	// version of an extension.
 	GetExtensionVersion(ctx context.Context, arg GetExtensionVersionParams) (ExtensionVersion, error)
@@ -1071,6 +1078,9 @@ type Querier interface {
 	InsertExtensionConsent(ctx context.Context, arg InsertExtensionConsentParams) error
 	// An inbound webhook, once per dedup key: no row when it was seen already.
 	InsertExtensionDelivery(ctx context.Context, arg InsertExtensionDeliveryParams) (uuid.UUID, error)
+	// A discount on the context company's extension line (a code's or a
+	// referral reward's benefit; platform role).
+	InsertExtensionDiscount(ctx context.Context, arg InsertExtensionDiscountParams) (TenantExtensionDiscount, error)
 	InsertExtensionInstallation(ctx context.Context, arg InsertExtensionInstallationParams) (ExtensionInstallation, error)
 	InsertExtensionInstalledItem(ctx context.Context, arg InsertExtensionInstalledItemParams) error
 	// The messora-extensions service publishes a registry folder (platform role).
@@ -1546,6 +1556,10 @@ type Querier interface {
 	ListPhoneNumbers(ctx context.Context) ([]ListPhoneNumbersRow, error)
 	// Every tenant's requests (platform role), newest first.
 	ListPlanChangeRequests(ctx context.Context, arg ListPlanChangeRequestsParams) ([]ListPlanChangeRequestsRow, error)
+	// The context company's grace rights of a matrix edit (note "plan …") that
+	// end after @from_at and by @to_at: the extension pauses then unless
+	// something else gives it.
+	ListPlanGraceEnding(ctx context.Context, arg ListPlanGraceEndingParams) ([]TenantExtensionRight, error)
 	// Modules as extensions (migration 00127): what one plan offers of each
 	// extension with a row in the matrix (a missing row means the manifest's
 	// default).

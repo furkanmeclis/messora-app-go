@@ -378,6 +378,9 @@ const errors: Messages['errors'] = {
         'Paghi prima il piano; le estensioni si acquistano per un periodo pagato.',
     EXTENSION_NOT_PURCHASABLE:
         'Il Suo piano non vende questa estensione: la include, non la offre oppure è gratuita.',
+    EXTENSION_TRIAL_USED:
+        'Questo spazio di lavoro ha già provato questa estensione.',
+    EXTENSION_NO_TRIAL: 'Questa estensione non ha una prova gratuita.',
     EXTENSION_NOT_PRICED:
         'Questa estensione non ha ancora un prezzo; chieda a Messora.',
     EXTENSION_OWNED:

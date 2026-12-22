@@ -71,6 +71,9 @@ type MeBilling struct {
 	ReadOnly    bool
 	TrialEndsAt *time.Time
 	GraceEndsAt *time.Time
+	// TrialPausing: the extensions the chosen plan pauses (the trial's
+	// last days).
+	TrialPausing []string
 }
 
 // SetMeBilling installs billing's /me summary.
@@ -333,6 +336,10 @@ func (s *Service) MePlan(ctx context.Context, id uuid.UUID) *api.MePlan {
 		b := s.meBilling(ctx, id)
 		out.SubscriptionStatus, out.ReadOnly, out.TrialEndsAt = api.SubscriptionStatus(b.Status), b.ReadOnly, b.TrialEndsAt
 		out.GraceEndsAt = b.GraceEndsAt
+		if len(b.TrialPausing) > 0 {
+			keys := b.TrialPausing
+			out.TrialPausingExtensions = &keys
+		}
 	}
 	if out.NameTr == "" {
 		out.NameTr, out.NameEn = "Varsayılan", "Default"

@@ -46,6 +46,9 @@ func (s *Service) Install(ctx context.Context, in Install) (out api.InstalledExt
 	defer func() {
 		if err == nil && created {
 			s.invalidate(ctx)
+			if s.onInstalled != nil {
+				s.onInstalled(ctx, in.Key, true)
+			}
 		}
 	}()
 	actor := principal.From(ctx)
@@ -470,6 +473,9 @@ func (s *Service) Uninstall(ctx context.Context, key string, deleteMeta bool) (o
 	defer func() {
 		if err == nil {
 			s.invalidate(ctx)
+			if s.onInstalled != nil {
+				s.onInstalled(ctx, key, false)
+			}
 		}
 	}()
 	err = database.InTx(ctx, s.pool, func(tx pgx.Tx) error {

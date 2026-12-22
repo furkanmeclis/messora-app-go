@@ -2287,6 +2287,10 @@ type PromoCode struct {
 	UpdatedAt         pgtype.Timestamptz
 	AmountCents       *int64
 	MinAmountCents    *int64
+	ExtensionKey      *string
+	ExtensionBenefit  *string
+	ExtensionValue    *int64
+	ExtensionMonths   *int64
 }
 
 type PromoRedemption struct {
@@ -2745,6 +2749,19 @@ type TenantDomain struct {
 	VerificationToken *string
 	LastCheckedAt     pgtype.Timestamptz
 	LastCheckError    *string
+}
+
+type TenantExtensionDiscount struct {
+	ID           pgtype.UUID
+	TenantID     pgtype.UUID
+	ExtensionKey string
+	PercentBp    *int64
+	AmountCents  *int64
+	Source       string
+	StartsAt     pgtype.Timestamptz
+	EndsAt       pgtype.Timestamptz
+	Note         string
+	CreatedAt    pgtype.Timestamptz
 }
 
 type TenantExtensionRight struct {

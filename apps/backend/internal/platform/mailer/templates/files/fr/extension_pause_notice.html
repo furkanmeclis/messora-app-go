@@ -1,0 +1,6 @@
+{{define "content"}}
+<p {{ui "p"}}>{{if .D.Plan}}Le {{.D.PauseAt.Format "02/01/2006"}}, {{with .C.TenantName}}l’espace de travail <strong>{{.}}</strong>{{else}}votre espace de travail{{end}} passe au forfait <strong>{{.D.Plan}}</strong>, qui n’inclut pas ces extensions :{{else}}Le forfait {{with .C.TenantName}}de l’espace de travail <strong>{{.}}</strong>{{else}}de votre espace de travail{{end}} n’inclut plus ces extensions, et le délai pendant lequel vous pouviez les garder prend fin le {{.D.PauseAt.Format "02/01/2006"}} :{{end}}</p>
+{{range .D.Extensions}}<p {{ui "p"}}>• <strong>{{.}}</strong></p>
+{{end}}{{template "notice" (notice "warning" "Elles seront suspendues, pas supprimées." "Leurs données et leurs réglages sont conservés. Achetez-les, ou choisissez un forfait qui les inclut, et elles fonctionnent de nouveau aussitôt.")}}
+{{template "button" (dict "URL" .D.ExtensionsURL "Label" "Voir les extensions")}}
+{{end}}

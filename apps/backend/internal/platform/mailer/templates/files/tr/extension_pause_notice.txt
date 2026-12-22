@@ -1,0 +1,12 @@
+{{define "subject"}}Eklentiler {{date .D.PauseAt}} tarihinde duraklatılacak{{end}}
+{{define "preheader"}}Verileri korunur; kullanmaya devam etmek için satın alın.{{end}}
+{{define "title"}}Bazı eklentiler duraklatılacak{{end}}
+{{define "reason"}}Bu e-postayı, Messora aboneliğinizin fatura bildirimleri bu adrese gönderildiği için aldınız.{{end}}
+{{define "content"}}{{if .D.Plan}}{{date .D.PauseAt}} tarihinde {{with .C.TenantName}}{{.}} çalışma alanı{{else}}çalışma alanınız{{end}} {{.D.Plan}} planına geçiyor; bu plan şu eklentileri içermiyor:{{else}}{{with .C.TenantName}}{{.}} çalışma alanının{{else}}Çalışma alanınızın{{end}} planı artık şu eklentileri içermiyor ve onları kullanmaya devam edebileceğiniz süre {{date .D.PauseAt}} tarihinde bitiyor:{{end}}
+{{range .D.Extensions}}- {{.}}
+{{end}}
+Bu eklentiler o tarihte duraklatılır, silinmez: verileri ve ayarları korunur. Satın aldığınızda ya da onları içeren bir plan seçtiğinizde hemen yeniden çalışırlar.
+
+Eklentileri görün:
+{{.D.ExtensionsURL}}
+{{end}}

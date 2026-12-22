@@ -147,11 +147,21 @@ const ACTIONS: [string, string, string][] = [
         'Bought extension dropped',
         'Satın alınan eklenti düşürüldü',
     ],
+    [
+        'billing.extension_pause_notice',
+        'Extension pause announced',
+        'Eklenti duraklatması bildirildi',
+    ],
     ['billing.extension_purchase', 'Extension bought', 'Eklenti satın alındı'],
     [
         'billing.extension_resume',
         'Extension renewal resumed',
         'Eklenti yenilemesi sürdürüldü',
+    ],
+    [
+        'billing.extension_trial',
+        'Extension trial started',
+        'Eklenti denemesi başladı',
     ],
     ['billing.invoice_issued', 'Invoice issued', 'Fatura kesildi'],
     ['billing.invoice_pdf', 'Invoice PDF added', 'Fatura PDF’i eklendi'],

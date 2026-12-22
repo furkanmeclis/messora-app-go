@@ -10,11 +10,12 @@
 -- A taken code inserts nothing.
 INSERT INTO promo_codes (code, batch_id, kind, percent_bp, amount_cents, credits, days, feature, duration, duration_periods,
                          plan_keys, cycles, starts_at, ends_at, max_redemptions, per_company_limit, first_purchase_only,
-                         min_amount_cents, active, note, created_by)
+                         min_amount_cents, active, note, created_by, extension_key, extension_benefit, extension_value, extension_months)
 VALUES (@code, sqlc.narg(batch_id), @kind, sqlc.narg(percent_bp), sqlc.narg(amount_cents), sqlc.narg(credits), sqlc.narg(days),
         sqlc.narg(feature), sqlc.narg(duration), sqlc.narg(duration_periods), @plan_keys, @cycles, sqlc.narg(starts_at),
         sqlc.narg(ends_at), sqlc.narg(max_redemptions), @per_company_limit, @first_purchase_only, sqlc.narg(min_amount_cents),
-        @active, @note, sqlc.narg(created_by))
+        @active, @note, sqlc.narg(created_by), sqlc.narg(extension_key), sqlc.narg(extension_benefit), sqlc.narg(extension_value),
+        sqlc.narg(extension_months))
 ON CONFLICT (code) DO NOTHING
 RETURNING *;
 
@@ -23,12 +24,13 @@ RETURNING *;
 -- insert nothing (the caller generates others for them).
 INSERT INTO promo_codes (code, batch_id, kind, percent_bp, amount_cents, credits, days, feature, duration, duration_periods,
                          plan_keys, cycles, starts_at, ends_at, max_redemptions, per_company_limit, first_purchase_only,
-                         min_amount_cents, active, note, created_by)
+                         min_amount_cents, active, note, created_by, extension_key, extension_benefit, extension_value, extension_months)
 SELECT c, @batch_id::uuid, @kind::text, sqlc.narg(percent_bp)::bigint, sqlc.narg(amount_cents)::bigint, sqlc.narg(credits)::bigint,
        sqlc.narg(days)::bigint, sqlc.narg(feature)::text, sqlc.narg(duration)::text, sqlc.narg(duration_periods)::bigint,
        @plan_keys::text[], @cycles::text[], sqlc.narg(starts_at)::timestamptz, sqlc.narg(ends_at)::timestamptz,
        sqlc.narg(max_redemptions)::bigint, @per_company_limit::bigint, @first_purchase_only::boolean, sqlc.narg(min_amount_cents)::bigint,
-       true, @note::text, sqlc.narg(created_by)::uuid
+       true, @note::text, sqlc.narg(created_by)::uuid, sqlc.narg(extension_key)::text, sqlc.narg(extension_benefit)::text,
+       sqlc.narg(extension_value)::bigint, sqlc.narg(extension_months)::bigint
 FROM unnest(@codes::text[]) AS c
 ON CONFLICT (code) DO NOTHING
 RETURNING code;
@@ -138,7 +140,8 @@ WHERE tenant_id = app_tenant_id() AND id = @id
 RETURNING *;
 
 -- name: ListTenantPromoRedemptions :many
-SELECT r.*, c.percent_bp, c.amount_cents, c.credits, c.days, c.feature, c.duration
+SELECT r.*, c.percent_bp, c.amount_cents, c.credits, c.days, c.feature, c.duration, c.extension_key, c.extension_benefit, c.extension_value,
+       c.extension_months
 FROM promo_redemptions r JOIN promo_codes c ON c.id = r.code_id
 WHERE r.tenant_id = app_tenant_id()
 ORDER BY r.created_at DESC

@@ -22,6 +22,11 @@ const codes: Messages['codes'] = {
         message_balance: '{amount} mesaj bakiyesi',
         trial_days: '{days} gün ek deneme süresi',
         feature: '{days} gün boyunca {feature}',
+        extensionFree: '{months} ay boyunca ücretsiz {extension}',
+        extensionForever: 'Süresiz ücretsiz {extension}',
+        extensionPercent: '{extension} için %{percent} indirim',
+        extensionAmount: '{extension} için {amount} indirim',
+        extensionMonths: ', {months} ay boyunca',
     },
     redeem: {
         title: 'Kod kullan',
@@ -55,6 +60,7 @@ const codes: Messages['codes'] = {
         message_balance: 'Mesaj bakiyesi (kullanımdan kalktı)',
         trial_days: 'Deneme süresi uzatma',
         feature: 'Süreli özellik',
+        extension: 'Ücretsiz veya indirimli eklenti',
     },
     duration: {
         once: 'Tek dönem',

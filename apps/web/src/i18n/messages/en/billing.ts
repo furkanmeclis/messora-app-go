@@ -165,6 +165,8 @@ const billing = {
         pastDueNoDate: 'The renewal is not paid yet.',
         trial: 'Your trial ends in {days} days.',
         trialToday: 'Your trial ends today.',
+        trialPausing:
+            'Your chosen plan does not include these extensions; they pause when it is paid: {extensions}.',
         link: 'Go to Billing',
     },
     admin: {

@@ -7,7 +7,14 @@ import type { Schemas } from '@/lib/types';
 
 export type CodeLike = Pick<
     Schemas['PromoCodePreview'],
-    'kind' | 'percent' | 'amount' | 'credits' | 'days' | 'feature' | 'duration'
+    | 'kind'
+    | 'percent'
+    | 'amount'
+    | 'credits'
+    | 'days'
+    | 'feature'
+    | 'duration'
+    | 'extension_benefit'
 > & {
     duration_periods?: number | null;
     periods_total?: number | null;
@@ -62,6 +69,34 @@ export function useCodeSummary() {
                         : name,
                     days: String(c.days ?? 0),
                 });
+            }
+            case 'extension': {
+                const b = c.extension_benefit;
+                if (!b) return '';
+                const months = b.months ? String(b.months) : '';
+                if (b.benefit === 'free') {
+                    return months
+                        ? t('codes.summary.extensionFree', {
+                              extension: b.extension,
+                              months,
+                          })
+                        : t('codes.summary.extensionForever', {
+                              extension: b.extension,
+                          });
+                }
+                const off =
+                    b.benefit === 'percent'
+                        ? t('codes.summary.extensionPercent', {
+                              extension: b.extension,
+                              percent: b.percent ?? '',
+                          })
+                        : t('codes.summary.extensionAmount', {
+                              extension: b.extension,
+                              amount: money(b.amount, 'USD'),
+                          });
+                return months
+                    ? off + t('codes.summary.extensionMonths', { months })
+                    : off;
             }
         }
     };

@@ -58,6 +58,8 @@ const notifications: Messages['notifications'] = {
         'plan.limit_reached': 'Un limite del piano è stato raggiunto',
         'billing.payment_due': 'Un pagamento è in scadenza',
         'billing.payment_failed': 'Un pagamento non riesce',
+        'billing.extension_pause':
+            'Alcune estensioni stanno per essere sospese',
         'support.reply': 'Il supporto risponde alla mia richiesta',
         'security.new_login': 'Nuovo accesso al mio account',
     },

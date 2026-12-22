@@ -465,8 +465,10 @@ included or owned (`409 EXTENSION_NOT_PURCHASABLE`, `EXTENSION_NOT_PRICED`,
   gives the right with the period. A key bought after that proforma was
   issued gets its own `extension` proforma for the new period when the
   plan is paid; one the plan no longer sells is dropped
-  (`billing.extension_pending_dropped`). Outside the trial and a paid
-  period (read-only, cancelled) the plan comes first.
+  (`billing.extension_pending_dropped`), and so is one whose requirement
+  is dropped and neither included nor owned (reason `requires <key>`): it
+  is never charged. Outside the trial and a paid period (read-only,
+  cancelled) the plan comes first.
 - **One-time**: a proforma of kind `extension` at once; paid, a permanent
   right (`ends_at` NULL) that no plan change, downgrade or matrix edit
   pauses.
@@ -493,6 +495,51 @@ included or owned (`409 EXTENSION_NOT_PURCHASABLE`, `EXTENSION_NOT_PRICED`,
 A line of an extension carries `extension` and its text in the six panel
 languages (`descriptions`, from the extension's locales); `description_tr`
 and `description_en` are two of them.
+
+### Trials, removal, pause notices and benefits
+
+- **Trial**: `POST /extensions/{key}/trial` (owner or admin; not in the
+  mobile app) gives a right of source `trial` for the platform admin's
+  `extension_settings.trial_days`, once per company and extension ever
+  (`tenant_extension_rights_one_trial`; uninstalling and reinstalling never
+  restarts it). Only an extension the company's offer sells, with trial
+  days, not owned and with its requirements entitled can be tried (`409
+  EXTENSION_TRIAL_USED`, `EXTENSION_NO_TRIAL`, `EXTENSION_NOT_PURCHASABLE`,
+  `EXTENSION_OWNED`, `EXTENSION_REQUIRES`). When the right ends unbought
+  the extension pauses; the installation and its data stay. A trial never
+  stops a purchase.
+- **Removal and reinstall**: uninstalling an extension with a bought
+  subscription cancels its renewal (`billing.extension_cancel`), the right
+  runs to the period's end; installing it again within the paid period
+  resumes it (`billing.extension_resume`): no new proforma, active at once.
+- **Pause notices** (the billing job, `billing_events` kind
+  `extension_pause_notice`, once each): `renewal_lead_days` before a
+  scheduled downgrade takes effect, the installed extensions the next plan
+  does not include and that nothing gives after the change (a right that
+  runs on, or a bought subscription the next plan still sells) are
+  announced; so are the extensions of a matrix edit's kept time (grace
+  rights, note `plan …`) that ends within `renewal_lead_days`, unless the
+  current plan includes them again or another right covers them. The
+  billing contact and owners get the `extension_pause_notice` e-mail (six
+  languages) and the members the panel notification
+  `billing.extension_pause`; the audit has `billing.extension_pause_notice`.
+- **Messora's trial**: paying the plan chosen in the trial sets the plan at
+  once, so the installed extensions it does not include pause then (bought
+  ones on the proforma do not). In the trial's last three days, with a plan
+  proforma open, `/me` `plan.trial_pausing_extensions` lists them and the
+  trial banner names them.
+- **Benefits**: a code of kind `extension` (a bonus code, redeemed under
+  Billing → Redeem a code) or a referral tier of kind `extension` carries
+  `extension_benefit {extension, benefit, percent|amount, months}`:
+  - `free`: a right of source `promo` (code) or `referral` from now for
+    `months` (null: for good);
+  - `percent` or `amount` (dollars, converted at the TL price rate in
+    Türkiye): a row of `tenant_extension_discounts` for `months` (null: for
+    good). Every extension line issued while it runs (a purchase, a pending
+    line of the first plan proforma, a renewal line) is that much cheaper,
+    never below 1.00, and its descriptions say how much (`(−20%)`). The
+    newest running discount counts; the plan's lines are never discounted.
+  An extension that does not exist is refused when the code is made.
 
 ## Card payments (PayTR)
 
@@ -618,8 +665,9 @@ Codes are the platform's (`promo_codes`, `promo_batches`; Platform → Codes,
 case-insensitive (`A–Z 0–9 - _`, 3–40 characters).
 
 **Kinds.** `percent` (basis points of the period's net price, half up) and
-`fixed` (dollars off per period) are discounts; `ai_credits`, `trial_days` and
-`feature` are bonus codes that grant a right (`message_balance` is retired:
+`fixed` (dollars off per period) are discounts; `ai_credits`, `trial_days`,
+`feature` and `extension` (an extension free or at a discount, see
+Extensions) are bonus codes that grant a right (`message_balance` is retired:
 it can no longer be created, and an existing one answers `CODE_INACTIVE`).
 
 **Rules.** Plans (empty = all) and cycles (empty = both) — discounts only;
@@ -680,7 +728,8 @@ does not fit, a code with the plan choice during a paid period),
 `GET /platform/billing/codes/export[?batch_id=]` is the CSV.
 
 **Rewards.** Rights are granted by `internal/modules/rewards` (its package
-comment is the API): `Reward{Kind, Credits, Days, Months, Feature}`,
+comment is the API): `Reward{Kind, Credits, Days, Months, Feature,
+Extension, Benefit, Value}`,
 `Service.Check` / `Service.Grant(ctx, q, tenantID, reward, source)` in the
 caller's transaction, and `billing.Service.GrantReward` in a transaction
 of its own (the referral programme's entry point). AI credits become a lot
@@ -688,7 +737,10 @@ of its own (the referral programme's entry point). AI credits become a lot
 ended unpaid, never for a paying company); a period extension moves the
 running period's end (see Referral programme); a feature is a
 `tenant_feature_grants` row the entitlements provider switches on until it
-ends (a running grant of the same feature is extended).
+ends (a running grant of the same feature is extended); an extension
+reward is a right of source `promo` or `referral`, or a
+`tenant_extension_discounts` row (see Extensions). A referral tier may
+carry the same extension benefit (`reward.kind` `extension`).
 
 ## Referral programme
 

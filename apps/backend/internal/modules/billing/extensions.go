@@ -311,8 +311,12 @@ func (s *Service) PurchaseExtension(ctx context.Context, actor *principal.Princi
 			if err := s.replaceExtensionProformas(ctx, q, key); err != nil {
 				return err
 			}
-			f, err := s.issue(ctx, q, &sub, fx, draft{kind: KindExtension, createdBy: actorID(actor), prices: pr, net: price,
-				lines: []line{extensionLine(key, e.names, TermOnce, price, time.Time{}, time.Time{})}})
+			l, err := s.discounted(ctx, q, extensionLine(key, e.names, TermOnce, price, time.Time{}, time.Time{}), pr)
+			if err != nil {
+				return err
+			}
+			f, err := s.issue(ctx, q, &sub, fx, draft{kind: KindExtension, createdBy: actorID(actor), prices: pr, net: l.NetKurus,
+				lines: []line{l}})
 			if err != nil {
 				return err
 			}
@@ -380,8 +384,12 @@ func (s *Service) issuePeriodExtension(ctx context.Context, q *db.Queries, sub *
 	if due.After(end) {
 		due = end
 	}
+	l, err := s.discounted(ctx, q, extensionLine(e.key, e.names, sub.BillingCycle, net, start, end), pr)
+	if err != nil {
+		return db.Proforma{}, err
+	}
 	return s.issue(ctx, q, sub, fx, draft{kind: KindExtension, cycle: &sub.BillingCycle, periodStart: &start, periodEnd: &end, due: &due,
-		net: net, createdBy: createdBy, prices: pr, lines: []line{extensionLine(e.key, e.names, sub.BillingCycle, net, start, end)}})
+		net: l.NetKurus, createdBy: createdBy, prices: pr, lines: []line{l}})
 }
 
 // settlePending settles the extensions bought during the trial when the
@@ -410,37 +418,122 @@ func (s *Service) settlePending(ctx context.Context, q *db.Queries, sub *db.Subs
 	if err != nil {
 		return err
 	}
-	for _, key := range left {
-		e, err := s.extension(ctx, q, key, planKey)
-		reason := ""
+	kept, dropped, err := s.keepPending(ctx, q, left, planKey, sub.BillingCycle, pr, paid)
+	if err != nil {
+		return err
+	}
+	for _, e := range kept {
+		f, err := s.issuePeriodExtension(ctx, q, sub, fx, e, pr, nil)
+		var ae *apperr.Error
 		switch {
-		case errors.Is(err, errExtNotFound):
-			reason = "not found"
-		case err != nil:
-			return err
-		case e.model != ModelSubscription || e.offer != entitlements.OfferPurchasable:
-			reason = "not sold on the plan"
-		default:
-			f, err := s.issuePeriodExtension(ctx, q, sub, fx, e, pr, nil)
-			var ae *apperr.Error
-			switch {
-			case err == nil:
-				if err := s.auditChange(ctx, q, sub.TenantID, "billing.extension_purchase", map[string]any{"extension": key, "model": e.model,
-					"proforma": f.Number, "prorated": FormatKurus(f.NetKurus), "from_trial": true}); err != nil {
-					return err
-				}
-				continue
-			case errors.As(err, &ae):
-				reason = ae.Message
-			default:
+		case err == nil:
+			if err := s.auditChange(ctx, q, sub.TenantID, "billing.extension_purchase", map[string]any{"extension": e.key, "model": e.model,
+				"proforma": f.Number, "prorated": FormatKurus(f.NetKurus), "from_trial": true}); err != nil {
 				return err
 			}
+			continue
+		case errors.As(err, &ae):
+			dropped[e.key] = ae.Message
+		default:
+			return err
 		}
-		if err := s.auditChange(ctx, q, sub.TenantID, "billing.extension_pending_dropped", map[string]any{"extension": key, "reason": reason}); err != nil {
+	}
+	keys := make([]string, 0, len(dropped))
+	for k := range dropped {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	for _, key := range keys {
+		if err := s.auditChange(ctx, q, sub.TenantID, "billing.extension_pending_dropped", map[string]any{"extension": key, "reason": dropped[key]}); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// keepPending are the extensions of keys (bought during the trial) that
+// plan planKey sells as a subscription with a price for cycle, and whose
+// requirements the company will have: included in the plan, a right valid
+// now, one of have (paid already) or another kept key. A dependent whose
+// requirement is dropped is dropped too, so it is never charged for
+// nothing. dropped maps each dropped key to why.
+func (s *Service) keepPending(ctx context.Context, q *db.Queries, keys []string, planKey, cycle string, pr Prices,
+	have []string) ([]extInfo, map[string]string, error) {
+	dropped := map[string]string{}
+	var kept []extInfo
+	for _, key := range keys {
+		e, err := s.extension(ctx, q, key, planKey)
+		switch {
+		case errors.Is(err, errExtNotFound):
+			dropped[key] = "not found"
+		case err != nil:
+			return nil, nil, err
+		case e.model != ModelSubscription || e.offer != entitlements.OfferPurchasable:
+			dropped[key] = "not sold on the plan"
+		default:
+			if _, ok := e.price(cycle, pr); !ok {
+				dropped[key] = "no price"
+				continue
+			}
+			kept = append(kept, e)
+		}
+	}
+	rights, err := q.ListRightsAt(ctx, s.now())
+	if err != nil {
+		return nil, nil, err
+	}
+	ok := map[string]bool{}
+	for _, k := range have {
+		ok[k] = true
+	}
+	for _, r := range rights {
+		ok[r.ExtensionKey] = true
+	}
+	included := func(r string) (bool, error) {
+		if ok[r] {
+			return true, nil
+		}
+		e, err := s.extension(ctx, q, r, planKey)
+		if errors.Is(err, errExtNotFound) {
+			return false, nil
+		}
+		if err != nil {
+			return false, err
+		}
+		ok[r] = e.offer == entitlements.OfferIncluded
+		return ok[r], nil
+	}
+	for changed := true; changed; {
+		changed = false
+		in := map[string]bool{}
+		for _, e := range kept {
+			in[e.key] = true
+		}
+		next := kept[:0:0]
+		for _, e := range kept {
+			miss := ""
+			for _, r := range e.requires {
+				if in[r] {
+					continue
+				}
+				has, err := included(r)
+				if err != nil {
+					return nil, nil, err
+				}
+				if !has {
+					miss = r
+					break
+				}
+			}
+			if miss != "" {
+				dropped[e.key], changed = "requires "+miss, true
+				continue
+			}
+			next = append(next, e)
+		}
+		kept = next
+	}
+	return kept, dropped, nil
 }
 
 func errExtNotPriced() error {
@@ -597,23 +690,18 @@ func (s *Service) ExtensionSubscription(ctx context.Context, key string) (api.Ex
 func (s *Service) pendingLines(ctx context.Context, q *db.Queries, sub db.Subscription, planKey, cycle string, pr Prices) ([]line, int64, error) {
 	var lines []line
 	var net int64
-	for _, key := range sub.PendingExtensions {
-		e, err := s.extension(ctx, q, key, planKey)
-		if errors.Is(err, errExtNotFound) {
-			continue
-		}
+	kept, _, err := s.keepPending(ctx, q, sub.PendingExtensions, planKey, cycle, pr, nil)
+	if err != nil {
+		return nil, 0, err
+	}
+	for _, e := range kept {
+		price, _ := e.price(cycle, pr)
+		l, err := s.discounted(ctx, q, extensionLine(e.key, e.names, cycle, price, time.Time{}, time.Time{}), pr)
 		if err != nil {
 			return nil, 0, err
 		}
-		if e.model != ModelSubscription || e.offer != entitlements.OfferPurchasable {
-			continue
-		}
-		price, ok := e.price(cycle, pr)
-		if !ok {
-			continue
-		}
-		lines = append(lines, extensionLine(key, e.names, cycle, price, time.Time{}, time.Time{}))
-		net += price
+		lines = append(lines, l)
+		net += l.NetKurus
 	}
 	return lines, net, nil
 }
@@ -662,8 +750,12 @@ func (s *Service) renewalLines(ctx context.Context, q *db.Queries, sub db.Subscr
 		if !ok {
 			continue
 		}
-		lines = append(lines, extensionLine(r.ExtensionKey, e.names, cycle, price, start, end))
-		net += price
+		l, err := s.discounted(ctx, q, extensionLine(r.ExtensionKey, e.names, cycle, price, start, end), pr)
+		if err != nil {
+			return nil, 0, err
+		}
+		lines = append(lines, l)
+		net += l.NetKurus
 	}
 	return lines, net, nil
 }

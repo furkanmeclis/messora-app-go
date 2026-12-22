@@ -9319,6 +9319,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/extensions/{extensionKey}/trial': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try an extension for free
+         * @description Starts the extension's trial (the platform admin's trial days, no card): a right that ends after them, once per workspace and extension ever (uninstalling and reinstalling never restarts it). When it ends unbought the extension pauses; its data is kept. 409 EXTENSION_TRIAL_USED when the workspace had its trial already; 409 EXTENSION_NO_TRIAL when the extension has no trial; 409 EXTENSION_NOT_PURCHASABLE when the workspace's offer includes it, does not offer it or it is free; 409 EXTENSION_OWNED when the workspace has it already; 409 EXTENSION_REQUIRES when an extension it requires is not included or owned (details: `missing`). Not in the mobile app.
+         */
+        post: operations['startExtensionTrial'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/extensions/{extensionKey}/cancel': {
         parameters: {
             query?: never;
@@ -21213,6 +21235,8 @@ export interface components {
                     | 'paused'
                     | 'requires_inactive';
             };
+            /** @description In the last three days of Messora's trial with a plan chosen (an open plan proforma): the installed extensions that plan does not include and nothing else gives — they pause when the plan is paid. Absent otherwise. */
+            trial_pausing_extensions?: string[];
         };
         EmailSettings: {
             /**
@@ -22293,6 +22317,31 @@ export interface components {
             ends_at: string | null;
             cancel_at_period_end: boolean;
         };
+        ExtensionTrial: {
+            extension: string;
+            /** Format: date-time */
+            starts_at: string;
+            /**
+             * Format: date-time
+             * @description The extension pauses then unless it is bought.
+             */
+            ends_at: string;
+        };
+        ExtensionTrialResponse: {
+            data: components['schemas']['ExtensionTrial'];
+            meta: components['schemas']['Meta'];
+        };
+        /** @description An extension a code or a referral reward gives: free (a right for `months`, for good without) or a discount on its proforma lines (`percent` or a dollar `amount` off each line) for `months` (for good without). A discount always leaves 1.00 to pay on a line. */
+        ExtensionBenefit: {
+            extension: string;
+            /** @enum {string} */
+            benefit: 'free' | 'percent' | 'amount';
+            /** @description percent: 0.01–100. */
+            percent?: string | null;
+            amount?: components['schemas']['Amount'] | null;
+            /** @description How long; null: for good. */
+            months?: number | null;
+        };
         ExtensionSubscriptionResponse: {
             data: components['schemas']['ExtensionSubscription'];
             meta: components['schemas']['Meta'];
@@ -22304,7 +22353,7 @@ export interface components {
             pack_key?: string;
         };
         /**
-         * @description percent and fixed are discounts on a plan period; the others are bonus codes that grant a right. message_balance is retired: earlier codes keep it, new ones are refused and it is no longer redeemed.
+         * @description percent and fixed are discounts on a plan period; the others are bonus codes that grant a right (extension: an extension free or at a discount, extension_benefit). message_balance is retired: earlier codes keep it, new ones are refused and it is no longer redeemed.
          * @enum {string}
          */
         PromoCodeKind:
@@ -22313,7 +22362,8 @@ export interface components {
             | 'ai_credits'
             | 'message_balance'
             | 'trial_days'
-            | 'feature';
+            | 'feature'
+            | 'extension';
         /**
          * @description How many billing periods a discount applies to (repeating = duration_periods).
          * @enum {string}
@@ -22331,6 +22381,8 @@ export interface components {
             days?: number;
             /** @description feature: a plan feature key (FEATURE catalogue). */
             feature?: string;
+            /** @description extension: what the code gives. */
+            extension_benefit?: components['schemas']['ExtensionBenefit'];
             duration?: components['schemas']['PromoDuration'];
             duration_periods?: number;
             /** @description Empty or absent = every plan. */
@@ -22384,6 +22436,8 @@ export interface components {
             credits: number | null;
             days: number | null;
             feature: string | null;
+            extension_benefit?:
+                components['schemas']['ExtensionBenefit'] | null;
             duration: components['schemas']['PromoDuration'] | null;
             duration_periods: number | null;
             plan_keys: string[];
@@ -22472,6 +22526,15 @@ export interface components {
             feature?: string;
             /** Format: date-time */
             feature_expires_at?: string;
+            /** @description The extension an extension code gave. */
+            extension?: string;
+            /** @enum {string} */
+            extension_benefit?: 'free' | 'percent' | 'amount';
+            /**
+             * Format: date-time
+             * @description When the extension's right or discount ends (absent: for good).
+             */
+            extension_ends_at?: string;
         };
         PromoRedemption: {
             /** Format: uuid */
@@ -22485,6 +22548,8 @@ export interface components {
             credits: number | null;
             days: number | null;
             feature: string | null;
+            extension_benefit?:
+                components['schemas']['ExtensionBenefit'] | null;
             duration: components['schemas']['PromoDuration'] | null;
             /**
              * Format: int64
@@ -22551,6 +22616,8 @@ export interface components {
             credits: number | null;
             days: number | null;
             feature: string | null;
+            extension_benefit?:
+                components['schemas']['ExtensionBenefit'] | null;
             duration: components['schemas']['PromoDuration'] | null;
             duration_periods: number | null;
             quotes: components['schemas']['PromoQuote'][];
@@ -22593,7 +22660,7 @@ export interface components {
             meta: components['schemas']['Meta'];
         };
         /**
-         * @description What a reward tier gives: AI credits, trial days, a plan feature for some days, or a free extension of the current paid period (days or months; the next renewal moves by as much). message_balance is retired: earlier programmes may still show it, new tiers are refused and it is not granted.
+         * @description What a reward tier gives: AI credits, trial days, a plan feature for some days, a free extension of the current paid period (days or months; the next renewal moves by as much), or an extension free or at a discount (extension_benefit). message_balance is retired: earlier programmes may still show it, new tiers are refused and it is not granted.
          * @enum {string}
          */
         ReferralRewardKind:
@@ -22601,7 +22668,8 @@ export interface components {
             | 'message_balance'
             | 'trial_days'
             | 'feature'
-            | 'period_extension';
+            | 'period_extension'
+            | 'extension';
         /** @description A reward as the programme defines it (the fields of its kind). */
         ReferralReward: {
             kind: components['schemas']['ReferralRewardKind'];
@@ -22612,6 +22680,9 @@ export interface components {
             /** @description period_extension: months instead of days. */
             months?: number | null;
             feature?: string | null;
+            /** @description extension: what the reward gives. */
+            extension_benefit?:
+                components['schemas']['ExtensionBenefit'] | null;
         };
         ReferralTier: {
             /** @description The paying referrals that reach the tier. */
@@ -41336,6 +41407,29 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['ExtensionPurchaseResultResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    startExtensionTrial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The trial */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ExtensionTrialResponse'];
                 };
             };
             default: components['responses']['Error'];

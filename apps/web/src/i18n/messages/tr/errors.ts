@@ -343,6 +343,8 @@ const errors: Messages['errors'] = {
         'Önce planı ödeyin; eklentiler ödenmiş bir dönem için satın alınır.',
     EXTENSION_NOT_PURCHASABLE:
         'Planınız bu eklentiyi satmıyor: plana dahil, sunulmuyor ya da ücretsiz.',
+    EXTENSION_TRIAL_USED: 'Bu çalışma alanı bu eklentiyi zaten denedi.',
+    EXTENSION_NO_TRIAL: 'Bu eklentinin ücretsiz deneme süresi yok.',
     EXTENSION_NOT_PRICED: "Bu eklentinin henüz fiyatı yok; Messora'ya sorun.",
     EXTENSION_OWNED:
         'Bu eklenti zaten sizde ya da ilk plan proformasında bekliyor.',
