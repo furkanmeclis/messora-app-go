@@ -190,6 +190,32 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **The workspace home ranks what waits** (web and mobile). "What waits"
+  lists what needs the member's attention, most urgent first, and says so
+  when nothing does. Figures are weekly and compare with the week before;
+  figures that are zero in both weeks are hidden. On mobile the home lines up
+  with the web's blocks and the inbox shows a strip of what waits at the top.
+- **The platform admin panel has seven sections with tabs.** Today, Customers,
+  Support, Revenue, Growth, Product and Health replace the long list; related
+  pages (for example card payments, PayTR records and transfers under
+  Collections) are tabs of one item, and breadcrumbs read section, item, tab.
+  Platform settings are a gear in the sidebar footer and "My account" is in
+  the user menu. Old addresses (`/support`, `/exchange-rate`,
+  `/billing-settings`, `/email`, `/alerts`, `/paytr`, `/tech-provider`,
+  `/sign-in`, `/ai-keys`) redirect permanently to the new ones, with the
+  query kept. The support-access page is `/support-access`; the central bank
+  rate is `/settings/exchange-rate`.
+- **Admin lists and detail pages share one shell** (header, filters, table,
+  empty state; tabs and actions on detail pages), so every page behaves and
+  looks alike.
+- **The admin home is "Today".** It ranks what waits for the platform team
+  and keeps recent events and system health on the page.
+- **Send capacity per number moved to the WhatsApp numbers page**
+  (`/settings/phone-numbers`), next to each number.
+- **The platform's daily activity moved to the revenue page** (Revenue →
+  Billing, "Daily activity" card), where it switches between views; a
+  message traffic card joins it.
+
 - **Search through connected apps (MCP) follows the granted tool packs.** A
   connection finds a type of record only with the pack whose tools show it
   (docs/MCP.md); members, AI profiles, support tickets and extensions are
