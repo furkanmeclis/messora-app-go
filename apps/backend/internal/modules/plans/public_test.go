@@ -120,8 +120,9 @@ func TestPublicPlansExtensions(t *testing.T) {
 		{Key: "mcp-campaigns", Names: []byte(`{"en":"Campaign tools","de":"Kampagnen-Tools"}`), Package: "mcp", PriceModel: "subscription"},
 		// No matrix row: the manifest includes it on pro, hides it elsewhere.
 		{Key: "twenty", Names: []byte(`{}`), Plans: []byte(`{"visible":["pro"],"included":["pro"]}`), PriceModel: "subscription"},
-		// No matrix row, free: included everywhere.
-		{Key: "ecommerce-starter", Names: []byte(`{"en":"E-commerce starter"}`), PriceModel: "free"},
+		// No matrix row, free: included everywhere. (Content packs never
+		// come: ListPublicExtensions leaves them out.)
+		{Key: "free-addon", Names: []byte(`{"en":"Free add-on"}`), PriceModel: "free"},
 	} {
 		e, err := toPublicExtension(r)
 		if err != nil {
@@ -144,7 +145,7 @@ func TestPublicPlansExtensions(t *testing.T) {
 	want := `[{"key":"mcp","name":{"de":"MCP","en":"MCP","es":"MCP","fr":"MCP","it":"MCP","tr":"MCP sunucusu"},"package":null,"state":"purchasable"},` +
 		`{"key":"mcp-campaigns","name":{"de":"Kampagnen-Tools","en":"Campaign tools","es":"Campaign tools","fr":"Campaign tools","it":"Campaign tools","tr":"Campaign tools"},"package":"mcp","state":"hidden"},` +
 		`{"key":"twenty","name":{"de":"twenty","en":"twenty","es":"twenty","fr":"twenty","it":"twenty","tr":"twenty"},"package":null,"state":"hidden"},` +
-		`{"key":"ecommerce-starter","name":{"de":"E-commerce starter","en":"E-commerce starter","es":"E-commerce starter","fr":"E-commerce starter","it":"E-commerce starter","tr":"E-commerce starter"},"package":null,"state":"included"}]`
+		`{"key":"free-addon","name":{"de":"Free add-on","en":"Free add-on","es":"Free add-on","fr":"Free add-on","it":"Free add-on","tr":"Free add-on"},"package":null,"state":"included"}]`
 	if string(b) != want {
 		t.Fatalf("starter:\n%s\nwant\n%s", b, want)
 	}
@@ -152,7 +153,7 @@ func TestPublicPlansExtensions(t *testing.T) {
 	for _, e := range out.Data[1].Extensions {
 		states[e.Key] = string(e.State)
 	}
-	if want := map[string]string{"mcp": "included", "mcp-campaigns": "purchasable", "twenty": "included", "ecommerce-starter": "included"}; !maps.Equal(states, want) {
+	if want := map[string]string{"mcp": "included", "mcp-campaigns": "purchasable", "twenty": "included", "free-addon": "included"}; !maps.Equal(states, want) {
 		t.Fatalf("pro: %v, want %v", states, want)
 	}
 	// No price anywhere in an extension entry.

@@ -285,7 +285,7 @@ SELECT DISTINCT ON (v.key) v.key,
        coalesce(s.price_model, '')::text AS price_model
 FROM extension_versions v
 LEFT JOIN extension_settings s ON s.key = v.key
-WHERE v.state = 'live' AND coalesce(s.rollout, 'all') = 'all'
+WHERE v.state = 'live' AND v.kind <> 'content' AND coalesce(s.rollout, 'all') = 'all'
 ORDER BY v.key, v.published_at DESC, v.version DESC
 `
 
@@ -302,7 +302,8 @@ type ListPublicExtensionsRow struct {
 // extension rolled out to every workspace, with its name per language
 // (language → text; the manifest's name key looked up in its locales),
 // main extension, and what decides its offer without a matrix row (as
-// ListLiveExtensionRequires).
+// ListLiveExtensionRequires). Add-ons only: content packs (kind content,
+// the ready automations) are left out of the website's table.
 func (q *Queries) ListPublicExtensions(ctx context.Context) ([]ListPublicExtensionsRow, error) {
 	rows, err := q.db.Query(ctx, listPublicExtensions)
 	if err != nil {

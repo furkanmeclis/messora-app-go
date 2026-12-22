@@ -21229,7 +21229,7 @@ export interface components {
             prices: components['schemas']['PublicPlanPrices'];
             limits: components['schemas']['PublicPlanLimits'];
             features: components['schemas']['PlanFeatures'];
-            /** @description What the plan offers of each Market extension available to every workspace, in key order: the plan × extension matrix, else the extension's default (its manifest and price model). No prices: the Market shows them. */
+            /** @description What the plan offers of each Market add-on available to every workspace, in key order: the plan × extension matrix, else the extension's default (its manifest and price model). Content packs (the ready automations) are not listed. No prices: the Market shows them. */
             extensions: components['schemas']['PublicPlanExtension'][];
         };
         PublicPlanExtension: {

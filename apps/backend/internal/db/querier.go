@@ -1594,7 +1594,8 @@ type Querier interface {
 	// extension rolled out to every workspace, with its name per language
 	// (language → text; the manifest's name key looked up in its locales),
 	// main extension, and what decides its offer without a matrix row (as
-	// ListLiveExtensionRequires).
+	// ListLiveExtensionRequires). Add-ons only: content packs (kind content,
+	// the ready automations) are left out of the website's table.
 	ListPublicExtensions(ctx context.Context) ([]ListPublicExtensionsRow, error)
 	ListPublicPlans(ctx context.Context) ([]Plan, error)
 	ListPushSubscriptions(ctx context.Context, userID uuid.UUID) ([]PushSubscription, error)
