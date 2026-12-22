@@ -16,6 +16,7 @@ import { api } from '@/lib/server/api';
 import type { Campaign, Conversation } from '@/lib/types';
 import { Topbar, type RunningCampaign } from './topbar';
 import { SetupBanner } from './setup-banner';
+import { HideOnHome } from './hide-on-home';
 import { SupportBanner } from './support-banner';
 import { CreditsBanner } from './credits-banner';
 import { BillingBanner } from './billing-banner';
@@ -166,11 +167,14 @@ export default async function PanelLayout({
                                             !me.support &&
                                             !appearance.setup_completed &&
                                             !me.mfa_required && (
-                                                <SetupBanner
-                                                    organization={
-                                                        appearance.organization_name
-                                                    }
-                                                />
+                                                // The home has a setup row instead.
+                                                <HideOnHome>
+                                                    <SetupBanner
+                                                        organization={
+                                                            appearance.organization_name
+                                                        }
+                                                    />
+                                                </HideOnHome>
                                             )}
                                         <DisplayPreferences
                                             timeZone={me.user.timezone}

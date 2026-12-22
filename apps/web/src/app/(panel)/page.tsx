@@ -1,109 +1,133 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { ShieldAlert } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
-import { getT } from '@/i18n/server';
+import { intlLocale } from '@/i18n/config';
+import { getLocale, getT } from '@/i18n/server';
+import type { Translate } from '@/i18n/translate';
 import { api, ApiError } from '@/lib/server/api';
 import { errorMessage } from '@/lib/server/actions';
+import { getAppearance } from '@/lib/server/appearance';
 import { can, requireMe } from '@/lib/server/auth';
-import type { Settings } from '@/lib/types';
-import { isIndustry, type Industry } from '@/lib/sector-guide';
-import { SectorGuideCard } from '@/components/sector-guide';
-import { OpsCenter } from './ops-center';
+import { HomeClient } from './home-client';
 import type { OpsOverview } from './ops-actions';
-import { PageHeading } from './panel-header';
-
-/** The workspace's sector for the guide card (null when unknown). */
-async function sectorOf(canRead: boolean): Promise<Industry | null> {
-    if (!canRead) return null;
-    const s = await api<Settings>('/settings')
-        .then((r) => r.data)
-        .catch(() => null);
-    return isIndustry(s?.industry) ? s.industry : null;
-}
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
     return { title: t('overview.title') };
 }
 
+/** The hour (0–23) now in the time zone; 12 when the zone is unknown. */
+function hourIn(timeZone: string, at: Date): number {
+    try {
+        return Number(
+            new Intl.DateTimeFormat('en-GB', {
+                hour: 'numeric',
+                hourCycle: 'h23',
+                timeZone,
+            }).format(at),
+        );
+    } catch {
+        return 12;
+    }
+}
+
+function greeting(t: Translate, hour: number, name: string): string {
+    if (hour >= 5 && hour < 12)
+        return t('overview.home.greeting.morning', { name });
+    if (hour >= 12 && hour < 18)
+        return t('overview.home.greeting.afternoon', { name });
+    return t('overview.home.greeting.evening', { name });
+}
+
+function today(locale: string, timeZone: string, at: Date): string {
+    const opts: Intl.DateTimeFormatOptions = {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+    };
+    try {
+        return new Intl.DateTimeFormat(locale, { ...opts, timeZone }).format(
+            at,
+        );
+    } catch {
+        return new Intl.DateTimeFormat(locale, opts).format(at);
+    }
+}
+
 /**
- * The operations center: what needs attention now, live (ops-center.tsx).
+ * Whether the sector-guide row may show: the user can create templates and
+ * the workspace has none yet. A failed read shows no row.
+ */
+async function sectorEligible(manage: boolean): Promise<boolean> {
+    if (!manage) return false;
+    return api<unknown[]>('/templates')
+        .then((r) => r.data.length === 0)
+        .catch(() => false);
+}
+
+/**
+ * The workspace home: what waits for the user, ranked, with the week's
+ * figures, then campaigns sending now and Meta's news (home-client.tsx).
  * The health of the installation is not shown to workspaces: it is the
  * platform admin panel's (System health) and, in coarse form, the public
  * status page's.
  */
 export default async function OverviewPage() {
     const me = await requireMe();
-    const t = await getT();
+    const [t, locale] = await Promise.all([getT(), getLocale()]);
     const tz = me.user.timezone || 'UTC';
+    const isOwner = me.user.role.key === 'owner';
 
-    let overview: OpsOverview | null = null;
-    let loadError: string | null = null;
-    try {
-        overview = (
-            await api<OpsOverview>(`/ops/overview?tz=${encodeURIComponent(tz)}`)
-        ).data;
-    } catch (err) {
-        if (!(err instanceof ApiError)) throw err;
-        loadError = await errorMessage(err);
-    }
+    const q = new URLSearchParams({
+        tz,
+        sections: 'campaigns,conversations,automations,alerts,pulse',
+    });
+    const [loaded, appearance, eligible] = await Promise.all([
+        api<OpsOverview>(`/ops/overview?${q}`).then(
+            (r) => ({ overview: r.data, error: null }),
+            async (err: unknown) => {
+                if (!(err instanceof ApiError)) throw err;
+                return { overview: null, error: await errorMessage(err) };
+            },
+        ),
+        getAppearance(),
+        sectorEligible(can(me, 'templates.manage')),
+    ]);
+    const { overview } = loaded;
     const firstName = me.user.name.split(' ')[0] ?? '';
+    const now = new Date();
 
+    if (!overview) {
+        return (
+            <Alert variant="destructive">
+                <AlertTitle>{t('overview.ops.unavailable')}</AlertTitle>
+                <AlertDescription>{loaded.error}</AlertDescription>
+            </Alert>
+        );
+    }
     return (
-        <>
-            <PageHeading
-                title={t('overview.welcome', { name: firstName })}
-                description={t('overview.description')}
-            />
-
-            {!me.user.mfa_enabled && (
-                <Alert className="mb-6">
-                    <ShieldAlert />
-                    <AlertTitle>{t('overview.protect.title')}</AlertTitle>
-                    <AlertDescription>
-                        <p>{t('overview.protect.body')}</p>
-                        <Button asChild size="sm" className="mt-2">
-                            <Link href="/account/security">
-                                {t('overview.protect.action')}
-                            </Link>
-                        </Button>
-                    </AlertDescription>
-                </Alert>
-            )}
-
-            {can(me, 'templates.manage') && (
-                <div className="mb-6">
-                    <SectorGuideCard
-                        industry={await sectorOf(can(me, 'settings.read'))}
-                    />
-                </div>
-            )}
-
-            {loadError && (
-                <Alert variant="destructive" className="mb-6">
-                    <AlertTitle>{t('overview.ops.unavailable')}</AlertTitle>
-                    <AlertDescription>{loadError}</AlertDescription>
-                </Alert>
-            )}
-
-            {overview && (
-                <OpsCenter
-                    initial={overview}
-                    userId={me.user.id}
-                    timezone={tz}
-                    perms={{
-                        pause: can(me, 'campaigns.pause'),
-                        start: can(me, 'campaigns.start'),
-                        reply: can(me, 'conversations.reply'),
-                        assign: can(me, 'conversations.assign'),
-                        automations: can(me, 'automations.read'),
-                        channels: can(me, 'channels.read'),
-                        aiUsage: can(me, 'ai.read'),
-                    }}
-                />
-            )}
-        </>
+        <HomeClient
+            initial={overview}
+            renderedAt={now.getTime()}
+            timezone={tz}
+            tenantId={me.tenant?.id ?? ''}
+            greeting={greeting(t, hourIn(tz, now), firstName)}
+            date={today(intlLocale(locale), tz, now)}
+            mfaEnabled={me.user.mfa_enabled}
+            // The owner finishes the setup; a support session does not.
+            setupCompleted={
+                isOwner && !me.support ? appearance.setup_completed : null
+            }
+            sectorEligible={eligible}
+            can={{
+                channels: can(me, 'channels.read'),
+                aiUsage: can(me, 'ai.read'),
+                automations: can(me, 'automations.read'),
+                templates: can(me, 'templates.read'),
+            }}
+            perms={{
+                pause: can(me, 'campaigns.pause'),
+                start: can(me, 'campaigns.start'),
+            }}
+        />
     );
 }

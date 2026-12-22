@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { homeHeading } from './regexp';
 
 /**
  * Campaign analytics: the wizard's pre-launch analysis, the
@@ -50,7 +51,7 @@ async function signIn(page: Page) {
     await page.getByLabel('Password', { exact: true }).fill(USER.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(
-        page.getByRole('heading', { name: 'Welcome, Nora' }),
+        page.getByRole('heading', { name: homeHeading('Nora') }),
     ).toBeVisible();
 }
 

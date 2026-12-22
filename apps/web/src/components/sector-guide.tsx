@@ -10,7 +10,6 @@ import {
     House,
     Lightbulb,
     Loader2,
-    MessageCircle,
     Plane,
     Shapes,
     ShoppingCart,
@@ -432,38 +431,5 @@ function Choice({
                 </span>
             </span>
         </label>
-    );
-}
-
-/** The dashboard's entry to the guide. */
-export function SectorGuideCard({ industry }: { industry: Industry | null }) {
-    const t = useT();
-    const Icon = industry ? SECTOR_ICONS[industry] : MessageCircle;
-    return (
-        <Link
-            href="/recommendations"
-            className="group flex items-center gap-4 rounded-2xl border bg-linear-to-br from-primary/10 to-transparent p-4 shadow-xs transition-colors hover:border-primary/40"
-            data-testid="sector-guide-card"
-        >
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-                <Icon className="size-5" />
-            </span>
-            <span className="min-w-0 flex-1">
-                <span className="block font-semibold">
-                    {t('guide.dashboardCard')}
-                </span>
-                <span className="block text-sm text-muted-foreground">
-                    {industry
-                        ? t('guide.dashboardCardBody', {
-                              sector: t(`guide.sectors.${industry}`),
-                          })
-                        : t('guide.dashboardCardNone')}
-                </span>
-            </span>
-            <span className="hidden text-sm font-medium text-primary sm:block">
-                {t('guide.open')}
-            </span>
-            <ArrowUpRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-        </Link>
     );
 }

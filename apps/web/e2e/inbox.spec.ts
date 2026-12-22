@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
+import { homeHeading } from './regexp';
 
 /**
  * Inbox journey: an agent opens a conversation, replies and sees the
@@ -75,7 +76,7 @@ test('an agent opens a conversation, replies and sees the delivery update', asyn
     await page.getByLabel('Password', { exact: true }).fill(AGENT.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(
-        page.getByRole('heading', { name: 'Welcome, Ari' }),
+        page.getByRole('heading', { name: homeHeading('Ari') }),
     ).toBeVisible();
 
     // The sidebar leads to the inbox; the list is keyboard reachable.

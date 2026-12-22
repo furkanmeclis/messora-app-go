@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { PLATFORM, waitForMail } from './platform';
+import { homeHeading } from './regexp';
 
 /**
  * Self sign-up end to end on the shared app host:
@@ -66,9 +67,29 @@ test('sign-up, e-mail verification and the first sign-in at the shared host', as
     await page.getByLabel('Password', { exact: true }).fill(PERSON.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(
-        page.getByRole('heading', { name: 'Welcome, Sam' }),
+        page.getByRole('heading', { name: homeHeading('Sam') }),
     ).toBeVisible();
     expect(new URL(page.url()).host).toBe(shared);
+
+    // A brand-new workspace's home: nothing waits, so the heading says so
+    // and the list is calm; no figure (both weeks are zero); the setup and
+    // two-step rows are only information. The setup banner gives way to the
+    // setup row here.
+    await expect(page.getByTestId('home-heading')).toHaveText(
+        /Nothing is waiting for you/,
+    );
+    await expect(page.getByTestId('attention-empty')).toContainText(
+        'Nothing is waiting for you right now',
+    );
+    await expect(page.getByTestId('trend-figure')).toHaveCount(0);
+    const rows = page.getByTestId('attention-row');
+    await expect(rows.and(page.locator('[data-key="mfa"]'))).toHaveAttribute(
+        'data-tone',
+        'info',
+    );
+    await expect(rows.and(page.locator('[data-key="setup"]'))).toBeVisible();
+    await expect(rows.and(page.locator('[data-tone="danger"]'))).toHaveCount(0);
+    await expect(page.getByText(/^Finish setting up /)).toHaveCount(0);
 
     // A second verification attempt with the used link is refused.
     await page.goto(link!);

@@ -4,6 +4,7 @@ import {
     metaProblem,
 } from '../i18n/meta-texts.gen.ts';
 import { intlLocale, isLocale } from '../i18n/config.ts';
+import type { Numbers } from '../i18n/numbers.ts';
 import type { Translate } from '../i18n/translate.ts';
 import { summarize } from './campaign-counts.ts';
 import { contactLabel } from './contact-label.ts';
@@ -431,6 +432,78 @@ export function homeFigures(p: OpsPulse | undefined): Figure[] {
         fig('readRate', p.campaign_read_rate),
         ai ?? fig('closed', p.closed),
     ]).slice(0, 4);
+}
+
+/** A figure as shown: value, change against the period before, tone. */
+export type FigureView = {
+    value: string;
+    /** Absent when the period before had nothing to compare with. */
+    change?: string;
+    tone: 'good' | 'bad' | 'neutral';
+    direction: 'up' | 'down' | 'flat';
+};
+
+/**
+ * How a figure reads: counts with a signed percentage, the first response
+ * as a duration that got faster or slower, the read rate as a percentage
+ * with its change in points. Green when it moved the good way.
+ */
+export function figureView(
+    f: Figure,
+    t: Translate,
+    n: Numbers,
+    duration: (seconds: number) => string,
+): FigureView {
+    const direction =
+        f.value > f.previous ? 'up' : f.value < f.previous ? 'down' : 'flat';
+    const tone =
+        direction === 'flat'
+            ? 'neutral'
+            : (direction === 'up') === (f.better === 'up')
+              ? 'good'
+              : 'bad';
+    if (f.key === 'readRate') {
+        const points = Math.round((f.value - f.previous) / 100);
+        const sign = points > 0 ? '+' : points < 0 ? '−' : '±';
+        return {
+            value: n.percent(f.value / 10_000, 0),
+            change: t('overview.home.figures.points', {
+                points: sign + n.number(Math.abs(points)),
+            }),
+            tone: points === 0 ? 'neutral' : tone,
+            direction: points === 0 ? 'flat' : direction,
+        };
+    }
+    const ratio =
+        f.previous > 0 ? Math.abs(f.value - f.previous) / f.previous : null;
+    const change = (moved: () => string) =>
+        ratio === null
+            ? undefined
+            : direction === 'flat'
+              ? t('overview.home.figures.same')
+              : moved();
+    if (f.key === 'firstResponse')
+        return {
+            value: duration(f.value),
+            change: change(() =>
+                t(
+                    direction === 'down'
+                        ? 'overview.home.figures.faster'
+                        : 'overview.home.figures.slower',
+                    { percent: n.percent(ratio!, 0) },
+                ),
+            ),
+            tone,
+            direction,
+        };
+    return {
+        value: n.number(f.value),
+        change: change(
+            () => (direction === 'up' ? '+' : '−') + n.percent(ratio!, 0),
+        ),
+        tone,
+        direction,
+    };
 }
 
 /**

@@ -1,17 +1,22 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
+import { homeHeading } from './regexp';
 
 /**
- * The operations center on the overview. Needs
- * identity.spec.ts to have run first: the user below reuses the agent's
- * password hash. Like campaigns.spec.ts, the account is seeded disabled, so
- * the real engine fails each send at once and the campaign still completes,
- * its progress arriving over Centrifugo. An escalation is seeded together
- * with the event the AI would publish, and taken over from the overview.
+ * The workspace home: what waits, ranked, with one action per row; the
+ * week's figures; campaigns sending now. Needs identity.spec.ts to have run
+ * first: the user below reuses the agent's password hash, and the agent
+ * signs in as is. Like campaigns.spec.ts, the account is seeded disabled,
+ * so the real engine fails each send at once and the campaign still
+ * completes, its progress arriving over Centrifugo. An escalation is seeded
+ * together with the event the AI would publish. The fresh workspace's home
+ * is checked in signup.spec.ts, the only spec with a new workspace.
  */
 
 const PROJECT = process.env.E2E_PROJECT ?? 'messora-e2e';
 const USER = { email: 'otto@example.com', password: 'Another-strong-pass-73' };
+// identity.spec.ts invites Ari with the Agent role.
+const AGENT = { email: 'ari@example.com', password: 'Another-strong-pass-73' };
 const PERMISSIONS = [
     'campaigns.read',
     'campaigns.start',
@@ -46,13 +51,13 @@ function sql(query: string): string {
     ).trim();
 }
 
-async function signIn(page: Page) {
+async function signIn(page: Page, user = USER, firstName = 'Otto') {
     await page.goto('/login');
-    await page.getByLabel('E-mail').fill(USER.email);
-    await page.getByLabel('Password', { exact: true }).fill(USER.password);
+    await page.getByLabel('E-mail').fill(user.email);
+    await page.getByLabel('Password', { exact: true }).fill(user.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(
-        page.getByRole('heading', { name: 'Welcome, Otto' }),
+        page.getByRole('heading', { name: homeHeading(firstName) }),
     ).toBeVisible();
 }
 
@@ -62,8 +67,16 @@ function watchErrors(page: Page) {
     return () => expect(errors, 'browser errors').toEqual([]);
 }
 
-/** An unassigned conversation the AI escalated to the pool. */
-function escalation(phone: string, name: string, pn: string): string {
+/**
+ * An unassigned conversation the AI escalated to the pool, `daysAgo` days
+ * ago.
+ */
+function escalation(
+    phone: string,
+    name: string,
+    pn: string,
+    daysAgo = 0,
+): string {
     const id = sql(`
         WITH c AS (INSERT INTO contacts (phone_e164, name) VALUES ('${phone}', '${name}') RETURNING id),
              m AS (INSERT INTO messages (phone_number_id, contact_id, direction, wamid, type, body, status, source)
@@ -76,8 +89,8 @@ function escalation(phone: string, name: string, pn: string): string {
     // A statement does not see rows its own CTEs insert: a second one links
     // the pending escalation.
     sql(`
-        WITH h AS (INSERT INTO conversation_handoffs (conversation_id, from_type, to_type, reason, actor_type)
-                   VALUES ('${id}', 'ai', 'pool', 'customer_request', 'ai') RETURNING id)
+        WITH h AS (INSERT INTO conversation_handoffs (conversation_id, from_type, to_type, reason, actor_type, created_at)
+                   VALUES ('${id}', 'ai', 'pool', 'customer_request', 'ai', now() - interval '${daysAgo} days') RETURNING id)
         UPDATE conversations SET pending_handoff_id = h.id FROM h WHERE conversations.id = '${id}';`);
     return id;
 }
@@ -118,9 +131,80 @@ test.beforeAll(() => {
              ('+90544${TAG}1', 'Ece Ops'), ('+90544${TAG}2', 'Can Ops'), ('+90544${TAG}3', 'Deniz Ops');`);
 });
 
-test('the overview shows the sections and follows a campaign live', async ({
+test('the home ranks what waits and its first action opens the inbox', async ({
     page,
 }) => {
+    const noErrors = watchErrors(page);
+    // Older than any Meta event of the other specs (those are within 7
+    // days): the people-waiting row is the oldest danger row, so it is
+    // first whatever else the shared workspace holds.
+    escalation(`+90533${TAG}1`, `Ayşe Bekliyor ${TAG}`, pn, 30);
+    sql(`
+        WITH a AS (INSERT INTO automations (name, trigger_type, steps, program)
+                   VALUES ('E2E Ops flow ${TAG}', 'message_received', '[]', '[]') RETURNING id)
+        INSERT INTO automation_runs (automation_id, automation_version, event_key, event, status, error, error_code,
+                                     attempt, finished_at)
+        SELECT id, 1, 'ops-${TAG}', '{}', 'failed', 'HTTP step answered 500', 'retries_exhausted', 3, now() FROM a;`);
+
+    await signIn(page);
+    await expect(page.getByTestId('ops-center')).toBeVisible();
+    await expect(page.getByTestId('realtime-state')).toHaveText('Live');
+    await expect(page.getByTestId('home-heading')).toHaveText(
+        /\d+ things? (is|are) waiting for you/,
+    );
+
+    const first = page.getByTestId('attention-row').first();
+    await expect(first).toHaveAttribute('data-tone', 'danger');
+    await expect(first).toContainText(
+        /\d+ customers? (is|are) waiting for a person/,
+    );
+    await expect(first).toContainText('The longest has waited');
+    // The failed run is a row of its own; zeros never are.
+    await expect(
+        page.getByTestId('attention-row').filter({
+            hasText: /automation runs? failed in the last 24 hours/,
+        }),
+    ).toHaveCount(1);
+    // The conversation and automation lists and the activity chart left
+    // the home; their urgent parts are the rows above.
+    await expect(page.getByTestId('ops-escalation-row')).toHaveCount(0);
+    await expect(page.getByTestId('ops-failed-run-row')).toHaveCount(0);
+    await expect(page.getByTestId('ops-sparkline')).toHaveCount(0);
+
+    // The first danger row's action is the primary button.
+    const open = first.getByRole('link', { name: 'Open inbox' });
+    await expect(open).toHaveAttribute('data-variant', 'default');
+    await open.click();
+    await expect(page).toHaveURL(/\/inbox\?ai=waiting_human/);
+    noErrors();
+});
+
+test('a new escalation counts on the first row live', async ({ page }) => {
+    const noErrors = watchErrors(page);
+    await signIn(page);
+    await expect(page.getByTestId('realtime-state')).toHaveText('Live');
+    const first = page.getByTestId('attention-row').first();
+    const waiting = /(\d+) customers? (?:is|are) waiting for a person/;
+    await expect(first).toContainText(waiting);
+    const before = Number(waiting.exec(await first.innerText())![1]);
+
+    // The AI escalates: the conversation and the event it publishes.
+    const id = escalation(`+90533${TAG}2`, `Burak Canlı ${TAG}`, pn);
+    sql(`INSERT INTO outbox_events (topic, payload) VALUES ('rt:inbox:all',
+             jsonb_build_object('type', 'conversation.handoff', 'v', 1, 'id', gen_random_uuid(), 'ts', now(),
+                                'conversation_id', '${id}', 'owner_type', 'human', 'ai_mode', 'off',
+                                'reason', 'customer_request', 'pending', true, 'assignee_id', null));
+         NOTIFY outbox;`);
+    await expect(first).toContainText(
+        `${before + 1} customers are waiting for a person`,
+        { timeout: 30_000 },
+    );
+    await first.getByRole('link', { name: 'Open inbox' }).click();
+    await expect(page).toHaveURL(/\/inbox\?ai=waiting_human/);
+    noErrors();
+});
+
+test('sending now follows a campaign live and resumes it', async ({ page }) => {
     const noErrors = watchErrors(page);
     const campaign = `E2E Ops sale ${TAG}`;
     sql(`
@@ -133,87 +217,65 @@ test('the overview shows the sections and follows a campaign live', async ({
                    SELECT k.id, kind FROM k, unnest(ARRAY['started', 'materialized']) kind)
         INSERT INTO campaign_recipients (campaign_id, contact_id, phone_e164)
         SELECT k.id, c.id, c.phone_e164 FROM k, contacts c WHERE c.phone_e164 LIKE '+90544${TAG}_';`);
-    escalation(`+90533${TAG}1`, `Ayşe Bekliyor ${TAG}`, pn);
-    sql(`
-        WITH a AS (INSERT INTO automations (name, trigger_type, steps, program)
-                   VALUES ('E2E Ops flow ${TAG}', 'message_received', '[]', '[]') RETURNING id)
-        INSERT INTO automation_runs (automation_id, automation_version, event_key, event, status, error, error_code,
-                                     attempt, finished_at)
-        SELECT id, 1, 'ops-${TAG}', '{}', 'failed', 'HTTP step answered 500', 'retries_exhausted', 3, now() FROM a;`);
 
     await signIn(page);
-    await expect(page.getByTestId('ops-center')).toBeVisible();
     await expect(page.getByTestId('realtime-state')).toHaveText('Live');
+    // A campaign paused by hand waits for the user: a warning row.
+    const paused = page
+        .getByTestId('attention-row')
+        .filter({ hasText: `Campaign “${campaign}” is paused` });
+    await expect(paused).toHaveAttribute('data-tone', 'warning');
 
     const row = page
+        .getByTestId('home-sending')
         .getByTestId('ops-campaign-row')
         .filter({ hasText: campaign });
     await expect(row.getByTestId('campaign-status')).toHaveAttribute(
         'data-status',
         'paused',
     );
-    await expect(
-        page
-            .getByTestId('ops-escalation-row')
-            .filter({ hasText: `Ayşe Bekliyor ${TAG}` }),
-    ).toContainText('The customer asked for a person');
-    const run = page
-        .getByTestId('ops-failed-run-row')
-        .filter({ hasText: `E2E Ops flow ${TAG}` });
-    await expect(run).toContainText('Retries used up');
-    await expect(run).toContainText('after 3 retries');
-    const completed = Number(
-        (await page.getByTestId('kpi-completed').innerText()).split('\n')[0],
-    );
 
-    // Resume from the overview with the pre-resume summary; the engine
-    // sends, the campaign completes and leaves the list, without a reload.
+    // Resume from the home with the pre-resume summary; the engine sends,
+    // the campaign completes and leaves the card and the list, without a
+    // reload.
     await row.getByTestId('resume-open').click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByTestId('preview-remaining')).toHaveText('3');
     await dialog.getByTestId('resume-confirm').click();
     await expect(row).toHaveCount(0, { timeout: 60_000 });
-    await expect(page.getByTestId('kpi-completed')).toContainText(
-        String(completed + 1),
-    );
-
-    // System health is no longer a tab here: it moved to the admin panel
-    // (platform-ops.spec.ts).
-    await expect(
-        page.getByRole('navigation', { name: 'Overview sections' }),
-    ).toHaveCount(0);
+    await expect(paused).toHaveCount(0);
     noErrors();
 });
 
-test('a new escalation appears live and is taken over from the overview', async ({
+test('an agent home shows no figure the agent may not read', async ({
     page,
 }) => {
     const noErrors = watchErrors(page);
-    await signIn(page);
-    await expect(page.getByTestId('realtime-state')).toHaveText('Live');
-    const name = `Burak Canlı ${TAG}`;
+    await signIn(page, AGENT, 'Ari');
+    await expect(page.getByTestId('ops-center')).toBeVisible();
     await expect(
-        page.getByTestId('ops-escalation-row').filter({ hasText: name }),
-    ).toHaveCount(0);
+        page.getByRole('heading', { name: 'Waiting for you' }),
+    ).toBeVisible();
+    // Incoming messages, first response, closed and AI-only conversations
+    // need conversations.read_all: the API leaves them out.
+    for (const figure of ['inbound', 'firstResponse', 'closed', 'aiOnly']) {
+        await expect(
+            page.locator(
+                `[data-testid="trend-figure"][data-figure="${figure}"]`,
+            ),
+        ).toHaveCount(0);
+    }
+    noErrors();
+});
 
-    // The AI escalates: the conversation and the event it publishes.
-    const id = escalation(`+90533${TAG}2`, name, pn);
-    sql(`INSERT INTO outbox_events (topic, payload) VALUES ('rt:inbox:all',
-             jsonb_build_object('type', 'conversation.handoff', 'v', 1, 'id', gen_random_uuid(), 'ts', now(),
-                                'conversation_id', '${id}', 'owner_type', 'human', 'ai_mode', 'off',
-                                'reason', 'customer_request', 'pending', true, 'assignee_id', null));
-         NOTIFY outbox;`);
-    const row = page
-        .getByTestId('ops-escalation-row')
-        .filter({ hasText: name });
-    await expect(row).toBeVisible({ timeout: 30_000 });
-
-    await row.getByTestId('ops-take-over').click();
-    await expect(row).toHaveCount(0, { timeout: 30_000 });
-    expect(
-        sql(
-            `SELECT pending_handoff_id IS NULL AND assignee_id IS NOT NULL FROM conversations WHERE id = '${id}'`,
-        ),
-    ).toBe('t');
+test('the home fits a phone screen', async ({ page }) => {
+    const noErrors = watchErrors(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signIn(page);
+    await expect(page.getByTestId('attention-row').first()).toBeVisible();
+    const width = await page.evaluate(
+        () => document.documentElement.scrollWidth,
+    );
+    expect(width).toBeLessThanOrEqual(390);
     noErrors();
 });

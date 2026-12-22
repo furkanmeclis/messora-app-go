@@ -5,15 +5,17 @@ import { runAction } from '@/lib/server/actions';
 import type { ActionResult, Schemas } from '@/lib/types';
 
 export type OpsOverview = Schemas['OpsOverview'];
+// The home does not ask for `activity` (its chart is gone); the API keeps
+// it for other callers.
 export type OpsSection =
-    'campaigns' | 'conversations' | 'activity' | 'automations' | 'alerts';
+    'campaigns' | 'conversations' | 'automations' | 'alerts' | 'pulse';
 
 const SECTIONS = new Set<OpsSection>([
     'campaigns',
     'conversations',
-    'activity',
     'automations',
     'alerts',
+    'pulse',
 ]);
 
 /**

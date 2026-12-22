@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Translate } from '../i18n/translate.ts';
+import { createNumbers } from '../i18n/numbers.ts';
 import {
+    figureView,
     homeFigures,
     homeRows,
     summaryClause,
@@ -594,4 +596,60 @@ test('the budget row shows money and leaves out a missing limit', () => {
         budget(null),
         'overview.home.rows.budgetNoLimit{"spent":"$50.46"}',
     );
+});
+
+test('figures read as a signed change, coloured by the good direction', () => {
+    const n = createNumbers('en');
+    const dur = (s: number) => `${s}s`;
+    const up = figureView(
+        { key: 'inbound', value: 120, previous: 100, better: 'up' },
+        t,
+        n,
+        dur,
+    );
+    assert.deepEqual(up, {
+        value: '120',
+        change: '+20%',
+        tone: 'good',
+        direction: 'up',
+    });
+    // A shorter first response is good news, shown as faster.
+    const faster = figureView(
+        { key: 'firstResponse', value: 60, previous: 120, better: 'down' },
+        t,
+        n,
+        dur,
+    );
+    assert.equal(faster.value, '60s');
+    assert.equal(faster.tone, 'good');
+    assert.equal(faster.direction, 'down');
+    assert.match(faster.change!, /^overview\.home\.figures\.faster/);
+    assert.match(faster.change!, /"percent":"50%"/);
+    // Nothing the week before: no change to show.
+    const fresh = figureView(
+        { key: 'closed', value: 4, previous: 0, better: 'up' },
+        t,
+        n,
+        dur,
+    );
+    assert.equal(fresh.change, undefined);
+    assert.equal(fresh.tone, 'good');
+    // Read rate in basis points: a percentage, its change in points.
+    const rate = figureView(
+        { key: 'readRate', value: 6400, previous: 6700, better: 'up' },
+        t,
+        n,
+        dur,
+    );
+    assert.equal(rate.value, '64%');
+    assert.equal(rate.tone, 'bad');
+    assert.match(rate.change!, /"points":"−3"/);
+    const same = figureView(
+        { key: 'inbound', value: 10, previous: 10, better: 'up' },
+        t,
+        n,
+        dur,
+    );
+    assert.equal(same.tone, 'neutral');
+    assert.match(same.change!, /figures\.same/);
 });

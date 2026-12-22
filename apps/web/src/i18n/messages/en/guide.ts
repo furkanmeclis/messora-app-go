@@ -15,12 +15,6 @@ const guide = {
     title: 'Suggestions for your sector',
     description:
         'Ready-made starting points: example template messages, automations set up for your sector and quick tips.',
-    dashboardCard: 'Suggestions for your sector',
-    dashboardCardBody:
-        'Example templates, automations and tips picked for {sector}.',
-    dashboardCardNone:
-        'Choose your sector to get example templates, automations and tips.',
-    open: 'See suggestions',
     templates: 'Example template messages',
     templatesHint:
         'Saved as drafts: review them in the template builder, then send them to Meta for approval.',

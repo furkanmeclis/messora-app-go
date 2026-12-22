@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { homeHeading } from './regexp';
 
 /**
  * Contacts journey: add and edit a contact, group contacts, import a CSV
@@ -71,7 +72,7 @@ test.beforeAll(async ({ browser }) => {
     await page.getByLabel('Password', { exact: true }).fill(MANAGER.password);
     await page.getByRole('button', { name: 'Join' }).click();
     await expect(
-        page.getByRole('heading', { name: 'Welcome, Mira' }),
+        page.getByRole('heading', { name: homeHeading('Mira') }),
     ).toBeVisible();
 });
 

@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { PLATFORM, signInAdmin, workspaceUrl } from './platform';
-import { escapeRegExp } from './regexp';
+import { escapeRegExp, homeHeading } from './regexp';
 
 /**
  * Plans and entitlements. The workspace's Plan & usage page
@@ -41,7 +41,7 @@ async function signIn(page: Page) {
     await page.getByLabel('Password', { exact: true }).fill(USER.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(
-        page.getByRole('heading', { name: 'Welcome, Pia' }),
+        page.getByRole('heading', { name: homeHeading('Pia') }),
     ).toBeVisible();
 }
 
