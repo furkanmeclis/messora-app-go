@@ -4,6 +4,7 @@ import {
     canBuy,
     canCancel,
     canResume,
+    defaultSelection,
     headlinePrice,
     money,
     offerBadge,
@@ -169,4 +170,20 @@ test('trial, cancel and resume follow the right', () => {
     assert.equal(canResume(cancelled), true);
     assert.equal(rightSource(bought), 'purchase');
     assert.equal(rightSource(offer({ state: 'included' })), 'plan');
+});
+
+test('a package page checks only its own extension by default', () => {
+    const buyable = [{ key: 'mcp' }, { key: 'mcp-inbox' }, { key: 'mcp-crm' }];
+    assert.deepEqual([...defaultSelection('mcp', buyable)], ['mcp']);
+    // The page's own extension is owned or included: nothing is checked.
+    assert.deepEqual(
+        [
+            ...defaultSelection('mcp', [
+                { key: 'mcp-inbox' },
+                { key: 'mcp-crm' },
+            ]),
+        ],
+        [],
+    );
+    assert.deepEqual([...defaultSelection('mcp', [])], []);
 });

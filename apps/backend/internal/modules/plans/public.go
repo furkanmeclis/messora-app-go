@@ -124,7 +124,9 @@ func (q publicQuote) publicExtensions(key string) []api.PublicPlanExtension {
 	out := make([]api.PublicPlanExtension, 0, len(q.extensions))
 	for _, e := range q.extensions {
 		st, ok := q.matrix[key][e.key]
-		if !ok {
+		if ok {
+			st = entitlements.CellOffer(st, e.offer)
+		} else {
 			st = entitlements.DefaultOffer(key, e.offer)
 		}
 		pe := api.PublicPlanExtension{Key: e.key, Name: e.name(), State: api.PlanExtensionState(st)}

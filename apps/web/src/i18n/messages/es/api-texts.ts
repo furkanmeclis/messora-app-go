@@ -1257,6 +1257,58 @@ const apiTexts: ApiTexts = {
             'Tipo de precios en TL programado eliminado',
         'tenant.billing_convert_account_credit':
             'Saldo en liras de una empresa convertido',
+        'account_deletion.cancelled': 'Eliminación de la cuenta cancelada',
+        'account_deletion.completed': 'Cuenta eliminada',
+        'account_deletion.requested': 'Eliminación de la cuenta solicitada',
+        'billing.extension_cancel': 'Extensión cancelada',
+        'billing.extension_pending_dropped': 'Extensión comprada descartada',
+        'billing.extension_pause_notice': 'Pausa de la extensión anunciada',
+        'billing.extension_purchase': 'Extensión comprada',
+        'billing.extension_resume': 'Renovación de la extensión reanudada',
+        'billing.extension_trial': 'Prueba de la extensión iniciada',
+        'contact.conflict_dismissed': 'Posible duplicado descartado',
+        'contact.merged': 'Contactos fusionados',
+        'contact.phone_changed': 'Número de teléfono del contacto cambiado',
+        'extension.admin_grant': 'Extensión concedida por Messora',
+        'extension.admin_revoke': 'Extensión concedida por Messora finalizada',
+        'extension.connect': 'Extensión conectada',
+        'extension.connection_rename': 'Conexión de la extensión renombrada',
+        'extension.disconnect': 'Extensión desconectada',
+        'extension.grace': 'Extensión conservada hasta el final del periodo',
+        'extension.included_credit':
+            'Extensión incluida en el plan, días no usados abonados',
+        'extension.install': 'Extensión instalada',
+        'extension.late_payment_credit':
+            'Pago tardío de una extensión convertido en saldo a favor',
+        'extension.restore': 'Elementos de la extensión restaurados',
+        'extension.purchase': 'Extensión pagada',
+        'extension.uninstall': 'Extensión eliminada',
+        'mobile_error.update': 'Error de la aplicación móvil cambiado',
+        'platform.admin_mcp_connection_create':
+            'Aplicación de IA conectada al panel de administración (MCP)',
+        'platform.admin_mcp_connection_revoke':
+            'Aplicación de IA desconectada del panel de administración (MCP)',
+        'platform.admin_mcp_refresh_reuse':
+            'Conexión MCP de administración cerrada: se reutilizó una clave antigua',
+        'platform.admin_mcp_tool_call':
+            'Herramienta usada mediante el MCP de administración',
+        'platform.extension_settings': 'Despliegue de la extensión cambiado',
+        'platform.extension_state':
+            'Estado de una versión de la extensión cambiado',
+        'platform.google_conversions_export':
+            'Conversiones descargadas para Google Ads',
+        'platform.google_sync_request':
+            'Sincronización de las cifras de Google solicitada',
+        'platform.mobile_sourcemap_token_rotate':
+            'Token de subida de los source maps de la aplicación móvil reemplazado',
+        'platform.mobile_versions_update':
+            'Versiones de la aplicación móvil cambiadas',
+        'platform.plan_extensions': 'Extensiones del plan cambiadas',
+        'tenant.extension_grant': 'Extensión concedida a una empresa',
+        'tenant.extension_revoke':
+            'Extensión concedida a una empresa finalizada',
+        'user.owner_transferred':
+            'Propiedad del espacio de trabajo transferida',
     },
     schema: {
         'minimum string length is 1': 'Este campo es obligatorio.',

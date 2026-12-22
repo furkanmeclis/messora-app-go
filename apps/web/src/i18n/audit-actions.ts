@@ -1307,6 +1307,9 @@ const ACTIONS: [string, string, string][] = [
     ['webhook.update', 'Webhook changed', 'Webhook değiştirildi'],
 ];
 
+/** Every audit action code (api-texts.test.ts checks the translations). */
+export const AUDIT_ACTION_CODES: readonly string[] = ACTIONS.map(([c]) => c);
+
 const BY_CODE = new Map(ACTIONS.map(([code, en, tr]) => [code, { en, tr }]));
 
 /** An audit action in the reader's language; undefined for an unknown code. */

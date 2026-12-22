@@ -325,8 +325,10 @@ func TestExtensionOfMapping(t *testing.T) {
 func TestOfferOf(t *testing.T) {
 	in := StateInput{PlanKey: PlanStarter,
 		Rules: map[string]string{"public-api": OfferPurchasable, "webhooks": OfferIncluded, "ai-agents": OfferHidden,
-			"mcp": OfferPurchasable, "mcp-inbox": OfferHidden, "ai-assistant": OfferIncluded},
-		Defaults:  map[string]OfferManifest{"crm": {Visible: []string{PlanPro}}, "pack": {Free: true}, "paid": {}},
+			"mcp": OfferPurchasable, "mcp-inbox": OfferHidden, "ai-assistant": OfferIncluded,
+			"free-pack": OfferPurchasable, "hidden-pack": OfferHidden},
+		Defaults: map[string]OfferManifest{"crm": {Visible: []string{PlanPro}}, "pack": {Free: true}, "paid": {},
+			"free-pack": {Free: true}, "hidden-pack": {Free: true}},
 		Rights:    map[string]bool{"public-api": true, "paid": true},
 		Grants:    map[Feature]bool{AIAgents: true},
 		Overrides: map[Feature]bool{MCPServer: true, AIAssistant: false},
@@ -342,6 +344,8 @@ func TestOfferOf(t *testing.T) {
 		"pack":         OfferIncluded,    // free
 		"paid":         OfferOwned,       // no rule, a right
 		"unknown":      OfferPurchasable, // neither rule nor manifest
+		"free-pack":    OfferIncluded,    // purchasable cell, nothing to buy
+		"hidden-pack":  OfferHidden,      // a free pack can still be hidden
 	}
 	for k, w := range want {
 		got := in.offerOf(k)
@@ -383,6 +387,27 @@ func TestInactiveRequires(t *testing.T) {
 	want := []RequiredState{{"mcp", ExtNotEntitled}, {"ai-agents", ExtPaused}, {"public-api", ExtNotInstalled}}
 	if !slices.Equal(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
+	}
+}
+
+// A stored purchasable cell on a free extension (no price) reads as
+// included: there is nothing to buy, so it never gets stuck.
+func TestCellOffer(t *testing.T) {
+	free, paid := OfferManifest{Free: true}, OfferManifest{}
+	for _, c := range []struct {
+		cell string
+		m    OfferManifest
+		want string
+	}{
+		{OfferPurchasable, free, OfferIncluded},
+		{OfferPurchasable, paid, OfferPurchasable},
+		{OfferHidden, free, OfferHidden},
+		{OfferIncluded, free, OfferIncluded},
+		{OfferIncluded, paid, OfferIncluded},
+	} {
+		if got := CellOffer(c.cell, c.m); got != c.want {
+			t.Errorf("CellOffer(%s, free=%v) = %s, want %s", c.cell, c.m.Free, got, c.want)
+		}
 	}
 }
 

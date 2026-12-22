@@ -14,7 +14,6 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/database"
-	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -214,15 +213,23 @@ func (s *Service) PlanExtensions(ctx context.Context, planKey string) (api.Platf
 	return planRow(planKey, manifests, rows), nil
 }
 
-// planRow fills the cells without a stored row with the manifest's
-// default. A stored row of an extension no longer published is kept.
+// planRow is the plan's cells as the companies see them (effectiveCell):
+// the stored row (purchasable on a free extension reads as included),
+// else the manifest's default. A stored row of an extension no longer
+// published is kept.
 func planRow(planKey string, manifests map[string]version, rows []db.ExtensionPlanRule) api.PlatformPlanExtensions {
 	out := api.PlatformPlanExtensions{PlanKey: planKey, Rules: map[string]api.PlanExtensionState{}, Grace: []api.PlatformPlanExtensionGrace{}}
-	for k, v := range manifests {
-		out.Rules[k] = api.PlanExtensionState(entitlements.DefaultOffer(planKey, v.offerManifest()))
-	}
+	stored := make(map[string]string, len(rows))
 	for _, r := range rows {
-		out.Rules[r.ExtensionKey] = api.PlanExtensionState(r.State)
+		stored[r.ExtensionKey] = r.State
+	}
+	for k := range manifests {
+		out.Rules[k] = api.PlanExtensionState(effectiveCell(planKey, stored, k, manifests))
+	}
+	for k, st := range stored {
+		if _, ok := manifests[k]; !ok {
+			out.Rules[k] = api.PlanExtensionState(st)
+		}
 	}
 	return out
 }

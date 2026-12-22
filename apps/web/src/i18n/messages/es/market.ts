@@ -43,6 +43,8 @@ const market: Messages['market'] = {
         cancel: 'Cancelar al final del periodo',
         resume: 'Deshacer la cancelación',
         bought: 'Compra registrada. Puedes pagar en la página Facturación.',
+        boughtPartly:
+            'Comprado: {bought}. No se pudo comprar {failed}: {error}',
         trialStarted: 'Prueba iniciada.',
         cancelled: 'No se renovará al final del periodo.',
         resumed: 'La renovación vuelve a estar activa.',

@@ -76,6 +76,16 @@ export function canBuy(o: Offer): boolean {
     return r.ends_at !== null;
 }
 
+/** The purchase panel's checked rows at first: the page's own extension
+ * (mainKey) when it can be bought, never the package's other members
+ * (the member picks those). */
+export function defaultSelection(
+    mainKey: string,
+    buyable: readonly { key: string }[],
+): Set<string> {
+    return new Set(buyable.some((r) => r.key === mainKey) ? [mainKey] : []);
+}
+
 /** Whether a bought subscription renews and can be cancelled at the
  * period's end. */
 export function canCancel(o: Offer): boolean {

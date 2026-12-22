@@ -173,3 +173,24 @@ func TestMatrixDowngradeGrace(t *testing.T) {
 		t.Errorf("summary %+v", sum)
 	}
 }
+
+// The cell a company sees in the editor's checks and grace: the stored
+// row, else the manifest's default; a stored purchasable cell on a free
+// extension (no price) reads as included, so a free pack never gets stuck
+// as "purchasable with nothing to buy".
+func TestMatrixEffectiveCell(t *testing.T) {
+	manifests := map[string]version{"free-pack": {priceModel: "free"}, "paid-pack": {priceModel: "one_time"}}
+	rules := map[string]string{"free-pack": "purchasable", "paid-pack": "purchasable"}
+	for key, want := range map[string]string{"free-pack": "included", "paid-pack": "purchasable", "gone": ""} {
+		if got := effectiveCell("starter", rules, key, manifests); got != want {
+			t.Errorf("%s = %q, want %q", key, got, want)
+		}
+	}
+	rules["free-pack"] = "hidden"
+	if got := effectiveCell("starter", rules, "free-pack", manifests); got != "hidden" {
+		t.Errorf("hidden free pack = %q", got)
+	}
+	if got := effectiveCell("starter", map[string]string{}, "free-pack", manifests); got != "included" {
+		t.Errorf("free pack without a row = %q", got)
+	}
+}

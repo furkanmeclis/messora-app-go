@@ -47,6 +47,13 @@ func TestPlanRow(t *testing.T) {
 	if row.Rules["webhooks"] != "included" || row.Rules["mcp"] != "purchasable" || row.Rules["public-api"] != "hidden" {
 		t.Errorf("row: %v", row.Rules)
 	}
+	// A stored purchasable cell on a free extension reads as included,
+	// as the companies see it.
+	free := version{priceModel: "free"}
+	row = planRow("growth", map[string]version{"pack": free}, []db.ExtensionPlanRule{{PlanKey: "growth", ExtensionKey: "pack", State: "purchasable"}})
+	if row.Rules["pack"] != "included" {
+		t.Errorf("free pack stored purchasable: %v", row.Rules)
+	}
 	if row.Grace == nil || len(row.Grace) != 0 {
 		t.Errorf("grace: %v", row.Grace)
 	}

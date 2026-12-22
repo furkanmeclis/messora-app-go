@@ -44,6 +44,8 @@ const market: Messages['market'] = {
         cancel: 'Dönem sonunda iptal et',
         resume: 'İptali geri al',
         bought: 'Satın alma kaydedildi. Ödemeyi Faturalama sayfasından yapabilirsiniz.',
+        boughtPartly:
+            'Satın alındı: {bought}. {failed} satın alınamadı: {error}',
         trialStarted: 'Deneme başladı.',
         cancelled: 'Dönem sonunda yenilenmeyecek.',
         resumed: 'Yenileme yeniden açık.',

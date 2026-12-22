@@ -112,8 +112,16 @@ func TestSetupIndustryAndSuggestions(t *testing.T) {
 	}
 
 	// The ready automations are Market packs now: the former install
-	// endpoint is gone and the list answers empty (store app 1.0.1).
-	h.expect(h.do(call{method: "POST", path: "/api/v1/automations/presets/welcome/install", token: owner}), 404, "")
+	// answers 409 PRESETS_MOVED in the caller's language and the list
+	// answers empty (store app 1.0.1, which may install from a cached list).
+	r = h.do(call{method: "POST", path: "/api/v1/automations/presets/welcome/install?lang=tr", token: owner,
+		headers: map[string]string{"Accept-Language": "de-DE"}})
+	h.expect(r, 409, "PRESETS_MOVED")
+	if msg, _ := r.body["error"].(map[string]any)["message"].(string); !strings.Contains(msg, "Markt") {
+		t.Fatalf("PRESETS_MOVED in German: %s", r.raw)
+	}
+	h.expect(h.do(call{method: "POST", path: "/api/v1/automations/presets/welcome/install", token: owner,
+		body: map[string]any{"name": "x", "values": []any{}}}), 410, "PRESETS_MOVED")
 	if r = h.do(call{method: "GET", path: "/api/v1/automations/presets", token: owner}); r.status != 200 || len(r.list()) != 0 {
 		t.Fatalf("presets: %s", r.raw)
 	}

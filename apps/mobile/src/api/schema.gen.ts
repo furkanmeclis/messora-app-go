@@ -538,6 +538,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/automations/presets/{presetKey}/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The former install of a ready-made automation (always 409)
+         * @deprecated
+         * @description Always answers 409 with the code `PRESETS_MOVED` (409 because store app 1.0.1 shows the server's text only for 409 and 422): the ready automations are content packs of the Market now (`GET /extensions`, category `automation-recipes`), installed with `POST /extensions/{extensionKey}/install`. Kept for store app 1.0.1, which may still offer a preset from a cached list; the message (in the language of Accept-Language) tells the user where the ready automations went. A body is accepted and ignored.
+         */
+        post: operations["installAutomationPreset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/campaigns": {
         parameters: {
             query?: never;
@@ -14258,6 +14279,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AutomationPresetListResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    installAutomationPreset: {
+        parameters: {
+            query?: {
+                /** @description Ignored (sent by store app 1.0.1). */
+                lang?: "tr" | "en";
+            };
+            header?: never;
+            path: {
+                presetKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description The ready automations moved to the Market (`PRESETS_MOVED`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "PRESETS_MOVED",
+                     *         "details": [],
+                     *         "message": "Ready automations have moved to the Market. Install them from Market › Ready automations."
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
             default: components["responses"]["Error"];

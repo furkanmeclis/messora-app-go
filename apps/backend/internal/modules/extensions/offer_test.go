@@ -41,6 +41,10 @@ func TestOfferState(t *testing.T) {
 	if st := growth.state("pack", free); st != entitlements.OfferIncluded {
 		t.Errorf("growth free pack = %s", st)
 	}
+	growth.plan.Offers["stuck-pack"] = entitlements.OfferPurchasable
+	if st := growth.state("stuck-pack", free); st != entitlements.OfferIncluded {
+		t.Errorf("growth free pack stored purchasable = %s", st)
+	}
 	if st := growth.state("crm2", paid); st != entitlements.OfferPurchasable {
 		t.Errorf("growth paid crm = %s", st)
 	}
@@ -72,6 +76,11 @@ func TestIncludedIn(t *testing.T) {
 	}
 	if got := w.includedIn("pack", entitlements.OfferManifest{Free: true}); len(got) != 4 {
 		t.Errorf("free pack: %v", got)
+	}
+	w.rules["starter"]["free-pack"] = "purchasable"
+	w.rules["growth"]["free-pack"] = "hidden"
+	if got := w.includedIn("free-pack", entitlements.OfferManifest{Free: true}); !slices.Equal(got, []string{"starter", "pro", "enterprise"}) {
+		t.Errorf("free pack stored purchasable reads as included: %v", got)
 	}
 	if got := w.includedIn("crm", entitlements.OfferManifest{}); got == nil || len(got) != 0 {
 		t.Errorf("paid crm: %#v", got)
