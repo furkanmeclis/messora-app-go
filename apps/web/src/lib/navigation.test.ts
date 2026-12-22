@@ -88,7 +88,8 @@ test('pages of an extension show only while it is installed', () => {
     assert.ok(!shown.includes('webhooks'));
     assert.ok(shown.includes('api-keys'));
     assert.ok(shown.includes('ai-profiles'));
-    assert.ok(!shown.includes('ai-assistant'));
+    // Installed but not given by the plan: shown, locked.
+    assert.ok(shown.includes('ai-assistant'));
     assert.ok(shown.includes('overview'));
     const by = (id: string) => NAV.find((i) => i.id === id)!;
     assert.equal(by('webhooks').href, '/settings/webhooks');

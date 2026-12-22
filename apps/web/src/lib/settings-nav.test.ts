@@ -37,7 +37,8 @@ test('the settings rail and the palette leave out extensions not installed', () 
     const hidden = rail(extensions);
     assert.ok(!hidden.includes('/settings/webhooks'));
     assert.ok(!hidden.includes('/settings/connected-apps'));
-    assert.ok(!hidden.includes('/ai-profiles'));
+    // Installed but not given by the plan: shown (locked).
+    assert.ok(hidden.includes('/ai-profiles'));
     assert.ok(hidden.includes('/settings/api-keys'));
     const every = rail();
     assert.ok(every.includes('/settings/webhooks'));
