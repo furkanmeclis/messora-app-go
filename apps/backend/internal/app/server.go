@@ -21,6 +21,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/alerts"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/approvals"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/assistant"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation"
@@ -112,6 +113,7 @@ type (
 	googleHandler       = google.Handler
 	marketHandler       = extensions.Handler
 	mobileHandler       = mobileapp.Handler
+	approvalsHandler    = approvals.Handler
 )
 
 // apiServer composes every module handler into api.ServerInterface; the
@@ -153,6 +155,7 @@ type apiServer struct {
 	*googleHandler
 	*marketHandler
 	*mobileHandler
+	*approvalsHandler
 }
 
 var _ api.ServerInterface = apiServer{}
@@ -240,6 +243,9 @@ type services struct {
 	indexer *search.Indexer
 	// assistant is the in-panel AI assistant (set when the API mounts).
 	assistant *assistant.Service
+	// approvals is the company's approval mechanism (template creation
+	// by members who may not submit on their own).
+	approvals *approvals.Service
 }
 
 // planOf is the services' plan provider as it is at call time.
@@ -494,6 +500,8 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		campaigns: camp, throttle: throttle, offers: offs, inbox: inbox, webhooks: hooks,
 		automation: auto, stores: stores, tenants: resolver, hosts: hosts, platform: plat, fairness: fair, runtime: rt, plans: planDB,
 		planDB: planDB, credits: credit, library: lib, limits: limits, quiet: quiet}
+	out.approvals = approvals.New(pool, log)
+	out.approvals.SetMemberPrincipal(idsvc.MemberPrincipal)
 	out.mobile = mobileapp.New(pool, mobileapp.Options{Store: stores.Private, TempDir: stores.Scratch, Limiter: ratelimit.New(rdb, "messora:rl"), Alerts: alertSvc,
 		Logger: log})
 	// Support tickets: attachments in the private store,
@@ -675,7 +683,12 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		googleHandler:    google.NewHandler(svc.google, log),
 		marketHandler:    extensions.NewHandler(svc.market, log),
 		mobileHandler:    mobileapp.NewHandler(svc.mobile, log),
+		approvalsHandler: approvals.NewHandler(svc.approvals, log),
 	}
+	// Templates of members without templates.manage wait for the
+	// company's approval; an approved one is submitted as its requester.
+	svc.approvals.Register(approvals.TemplateCreate{Submit: ch.SubmitTemplate})
+	ch.SetTemplateApproval(svc.approvals.TemplateApproval)
 	// The MCP server (docs/MCP.md): its tools are API
 	// operations, called in-process through the guard as the member.
 	catalogue, err := mcp.NewCatalogue(spec)

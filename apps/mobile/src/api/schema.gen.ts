@@ -283,6 +283,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Approval requests, newest first
+         * @description Owners and admins (`approvals.manage`) see every request; any member sees their own with `mine=true`. Filter by `status`; page with `cursor`.
+         */
+        get: operations["listApprovalRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/approvals/{approvalId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One approval request
+         * @description Its requester and owners and admins (`approvals.manage`) can read it.
+         */
+        get: operations["getApprovalRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/approvals/{approvalId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw your own pending request */
+        post: operations["cancelApprovalRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/assistant/info": {
         parameters: {
             query?: never;
@@ -4321,6 +4378,8 @@ export interface paths {
         /**
          * Submit a template for Meta's review
          * @description Submits one language version of a template to Meta's review on the WhatsApp Business account `account_id` (a phone number's `account_id` from GET /channels/phone-numbers; templates belong to the account, every number of it can send them). The response carries the status Meta returned, usually `PENDING`. Every later change (approved, rejected, paused, disabled) is sent as the `template.status` webhook event; GET /templates/{templateId} reads the current state. A media header needs an example file: upload it first with POST /templates/samples and put the returned handle in the header's `example.header_handle`. API keys need the `templates.manage` scope.
+         *
+         *     Members with `templates.create` (managers, and department leads while the Departments extension is active) need the company's approval: unless an owner or admin set "always allow" for them or their role, the template is not sent to Meta yet and the answer is `202` with the approval request; once an owner or admin approves it, it is submitted as the requester (`approval.decided` webhook event, GET /approvals/{approvalId}). Owners, admins and API keys submit directly.
          */
         post: operations["createTemplate"];
         delete?: never;
@@ -5022,6 +5081,46 @@ export interface components {
             data: components["schemas"]["Appearance"];
             meta: components["schemas"]["Meta"];
         };
+        /**
+         * @description What the request asks to do. `template.create` submits a template to Meta.
+         * @enum {string}
+         */
+        ApprovalActionType: "template.create";
+        ApprovalRequest: {
+            action_type: components["schemas"]["ApprovalActionType"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            decided_at?: string | null;
+            decided_by?: components["schemas"]["UserRef"] | null;
+            /** Format: uuid */
+            id: string;
+            /** @description The decider's reason (shown to the requester). */
+            reason?: string | null;
+            /** @description The member who asked (`id` is null once their account is gone). */
+            requester: {
+                /** Format: uuid */
+                id: string | null;
+                name: string;
+            };
+            /** @description The action's outcome once approved (for a template: the submitted template), or `{"error": {"code", "message"}}` when it failed. */
+            result?: {
+                [key: string]: unknown;
+            } | null;
+            status: components["schemas"]["ApprovalStatus"];
+            /** @description What is asked, in short (for a template: its name and language). */
+            summary: string;
+        };
+        ApprovalRequestListResponse: {
+            data: components["schemas"]["ApprovalRequest"][];
+            meta: components["schemas"]["Meta"];
+        };
+        ApprovalRequestResponse: {
+            data: components["schemas"]["ApprovalRequest"];
+            meta: components["schemas"]["Meta"];
+        };
+        /** @enum {string} */
+        ApprovalStatus: "pending" | "approved" | "rejected" | "cancelled" | "failed";
         /**
          * @example {
          *       "assignee_id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007"
@@ -13140,6 +13239,7 @@ export interface components {
     };
     parameters: {
         AccountId: string;
+        ApprovalId: string;
         AssetId: string;
         AttachmentId: string;
         AutomationId: string;
@@ -13641,6 +13741,87 @@ export interface operations {
                     "image/*": string;
                 };
             };
+            default: components["responses"]["Error"];
+        };
+    };
+    listApprovalRequests: {
+        parameters: {
+            query?: {
+                mine?: boolean;
+                status?: components["schemas"]["ApprovalStatus"];
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Requests */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalRequestListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getApprovalRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approvalId: components["parameters"]["ApprovalId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalRequestResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    cancelApprovalRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approvalId: components["parameters"]["ApprovalId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cancelled request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalRequestResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             default: components["responses"]["Error"];
         };
     };
@@ -20617,6 +20798,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TemplateResponse"];
+                };
+            };
+            /** @description Waiting for the company's approval; nothing was sent to Meta yet */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalRequestResponse"];
                 };
             };
             401: components["responses"]["Unauthorized"];

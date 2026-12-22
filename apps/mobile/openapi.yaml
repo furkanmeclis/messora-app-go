@@ -35,6 +35,13 @@ components:
       schema:
         format: uuid
         type: string
+    ApprovalId:
+      in: path
+      name: approvalId
+      required: true
+      schema:
+        format: uuid
+        type: string
     AssetId:
       in: path
       name: assetId
@@ -1878,6 +1885,100 @@ components:
         - data
         - meta
       type: object
+    ApprovalActionType:
+      description: What the request asks to do. `template.create` submits a template
+        to Meta.
+      enum:
+        - template.create
+      type: string
+    ApprovalRequest:
+      properties:
+        action_type:
+          $ref: '#/components/schemas/ApprovalActionType'
+        created_at:
+          format: date-time
+          type: string
+        decided_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        decided_by:
+          oneOf:
+            - $ref: '#/components/schemas/UserRef'
+            - type: "null"
+        id:
+          format: uuid
+          type: string
+        reason:
+          description: The decider's reason (shown to the requester).
+          type:
+            - string
+            - "null"
+        requester:
+          description: The member who asked (`id` is null once their account is gone).
+          properties:
+            id:
+              format: uuid
+              type:
+                - string
+                - "null"
+            name:
+              type: string
+          required:
+            - id
+            - name
+          type: object
+        result:
+          additionalProperties: true
+          description: 'The action''s outcome once approved (for a template: the submitted
+            template), or `{"error": {"code", "message"}}` when it failed.'
+          type:
+            - object
+            - "null"
+        status:
+          $ref: '#/components/schemas/ApprovalStatus'
+        summary:
+          description: 'What is asked, in short (for a template: its name and language).'
+          type: string
+      required:
+        - id
+        - action_type
+        - status
+        - summary
+        - requester
+        - created_at
+      type: object
+    ApprovalRequestListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/ApprovalRequest'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    ApprovalRequestResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/ApprovalRequest'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    ApprovalStatus:
+      enum:
+        - pending
+        - approved
+        - rejected
+        - cancelled
+        - failed
+      type: string
     AssignConversationRequest:
       additionalProperties: false
       example:
@@ -18547,6 +18648,96 @@ paths:
         - settings
       x-messora-host: any
       x-mobile: true
+  /approvals:
+    get:
+      description: Owners and admins (`approvals.manage`) see every request; any member
+        sees their own with `mine=true`. Filter by `status`; page with `cursor`.
+      operationId: listApprovalRequests
+      parameters:
+        - in: query
+          name: mine
+          schema:
+            default: false
+            type: boolean
+        - in: query
+          name: status
+          schema:
+            $ref: '#/components/schemas/ApprovalStatus'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovalRequestListResponse'
+          description: Requests
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Approval requests, newest first
+      tags:
+        - approvals
+      x-mobile: true
+  /approvals/{approvalId}:
+    get:
+      description: Its requester and owners and admins (`approvals.manage`) can read
+        it.
+      operationId: getApprovalRequest
+      parameters:
+        - $ref: '#/components/parameters/ApprovalId'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovalRequestResponse'
+          description: The request
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: One approval request
+      tags:
+        - approvals
+      x-mobile: true
+  /approvals/{approvalId}/cancel:
+    post:
+      operationId: cancelApprovalRequest
+      parameters:
+        - $ref: '#/components/parameters/ApprovalId'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovalRequestResponse'
+          description: The cancelled request
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Withdraw your own pending request
+      tags:
+        - approvals
+      x-mobile: true
   /assistant/info:
     get:
       description: available is false with a reason when the plan lacks ai_assistant,
@@ -26746,6 +26937,8 @@ paths:
       security:
         - session:
             - templates.manage
+        - session:
+            - templates.create
       summary: Save a template draft
       tags:
         - templates
@@ -26763,6 +26956,8 @@ paths:
       security:
         - session:
             - templates.manage
+        - session:
+            - templates.create
       summary: Delete a template draft
       tags:
         - templates
@@ -26812,6 +27007,8 @@ paths:
       security:
         - session:
             - templates.manage
+        - session:
+            - templates.create
       summary: Change a template draft
       tags:
         - templates
@@ -26860,15 +27057,10 @@ paths:
         - templates
       x-mobile: true
     post:
-      description: 'Submits one language version of a template to Meta''s review on
-        the WhatsApp Business account `account_id` (a phone number''s `account_id`
-        from GET /channels/phone-numbers; templates belong to the account, every number
-        of it can send them). The response carries the status Meta returned, usually
-        `PENDING`. Every later change (approved, rejected, paused, disabled) is sent
-        as the `template.status` webhook event; GET /templates/{templateId} reads
-        the current state. A media header needs an example file: upload it first with
-        POST /templates/samples and put the returned handle in the header''s `example.header_handle`.
-        API keys need the `templates.manage` scope.'
+      description: |-
+        Submits one language version of a template to Meta's review on the WhatsApp Business account `account_id` (a phone number's `account_id` from GET /channels/phone-numbers; templates belong to the account, every number of it can send them). The response carries the status Meta returned, usually `PENDING`. Every later change (approved, rejected, paused, disabled) is sent as the `template.status` webhook event; GET /templates/{templateId} reads the current state. A media header needs an example file: upload it first with POST /templates/samples and put the returned handle in the header's `example.header_handle`. API keys need the `templates.manage` scope.
+
+        Members with `templates.create` (managers, and department leads while the Departments extension is active) need the company's approval: unless an owner or admin set "always allow" for them or their role, the template is not sent to Meta yet and the answer is `202` with the approval request; once an owner or admin approves it, it is submitted as the requester (`approval.decided` webhook event, GET /approvals/{approvalId}). Owners, admins and API keys submit directly.
       operationId: createTemplate
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -26885,6 +27077,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/TemplateResponse'
           description: Submitted
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovalRequestResponse'
+          description: Waiting for the company's approval; nothing was sent to Meta
+            yet
         "401":
           $ref: '#/components/responses/Unauthorized'
         "403":
@@ -26900,6 +27099,8 @@ paths:
       security:
         - session:
             - templates.manage
+        - session:
+            - templates.create
         - apiKey:
             - templates.manage
       summary: Submit a template for Meta's review
@@ -27027,6 +27228,8 @@ paths:
       security:
         - session:
             - templates.manage
+        - session:
+            - templates.create
         - apiKey:
             - templates.manage
       summary: Upload the example file of a media-header template
@@ -27068,6 +27271,8 @@ paths:
       security:
         - session:
             - templates.manage
+        - session:
+            - templates.create
       summary: Use a library file as a template's example
       tags:
         - templates
@@ -27137,6 +27342,10 @@ tags:
       fill them.
     name: templates
     x-displayName: Templates & offers
+  - description: 'The company''s approval requests: actions a member asks an owner
+      or admin to approve (template creation first).'
+    name: approvals
+    x-displayName: Approvals
   - description: Send WhatsApp messages and media, and follow their delivery.
     name: messages
     x-displayName: Messages

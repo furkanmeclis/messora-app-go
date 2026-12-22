@@ -44,6 +44,9 @@ tags:
   - name: templates
     x-displayName: Templates & offers
     description: Message templates approved by Meta, and time-limited offers that fill them.
+  - name: approvals
+    x-displayName: Approvals
+    description: "The company's approval requests: actions a member asks an owner or admin to approve (template creation first)."
   - name: messages
     x-displayName: Messages
     description: Send WhatsApp messages and media, and follow their delivery.
@@ -2213,7 +2216,15 @@ paths:
         /templates/{templateId} reads the current state. A media header needs an example file:
         upload it first with POST /templates/samples and put the returned handle in the header's
         `example.header_handle`. API keys need the `templates.manage` scope.
-      security: [{ session: [templates.manage] }, { apiKey: [templates.manage] }]
+
+
+        Members with `templates.create` (managers, and department leads while the Departments
+        extension is active) need the company's approval: unless an owner or admin set "always
+        allow" for them or their role, the template is not sent to Meta yet and the answer is
+        `202` with the approval request; once an owner or admin approves it, it is submitted as the
+        requester (`approval.decided` webhook event, GET /approvals/{approvalId}). Owners, admins
+        and API keys submit directly.
+      security: [{ session: [templates.manage] }, { session: [templates.create] }, { apiKey: [templates.manage] }]
       parameters:
         - { $ref: "#/components/parameters/IdempotencyKey" }
       requestBody:
@@ -2227,6 +2238,11 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/TemplateResponse" }
+        "202":
+          description: Waiting for the company's approval; nothing was sent to Meta yet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApprovalRequestResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -2257,7 +2273,7 @@ paths:
       tags: [templates]
       summary: Save a template draft
       description: A workspace keeps at most 200 drafts. Components are checked when the template is submitted.
-      security: [{ session: [templates.manage] }]
+      security: [{ session: [templates.manage] }, { session: [templates.create] }]
       requestBody:
         required: true
         content:
@@ -2295,7 +2311,7 @@ paths:
       description: >-
         Fields left out keep their value; `components` replaces the whole list. Nothing is sent to
         Meta: components are checked when the template is submitted.
-      security: [{ session: [templates.manage] }]
+      security: [{ session: [templates.manage] }, { session: [templates.create] }]
       parameters:
         - { $ref: "#/components/parameters/TemplateDraftId" }
       requestBody:
@@ -2315,11 +2331,163 @@ paths:
       x-mobile: true
       tags: [templates]
       summary: Delete a template draft
-      security: [{ session: [templates.manage] }]
+      security: [{ session: [templates.manage] }, { session: [templates.create] }]
       parameters:
         - { $ref: "#/components/parameters/TemplateDraftId" }
       responses:
         "204": { description: Deleted }
+        default: { $ref: "#/components/responses/Error" }
+
+  /approvals:
+    get:
+      operationId: listApprovalRequests
+      x-mobile: true
+      tags: [approvals]
+      summary: Approval requests, newest first
+      description: >-
+        Owners and admins (`approvals.manage`) see every request; any member sees their own with
+        `mine=true`. Filter by `status`; page with `cursor`.
+      security: [{ session: [] }]
+      parameters:
+        - { name: mine, in: query, schema: { type: boolean, default: false } }
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/ApprovalStatus" } }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Requests
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApprovalRequestListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /approvals/{approvalId}:
+    get:
+      operationId: getApprovalRequest
+      x-mobile: true
+      tags: [approvals]
+      summary: One approval request
+      description: Its requester and owners and admins (`approvals.manage`) can read it.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ApprovalId" }
+      responses:
+        "200":
+          description: The request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApprovalRequestResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /approvals/{approvalId}/decision:
+    post:
+      operationId: decideApprovalRequest
+      tags: [approvals]
+      summary: Approve or reject a request
+      description: >-
+        Approving runs the action as the requester (a template is submitted to Meta). If the
+        action fails the request becomes `failed`, its `result.error` says why and this call
+        answers that error. A request that was already decided answers 409 CONFLICT.
+      security: [{ session: [approvals.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/ApprovalId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ApprovalDecisionInput" }
+      responses:
+        "200":
+          description: The decided request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApprovalRequestResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /approvals/{approvalId}/cancel:
+    post:
+      operationId: cancelApprovalRequest
+      x-mobile: true
+      tags: [approvals]
+      summary: Withdraw your own pending request
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ApprovalId" }
+      responses:
+        "200":
+          description: The cancelled request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApprovalRequestResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /approval-policies:
+    get:
+      operationId: listApprovalPolicies
+      tags: [approvals]
+      summary: Always-allow rules
+      description: Members or roles that take an action without approval.
+      security: [{ session: [approvals.manage] }]
+      responses:
+        "200":
+          description: Rules
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApprovalPolicyListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createApprovalPolicy
+      tags: [approvals]
+      summary: Always allow a member or a role
+      description: >-
+        Name either `user_id` (a member) or `role_key` (`manager` or `agent`; owners and admins
+        never need approval). A rule that exists answers 409 CONFLICT.
+      security: [{ session: [approvals.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ApprovalPolicyInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApprovalPolicyResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /approval-policies/{policyId}:
+    delete:
+      operationId: deleteApprovalPolicy
+      tags: [approvals]
+      summary: Remove an always-allow rule
+      security: [{ session: [approvals.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/ApprovalPolicyId" }
+      responses:
+        "204": { description: Removed }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         default: { $ref: "#/components/responses/Error" }
 
   /templates/{templateId}:
@@ -2640,7 +2808,7 @@ paths:
         to 16 MB, documents (PDF) up to 100 MB.
         Meta accepts only such an uploaded handle as a header example, not a
         link. API keys need the `templates.manage` scope.
-      security: [{ session: [templates.manage] }, { apiKey: [templates.manage] }]
+      security: [{ session: [templates.manage] }, { session: [templates.create] }, { apiKey: [templates.manage] }]
       x-messora-raw-body: 104857600
       parameters:
         - name: account_id
@@ -2888,7 +3056,7 @@ paths:
       description: >-
         Like uploading the example file, with a library image, video or
         document instead of the raw body.
-      security: [{ session: [templates.manage] }]
+      security: [{ session: [templates.manage] }, { session: [templates.create] }]
       requestBody:
         required: true
         content:
@@ -14288,6 +14456,16 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    ApprovalId:
+      name: approvalId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ApprovalPolicyId:
+      name: policyId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     QuickReplyId:
       name: quickReplyId
       in: path
@@ -18490,6 +18668,86 @@ components:
         body: { type: string, minLength: 1, maxLength: 4096 }
         media_asset_id: { type: string, maxLength: 36, description: A library file's id; empty string clears. }
 
+    ApprovalStatus:
+      type: string
+      enum: [pending, approved, rejected, cancelled, failed]
+    ApprovalActionType:
+      type: string
+      description: What the request asks to do. `template.create` submits a template to Meta.
+      enum: [template.create]
+    ApprovalRequest:
+      type: object
+      required: [id, action_type, status, summary, requester, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        action_type: { $ref: "#/components/schemas/ApprovalActionType" }
+        status: { $ref: "#/components/schemas/ApprovalStatus" }
+        summary: { type: string, description: "What is asked, in short (for a template: its name and language)." }
+        requester:
+          description: The member who asked (`id` is null once their account is gone).
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: [string, "null"], format: uuid }
+            name: { type: string }
+        reason: { type: [string, "null"], description: The decider's reason (shown to the requester). }
+        decided_by:
+          oneOf:
+            - { $ref: "#/components/schemas/UserRef" }
+            - { type: "null" }
+        decided_at: { type: [string, "null"], format: date-time }
+        created_at: { type: string, format: date-time }
+        result:
+          type: [object, "null"]
+          additionalProperties: true
+          description: >-
+            The action's outcome once approved (for a template: the submitted template), or
+            `{"error": {"code", "message"}}` when it failed.
+    ApprovalRequestResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/ApprovalRequest" }, meta: { $ref: "#/components/schemas/Meta" } }
+    ApprovalRequestListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/ApprovalRequest" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    ApprovalDecisionInput:
+      type: object
+      required: [approve]
+      additionalProperties: false
+      properties:
+        approve: { type: boolean }
+        reason: { type: string, maxLength: 1000, description: Shown to the requester. }
+    ApprovalPolicy:
+      type: object
+      required: [id, action_type, subject_type, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        action_type: { $ref: "#/components/schemas/ApprovalActionType" }
+        subject_type: { type: string, enum: [user, role] }
+        user: { $ref: "#/components/schemas/UserRef" }
+        role_key: { type: string }
+        created_at: { type: string, format: date-time }
+    ApprovalPolicyInput:
+      type: object
+      required: [action_type]
+      additionalProperties: false
+      properties:
+        action_type: { $ref: "#/components/schemas/ApprovalActionType" }
+        user_id: { type: string, format: uuid }
+        role_key: { type: string, enum: [manager, agent] }
+    ApprovalPolicyResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/ApprovalPolicy" }, meta: { $ref: "#/components/schemas/Meta" } }
+    ApprovalPolicyListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/ApprovalPolicy" } }
+        meta: { $ref: "#/components/schemas/Meta" }
     QuickReplyResponse:
       type: object
       required: [data, meta]

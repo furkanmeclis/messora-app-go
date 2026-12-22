@@ -1583,6 +1583,8 @@ export interface paths {
         /**
          * Submit a template for Meta's review
          * @description Submits one language version of a template to Meta's review on the WhatsApp Business account `account_id` (a phone number's `account_id` from GET /channels/phone-numbers; templates belong to the account, every number of it can send them). The response carries the status Meta returned, usually `PENDING`. Every later change (approved, rejected, paused, disabled) is sent as the `template.status` webhook event; GET /templates/{templateId} reads the current state. A media header needs an example file: upload it first with POST /templates/samples and put the returned handle in the header's `example.header_handle`. API keys need the `templates.manage` scope.
+         *
+         *     Members with `templates.create` (managers, and department leads while the Departments extension is active) need the company's approval: unless an owner or admin set "always allow" for them or their role, the template is not sent to Meta yet and the answer is `202` with the approval request; once an owner or admin approves it, it is submitted as the requester (`approval.decided` webhook event, GET /approvals/{approvalId}). Owners, admins and API keys submit directly.
          */
         post: operations['createTemplate'];
         delete?: never;
@@ -1635,6 +1637,124 @@ export interface paths {
          * @description Fields left out keep their value; `components` replaces the whole list. Nothing is sent to Meta: components are checked when the template is submitted.
          */
         patch: operations['updateTemplateDraft'];
+        trace?: never;
+    };
+    '/approvals': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Approval requests, newest first
+         * @description Owners and admins (`approvals.manage`) see every request; any member sees their own with `mine=true`. Filter by `status`; page with `cursor`.
+         */
+        get: operations['listApprovalRequests'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/approvals/{approvalId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One approval request
+         * @description Its requester and owners and admins (`approvals.manage`) can read it.
+         */
+        get: operations['getApprovalRequest'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/approvals/{approvalId}/decision': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve or reject a request
+         * @description Approving runs the action as the requester (a template is submitted to Meta). If the action fails the request becomes `failed`, its `result.error` says why and this call answers that error. A request that was already decided answers 409 CONFLICT.
+         */
+        post: operations['decideApprovalRequest'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/approvals/{approvalId}/cancel': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw your own pending request */
+        post: operations['cancelApprovalRequest'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/approval-policies': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Always-allow rules
+         * @description Members or roles that take an action without approval.
+         */
+        get: operations['listApprovalPolicies'];
+        put?: never;
+        /**
+         * Always allow a member or a role
+         * @description Name either `user_id` (a member) or `role_key` (`manager` or `agent`; owners and admins never need approval). A rule that exists answers 409 CONFLICT.
+         */
+        post: operations['createApprovalPolicy'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/approval-policies/{policyId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove an always-allow rule */
+        delete: operations['deleteApprovalPolicy'];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     '/templates/{templateId}': {
@@ -14318,6 +14438,78 @@ export interface components {
             /** @description A library file's id; empty string clears. */
             media_asset_id?: string;
         };
+        /** @enum {string} */
+        ApprovalStatus:
+            'pending' | 'approved' | 'rejected' | 'cancelled' | 'failed';
+        /**
+         * @description What the request asks to do. `template.create` submits a template to Meta.
+         * @enum {string}
+         */
+        ApprovalActionType: 'template.create';
+        ApprovalRequest: {
+            /** Format: uuid */
+            id: string;
+            action_type: components['schemas']['ApprovalActionType'];
+            status: components['schemas']['ApprovalStatus'];
+            /** @description What is asked, in short (for a template: its name and language). */
+            summary: string;
+            /** @description The member who asked (`id` is null once their account is gone). */
+            requester: {
+                /** Format: uuid */
+                id: string | null;
+                name: string;
+            };
+            /** @description The decider's reason (shown to the requester). */
+            reason?: string | null;
+            decided_by?: components['schemas']['UserRef'] | null;
+            /** Format: date-time */
+            decided_at?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** @description The action's outcome once approved (for a template: the submitted template), or `{"error": {"code", "message"}}` when it failed. */
+            result?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        ApprovalRequestResponse: {
+            data: components['schemas']['ApprovalRequest'];
+            meta: components['schemas']['Meta'];
+        };
+        ApprovalRequestListResponse: {
+            data: components['schemas']['ApprovalRequest'][];
+            meta: components['schemas']['Meta'];
+        };
+        ApprovalDecisionInput: {
+            approve: boolean;
+            /** @description Shown to the requester. */
+            reason?: string;
+        };
+        ApprovalPolicy: {
+            /** Format: uuid */
+            id: string;
+            action_type: components['schemas']['ApprovalActionType'];
+            /** @enum {string} */
+            subject_type: 'user' | 'role';
+            user?: components['schemas']['UserRef'];
+            role_key?: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ApprovalPolicyInput: {
+            action_type: components['schemas']['ApprovalActionType'];
+            /** Format: uuid */
+            user_id?: string;
+            /** @enum {string} */
+            role_key?: 'manager' | 'agent';
+        };
+        ApprovalPolicyResponse: {
+            data: components['schemas']['ApprovalPolicy'];
+            meta: components['schemas']['Meta'];
+        };
+        ApprovalPolicyListResponse: {
+            data: components['schemas']['ApprovalPolicy'][];
+            meta: components['schemas']['Meta'];
+        };
         QuickReplyResponse: {
             data: components['schemas']['QuickReply'];
             meta: components['schemas']['Meta'];
@@ -26050,6 +26242,8 @@ export interface components {
         PhoneNumberId: string;
         TemplateId: string;
         OfferId: string;
+        ApprovalId: string;
+        ApprovalPolicyId: string;
         QuickReplyId: string;
         MessageId: string;
         ConversationId: string;
@@ -28547,6 +28741,15 @@ export interface operations {
                     'application/json': components['schemas']['TemplateResponse'];
                 };
             };
+            /** @description Waiting for the company's approval; nothing was sent to Meta yet */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ApprovalRequestResponse'];
+                };
+            };
             401: components['responses']['Unauthorized'];
             403: components['responses']['Forbidden'];
             404: components['responses']['NotFound'];
@@ -28669,6 +28872,195 @@ export interface operations {
                     'application/json': components['schemas']['TemplateDraftResponse'];
                 };
             };
+            default: components['responses']['Error'];
+        };
+    };
+    listApprovalRequests: {
+        parameters: {
+            query?: {
+                mine?: boolean;
+                status?: components['schemas']['ApprovalStatus'];
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Requests */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ApprovalRequestListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
+    getApprovalRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approvalId: components['parameters']['ApprovalId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ApprovalRequestResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            404: components['responses']['NotFound'];
+            default: components['responses']['Error'];
+        };
+    };
+    decideApprovalRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approvalId: components['parameters']['ApprovalId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ApprovalDecisionInput'];
+            };
+        };
+        responses: {
+            /** @description The decided request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ApprovalRequestResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
+    cancelApprovalRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approvalId: components['parameters']['ApprovalId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cancelled request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ApprovalRequestResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            default: components['responses']['Error'];
+        };
+    };
+    listApprovalPolicies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rules */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ApprovalPolicyListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            default: components['responses']['Error'];
+        };
+    };
+    createApprovalPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ApprovalPolicyInput'];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ApprovalPolicyResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
+    deleteApprovalPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                policyId: components['parameters']['ApprovalPolicyId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
             default: components['responses']['Error'];
         };
     };
