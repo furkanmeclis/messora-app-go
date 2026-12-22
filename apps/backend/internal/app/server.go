@@ -552,6 +552,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		return api.ConversationTransfer{}, errors.New("departments: the transfer row is missing")
 	})
 	inbox.SetAutomationDepartments(out.departments)
+	inbox.SetTemplateCheck(out.departments.TemplateAllowed)
 	inbox.SetTake(func(ctx context.Context, p *principal.Principal, id uuid.UUID) error {
 		_, err := out.departments.Take(ctx, p, id)
 		return err
@@ -781,6 +782,9 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	// company's approval; an approved one is submitted as its requester.
 	svc.approvals.Register(approvals.TemplateCreate{Submit: ch.SubmitTemplate})
 	ch.SetTemplateApproval(svc.approvals.TemplateApproval)
+	// Departments mode: template lists show their departments and narrow to
+	// a conversation's department.
+	ch.SetTemplateView(svc.departments.TemplateList)
 	// The MCP server (docs/MCP.md): its tools are API
 	// operations, called in-process through the guard as the member.
 	catalogue, err := mcp.NewCatalogue(spec)

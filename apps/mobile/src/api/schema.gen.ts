@@ -4598,6 +4598,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/templates/{templateId}/departments': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Open a template to departments
+         * @description Departments mode: inside a department's conversation members see and send only the templates opened to it (owners and admins see all). Managers set the whole list; a department lead changes only the departments they lead.
+         */
+        put: operations['setTemplateDepartments'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/templates/samples': {
         parameters: {
             query?: never;
@@ -9083,6 +9103,19 @@ export interface components {
             id: string;
             name: string;
         };
+        DepartmentRefList: {
+            /**
+             * @example [
+             *       {
+             *         "code": "billing",
+             *         "id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f",
+             *         "name": "Muhasebe"
+             *       }
+             *     ]
+             */
+            data: components['schemas']['DepartmentRef'][];
+            meta: components['schemas']['Meta'];
+        };
         /**
          * @description window: back to the last department within reopen_days, else routed again; same: always back; reroute: always routed again.
          * @enum {string}
@@ -13505,6 +13538,8 @@ export interface components {
             components: {
                 [key: string]: unknown;
             }[];
+            /** @description Departments mode only (template lists): the departments the template is opened to. */
+            departments?: components['schemas']['DepartmentRef'][];
             /** Format: uuid */
             id: string;
             language: string;
@@ -13532,6 +13567,16 @@ export interface components {
         TemplateDefaultsResponse: {
             data: components['schemas']['TemplateDefaults'];
             meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "department_ids": [
+         *         "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f"
+         *       ]
+         *     }
+         */
+        TemplateDepartmentsInput: {
+            department_ids: string[];
         };
         TemplateDraft: {
             /** @enum {string} */
@@ -22148,6 +22193,8 @@ export interface operations {
             query?: {
                 account_id?: string;
                 status?: string;
+                /** @description Departments mode: the templates the conversation's department may send (owners and admins see every template). Each template then lists its departments. */
+                conversation_id?: string;
             };
             header?: never;
             path?: never;
@@ -22258,6 +22305,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setTemplateDepartments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateId: components['parameters']['TemplateId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['TemplateDepartmentsInput'];
+            };
+        };
+        responses: {
+            /** @description The template's departments */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentRefList'];
+                };
             };
             401: components['responses']['Unauthorized'];
             403: components['responses']['Forbidden'];

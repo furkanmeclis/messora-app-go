@@ -936,6 +936,10 @@ const apiTexts: ApiTexts = {
             'La hora de regreso debe ser futura.',
         'The range is up to 93 days and ends after it starts.':
             'El rango es de hasta 93 días y termina después de empezar.',
+        "This template is not opened to the conversation's department.":
+            'Esta plantilla no está abierta al departamento de la conversación.',
+        'At most 100 departments.': 'Como máximo 100 departamentos.',
+        'Choose active departments.': 'Elija departamentos activos.',
     },
     stored: {
         'The uploaded file is missing.': 'Falta el archivo subido.',
@@ -1415,6 +1419,7 @@ const apiTexts: ApiTexts = {
         'user.owner_transferred':
             'Propiedad del espacio de trabajo transferida',
         'conversation.transfer': 'Conversación transferida',
+        'template.departments': 'Plantilla abierta a departamentos',
     },
     schema: {
         'minimum string length is 1': 'Este campo es obligatorio.',

@@ -939,6 +939,10 @@ const apiTexts: ApiTexts = {
             'L’heure de retour doit être dans le futur.',
         'The range is up to 93 days and ends after it starts.':
             'La période fait au plus 93 jours et se termine après son début.',
+        "This template is not opened to the conversation's department.":
+            'Ce modèle n’est pas ouvert au département de la conversation.',
+        'At most 100 departments.': '100 départements au maximum.',
+        'Choose active departments.': 'Choisissez des départements actifs.',
     },
     stored: {
         'The uploaded file is missing.': 'Le fichier importé est introuvable.',
@@ -1406,6 +1410,7 @@ const apiTexts: ApiTexts = {
             'Extension accordée à une entreprise terminée',
         'user.owner_transferred': 'Propriété de l’espace de travail transférée',
         'conversation.transfer': 'Conversation transférée',
+        'template.departments': 'Modèle ouvert à des départements',
     },
     schema: {
         'minimum string length is 1': 'Ce champ est obligatoire.',

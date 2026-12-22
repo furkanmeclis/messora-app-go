@@ -8575,6 +8575,22 @@ components:
         - name
         - code
       type: object
+    DepartmentRefList:
+      properties:
+        data:
+          example:
+            - code: billing
+              id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f
+              name: Muhasebe
+          items:
+            $ref: '#/components/schemas/DepartmentRef'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     DepartmentReopenRule:
       description: 'window: back to the last department within reopen_days, else routed
         again; same: always back; reroute: always routed again.'
@@ -17635,6 +17651,12 @@ components:
             additionalProperties: true
             type: object
           type: array
+        departments:
+          description: 'Departments mode only (template lists): the departments the
+            template is opened to.'
+          items:
+            $ref: '#/components/schemas/DepartmentRef'
+          type: array
         id:
           format: uuid
           type: string
@@ -17700,6 +17722,20 @@ components:
       required:
         - data
         - meta
+      type: object
+    TemplateDepartmentsInput:
+      example:
+        department_ids:
+          - 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f
+      properties:
+        department_ids:
+          items:
+            format: uuid
+            type: string
+          maxItems: 100
+          type: array
+      required:
+        - department_ids
       type: object
     TemplateDraft:
       properties:
@@ -28219,6 +28255,14 @@ paths:
           schema:
             maxLength: 40
             type: string
+        - description: 'Departments mode: the templates the conversation''s department
+            may send (owners and admins see every template). Each template then lists
+            its departments.'
+          in: query
+          name: conversation_id
+          schema:
+            format: uuid
+            type: string
       responses:
         "200":
           content:
@@ -28361,6 +28405,51 @@ paths:
       summary: One message template
       tags:
         - templates
+      x-mobile: true
+  /templates/{templateId}/departments:
+    put:
+      description: 'Departments mode: inside a department''s conversation members
+        see and send only the templates opened to it (owners and admins see all).
+        Managers set the whole list; a department lead changes only the departments
+        they lead.'
+      operationId: setTemplateDepartments
+      parameters:
+        - $ref: '#/components/parameters/TemplateId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TemplateDepartmentsInput'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepartmentRefList'
+          description: The template's departments
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - departments.manage
+        - session:
+            - templates.read
+        - apiKey:
+            - departments.manage
+      summary: Open a template to departments
+      tags:
+        - departments
       x-mobile: true
   /templates/samples:
     post:

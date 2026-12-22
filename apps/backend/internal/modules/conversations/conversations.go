@@ -69,6 +69,8 @@ type Service struct {
 	take     TakeFunc
 	// autoDepts is Departments mode for automation steps (nil: none).
 	autoDepts AutomationDepartments
+	// templateCheck is Departments mode's template rule (nil: none).
+	templateCheck TemplateCheck
 	// memberPrincipal loads a member's principal (SetMemberPrincipal).
 	memberPrincipal func(ctx context.Context, userID uuid.UUID) (*principal.Principal, error)
 }
@@ -386,6 +388,11 @@ func (s *Service) Reply(ctx context.Context, p *principal.Principal, id uuid.UUI
 	ct, err := s.q.GetContact(ctx, c.ContactID)
 	if err != nil {
 		return db.Message{}, err
+	}
+	if in.Template != nil && s.templateCheck != nil {
+		if err := s.checkTemplate(ctx, p, c, in.Template.Name, in.Template.Language.Code); err != nil {
+			return db.Message{}, err
+		}
 	}
 	if params != nil {
 		if in.Template == nil {

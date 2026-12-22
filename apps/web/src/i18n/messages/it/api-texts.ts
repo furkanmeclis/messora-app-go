@@ -925,6 +925,10 @@ const apiTexts: ApiTexts = {
             'L’orario di rientro deve essere nel futuro.',
         'The range is up to 93 days and ends after it starts.':
             'L’intervallo è di massimo 93 giorni e finisce dopo l’inizio.',
+        "This template is not opened to the conversation's department.":
+            'Questo modello non è aperto al reparto della conversazione.',
+        'At most 100 departments.': 'Al massimo 100 reparti.',
+        'Choose active departments.': 'Scegli reparti attivi.',
     },
     stored: {
         'The uploaded file is missing.':
@@ -1397,6 +1401,7 @@ const apiTexts: ApiTexts = {
         'tenant.extension_revoke': 'Estensione concessa a un’azienda terminata',
         'user.owner_transferred': 'Proprietà dello spazio di lavoro trasferita',
         'conversation.transfer': 'Conversazione trasferita',
+        'template.departments': 'Modello aperto ai reparti',
     },
     schema: {
         'minimum string length is 1': 'Questo campo è obbligatorio.',

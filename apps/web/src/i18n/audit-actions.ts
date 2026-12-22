@@ -1362,6 +1362,11 @@ const ACTIONS: [string, string, string][] = [
         'Sınıflandırıcı anahtarı yenilendi',
     ],
     ['conversation.transfer', 'Conversation transferred', 'Konuşma aktarıldı'],
+    [
+        'template.departments',
+        'Template opened to departments',
+        'Şablonun departmanları değişti',
+    ],
 ];
 
 /** Every audit action code (api-texts.test.ts checks the translations). */

@@ -314,3 +314,32 @@ func (s *Service) AutomationAssignAllowed(ctx context.Context, q *db.Queries, c 
 	}
 	return s.autoDepts.AssigneeAllowed(ctx, q, c, assignee)
 }
+
+// TemplateCheck reports whether p may send the template in c.
+type TemplateCheck func(ctx context.Context, q *db.Queries, p *principal.Principal, c db.Conversation, templateID uuid.UUID) (bool, error)
+
+// SetTemplateCheck installs Departments mode's template rule.
+func (s *Service) SetTemplateCheck(fn TemplateCheck) { s.templateCheck = fn }
+
+// checkTemplate refuses a template the conversation's department may not
+// send (422 template_not_in_department).
+func (s *Service) checkTemplate(ctx context.Context, p *principal.Principal, c db.Conversation, name, language string) error {
+	pn, err := s.q.GetPhoneNumber(ctx, c.PhoneNumberID)
+	if err != nil {
+		return err
+	}
+	t, err := s.q.FindApprovedTemplate(ctx, db.FindApprovedTemplateParams{AccountID: pn.AccountID, Name: name, Language: language})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil // the send reports an unknown template itself
+	}
+	if err != nil {
+		return err
+	}
+	ok, err := s.templateCheck(ctx, s.q, p, c, t.ID)
+	if err != nil || ok {
+		return err
+	}
+	e := apperr.Validation("template.name", "This template is not opened to the conversation's department.")
+	e.Details = []apperr.Detail{{Field: "template.name", Code: "template_not_in_department", Message: e.Message}}
+	return e
+}

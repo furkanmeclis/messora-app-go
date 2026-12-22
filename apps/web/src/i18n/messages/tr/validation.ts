@@ -920,4 +920,8 @@ export const validationMessages: Record<string, string> = {
     'The return time is in the future.': 'Dönüş zamanı ileride olmalı.',
     'The range is up to 93 days and ends after it starts.':
         'Aralık en fazla 93 gündür ve başladıktan sonra biter.',
+    "This template is not opened to the conversation's department.":
+        'Bu şablon görüşmenin departmanına açık değil.',
+    'At most 100 departments.': 'En fazla 100 departman.',
+    'Choose active departments.': 'Etkin departmanlar seçin.',
 };

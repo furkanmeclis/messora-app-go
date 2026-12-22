@@ -942,6 +942,10 @@ const apiTexts: ApiTexts = {
             'Die Rückkehrzeit liegt in der Zukunft.',
         'The range is up to 93 days and ends after it starts.':
             'Der Zeitraum umfasst höchstens 93 Tage und endet nach seinem Beginn.',
+        "This template is not opened to the conversation's department.":
+            'Diese Vorlage ist für die Abteilung des Gesprächs nicht freigegeben.',
+        'At most 100 departments.': 'Höchstens 100 Abteilungen.',
+        'Choose active departments.': 'Wählen Sie aktive Abteilungen.',
     },
     stored: {
         'The uploaded file is missing.': 'Die hochgeladene Datei fehlt.',
@@ -1401,6 +1405,7 @@ const apiTexts: ApiTexts = {
         'user.owner_transferred':
             'Inhaberschaft des Arbeitsbereichs übertragen',
         'conversation.transfer': 'Gespräch übergeben',
+        'template.departments': 'Vorlage für Abteilungen freigegeben',
     },
     schema: {
         'minimum string length is 1': 'Dieses Feld ist erforderlich.',

@@ -582,6 +582,7 @@ type Querier interface {
 	DeleteTagRules(ctx context.Context) error
 	DeleteTaxRate(ctx context.Context, id uuid.UUID) (TaxRate, error)
 	DeleteTemplate(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteTemplateDepartments(ctx context.Context, templateID uuid.UUID) error
 	DeleteTemplateDraft(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteTemplatesNotSynced(ctx context.Context, arg DeleteTemplatesNotSyncedParams) (int64, error)
 	DeleteTemplatesOfAccount(ctx context.Context, accountID uuid.UUID) error
@@ -600,6 +601,7 @@ type Querier interface {
 	// A department's members with their status and their open conversations
 	// in it.
 	DepartmentPresence(ctx context.Context, departmentID uuid.UUID) ([]DepartmentPresenceRow, error)
+	DepartmentTemplateIDs(ctx context.Context, departmentID uuid.UUID) ([]uuid.UUID, error)
 	// Switches an active endpoint off; 0 rows when it already was off (so the
 	// admins are told once).
 	DisableWebhookEndpoint(ctx context.Context, arg DisableWebhookEndpointParams) (int64, error)
@@ -1299,6 +1301,7 @@ type Querier interface {
 	// ── Tech Provider / Embedded Signup ────────────────────────────────────────
 	// The account of an Embedded Signup; disabled until the onboarding finishes.
 	InsertTechProviderAccount(ctx context.Context, arg InsertTechProviderAccountParams) (WhatsappAccount, error)
+	InsertTemplateDepartment(ctx context.Context, arg InsertTemplateDepartmentParams) error
 	InsertTemplateDraft(ctx context.Context, arg InsertTemplateDraftParams) (TemplateDraft, error)
 	// Sign-up attribution (migration 00038). Platform role only:
 	// written by the sign-up, read by the platform admin panel.
@@ -1383,6 +1386,8 @@ type Querier interface {
 	// the TL price rate is prefilled from.
 	LatestTCMBBuying(ctx context.Context) (LatestTCMBBuyingRow, error)
 	LatestVerificationTenant(ctx context.Context, userID uuid.UUID) (uuid.UUID, error)
+	// The active departments @user_id leads.
+	LedDepartmentIDs(ctx context.Context, userID uuid.UUID) ([]uuid.UUID, error)
 	// The members of the departments @user_id leads.
 	LedDepartmentMemberIDs(ctx context.Context, userID uuid.UUID) ([]uuid.UUID, error)
 	// Links @uploaded_by's unlinked uploads to a ticket (and a message) or a
@@ -1759,6 +1764,7 @@ type Querier interface {
 	// ── Taxes ───────────────────────────────────────────────────────────────────
 	ListTaxRates(ctx context.Context) ([]TaxRate, error)
 	ListTechProviderWABAIDs(ctx context.Context) ([]string, error)
+	ListTemplateDepartments(ctx context.Context, templateIds []uuid.UUID) ([]ListTemplateDepartmentsRow, error)
 	ListTemplateDrafts(ctx context.Context) ([]TemplateDraft, error)
 	ListTemplates(ctx context.Context, arg ListTemplatesParams) ([]ListTemplatesRow, error)
 	ListTenantDomains(ctx context.Context, tenantID uuid.UUID) ([]TenantDomain, error)
@@ -2599,6 +2605,8 @@ type Querier interface {
 	TakeHistoryMessage(ctx context.Context, arg TakeHistoryMessageParams) (Message, error)
 	// Takes (clears) a person's waiting e-mails, oldest first.
 	TakePendingEmails(ctx context.Context, arg TakePendingEmailsParams) ([]Notification, error)
+	TemplateDepartmentIDs(ctx context.Context, templateID uuid.UUID) ([]uuid.UUID, error)
+	TemplateInDepartment(ctx context.Context, arg TemplateInDepartmentParams) (bool, error)
 	TenantActivity(ctx context.Context, arg TenantActivityParams) ([]TenantActivityRow, error)
 	TenantAttributionOf(ctx context.Context, tenantID uuid.UUID) (TenantAttribution, error)
 	// Whether the connection's tenant has a proforma or an invoice: after the

@@ -1,6 +1,7 @@
 package departments
 
 import (
+	"context"
 	"encoding/json"
 	"log/slog"
 	"net/http"
@@ -514,4 +515,51 @@ func (h *Handler) GetPresenceReport(w http.ResponseWriter, r *http.Request, p ap
 		out[i] = api.PresenceReportRow{UserId: m.UserID, Name: m.Name, Status: api.MemberStatusValue(m.Status), Seconds: m.Seconds}
 	}
 	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+func templateRefs(rows []db.ListTemplateDepartmentsRow) []api.DepartmentRef {
+	out := make([]api.DepartmentRef, len(rows))
+	for i, d := range rows {
+		out[i] = api.DepartmentRef{Id: d.ID, Code: d.Code, Name: d.Name}
+	}
+	return out
+}
+
+// TemplateList is the channels template list in Departments mode: each
+// template's departments, and only the conversation's department's
+// templates when asked for one.
+func (s *Service) TemplateList(ctx context.Context, p *principal.Principal, conversationID *uuid.UUID, list []api.Template) ([]api.Template, error) {
+	ids := make([]uuid.UUID, len(list))
+	for i, t := range list {
+		ids[i] = t.Id
+	}
+	v, err := s.TemplatesFor(ctx, p, conversationID, ids)
+	if err != nil || v.Departments == nil {
+		return list, err
+	}
+	out := list[:0]
+	for _, t := range list {
+		if v.Keep != nil && !v.Keep[t.Id] {
+			continue
+		}
+		refs := templateRefs(v.Departments[t.Id])
+		t.Departments = &refs
+		out = append(out, t)
+	}
+	return out, nil
+}
+
+// SetTemplateDepartments implements api.ServerInterface.
+func (h *Handler) SetTemplateDepartments(w http.ResponseWriter, r *http.Request, id api.TemplateId) {
+	var req api.TemplateDepartmentsInput
+	if err := httpx.Decode(r, &req); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	rows, err := h.svc.SetTemplateDepartments(r.Context(), principal.From(r.Context()), id, req.DepartmentIds)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, templateRefs(rows))
 }

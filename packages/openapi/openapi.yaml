@@ -2244,6 +2244,12 @@ paths:
         - name: status
           in: query
           schema: { type: string, maxLength: 40 }
+        - name: conversation_id
+          in: query
+          description: >-
+            Departments mode: the templates the conversation's department may send (owners and admins see
+            every template). Each template then lists its departments.
+          schema: { type: string, format: uuid }
       responses:
         "200":
           description: Templates
@@ -3076,6 +3082,40 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /templates/{templateId}/departments:
+    put:
+      operationId: setTemplateDepartments
+      x-mobile: true
+      tags: [departments]
+      summary: Open a template to departments
+      description: >-
+        Departments mode: inside a department's conversation members see and send only the templates opened
+        to it (owners and admins see all). Managers set the whole list; a department lead changes only the
+        departments they lead.
+      security:
+        - { session: [departments.manage] }
+        - { session: [templates.read] }
+        - { apiKey: [departments.manage] }
+      parameters:
+        - { $ref: "#/components/parameters/TemplateId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TemplateDepartmentsInput" }
+      responses:
+        "200":
+          description: The template's departments
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentRefList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
@@ -19424,6 +19464,10 @@ components:
       type: object
       required: [id, account_id, name, language, category, status, parameter_format, components, rejected_reason]
       properties:
+        departments:
+          type: array
+          items: { $ref: "#/components/schemas/DepartmentRef" }
+          description: "Departments mode only (template lists): the departments the template is opened to."
         id: { type: string, format: uuid }
         account_id: { type: string, format: uuid }
         account_name: { type: string }
@@ -20054,6 +20098,21 @@ components:
       required: [data, meta]
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/PresenceReportRow" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    TemplateDepartmentsInput:
+      type: object
+      required: [department_ids]
+      example: { department_ids: [0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f] }
+      properties:
+        department_ids: { type: array, maxItems: 100, items: { type: string, format: uuid } }
+    DepartmentRefList:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/DepartmentRef" }
+          example: [{ id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f, code: billing, name: Muhasebe }]
         meta: { $ref: "#/components/schemas/Meta" }
     ClassifierAnswer:
       type: object

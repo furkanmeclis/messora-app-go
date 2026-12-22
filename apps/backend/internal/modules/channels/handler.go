@@ -49,6 +49,9 @@ type Handler struct {
 	// approval decides whether a template waits for the company's
 	// approval (nil: never).
 	approval TemplateApproval
+	// templateView is Departments mode's view of template lists (nil:
+	// none).
+	templateView TemplateView
 }
 
 // NewHandler returns the handler.
@@ -365,11 +368,17 @@ func (h *Handler) ListTemplates(w http.ResponseWriter, r *http.Request, p api.Li
 		httpx.WriteError(w, r, err, h.log)
 		return
 	}
-	out := make([]api.Template, len(rows))
-	for i, t := range rows {
-		out[i] = templateToAPI(db.MessageTemplate{ID: t.ID, AccountID: t.AccountID, MetaTemplateID: t.MetaTemplateID, Name: t.Name,
+	out := make([]api.Template, 0, len(rows))
+	for _, t := range rows {
+		out = append(out, templateToAPI(db.MessageTemplate{ID: t.ID, AccountID: t.AccountID, MetaTemplateID: t.MetaTemplateID, Name: t.Name,
 			Language: t.Language, Category: t.Category, Status: t.Status, ParameterFormat: t.ParameterFormat, Components: t.Components,
-			RejectedReason: t.RejectedReason, QualityScore: t.QualityScore, SyncedAt: t.SyncedAt}, t.AccountName)
+			RejectedReason: t.RejectedReason, QualityScore: t.QualityScore, SyncedAt: t.SyncedAt}, t.AccountName))
+	}
+	if h.templateView != nil {
+		if out, err = h.templateView(r.Context(), principal.From(r.Context()), p.ConversationId, out); err != nil {
+			httpx.WriteError(w, r, err, h.log)
+			return
+		}
 	}
 	httpx.JSON(w, r, http.StatusOK, out)
 }
@@ -378,6 +387,12 @@ func (h *Handler) ListTemplates(w http.ResponseWriter, r *http.Request, p api.Li
 // the company's approval: it returns the recorded request when it must,
 // nil when the template may be submitted now.
 type TemplateApproval func(ctx context.Context, p *principal.Principal, req api.CreateTemplateRequest) (*api.ApprovalRequest, error)
+
+// TemplateView decorates or narrows a template list (Departments mode).
+type TemplateView func(ctx context.Context, p *principal.Principal, conversationID *uuid.UUID, list []api.Template) ([]api.Template, error)
+
+// SetTemplateView installs the Departments mode view of template lists.
+func (h *Handler) SetTemplateView(f TemplateView) { h.templateView = f }
 
 // SetTemplateApproval installs the approval check of template creation.
 func (h *Handler) SetTemplateApproval(f TemplateApproval) { h.approval = f }
