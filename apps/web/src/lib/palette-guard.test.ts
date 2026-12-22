@@ -17,6 +17,8 @@ const PALETTE_EXCLUDED: Record<string, string> = {
         'Return page of the card payment, not a destination.',
     '/settings/billing/payment-success':
         'Return page of the card payment, not a destination.',
+    '/departments/setup':
+        'One-time wizard, opened from the departments page and the Market.',
 };
 
 const PANEL = join(

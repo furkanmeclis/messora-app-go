@@ -50,6 +50,7 @@ import assistant from './assistant';
 import support from './support';
 import privacy from './privacy';
 import market from './market';
+import departments from './departments';
 import referrals from './referrals';
 import partners from './partners';
 import provider from './provider';
@@ -107,6 +108,7 @@ export const it: Messages = {
     support,
     privacy,
     market,
+    departments,
     referrals,
     partners,
     provider,
