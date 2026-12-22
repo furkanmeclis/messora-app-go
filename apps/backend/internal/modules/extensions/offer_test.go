@@ -22,7 +22,7 @@ import (
 // extension system offers a built-in exactly when its old feature is on.
 func TestOfferState(t *testing.T) {
 	paid := entitlements.OfferManifest{}
-	free := entitlements.OfferManifest{Free: true}
+	free := entitlements.OfferManifest{Free: true, ManifestFree: true}
 	pro := entitlements.OfferManifest{Visible: []string{"pro"}}
 
 	if st := (workspace{}).state("public-api", paid); st != entitlements.OfferIncluded {
@@ -74,12 +74,12 @@ func TestIncludedIn(t *testing.T) {
 	if got := w.includedIn("twenty", entitlements.OfferManifest{Included: []string{"pro", "enterprise"}}); !slices.Equal(got, []string{"pro", "enterprise"}) {
 		t.Errorf("twenty: %v", got)
 	}
-	if got := w.includedIn("pack", entitlements.OfferManifest{Free: true}); len(got) != 4 {
+	if got := w.includedIn("pack", entitlements.OfferManifest{Free: true, ManifestFree: true}); len(got) != 4 {
 		t.Errorf("free pack: %v", got)
 	}
 	w.rules["starter"]["free-pack"] = "purchasable"
 	w.rules["growth"]["free-pack"] = "hidden"
-	if got := w.includedIn("free-pack", entitlements.OfferManifest{Free: true}); !slices.Equal(got, []string{"starter", "pro", "enterprise"}) {
+	if got := w.includedIn("free-pack", entitlements.OfferManifest{Free: true, ManifestFree: true}); !slices.Equal(got, []string{"starter", "pro", "enterprise"}) {
 		t.Errorf("free pack stored purchasable reads as included: %v", got)
 	}
 	if got := w.includedIn("crm", entitlements.OfferManifest{}); got == nil || len(got) != 0 {
@@ -191,7 +191,7 @@ func TestMarketDegradesWithoutThePlan(t *testing.T) {
 	if st := w.state("public-api", entitlements.OfferManifest{}); st != entitlements.OfferPurchasable {
 		t.Errorf("paid built-in = %s", st)
 	}
-	if st := w.state("pack", entitlements.OfferManifest{Free: true}); st != entitlements.OfferIncluded {
+	if st := w.state("pack", entitlements.OfferManifest{Free: true, ManifestFree: true}); st != entitlements.OfferIncluded {
 		t.Errorf("free pack = %s", st)
 	}
 	if o := w.offer(versionOf(t, "mcp-contacts")); o.IncludedIn == nil || len(o.IncludedIn) != 0 {

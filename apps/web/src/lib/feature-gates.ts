@@ -149,15 +149,14 @@ export function extensionOf(feature: string | undefined): string | null {
 }
 
 /** Extension states of an extension that is not installed in the
- * workspace (not_entitled: nothing gives it, so it is not usable either). */
-const NOT_INSTALLED: ReadonlySet<string> = new Set([
-    'not_installed',
-    'not_entitled',
-]);
+ * workspace. not_entitled is installed but not given by the plan or a
+ * right: its pages show, locked, with the way out (the Market). */
+const NOT_INSTALLED: ReadonlySet<string> = new Set(['not_installed']);
 
 /**
  * Whether a page of extension key shows in the menus: while the extension
- * is installed (active, paused or waiting for a requirement). Without a
+ * is installed (active, paused, waiting for a requirement, or not given
+ * by the plan: then the page shows locked). Without a
  * key or without states (no extension system) it shows.
  */
 export function extensionShown(

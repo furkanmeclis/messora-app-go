@@ -226,6 +226,20 @@ func (v version) free() bool {
 	return true
 }
 
+// manifestFree is whether v's manifest itself lists only free prices (at
+// least one): a sold extension whose admin price is not set yet is not.
+func (v version) manifestFree() bool {
+	if len(v.manifest.Pricing) == 0 {
+		return false
+	}
+	for _, p := range v.manifest.Pricing {
+		if p.Model != "free" {
+			return false
+		}
+	}
+	return true
+}
+
 // lang returns a supported language: l, else English.
 func lang(l string) string {
 	if slices.Contains(registry.Languages, l) {

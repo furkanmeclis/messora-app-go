@@ -1268,6 +1268,7 @@ const apiTexts: ApiTexts = {
             'Verspätete Zahlung einer Erweiterung in Guthaben umgewandelt',
         'extension.restore': 'Elemente der Erweiterung wiederhergestellt',
         'extension.purchase': 'Erweiterung bezahlt',
+        'extension.settings_updated': 'Erweiterungseinstellungen geändert',
         'extension.uninstall': 'Erweiterung entfernt',
         'mobile_error.update': 'Fehler der mobilen App geändert',
         'platform.admin_mcp_connection_create':

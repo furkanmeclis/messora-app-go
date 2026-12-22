@@ -146,7 +146,8 @@ func (w workspace) includedIn(key string, m entitlements.OfferManifest) []string
 
 // offerManifest is what the manifest says about who is offered v.
 func (v version) offerManifest() entitlements.OfferManifest {
-	return entitlements.OfferManifest{Included: v.manifest.Plans.Included, Visible: v.manifest.Plans.Visible, Free: v.free()}
+	return entitlements.OfferManifest{Included: v.manifest.Plans.Included, Visible: v.manifest.Plans.Visible, Free: v.free(),
+		ManifestFree: v.manifestFree()}
 }
 
 // offer is v's offer to the workspace (the API's ExtensionOffer).

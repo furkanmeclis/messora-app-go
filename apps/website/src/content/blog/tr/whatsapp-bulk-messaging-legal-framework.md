@@ -19,7 +19,7 @@ faq:
 
 WhatsApp toplu mesaj göndermek teknik olarak birkaç dakikalık iş. Asıl soru, bunu yasal ve sürdürülebilir şekilde nasıl yapacağınız. Türkiye'de bir işletme WhatsApp kampanyası planlarken üç kural setiyle aynı anda karşılaşıyor: 6563 sayılı Kanun ve ticari elektronik ileti yönetmeliği, KVKK ve Meta'nın kendi politikaları.
 
-Bu yazıda üçünü birlikte ele alıyoruz ve sonunda uygulanabilir bir kontrol listesi veriyoruz.
+Bu yazıda üçünü birlikte ele alıyoruz ve sonunda uygulanabilir bir kontrol listesi veriyoruz. Temel kavramlar için: [WhatsApp Business API nedir?](/what-is-whatsapp-business-api)
 
 > **Önemli not:** Bu yazı genel bilgilendirme amaçlıdır, hukuki görüş değildir. Mevzuat değişebilir ve her işletmenin durumu farklıdır. Kampanya ve onay süreçlerinizi kurarken bir hukuk danışmanıyla çalışmanızı öneririz. Atıf yaptığımız metinlerin güncel hallerini [mevzuat.gov.tr](https://www.mevzuat.gov.tr) ve [İYS](https://iys.org.tr) üzerinden kontrol edin.
 

@@ -19,7 +19,7 @@ faq:
 
 WhatsApp Business API'de müşteriye ilk mesajı siz başlatacaksanız ya da müşteri size son 24 saat içinde yazmadıysa, yalnızca Meta'nın onayladığı **şablon mesajları** gönderebilirsiniz. Kampanya, sipariş bildirimi, randevu hatırlatma, doğrulama kodu; hepsi bir şablonla başlar.
 
-Bu rehberde şablonların nasıl kurulduğunu, Meta'nın onları nasıl incelediğini ve en sık ret nedenlerinden nasıl kaçınacağınızı anlatıyoruz. Sonda da kullanıma hazır Türkçe örnekler var.
+Bu rehberde şablonların nasıl kurulduğunu, Meta'nın onları nasıl incelediğini ve en sık ret nedenlerinden nasıl kaçınacağınızı anlatıyoruz. Sonda da kullanıma hazır Türkçe örnekler var. Temel kavramlar için: [WhatsApp Business API nedir?](/what-is-whatsapp-business-api)
 
 ## Şablon mesajı nedir, ne zaman gerekir?
 

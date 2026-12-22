@@ -114,7 +114,7 @@ test('an extension page shows while installed; a step works while active', () =>
     );
     assert.equal(
         extensionShown('webhooks', { webhooks: 'not_entitled' }),
-        false,
+        true,
     );
     assert.equal(extensionShown('webhooks', {}), false);
     assert.equal(extensionActive('ai-agents', undefined), true);
