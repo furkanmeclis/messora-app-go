@@ -461,10 +461,7 @@ func (s *Service) List(ctx context.Context, l string) ([]api.Extension, error) {
 		installed[r.ExtensionKey] = r.Version
 	}
 	featured := s.featured(ctx, s.q)
-	ws, err := s.workspaceOf(ctx, s.q, true)
-	if err != nil {
-		return nil, err
-	}
+	ws := s.marketWorkspace(ctx)
 	out := make([]api.Extension, 0, len(vs))
 	for _, v := range vs {
 		e := api.Extension{Key: v.row.Key, Version: v.row.Version, Kind: api.ExtensionKind(v.row.Kind), Categories: v.row.Categories,
@@ -533,11 +530,7 @@ func (s *Service) Detail(ctx context.Context, key, l string) (api.ExtensionDetai
 	if out.Categories == nil {
 		out.Categories = []string{}
 	}
-	ws, err := s.workspaceOf(ctx, s.q, true)
-	if err != nil {
-		return out, err
-	}
-	out.Offer = ws.offer(v)
+	out.Offer = s.marketWorkspace(ctx).offer(v)
 	// The content language the install dialog offers first.
 	wl := api.Locale(lang(consent.WorkspaceLocale(ctx, s.q)))
 	out.WorkspaceLanguage = &wl

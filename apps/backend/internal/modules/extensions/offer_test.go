@@ -3,9 +3,12 @@ package extensions
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"slices"
 	"testing"
+
+	"github.com/google/uuid"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
@@ -160,5 +163,32 @@ func TestFlagsOn(t *testing.T) {
 	on["mcp_server"] = false
 	if s.flagsOn(ctx, "mcp") || !(&Service{}).flagsOn(ctx, "mcp") {
 		t.Fatal("mcp with the switch off, or without a reader")
+	}
+}
+
+// The Market degrades when the plan cannot be read (as before the
+// matrix): every offer is the manifest's default and no plan is named;
+// installing reads the plan again and fails closed.
+func TestMarketDegradesWithoutThePlan(t *testing.T) {
+	down := errors.New("plans down")
+	s := &Service{log: slog.New(slog.DiscardHandler), plans: func() entitlements.Provider {
+		return entitlements.ProviderFunc(func(context.Context, uuid.UUID) (entitlements.Plan, error) { return entitlements.Plan{}, down })
+	}}
+	ctx := context.Background()
+	w := s.marketWorkspace(ctx)
+	if !w.fallback {
+		t.Fatalf("no fallback: %+v", w)
+	}
+	if st := w.state("public-api", entitlements.OfferManifest{}); st != entitlements.OfferPurchasable {
+		t.Errorf("paid built-in = %s", st)
+	}
+	if st := w.state("pack", entitlements.OfferManifest{Free: true}); st != entitlements.OfferIncluded {
+		t.Errorf("free pack = %s", st)
+	}
+	if o := w.offer(versionOf(t, "mcp-contacts")); o.IncludedIn == nil || len(o.IncludedIn) != 0 {
+		t.Errorf("included_in = %#v", o.IncludedIn)
+	}
+	if _, err := s.workspaceOf(ctx, nil, true); !errors.Is(err, down) {
+		t.Fatalf("installing must fail closed: %v", err)
 	}
 }

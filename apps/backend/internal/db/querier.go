@@ -1397,6 +1397,10 @@ type Querier interface {
 	// Reactions to messages older than our history stay as rows.
 	ListInboxThreadMessages(ctx context.Context, arg ListInboxThreadMessagesParams) ([]Message, error)
 	ListInstallationConnections(ctx context.Context, installationID *uuid.UUID) ([]ExtensionConnection, error)
+	// What each installed extension's installed version requires (the
+	// manifest's requires, a JSON array; [] when absent): removing a main
+	// extension is refused while one of them names it.
+	ListInstalledExtensionRequires(ctx context.Context) ([]ListInstalledExtensionRequiresRow, error)
 	ListInvoices(ctx context.Context, lim int32) ([]ListInvoicesRow, error)
 	// The usable previews of a page of messages.
 	ListLinkPreviews(ctx context.Context, urlHashes []string) ([]LinkPreview, error)

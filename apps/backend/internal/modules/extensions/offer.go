@@ -38,6 +38,27 @@ type workspace struct {
 	rules map[string]map[string]string
 	// public are the public, active plans in the catalogue's order.
 	public []string
+	// fallback: the plan could not be read; every offer is the
+	// manifest's default (the Market still answers; installing does not,
+	// it reads the plan again and fails closed).
+	fallback bool
+}
+
+// marketWorkspace is workspaceOf for reading the Market (List, Detail): a
+// failed read is logged and degrades instead of failing the page. Without
+// the plan every offer is the manifest's default; without the matrix or
+// the plan list included_in is empty.
+func (s *Service) marketWorkspace(ctx context.Context) workspace {
+	w, err := s.workspaceOf(ctx, s.q, true)
+	if err == nil {
+		return w
+	}
+	s.log.ErrorContext(ctx, "extensions: the plan's offers could not be read; the Market shows the manifests' defaults", "err", err)
+	if !w.known {
+		return workspace{known: true, fallback: true}
+	}
+	w.rules, w.public = nil, nil
+	return w
 }
 
 // workspaceOf reads the workspace's plan; with hint also the matrix and the
@@ -84,6 +105,9 @@ func (s *Service) workspaceOf(ctx context.Context, q *db.Queries, hint bool) (wo
 func (w workspace) state(key string, m entitlements.OfferManifest) string {
 	if !w.known {
 		return entitlements.OfferIncluded
+	}
+	if w.fallback {
+		return entitlements.DefaultOffer("", m)
 	}
 	if w.plan.Offers != nil {
 		if st := w.plan.Offer(key); st != "" {

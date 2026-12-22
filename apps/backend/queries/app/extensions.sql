@@ -64,6 +64,16 @@ SELECT id, name FROM tenants WHERE id = ANY (@ids::uuid[]) ORDER BY name;
 -- name: ListExtensionInstallations :many
 SELECT * FROM extension_installations ORDER BY installed_at DESC, id DESC;
 
+-- name: ListInstalledExtensionRequires :many
+-- What each installed extension's installed version requires (the
+-- manifest's requires, a JSON array; [] when absent): removing a main
+-- extension is refused while one of them names it.
+SELECT i.extension_key, i.version,
+       coalesce(nullif(v.manifest -> 'requires', 'null'::jsonb), '[]'::jsonb)::jsonb AS requires
+FROM extension_installations i
+JOIN extension_versions v ON v.key = i.extension_key AND v.version = i.version
+ORDER BY i.extension_key;
+
 -- name: GetExtensionInstallation :one
 SELECT * FROM extension_installations WHERE extension_key = @extension_key;
 

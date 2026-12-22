@@ -21,6 +21,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts/segment"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/database"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
@@ -50,6 +51,12 @@ func (s *Service) Install(ctx context.Context, in Install) (out api.InstalledExt
 	actor := principal.From(ctx)
 	meta := principal.Meta(ctx)
 	err = database.InTx(ctx, s.pool, func(tx pgx.Tx) error {
+		// The workspace's installations lock: a removal of an extension
+		// this one requires waits, and so does a concurrent install, until
+		// this commits (Uninstall takes the same lock).
+		if err := LockInstallations(ctx, tx); err != nil {
+			return err
+		}
 		q := db.New(tx)
 		v, err := s.find(ctx, q, in.Key)
 		if err != nil {
@@ -124,28 +131,34 @@ func (s *Service) offered(ctx context.Context, q *db.Queries, v version) error {
 }
 
 // requiredBy are the other installed extensions whose installed version
-// requires key.
-func requiredBy(ctx context.Context, q *db.Queries, key string) ([]string, error) {
-	rows, err := q.ListExtensionInstallations(ctx)
+// requires key. A version whose requires do not decode is logged and
+// skipped: it does not block every removal.
+func (s *Service) requiredBy(ctx context.Context, q *db.Queries, key string) ([]string, error) {
+	rows, err := q.ListInstalledExtensionRequires(ctx)
 	if err != nil {
 		return nil, err
 	}
-	req := map[string][]string{}
+	req := make(map[string][]string, len(rows))
 	for _, r := range rows {
-		if r.ExtensionKey == key {
+		var keys []string
+		if err := json.Unmarshal(r.Requires, &keys); err != nil {
+			s.log.ErrorContext(ctx, "extensions: an installed version's requires do not decode", "key", r.ExtensionKey,
+				"version", r.Version, "err", err)
 			continue
 		}
-		row, err := q.GetExtensionVersion(ctx, db.GetExtensionVersionParams{Key: r.ExtensionKey, Version: r.Version})
-		if err != nil {
-			return nil, err
-		}
-		var m manifest
-		if err := json.Unmarshal(row.Manifest, &m); err != nil {
-			return nil, fmt.Errorf("extensions: manifest of %s %s: %w", r.ExtensionKey, r.Version, err)
-		}
-		req[r.ExtensionKey] = m.Requires
+		req[r.ExtensionKey] = keys
 	}
 	return dependents(key, req), nil
+}
+
+// LockInstallations takes the context workspace's installations lock until
+// tx ends (a transaction-level advisory lock keyed by the tenant id):
+// installing and removing extensions of one workspace run one at a time,
+// so "a main extension stays while one requiring it is installed" holds.
+func LockInstallations(ctx context.Context, tx pgx.Tx) error {
+	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('extension_installations:' || $1::text, 0))`,
+		tenant.ID(ctx).String())
+	return err
 }
 
 // memberID is the acting member (nil for an API key or no principal).
@@ -408,30 +421,24 @@ const (
 // deleteMeta first deletes every Meta template of the pack's drafts (any
 // status) at Meta and in Messora; one Meta refuses is reported and stays.
 // An extension other installed extensions require stays (remove those
-// first). A built-in has no items: only its installation goes; its data
+// first); a key that is not installed answers 404 first. Both are decided
+// before Meta is asked anything. A built-in has no items: only its installation goes; its data
 // and the workspace's rights to it stay.
 func (s *Service) Uninstall(ctx context.Context, key string, deleteMeta bool) (out api.UninstallExtensionResult, err error) {
 	out = api.UninstallExtensionResult{Removed: []api.InstalledExtensionItem{}, Kept: []api.UninstallKeptItem{},
 		MetaDeleted: []api.ExtensionMetaTemplate{}, MetaFailed: []api.UninstallMetaFailure{}}
-	// Before Meta is asked anything: a refusal must delete nothing.
-	deps, err := requiredBy(ctx, s.q, key)
-	if err != nil {
-		return out, err
-	}
-	if err := dependentsRefusal(key, deps); err != nil {
-		return out, err
-	}
 	defer func() {
 		if err == nil {
 			s.invalidate(ctx)
 		}
 	}()
-	if deleteMeta {
-		if err := s.deleteMetaTemplates(ctx, key, &out); err != nil {
-			return out, err
-		}
-	}
 	err = database.InTx(ctx, s.pool, func(tx pgx.Tx) error {
+		// The workspace's installations lock: no extension that requires
+		// this one can be installed until the removal commits (Install
+		// takes the same lock), so the dependents read below stay true.
+		if err := LockInstallations(ctx, tx); err != nil {
+			return err
+		}
 		q := db.New(tx)
 		inst, err := q.GetExtensionInstallation(ctx, key)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -440,13 +447,20 @@ func (s *Service) Uninstall(ctx context.Context, key string, deleteMeta bool) (o
 		if err != nil {
 			return err
 		}
-		// Again inside the transaction: a dependent installed meanwhile.
-		deps, err := requiredBy(ctx, q, key)
+		deps, err := s.requiredBy(ctx, q, key)
 		if err != nil {
 			return err
 		}
 		if err := dependentsRefusal(key, deps); err != nil {
 			return err
+		}
+		// Meta is asked only now, under the lock and after every refusal:
+		// its deletions cannot be undone (they run outside this
+		// transaction, through the channels service).
+		if deleteMeta {
+			if err := s.deleteMetaTemplates(ctx, key, &out); err != nil {
+				return err
+			}
 		}
 		items, err := q.ListExtensionInstalledItems(ctx, inst.ID)
 		if err != nil {
@@ -510,7 +524,8 @@ func (s *Service) Uninstall(ctx context.Context, key string, deleteMeta bool) (o
 
 // deleteMetaTemplates deletes the Meta templates of an installation's
 // template drafts through the channels service (at Meta, then in
-// Messora), outside the uninstall's transaction: Meta's answer is not
+// Messora), on its own connections, not in the uninstall's transaction
+// (which holds the installations lock meanwhile): Meta's answer is not
 // undone by a rollback. A template Meta refuses is reported and stays.
 func (s *Service) deleteMetaTemplates(ctx context.Context, key string, out *api.UninstallExtensionResult) error {
 	inst, err := s.q.GetExtensionInstallation(ctx, key)

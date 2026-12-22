@@ -4,8 +4,10 @@ package app
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -16,6 +18,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 	"github.com/furkanmeclis/messora-app-go/internal/testutil"
 )
 
@@ -479,11 +482,18 @@ func TestInstallInvalidatesPlan(t *testing.T) {
 	if _, created, err := svc.Install(m.h.ctx(), extensions.Install{Key: "public-api", PrivacyVersion: int64(pv)}); err != nil || !created {
 		t.Fatalf("install: %v %v", created, err)
 	}
+	if _, err := svc.Restore(m.h.ctx(), "public-api", nil); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := svc.Uninstall(m.h.ctx(), "public-api", false); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(got, []uuid.UUID{m.h.tenantID, m.h.tenantID}) {
-		t.Fatalf("invalidated %v", got)
+	if !slices.Equal(got, []uuid.UUID{m.h.tenantID, m.h.tenantID, m.h.tenantID}) {
+		t.Fatalf("invalidated %v (install, restore, uninstall)", got)
+	}
+	// A refusal changes nothing and drops nothing.
+	if _, err := svc.Uninstall(m.h.ctx(), "mcp", false); err == nil || len(got) != 3 {
+		t.Fatalf("refused uninstall: %v, invalidated %v", err, got)
 	}
 
 	// The server's plan cache: read (not installed) and cached; the API
@@ -530,5 +540,115 @@ func TestMarketHidesBuiltinsBehindSwitches(t *testing.T) {
 	m.switches(true, true)
 	if m.listed("ai-assistant") == nil {
 		t.Fatal("both switches on")
+	}
+}
+
+// Removing a content pack that another installed extension requires is
+// refused before Meta is asked anything; once nothing requires it, the
+// same removal deletes its Meta template (Task 1.4 fix round, M-1).
+func TestRefusedUninstallLeavesMeta(t *testing.T) {
+	h := newHarness(t)
+	tok, _ := h.connect()
+	exts, err := registry.LoadDir(repoRegistryDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := registry.Publish(context.Background(), h.pool, exts, registry.StateLive); err != nil {
+		t.Fatal(err)
+	}
+	const base = "/api/v1/extensions/ecommerce-starter"
+	d := h.do(call{method: "GET", path: base, token: tok})
+	h.expect(d, 200, "")
+	h.expect(h.do(call{method: "POST", path: base + "/installation", token: tok, body: map[string]any{"accept_privacy": true,
+		"privacy_version": d.data()["privacy"].(map[string]any)["version"], "content_language": "en"}}), 201, "")
+	// The pack's draft is submitted to Meta.
+	acc := h.do(call{method: "GET", path: "/api/v1/channels/accounts", token: tok}).list()[0].(map[string]any)["id"]
+	h.expect(h.do(call{method: "POST", path: "/api/v1/templates", token: tok, body: map[string]any{
+		"account_id": acc, "name": "order_confirmation", "language": "en", "category": "UTILITY",
+		"components": []any{map[string]any{"type": "BODY", "text": "Thanks"}}}}), 201, "")
+	// An installed extension requires the pack.
+	h.ownerExec(`INSERT INTO extension_versions (key, version, kind, runtime, categories, content_hash, manifest, privacy, privacy_version, content, locales, guides, icon, state)
+		SELECT 'starter-addon', version, kind, runtime, categories, repeat('b', 64), jsonb_set(manifest, '{requires}', '["ecommerce-starter"]'),
+		       privacy, privacy_version, content, locales, guides, icon, 'live'
+		FROM extension_versions WHERE key = 'webhooks' LIMIT 1`)
+	h.ownerExec(`INSERT INTO extension_installations (tenant_id, extension_key, version, language)
+		SELECT $1, key, version, 'en' FROM extension_versions WHERE key = 'starter-addon'`, h.tenantID)
+
+	var deleted []uuid.UUID
+	svc := extensions.New(h.pool, extensions.Options{Plans: func() entitlements.Provider { return h.svc.plans },
+		DeleteTemplate: func(_ context.Context, id uuid.UUID) error { deleted = append(deleted, id); return nil }})
+	ctx := principal.With(h.ctx(), &principal.Principal{Kind: principal.KindUser})
+	_, err = svc.Uninstall(ctx, "ecommerce-starter", true)
+	if e, ok := apperr.As(err); !ok || e.Code != extensions.CodeHasDependents {
+		t.Fatalf("want EXTENSION_HAS_DEPENDENTS, got %v", err)
+	}
+	if len(deleted) != 0 || h.count(`SELECT count(*) FROM message_templates WHERE name = 'order_confirmation'`) != 1 {
+		t.Fatalf("Meta touched by a refused removal: %v", deleted)
+	}
+	// Nothing requires it any more: the removal reaches Meta.
+	h.ownerExec(`DELETE FROM extension_installations WHERE tenant_id = $1 AND extension_key = 'starter-addon'`, h.tenantID)
+	out, err := svc.Uninstall(ctx, "ecommerce-starter", true)
+	if err != nil || len(deleted) != 1 || len(out.MetaDeleted) != 1 {
+		t.Fatalf("removal: %v, deleted %v, %+v", err, deleted, out.MetaDeleted)
+	}
+}
+
+// A workspace on the default plan (no catalogue plan, no extension
+// system) installs a built-in whose old feature its plan has.
+func TestDefaultPlanInstallsBuiltin(t *testing.T) {
+	m := newMarketCase(t)
+	m.h.ownerExec(`UPDATE tenants SET plan_key = NULL WHERE id = $1`, m.h.tenantID)
+	m.h.svc.planDB.InvalidateAll()
+	m.remove("public-api")
+	if o := m.detail("public-api")["offer"].(map[string]any); o["state"] != "included" {
+		t.Fatalf("offer: %v", o)
+	}
+	m.h.expect(m.install("public-api"), 201, "")
+	if !m.installed("public-api") {
+		t.Fatal("not installed")
+	}
+}
+
+// Installing and removing in one workspace run one at a time: an install
+// waits while another transaction holds the workspace's installations
+// lock (Task 1.4 fix round, I-1).
+func TestInstallWaitsForTheInstallationsLock(t *testing.T) {
+	m := newMarketCase(t)
+	m.rule("growth", "public-api", "included")
+	pv := m.detail("public-api")["privacy"].(map[string]any)["version"].(float64)
+	m.remove("public-api")
+
+	ctx := m.h.ctx()
+	tx, err := m.h.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := extensions.LockInstallations(ctx, tx); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, _, err := m.h.svc.market.Install(ctx, extensions.Install{Key: "public-api", PrivacyVersion: int64(pv)})
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		t.Fatalf("installed while the lock was held: %v", err)
+	case <-time.After(500 * time.Millisecond):
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("install after the lock: %v", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal(errors.New("install still waiting after the lock was released"))
+	}
+	if !m.installed("public-api") {
+		t.Fatal("not installed")
 	}
 }
