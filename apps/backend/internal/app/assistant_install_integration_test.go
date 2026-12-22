@@ -103,7 +103,7 @@ func TestAssistantInstallFromAnOldApp(t *testing.T) {
 			ToolCalls: []ai.ToolCall{{ID: "call_install", Name: "install_extension", Arguments: args}}}, nil
 	})
 
-	phone := str(h.mobileSession(h.host, "owner@example.com", ownerPassword, "inst-assistant", nil), "access_token")
+	phone := str(h.mobileSession(h.host, "owner@example.com", ownerPassword, "inst-assistant-0001", nil), "access_token")
 	installed := func() int { return h.count("SELECT count(*) FROM extension_installations") }
 	propose := func() (thread, callID string) {
 		t.Helper()
