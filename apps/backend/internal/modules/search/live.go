@@ -62,8 +62,9 @@ func (s *Service) live(ctx context.Context, p *principal.Principal, q string, ki
 	lang := sync.OnceValue(func() string { return s.languageOf(ctx, p) })
 	for i, k := range kinds {
 		answers[i] = make(chan Group, 1) // a late source does not block on it
+		src := s.sources[k]              // read here: a late goroutine must not touch the map
 		go func() {
-			g, err := s.ask(ctx, p, q, lang, k, limit)
+			g, err := s.ask(ctx, p, q, lang, k, src, limit)
 			if err != nil {
 				leftOut(k, err)
 			}
@@ -94,13 +95,13 @@ func (s *Service) live(ctx context.Context, p *principal.Principal, q string, ki
 
 // ask matches the entries of one live kind. It runs outside the request's
 // goroutine, where a panic would end the process: it becomes an error.
-func (s *Service) ask(ctx context.Context, p *principal.Principal, q string, lang func() string, k Kind, limit int) (g Group, err error) {
+func (s *Service) ask(ctx context.Context, p *principal.Principal, q string, lang func() string, k Kind, src Source, limit int) (g Group, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			g, err = Group{}, fmt.Errorf("panic: %v\n%s", r, debug.Stack())
 		}
 	}()
-	entries, err := s.sources[k](ctx, p, lang())
+	entries, err := src(ctx, p, lang())
 	if err != nil {
 		return Group{}, err
 	}

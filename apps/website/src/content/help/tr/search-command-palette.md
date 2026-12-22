@@ -4,7 +4,7 @@ seoTitle: "Komut paleti, arama ve klavye kısayolları | Messora"
 description: "Messora komut paletiyle (⌘K / Ctrl+K) kişi, konuşma, mesaj, kampanya ve daha fazlasını arayın; hızlı işlemleri ve klavye kısayollarını kullanın."
 category: "workspace"
 order: 4
-updated: 2026-11-29
+updated: 2026-12-22
 howto:
   name: "Messora komut paletiyle nasıl arama yapılır"
   steps:
@@ -38,14 +38,20 @@ Yazdığınız metin şu gruplarda aranır:
 | **Kişiler** | Ad, WhatsApp profil adı, telefon, e-posta, etiketler, özel alanlar |
 | **Konuşmalar** | Kişi adı, telefon, son mesajın metni |
 | **Mesajlar** | Son 6 ayın mesaj metinleri |
+| **Gruplar**, **Segmentler** ve **Etiketler** | Ad ve açıklama |
 | **Kampanyalar** | Kampanya adı ve kullandığı şablonun adı |
 | **Şablonlar** | Şablon adı ve metni |
-| **Otomasyonlar** | Ad ve açıklama |
+| **Hazır yanıtlar** | Kısayol ve metin |
+| **Otomasyonlar** ve **Hazır otomasyonlar** | Ad ve açıklama |
 | **Teklifler** | Başlık, ürün, kupon kodu, açıklama |
 | **AI ajanları** | AI profillerinin adı |
+| **Telefon numaraları** | Numara ve görünen ad |
 | **Webhooklar** | Uç nokta adresi, açıklama, olaylar |
 | **Ekip** | Üyelerin adı, e-postası ve rolü |
 | **Kütüphane** | Dosya adı, klasör, etiketler |
+| **Market** | Kurulu uzantılar ve kurabileceğiniz uzantılar |
+| **Destek talepleri** | Konu ve talep numarası |
+| **Yardım makaleleri** | Yardım merkezi makalelerinin başlığı ve açıklaması |
 | **Sayfalar** ve **Ayarlar** | Panelin sayfaları ve ayar sayfaları |
 | **Hızlı işlemler** | Aşağıdaki işlemler |
 
@@ -73,6 +79,8 @@ Bir işlemin adını yazarak doğrudan başlatabilirsiniz:
 
 - **Yeni kampanya**, **Kişi ekle**, **Kişileri içe aktar**, **Kütüphaneye dosya yükle**
 - **Şablon oluştur**, **Otomasyon oluştur**, **Teklif oluştur**, **AI ajanı oluştur**
+- **Grup oluştur**, **Segment oluştur**, **Destek talebi aç**, **Market'i aç**
+- **Müşterilerimi aç**, **Kullanım raporuna bak** (yalnızca partner planlarında)
 - **Webhook ekle**, **Ekip arkadaşı davet et**, **Ayarlara git**
 - **Temayı değiştir (açık / koyu)**, **Dili değiştir**, **Çıkış yap**
 
@@ -119,6 +127,8 @@ Panelin her yerinde çalışan kısayollar vardır. Tam listeyi görmek için bi
 | P | Kampanyalar | W | Webhook'lar |
 | T | Şablonlar | L | Denetim kaydı |
 | B | Kütüphane | F | Başarısız işler |
+| E | Market | D | Destek |
+| O | Bildirimler | | |
 | A | Otomasyonlar | S | Ayarlar |
 | J | AI asistanı | M | Profil |
 | G | Güvenlik | | |
