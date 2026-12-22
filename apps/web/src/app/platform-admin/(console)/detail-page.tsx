@@ -1,8 +1,15 @@
 'use client';
 
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { TabNav } from '@/components/tab-nav';
+import { ArrowLeft } from 'lucide-react';
+import { TabNav, type TabNavItem } from '@/components/tab-nav';
 import { useT } from '@/i18n/client';
+
+/** A record tab; without `active`, the one whose href is the path is. */
+export type DetailTab = { href: string; label: string } & Partial<
+    Pick<TabNavItem, 'active' | 'mark' | 'scroll' | 'testId'>
+>;
 
 /**
  * One shell for the full detail pages (company, user, ticket, error group,
@@ -16,7 +23,9 @@ export function AdminDetailPage({
     icon,
     status,
     actions,
+    back,
     tabs,
+    tabsLabel,
     facts,
     children,
 }: {
@@ -25,8 +34,12 @@ export function AdminDetailPage({
     icon?: React.ReactNode;
     status?: React.ReactNode;
     actions?: React.ReactNode;
+    /** The link back to the list, above the header. */
+    back?: { href: string; label: string };
     /** The record's tabs; the one whose href is the current path is active. */
-    tabs?: { href: string; label: string }[];
+    tabs?: DetailTab[];
+    /** The tab row's accessible name (default "Details"). */
+    tabsLabel?: string;
     facts?: React.ReactNode;
     children: React.ReactNode;
 }) {
@@ -34,6 +47,14 @@ export function AdminDetailPage({
     const pathname = usePathname();
     return (
         <div className="min-w-0">
+            {back && (
+                <Link
+                    href={back.href}
+                    className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+                >
+                    <ArrowLeft className="size-4" /> {back.label}
+                </Link>
+            )}
             <header className="mb-6" data-testid="admin-detail-header">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex min-w-0 items-center gap-4">
@@ -50,9 +71,9 @@ export function AdminDetailPage({
                                 {status}
                             </div>
                             {description && (
-                                <p className="text-sm text-muted-foreground">
+                                <div className="text-sm text-muted-foreground">
                                     {description}
-                                </p>
+                                </div>
                             )}
                         </div>
                     </div>
@@ -63,11 +84,12 @@ export function AdminDetailPage({
                 {tabs && tabs.length > 0 && (
                     <TabNav
                         className="mt-5"
-                        label={t('admin.shell.detail')}
+                        label={tabsLabel ?? t('admin.shell.detail')}
                         items={tabs.map((tab) => ({
-                            href: tab.href,
-                            label: tab.label,
-                            active: tab.href.split('?')[0] === pathname,
+                            ...tab,
+                            active:
+                                tab.active ??
+                                tab.href.split('?')[0] === pathname,
                         }))}
                     />
                 )}
@@ -76,7 +98,7 @@ export function AdminDetailPage({
                 <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
                     <div className="min-w-0">{children}</div>
                     <aside
-                        className="h-fit rounded-2xl border bg-card p-4 shadow-xs"
+                        className="grid h-fit min-w-0 gap-4"
                         aria-label={t('admin.shell.detail')}
                         data-testid="admin-detail-facts"
                     >
@@ -87,5 +109,25 @@ export function AdminDetailPage({
                 children
             )}
         </div>
+    );
+}
+
+/** A card in the facts column. */
+export function FactsCard({
+    title,
+    children,
+    ...rest
+}: {
+    title?: React.ReactNode;
+    children: React.ReactNode;
+} & Omit<React.ComponentProps<'section'>, 'title'>) {
+    return (
+        <section
+            className="grid gap-3 rounded-2xl border bg-card p-4 text-sm shadow-xs"
+            {...rest}
+        >
+            {title && <h2 className="font-semibold">{title}</h2>}
+            {children}
+        </section>
     );
 }

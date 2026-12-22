@@ -4,10 +4,10 @@ import { useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-    ArrowLeft,
     Building2,
     GitMerge,
     KeyRound,
+    LifeBuoy,
     Lock,
     Mail,
     Send,
@@ -49,6 +49,7 @@ import {
     STATUSES,
     type SupportStatus,
     adminStatus,
+    statusVariant,
 } from '@/lib/support';
 import type { Schemas } from '@/lib/types';
 import {
@@ -57,18 +58,23 @@ import {
     ticketSupportAccessAction,
     updateTicketAction,
 } from '../../../support-actions';
+import { AdminDetailPage } from '../../detail-page';
 import { categoryLabelOf, SlaState } from '../inbox-client';
 
 type Detail = Schemas['PlatformSupportTicketDetail'];
 
 export function AdminTicket({
     ticket,
+    title,
+    description,
     settings,
     admins,
     canned,
     siblings,
 }: {
     ticket: Detail;
+    title: string;
+    description: string;
     settings: Schemas['SupportSettings'];
     admins: Schemas['SupportPerson'][];
     canned: Schemas['CannedResponse'][];
@@ -90,7 +96,240 @@ export function AdminTicket({
         (k) => k !== 'user_agent' && !k.endsWith('_id'),
     );
     return (
-        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <AdminDetailPage
+            back={{ href: '/tickets', label: t('support.admin.ticket.back') }}
+            icon={<LifeBuoy />}
+            title={title}
+            description={description}
+            status={
+                <Badge variant={statusVariant(ticket.status)}>
+                    {adminStatus(t, ticket.status)}
+                </Badge>
+            }
+            actions={
+                company && (
+                    <Button asChild variant="outline">
+                        <Link
+                            href={`/tenants/${company.id}`}
+                            data-testid="ticket-company"
+                        >
+                            <Building2 />
+                            {t('support.admin.ticket.openCompany')}
+                        </Link>
+                    </Button>
+                )
+            }
+            facts={
+                <>
+                    <section className="grid gap-3 rounded-xl border bg-card p-4 text-sm">
+                        {company ? (
+                            <div className="min-w-0">
+                                <div className="text-xs text-muted-foreground">
+                                    {ticket.tenant
+                                        ? t('support.admin.ticket.company')
+                                        : t(
+                                              'support.admin.email.linkedCompany',
+                                          )}
+                                </div>
+                                <div className="truncate font-medium">
+                                    {company.name}
+                                </div>
+                            </div>
+                        ) : (
+                            <p className="text-xs text-muted-foreground">
+                                {t('support.admin.email.noCompany')}
+                            </p>
+                        )}
+                        {ticket.requester && (
+                            <div data-testid="ticket-requester">
+                                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                    {t('support.admin.email.requester')}
+                                    <Badge variant="secondary">
+                                        <Mail />
+                                        {t('support.admin.email.badge')}
+                                    </Badge>
+                                </div>
+                                <div>{ticket.requester.name || '—'}</div>
+                                <div className="text-xs break-all text-muted-foreground">
+                                    {ticket.requester.email}
+                                    {ticket.requester.user_id &&
+                                        ` · ${t('support.admin.email.linked')}`}
+                                </div>
+                                {ticket.inbound_address && (
+                                    <div className="text-xs text-muted-foreground">
+                                        {t('support.admin.email.address')}:{' '}
+                                        <span className="font-mono">
+                                            {ticket.inbound_address}
+                                        </span>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                        <div hidden={!!ticket.requester}>
+                            <div className="text-xs text-muted-foreground">
+                                {t('support.admin.ticket.creator')}
+                            </div>
+                            <div>{ticket.created_by?.name ?? '—'}</div>
+                            <div className="text-xs text-muted-foreground">
+                                {ticket.created_by?.email}
+                            </div>
+                            {ticket.creator_locale && (
+                                <div className="text-xs text-muted-foreground">
+                                    {t('support.admin.ticket.locale', {
+                                        locale: ticket.creator_locale,
+                                    })}
+                                </div>
+                            )}
+                        </div>
+                        <Field label={t('support.admin.ticket.status')}>
+                            <Select
+                                value={ticket.status}
+                                disabled={pending || !!ticket.merged_into}
+                                onValueChange={(v) =>
+                                    change({ status: v as SupportStatus })
+                                }
+                            >
+                                <SelectTrigger
+                                    size="sm"
+                                    data-testid="ticket-status"
+                                >
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {STATUSES.map((s) => (
+                                        <SelectItem key={s} value={s}>
+                                            {adminStatus(t, s)}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </Field>
+                        <Field label={t('support.admin.ticket.priority')}>
+                            <Select
+                                value={ticket.priority}
+                                disabled={pending}
+                                onValueChange={(v) =>
+                                    change({
+                                        priority: v as Detail['priority'],
+                                    })
+                                }
+                            >
+                                <SelectTrigger size="sm">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {PRIORITIES.map((p) => (
+                                        <SelectItem key={p} value={p}>
+                                            {t(`support.priority.${p}`)}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </Field>
+                        <Field label={t('support.admin.ticket.category')}>
+                            <Select
+                                value={ticket.category}
+                                disabled={pending}
+                                onValueChange={(v) => change({ category: v })}
+                            >
+                                <SelectTrigger size="sm">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {settings.categories.map((c) => (
+                                        <SelectItem key={c.key} value={c.key}>
+                                            {label(c.key)}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </Field>
+                        <Field label={t('support.admin.ticket.assignee')}>
+                            <Select
+                                value={ticket.assignee?.id ?? none}
+                                disabled={pending}
+                                onValueChange={(v) =>
+                                    change(
+                                        v === none
+                                            ? { unassign: true }
+                                            : { assignee_id: v },
+                                    )
+                                }
+                            >
+                                <SelectTrigger
+                                    size="sm"
+                                    data-testid="ticket-assignee"
+                                >
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value={none}>
+                                        {t('support.admin.ticket.unassigned')}
+                                    </SelectItem>
+                                    {admins.map((a) => (
+                                        <SelectItem key={a.id} value={a.id}>
+                                            {a.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </Field>
+                        <div className="grid gap-1">
+                            <SlaState
+                                s={ticket.sla.first_response}
+                                label={t('support.admin.sla.firstResponse')}
+                            />
+                            <SlaState
+                                s={ticket.sla.resolution}
+                                label={t('support.admin.sla.resolution')}
+                            />
+                        </div>
+                        {ticket.rating && (
+                            <div className="text-xs">
+                                {t('support.events.rated', {
+                                    rating: ticket.rating,
+                                })}
+                                {ticket.rating_comment && (
+                                    <p className="text-muted-foreground">
+                                        “{ticket.rating_comment}”
+                                    </p>
+                                )}
+                            </div>
+                        )}
+                    </section>
+                    <section
+                        className="grid gap-2 rounded-xl border bg-card p-4 text-xs"
+                        data-testid="ticket-context"
+                    >
+                        <h2 className="text-sm font-medium">
+                            {t('support.admin.ticket.context')}
+                        </h2>
+                        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                            {contextKeys.map((k) => (
+                                <div key={k} className="contents">
+                                    <dt className="text-muted-foreground">
+                                        {t(
+                                            `support.context.${k}` as MessageKey,
+                                        ).startsWith('support.')
+                                            ? k
+                                            : t(
+                                                  `support.context.${k}` as MessageKey,
+                                              )}
+                                    </dt>
+                                    <dd className="font-mono break-all">
+                                        {ticket.context[k]}
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+                    </section>
+                    {company && <Access ticket={ticket} />}
+                    {!ticket.merged_into && siblings.length > 0 && (
+                        <Merge ticket={ticket} siblings={siblings} />
+                    )}
+                </>
+            }
+        >
             <div className="grid gap-6">
                 <Thread
                     ticket={ticket}
@@ -114,231 +353,7 @@ export function AdminTicket({
                     />
                 )}
             </div>
-            <aside className="grid gap-4">
-                <section className="grid gap-3 rounded-xl border bg-card p-4 text-sm">
-                    <Link
-                        href="/tickets"
-                        className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-                    >
-                        <ArrowLeft className="size-3.5" />
-                        {t('support.admin.ticket.back')}
-                    </Link>
-                    {company ? (
-                        <div className="flex items-center justify-between gap-2">
-                            <div className="min-w-0">
-                                <div className="text-xs text-muted-foreground">
-                                    {ticket.tenant
-                                        ? t('support.admin.ticket.company')
-                                        : t(
-                                              'support.admin.email.linkedCompany',
-                                          )}
-                                </div>
-                                <div className="truncate font-medium">
-                                    {company.name}
-                                </div>
-                            </div>
-                            <Button asChild size="sm" variant="outline">
-                                <Link
-                                    href={`/tenants/${company.id}`}
-                                    data-testid="ticket-company"
-                                >
-                                    <Building2 />
-                                    {t('support.admin.ticket.openCompany')}
-                                </Link>
-                            </Button>
-                        </div>
-                    ) : (
-                        <p className="text-xs text-muted-foreground">
-                            {t('support.admin.email.noCompany')}
-                        </p>
-                    )}
-                    {ticket.requester && (
-                        <div data-testid="ticket-requester">
-                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                                {t('support.admin.email.requester')}
-                                <Badge variant="secondary">
-                                    <Mail />
-                                    {t('support.admin.email.badge')}
-                                </Badge>
-                            </div>
-                            <div>{ticket.requester.name || '—'}</div>
-                            <div className="text-xs break-all text-muted-foreground">
-                                {ticket.requester.email}
-                                {ticket.requester.user_id &&
-                                    ` · ${t('support.admin.email.linked')}`}
-                            </div>
-                            {ticket.inbound_address && (
-                                <div className="text-xs text-muted-foreground">
-                                    {t('support.admin.email.address')}:{' '}
-                                    <span className="font-mono">
-                                        {ticket.inbound_address}
-                                    </span>
-                                </div>
-                            )}
-                        </div>
-                    )}
-                    <div hidden={!!ticket.requester}>
-                        <div className="text-xs text-muted-foreground">
-                            {t('support.admin.ticket.creator')}
-                        </div>
-                        <div>{ticket.created_by?.name ?? '—'}</div>
-                        <div className="text-xs text-muted-foreground">
-                            {ticket.created_by?.email}
-                        </div>
-                        {ticket.creator_locale && (
-                            <div className="text-xs text-muted-foreground">
-                                {t('support.admin.ticket.locale', {
-                                    locale: ticket.creator_locale,
-                                })}
-                            </div>
-                        )}
-                    </div>
-                    <Field label={t('support.admin.ticket.status')}>
-                        <Select
-                            value={ticket.status}
-                            disabled={pending || !!ticket.merged_into}
-                            onValueChange={(v) =>
-                                change({ status: v as SupportStatus })
-                            }
-                        >
-                            <SelectTrigger
-                                size="sm"
-                                data-testid="ticket-status"
-                            >
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {STATUSES.map((s) => (
-                                    <SelectItem key={s} value={s}>
-                                        {adminStatus(t, s)}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </Field>
-                    <Field label={t('support.admin.ticket.priority')}>
-                        <Select
-                            value={ticket.priority}
-                            disabled={pending}
-                            onValueChange={(v) =>
-                                change({ priority: v as Detail['priority'] })
-                            }
-                        >
-                            <SelectTrigger size="sm">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {PRIORITIES.map((p) => (
-                                    <SelectItem key={p} value={p}>
-                                        {t(`support.priority.${p}`)}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </Field>
-                    <Field label={t('support.admin.ticket.category')}>
-                        <Select
-                            value={ticket.category}
-                            disabled={pending}
-                            onValueChange={(v) => change({ category: v })}
-                        >
-                            <SelectTrigger size="sm">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {settings.categories.map((c) => (
-                                    <SelectItem key={c.key} value={c.key}>
-                                        {label(c.key)}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </Field>
-                    <Field label={t('support.admin.ticket.assignee')}>
-                        <Select
-                            value={ticket.assignee?.id ?? none}
-                            disabled={pending}
-                            onValueChange={(v) =>
-                                change(
-                                    v === none
-                                        ? { unassign: true }
-                                        : { assignee_id: v },
-                                )
-                            }
-                        >
-                            <SelectTrigger
-                                size="sm"
-                                data-testid="ticket-assignee"
-                            >
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value={none}>
-                                    {t('support.admin.ticket.unassigned')}
-                                </SelectItem>
-                                {admins.map((a) => (
-                                    <SelectItem key={a.id} value={a.id}>
-                                        {a.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </Field>
-                    <div className="grid gap-1">
-                        <SlaState
-                            s={ticket.sla.first_response}
-                            label={t('support.admin.sla.firstResponse')}
-                        />
-                        <SlaState
-                            s={ticket.sla.resolution}
-                            label={t('support.admin.sla.resolution')}
-                        />
-                    </div>
-                    {ticket.rating && (
-                        <div className="text-xs">
-                            {t('support.events.rated', {
-                                rating: ticket.rating,
-                            })}
-                            {ticket.rating_comment && (
-                                <p className="text-muted-foreground">
-                                    “{ticket.rating_comment}”
-                                </p>
-                            )}
-                        </div>
-                    )}
-                </section>
-                <section
-                    className="grid gap-2 rounded-xl border bg-card p-4 text-xs"
-                    data-testid="ticket-context"
-                >
-                    <h2 className="text-sm font-medium">
-                        {t('support.admin.ticket.context')}
-                    </h2>
-                    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-                        {contextKeys.map((k) => (
-                            <div key={k} className="contents">
-                                <dt className="text-muted-foreground">
-                                    {t(
-                                        `support.context.${k}` as MessageKey,
-                                    ).startsWith('support.')
-                                        ? k
-                                        : t(
-                                              `support.context.${k}` as MessageKey,
-                                          )}
-                                </dt>
-                                <dd className="font-mono break-all">
-                                    {ticket.context[k]}
-                                </dd>
-                            </div>
-                        ))}
-                    </dl>
-                </section>
-                {company && <Access ticket={ticket} />}
-                {!ticket.merged_into && siblings.length > 0 && (
-                    <Merge ticket={ticket} siblings={siblings} />
-                )}
-            </aside>
-        </div>
+        </AdminDetailPage>
     );
 }
 

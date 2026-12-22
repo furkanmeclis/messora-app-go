@@ -188,9 +188,9 @@ test('a member opens a ticket, support answers, the member sees the reply', asyn
     await expect(admin.getByTestId('support-thread')).toContainText(
         'The filter is fixed',
     );
-    await expect(admin.getByTestId('ticket-status')).toContainText(
-        'Waiting for customer',
-    );
+    await expect(
+        admin.getByTestId('admin-detail-facts').getByTestId('ticket-status'),
+    ).toContainText('Waiting for customer');
     await shoot(admin, 'admin-ticket');
 
     // The member sees the reply, never the note, and gets the e-mail.

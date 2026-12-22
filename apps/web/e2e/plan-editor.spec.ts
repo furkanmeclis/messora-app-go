@@ -21,6 +21,9 @@ test('a plan is created, validated and previewed in the editor', async ({
     await page.goto(PLATFORM.adminUrl + '/plans');
     await page.getByTestId('plan-add').click();
     await expect(page.getByTestId('plan-editor')).toBeVisible();
+    await expect(
+        page.getByTestId('admin-detail-header').getByRole('heading'),
+    ).toBeVisible();
 
     // Saving an empty plan names what is missing.
     await page.getByTestId('plan-save').click();

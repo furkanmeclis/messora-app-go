@@ -29,6 +29,7 @@ import { confirmAbandon } from '@/lib/coexistence';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { onboardingAction, readOnboardingAction } from '../../admin-actions';
+import { AdminDetailPage, FactsCard } from '../detail-page';
 import {
     EmptyState,
     Facts,
@@ -422,85 +423,97 @@ export function OnboardingList({
 }
 
 /** One onboarding: facts, the step timeline and the actions. */
-export function OnboardingDetail({ o }: { o: Onboarding }) {
+export function OnboardingDetail({
+    o,
+    title,
+    description,
+}: {
+    o: Onboarding;
+    title: string;
+    description: string;
+}) {
     const t = useT();
     const fmt = useFormatDateTime();
     return (
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <AdminDetailPage
+            icon={<Workflow />}
+            title={title}
+            description={description}
+            status={<OnboardingStatusBadge status={o.status} />}
+            facts={
+                <>
+                    <FactsCard>
+                        <Facts
+                            items={[
+                                {
+                                    label: t(
+                                        'admin.onboardings.columns.company',
+                                    ),
+                                    value: (
+                                        <Link
+                                            href={`/tenants/${o.tenant.id}`}
+                                            className="hover:underline"
+                                        >
+                                            {o.tenant.name}
+                                        </Link>
+                                    ),
+                                },
+                                { label: 'WABA', value: o.waba_id, mono: true },
+                                {
+                                    label: t('admin.onboardings.columns.phone'),
+                                    value: o.phone_number_id,
+                                    mono: true,
+                                },
+                                {
+                                    label: t('admin.onboardings.business'),
+                                    value: o.business_id,
+                                    mono: true,
+                                },
+                                {
+                                    label: t(
+                                        'admin.onboardings.columns.attempts',
+                                    ),
+                                    value: String(o.attempts),
+                                },
+                                {
+                                    label: t('admin.onboardings.pin'),
+                                    value: o.pin_generated
+                                        ? t('admin.onboardings.pinGenerated')
+                                        : t('admin.onboardings.pinOwn'),
+                                },
+                                {
+                                    label: t('admin.onboardings.started'),
+                                    value: fmt(o.created_at),
+                                },
+                                {
+                                    label: t(
+                                        'admin.onboardings.columns.updated',
+                                    ),
+                                    value: fmt(o.updated_at),
+                                },
+                                {
+                                    label: t('admin.onboardings.completed'),
+                                    value: o.completed_at
+                                        ? fmt(o.completed_at)
+                                        : null,
+                                },
+                            ]}
+                        />
+                    </FactsCard>
+                    {(o.status === 'failed' || o.status === 'running') && (
+                        <FactsCard title={t('admin.onboardings.actions')}>
+                            <OnboardingActions o={o} />
+                        </FactsCard>
+                    )}
+                </>
+            }
+        >
             <section className="rounded-2xl border bg-card p-5 shadow-xs">
                 <h2 className="mb-4 font-semibold">
                     {t('admin.onboardings.timeline')}
                 </h2>
                 <Timeline o={o} />
             </section>
-            <div className="grid content-start gap-5">
-                <section className="rounded-2xl border bg-card p-5 shadow-xs">
-                    <Facts
-                        items={[
-                            {
-                                label: t('admin.onboardings.columns.company'),
-                                value: (
-                                    <Link
-                                        href={`/tenants/${o.tenant.id}`}
-                                        className="hover:underline"
-                                    >
-                                        {o.tenant.name}
-                                    </Link>
-                                ),
-                            },
-                            {
-                                label: t('admin.onboardings.columns.status'),
-                                value: (
-                                    <OnboardingStatusBadge status={o.status} />
-                                ),
-                            },
-                            { label: 'WABA', value: o.waba_id, mono: true },
-                            {
-                                label: t('admin.onboardings.columns.phone'),
-                                value: o.phone_number_id,
-                                mono: true,
-                            },
-                            {
-                                label: t('admin.onboardings.business'),
-                                value: o.business_id,
-                                mono: true,
-                            },
-                            {
-                                label: t('admin.onboardings.columns.attempts'),
-                                value: String(o.attempts),
-                            },
-                            {
-                                label: t('admin.onboardings.pin'),
-                                value: o.pin_generated
-                                    ? t('admin.onboardings.pinGenerated')
-                                    : t('admin.onboardings.pinOwn'),
-                            },
-                            {
-                                label: t('admin.onboardings.started'),
-                                value: fmt(o.created_at),
-                            },
-                            {
-                                label: t('admin.onboardings.columns.updated'),
-                                value: fmt(o.updated_at),
-                            },
-                            {
-                                label: t('admin.onboardings.completed'),
-                                value: o.completed_at
-                                    ? fmt(o.completed_at)
-                                    : null,
-                            },
-                        ]}
-                    />
-                </section>
-                {(o.status === 'failed' || o.status === 'running') && (
-                    <section className="rounded-2xl border bg-card p-5 shadow-xs">
-                        <h2 className="mb-3 font-semibold">
-                            {t('admin.onboardings.actions')}
-                        </h2>
-                        <OnboardingActions o={o} />
-                    </section>
-                )}
-            </div>
-        </div>
+        </AdminDetailPage>
     );
 }

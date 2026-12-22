@@ -39,11 +39,16 @@ test('a company is opened, visited through support access, suspended and restore
     await dialog.getByRole('button', { name: 'Create' }).click();
     await dialog.getByRole('link', { name: COMPANY.name }).click();
     await expect(
-        page.getByRole('heading', { name: COMPANY.name }),
+        page
+            .getByTestId('admin-detail-header')
+            .getByRole('heading', { name: COMPANY.name }),
     ).toBeVisible();
     // A new company (trial, Growth) is used at the shared app host; its
     // own sub-domain is for Kurumsal (Enterprise) only.
-    await page.getByTestId('company-tab-settings').click();
+    await page
+        .getByTestId('admin-detail-header')
+        .getByTestId('company-tab-settings')
+        .click();
     await expect(page.getByTestId('hosting-mode')).toHaveText(
         'Shared address only',
     );

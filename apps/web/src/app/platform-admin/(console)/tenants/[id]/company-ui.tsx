@@ -36,11 +36,7 @@ import { useLocale, useT } from '@/i18n/client';
 import { assumedLimit, deliveryError, numberLimit } from '@/i18n/meta-terms';
 import { roleLabel } from '@/i18n/roles';
 import type { MessageKey } from '@/i18n/translate';
-import {
-    COMPANY_TABS,
-    type CompanySignal,
-    type CompanyTab,
-} from '@/lib/company';
+import type { CompanySignal } from '@/lib/company';
 import { formatBytes, formatCredits, usagePercent } from '@/lib/plan';
 import { adminStatus, statusVariant } from '@/lib/support';
 import { PRICE_CURRENCY, toMinor } from '@/lib/billing';
@@ -53,66 +49,6 @@ import { ToneBadge } from '../../ops-ui';
 import { SlaState } from '../../tickets/inbox-client';
 
 type Insight = Schemas['PlatformTenantInsight'];
-
-/** The page's sections as links, so each can be opened and shared. */
-export function CompanyTabs({
-    id,
-    current,
-    marks,
-}: {
-    id: string;
-    current: CompanyTab;
-    /** The tabs something waits in, with how urgent it is. */
-    marks: Partial<Record<CompanyTab, CompanySignal['level']>>;
-}) {
-    const t = useT();
-    return (
-        <nav
-            aria-label={t('company.tabs.label')}
-            className="mb-6 flex [scrollbar-width:none] gap-1 overflow-x-auto border-b"
-            data-testid="company-tabs"
-        >
-            {COMPANY_TABS.map((tab) => {
-                const on = tab === current;
-                const mark = marks[tab];
-                return (
-                    <Link
-                        key={tab}
-                        href={`/tenants/${id}${tab === 'overview' ? '' : `?tab=${tab}`}`}
-                        scroll={false}
-                        aria-current={on ? 'page' : undefined}
-                        // A long row scrolls on a phone: keep the open one in view.
-                        ref={(el) => {
-                            if (on && el?.parentElement)
-                                el.parentElement.scrollLeft =
-                                    el.offsetLeft -
-                                    el.parentElement.offsetLeft -
-                                    24;
-                        }}
-                        className={cn(
-                            '-mb-px flex items-center gap-1.5 border-b-2 border-transparent px-3 py-2.5 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:rounded-md focus-visible:ring-3 focus-visible:ring-ring/50',
-                            on && 'border-primary text-foreground',
-                        )}
-                        data-testid={`company-tab-${tab}`}
-                    >
-                        {t(`company.tabs.${tab}`)}
-                        {mark && mark !== 'info' && (
-                            <span
-                                className={cn(
-                                    'size-1.5 rounded-full',
-                                    mark === 'critical'
-                                        ? 'bg-destructive'
-                                        : 'bg-warning',
-                                )}
-                                aria-hidden
-                            />
-                        )}
-                    </Link>
-                );
-            })}
-        </nav>
-    );
-}
 
 /** Copies the company's id (logs and the API name it). */
 export function CopyId({ id }: { id: string }) {

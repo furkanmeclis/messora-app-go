@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Gem } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { getLocale, getT } from '@/i18n/server';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
-import { Heading } from '../../heading';
+import { AdminDetailPage } from '../../detail-page';
 import { pageParams } from '../../table-params';
 import { PlanEditor } from '../plan-editor';
 
@@ -46,25 +47,40 @@ export default async function PlanPage({
         ? (locale === 'tr' ? plan.name_tr : plan.name_en) || plan.key
         : t('plans.admin.plans.add');
     return (
-        <>
-            <Heading
-                icon={<Gem />}
-                title={title}
-                description={
-                    plan
-                        ? t('admin.plans.editHint', {
-                              key: plan.key,
-                              count: plan.tenant_count,
-                          })
-                        : t('plans.admin.plans.description')
-                }
-            />
+        <AdminDetailPage
+            icon={<Gem />}
+            title={title}
+            description={
+                plan
+                    ? t('admin.plans.editHint', {
+                          key: plan.key,
+                          count: plan.tenant_count,
+                      })
+                    : t('plans.admin.plans.description')
+            }
+            status={
+                plan && (
+                    <>
+                        <Badge variant="outline">
+                            {plan.active
+                                ? t('plans.admin.plans.active')
+                                : t('plans.admin.plans.inactive')}
+                        </Badge>
+                        <Badge variant="outline">
+                            {plan.public
+                                ? t('plans.admin.plans.public')
+                                : t('plans.admin.plans.hidden')}
+                        </Badge>
+                    </>
+                )
+            }
+        >
             <PlanEditor
                 key={plan?.key ?? 'new'}
                 plan={plan}
                 catalogue={catalogue}
                 history={history}
             />
-        </>
+        </AdminDetailPage>
     );
 }
