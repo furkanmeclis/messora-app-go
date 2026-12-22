@@ -446,9 +446,12 @@ docs/superpowers/specs/2026-12-13-modules-as-extensions-design.md
 (owner or admin, `settings.update`; not in the mobile app) at the platform
 admin's price (`extension_settings`, US cents), converted like a plan's: TL
 at `try_price_rates` in Türkiye, dollars elsewhere. Only an extension the
-plan sells (`purchasable`, not free, priced) can be bought (`409
-EXTENSION_NOT_PURCHASABLE`, `EXTENSION_NOT_PRICED`, `EXTENSION_OWNED`,
-`RENEWAL_DUE` while past due).
+company's offer sells can be bought: its plan's cell (or the manifest's
+default) unless the company's own feature override includes or hides it
+(`purchasable`, not free, priced), with every extension it requires
+included or owned (`409 EXTENSION_NOT_PURCHASABLE`, `EXTENSION_NOT_PRICED`,
+`EXTENSION_OWNED`, `EXTENSION_REQUIRES`, `RENEWAL_DUE` while past due,
+`EXTENSION_NEEDS_PERIOD` read-only or cancelled).
 
 - **Subscription, paid period**: a proforma of kind `extension` for the days
   left, `price × days left ÷ period days` (the upgrade formula), due in
@@ -456,10 +459,14 @@ EXTENSION_NOT_PURCHASABLE`, `EXTENSION_NOT_PRICED`, `EXTENSION_OWNED`,
   plan's cycle (a yearly plan pays the yearly price: its own or ten monthly
   prices). Paid, it is a right (source `purchase`, model `subscription`) to
   the period's end; an open, unpaid renewal is re-issued with its line.
-- **Subscription, no paid period** (trial, read-only, never paid): the key
-  waits in `subscriptions.pending_extensions` (`effect: pending`) and is a
-  line of the next plan proforma issued (`POST /billing/plan-change`); its
-  payment gives the right with the period and clears the list.
+- **Subscription, Messora's trial**: the key waits in
+  `subscriptions.pending_extensions` (`effect: pending`) and is a line of
+  the next plan proforma issued (`POST /billing/plan-change`); its payment
+  gives the right with the period. A key bought after that proforma was
+  issued gets its own `extension` proforma for the new period when the
+  plan is paid; one the plan no longer sells is dropped
+  (`billing.extension_pending_dropped`). Outside the trial and a paid
+  period (read-only, cancelled) the plan comes first.
 - **One-time**: a proforma of kind `extension` at once; paid, a permanent
   right (`ends_at` NULL) that no plan change, downgrade or matrix edit
   pauses.
@@ -467,7 +474,8 @@ EXTENSION_NOT_PURCHASABLE`, `EXTENSION_NOT_PRICED`, `EXTENSION_OWNED`,
   buying again replaces an unpaid one.
 - **Renewal**: each bought subscription that runs to the period's end and
   is not cancelled is a line of the renewal (kind `subscription`) unless the
-  next plan includes it (nothing to pay) or hides it (it pauses). Paying the
+  company's offer on the next plan includes it (nothing to pay) or hides it,
+  or an extension it requires is no longer included or owned (it pauses). Paying the
   renewal extends those rights to the new period's end; going past due
   extends them to `grace_ends_at`; read-only lets them end.
 - **Cancel**: `POST /extensions/{key}/cancel` keeps the right to the

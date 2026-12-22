@@ -400,6 +400,107 @@ func TestExtensionBilling(t *testing.T) {
 		}
 	})
 
+	t.Run("bought after the plan proforma was issued", func(t *testing.T) {
+		hl := h.tenant("extlate")
+		tok := hl.setupOwnerAs("owner@extlate.test")
+		hl.billingProfile(tok)
+		trialEnd := now.AddDate(0, 0, 5)
+		hl.setSubscription("trial", &trialEnd, "starter")
+		r := hl.do(call{method: "POST", path: "/api/v1/billing/plan-change", token: tok, body: map[string]any{"plan_key": "starter", "billing_cycle": "monthly"}})
+		hl.expect(r, 200, "")
+		f := r.data()["proforma"].(map[string]any)
+		hl.expect(hl.buyExtension(tok, "public-api", nil), 200, "")
+		h.payFull(f)
+		// Not on the paid proforma: its own proforma for the new period
+		// (all of it: the period starts when the trial ends).
+		var ext map[string]any
+		for _, raw := range hl.do(call{method: "GET", path: "/api/v1/billing/proformas", token: tok}).list() {
+			if x := raw.(map[string]any); x["kind"] == "extension" && x["status"] == "open" {
+				ext = x
+			}
+		}
+		if ext == nil || ext["net"] != "30.00" || len(extLines(ext)) != 1 {
+			t.Fatalf("extension proforma: %v", ext)
+		}
+		var pending []string
+		if err := h.owner.QueryRow(context.Background(), `SELECT pending_extensions FROM subscriptions WHERE tenant_id = $1`, hl.tenantID).Scan(&pending); err != nil {
+			t.Fatal(err)
+		}
+		if len(pending) != 0 || len(hl.rights("public-api")) != 0 {
+			t.Fatalf("pending %v rights %+v", pending, hl.rights("public-api"))
+		}
+		h.payFull(ext)
+		if rs := hl.rights("public-api"); len(rs) != 1 || rs[0].ends == nil || !rs[0].ends.Equal(billing.AddCycle(trialEnd, billing.CycleMonthly)) {
+			t.Fatalf("rights: %+v", rs)
+		}
+	})
+
+	t.Run("no pending purchase outside the trial", func(t *testing.T) {
+		hr := h.tenant("extreadonly")
+		tok := hr.setupOwnerAs("owner@extreadonly.test")
+		hr.billingProfile(tok)
+		hr.setSubscription("read_only", nil, "starter")
+		hr.expect(hr.buyExtension(tok, "public-api", nil), 409, "EXTENSION_NEEDS_PERIOD")
+		if n := h.countRows(`SELECT count(*) FROM subscriptions WHERE tenant_id = $1 AND pending_extensions <> '{}'`, hr.tenantID); n != 0 {
+			t.Fatalf("pending rows %d", n)
+		}
+	})
+
+	t.Run("an override that includes it", func(t *testing.T) {
+		hv, tok := h.paidCompany("extoverride", "starter", start, end)
+		h.payFull(hv.buyExtension(tok, "public-api", nil).data()["proforma"].(map[string]any))
+		setOverrides := func(h2 *harness, raw string) {
+			if _, err := h.owner.Exec(context.Background(), `UPDATE tenants SET plan_overrides = $2 WHERE id = $1`, h2.tenantID, raw); err != nil {
+				t.Fatal(err)
+			}
+			h.svc.planDB.InvalidateAll()
+		}
+		setOverrides(hv, `{"features":{"public_api":true}}`)
+		// Included by the company's own switch: not sold, not renewed.
+		ho, tokO := h.paidCompany("extoverride2", "starter", start, end)
+		setOverrides(ho, `{"features":{"public_api":true}}`)
+		ho.expect(ho.buyExtension(tokO, "public-api", nil), 409, "EXTENSION_NOT_PURCHASABLE")
+		defer clk.set(now)
+		clk.set(end.AddDate(0, 0, -10).Add(time.Minute))
+		hv.billingTick()
+		if rn := hv.renewalOf(tok, end); rn["net"] != "29.00" || len(extLines(rn)) != 0 {
+			t.Fatalf("renewed what the override includes: %v %v", rn["net"], rn["lines"])
+		}
+	})
+
+	t.Run("a requirement it is not entitled to", func(t *testing.T) {
+		var mcpWas, aiWas string
+		_ = h.owner.QueryRow(context.Background(), `SELECT state FROM extension_plan_rules WHERE plan_key = 'starter' AND extension_key = 'mcp'`).Scan(&mcpWas)
+		_ = h.owner.QueryRow(context.Background(), `SELECT state FROM extension_plan_rules WHERE plan_key = 'starter' AND extension_key = 'ai-assistant'`).Scan(&aiWas)
+		defer func() {
+			for k, st := range map[string]string{"mcp": mcpWas, "ai-assistant": aiWas} {
+				if st == "" {
+					if _, err := h.owner.Exec(context.Background(), `DELETE FROM extension_plan_rules WHERE plan_key = 'starter' AND extension_key = $1`, k); err != nil {
+						t.Error(err)
+					}
+				} else {
+					h.matrixCell("starter", k, st)
+				}
+			}
+			h.svc.planDB.InvalidateAll()
+		}()
+		h.extPrice("ai-assistant", map[string]any{"model": "subscription", "price_month_cents": 2000})
+		h.matrixCell("starter", "mcp", "purchasable")
+		h.matrixCell("starter", "ai-assistant", "purchasable")
+		hq, tok := h.paidCompany("extrequires", "starter", start, end)
+		r := hq.buyExtension(tok, "ai-assistant", nil)
+		hq.expect(r, 409, "EXTENSION_REQUIRES")
+		if !strings.Contains(string(r.raw), `"missing"`) || !strings.Contains(string(r.raw), `"mcp"`) {
+			t.Fatalf("details: %s", r.raw)
+		}
+		// With mcp included by the company's own switch it can be bought.
+		if _, err := h.owner.Exec(context.Background(), `UPDATE tenants SET plan_overrides = '{"features":{"mcp_server":true}}' WHERE id = $1`, hq.tenantID); err != nil {
+			t.Fatal(err)
+		}
+		h.svc.planDB.InvalidateAll()
+		hq.expect(hq.buyExtension(tok, "ai-assistant", nil), 200, "")
+	})
+
 	t.Run("free to paid pins the plans that included it by default", func(t *testing.T) {
 		if _, err := h.owner.Exec(context.Background(), `INSERT INTO plans (key, name_tr, name_en, description_tr, description_en, sort_order, limits, features)
 			SELECT 'lite', name_tr, name_en, description_tr, description_en, 99, limits, features FROM plans WHERE key = 'starter'`); err != nil {
@@ -409,7 +510,21 @@ func TestExtensionBilling(t *testing.T) {
 		if _, err := h.owner.Exec(context.Background(), `DELETE FROM extension_plan_rules WHERE plan_key = 'lite'`); err != nil {
 			t.Fatal(err)
 		}
+		hw := h.tenant("extlite")
+		hw.setupOwnerAs("owner@extlite.test")
+		hw.setSubscription("active", nil, "lite")
+		if st := hw.extState("webhooks"); st != entitlements.ExtActive {
+			t.Fatalf("free on lite: %s", st)
+		}
 		h.extPrice("webhooks", map[string]any{"model": "subscription", "price_month_cents": 1000})
+		// No cached plan survives the price change, and lite keeps it.
+		if st := hw.extState("webhooks"); st != entitlements.ExtActive {
+			t.Fatalf("after the price change: %s", st)
+		}
+		if n := h.countRows(`SELECT count(*) FROM platform_audit_logs WHERE action = 'platform.extension_settings'
+			AND changes -> 'pinned_included' @> '["lite"]'`); n != 1 {
+			t.Fatalf("pin audits %d", n)
+		}
 		var state string
 		if err := h.owner.QueryRow(context.Background(), `SELECT state FROM extension_plan_rules WHERE plan_key = 'lite' AND extension_key = 'webhooks'`).Scan(&state); err != nil {
 			t.Fatalf("no pinned row: %v", err)

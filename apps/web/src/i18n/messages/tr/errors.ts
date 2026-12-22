@@ -339,6 +339,8 @@ const errors: Messages['errors'] = {
     EXTENSION_NOT_ACTIVE: 'Bu eklenti çalışma alanınızda etkin değil.',
     EXTENSION_NOT_OFFERED: 'Planınız bu eklentiyi sunmuyor.',
     EXTENSION_REQUIRES: 'Önce bu eklentinin ihtiyaç duyduğu eklentileri kurun.',
+    EXTENSION_NEEDS_PERIOD:
+        'Önce planı ödeyin; eklentiler ödenmiş bir dönem için satın alınır.',
     EXTENSION_NOT_PURCHASABLE:
         'Planınız bu eklentiyi satmıyor: plana dahil, sunulmuyor ya da ücretsiz.',
     EXTENSION_NOT_PRICED: "Bu eklentinin henüz fiyatı yok; Messora'ya sorun.",

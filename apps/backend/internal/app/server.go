@@ -433,7 +433,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	auto.SetFieldWriter(inbox)
 	// Billing: a read-only subscription stops sending, AI replies and
 	// automations. Meta's message fees are paid by each company to Meta.
-	bill := billing.New(pool, billing.Options{InvalidatePlan: planDB.Invalidate, Credits: credit, Notify: idsvc.NotifyBilling,
+	bill := billing.New(pool, billing.Options{InvalidatePlan: planDB.Invalidate, Plan: planDB.Limits, Credits: credit, Notify: idsvc.NotifyBilling,
 		Store: stores.Private, Logger: log, Sealer: sealer, LinkOrigin: idsvc.LinkOrigin,
 		// Card payments (PayTR) and the TCMB rate; the merchant and every
 		// business setting are in the platform panel.

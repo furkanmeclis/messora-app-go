@@ -36,7 +36,7 @@ func TestUpdatePrices(t *testing.T) {
 		// A free extension may keep the prices of an earlier model.
 		{Model: "free", Month: i64(1500)},
 	} {
-		if err := ok.check(); err != nil {
+		if err := ok.check(true); err != nil {
 			t.Errorf("%+v: %v", ok, err)
 		}
 	}
@@ -56,9 +56,25 @@ func TestUpdatePrices(t *testing.T) {
 		{pricing{Model: "subscription", Month: i64(1500), TrialDays: -1}, "trial_days"},
 		{pricing{Model: "free", TrialDays: 7}, "trial_days"},
 	} {
-		if got := field(t, c.p.check()); got != c.want {
+		if got := field(t, c.p.check(true)); got != c.want {
 			t.Errorf("%+v: field %q, want %q", c.p, got, c.want)
 		}
+	}
+}
+
+// Editing only the rollout or the trial of an extension seeded without
+// amounts saves (Task 2.2 review I-1); its model and trial still count.
+func TestUpdateSettingsKeepsUnpricedModel(t *testing.T) {
+	for _, ok := range []pricing{{Model: "subscription"}, {Model: "one_time", TrialDays: 7}} {
+		if err := ok.check(false); err != nil {
+			t.Errorf("%+v: %v", ok, err)
+		}
+	}
+	if got := field(t, (pricing{Model: "subscription", TrialDays: 61}).check(false)); got != "trial_days" {
+		t.Errorf("trial: %q", got)
+	}
+	if got := field(t, (pricing{Model: "subscription", Month: i64(-1)}).check(false)); got != "pricing.price_month_cents" {
+		t.Errorf("negative: %q", got)
 	}
 }
 

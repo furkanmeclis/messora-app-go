@@ -393,6 +393,8 @@ const errors: Messages['errors'] = {
         'Esta extensión no está activa en su espacio de trabajo.',
     EXTENSION_NOT_OFFERED: 'Su plan no ofrece esta extensión.',
     EXTENSION_REQUIRES: 'Instale primero las extensiones que esta necesita.',
+    EXTENSION_NEEDS_PERIOD:
+        'Pague primero el plan; las extensiones se compran para un periodo pagado.',
     EXTENSION_NOT_PURCHASABLE:
         'Su plan no vende esta extensión: la incluye, no la ofrece o es gratuita.',
     EXTENSION_NOT_PRICED:

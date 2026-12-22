@@ -127,8 +127,12 @@ type pricing struct {
 // check refuses a price the billing could not charge: a subscription
 // without a monthly price, a one-time extension without its price, a
 // negative amount, a trial outside 0–60 days or on a free extension. A
-// free extension may keep the amounts of an earlier model.
-func (p pricing) check() error {
+// free extension may keep the amounts of an earlier model. The amounts
+// are checked only when the price is being set (amounts): a model seeded
+// from the manifest without amounts is a valid stored state (billing
+// answers EXTENSION_NOT_PRICED), so editing only the rollout or the
+// trial must still save.
+func (p pricing) check(amounts bool) error {
 	switch p.Model {
 	case "free", "one_time", "subscription":
 	default:
@@ -142,10 +146,10 @@ func (p pricing) check() error {
 			return apperr.Validation(a.field, "A price cannot be negative.")
 		}
 	}
-	if p.Model == "subscription" && (p.Month == nil || *p.Month <= 0) {
+	if amounts && p.Model == "subscription" && (p.Month == nil || *p.Month <= 0) {
 		return apperr.Validation("pricing.price_month_cents", "A subscription needs a monthly price.")
 	}
-	if p.Model == "one_time" && (p.Once == nil || *p.Once <= 0) {
+	if amounts && p.Model == "one_time" && (p.Once == nil || *p.Once <= 0) {
 		return apperr.Validation("pricing.price_once_cents", "A one-time extension needs a price.")
 	}
 	if p.TrialDays < 0 || p.TrialDays > maxTrialDays {
@@ -191,7 +195,7 @@ func (s *Service) UpdateSettings(ctx context.Context, key string, req api.Update
 			p.TrialDays = int32(*req.TrialDays) //nolint:gosec // G115: 0–60, checked above
 		}
 		if err := (pricing{Model: p.PriceModel, Month: p.PriceMonthCents, Year: p.PriceYearCents, Once: p.PriceOnceCents,
-			TrialDays: int(p.TrialDays)}).check(); err != nil {
+			TrialDays: int(p.TrialDays)}).check(req.Pricing != nil); err != nil {
 			return err
 		}
 		if req.Featured != nil {

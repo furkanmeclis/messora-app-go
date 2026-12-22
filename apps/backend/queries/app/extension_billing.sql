@@ -5,12 +5,15 @@
 -- name: GetExtensionBilling :one
 -- An extension as billing sells it to a company on @plan_key: the platform
 -- admin's price (US cents), the newest live version's name and locales
--- (the proforma line's texts) and plans (the offer without a matrix row),
--- and the plan's matrix cell ('': none, the manifest's default).
+-- (the proforma line's texts), plans (the offer without a matrix row) and
+-- requires, the plan's matrix cell ('': none, the manifest's default) and
+-- the context company's plan_overrides (its feature switches).
 SELECT s.key, s.price_model, s.price_month_cents, s.price_year_cents, s.price_once_cents,
        v.locales, coalesce(v.manifest ->> 'name', '')::text AS name_key,
        coalesce(nullif(v.manifest -> 'plans', 'null'::jsonb), '{}'::jsonb)::jsonb AS plans,
        coalesce(nullif(v.manifest -> 'pricing', 'null'::jsonb), '[]'::jsonb)::jsonb AS pricing,
+       coalesce(nullif(v.manifest -> 'requires', 'null'::jsonb), '[]'::jsonb)::jsonb AS requires,
+       coalesce((SELECT t.plan_overrides FROM tenants t WHERE t.id = app_tenant_id()), '{}'::jsonb)::jsonb AS overrides,
        coalesce((SELECT r.state FROM extension_plan_rules r WHERE r.plan_key = @plan_key::text AND r.extension_key = s.key), '')::text AS rule_state
 FROM extension_settings s
 JOIN (

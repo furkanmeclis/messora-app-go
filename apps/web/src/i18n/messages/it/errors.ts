@@ -374,6 +374,8 @@ const errors: Messages['errors'] = {
     EXTENSION_NOT_OFFERED: 'Il Suo piano non offre questa estensione.',
     EXTENSION_REQUIRES:
         'Installi prima le estensioni di cui questa ha bisogno.',
+    EXTENSION_NEEDS_PERIOD:
+        'Paghi prima il piano; le estensioni si acquistano per un periodo pagato.',
     EXTENSION_NOT_PURCHASABLE:
         'Il Suo piano non vende questa estensione: la include, non la offre oppure è gratuita.',
     EXTENSION_NOT_PRICED:

@@ -30,6 +30,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing/payments"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/credits"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/identity"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -72,7 +73,11 @@ func ErrReadOnly() *apperr.Error {
 type Options struct {
 	// InvalidatePlan drops the cached plan of tenants whose plan changed.
 	InvalidatePlan func(ids ...uuid.UUID)
-	Credits        *credits.Service
+	// Plan is a tenant's plan as the entitlements compute it (rights,
+	// grants and overrides folded in): buying an extension needs the
+	// extensions it requires entitled. nil: not checked.
+	Plan    func(ctx context.Context, id uuid.UUID) (entitlements.Plan, error)
+	Credits *credits.Service
 	// Notify sends a billing e-mail of the context's workspace (identity).
 	Notify func(ctx context.Context, n identity.BillingNotice) int
 	// Issuer issues the official invoice (invoicing.Manual by default).

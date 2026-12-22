@@ -397,6 +397,8 @@ const errors: Messages['errors'] = {
     EXTENSION_NOT_OFFERED: 'Votre forfait ne propose pas cette extension.',
     EXTENSION_REQUIRES:
         'Installez d’abord les extensions dont celle-ci a besoin.',
+    EXTENSION_NEEDS_PERIOD:
+        'Payez d’abord le forfait ; les extensions s’achètent pour une période payée.',
     EXTENSION_NOT_PURCHASABLE:
         'Votre forfait ne vend pas cette extension : il l’inclut, ne la propose pas, ou elle est gratuite.',
     EXTENSION_NOT_PRICED:

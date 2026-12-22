@@ -405,6 +405,8 @@ const errors: Messages['errors'] = {
     EXTENSION_NOT_OFFERED: 'Ihr Tarif bietet diese Erweiterung nicht an.',
     EXTENSION_REQUIRES:
         'Installieren Sie zuerst die Erweiterungen, die diese benötigt.',
+    EXTENSION_NEEDS_PERIOD:
+        'Bezahlen Sie zuerst den Tarif; Erweiterungen werden für einen bezahlten Zeitraum gekauft.',
     EXTENSION_NOT_PURCHASABLE:
         'Ihr Tarif verkauft diese Erweiterung nicht: Er enthält sie, bietet sie nicht an, oder sie ist kostenlos.',
     EXTENSION_NOT_PRICED:

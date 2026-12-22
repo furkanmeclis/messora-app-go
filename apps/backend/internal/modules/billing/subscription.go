@@ -575,11 +575,9 @@ func (s *Service) fulfil(ctx context.Context, q *db.Queries, sub *db.Subscriptio
 		if err := s.grantBought(ctx, q, keys, start, end, f.ID); err != nil {
 			return err
 		}
-		if !f.Renewal && len(sub.PendingExtensions) > 0 {
-			if err := q.SetPendingExtensions(ctx, []string{}); err != nil {
-				return err
-			}
-			sub.PendingExtensions = []string{}
+		planKey := deref(f.PlanKey, deref(t.PlanKey, ""))
+		if err := s.settlePending(ctx, q, sub, planKey, keys, fx); err != nil {
+			return err
 		}
 		if err := s.discountPaid(ctx, q, f); err != nil {
 			return err

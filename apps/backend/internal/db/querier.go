@@ -763,8 +763,9 @@ type Querier interface {
 	// writes as the platform role scoped to one company (app.tenant_id).
 	// An extension as billing sells it to a company on @plan_key: the platform
 	// admin's price (US cents), the newest live version's name and locales
-	// (the proforma line's texts) and plans (the offer without a matrix row),
-	// and the plan's matrix cell ('': none, the manifest's default).
+	// (the proforma line's texts), plans (the offer without a matrix row) and
+	// requires, the plan's matrix cell ('': none, the manifest's default) and
+	// the context company's plan_overrides (its feature switches).
 	GetExtensionBilling(ctx context.Context, arg GetExtensionBillingParams) (GetExtensionBillingRow, error)
 	GetExtensionConnection(ctx context.Context, id uuid.UUID) (ExtensionConnection, error)
 	GetExtensionDelivery(ctx context.Context, id uuid.UUID) (ExtensionDelivery, error)

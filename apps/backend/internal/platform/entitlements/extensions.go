@@ -319,19 +319,48 @@ func (in StateInput) entitled(key string) bool {
 // entitled.
 func (in StateInput) offerOf(key string) string {
 	f, hasMain := MainFeature(key)
-	if hasMain {
-		if v, ok := in.Overrides[f]; ok && !v {
-			return OfferHidden
-		}
+	if v, ok := in.Overrides[f]; hasMain && ok && !v {
+		return OfferHidden
 	}
-	o := in.offer(key)
+	o := OwnOffer(key, in.offer(key), in.Overrides)
 	switch {
-	case o == OfferIncluded || (hasMain && in.Overrides[f]):
-		return OfferIncluded
+	case o == OfferIncluded:
+		return o
 	case in.Rights[key] || (hasMain && in.Grants[f]):
 		return OfferOwned
 	}
 	return o
+}
+
+// OwnOffer is a company's offer of key before its rights and grants:
+// planOffer (the plan's matrix cell or manifest default) unless an
+// override of key's main feature hides it (false) or includes it (true).
+// Billing reads it for a plan the company is moving to.
+func OwnOffer(key, planOffer string, overrides map[Feature]bool) string {
+	if f, hasMain := MainFeature(key); hasMain {
+		if v, ok := overrides[f]; ok {
+			if v {
+				return OfferIncluded
+			}
+			return OfferHidden
+		}
+	}
+	return planOffer
+}
+
+// FeatureOverrides are the feature switches of a tenant's plan_overrides
+// (raw JSON object; nil when it has none).
+func FeatureOverrides(raw []byte) (map[Feature]bool, error) {
+	var ov struct {
+		Features map[Feature]bool `json:"features"`
+	}
+	if len(raw) == 0 {
+		return nil, nil
+	}
+	if err := json.Unmarshal(raw, &ov); err != nil {
+		return nil, err
+	}
+	return ov.Features, nil
 }
 
 // computeOffers is the workspace's offer of every extension with a rule, a

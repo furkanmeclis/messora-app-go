@@ -345,6 +345,8 @@ const errors = {
     EXTENSION_NOT_ACTIVE: 'This extension is not active in your workspace.',
     EXTENSION_NOT_OFFERED: 'Your plan does not offer this extension.',
     EXTENSION_REQUIRES: 'Install the extensions this one needs first.',
+    EXTENSION_NEEDS_PERIOD:
+        'Pay the plan first; extensions are bought for a paid period.',
     EXTENSION_NOT_PURCHASABLE:
         'Your plan does not sell this extension: it includes it, does not offer it, or it is free.',
     EXTENSION_NOT_PRICED: 'This extension has no price yet; ask Messora.',

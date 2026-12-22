@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -57,6 +58,12 @@ const (
 	CodeExtOwned = "EXTENSION_OWNED"
 	// CodeExtNotSubscribed: no bought subscription to cancel or resume.
 	CodeExtNotSubscribed = "EXTENSION_NOT_SUBSCRIBED"
+	// CodeExtNeedsPeriod: neither a paid period nor the company's trial
+	// (read-only, cancelled): pay the plan first.
+	CodeExtNeedsPeriod = "EXTENSION_NEEDS_PERIOD"
+	// CodeExtRequires: an extension it requires is not entitled (the
+	// installation's code, internal/modules/extensions CodeRequires).
+	CodeExtRequires = "EXTENSION_REQUIRES"
 )
 
 // Purchase effects.
@@ -127,8 +134,12 @@ type extInfo struct {
 	model             string
 	month, year, once *int64
 	names             map[string]string
-	// offer is the plan's matrix cell, else the manifest's default with
-	// the admin's price model.
+	// requires are the extensions it needs (newest live manifest).
+	requires []string
+	// offer is the company's own offer on the plan: the plan's matrix
+	// cell, else the manifest's default with the admin's price model,
+	// unless the company's feature override includes or hides it
+	// (entitlements.OwnOffer, spec §5.10).
 	offer string
 }
 
@@ -159,7 +170,47 @@ func (s *Service) extension(ctx context.Context, q *db.Queries, key, planKey str
 		}
 		out.offer = entitlements.DefaultOffer(planKey, m)
 	}
+	if err := json.Unmarshal(row.Requires, &out.requires); err != nil {
+		return extInfo{}, fmt.Errorf("billing: requires of %s: %w", key, err)
+	}
+	ov, err := entitlements.FeatureOverrides(row.Overrides)
+	if err != nil {
+		return extInfo{}, fmt.Errorf("billing: overrides: %w", err)
+	}
+	out.offer = entitlements.OwnOffer(key, out.offer, ov)
 	return out, nil
+}
+
+// missingRequires are the extensions e requires that the company is not
+// entitled to (neither included nor owned in its plan as the entitlements
+// compute it) and does not wait for (pending). nil without Options.Plan
+// or without the extension system.
+func (s *Service) missingRequires(ctx context.Context, id uuid.UUID, e extInfo, pending []string) ([]string, error) {
+	if s.o.Plan == nil || len(e.requires) == 0 {
+		return nil, nil
+	}
+	pl, err := s.o.Plan(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if pl.Offers == nil {
+		return nil, nil
+	}
+	var out []string
+	for _, r := range e.requires {
+		if o := pl.Offer(r); o != entitlements.OfferIncluded && o != entitlements.OfferOwned && !slices.Contains(pending, r) {
+			out = append(out, r)
+		}
+	}
+	return out, nil
+}
+
+func errExtRequires(missing []string) error {
+	e := apperr.Conflict(CodeExtRequires, "Get "+strings.Join(missing, ", ")+" first: this extension needs it.")
+	for _, m := range missing {
+		e.Details = append(e.Details, apperr.Detail{Field: "missing", Code: m, Message: "This extension needs it"})
+	}
+	return e
 }
 
 // price is the extension's price for term (monthly, yearly or TermOnce)
@@ -241,6 +292,13 @@ func (s *Service) PurchaseExtension(ctx context.Context, actor *principal.Princi
 		if t.SubscriptionStatus == StatusPastDue {
 			return apperr.Conflict("RENEWAL_DUE", "Pay the open renewal first; extensions can be bought afterwards.")
 		}
+		missing, err := s.missingRequires(ctx, id, e, sub.PendingExtensions)
+		if err != nil {
+			return err
+		}
+		if len(missing) > 0 {
+			return errExtRequires(missing)
+		}
 		pr, err := s.buyerPrices(ctx, q)
 		if err != nil {
 			return err
@@ -262,8 +320,11 @@ func (s *Service) PurchaseExtension(ctx context.Context, actor *principal.Princi
 			return s.auditChange(ctx, q, id, "billing.extension_purchase", map[string]any{"extension": key, "model": e.model, "proforma": f.Number})
 		}
 		paid := t.SubscriptionStatus == StatusActive && sub.PeriodStart != nil && sub.PeriodEnd != nil && now.Before(*sub.PeriodEnd)
+		if !paid && t.SubscriptionStatus != StatusTrial {
+			return apperr.Conflict(CodeExtNeedsPeriod, "Pay the plan first; extensions are bought for a paid period.")
+		}
 		if !paid {
-			// No paid period: a line of the next plan proforma.
+			// The company's trial: a line of the first plan proforma.
 			if _, ok := e.price(CycleMonthly, pr); !ok {
 				return errExtNotPriced()
 			}
@@ -278,36 +339,108 @@ func (s *Service) PurchaseExtension(ctx context.Context, actor *principal.Princi
 		if cycle != "" && cycle != sub.BillingCycle {
 			return apperr.Validation("cycle", "An extension follows the plan's cycle ("+sub.BillingCycle+").")
 		}
-		full, ok := e.price(sub.BillingCycle, pr)
-		if !ok {
-			return errExtNotPriced()
-		}
-		start, end := now, *sub.PeriodEnd
-		net := prorate(full, *sub.PeriodStart, end, now)
-		if net <= 0 {
-			return apperr.Conflict("PERIOD_ENDING", "The period ends today; buy the extension with the next period.")
-		}
-		if err := s.replaceExtensionProformas(ctx, q, key); err != nil {
-			return err
-		}
-		_, pricing, err := s.settings(ctx)
-		if err != nil {
-			return err
-		}
-		due := now.AddDate(0, 0, pricing.API.DueDays)
-		if due.After(end) {
-			due = end
-		}
-		f, err := s.issue(ctx, q, &sub, fx, draft{kind: KindExtension, cycle: &sub.BillingCycle, periodStart: &start, periodEnd: &end, due: &due,
-			net: net, createdBy: actorID(actor), prices: pr, lines: []line{extensionLine(key, e.names, sub.BillingCycle, net, start, end)}})
+		f, err := s.issuePeriodExtension(ctx, q, &sub, fx, e, pr, actorID(actor))
 		if err != nil {
 			return err
 		}
 		out = ExtensionPurchase{Effect: EffectProforma, Proforma: &f}
 		return s.auditChange(ctx, q, id, "billing.extension_purchase", map[string]any{"extension": key, "model": e.model, "proforma": f.Number,
-			"prorated": FormatKurus(net)})
+			"prorated": FormatKurus(f.NetKurus)})
 	})
 	return out, err
+}
+
+// issuePeriodExtension issues the proforma of extension e (a
+// subscription) for the rest of the company's paid period: price × days
+// left ÷ period days, due in due_days but never after the period's end;
+// it replaces an unpaid one of e.
+func (s *Service) issuePeriodExtension(ctx context.Context, q *db.Queries, sub *db.Subscription, fx *effects, e extInfo, pr Prices,
+	createdBy *uuid.UUID) (db.Proforma, error) {
+	full, ok := e.price(sub.BillingCycle, pr)
+	if !ok {
+		return db.Proforma{}, errExtNotPriced()
+	}
+	now := s.now()
+	start, end := now, *sub.PeriodEnd
+	if sub.PeriodStart.After(now) {
+		start = *sub.PeriodStart // a period paid ahead (the end of the trial): all of it
+	}
+	net := prorate(full, *sub.PeriodStart, end, now)
+	if net <= 0 {
+		return db.Proforma{}, apperr.Conflict("PERIOD_ENDING", "The period ends today; buy the extension with the next period.")
+	}
+	if err := s.replaceExtensionProformas(ctx, q, e.key); err != nil {
+		return db.Proforma{}, err
+	}
+	_, pricing, err := s.settings(ctx)
+	if err != nil {
+		return db.Proforma{}, err
+	}
+	due := now.AddDate(0, 0, pricing.API.DueDays)
+	if due.After(end) {
+		due = end
+	}
+	return s.issue(ctx, q, sub, fx, draft{kind: KindExtension, cycle: &sub.BillingCycle, periodStart: &start, periodEnd: &end, due: &due,
+		net: net, createdBy: createdBy, prices: pr, lines: []line{extensionLine(e.key, e.names, sub.BillingCycle, net, start, end)}})
+}
+
+// settlePending settles the extensions bought during the trial when the
+// first plan proforma is paid: the ones on it (paid) run with the period
+// already; one bought after the proforma was issued gets its own proforma
+// for the new period; one the plan does not sell (any more) is dropped and
+// recorded (billing.extension_pending_dropped).
+func (s *Service) settlePending(ctx context.Context, q *db.Queries, sub *db.Subscription, planKey string, paid []string, fx *effects) error {
+	if len(sub.PendingExtensions) == 0 {
+		return nil
+	}
+	var left []string
+	for _, k := range sub.PendingExtensions {
+		if !slices.Contains(paid, k) {
+			left = append(left, k)
+		}
+	}
+	if err := q.SetPendingExtensions(ctx, []string{}); err != nil {
+		return err
+	}
+	sub.PendingExtensions = []string{}
+	if len(left) == 0 || sub.PeriodStart == nil || sub.PeriodEnd == nil {
+		return nil
+	}
+	pr, err := s.buyerPrices(ctx, q)
+	if err != nil {
+		return err
+	}
+	for _, key := range left {
+		e, err := s.extension(ctx, q, key, planKey)
+		reason := ""
+		switch {
+		case errors.Is(err, errExtNotFound):
+			reason = "not found"
+		case err != nil:
+			return err
+		case e.model != ModelSubscription || e.offer != entitlements.OfferPurchasable:
+			reason = "not sold on the plan"
+		default:
+			f, err := s.issuePeriodExtension(ctx, q, sub, fx, e, pr, nil)
+			var ae *apperr.Error
+			switch {
+			case err == nil:
+				if err := s.auditChange(ctx, q, sub.TenantID, "billing.extension_purchase", map[string]any{"extension": key, "model": e.model,
+					"proforma": f.Number, "prorated": FormatKurus(f.NetKurus), "from_trial": true}); err != nil {
+					return err
+				}
+				continue
+			case errors.As(err, &ae):
+				reason = ae.Message
+			default:
+				return err
+			}
+		}
+		if err := s.auditChange(ctx, q, sub.TenantID, "billing.extension_pending_dropped", map[string]any{"extension": key, "reason": reason}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func errExtNotPriced() error {
@@ -487,8 +620,10 @@ func (s *Service) pendingLines(ctx context.Context, q *db.Queries, sub db.Subscr
 
 // renewalLines are the lines of the bought subscriptions the renewal of
 // the period start–end carries: each right that runs to the current
-// period's end and is not cancelled, unless the next plan includes the
-// extension (nothing to pay) or does not offer it (it pauses).
+// period's end and is not cancelled, unless the company's offer on the
+// next plan (its override included) includes the extension (nothing to
+// pay) or does not offer it, or an extension it requires is not entitled
+// (it pauses).
 func (s *Service) renewalLines(ctx context.Context, q *db.Queries, sub db.Subscription, planKey, cycle string, pr Prices,
 	start, end time.Time) ([]line, int64, error) {
 	if sub.PeriodEnd == nil {
@@ -514,6 +649,13 @@ func (s *Service) renewalLines(ctx context.Context, q *db.Queries, sub db.Subscr
 			return nil, 0, err
 		}
 		if e.offer != entitlements.OfferPurchasable {
+			continue
+		}
+		// An extension whose requirement the company lost would be paid
+		// for nothing: it pauses with its right.
+		if missing, err := s.missingRequires(ctx, sub.TenantID, e, nil); err != nil {
+			return nil, 0, err
+		} else if len(missing) > 0 {
 			continue
 		}
 		price, ok := e.price(cycle, pr)

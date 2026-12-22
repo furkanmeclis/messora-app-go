@@ -49,6 +49,11 @@ func TestPlatformExtensionPrices(t *testing.T) {
 	h.expect(patch(map[string]any{"pricing": map[string]any{"model": "free"}, "trial_days": 7}), 422, "VALIDATION_ERROR")
 	h.expect(patch(map[string]any{"pricing": map[string]any{"model": "one_time", "price_once_cents": 4900}, "trial_days": 0}), 200, "")
 
+	// An extension seeded as a subscription without amounts saves its
+	// rollout and featured flag (the admin page sends only those).
+	h.expect(h.adminDo(call{method: "PATCH", path: "/extensions/webhooks", body: map[string]any{"featured": true}}), 200, "")
+	h.expect(h.adminDo(call{method: "PATCH", path: "/extensions/webhooks", body: map[string]any{"rollout": "all", "workspace_ids": []string{}}}), 200, "")
+
 	list := h.adminDo(call{method: "GET", path: "/extensions"})
 	h.expect(list, 200, "")
 	for _, raw := range list.list() {
