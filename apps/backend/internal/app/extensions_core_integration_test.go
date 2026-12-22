@@ -4,6 +4,7 @@ package app
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/google/uuid"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/builtin"
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/registry"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/extensions"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -242,5 +244,291 @@ func TestDBProviderExtensions(t *testing.T) {
 	exec(`UPDATE tenants SET plan_key = NULL WHERE id = $1`, id)
 	if pl := state("no plan"); pl.Extensions != nil || !pl.Has(entitlements.PublicAPI) {
 		t.Fatalf("no plan: %+v", pl)
+	}
+}
+
+// marketCase is a workspace on growth whose owner uses the Market, with
+// every built-in installed by the harness (Task 1.4).
+type marketCase struct {
+	h   *harness
+	tok string
+}
+
+func newMarketCase(t *testing.T) marketCase {
+	t.Helper()
+	h := newHarness(t)
+	h.setPlan(h.tenantID, "growth", "")
+	m := marketCase{h: h, tok: h.ownerSession("market-owner@messora.test", "Market Owner")}
+	m.switches(true, true)
+	return m
+}
+
+// switches sets the platform switches the MCP built-ins and the assistant
+// need (off by default: the Market hides them, preflight F-18).
+func (m marketCase) switches(mcp, assistant bool) {
+	m.h.t.Helper()
+	m.h.expect(m.h.adminDo(call{method: "PATCH", path: "/runtime-settings", body: map[string]any{
+		"flags": map[string]any{"mcp_server": mcp, "ai_assistant": assistant}}}), 200, "")
+}
+
+// rule sets plan's matrix cell for key and drops every cached plan.
+func (m marketCase) rule(plan, key, state string) {
+	m.h.t.Helper()
+	m.h.ownerExec(`INSERT INTO extension_plan_rules (plan_key, extension_key, state) VALUES ($1, $2, $3)
+		ON CONFLICT (plan_key, extension_key) DO UPDATE SET state = EXCLUDED.state`, plan, key, state)
+	m.h.svc.planDB.InvalidateAll()
+}
+
+// remove deletes the installations of keys behind the API's back (a
+// workspace that never installed them).
+func (m marketCase) remove(keys ...string) {
+	m.h.t.Helper()
+	m.h.ownerExec(`DELETE FROM extension_installations WHERE tenant_id = $1 AND extension_key = ANY($2)`, m.h.tenantID, keys)
+	m.h.svc.planDB.Invalidate(m.h.tenantID)
+}
+
+func (m marketCase) detail(key string) map[string]any {
+	m.h.t.Helper()
+	r := m.h.do(call{method: "GET", path: "/api/v1/extensions/" + key, token: m.tok})
+	m.h.expect(r, 200, "")
+	return r.data()
+}
+
+func (m marketCase) install(key string) resp {
+	m.h.t.Helper()
+	pv := m.detail(key)["privacy"].(map[string]any)["version"]
+	return m.h.do(call{method: "POST", path: "/api/v1/extensions/" + key + "/installation", token: m.tok,
+		body: map[string]any{"accept_privacy": true, "privacy_version": pv}})
+}
+
+func (m marketCase) uninstall(key string) resp {
+	m.h.t.Helper()
+	return m.h.do(call{method: "DELETE", path: "/api/v1/extensions/" + key + "/installation", token: m.tok})
+}
+
+func (m marketCase) installed(key string) bool {
+	m.h.t.Helper()
+	return m.h.ownerCount(`SELECT count(*) FROM extension_installations WHERE tenant_id = $1 AND extension_key = $2`, m.h.tenantID, key) == 1
+}
+
+// listed is key's entry in the Market list (nil when not listed).
+func (m marketCase) listed(key string) map[string]any {
+	m.h.t.Helper()
+	r := m.h.do(call{method: "GET", path: "/api/v1/extensions", token: m.tok})
+	m.h.expect(r, 200, "")
+	for _, raw := range r.list() {
+		if e := raw.(map[string]any); e["key"] == key {
+			return e
+		}
+	}
+	return nil
+}
+
+// details are the codes of an error's details for field.
+func details(r resp, field string) []string {
+	var out []string
+	errBody, _ := r.body["error"].(map[string]any)
+	list, _ := errBody["details"].([]any)
+	for _, raw := range list {
+		if d, ok := raw.(map[string]any); ok && d["field"] == field {
+			out = append(out, d["code"].(string))
+		}
+	}
+	return out
+}
+
+// An included built-in installs with one click; removing it deletes only
+// the installation and keeps the workspace's rights.
+func TestInstallIncludedOK(t *testing.T) {
+	m := newMarketCase(t)
+	m.rule("growth", "public-api", "included")
+	m.h.ownerExec(`INSERT INTO tenant_extension_rights (tenant_id, extension_key, source, starts_at)
+		VALUES ($1, 'public-api', 'admin', now() - interval '1 hour')`, m.h.tenantID)
+	r := m.uninstall("public-api")
+	m.h.expect(r, 200, "")
+	if len(r.data()["removed"].([]any)) != 0 || len(r.data()["kept"].([]any)) != 0 || m.installed("public-api") {
+		t.Fatalf("uninstall: %s", r.raw)
+	}
+	if n := m.h.ownerCount(`SELECT count(*) FROM tenant_extension_rights WHERE tenant_id = $1 AND extension_key = 'public-api'`, m.h.tenantID); n != 1 {
+		t.Fatalf("rights after removing: %d", n)
+	}
+	if o := m.detail("public-api")["offer"].(map[string]any); o["state"] != "included" || o["package"] != nil {
+		t.Fatalf("offer: %v", o)
+	}
+	m.h.expect(m.install("public-api"), 201, "")
+	if !m.installed("public-api") {
+		t.Fatal("not installed")
+	}
+}
+
+// A plan that does not offer an extension refuses installing it with 409
+// EXTENSION_NOT_OFFERED (not 403: store app 1.0.1 reads an unknown 403 as
+// a role refusal) and names the plans that include it.
+func TestInstallHiddenRefused(t *testing.T) {
+	m := newMarketCase(t)
+	m.rule("growth", "ai-agents", "hidden")
+	m.rule("pro", "ai-agents", "included")
+	m.remove("ai-agents")
+	r := m.install("ai-agents")
+	m.h.expect(r, 409, extensions.CodeNotOffered)
+	if !slices.Contains(details(r, "included_in"), "pro") || !slices.Equal(details(r, "extension"), []string{"ai-agents"}) {
+		t.Fatalf("details: %s", r.raw)
+	}
+	if m.installed("ai-agents") {
+		t.Fatal("installed")
+	}
+}
+
+// A hidden extension is still listed, locked: its offer says hidden and
+// names the plans that include it (the upgrade hint).
+func TestHiddenListedLocked(t *testing.T) {
+	m := newMarketCase(t)
+	m.rule("growth", "webhooks", "hidden")
+	m.rule("pro", "webhooks", "included")
+	m.remove("webhooks")
+	e := m.listed("webhooks")
+	if e == nil {
+		t.Fatal("a hidden extension is not listed")
+	}
+	o := e["offer"].(map[string]any)
+	in, _ := o["included_in"].([]any)
+	if o["state"] != "hidden" || !slices.Contains(in, any("pro")) || slices.Contains(in, any("growth")) {
+		t.Fatalf("offer: %v", o)
+	}
+	if d := m.detail("webhooks")["offer"].(map[string]any); d["state"] != "hidden" {
+		t.Fatalf("detail offer: %v", d)
+	}
+	// A pack names its requirement and its package.
+	if o := m.listed("mcp-contacts")["offer"].(map[string]any); o["package"] != "mcp" || !slices.Equal(o["requires"].([]any), []any{"mcp"}) {
+		t.Fatalf("pack offer: %v", o)
+	}
+}
+
+// A purchasable extension needs a right: without one 409
+// EXTENSION_PURCHASE_REQUIRED; with one (here the platform's) it is owned
+// and installs.
+func TestInstallPurchasableWithoutRight(t *testing.T) {
+	m := newMarketCase(t)
+	m.rule("growth", "public-api", "purchasable")
+	m.remove("public-api")
+	if o := m.detail("public-api")["offer"].(map[string]any); o["state"] != "purchasable" {
+		t.Fatalf("offer: %v", o)
+	}
+	r := m.install("public-api")
+	m.h.expect(r, 409, extensions.CodePurchaseRequired)
+	if m.installed("public-api") {
+		t.Fatal("installed without a right")
+	}
+	m.h.ownerExec(`INSERT INTO tenant_extension_rights (tenant_id, extension_key, source, starts_at, ends_at)
+		VALUES ($1, 'public-api', 'admin', now() - interval '1 hour', now() + interval '30 days')`, m.h.tenantID)
+	m.h.svc.planDB.Invalidate(m.h.tenantID)
+	if o := m.detail("public-api")["offer"].(map[string]any); o["state"] != "owned" {
+		t.Fatalf("offer with a right: %v", o)
+	}
+	m.h.expect(m.install("public-api"), 201, "")
+}
+
+// A sub-extension needs its main one installed first.
+func TestInstallRequiresMain(t *testing.T) {
+	m := newMarketCase(t)
+	m.rule("growth", "mcp", "included")
+	m.rule("growth", "mcp-contacts", "included")
+	m.remove("mcp", "mcp-contacts")
+	r := m.install("mcp-contacts")
+	m.h.expect(r, 409, extensions.CodeRequires)
+	if !slices.Equal(details(r, "missing"), []string{"mcp"}) || m.installed("mcp-contacts") {
+		t.Fatalf("requires: %s", r.raw)
+	}
+	m.h.expect(m.install("mcp"), 201, "")
+	m.h.expect(m.install("mcp-contacts"), 201, "")
+}
+
+// The main extension stays while sub-extensions are installed: 409
+// EXTENSION_HAS_DEPENDENTS names them; once they are gone it is removed.
+func TestUninstallMainWithDependents(t *testing.T) {
+	m := newMarketCase(t)
+	r := m.uninstall("mcp")
+	m.h.expect(r, 409, extensions.CodeHasDependents)
+	deps := details(r, "dependents")
+	want := []string{"ai-assistant", "mcp-ai-profiles", "mcp-automations", "mcp-campaigns", "mcp-contacts", "mcp-inbox",
+		"mcp-library", "mcp-messaging", "mcp-templates", "mcp-webhooks"}
+	if !slices.Equal(deps, want) || !m.installed("mcp") {
+		t.Fatalf("dependents %v (%s)", deps, r.raw)
+	}
+	for _, k := range want {
+		m.h.expect(m.uninstall(k), 200, "")
+	}
+	m.h.expect(m.uninstall("mcp"), 200, "")
+	if m.installed("mcp") {
+		t.Fatal("mcp still installed")
+	}
+}
+
+// Installing and removing drop the workspace's cached plan: the extension
+// is active at once, not after the cache's TTL.
+func TestInstallInvalidatesPlan(t *testing.T) {
+	m := newMarketCase(t)
+	m.rule("growth", "public-api", "included")
+	pv := m.detail("public-api")["privacy"].(map[string]any)["version"].(float64)
+
+	// The service tells its invalidator which tenant changed.
+	var got []uuid.UUID
+	svc := extensions.New(m.h.pool, extensions.Options{Plans: func() entitlements.Provider { return m.h.svc.plans },
+		Invalidate: func(ids ...uuid.UUID) { got = append(got, ids...) }})
+	m.remove("public-api")
+	if _, created, err := svc.Install(m.h.ctx(), extensions.Install{Key: "public-api", PrivacyVersion: int64(pv)}); err != nil || !created {
+		t.Fatalf("install: %v %v", created, err)
+	}
+	if _, err := svc.Uninstall(m.h.ctx(), "public-api", false); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(got, []uuid.UUID{m.h.tenantID, m.h.tenantID}) {
+		t.Fatalf("invalidated %v", got)
+	}
+
+	// The server's plan cache: read (not installed) and cached; the API
+	// installs; the next read sees it active.
+	plan := func() entitlements.Plan {
+		t.Helper()
+		pl, err := m.h.svc.planDB.Limits(context.Background(), m.h.tenantID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return pl
+	}
+	if st := plan().Extension("public-api"); st != entitlements.ExtNotInstalled {
+		t.Fatalf("before: %s", st)
+	}
+	m.h.expect(m.install("public-api"), 201, "")
+	if st := plan().Extension("public-api"); st != entitlements.ExtActive {
+		t.Fatalf("after installing: %s", st)
+	}
+	m.h.expect(m.uninstall("public-api"), 200, "")
+	if st := plan().Extension("public-api"); st != entitlements.ExtNotInstalled {
+		t.Fatalf("after removing: %s", st)
+	}
+}
+
+// A built-in whose platform switch is off is not in the Market: MCP and
+// its packs need mcp_server, the assistant also ai_assistant.
+func TestMarketHidesBuiltinsBehindSwitches(t *testing.T) {
+	m := newMarketCase(t)
+	m.switches(false, false)
+	for _, k := range []string{"mcp", "mcp-contacts", "ai-assistant"} {
+		if m.listed(k) != nil {
+			t.Fatalf("%s listed with the switches off", k)
+		}
+	}
+	if m.listed("public-api") == nil || m.listed("webhooks") == nil {
+		t.Fatal("built-ins without a switch are hidden")
+	}
+	m.h.expect(m.h.do(call{method: "GET", path: "/api/v1/extensions/mcp", token: m.tok}), 404, "")
+	m.switches(true, false)
+	if m.listed("mcp") == nil || m.listed("mcp-inbox") == nil || m.listed("ai-assistant") != nil {
+		t.Fatal("mcp_server on, ai_assistant off")
+	}
+	m.switches(true, true)
+	if m.listed("ai-assistant") == nil {
+		t.Fatal("both switches on")
 	}
 }

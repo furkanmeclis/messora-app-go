@@ -372,6 +372,15 @@ func TestDBProviderReadsExtensions(t *testing.T) {
 	if ps.Extension("public-api") != ExtActive || ps.Extension("mcp") != ExtNotEntitled || ps.Extension("mcp-campaigns") != ExtRequiresInactive {
 		t.Fatalf("starter: %v", ps.Extensions)
 	}
+	// The offers: purchasable public-api with a purchase is owned; the
+	// included campaigns pack stays included; the free pack is included.
+	if ps.Offer("public-api") != OfferOwned || ps.Offer("mcp") != OfferPurchasable || ps.Offer("mcp-campaigns") != OfferIncluded ||
+		ps.Offer("ecommerce-starter") != OfferIncluded {
+		t.Fatalf("starter offers: %v", ps.Offers)
+	}
+	if pg.Offer("webhooks") != OfferOwned || pg.Offer("ai-assistant") != OfferHidden {
+		t.Fatalf("growth offers: %v", pg.Offers)
+	}
 	// The matrix and manifests are read once for every tenant.
 	if f.catalogueReads != 1 {
 		t.Fatalf("catalogue reads = %d", f.catalogueReads)

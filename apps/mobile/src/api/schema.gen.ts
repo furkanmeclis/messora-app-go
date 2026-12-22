@@ -2127,7 +2127,7 @@ export interface paths {
         };
         /**
          * The market's extensions
-         * @description Every extension live for this workspace, featured first, with its texts in `lang` (default the workspace language; languages an extension lacks fall back to English) and whether it is installed.
+         * @description Every extension live for this workspace, featured first, with its texts in `lang` (default the workspace language; languages an extension lacks fall back to English), whether it is installed and what the workspace's plan offers of it (`offer`). Extensions the plan does not offer are listed too (`offer.state` hidden, with the plans that include them), to be shown locked. A built-in extension whose platform switch is off (the MCP server, the assistant) is not listed.
          */
         get: operations["listExtensions"];
         put?: never;
@@ -2244,12 +2244,12 @@ export interface paths {
         put?: never;
         /**
          * Install an extension
-         * @description Records the acceptance of the privacy declaration (its version, the text's hash, the member, the time and address) and installs the extension in one transaction. A content pack creates its items in `content_language` (default the workspace language): tags, groups and segments that already exist under the same name are used instead, and so are the pack's own template drafts and automations an earlier installation left in the workspace; WhatsApp templates become drafts (never submitted to Meta); automations are created disabled. Nothing is sent to anyone. Installing an installed extension answers 200 with the installation as it is. 409 PRIVACY_DECLARATION_CHANGED when `privacy_version` is not the current declaration's.
+         * @description Records the acceptance of the privacy declaration (its version, the text's hash, the member, the time and address) and installs the extension in one transaction. A content pack creates its items in `content_language` (default the workspace language): tags, groups and segments that already exist under the same name are used instead, and so are the pack's own template drafts and automations an earlier installation left in the workspace; WhatsApp templates become drafts (never submitted to Meta); automations are created disabled. Nothing is sent to anyone. Installing an installed extension answers 200 with the installation as it is. 409 PRIVACY_DECLARATION_CHANGED when `privacy_version` is not the current declaration's. The plan decides first (`offer`): 409 EXTENSION_NOT_OFFERED when the plan does not offer it (`offer.state` hidden; details: `extension`, and `included_in` per plan that includes it), 409 EXTENSION_REQUIRES when an extension it requires is not installed (details: `missing` per key; install those first), 409 EXTENSION_PURCHASE_REQUIRED when it is sold on the plan and the workspace has no right to it (`offer.state` purchasable; details: `extension`).
          */
         post: operations["installExtension"];
         /**
          * Remove an extension
-         * @description Removes the installation and the items it created that are unchanged and unused since: tags no contact carries, empty groups, segments not edited and used by no campaign, template drafts not submitted, automations still disabled and unchanged. Every other item is kept and listed with the reason. Templates submitted to Meta are touched only with `delete_meta_templates=true`: then every Meta template of the pack's drafts (the item's `meta_templates`, any status, approved ones too) is deleted at Meta and in Messora first; one Meta refuses is listed in `meta_failed` and the removal goes on. Deleting at Meta cannot be undone, and Meta blocks the name for a while.
+         * @description Removes the installation and the items it created that are unchanged and unused since: tags no contact carries, empty groups, segments not edited and used by no campaign, template drafts not submitted, automations still disabled and unchanged. Every other item is kept and listed with the reason. Templates submitted to Meta are touched only with `delete_meta_templates=true`: then every Meta template of the pack's drafts (the item's `meta_templates`, any status, approved ones too) is deleted at Meta and in Messora first; one Meta refuses is listed in `meta_failed` and the removal goes on. Deleting at Meta cannot be undone, and Meta blocks the name for a while. A built-in extension has no items: removing it deletes only the installation; its data and the workspace's rights to it stay. 409 EXTENSION_HAS_DEPENDENTS while installed extensions require it (details: `dependents` per key; remove those first).
          */
         delete: operations["uninstallExtension"];
         options?: never;
@@ -8477,6 +8477,7 @@ export interface components {
             key: string;
             kind: components["schemas"]["ExtensionKind"];
             name: string;
+            offer: components["schemas"]["ExtensionOffer"];
             summary: string;
             version: string;
         };
@@ -8601,6 +8602,7 @@ export interface components {
             key: string;
             kind: components["schemas"]["ExtensionKind"];
             name: string;
+            offer: components["schemas"]["ExtensionOffer"];
             previews?: components["schemas"]["ExtensionPreviews"];
             privacy: components["schemas"]["ExtensionPrivacy"];
             summary: string;
@@ -8643,6 +8645,20 @@ export interface components {
             name: string;
             /** @description Meta's review status (APPROVED, PENDING, REJECTED …). */
             status: string;
+        };
+        /** @description What the workspace's plan offers of the extension (the platform's plan × extension matrix, else the manifest's default) and what it needs. */
+        ExtensionOffer: {
+            /** @description The public plans that include it, in the catalogue's order (an upgrade hint). */
+            included_in: string[];
+            /** @description The main extension this one belongs to (e.g. mcp for an MCP tool pack). */
+            package: string | null;
+            /** @description The extensions that must be installed first. */
+            requires: string[];
+            /**
+             * @description included: the plan includes it (installing costs nothing); purchasable: sold on the plan, the workspace has no right to it yet; hidden: not offered on the plan (show it locked, with `included_in`); owned: the workspace has a right to it (bought, a trial, a reward or the platform's grant). Only included and owned install.
+             * @enum {string}
+             */
+            state: "included" | "purchasable" | "hidden" | "owned";
         };
         ExtensionPointOption: {
             label: string;

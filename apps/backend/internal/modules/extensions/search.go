@@ -2,7 +2,6 @@ package extensions
 
 import (
 	"context"
-	"encoding/json"
 	"slices"
 	"sync"
 
@@ -80,8 +79,9 @@ func (s *Service) liveTexts(ctx context.Context, rows []db.ListLiveExtensionKeys
 }
 
 // ForSearch is the market of List with the texts the search matches, in
-// the same order. Who sees what (state, rollout, plan) and what is
-// installed is read every time; the texts come from memory.
+// the same order. Who sees what (state, rollout, platform switches) and
+// what is installed is read every time; the texts come from memory. An
+// extension the plan does not offer is listed, as in the market.
 func (s *Service) ForSearch(ctx context.Context, l string) ([]SearchItem, error) {
 	l = lang(l)
 	rows, err := s.q.ListLiveExtensionKeys(ctx)
@@ -110,8 +110,7 @@ func (s *Service) ForSearch(ctx context.Context, l string) ([]SearchItem, error)
 			continue // newest first per key
 		}
 		t := texts[textKey{r.Key, r.Version, r.ContentHash}]
-		var plans []string
-		if t == nil || json.Unmarshal(r.VisiblePlans, &plans) != nil || !g.rolledOut(ctx, r.Key) || !g.planSees(ctx, plans) {
+		if t == nil || !g.shows(ctx, r.Key) {
 			continue
 		}
 		out = append(out, SearchItem{Key: r.Key, Name: t[l].name, Summary: t[l].summary, EnglishName: t[registry.Fallback].name,

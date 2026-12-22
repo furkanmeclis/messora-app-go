@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/furkanmeclis/messora-app-go/internal/extensions/builtin"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
 
@@ -26,9 +27,11 @@ var extensionTool = &Tool{Method: "GET", Path: "/extensions/{extensionKey}", pat
 	queryParams: []string{"lang"}}
 
 // Prepare checks a call before it runs. A FreeOnly tool reads the
-// extension as the member: a paid one is refused with the Market's link
-// (tools install free extensions only), a free one comes back with its
-// privacy declaration. Other tools need nothing.
+// extension as the member: a built-in one (Public API, MCP and its packs,
+// the assistant) is refused with MARKET_ONLY and a paid one with
+// PAID_EXTENSION, both with the Market's link (tools install free content
+// only; preflight F-07); a free one comes back with its privacy
+// declaration. Other tools need nothing.
 func (s *Service) Prepare(ctx context.Context, t *Tool, args map[string]any) Preparation {
 	if !t.FreeOnly {
 		return Preparation{}
@@ -52,6 +55,12 @@ func (s *Service) Prepare(ctx context.Context, t *Tool, args map[string]any) Pre
 	}
 	if raw, ok := out.Structured["data"].(json.RawMessage); !ok || json.Unmarshal(raw, &ext) != nil || ext.Key == "" {
 		r := errorOutcome(0, "EXTENSION_UNREADABLE", "The extension could not be read: try again", nil)
+		return Preparation{Refusal: &r}
+	}
+	if builtin.Is(ext.Key) {
+		link := s.panelLink(ctx, "/market/"+url.PathEscape(ext.Key))
+		r := errorOutcome(0, "MARKET_ONLY", ext.Name+" is a built-in extension: only a member installs it, in the Market: "+link,
+			map[string]any{"market_url": link})
 		return Preparation{Refusal: &r}
 	}
 	if !ext.Free {

@@ -227,3 +227,25 @@ func TestBuiltinVersionsArePinned(t *testing.T) {
 		}
 	}
 }
+
+// Is answers for exactly the embedded built-ins, without loading them
+// (the assistant refuses to install them, preflight F-07).
+func TestIs(t *testing.T) {
+	exts, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range exts {
+		if !Is(e.Key) {
+			t.Errorf("%s is a built-in", e.Key)
+		}
+	}
+	for _, k := range []string{"schema", "woocommerce", "ecommerce-starter", "twenty", "", "mcp-"} {
+		if Is(k) {
+			t.Errorf("%q is not a built-in", k)
+		}
+	}
+	if got := Keys(); len(got) != len(exts) || !slices.IsSorted(got) {
+		t.Fatalf("Keys = %v", got)
+	}
+}

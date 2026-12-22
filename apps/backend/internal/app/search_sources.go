@@ -38,8 +38,9 @@ func presetEntries(_ context.Context, _ *principal.Principal, lang string) ([]se
 
 // extensionEntries is the market as the company sees it, found by the
 // texts of the person's language and English and by category. The rollout,
-// the plan and a version taken out of the market apply as in
-// GET /extensions.
+// the platform switches and a version taken out of the market apply as in
+// GET /extensions (an extension the plan does not offer is listed there
+// locked, so it is found).
 func extensionEntries(market *extensions.Service) search.Source {
 	return func(ctx context.Context, _ *principal.Principal, lang string) ([]search.Entry, error) {
 		list, err := market.ForSearch(ctx, lang)

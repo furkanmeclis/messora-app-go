@@ -540,7 +540,11 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// workspace (docs/EXTENSIONS.md).
 	// Connections of integrations seal their credentials; the third party
 	// sends the member back to the host the request came to.
+	// Installing changes the extension states (the plan cache is dropped,
+	// preflight F-25: workers follow within their TTL); built-ins behind
+	// an off platform switch are not in the Market (F-18).
 	out.market = extensions.New(pool, extensions.Options{Plans: func() entitlements.Provider { return out.plans }, Logger: log,
+		Invalidate: planDB.Invalidate, Flag: rt.Flag,
 		Sealer: sealer, PublicURL: cfg.ExtensionsPublicURL,
 		Origin: func(ctx context.Context) string { return hosts.URL(tenant.RequestHostOf(ctx)) },
 		// Removing an extension may delete its templates at Meta.

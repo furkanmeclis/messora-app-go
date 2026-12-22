@@ -16,6 +16,8 @@ import (
 	"embed"
 	"fmt"
 	"io/fs"
+	"slices"
+	"sync"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -82,3 +84,29 @@ var platformFlags = map[string][]string{
 // PlatformFlags are the platform switches the extension key needs on (none
 // for most).
 func PlatformFlags(key string) []string { return platformFlags[key] }
+
+// keys are the embedded built-ins' keys (their folders), read once.
+var keys = sync.OnceValue(func() []string {
+	entries, err := fs.ReadDir(FS(), ".")
+	if err != nil {
+		panic(err) // the directory is embedded at build time
+	}
+	var out []string
+	for _, e := range entries {
+		if e.IsDir() && e.Name() != "schema" {
+			out = append(out, e.Name())
+		}
+	}
+	slices.Sort(out)
+	return out
+})
+
+// Keys lists the built-in extensions' keys, sorted.
+func Keys() []string { return slices.Clone(keys()) }
+
+// Is reports whether key is a built-in extension (published by the main
+// app; only the Market installs it, never the assistant).
+func Is(key string) bool {
+	_, ok := slices.BinarySearch(keys(), key)
+	return ok
+}

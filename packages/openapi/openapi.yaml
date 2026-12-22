@@ -13119,8 +13119,11 @@ paths:
       summary: The market's extensions
       description: >-
         Every extension live for this workspace, featured first, with its texts in `lang`
-        (default the workspace language; languages an extension lacks fall back to English) and
-        whether it is installed.
+        (default the workspace language; languages an extension lacks fall back to English),
+        whether it is installed and what the workspace's plan offers of it (`offer`). Extensions
+        the plan does not offer are listed too (`offer.state` hidden, with the plans that include
+        them), to be shown locked. A built-in extension whose platform switch is off (the MCP
+        server, the assistant) is not listed.
       security: [{ session: [extensions.manage] }]
       parameters:
         - { $ref: "#/components/parameters/ExtensionLang" }
@@ -13170,6 +13173,11 @@ paths:
         become drafts (never submitted to Meta); automations are created disabled. Nothing is sent
         to anyone. Installing an installed extension answers 200 with the installation as it is.
         409 PRIVACY_DECLARATION_CHANGED when `privacy_version` is not the current declaration's.
+        The plan decides first (`offer`): 409 EXTENSION_NOT_OFFERED when the plan does not offer it
+        (`offer.state` hidden; details: `extension`, and `included_in` per plan that includes it),
+        409 EXTENSION_REQUIRES when an extension it requires is not installed (details: `missing`
+        per key; install those first), 409 EXTENSION_PURCHASE_REQUIRED when it is sold on the plan
+        and the workspace has no right to it (`offer.state` purchasable; details: `extension`).
       security: [{ session: [extensions.manage] }]
       requestBody:
         required: true
@@ -13201,7 +13209,10 @@ paths:
         `delete_meta_templates=true`: then every Meta template of the pack's drafts (the item's
         `meta_templates`, any status, approved ones too) is deleted at Meta and in Messora first;
         one Meta refuses is listed in `meta_failed` and the removal goes on. Deleting at Meta
-        cannot be undone, and Meta blocks the name for a while.
+        cannot be undone, and Meta blocks the name for a while. A built-in extension has no items:
+        removing it deletes only the installation; its data and the workspace's rights to it stay.
+        409 EXTENSION_HAS_DEPENDENTS while installed extensions require it (details: `dependents`
+        per key; remove those first).
       security: [{ session: [extensions.manage] }]
       parameters:
         - name: delete_meta_templates
@@ -14637,7 +14648,7 @@ components:
       enum: [tag, group, segment, template_draft, automation]
     Extension:
       type: object
-      required: [key, version, kind, categories, name, summary, icon_svg, featured, free, installed]
+      required: [key, version, kind, categories, name, summary, icon_svg, featured, free, installed, offer]
       properties:
         key: { type: string }
         version: { type: string }
@@ -14650,6 +14661,33 @@ components:
         free: { type: boolean, description: Installing costs nothing. }
         installed: { type: boolean }
         installed_version: { type: string, description: "The installed version, when installed." }
+        offer: { $ref: "#/components/schemas/ExtensionOffer" }
+    ExtensionOffer:
+      type: object
+      required: [state, included_in, requires, package]
+      description: >-
+        What the workspace's plan offers of the extension (the platform's plan × extension
+        matrix, else the manifest's default) and what it needs.
+      properties:
+        state:
+          type: string
+          enum: [included, purchasable, hidden, owned]
+          description: >-
+            included: the plan includes it (installing costs nothing); purchasable: sold on the
+            plan, the workspace has no right to it yet; hidden: not offered on the plan (show it
+            locked, with `included_in`); owned: the workspace has a right to it (bought, a trial,
+            a reward or the platform's grant). Only included and owned install.
+        included_in:
+          type: array
+          items: { type: string }
+          description: The public plans that include it, in the catalogue's order (an upgrade hint).
+        requires:
+          type: array
+          items: { type: string }
+          description: The extensions that must be installed first.
+        package:
+          type: [string, "null"]
+          description: The main extension this one belongs to (e.g. mcp for an MCP tool pack).
     ExtensionItem:
       type: object
       required: [kind, key, name]
@@ -14746,7 +14784,7 @@ components:
         subprocessor: { type: boolean }
     ExtensionDetail:
       type: object
-      required: [key, version, kind, categories, name, summary, description, icon_svg, featured, free, installed, guide, privacy, items]
+      required: [key, version, kind, categories, name, summary, description, icon_svg, featured, free, installed, guide, privacy, items, offer]
       properties:
         key: { type: string }
         version: { type: string }
@@ -14766,6 +14804,7 @@ components:
         installation: { $ref: "#/components/schemas/InstalledExtension" }
         connection: { $ref: "#/components/schemas/ExtensionConnectionSpec" }
         workspace_language: { $ref: "#/components/schemas/Locale" }
+        offer: { $ref: "#/components/schemas/ExtensionOffer" }
     ExtensionMetaTemplate:
       type: object
       required: [id, name, language, status]

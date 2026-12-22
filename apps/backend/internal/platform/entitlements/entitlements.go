@@ -183,6 +183,10 @@ type Plan struct {
 	// support) that the company's override switches off; the others come
 	// with an active mcp, whatever Features says.
 	RidersBlocked map[Feature]bool `json:"-"`
+	// Offers is the workspace's offer of every extension the matrix or a
+	// live manifest knows (OfferIncluded, OfferPurchasable, OfferHidden,
+	// OfferOwned); nil without the extension system. The Market reads it.
+	Offers map[string]string `json:"-"`
 }
 
 // Has reports whether the plan includes f: for a moved feature on a plan

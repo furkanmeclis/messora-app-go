@@ -41,6 +41,10 @@ const (
 	OfferIncluded    = "included"
 	OfferPurchasable = "purchasable"
 	OfferHidden      = "hidden"
+	// OfferOwned is the workspace's own offer state (never a matrix
+	// cell): a right valid now or a granted feature gives the extension
+	// although the plan does not include it.
+	OfferOwned = "owned"
 )
 
 // CodeExtensionNotActive is the 403 for a moved feature whose extension is
@@ -240,6 +244,49 @@ func (in StateInput) entitled(key string) bool {
 	}
 	return hasMain && (in.Grants[f] || in.Overrides[f])
 }
+
+// offerOf is the workspace's offer of key: hidden when an override false
+// of its main feature blocks it; included when the plan (matrix or
+// manifest default) or an override true includes it; owned when a right
+// valid now or a granted feature gives it; else the plan's offer
+// (purchasable or hidden). It is included or owned exactly when key is
+// entitled.
+func (in StateInput) offerOf(key string) string {
+	f, hasMain := MainFeature(key)
+	if hasMain {
+		if v, ok := in.Overrides[f]; ok && !v {
+			return OfferHidden
+		}
+	}
+	o := in.offer(key)
+	switch {
+	case o == OfferIncluded || (hasMain && in.Overrides[f]):
+		return OfferIncluded
+	case in.Rights[key] || (hasMain && in.Grants[f]):
+		return OfferOwned
+	}
+	return o
+}
+
+// computeOffers is the workspace's offer of every extension with a rule, a
+// live manifest or a right.
+func computeOffers(in StateInput) map[string]string {
+	out := make(map[string]string, len(in.Rules)+len(in.Defaults))
+	for k := range in.Rights {
+		out[k] = in.offerOf(k)
+	}
+	for k := range in.Rules {
+		out[k] = in.offerOf(k)
+	}
+	for k := range in.Defaults {
+		out[k] = in.offerOf(k)
+	}
+	return out
+}
+
+// Offer is the workspace's offer of key ("" without the extension system
+// or for an extension neither the matrix nor a live manifest knows).
+func (p Plan) Offer(key string) string { return p.Offers[key] }
 
 // computeStates decides the state of every installed extension. In order:
 // not installed; not entitled (an override false first); paused or

@@ -316,3 +316,50 @@ func TestExtensionOfMapping(t *testing.T) {
 		t.Fatalf("main feature of mcp: %s", f)
 	}
 }
+
+// The workspace's offer of an extension (Task 1.4): an override false of
+// its main feature hides it; the matrix (or the manifest default) includes
+// it; an override true includes it for the company; a right or a grant
+// makes it owned; otherwise the matrix decides (purchasable, hidden).
+// The offer is included or owned exactly when the extension is entitled.
+func TestOfferOf(t *testing.T) {
+	in := StateInput{PlanKey: PlanStarter,
+		Rules: map[string]string{"public-api": OfferPurchasable, "webhooks": OfferIncluded, "ai-agents": OfferHidden,
+			"mcp": OfferPurchasable, "mcp-inbox": OfferHidden, "ai-assistant": OfferIncluded},
+		Defaults:  map[string]OfferManifest{"crm": {Visible: []string{PlanPro}}, "pack": {Free: true}, "paid": {}},
+		Rights:    map[string]bool{"public-api": true, "paid": true},
+		Grants:    map[Feature]bool{AIAgents: true},
+		Overrides: map[Feature]bool{MCPServer: true, AIAssistant: false},
+	}
+	want := map[string]string{
+		"public-api":   OfferOwned,       // purchasable + right
+		"webhooks":     OfferIncluded,    // matrix
+		"ai-agents":    OfferOwned,       // hidden + grant
+		"mcp":          OfferIncluded,    // override true
+		"mcp-inbox":    OfferHidden,      // matrix
+		"ai-assistant": OfferHidden,      // override false wins over the matrix
+		"crm":          OfferHidden,      // manifest visible to others
+		"pack":         OfferIncluded,    // free
+		"paid":         OfferOwned,       // no rule, a right
+		"unknown":      OfferPurchasable, // neither rule nor manifest
+	}
+	for k, w := range want {
+		got := in.offerOf(k)
+		if got != w {
+			t.Errorf("%s = %s, want %s", k, got, w)
+		}
+		if ent := got == OfferIncluded || got == OfferOwned; ent != in.entitled(k) {
+			t.Errorf("%s: offer %s but entitled %v", k, got, in.entitled(k))
+		}
+	}
+	offers := computeOffers(in)
+	for _, k := range []string{"public-api", "webhooks", "crm", "pack", "paid"} {
+		if offers[k] != want[k] {
+			t.Errorf("computeOffers %s = %q", k, offers[k])
+		}
+	}
+	p := Plan{Offers: offers}
+	if p.Offer("webhooks") != OfferIncluded || p.Offer("nothing") != "" || (Plan{}).Offer("webhooks") != "" {
+		t.Fatalf("Plan.Offer: %v", p.Offers)
+	}
+}

@@ -37,8 +37,16 @@ type Install struct {
 
 // Install records the acceptance and installs the extension in one
 // transaction. created is false when it was installed already (the
-// installation is returned as it is).
+// installation is returned as it is). The workspace's offer decides first:
+// an extension the plan does not offer, one whose requirements are not
+// installed and one sold without a right are refused (offer.go). The
+// workspace's cached plan is dropped after a new installation.
 func (s *Service) Install(ctx context.Context, in Install) (out api.InstalledExtension, created bool, err error) {
+	defer func() {
+		if err == nil && created {
+			s.invalidate(ctx)
+		}
+	}()
 	actor := principal.From(ctx)
 	meta := principal.Meta(ctx)
 	err = database.InTx(ctx, s.pool, func(tx pgx.Tx) error {
@@ -56,6 +64,9 @@ func (s *Service) Install(ctx context.Context, in Install) (out api.InstalledExt
 			out, err = s.installed(ctx, q, existing, itemsLang)
 			return err
 		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if err := s.offered(ctx, q, v); err != nil {
 			return err
 		}
 		if in.PrivacyVersion != v.privacy.Version {
@@ -92,6 +103,49 @@ func (s *Service) Install(ctx context.Context, in Install) (out api.InstalledExt
 		return err
 	})
 	return out, created, err
+}
+
+// offered refuses installing v when the workspace's plan does not offer it,
+// an extension it requires is not installed or it is sold without a right.
+func (s *Service) offered(ctx context.Context, q *db.Queries, v version) error {
+	ws, err := s.workspaceOf(ctx, q, true)
+	if err != nil {
+		return err
+	}
+	rows, err := q.ListExtensionInstallations(ctx)
+	if err != nil {
+		return err
+	}
+	installed := make(map[string]bool, len(rows))
+	for _, r := range rows {
+		installed[r.ExtensionKey] = true
+	}
+	return installRefusal(v.row.Key, ws.offer(v), installed)
+}
+
+// requiredBy are the other installed extensions whose installed version
+// requires key.
+func requiredBy(ctx context.Context, q *db.Queries, key string) ([]string, error) {
+	rows, err := q.ListExtensionInstallations(ctx)
+	if err != nil {
+		return nil, err
+	}
+	req := map[string][]string{}
+	for _, r := range rows {
+		if r.ExtensionKey == key {
+			continue
+		}
+		row, err := q.GetExtensionVersion(ctx, db.GetExtensionVersionParams{Key: r.ExtensionKey, Version: r.Version})
+		if err != nil {
+			return nil, err
+		}
+		var m manifest
+		if err := json.Unmarshal(row.Manifest, &m); err != nil {
+			return nil, fmt.Errorf("extensions: manifest of %s %s: %w", r.ExtensionKey, r.Version, err)
+		}
+		req[r.ExtensionKey] = m.Requires
+	}
+	return dependents(key, req), nil
 }
 
 // memberID is the acting member (nil for an API key or no principal).
@@ -353,21 +407,45 @@ const (
 // unchanged and unused; the others stay and are reported with the reason.
 // deleteMeta first deletes every Meta template of the pack's drafts (any
 // status) at Meta and in Messora; one Meta refuses is reported and stays.
-func (s *Service) Uninstall(ctx context.Context, key string, deleteMeta bool) (api.UninstallExtensionResult, error) {
-	out := api.UninstallExtensionResult{Removed: []api.InstalledExtensionItem{}, Kept: []api.UninstallKeptItem{},
+// An extension other installed extensions require stays (remove those
+// first). A built-in has no items: only its installation goes; its data
+// and the workspace's rights to it stay.
+func (s *Service) Uninstall(ctx context.Context, key string, deleteMeta bool) (out api.UninstallExtensionResult, err error) {
+	out = api.UninstallExtensionResult{Removed: []api.InstalledExtensionItem{}, Kept: []api.UninstallKeptItem{},
 		MetaDeleted: []api.ExtensionMetaTemplate{}, MetaFailed: []api.UninstallMetaFailure{}}
+	// Before Meta is asked anything: a refusal must delete nothing.
+	deps, err := requiredBy(ctx, s.q, key)
+	if err != nil {
+		return out, err
+	}
+	if err := dependentsRefusal(key, deps); err != nil {
+		return out, err
+	}
+	defer func() {
+		if err == nil {
+			s.invalidate(ctx)
+		}
+	}()
 	if deleteMeta {
 		if err := s.deleteMetaTemplates(ctx, key, &out); err != nil {
 			return out, err
 		}
 	}
-	err := database.InTx(ctx, s.pool, func(tx pgx.Tx) error {
+	err = database.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		q := db.New(tx)
 		inst, err := q.GetExtensionInstallation(ctx, key)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return apperr.NotFound("The extension is not installed.")
 		}
 		if err != nil {
+			return err
+		}
+		// Again inside the transaction: a dependent installed meanwhile.
+		deps, err := requiredBy(ctx, q, key)
+		if err != nil {
+			return err
+		}
+		if err := dependentsRefusal(key, deps); err != nil {
 			return err
 		}
 		items, err := q.ListExtensionInstalledItems(ctx, inst.ID)
@@ -537,6 +615,11 @@ type RestoreItem struct{ Kind, Key string }
 // items means every automation and template draft that is missing or
 // changed. Nothing is sent to anyone.
 func (s *Service) Restore(ctx context.Context, key string, only []RestoreItem) (out api.InstalledExtension, err error) {
+	defer func() {
+		if err == nil {
+			s.invalidate(ctx)
+		}
+	}()
 	by := memberID(principal.From(ctx))
 	err = database.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		q := db.New(tx)
