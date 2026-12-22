@@ -1,0 +1,76 @@
+# The ready automation "Negative customer response". Schema: ../schema/content.schema.json,
+# rules: ../README.md "Content packs". Texts are {tr, en, de, fr, it, es};
+# "$tag:<id>" stands for the name of this pack's tag <id> in the install language.
+# Written as JSON, which is YAML.
+{
+  "tags": [
+    {
+      "id": "negative_response",
+      "color": "red",
+      "name": {
+        "tr": "Olumsuz dönüş",
+        "en": "Negative response",
+        "de": "Negative Rückmeldung",
+        "fr": "Retour négatif",
+        "it": "Riscontro negativo",
+        "es": "Respuesta negativa"
+      }
+    }
+  ],
+  "automations": [
+    {
+      "id": "negative_feedback",
+      "name": {
+        "tr": "Olumsuz müşteri dönüşü",
+        "en": "Negative customer response",
+        "de": "Negative Kundenreaktion",
+        "fr": "Réaction négative d'un client",
+        "it": "Reazione negativa del cliente",
+        "es": "Reacción negativa del cliente"
+      },
+      "description": {
+        "tr": "Müşteri bir mesajınıza ya da kampanyanıza olumsuz tepki verdiğinde (👎, 😡 …, olumsuz hızlı yanıt butonu veya AI'ın olumsuz bulduğu cevap) kişiyi \"Olumsuz dönüş\" ile etiketler, ekibe iç not bırakır ve konuşmayı bir temsilciye devreder.",
+        "en": "When a customer responds negatively to a message or a campaign (👎, 😡 …, a negative quick-reply button or a reply the AI finds negative), tags them as a negative response, leaves the team an internal note and hands the conversation to an agent.",
+        "de": "Reagiert ein Kunde negativ auf eine Nachricht oder Kampagne (👎, 😡 …, eine negative Schnellantwort-Schaltfläche oder eine Antwort, die die KI als negativ einstuft), erhält er den Tag „Negative Rückmeldung“, das Team eine interne Notiz und das Gespräch geht an einen Mitarbeiter.",
+        "fr": "Quand un client réagit négativement à un message ou à une campagne (👎, 😡…, un bouton de réponse rapide négatif ou une réponse que l'IA juge négative), lui ajoute le tag « Retour négatif », laisse une note interne à l'équipe et transmet la conversation à un conseiller.",
+        "it": "Quando un cliente reagisce negativamente a un messaggio o a una campagna (👎, 😡 …, un pulsante di risposta rapida negativo o una risposta che l'IA giudica negativa), gli assegna il tag \"Riscontro negativo\", lascia una nota interna al team e passa la conversazione a un operatore.",
+        "es": "Cuando un cliente reacciona negativamente a un mensaje o una campaña (👎, 😡…, un botón de respuesta rápida negativo o una respuesta que la IA considera negativa), le añade la etiqueta \"Respuesta negativa\", deja una nota interna al equipo y pasa la conversación a un agente."
+      },
+      "trigger_type": "reaction",
+      "trigger": {
+        "reaction": "negative"
+      },
+      "steps": [
+        {
+          "id": "negative_tag",
+          "type": "add_tag",
+          "tag": "$tag:negative_response"
+        },
+        {
+          "id": "negative_note",
+          "type": "add_internal_note",
+          "text": {
+            "tr": "Müşteri bir mesajımıza olumsuz tepki verdi ({{message}}). Lütfen ilgilenin.",
+            "en": "The customer responded negatively to one of our messages ({{message}}). Please follow up.",
+            "de": "Der Kunde hat negativ auf eine unserer Nachrichten reagiert ({{message}}). Bitte kümmern Sie sich darum.",
+            "fr": "Le client a réagi négativement à l'un de nos messages ({{message}}). Merci de vous en occuper.",
+            "it": "Il cliente ha reagito negativamente a un nostro messaggio ({{message}}). Occupatene, per favore.",
+            "es": "El cliente reaccionó negativamente a uno de nuestros mensajes ({{message}}). Por favor, atiéndelo."
+          }
+        },
+        {
+          "id": "negative_handoff",
+          "type": "handoff_to_human",
+          "text": {
+            "tr": "Olumsuz tepki veren müşteri.",
+            "en": "A customer who responded negatively.",
+            "de": "Kunde mit negativer Reaktion.",
+            "fr": "Client ayant réagi négativement.",
+            "it": "Cliente con una reazione negativa.",
+            "es": "Cliente con una reacción negativa."
+          }
+        }
+      ]
+    }
+  ]
+}

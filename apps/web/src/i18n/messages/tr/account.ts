@@ -15,6 +15,12 @@ const account: Messages['account'] = {
         regional: 'Dil ve bölge',
         regionalHint: 'Paneldeki tarih ve saatler bunlara göre gösterilir.',
         localTime: 'Yerel saatiniz: {time}',
+        country: 'Bölgeniz',
+        countryPlaceholder: 'Ülke seçin',
+        countryHint:
+            'Diliniz ve saat diliminiz için öneri sunar, hangi yasal metinleri göreceğinizi belirler. Faturalandırma firmanın bölgesine göredir.',
+        useRegionDefaults: '{language} ve {timezone} saati de kullanılsın mı?',
+        useRegionDefaultsAction: 'Kullan',
         memberSince: '{date} tarihinden beri üye',
         lastSignIn: 'Son giriş {date}',
         twoFactorOn: 'İki adımlı doğrulama açık',

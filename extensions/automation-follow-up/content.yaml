@@ -1,0 +1,86 @@
+# The ready automation "Follow up when the customer goes quiet". Schema: ../schema/content.schema.json,
+# rules: ../README.md "Content packs". Texts are {tr, en, de, fr, it, es};
+# "$tag:<id>" stands for the name of this pack's tag <id> in the install language.
+# Written as JSON, which is YAML.
+{
+  "tags": [
+    {
+      "id": "followed_up",
+      "color": "blue",
+      "name": {
+        "tr": "Takip edildi",
+        "en": "Followed up",
+        "de": "Nachgefasst",
+        "fr": "Relancé",
+        "it": "Ricontattato",
+        "es": "Seguimiento hecho"
+      }
+    }
+  ],
+  "automations": [
+    {
+      "id": "follow_up_unanswered",
+      "name": {
+        "tr": "Cevapsız müşteriyi takip etme",
+        "en": "Follow up when the customer goes quiet",
+        "de": "Nachfassen, wenn der Kunde schweigt",
+        "fr": "Relancer un client qui ne répond plus",
+        "it": "Ricontattare chi non risponde",
+        "es": "Seguimiento si el cliente no responde"
+      },
+      "description": {
+        "tr": "Mesajınıza müşteri 24 saat içinde cevap vermezse seçtiğiniz onaylı şablonla bir takip mesajı gönderir ve kişiyi etiketler. Pencere kapanmış olabileceği için takip bir şablonla yapılır.",
+        "en": "When the customer has not answered your message for 24 hours, sends a follow-up with the approved template you choose and tags the contact. The window may have closed, so the follow-up is a template.",
+        "de": "Hat der Kunde 24 Stunden nicht auf Ihre Nachricht geantwortet, sendet sie eine Nachfass-Nachricht mit der von Ihnen gewählten freigegebenen Vorlage und markiert den Kontakt. Das Fenster kann bereits geschlossen sein, daher erfolgt das Nachfassen mit einer Vorlage.",
+        "fr": "Si le client n'a pas répondu à votre message depuis 24 heures, envoie une relance avec le modèle approuvé de votre choix et ajoute un tag au contact. La fenêtre a pu se fermer : la relance se fait donc avec un modèle.",
+        "it": "Se il cliente non risponde al tuo messaggio entro 24 ore, invia un follow-up con il modello approvato che scegli ed etichetta il contatto. La finestra potrebbe essere chiusa, per questo il follow-up usa un modello.",
+        "es": "Si el cliente no ha respondido a tu mensaje en 24 horas, envía un seguimiento con la plantilla aprobada que elijas y etiqueta el contacto. La ventana puede haberse cerrado, por eso el seguimiento se hace con una plantilla."
+      },
+      "trigger_type": "no_reply",
+      "trigger": {
+        "no_reply_from": "customer",
+        "minutes": 1440
+      },
+      "steps": [
+        {
+          "id": "follow_template",
+          "type": "send_template",
+          "template": {
+            "name": "",
+            "language": {
+              "tr": "tr",
+              "en": "en",
+              "de": "de",
+              "fr": "fr",
+              "it": "it",
+              "es": "es"
+            }
+          },
+          "retry": {
+            "max": 2,
+            "backoff": 60
+          }
+        },
+        {
+          "id": "follow_tag",
+          "type": "add_tag",
+          "tag": "$tag:followed_up"
+        }
+      ],
+      "setup": [
+        {
+          "step_id": "follow_template",
+          "field": "template",
+          "label": {
+            "tr": "Takip için gönderilecek onaylı şablonu seçin",
+            "en": "Choose the approved template of the follow-up",
+            "de": "Wählen Sie die freigegebene Vorlage für die Nachfass-Nachricht",
+            "fr": "Choisissez le modèle approuvé de la relance",
+            "it": "Scegli il modello approvato per il follow-up",
+            "es": "Elige la plantilla aprobada del seguimiento"
+          }
+        }
+      ]
+    }
+  ]
+}

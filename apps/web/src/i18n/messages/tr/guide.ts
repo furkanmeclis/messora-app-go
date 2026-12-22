@@ -22,7 +22,7 @@ const guide: Messages['guide'] = {
         'Taslak olarak kaydedilir: şablon oluşturucuda gözden geçirip Meta onayına gönderin.',
     automations: 'Önerilen otomasyonlar',
     automationsHint:
-        'Sektörünüze göre başlangıç metniyle, kapalı olarak kurulur. Kontrol edip hazır olduğunuzda açın.',
+        "Pazar'da hazır otomasyonlar: birini açıp gizlilik beyanını onaylayarak kurun. Kapalı kurulur; kontrol edip hazır olduğunuzda açın.",
     tips: 'Kısa ipuçları',
     selectAll: 'Tümünü seç',
     selected: '{count} seçili',
@@ -33,8 +33,7 @@ const guide: Messages['guide'] = {
     requiresAi: 'Yapay zekâ gerekir',
     create: 'Bunları oluştur',
     creating: 'Oluşturuluyor…',
-    created:
-        '{templates} şablon taslağı ve {automations} otomasyon oluşturuldu.',
+    created: '{templates} şablon taslağı oluşturuldu.',
     partial: 'Bazı öğeler oluşturulamadı: {errors}',
     needsWhatsApp:
         'Önce WhatsApp’ı bağlayın: seçiminiz kaydedilir, numara bağlandığında oluşturabilirsiniz.',
@@ -43,8 +42,7 @@ const guide: Messages['guide'] = {
     connectWhatsApp: 'WhatsApp’ı bağla',
     learnMore: 'Bu sektör hakkında daha fazla bilgi',
     openTemplates: 'Şablon taslaklarını aç',
-    openAutomations: 'Otomasyonları aç',
-    noPermission: 'Rolünüz şablon ya da otomasyon oluşturamıyor.',
+    noPermission: 'Rolünüz şablon oluşturamıyor.',
     pickSector: 'Sektörü değiştir',
     none: 'Bu sektör için henüz öneri yok.',
     drafts: {

@@ -145,6 +145,10 @@ const errors: Messages['errors'] = {
         'Dieser Kurs ist bereits in Kraft und bleibt im Verlauf. Legen Sie stattdessen einen neuen Kurs fest.',
     TCMB_RATE_MISSING:
         'Noch kein TCMB-Bulletin gespeichert. Geben Sie den Kurs ein oder rufen Sie zuerst die TCMB-Kurse ab.',
+    REGION_LOCKED:
+        'Die Region bestimmt die Abrechnung, und dieses Unternehmen hat bereits Abrechnungsbelege; bitten Sie den Messora-Support, sie zu ändern.',
+    BILLING_COUNTRY_MISMATCH:
+        'Das Rechnungsland muss die Region des Unternehmens sein. Ändern Sie zuerst die Region unter Einstellungen › Sprache und Zeit.',
     BILLING_PROFILE_REQUIRED: 'Geben Sie zuerst die Rechnungsdaten ein.',
     CURRENCY_MISMATCH:
         'Überweisung und Proforma-Rechnung haben verschiedene Währungen. Ordnen Sie die Überweisung dem Unternehmen zu: Sie bleibt als Guthaben in ihrer Währung erhalten.',

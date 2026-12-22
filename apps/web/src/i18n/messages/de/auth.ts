@@ -121,6 +121,13 @@ const auth: Messages['auth'] = {
         terms: 'Ich akzeptiere die {terms} und den {privacy}.',
         termsLink: 'Nutzungsbedingungen',
         privacyLink: 'Datenschutzhinweis',
+        country: 'Land des Unternehmens',
+        countryPlaceholder: 'Land wählen',
+        countryHint: 'Bestimmt Währung und Steuer Ihrer Rechnungen.',
+        countryBillingTry:
+            'Abrechnung in türkischen Lira mit KDV, per Karte über PayTR oder per Überweisung.',
+        countryBillingUsd: 'Abrechnung in US-Dollar.',
+        kvkkLink: 'KVKK-Hinweis (personenbezogene Daten in der Türkei)',
         submit: 'Konto erstellen',
         haveAccount: 'Sie haben bereits ein Konto?',
         signin: 'Anmelden',

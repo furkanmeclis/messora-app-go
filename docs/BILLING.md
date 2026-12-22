@@ -20,7 +20,10 @@ fake `paytr/paytrfake`, `tcmb/`), migrations `00035`, `00042`, `00101`, `00102` 
   payments switched on) no proforma is issued (`409
   BILLING_NOT_CONFIGURED`) and renewals wait (logged).
 - **Buyer.** Each workspace enters its invoice details once (Settings →
-  Billing): company or individual, country, address, billing e-mail. In
+  Billing): company or individual, country, address, billing e-mail. The
+  invoice country is the company's **region** (`tenants.country`, Settings →
+  Language and time): it is pre-filled and another country is refused
+  (`409 BILLING_COUNTRY_MISMATCH`). In
   Türkiye the tax identity is required: a company's tax office and 10-digit
   VKN, an individual's 11-digit TCKN (check digits verified). Elsewhere the
   tax number is optional and only its format is checked (the EU countries'
@@ -159,14 +162,21 @@ its own yearly list price.
 
 ## Currency
 
-**Who pays in which currency.** The country in the buyer's invoice details
-decides (`CurrencyOf`): `TR` → **TL**, any other country → **USD**. Software
-made in Türkiye may not be priced, contracted or invoiced in a foreign
-currency to residents of Türkiye (Decree No. 32), so a Turkish buyer never
-sees a dollar price, a dollar proforma or a dollar invoice. Before the
-invoice details exist, the panel shows TL to a member whose language is
-Turkish and dollars to everyone else; buying requires the invoice details
-(`409 BILLING_PROFILE_REQUIRED`).
+**Who pays in which currency.** The company's **region** decides
+(`tenants.country`, `CurrencyOf`): `TR` → **TL** with KDV, any other country
+→ **USD**. The region is chosen at sign-up (suggested from the browser's
+time zone and languages; derived from the language when a sign-up sends
+none), changed by the owner in Settings → Language and time until the first
+proforma or invoice exists (then `409 REGION_LOCKED`), and after that only
+by the platform admin with a reason (both audit logs; issued documents keep
+their currency, new proformas follow the new region). The invoice country
+must equal the region, so the invoice address never picks the currency, and
+neither does a member's language or own region. Software made in Türkiye
+may not be priced, contracted or invoiced in a foreign currency to residents
+of Türkiye (Decree No. 32), so a Turkish company never sees a dollar price,
+a dollar proforma or a dollar invoice. Buying requires the invoice details
+(`409 BILLING_PROFILE_REQUIRED`). PayTR is the card provider in both
+currencies.
 
 **The dollar list is the master list.** A plan, a contact tier and a
 credit pack have dollar prices only (`price_monthly_cents`, …; the old
@@ -232,9 +242,9 @@ whether **all** list prices (both currencies) contain the tax.
   whose country is unknown) and "other countries" KDV 0 % with exemption
   code **302** and the note `KDV Kanunu 11/1-a: hizmet ihracatı (istisna
   kodu 302)`: a service sold abroad is a service export.
-- **Which rate**: the rate of the buyer's country, else the rate of "other
-  countries", else the default, valid on the day the proforma is issued
-  (Istanbul calendar). Two rates of one country, or two defaults, cannot
+- **Which rate**: the rate of the company's region (the buyer's country),
+  else the rate of "other countries", else the default, valid on the day
+  the proforma is issued (Istanbul calendar). Two rates of one country, or two defaults, cannot
   overlap (`409 TAX_RATE_OVERLAP`) and one default must always be in effect
   (`409 TAX_RATE_REQUIRED`). Without any rate nothing is sold; it never
   falls back to 0 %.
@@ -572,6 +582,21 @@ and `description_en` are two of them.
   renews by itself).
   An extension that does not exist is refused when the code is made or the
   referral settings are saved.
+
+### What the Market shows
+
+`GET /extensions` and `GET /extensions/{key}` add billing's view to each
+`offer` (all optional): `price` (`model`, `currency`, `month`/`year` or
+`once`) for a purchasable or owned extension with a price, in the
+workspace's currency converted like the plan catalogue's prices (no code
+discount; absent for TL without a rate); `trial_days` and
+`trial_available` (the trial can be started now: purchasable and never
+tried, `tenant_extension_rights` source `trial`); and `right`, the
+company's current right (`source` purchase, trial, admin, promo, referral
+or grace; `state` active, or pending for a purchase waiting for the first
+plan proforma; `ends_at`, `cancel_at_period_end`, and for a bought right
+its renewal `price` and `currency`). A failure to read them leaves the
+offers bare; the Market still answers.
 
 ## Card payments (PayTR)
 

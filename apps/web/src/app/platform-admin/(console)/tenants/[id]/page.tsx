@@ -31,6 +31,7 @@ import {
 } from './company-ui';
 import { InviteOwner, TenantActions, TenantSettings } from './tenant-client';
 import { TenantBilling } from './tenant-billing';
+import { TenantExtensions } from './tenant-extensions';
 import { TenantPlan } from './tenant-plan';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -140,9 +141,14 @@ export default async function TenantPage({
                 unavailable
             ),
         billing: async () => {
-            const plans =
-                (await maybe<Schemas['PlatformPlan'][]>('/platform/plans')) ??
-                [];
+            const [plansList, rights, extensions] = await Promise.all([
+                maybe<Schemas['PlatformPlan'][]>('/platform/plans'),
+                maybe<Schemas['PlatformExtensionRight'][]>(
+                    `${base}/extension-rights`,
+                ),
+                maybe<Schemas['PlatformExtension'][]>('/platform/extensions'),
+            ]);
+            const plans = plansList ?? [];
             return (
                 <>
                     {plan ? (
@@ -155,6 +161,16 @@ export default async function TenantPage({
                             tenantId={id}
                             data={billing}
                             plans={plans}
+                        />
+                    )}
+                    {rights && extensions && (
+                        <TenantExtensions
+                            tenantId={id}
+                            rights={rights}
+                            extensions={extensions.map((e) => ({
+                                key: e.key,
+                                name: e.name,
+                            }))}
                         />
                     )}
                 </>

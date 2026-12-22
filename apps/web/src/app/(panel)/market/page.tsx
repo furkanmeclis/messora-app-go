@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function MarketPage({
     searchParams,
 }: {
-    searchParams: Promise<{ tab?: string }>;
+    searchParams: Promise<{ tab?: string; category?: string }>;
 }) {
     await requirePermission('extensions.manage');
     const [t, locale, sp] = await Promise.all([
@@ -39,6 +39,7 @@ export default async function MarketPage({
                 catalogue={catalogue.data}
                 installed={installed.data}
                 tab={sp.tab === 'installed' ? 'installed' : 'catalogue'}
+                category={sp.category}
             />
         </>
     );

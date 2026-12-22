@@ -87,9 +87,8 @@ type toolDef struct {
 	// connected app's client cannot be made to show.
 	AssistantOnly bool
 	// NotForAssistant keeps the tool from the in-panel assistant: only
-	// connected apps get it. The ready-made automations (presets) move to
-	// the Market as content packs (Task 3.4); until then the assistant has
-	// no way to install them (owner's answer O-1, 2026-12-22).
+	// connected apps get it (none today: the ready-made automations it
+	// kept from the assistant are Market content packs now, Task 3.4).
 	NotForAssistant bool
 }
 
@@ -187,8 +186,6 @@ var toolDefs = []toolDef{
 	{Name: "update_automation", Category: "automations", Op: "updateAutomation", Title: "Update an automation"},
 	{Name: "set_automation_active", Category: "automations", Op: "updateAutomation", Title: "Enable or disable an automation",
 		Description: "Switches an automation on (active: true) or off (active: false).", Body: []string{"active"}, Required: []string{"active"}},
-	{Name: "list_automation_presets", Category: "automations", Op: "listAutomationPresets", Title: "List ready-made automations", NotForAssistant: true},
-	{Name: "install_automation_preset", Category: "automations", Op: "installAutomationPreset", Title: "Install a ready-made automation", NotForAssistant: true},
 	{Name: "list_automation_runs", Category: "automations", Op: "listAutomationRuns", Title: "List an automation's runs"},
 
 	// Webhooks
@@ -251,7 +248,8 @@ var toolDefs = []toolDef{
 		Description: "The accounts (stores) an installed extension is connected to, with their status and health: whether they work and what failed last."},
 	{Name: "install_extension", Category: "market", Op: "installExtension", Title: "Install a ready content pack", FreeOnly: true, AssistantOnly: true,
 		Description: "Installs a free content pack (kind: content) once the member confirms it, and only when every extension it requires " +
-			"(offer.requires) is installed and active in the workspace; otherwise it is refused (REQUIRES_INACTIVE). Read it with get_extension " +
+			"(offer.requires) is installed and active in the workspace; otherwise it is refused with REQUIRES_INACTIVE (this tool's check) or " +
+			"EXTENSION_REQUIRES (the install's own check): both mean install or activate the required extensions first. Read it with get_extension " +
 			"first and show the member its privacy declaration: installing accepts it (accept_privacy: true, privacy_version: the declaration's " +
 			"version). The pack's items are created as drafts and disabled automations; nothing is sent to anyone. Built-in extensions, " +
 			"integrations, other kinds and paid extensions are installed by a member in the Market: give them the Market link from the answer."},

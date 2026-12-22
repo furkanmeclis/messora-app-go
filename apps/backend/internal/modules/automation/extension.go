@@ -3,6 +3,7 @@ package automation
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 
 	"github.com/google/uuid"
@@ -16,7 +17,11 @@ type Draft struct {
 	Name, Description string
 	TriggerType       string
 	Trigger, Steps    json.RawMessage
-	CreatedBy         *uuid.UUID
+	// Setup are the values the member chooses after installing: their
+	// step fields may be empty, and the automation cannot be switched on
+	// until they are set.
+	Setup     []SetupItem
+	CreatedBy *uuid.UUID
 }
 
 func (d Draft) compile() (compiled, error) {
@@ -24,14 +29,21 @@ func (d Draft) compile() (compiled, error) {
 	if len(d.Trigger) > 0 {
 		trig = d.Trigger
 	}
-	return definition(d.TriggerType, trig, d.Steps, nil)
+	return definition(d.TriggerType, trig, d.Steps, d.Setup)
 }
 
 // CheckDraft validates a draft the way the editor validates a saved
-// automation, without storing it (the registry's checks).
+// automation, without storing it (the registry's checks). Every setup
+// item names a step field that is still empty.
 func CheckDraft(d Draft) error {
-	_, err := d.compile()
-	return err
+	c, err := d.compile()
+	if err != nil {
+		return err
+	}
+	if len(c.pending) != len(d.Setup) {
+		return fmt.Errorf("automation: setup items must name existing, empty step fields")
+	}
+	return nil
 }
 
 // CreateDisabled stores the draft as a normal, inactive automation in the

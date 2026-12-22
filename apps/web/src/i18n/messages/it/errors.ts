@@ -134,6 +134,10 @@ const errors: Messages['errors'] = {
         'Questo cambio è già in vigore e resta nello storico. Imposti invece un nuovo cambio.',
     TCMB_RATE_MISSING:
         'Nessun bollettino TCMB salvato. Inserisca il cambio o scarichi prima i cambi TCMB.',
+    REGION_LOCKED:
+        'La regione determina la fatturazione e questa azienda ha già documenti di fatturazione; chieda al supporto Messora di modificarla.',
+    BILLING_COUNTRY_MISMATCH:
+        'Il Paese di fatturazione deve essere la regione dell’azienda. Modifichi prima la regione in Impostazioni › Lingua e ora.',
     BILLING_PROFILE_REQUIRED: 'Inserisca prima i dati di fatturazione.',
     CURRENCY_MISMATCH:
         'Bonifico e proforma sono in valute diverse. Lo abbini all’azienda: resta come credito nella propria valuta.',

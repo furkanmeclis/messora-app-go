@@ -5,6 +5,10 @@
 > Meta signals), `apps/backend/internal/modules/campaigns/consent.go` (materialisation and
 > preflight).
 
+İYS (the Turkish commercial message registry, planned) scope follows the recipient (a +90
+number and a marketing template), not the company region (`tenants.country`): the region
+never widens or narrows it (`docs/superpowers/plans/2026-12-13-iys-extension.md`).
+
 ## Consent per category
 
 Every contact has a consent status for two categories:

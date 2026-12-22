@@ -203,6 +203,7 @@ const admin: Messages['admin'] = {
             pricing: 'Prezzi',
             limits: 'Limiti',
             features: 'Funzionalità',
+            extensions: 'Estensioni',
             tiers: 'Fasce di contatti',
             preview: 'Anteprima',
             history: 'Cronologia',
@@ -358,6 +359,9 @@ const admin: Messages['admin'] = {
             terms_url: 'Termini di servizio',
             cookies_url: 'Cookie policy (facoltativa)',
             data_request_url: 'Modulo di richiesta dati (facoltativo)',
+            kvkk_url: 'Informativa KVKK (facoltativa)',
+            kvkk_urlHint:
+                'Mostrata alle persone con regione Turchia; se vuota il link è nascosto.',
             data_request_urlHint:
                 'È anche l’indirizzo per la cancellazione dei dati comunicato a Meta.',
         },

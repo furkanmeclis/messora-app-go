@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -95,7 +96,9 @@ func TestPublishBuiltinsAtStart(t *testing.T) {
 	for _, r := range results {
 		outcomes[r.Key] = r.Outcome
 	}
-	if len(outcomes) != 20 || outcomes["webhooks"] != registry.Promoted || outcomes["mcp-library"] != registry.Unchanged ||
+	// The 14 built-ins, the 6 of the Departmanlar package and the 11
+	// bundled ready-automation packs.
+	if len(outcomes) != 31 || outcomes["automation-welcome"] != registry.Published || outcomes["webhooks"] != registry.Promoted || outcomes["mcp-library"] != registry.Unchanged ||
 		outcomes["public-api"] != registry.Published || outcomes["mcp-ai-profiles"] != registry.Published {
 		t.Fatalf("first run: %v", outcomes)
 	}
@@ -154,6 +157,7 @@ func TestPublishBuiltinsAtStart(t *testing.T) {
 	}
 	for _, r := range results {
 		_, isBuiltin := byKey[r.Key]
+		isBuiltin = isBuiltin || strings.HasPrefix(r.Key, "automation-")
 		switch {
 		case isBuiltin && (r.Outcome != registry.Skipped || r.Reason == ""):
 			t.Errorf("service and %s: %s %q", r.Key, r.Outcome, r.Reason)

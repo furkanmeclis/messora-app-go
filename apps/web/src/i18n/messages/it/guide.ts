@@ -22,7 +22,7 @@ const guide: Messages['guide'] = {
         'Salvati come bozze: li controlli nell’editor dei modelli, poi li invii a Meta per l’approvazione.',
     automations: 'Automazioni consigliate',
     automationsHint:
-        'Installate disattivate, con il testo iniziale del Suo settore. Le controlli e le attivi quando è pronto.',
+        'Automazioni pronte dal Market: ne apra una e la installi lì accettando la sua informativa sulla privacy. Si installano disattivate; le controlli e le attivi quando è pronto.',
     tips: 'Consigli rapidi',
     selectAll: 'Seleziona tutto',
     selected: '{count} selezionati',
@@ -33,7 +33,7 @@ const guide: Messages['guide'] = {
     requiresAi: 'Richiede IA',
     create: 'Crea questi',
     creating: 'Creazione…',
-    created: 'Create {templates} bozze di modelli e {automations} automazioni.',
+    created: 'Create {templates} bozze di modelli.',
     partial: 'Alcuni elementi non sono stati creati: {errors}',
     needsWhatsApp:
         'Colleghi prima WhatsApp: la selezione viene salvata e potrà essere creata dopo aver collegato un numero.',
@@ -42,8 +42,7 @@ const guide: Messages['guide'] = {
     connectWhatsApp: 'Collega WhatsApp',
     learnMore: 'Di più su questo settore',
     openTemplates: 'Apri le bozze dei modelli',
-    openAutomations: 'Apri le automazioni',
-    noPermission: 'Il Suo ruolo non può creare modelli o automazioni.',
+    noPermission: 'Il Suo ruolo non può creare modelli.',
     pickSector: 'Cambia settore',
     none: 'Ancora nessun suggerimento per questo settore.',
     drafts: {

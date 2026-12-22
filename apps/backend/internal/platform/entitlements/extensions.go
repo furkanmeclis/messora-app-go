@@ -202,6 +202,10 @@ func stateMessage(st ExtState) string {
 type OfferManifest struct {
 	Included, Visible []string
 	Free              bool
+	// ManifestFree is whether the manifest itself prices the extension
+	// free (it lists prices, every one free), whatever the admin's price
+	// model says.
+	ManifestFree bool
 }
 
 // DefaultOffer is the offer of an extension to planKey without a matrix row
@@ -218,6 +222,19 @@ func DefaultOffer(planKey string, m OfferManifest) string {
 		return OfferIncluded
 	}
 	return OfferPurchasable
+}
+
+// CellOffer is the offer a stored matrix cell gives an extension whose
+// manifest offer is m: the cell, except that a purchasable cell on a free
+// extension reads as included. There is nothing to buy, so a free pack
+// never gets stuck as "purchasable with no price". Only the manifest's own
+// free pricing counts: a sold extension whose admin price is not set yet
+// (price model free by default) stays purchasable, never given away.
+func CellOffer(cell string, m OfferManifest) string {
+	if cell == OfferPurchasable && m.ManifestFree {
+		return OfferIncluded
+	}
+	return cell
 }
 
 // ManifestOffer is what decides an extension's offer to a plan without a
@@ -259,6 +276,7 @@ func manifestOffer(plans, pricing []byte) (OfferManifest, error) {
 			m.Free = false
 		}
 	}
+	m.ManifestFree = m.Free && len(pr) > 0
 	return m, nil
 }
 
@@ -284,10 +302,12 @@ type StateInput struct {
 	Requires map[string][]string
 }
 
-// offer is the plan's offer of key.
+// offer is the plan's offer of key: its matrix cell (a purchasable cell
+// on a free extension reads as included, CellOffer), else the manifest's
+// default.
 func (in StateInput) offer(key string) string {
 	if st, ok := in.Rules[key]; ok {
-		return st
+		return CellOffer(st, in.Defaults[key])
 	}
 	if m, ok := in.Defaults[key]; ok {
 		return DefaultOffer(in.PlanKey, m)

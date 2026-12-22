@@ -4,7 +4,7 @@ seoTitle: "Messora ayarları: gruplar ve sayfalar"
 description: "Messora ayarlar alanının grupları, her sayfada neyi değiştirebileceğiniz, kilitli modüller, kaydet çubuğu ve kaydedilmemiş değişiklik uyarısı."
 category: "workspace"
 order: 1
-updated: 2026-12-08
+updated: 2026-12-22
 faq:
   - q: "Neden bazı ayar sayfalarını göremiyorum?"
     a: "Ayar menüsü yalnızca rolünüzün yetki verdiği sayfaları gösterir. Örneğin Ekip ve roller sayfası kullanıcı yönetme yetkisi olan rollere, API anahtarları sayfası API anahtarı yönetme yetkisi olan rollere açıktır."
@@ -31,7 +31,7 @@ Menüde yalnızca rolünüzün açabildiği sayfalar listelenir. Bir grubun hiç
 | Sayfa | Ne yapılır? |
 |---|---|
 | **Genel** | Kuruluşunuzun adı ve logosu. Ad panelde, e-postalarda ve giriş sayfasında görünür. |
-| **Dil ve saat** | Yeni üyeler için varsayılan dil, saat dilimi, tarih ve saat biçimi. Herkes kendi profilinden değiştirebilir. |
+| **Dil ve saat** | Firma bölgesi (para birimini ve vergiyi belirler; ilk faturadan sonra yalnızca destek değiştirebilir) ve yeni üyeler için varsayılan dil, saat dilimi, tarih ve saat biçimi. Herkes dilini, saatini ve kendi bölgesini profilinden değiştirebilir. |
 | **Ekip ve roller** | Kullanıcıları davet etme, rollerini değiştirme, devre dışı bırakma ve rollerin kapsamı. |
 | **Plan ve kullanım** | Planınızın neleri kapsadığı ve ne kadarının kullanıldığı. |
 | **Faturalama** | Abonelik, ödemeler, proformalar, faturalar ve AI kredileri. Ayrıntılar: [Faturalama ve planlar](/help/billing-and-plans). |

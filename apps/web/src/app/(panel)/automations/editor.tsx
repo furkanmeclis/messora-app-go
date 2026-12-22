@@ -93,6 +93,7 @@ import { useHistory } from './history';
 import { EventVariablesContext, FieldMessage } from './inputs';
 import {
     availableStepTypes,
+    lockedStep,
     cloneStep,
     describeTrigger,
     eventVariablesOf,
@@ -928,7 +929,11 @@ function Editor({
                                     {availableStepTypes(options.extensions)
                                         .filter(
                                             ({ type }) =>
-                                                type !== 'extension_action',
+                                                type !== 'extension_action' &&
+                                                !lockedStep(
+                                                    type,
+                                                    options.extensionStates,
+                                                ),
                                         )
                                         .map(({ type }) => (
                                             <DropdownMenuItem
@@ -1028,6 +1033,7 @@ function Editor({
                                     addStep(type, undefined, action)
                                 }
                                 extensions={options.extensions}
+                                states={options.extensionStates}
                             />
                         </aside>
                     )}

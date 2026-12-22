@@ -824,6 +824,8 @@ const apiTexts: ApiTexts = {
         'The test e-mail could not be sent: ':
             'Die Test-E-Mail konnte nicht gesendet werden: ',
         'Choose USD or TRY.': 'Wählen Sie USD oder TRY.',
+        'Say why the region changes.':
+            'Nennen Sie den Grund für die Änderung der Region.',
         'Choose a country.': 'Wählen Sie ein Land.',
         'A tax number has 4 to 20 letters and digits; leave it empty when you have none.':
             'Eine Steuernummer hat 4 bis 20 Buchstaben und Ziffern; lassen Sie das Feld leer, wenn Sie keine haben.',
@@ -1262,6 +1264,7 @@ const apiTexts: ApiTexts = {
             'Notiz zur Anfrage eines Unternehmens hinzugefügt',
         'tenant.ticket_update': 'Anfrage eines Unternehmens geändert',
         'tenant.unsuspend': 'Unternehmen wiederhergestellt',
+        'tenant.region_update': 'Region des Unternehmens geändert',
         'tenant.update': 'Unternehmen geändert',
         'user.device_revoke': 'Gerät abgemeldet',
         'user.disable': 'Benutzer deaktiviert',
@@ -1328,6 +1331,57 @@ const apiTexts: ApiTexts = {
         'ai.access_lost': 'KI-Zugang verloren',
         'department.classifier': 'Klassifikator geändert',
         'department.classifier_secret': 'Klassifikator-Schlüssel erneuert',
+        'account_deletion.cancelled': 'Kontolöschung abgebrochen',
+        'account_deletion.completed': 'Konto gelöscht',
+        'account_deletion.requested': 'Kontolöschung beantragt',
+        'billing.extension_cancel': 'Erweiterung gekündigt',
+        'billing.extension_pending_dropped': 'Gekaufte Erweiterung verworfen',
+        'billing.extension_pause_notice':
+            'Pausierung der Erweiterung angekündigt',
+        'billing.extension_purchase': 'Erweiterung gekauft',
+        'billing.extension_resume': 'Verlängerung der Erweiterung fortgesetzt',
+        'billing.extension_trial': 'Testphase der Erweiterung gestartet',
+        'contact.conflict_dismissed': 'Mögliches Duplikat verworfen',
+        'contact.merged': 'Kontakte zusammengeführt',
+        'contact.phone_changed': 'Telefonnummer des Kontakts geändert',
+        'extension.admin_grant': 'Erweiterung von Messora vergeben',
+        'extension.admin_revoke': 'Von Messora vergebene Erweiterung beendet',
+        'extension.connect': 'Erweiterung verbunden',
+        'extension.connection_rename': 'Verbindung der Erweiterung umbenannt',
+        'extension.disconnect': 'Erweiterung getrennt',
+        'extension.grace': 'Erweiterung bis zum Ende des Zeitraums behalten',
+        'extension.included_credit':
+            'Erweiterung im Tarif enthalten, ungenutzte Tage gutgeschrieben',
+        'extension.install': 'Erweiterung installiert',
+        'extension.late_payment_credit':
+            'Verspätete Zahlung einer Erweiterung in Guthaben umgewandelt',
+        'extension.restore': 'Elemente der Erweiterung wiederhergestellt',
+        'extension.purchase': 'Erweiterung bezahlt',
+        'extension.uninstall': 'Erweiterung entfernt',
+        'mobile_error.update': 'Fehler der mobilen App geändert',
+        'platform.admin_mcp_connection_create':
+            'KI-App mit dem Admin-Panel verbunden (MCP)',
+        'platform.admin_mcp_connection_revoke':
+            'KI-App vom Admin-Panel getrennt (MCP)',
+        'platform.admin_mcp_refresh_reuse':
+            'Admin-MCP-Verbindung geschlossen: ein alter Schlüssel wurde erneut verwendet',
+        'platform.admin_mcp_tool_call': 'Werkzeug über das Admin-MCP verwendet',
+        'platform.extension_settings':
+            'Bereitstellung der Erweiterung geändert',
+        'platform.extension_state': 'Status einer Erweiterungsversion geändert',
+        'platform.google_conversions_export':
+            'Conversions für Google Ads heruntergeladen',
+        'platform.google_sync_request':
+            'Synchronisierung der Google-Zahlen angefordert',
+        'platform.mobile_sourcemap_token_rotate':
+            'Upload-Token für Source Maps der mobilen App ersetzt',
+        'platform.mobile_versions_update': 'Versionen der mobilen App geändert',
+        'platform.plan_extensions': 'Erweiterungen des Tarifs geändert',
+        'tenant.extension_grant': 'Erweiterung an ein Unternehmen vergeben',
+        'tenant.extension_revoke':
+            'Vergebene Erweiterung eines Unternehmens beendet',
+        'user.owner_transferred':
+            'Inhaberschaft des Arbeitsbereichs übertragen',
     },
     schema: {
         'minimum string length is 1': 'Dieses Feld ist erforderlich.',

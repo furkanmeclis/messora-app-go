@@ -40,6 +40,7 @@ export async function updateProfileAction(
                     name: field(form, 'name'),
                     timezone: field(form, 'timezone'),
                     locale: field(form, 'locale'),
+                    country: field(form, 'country') || undefined,
                 },
             }).then(() => undefined),
         (await getT())('account.profile.saved'),

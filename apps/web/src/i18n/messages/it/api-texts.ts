@@ -812,6 +812,7 @@ const apiTexts: ApiTexts = {
         'The test e-mail could not be sent: ':
             'Non è stato possibile inviare l’e-mail di prova: ',
         'Choose USD or TRY.': 'Scelga USD o TRY.',
+        'Say why the region changes.': 'Indichi perché la regione cambia.',
         'Choose a country.': 'Scelga un Paese.',
         'A tax number has 4 to 20 letters and digits; leave it empty when you have none.':
             'Un numero fiscale ha da 4 a 20 lettere e cifre; lasci il campo vuoto se non ne ha uno.',
@@ -1257,6 +1258,7 @@ const apiTexts: ApiTexts = {
         'tenant.ticket_note': 'Nota aggiunta a una richiesta di un’azienda',
         'tenant.ticket_update': 'Richiesta di un’azienda modificata',
         'tenant.unsuspend': 'Azienda ripristinata',
+        'tenant.region_update': 'Regione dell’azienda modificata',
         'tenant.update': 'Azienda modificata',
         'user.device_revoke': 'Dispositivo disconnesso',
         'user.disable': 'Utente disattivato',
@@ -1324,6 +1326,58 @@ const apiTexts: ApiTexts = {
         'ai.access_lost': 'Accesso all’IA perso',
         'department.classifier': 'Classificatore modificato',
         'department.classifier_secret': 'Segreto del classificatore rinnovato',
+        'account_deletion.cancelled': 'Eliminazione dell’account annullata',
+        'account_deletion.completed': 'Account eliminato',
+        'account_deletion.requested': 'Eliminazione dell’account richiesta',
+        'billing.extension_cancel': 'Estensione disdetta',
+        'billing.extension_pending_dropped': 'Estensione acquistata scartata',
+        'billing.extension_pause_notice':
+            'Sospensione dell’estensione annunciata',
+        'billing.extension_purchase': 'Estensione acquistata',
+        'billing.extension_resume': 'Rinnovo dell’estensione ripreso',
+        'billing.extension_trial': 'Prova dell’estensione iniziata',
+        'contact.conflict_dismissed': 'Possibile duplicato ignorato',
+        'contact.merged': 'Contatti uniti',
+        'contact.phone_changed': 'Numero di telefono del contatto modificato',
+        'extension.admin_grant': 'Estensione concessa da Messora',
+        'extension.admin_revoke': 'Estensione concessa da Messora terminata',
+        'extension.connect': 'Estensione collegata',
+        'extension.connection_rename': 'Connessione dell’estensione rinominata',
+        'extension.disconnect': 'Estensione scollegata',
+        'extension.grace': 'Estensione mantenuta fino alla fine del periodo',
+        'extension.included_credit':
+            'Estensione inclusa nel piano, giorni non usati accreditati',
+        'extension.install': 'Estensione installata',
+        'extension.late_payment_credit':
+            'Pagamento tardivo di un’estensione convertito in credito',
+        'extension.restore': 'Elementi dell’estensione ripristinati',
+        'extension.purchase': 'Estensione pagata',
+        'extension.uninstall': 'Estensione rimossa',
+        'mobile_error.update': 'Errore dell’app mobile modificato',
+        'platform.admin_mcp_connection_create':
+            'App IA collegata al pannello di amministrazione (MCP)',
+        'platform.admin_mcp_connection_revoke':
+            'App IA scollegata dal pannello di amministrazione (MCP)',
+        'platform.admin_mcp_refresh_reuse':
+            'Connessione MCP di amministrazione chiusa: è stata riutilizzata una vecchia chiave',
+        'platform.admin_mcp_tool_call':
+            'Strumento usato tramite l’MCP di amministrazione',
+        'platform.extension_settings':
+            'Distribuzione dell’estensione modificata',
+        'platform.extension_state':
+            'Stato di una versione dell’estensione modificato',
+        'platform.google_conversions_export':
+            'Conversioni scaricate per Google Ads',
+        'platform.google_sync_request':
+            'Sincronizzazione dei dati Google richiesta',
+        'platform.mobile_sourcemap_token_rotate':
+            'Token di caricamento delle source map dell’app mobile sostituito',
+        'platform.mobile_versions_update':
+            'Versioni dell’app mobile modificate',
+        'platform.plan_extensions': 'Estensioni del piano modificate',
+        'tenant.extension_grant': 'Estensione concessa a un’azienda',
+        'tenant.extension_revoke': 'Estensione concessa a un’azienda terminata',
+        'user.owner_transferred': 'Proprietà dello spazio di lavoro trasferita',
     },
     schema: {
         'minimum string length is 1': 'Questo campo è obbligatorio.',

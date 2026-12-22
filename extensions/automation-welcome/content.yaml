@@ -1,0 +1,61 @@
+# The ready automation "Welcome new customers". Schema: ../schema/content.schema.json,
+# rules: ../README.md "Content packs". Texts are {tr, en, de, fr, it, es};
+# "$tag:<id>" stands for the name of this pack's tag <id> in the install language.
+# Written as JSON, which is YAML.
+{
+  "tags": [
+    {
+      "id": "new_customer",
+      "color": "green",
+      "name": {
+        "tr": "Yeni müşteri",
+        "en": "New customer",
+        "de": "Neukunde",
+        "fr": "Nouveau client",
+        "it": "Nuovo cliente",
+        "es": "Cliente nuevo"
+      }
+    }
+  ],
+  "automations": [
+    {
+      "id": "welcome",
+      "name": {
+        "tr": "Yeni müşteri karşılama",
+        "en": "Welcome new customers",
+        "de": "Neue Kunden begrüßen",
+        "fr": "Accueillir les nouveaux clients",
+        "it": "Benvenuto ai nuovi clienti",
+        "es": "Bienvenida a clientes nuevos"
+      },
+      "description": {
+        "tr": "Size ilk kez yazan kişiye kısa bir karşılama mesajı gönderir ve onu \"Yeni müşteri\" etiketiyle işaretler.",
+        "en": "Sends a short welcome to someone who writes to you for the first time and tags them as a new customer.",
+        "de": "Sendet Personen, die Ihnen zum ersten Mal schreiben, eine kurze Begrüßung und markiert sie mit dem Tag „Neukunde“.",
+        "fr": "Envoie un court message de bienvenue à la personne qui vous écrit pour la première fois et lui ajoute le tag « Nouveau client ».",
+        "it": "Invia un breve messaggio di benvenuto a chi ti scrive per la prima volta e gli assegna il tag \"Nuovo cliente\".",
+        "es": "Envía un breve mensaje de bienvenida a quien te escribe por primera vez y le añade la etiqueta \"Cliente nuevo\"."
+      },
+      "trigger_type": "new_contact",
+      "steps": [
+        {
+          "id": "welcome_reply",
+          "type": "reply",
+          "text": {
+            "tr": "Merhaba {{first_name}}, bize yazdığınız için teşekkürler! Size nasıl yardımcı olabiliriz?",
+            "en": "Hello {{first_name}}, thanks for writing to us! How can we help you?",
+            "de": "Hallo {{first_name}}, danke für Ihre Nachricht! Wie können wir Ihnen helfen?",
+            "fr": "Bonjour {{first_name}}, merci de nous avoir écrit ! Comment pouvons-nous vous aider ?",
+            "it": "Ciao {{first_name}}, grazie per averci scritto! Come possiamo aiutarti?",
+            "es": "Hola {{first_name}}, ¡gracias por escribirnos! ¿Cómo podemos ayudarte?"
+          }
+        },
+        {
+          "id": "welcome_tag",
+          "type": "add_tag",
+          "tag": "$tag:new_customer"
+        }
+      ]
+    }
+  ]
+}

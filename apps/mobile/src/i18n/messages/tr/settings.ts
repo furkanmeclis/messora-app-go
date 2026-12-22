@@ -28,6 +28,28 @@ const settings: Messages['settings'] = {
     timezoneDevice: 'Telefonunkini kullan: {timezone}',
     accountLanguage: 'E-posta ve bildirim dili',
     profileSaved: 'Profil kaydedildi',
+    region: 'Bölgeniz',
+    regionHint:
+        'Diliniz ve saat diliminiz için öneri sunar, hangi yasal metinleri göreceğinizi belirler. Faturalandırma firmanın bölgesine göredir.',
+    regionNone: 'Seçilmedi',
+    regionDefaults: '{language} ve {timezone} saatini de kullan',
+    countrySearch: 'Ülke ara',
+    countryNone: 'Eşleşen ülke yok.',
+    companyRegion: 'Firma bölgesi',
+    companyRegionCountry: 'Ülke',
+    companyRegionBilling: 'Faturalandırma',
+    companyRegionHint:
+        'Firma sahibi ilk faturaya kadar web panelinden değiştirebilir.',
+    companyRegionLocked:
+        'Firmanın fatura belgeleri var; bölgeyi yalnızca Messora desteği değiştirebilir.',
+    billingTry: 'Türk lirası ve {tax}',
+    billingUsd: 'ABD doları',
+    legal: 'Yasal',
+    legalLinks: {
+        terms: 'Hizmet şartları',
+        privacy: 'Gizlilik politikası',
+        kvkk: 'KVKK aydınlatma metni',
+    },
     appLock: 'Uygulama kilidi',
     appLockTitle: '{method} ile kilit aç',
     appLockHint:

@@ -144,15 +144,9 @@ const automations: Messages['automations'] = {
         failedOnly: 'Solo non riuscite',
     },
     presets: {
-        title: 'Libreria di automazioni',
-        open: 'Libreria',
-        body: 'Automazioni pronte all’uso. Vengono installate disattivate, così può controllarle prima.',
-        install: 'Installa',
-        installed: '{name} installata. Resta disattivata finché non la attiva.',
-        installedShort: 'Installata',
-        needsAi: 'Richiede IA',
-        needsSetup: 'Da configurare nel pannello web',
-        empty: 'La libreria è vuota.',
+        title: 'Automazioni pronte',
+        body: 'Automazioni pronte dal Market. Ne apra una per vedere cosa aggiunge e la installi; l’automazione parte disattivata, così può controllarla prima.',
+        empty: 'Nel Market non ci sono ancora automazioni pronte.',
     },
     conditionFields: {
         message_body: 'Testo del messaggio',

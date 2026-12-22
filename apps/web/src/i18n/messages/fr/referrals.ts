@@ -229,6 +229,7 @@ const referrals: Messages['referrals'] = {
                 trial_days: 'Jours d’essai',
                 feature: 'Fonctionnalité pour quelques jours',
                 period_extension: 'Période offerte (prolongation)',
+                extension: 'Extension gratuite ou à prix réduit',
             },
             saved: 'Paramètres de parrainage enregistrés.',
         },

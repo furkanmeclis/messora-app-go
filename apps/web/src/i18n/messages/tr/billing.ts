@@ -141,7 +141,8 @@ const billing: Messages['billing'] = {
         phone: 'Telefon',
         saved: 'Fatura bilgileri kaydedildi.',
         country: 'Ülke',
-        countryHint: 'Uygulanacak vergiyi belirler.',
+        countryHint: 'Firmanın bölgesi; para birimini ve vergiyi belirler.',
+        countryChange: 'Bölgeyi değiştir',
         taxNumber: 'Vergi numarası (varsa, ülke kodu ön ekiyle)',
     },
     docs: {

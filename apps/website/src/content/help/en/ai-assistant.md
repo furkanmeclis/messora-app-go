@@ -54,7 +54,7 @@ The assistant uses the **same tools** as the MCP server that outside AI apps con
 | Messaging | Listing numbers, sending a message |
 | Templates and offers | Listing templates, creating and changing a template draft, listing, creating and updating offers |
 | Campaigns | Creating a campaign draft, preflight check, scheduling, pausing, resuming, statistics |
-| Automations | Creating and updating automations, switching them on and off, adding ready-made automations, listing runs |
+| Automations | Creating and updating automations, switching them on and off, listing runs |
 | Webhooks | Listing, creating, updating and testing endpoints, deliveries |
 | Library | Listing and viewing media files |
 | Insights | Searching the workspace, the overview, tag, segment and group insights, your notifications, quiet hours, Meta's message prices, the referral programme, the status of your data requests and, for providers, your customers' usage |

@@ -77,7 +77,8 @@
           "education",
           "content",
           "addon",
-          "service"
+          "service",
+          "automation-recipes"
         ]
       }
     },
@@ -108,6 +109,10 @@
         "builtin"
       ],
       "description": "service: code in the messora-extensions service; none: no code (content packs); builtin: code in the main app (the modules sold as add-ons), published by the main app."
+    },
+    "bundled": {
+      "type": "boolean",
+      "description": "A content pack (kind content, runtime none) the main app ships and publishes live itself, like the built-ins (the ready automations): the messora-extensions service skips it. It may require only built-ins and other bundled packs."
     },
     "requires": {
       "type": "array",

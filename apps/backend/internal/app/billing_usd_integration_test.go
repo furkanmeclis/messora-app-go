@@ -320,6 +320,8 @@ func TestTaxRates(t *testing.T) {
 		ht.expect(r, status, "")
 	}
 	// The country's tax, frozen on the document.
+	profile("DE", "DE 123456789", 409)
+	ht.setRegion("DE")
 	profile("DE", "DE12", 422)
 	profile("DE", "DE 123456789", 200)
 	offer := ht.billingOverview(owner)["offer"].(map[string]any)["tax"].(map[string]any)
@@ -353,7 +355,9 @@ func TestTaxRates(t *testing.T) {
 		t.Fatalf("paid: %v", f)
 	}
 	// Without a rate of its own a country gets every other country's rate:
-	// exempt, with the exemption on the document.
+	// exempt, with the exemption on the document. (The company moved: the
+	// platform admin changed its region.)
+	ht.setRegion("FR")
 	profile("FR", "", 200)
 	pack := ht.do(call{method: "POST", path: "/api/v1/billing/proformas", token: owner, body: map[string]any{"kind": "ai_credits", "pack_key": "c1000"}})
 	ht.expect(pack, 201, "")
@@ -556,4 +560,54 @@ func TestTwoCurrencies(t *testing.T) {
 			t.Fatalf("invoice: %v", inv)
 		}
 	})
+}
+
+// The company's region decides the currency and the tax of its first
+// proforma; the invoice country must be the region.
+func TestRegionDecidesProformaCurrency(t *testing.T) {
+	h := newHarness(t)
+	h.setupSeller()
+	start := time.Now().UTC().Truncate(time.Second)
+	h.useBillingClock(start)
+
+	us := h.tenant("usco")
+	usOwner := us.setupOwnerAs("owner@usco.test")
+	us.setSubscription("trial", ptrTime(start.Add(72*time.Hour)), "growth")
+	us.setRegion("US")
+	// A Turkish invoice address for a US company is refused.
+	r := us.do(call{method: "PUT", path: "/api/v1/billing/profile", token: usOwner, body: map[string]any{"kind": "company",
+		"title": "Acme Inc", "country": "TR", "tax_office": "Kadıköy", "tax_number": "1234567890", "address": "Moda Cd. 1", "email": "billing@usco.test"}})
+	us.expect(r, 409, billing.CodeCountryMismatch)
+	// Without a country the region is taken.
+	r = us.do(call{method: "PUT", path: "/api/v1/billing/profile", token: usOwner, body: map[string]any{"kind": "company",
+		"title": "Acme Inc", "address": "1 Main St, Springfield", "email": "billing@usco.test"}})
+	us.expect(r, 200, "")
+	if r.data()["country"] != "US" {
+		t.Fatalf("profile: %s", r.raw)
+	}
+	f := us.choosePlan(usOwner, "growth")
+	if f["currency"] != "USD" || f["tax_country"] == "TR" || f["vat_rate_percent"] != "0" {
+		t.Fatalf("US proforma: %v", f)
+	}
+
+	tr := h.tenant("trco")
+	trOwner := tr.setupOwnerAs("owner@trco.test")
+	tr.setSubscription("trial", ptrTime(start.Add(72*time.Hour)), "growth")
+	tr.billingProfile(trOwner)
+	f = tr.choosePlan(trOwner, "growth")
+	if f["currency"] != "TRY" || f["tax_name"] != "KDV" || f["vat_rate_percent"] != "20" {
+		t.Fatalf("TR proforma: %v", f)
+	}
+	// The platform admin moves it abroad: the issued proforma keeps its
+	// lira, the next one is in dollars.
+	admin := h.platformAdmin("ops@messora.test")
+	h.expect(h.admin(admin, "PATCH", "/tenants/"+tr.tenantID.String(), map[string]any{"country": "DE", "country_reason": "Moved HQ"}), 200, "")
+	tr.expect(tr.do(call{method: "POST", path: "/api/v1/billing/proformas/" + f["id"].(string) + "/cancel", token: trOwner}), 200, "")
+	if old := tr.proforma(trOwner, f["id"].(string)); old["currency"] != "TRY" {
+		t.Fatalf("issued proforma changed: %v", old)
+	}
+	g := tr.choosePlan(trOwner, "growth")
+	if g["currency"] != "USD" || g["tax_country"] != "DE" {
+		t.Fatalf("after the move: %v", g)
+	}
 }

@@ -331,11 +331,10 @@ test('every type can be asked for at once and has its own section', () => {
     );
     // Typing a command or a page and pressing Enter must not open something
     // Messora offers: the company's records come first, these last.
-    assert.deepEqual(SECTION_ORDER.slice(-6), [
+    assert.deepEqual(SECTION_ORDER.slice(-5), [
         'actions',
         'pages',
         'settings',
-        'automation_presets',
         'extensions',
         'help_articles',
     ]);
@@ -345,12 +344,15 @@ test('every type can be asked for at once and has its own section', () => {
         'tags',
         'phone_numbers',
         'quick_replies',
-        'automation_presets',
         'extensions',
         'support_tickets',
         'help_articles',
     ])
         assert.ok((SEARCH_TYPES as readonly string[]).includes(k), k);
+    // The ready automations are Market packs, found under extensions.
+    assert.ok(
+        !(SEARCH_TYPES as readonly string[]).includes('automation_presets'),
+    );
 });
 
 test('a help article always opens in a new tab, a panel page does not', () => {

@@ -2865,6 +2865,9 @@ type Tenant struct {
 	PlanOverrides      []byte
 	PlanChangedAt      pgtype.Timestamptz
 	Industry           *string
+	Country            string
+	CountrySource      string
+	CountryChangedAt   pgtype.Timestamptz
 }
 
 type TenantActivityDaily struct {
@@ -3007,6 +3010,7 @@ type User struct {
 	IsPlatformAdmin       bool
 	PasswordResetRequired bool
 	PlatformAdminSince    pgtype.Timestamptz
+	Country               string
 }
 
 type UserIdentity struct {

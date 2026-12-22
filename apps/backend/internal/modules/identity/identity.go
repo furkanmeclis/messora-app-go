@@ -242,6 +242,7 @@ func toAPIUser(u db.User, roleKey, roleName string) api.User {
 		MfaEnabled:  u.TotpConfirmedAt != nil,
 		Locale:      u.Locale,
 		Timezone:    u.Timezone,
+		Country:     &u.Country,
 		LastLoginAt: u.LastLoginAt,
 		CreatedAt:   u.CreatedAt,
 	}

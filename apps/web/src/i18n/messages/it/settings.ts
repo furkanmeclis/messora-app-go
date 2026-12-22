@@ -41,6 +41,20 @@ const settings: Messages['settings'] = {
         removed: 'Logo rimosso',
         remove: 'Rimuovi logo',
     },
+    region: {
+        title: 'Regione dell’azienda',
+        description:
+            'Il Paese in cui è registrata la Sua azienda. Determina valuta e imposta delle Sue fatture; lingua e fuso orario del team restano separati.',
+        country: 'Paese',
+        billingTry:
+            'Fatturazione: lire turche con {tax}, con carta tramite PayTR o con bonifico.',
+        billingUsd: 'Fatturazione: dollari statunitensi.',
+        locked: 'La Sua azienda ha documenti di fatturazione, quindi la regione non può più essere modificata qui.',
+        contactSupport: 'Contatti il supporto Messora',
+        changeNote:
+            'Le nuove fatture proforma usano valuta e imposta della nuova regione.',
+        saved: 'Regione dell’azienda salvata.',
+    },
     general: {
         organization: 'Organizzazione',
         organizationName: 'Nome dell’organizzazione',

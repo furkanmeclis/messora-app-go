@@ -33,6 +33,11 @@ pack's tags by id. `previews: [automations, templates, tags, segments]` in
 full before installing. Details, previews, install and uninstall rules:
 [docs/EXTENSIONS.md §12](../docs/EXTENSIONS.md#12-content-packs).
 
+A pack with `bundled: true` is shipped and published by the main app with
+the built-ins (`make builtins` copies it; the ready automations
+`automation-*`), and an automation may carry `setup` items: values the
+member picks after installing (a template, an agent).
+
 ## Built-in extensions
 
 `kind: addon` with `runtime: builtin`: modules whose code is the main app's
@@ -57,6 +62,7 @@ image build validates the registry it copies.
 | Extension | Kind | Status |
 |---|---|---|
 | [ecommerce-starter](ecommerce-starter/) | content pack (e-commerce) | 1.1.0, free |
+| `automation-*` (11) | bundled content packs: the ready automations (category `automation-recipes`) | 1.0.0, free |
 | [woocommerce](woocommerce/) | integration (e-commerce) with its own automation pack | 1.0.0, free (not published yet) |
 | [twenty](twenty/) | integration (CRM) | design (not published: no runtime yet) |
 | [public-api](public-api/), [webhooks](webhooks/), [ai-agents](ai-agents/) | built-in add-ons | 1.0.0 |

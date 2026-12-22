@@ -1444,5 +1444,15 @@ export default {
  "Inbox, assignments and notes": "Posteingang, Zuweisungen und Notizen",
  "Campaign results and notifications": "Kampagnenergebnisse und Benachrichtigungen",
  "The same account and data as the panel": "Dasselbe Konto und dieselben Daten wie im Panel",
- "The Android version is coming soon.": "Die Android-Version kommt bald."
+ "The Android version is coming soon.": "Die Android-Version kommt bald.",
+ "Available to buy": "Kaufbar",
+ "Not offered": "Nicht angeboten",
+ "Extensions included in each plan": "In den Tarifen enthaltene Erweiterungen",
+ "Extension": "Erweiterung",
+ "Included in every plan.": "In jedem Tarif enthalten.",
+ "Included in {0}.": "Enthalten in {0}.",
+ "Available to buy separately in the Market.": "Im Markt separat kaufbar.",
+ "Included extensions": "Enthaltene Erweiterungen",
+ "Some extensions come with your plan; others you can buy separately in the Market, where their prices are shown.": "Einige Erweiterungen sind in Ihrem Tarif enthalten; andere können Sie im Markt separat kaufen, wo auch ihre Preise stehen.",
+ "Every extension in the Market": "Alle Erweiterungen im Markt"
 };

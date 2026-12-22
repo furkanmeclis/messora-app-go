@@ -95,3 +95,22 @@ func TestSourceWithoutPool(t *testing.T) {
 		t.Fatal("static source")
 	}
 }
+
+// The KVKK disclosure (shown to people in Türkiye) has a default address,
+// checked like the other legal links.
+func TestLegalKVKKDefault(t *testing.T) {
+	d := Defaults().Legal
+	if d.KVKKURL == "" {
+		t.Fatal("no default KVKK address")
+	}
+	l := d
+	l.KVKKURL = "http://insecure.test/kvkk"
+	var fe *FieldError
+	if err := l.Validate(); !errors.As(err, &fe) || fe.Field != "legal.kvkk_url" {
+		t.Fatalf("invalid KVKK address: %v", err)
+	}
+	l.KVKKURL = ""
+	if err := l.Validate(); err != nil {
+		t.Fatalf("an empty KVKK address hides the link: %v", err)
+	}
+}

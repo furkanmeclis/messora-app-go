@@ -13,12 +13,20 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function BillingSettingsPage() {
     const me = await requirePermission('settings.read');
-    const [overview, proformas, invoices, redemptions] = await Promise.all([
-        api<Schemas['BillingOverview']>('/billing').then((r) => r.data),
-        api<Schemas['Proforma'][]>('/billing/proformas').then((r) => r.data),
-        api<Schemas['Invoice'][]>('/billing/invoices').then((r) => r.data),
-        api<Schemas['PromoRedemption'][]>('/billing/codes').then((r) => r.data),
-    ]);
+    const [overview, proformas, invoices, redemptions, region] =
+        await Promise.all([
+            api<Schemas['BillingOverview']>('/billing').then((r) => r.data),
+            api<Schemas['Proforma'][]>('/billing/proformas').then(
+                (r) => r.data,
+            ),
+            api<Schemas['Invoice'][]>('/billing/invoices').then((r) => r.data),
+            api<Schemas['PromoRedemption'][]>('/billing/codes').then(
+                (r) => r.data,
+            ),
+            api<Schemas['WorkspaceRegion']>('/settings/region').then(
+                (r) => r.data,
+            ),
+        ]);
     return (
         <>
             <SettingsHeading page="billing" />
@@ -29,6 +37,7 @@ export default async function BillingSettingsPage() {
                     invoices={invoices}
                     redemptions={redemptions}
                     canManage={can(me, 'settings.update') && !me.support}
+                    region={region.country}
                 />
             </div>
         </>

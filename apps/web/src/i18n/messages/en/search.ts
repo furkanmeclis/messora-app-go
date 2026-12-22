@@ -15,7 +15,6 @@ const search = {
         templates: 'Templates',
         quick_replies: 'Quick replies',
         automations: 'Automations',
-        automation_presets: 'Ready-made automations',
         offers: 'Offers',
         ai_profiles: 'AI profiles',
         phone_numbers: 'Phone numbers',

@@ -88,5 +88,6 @@ export function legalLinks(locale: Locale) {
         privacy: `${base}/legal/privacy-policy`,
         terms: `${base}/legal/terms`,
         dpa: `${base}/legal/dpa`,
+        kvkk: `${base}/legal/kvkk-notice`,
     } as const;
 }

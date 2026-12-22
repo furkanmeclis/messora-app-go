@@ -616,31 +616,25 @@ async function seedDemo(
         audience: { all: true },
     });
 
-    // An automation from a preset.
-    // The preset's starting texts are Turkish; the panel's sector guide
-    // passes them per language the same way.
-    const installed = bff<{ id: string }>(
+    // An automation from the Market's ready automations (a content pack),
+    // installed in the screenshot's language.
+    const pack = bff<{ privacy: { version: string } }>(
+        s,
+        'GET',
+        `/extensions/automation-welcome?lang=${d.lang}`,
+    );
+    const installed = bff<{ items: { kind: string; item_id: string }[] }>(
         s,
         'POST',
-        `/automations/presets/welcome/install?lang=${d.lang}`,
-        tr
-            ? {}
-            : {
-                  values: [
-                      {
-                          step_id: 'welcome_reply',
-                          field: 'text',
-                          value: 'Hi {{first_name}}, thanks for writing to us! How can we help?',
-                      },
-                      {
-                          step_id: 'welcome_tag',
-                          field: 'tag',
-                          value: 'new-customer',
-                      },
-                  ],
-              },
+        '/extensions/automation-welcome/installation',
+        {
+            accept_privacy: true,
+            privacy_version: pack.privacy.version,
+            content_language: d.lang,
+        },
     );
-    const automation = installed.id;
+    const automation =
+        installed.items.find((x) => x.kind === 'automation')?.item_id ?? '';
 
     // Library images and an offer using one.
     const colours: [string, [number, number, number]][] = [

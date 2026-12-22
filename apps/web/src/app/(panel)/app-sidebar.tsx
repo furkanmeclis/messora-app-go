@@ -126,7 +126,9 @@ export function AppSidebar({
     const pathname = usePathname();
     const { theme, setTheme } = useTheme();
     const [switching, startSwitch] = useTransition();
-    const items = forSidebar(visibleNav(permissions, restricted, features));
+    const items = forSidebar(
+        visibleNav(permissions, restricted, features, extensionStates),
+    );
     const active = activeNav(pathname)?.id;
 
     const group = (key: NavItem['group']) => {

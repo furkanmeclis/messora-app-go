@@ -35,11 +35,13 @@ import {
     categoryKey,
     facetsOf,
     filterCatalogue,
+    initialFacet,
     type Facet,
 } from '@/lib/market';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { InstalledItems } from './items';
+import { OfferBadges } from './offer-badge';
 import { UninstallButton } from './uninstall-button';
 
 type Extension = Schemas['Extension'];
@@ -190,15 +192,7 @@ function ExtensionCard({ e }: { e: Extension }) {
                     {e.summary}
                 </p>
                 <div className="mt-4 flex items-center justify-between gap-2 border-t px-5 py-3 text-sm">
-                    <Badge
-                        variant={e.free ? 'secondary' : 'outline'}
-                        className={cn(
-                            e.free &&
-                                'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-                        )}
-                    >
-                        {e.free ? t('market.free') : t('market.paid')}
-                    </Badge>
+                    <OfferBadges free={e.free} offer={e.offer} />
                     {e.installed ? (
                         <span
                             className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400"
@@ -208,8 +202,10 @@ function ExtensionCard({ e }: { e: Extension }) {
                             {t('market.installedBadge')}
                         </span>
                     ) : (
-                        <span className="inline-flex items-center gap-1 font-medium text-primary">
-                            {t('market.open')}
+                        <span className="inline-flex shrink-0 items-center gap-1 font-medium text-primary">
+                            {e.offer.state === 'hidden'
+                                ? t('market.offer.upgradeCta')
+                                : t('market.open')}
                             <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
                         </span>
                     )}
@@ -219,12 +215,21 @@ function ExtensionCard({ e }: { e: Extension }) {
     );
 }
 
-/** The catalogue: hero with search, filter chips and the cards. */
-function Catalogue({ catalogue }: { catalogue: Extension[] }) {
+/**
+ * The catalogue: hero with search, filter chips and the cards. A shelf
+ * link (`?category=automation-recipes`) opens it filtered to that category.
+ */
+function Catalogue({
+    catalogue,
+    category,
+}: {
+    catalogue: Extension[];
+    category?: string;
+}) {
     const t = useT();
     const label = useFacetLabel();
     const [query, setQuery] = useState('');
-    const [facet, setFacet] = useState<Facet>('all');
+    const [facet, setFacet] = useState<Facet>(() => initialFacet(category));
     const facets = useMemo(() => {
         const out: { facet: Facet; count: number }[] = [
             { facet: 'all', count: catalogue.length },
@@ -316,10 +321,13 @@ export function Market({
     catalogue,
     installed,
     tab,
+    category,
 }: {
     catalogue: Extension[];
     installed: Schemas['InstalledExtension'][];
     tab: 'catalogue' | 'installed';
+    /** The category the catalogue opens filtered to (a shelf link). */
+    category?: string;
 }) {
     const t = useT();
     const formatDate = useFormatDate();
@@ -337,7 +345,7 @@ export function Market({
                 </TabsTrigger>
             </TabsList>
             <TabsContent value="catalogue" className="mt-4">
-                <Catalogue catalogue={catalogue} />
+                <Catalogue catalogue={catalogue} category={category} />
             </TabsContent>
             <TabsContent value="installed" className="mt-4">
                 {installed.length === 0 ? (

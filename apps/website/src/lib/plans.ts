@@ -13,6 +13,12 @@ export type Plan = {
   monthly: number | null; yearly: number | null;
   lira: { monthly: number | null; yearly: number | null; tax: number; taxName: string } | null;
   limits: Record<string, number | null>; features: Record<string, boolean>;
+  /** What the plan offers of each Market extension (never a price). */
+  extensions: PlanExtension[];
+};
+export type PlanExtension = {
+  key: string; name: Record<'tr' | 'en' | 'de' | 'fr' | 'it' | 'es', string>; package: string | null;
+  state: 'included' | 'purchasable' | 'hidden';
 };
 
 async function load(): Promise<{ plans: Plan[]; source: string; updatedAt: string }> {

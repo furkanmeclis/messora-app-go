@@ -49,7 +49,7 @@ export default async function ReferralsPage({
     )
         q.set('status', sp.status);
     if (tab === 'all' && sp.flagged === '1') q.set('flagged', 'true');
-    const [t, stats, settings, referrals, rewards, codes, plans] =
+    const [t, stats, settings, referrals, rewards, codes, plans, extensions] =
         await Promise.all([
             getT(),
             papi<Schemas['ReferralStats']>('/platform/referrals/stats').then(
@@ -82,6 +82,13 @@ export default async function ReferralsPage({
                           .map((f) => f.key),
                   )
                 : Promise.resolve([] as string[]),
+            tab === 'settings'
+                ? papi<Schemas['PlatformExtension'][]>(
+                      '/platform/extensions',
+                  ).then((r) =>
+                      r.data.map((e) => ({ key: e.key, name: e.name })),
+                  )
+                : Promise.resolve([]),
         ]);
     return (
         <AdminListPage
@@ -121,6 +128,7 @@ export default async function ReferralsPage({
                 rewards={rewards}
                 codes={codes}
                 features={plans}
+                extensions={extensions}
             />
         </AdminListPage>
     );

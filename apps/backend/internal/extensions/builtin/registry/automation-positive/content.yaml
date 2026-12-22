@@ -1,0 +1,70 @@
+# The ready automation "Positive customer response". Schema: ../schema/content.schema.json,
+# rules: ../README.md "Content packs". Texts are {tr, en, de, fr, it, es};
+# "$tag:<id>" stands for the name of this pack's tag <id> in the install language.
+# Written as JSON, which is YAML.
+{
+  "tags": [
+    {
+      "id": "positive_response",
+      "color": "green",
+      "name": {
+        "tr": "Olumlu dönüş",
+        "en": "Positive response",
+        "de": "Positive Rückmeldung",
+        "fr": "Retour positif",
+        "it": "Riscontro positivo",
+        "es": "Respuesta positiva"
+      }
+    }
+  ],
+  "automations": [
+    {
+      "id": "positive_feedback",
+      "name": {
+        "tr": "Olumlu müşteri dönüşü",
+        "en": "Positive customer response",
+        "de": "Positive Kundenreaktion",
+        "fr": "Réaction positive d'un client",
+        "it": "Reazione positiva del cliente",
+        "es": "Reacción positiva del cliente"
+      },
+      "description": {
+        "tr": "Müşteri bir mesajınıza ya da kampanyanıza olumlu tepki verdiğinde (👍, ❤️ …, olumlu hızlı yanıt butonu veya AI'ın olumlu bulduğu cevap) kişiyi \"Olumlu dönüş\" ile etiketler ve konuşmayı seçtiğiniz satış temsilcisine atar.",
+        "en": "When a customer responds positively to a message or a campaign (👍, ❤️ …, a positive quick-reply button or a reply the AI finds positive), tags them as a positive response and assigns the conversation to the sales agent you choose.",
+        "de": "Reagiert ein Kunde positiv auf eine Nachricht oder Kampagne (👍, ❤️ …, eine positive Schnellantwort-Schaltfläche oder eine Antwort, die die KI als positiv einstuft), erhält er den Tag „Positive Rückmeldung“ und das Gespräch geht an den Vertriebsmitarbeiter Ihrer Wahl.",
+        "fr": "Quand un client réagit positivement à un message ou à une campagne (👍, ❤️…, un bouton de réponse rapide positif ou une réponse que l'IA juge positive), lui ajoute le tag « Retour positif » et attribue la conversation au commercial de votre choix.",
+        "it": "Quando un cliente reagisce positivamente a un messaggio o a una campagna (👍, ❤️ …, un pulsante di risposta rapida positivo o una risposta che l'IA giudica positiva), gli assegna il tag \"Riscontro positivo\" e affida la conversazione all'addetto vendite che scegli.",
+        "es": "Cuando un cliente reacciona positivamente a un mensaje o una campaña (👍, ❤️…, un botón de respuesta rápida positivo o una respuesta que la IA considera positiva), le añade la etiqueta \"Respuesta positiva\" y asigna la conversación al agente de ventas que elijas."
+      },
+      "trigger_type": "reaction",
+      "trigger": {
+        "reaction": "positive"
+      },
+      "steps": [
+        {
+          "id": "positive_tag",
+          "type": "add_tag",
+          "tag": "$tag:positive_response"
+        },
+        {
+          "id": "positive_assign",
+          "type": "assign"
+        }
+      ],
+      "setup": [
+        {
+          "step_id": "positive_assign",
+          "field": "assignee_id",
+          "label": {
+            "tr": "Konuşmanın atanacağı satış temsilcisini seçin",
+            "en": "Choose the sales agent the conversation goes to",
+            "de": "Wählen Sie den Vertriebsmitarbeiter, der das Gespräch erhält",
+            "fr": "Choisissez le commercial à qui la conversation est attribuée",
+            "it": "Scegli l'addetto vendite a cui assegnare la conversazione",
+            "es": "Elige el agente de ventas al que se asigna la conversación"
+          }
+        }
+      ]
+    }
+  ]
+}

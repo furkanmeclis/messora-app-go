@@ -622,6 +622,9 @@ type Querier interface {
 	// Edited on the phone. An older edit never replaces a newer one, and a
 	// deleted message stays deleted.
 	EditPhoneMessage(ctx context.Context, arg EditPhoneMessageParams) (Message, error)
+	// Ends a running right the platform admin gave the context company (the
+	// platform role scoped to it); the row stays as history.
+	EndAdminRight(ctx context.Context, arg EndAdminRightParams) (TenantExtensionRight, error)
 	// The number left the WhatsApp Business app and is an ordinary one.
 	EndCoexistenceOfNumber(ctx context.Context, phoneNumberID string) (int64, error)
 	// 38 days: 8 in which a part of the import can still come, 30 in which one
@@ -984,6 +987,8 @@ type Querier interface {
 	GetTenantAttribution(ctx context.Context, tenantID uuid.UUID) (TenantAttribution, error)
 	// The tenant registry row with its plan (readable without a tenant).
 	GetTenantBilling(ctx context.Context, id uuid.UUID) (GetTenantBillingRow, error)
+	// The region of the connection's tenant: it decides how the company is billed.
+	GetTenantCountry(ctx context.Context) (string, error)
 	GetTenantDomain(ctx context.Context, id uuid.UUID) (TenantDomain, error)
 	GetTenantForUpdate(ctx context.Context, id uuid.UUID) (Tenant, error)
 	// The setup wizard's sector and the template drafts of the
@@ -1673,6 +1678,13 @@ type Querier interface {
 	// panel), newest first.
 	ListPromoCodes(ctx context.Context, arg ListPromoCodesParams) ([]ListPromoCodesRow, error)
 	ListPromoCodesForExport(ctx context.Context, batchID *uuid.UUID) ([]ListPromoCodesForExportRow, error)
+	// The public plan catalogue (GET /plans): the newest live version of every
+	// extension rolled out to every workspace, with its name per language
+	// (language → text; the manifest's name key looked up in its locales),
+	// main extension, and what decides its offer without a matrix row (as
+	// ListLiveExtensionRequires). Add-ons only: content packs (kind content,
+	// the ready automations) are left out of the website's table.
+	ListPublicExtensions(ctx context.Context) ([]ListPublicExtensionsRow, error)
 	ListPublicPlans(ctx context.Context) ([]Plan, error)
 	ListPushSubscriptions(ctx context.Context, userID uuid.UUID) ([]PushSubscription, error)
 	// Team quick replies (docs/WHATSAPP.md, "Quick replies").
@@ -1746,6 +1758,9 @@ type Querier interface {
 	ListTenantPromoRedemptions(ctx context.Context, lim int32) ([]ListTenantPromoRedemptionsRow, error)
 	ListTenantReferralRewards(ctx context.Context, tenantID uuid.UUID) ([]ReferralReward, error)
 	ListTenantReferrals(ctx context.Context, arg ListTenantReferralsParams) ([]ListTenantReferralsRow, error)
+	// Every right of one company, newest first (platform role: the admin
+	// panel's company page).
+	ListTenantRightsPlatform(ctx context.Context, tenantID uuid.UUID) ([]TenantExtensionRight, error)
 	ListTenants(ctx context.Context, arg ListTenantsParams) ([]ListTenantsRow, error)
 	// The expiry job (platform role): companies with lots past their expiry
 	// that still have credits left.
@@ -1755,6 +1770,9 @@ type Querier interface {
 	ListTenantsWithStalePartnerSends(ctx context.Context, arg ListTenantsWithStalePartnerSendsParams) ([]uuid.UUID, error)
 	// A conversation's messages, newest first, before the cursor message.
 	ListThreadMessages(ctx context.Context, arg ListThreadMessagesParams) ([]Message, error)
+	// The extensions the context company ever had a trial of (the Market's
+	// trial_available).
+	ListTriedExtensions(ctx context.Context) ([]string, error)
 	// ── The TL price rate ───────────────────────────────────────────────────────
 	// Every rate, newest first (about two a month: read whole).
 	ListTryPriceRates(ctx context.Context) ([]ListTryPriceRatesRow, error)
@@ -2443,6 +2461,8 @@ type Querier interface {
 	SetSupportTicketStatus(ctx context.Context, arg SetSupportTicketStatusParams) (SupportTicket, error)
 	SetTechProviderAccountToken(ctx context.Context, arg SetTechProviderAccountTokenParams) (WhatsappAccount, error)
 	SetTemplateQualityByMetaID(ctx context.Context, arg SetTemplateQualityByMetaIDParams) (int64, error)
+	// Platform work (the tenants table): the owner in Settings or the platform admin.
+	SetTenantCountry(ctx context.Context, arg SetTenantCountryParams) (Tenant, error)
 	// Platform transaction (messora_app cannot write the registry): the
 	// settings handler names the company of the request.
 	SetTenantIndustry(ctx context.Context, arg SetTenantIndustryParams) (int64, error)
@@ -2555,6 +2575,9 @@ type Querier interface {
 	TakePendingEmails(ctx context.Context, arg TakePendingEmailsParams) ([]Notification, error)
 	TenantActivity(ctx context.Context, arg TenantActivityParams) ([]TenantActivityRow, error)
 	TenantAttributionOf(ctx context.Context, tenantID uuid.UUID) (TenantAttribution, error)
+	// Whether the connection's tenant has a proforma or an invoice: after the
+	// first one the company's region is locked for the owner.
+	TenantHasBillingDocuments(ctx context.Context) (bool, error)
 	TenantLastMessageDay(ctx context.Context, tenantID uuid.UUID) (pgtype.Date, error)
 	TenantMCPConnections(ctx context.Context, tenantID uuid.UUID) (TenantMCPConnectionsRow, error)
 	TenantOwners(ctx context.Context, tenantID uuid.UUID) ([]TenantOwnersRow, error)

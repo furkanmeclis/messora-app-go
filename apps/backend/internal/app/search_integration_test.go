@@ -715,10 +715,14 @@ func TestSearchLiveKinds(t *testing.T) {
 		t.Fatalf("disabled: %v", got)
 	}
 
-	// Presets: the person's language and English.
+	// The ready automations are Market packs: the person's language and
+	// English find them as extensions; the old kind finds nothing.
 	for _, q := range []string{"karsilama", "welcome new"} {
-		if hit := hitOf(t, h.search(owner, q, "types=automation_presets"), "automation_presets", "Yeni müşteri karşılama"); hit["url"] != "/automations/presets#welcome" {
+		if hit := hitOf(t, h.search(owner, q, "types=extensions"), "extensions", "Yeni müşteri karşılama"); hit["url"] != "/market/automation-welcome" {
 			t.Fatalf("%q: %v", q, hit)
+		}
+		if got := hitTitles(h.search(owner, q, "types=automation_presets")); len(got) != 0 {
+			t.Fatalf("%q: presets %v", q, got)
 		}
 	}
 	// Help articles: both languages; the page is outside the panel.
@@ -947,8 +951,8 @@ func TestSearchContactsWithoutTheirIndex(t *testing.T) {
 		// The kinds without an index come along in their place.
 		h.ownerExec(`UPDATE users SET locale = 'tr'`)
 		h.ownerExec(`UPDATE contacts SET name = 'Karşılama Dut'`)
-		d := h.search(owner, "karsilama", "types=contacts,groups,automation_presets")
-		if got := hitTitles(d); d["engine"] != "meilisearch" || len(got) != 2 || got[0] != "contacts:Karşılama Dut" || got[1] != "automation_presets:Yeni müşteri karşılama" {
+		d := h.search(owner, "karsilama", "types=contacts,groups,extensions")
+		if got := hitTitles(d); d["engine"] != "meilisearch" || len(got) != 2 || got[0] != "contacts:Karşılama Dut" || got[1] != "extensions:Yeni müşteri karşılama" {
 			t.Fatalf("next to the live kinds: %v %v", d["engine"], got)
 		}
 		h.ownerExec(`UPDATE contacts SET name = 'Dut Bey'`)

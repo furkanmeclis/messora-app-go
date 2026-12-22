@@ -5,6 +5,7 @@ import { usePlanName } from '@/components/plan-usage';
 import { useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import { CopyId } from './company-ui';
+import { TenantRegion } from './tenant-region';
 
 /** The line under the company's name: address, plan, age, size. */
 export function CompanyFacts({
@@ -23,6 +24,7 @@ export function CompanyFacts({
                 {tenant.primary_host ?? tenant.slug}
                 <CopyId id={tenant.id} />
             </span>
+            <TenantRegion tenant={tenant} />
             {plan && <span>{name(plan)}</span>}
             <span>
                 {t('company.header.members', { count: tenant.member_count })}

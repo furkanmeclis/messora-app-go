@@ -26,6 +26,28 @@ const settings = {
     timezoneDevice: 'Use the phone’s: {timezone}',
     accountLanguage: 'E-mail and notification language',
     profileSaved: 'Profile saved',
+    region: 'Your region',
+    regionHint:
+        'Suggests your language and time zone and decides which legal notices you see. Billing follows the company’s region.',
+    regionNone: 'Not set',
+    regionDefaults: 'Also use {language} and {timezone} time',
+    countrySearch: 'Search countries',
+    countryNone: 'No country matches.',
+    companyRegion: 'Company region',
+    companyRegionCountry: 'Country',
+    companyRegionBilling: 'Billing',
+    companyRegionHint:
+        'The owner can change it in the web panel until the first invoice.',
+    companyRegionLocked:
+        'The company has billing documents; only Messora support can change the region.',
+    billingTry: 'Turkish lira with {tax}',
+    billingUsd: 'US dollars',
+    legal: 'Legal',
+    legalLinks: {
+        terms: 'Terms of service',
+        privacy: 'Privacy policy',
+        kvkk: 'KVKK disclosure',
+    },
     appLock: 'App lock',
     appLockTitle: 'Unlock with {method}',
     appLockHint:

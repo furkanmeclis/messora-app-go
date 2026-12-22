@@ -599,7 +599,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	bill.SetReferrals(out.referrals)
 	idsvc.SetReferral(out.referrals.Signup)
 	out.plansSvc = plans.New(pool, plans.Options{Plans: func() entitlements.Provider { return out.plans },
-		Invalidate: planDB.Invalidate, InvalidateAll: planDB.InvalidateAll, Credits: credit, AI: aiSvc, Identity: idsvc, Redis: rdb, Logger: log})
+		Invalidate: planDB.Invalidate, InvalidateAll: planDB.InvalidateAll, Credits: credit, AI: aiSvc, Identity: idsvc, Redis: rdb, Logger: log, Flag: rt.Flag})
 	// The website's Google accounts (the admin panel): the settings page's
 	// values, else GOOGLE_* of the environment.
 	out.google = google.New(pool, google.Options{Sealer: sealer, Env: cfg.Google, Logger: log})
@@ -618,7 +618,8 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		DeleteTemplate: ch.DeleteTemplate,
 		// Removing a bought extension stops its renewal; a reinstall
 		// within the paid period resumes it (docs/BILLING.md "Extensions").
-		OnInstalled: bill.ExtensionInstalled, OnRemoving: bill.ExtensionRemoving})
+		OnInstalled: bill.ExtensionInstalled, OnRemoving: bill.ExtensionRemoving,
+		DecorateOffers: bill.DecorateOffers})
 	wireSearch(out.search, out.market, rt)
 	// The automation editor's extension triggers and actions are checked
 	// against the installed extensions.
@@ -703,6 +704,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	sh.SetPlans(svc.planOf())
 	sh.SetLimits(svc.limits)
 	sh.SetLogoLimit(func(ctx context.Context) int64 { return svc.runtime.Get(ctx).Media.LogoBytes() })
+	sh.SetRegion(settings.NewRegionService(pool, svc.billing.RegionBilling))
 	ch := channels.NewHandler(svc.channels, channels.HandlerOptions{PublicURL: svc.cfg.PublicAppURL, WebhookBaseURL: svc.cfg.Meta.WebhookBaseURL}, log)
 	aih := ai.NewHandler(svc.ai, log)
 	nh := notify.NewHandler(svc.notify, log)

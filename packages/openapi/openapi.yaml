@@ -1531,6 +1531,48 @@ paths:
               schema: { $ref: "#/components/schemas/ConsentSettingsResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /settings/region:
+    get:
+      operationId: getWorkspaceRegion
+      x-mobile: true
+      tags: [settings]
+      summary: The company's region and what it means for billing
+      description: >-
+        The company's country (ISO 3166-1 alpha-2). It decides how the
+        company is billed (Türkiye: TL with KDV; every other country: US
+        dollars) and is the region the İYS module reads; every other feature
+        is open to every region. `locked` is true once the company has a
+        proforma or an invoice: then only Messora support can change it.
+      security: [{ session: [settings.read] }]
+      responses:
+        "200":
+          description: Region
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkspaceRegionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updateWorkspaceRegion
+      tags: [settings]
+      summary: Change the company's region
+      description: >-
+        Allowed until the company's first proforma or invoice; after that
+        409 REGION_LOCKED (Messora support changes it). Written to the
+        audit log as tenant.region_update.
+      security: [{ session: [settings.update] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateWorkspaceRegionRequest" }
+      responses:
+        "200":
+          description: Region
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkspaceRegionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /settings/quiet-hours:
     get:
       operationId: getQuietHours
@@ -3570,18 +3612,18 @@ paths:
         read are left out silently. An app connected over MCP also needs the tool pack of the type
         (contacts: contacts, groups, segments and tags; inbox: conversations, messages and quick
         replies; messaging: phone numbers; campaigns; templates: templates and offers; automations:
-        automations and ready-made ones; webhooks; library; insights: help articles; market:
+        automations; webhooks; library; insights: help articles; market:
         extensions; ai_profiles: AI profiles; support: support tickets), and never finds members:
         no result does not mean that no record exists. `not_granted` names the types left out
         because a pack was not granted (never members, which no pack shows). Only a signed-in
         member finds AI profiles, members, library files, quick replies (quick_replies.read),
-        ready-made automations (`automation_presets`, automations.read), the extensions of the
-        market (extensions.manage), the company's support tickets and Messora's help articles (the
+        the extensions of the market (extensions.manage; the ready automations are content packs
+        there; `automation_presets` is kept for store app 1.0.1 and finds nothing), the company's support tickets and Messora's help articles (the
         last two need no permission); an API key never does. Conversations and their messages follow
         the inbox visibility rules: without conversations.read_all only conversations assigned to the caller
         or to nobody are found. When the search engine is unavailable the answer comes from the
-        database (`engine: database`), covering contacts by name, phone or e-mail, and the ready-made
-        automations, extensions and help articles, which do not need the engine. A session
+        database (`engine: database`), covering contacts by name, phone or e-mail, and the
+        extensions and help articles, which do not need the engine. A session
         also gets `quick_actions`: panel actions matching the query that its permissions allow,
         marked `locked` when the plan does not include them.
       security: [{ session: [search.read] }, { apiKey: [search.read] }]
@@ -6405,11 +6447,14 @@ paths:
     get:
       operationId: listAutomationPresets
       x-mobile: true
+      deprecated: true
       tags: [automations]
-      summary: The library of ready-made automations
+      summary: The former library of ready-made automations (always empty)
       description: >-
-        Built-in presets (versioned definitions shipped with Messora): title, description,
-        trigger, steps and the values the user must choose after installing (setup).
+        Always an empty list. The ready automations are content packs of the Market now
+        (`GET /extensions`, category `automation-recipes`), installed with
+        `POST /extensions/{extensionKey}/install`. Kept for store app 1.0.1, which shows its
+        empty state.
       security: [{ session: [automations.read] }]
       responses:
         "200":
@@ -6423,12 +6468,15 @@ paths:
     post:
       operationId: installAutomationPreset
       x-mobile: true
+      deprecated: true
       tags: [automations]
-      summary: Install a preset as a new, disabled automation
+      summary: The former install of a ready-made automation (always 409)
       description: >-
-        Creates a normal, freely editable automation from the preset (inactive). Values the
-        preset cannot know (which template, which agent) are listed in the automation's setup;
-        it cannot be enabled until they are filled.
+        Always answers 409 with the code `PRESETS_MOVED` (409 because store app 1.0.1 shows the server's text only for 409 and 422): the ready automations are content packs
+        of the Market now (`GET /extensions`, category `automation-recipes`), installed with
+        `POST /extensions/{extensionKey}/install`. Kept for store app 1.0.1, which may still offer
+        a preset from a cached list; the message (in the language of Accept-Language) tells the
+        user where the ready automations went. A body is accepted and ignored.
       security: [{ session: [automations.manage] }]
       parameters:
         - name: presetKey
@@ -6438,19 +6486,20 @@ paths:
         - name: lang
           in: query
           required: false
-          description: Language of the name and setup labels (tr or en; default the workspace language).
+          description: Ignored (sent by store app 1.0.1).
           schema: { type: string, enum: [tr, en] }
       requestBody:
         required: false
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/InstallAutomationPresetRequest" }
+            schema: { type: object, description: Ignored. }
       responses:
-        "201":
-          description: Installed
+        "409":
+          description: The ready automations moved to the Market (`PRESETS_MOVED`).
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/AutomationResponse" }
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+              example: {"error": {"code": "PRESETS_MOVED", "message": "Ready automations have moved to the Market. Install them from Market › Ready automations.", "details": []}, "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
         default: { $ref: "#/components/responses/Error" }
 
   # ── Outgoing webhooks ───────────────────────────────────────────────────────
@@ -7277,8 +7326,9 @@ paths:
         in US dollars for buyers abroad with their tax (`tax_rate`,
         `tax_name`) and in TL for buyers in Türkiye (`*_try`, `tax_rate_try`;
         null before a TL price rate is set), whether the prices contain the
-        tax (`tax_included`), the limits that matter when choosing a plan and the included features, in display
-        order. Only active, public plans are listed. No authentication is
+        tax (`tax_included`), the limits that matter when choosing a plan, the included features
+        and what the plan offers of each Market extension (`extensions`: included, purchasable or
+        hidden, without prices), in display order. Only active, public plans are listed. No authentication is
         needed and any host answers, so a website can fetch it straight from
         the browser (`Access-Control-Allow-Origin: *`).
 
@@ -8090,6 +8140,16 @@ paths:
           schema: { $ref: "#/components/schemas/TenantStatus" }
         - { name: plan, in: query, description: "Plan key; `none` = companies without a plan.", schema: { type: string, maxLength: 40 } }
         - { name: subscription_status, in: query, schema: { $ref: "#/components/schemas/SubscriptionStatus" } }
+        - { name: country, in: query, description: "The company's region.", schema: { type: string, pattern: '^[A-Z]{2}$' } }
+        - name: country_source
+          in: query
+          description: Who set the region; repeat for several (derived and backfill are the regions to review).
+          style: form
+          explode: true
+          schema:
+            type: array
+            maxItems: 5
+            items: { $ref: "#/components/schemas/CountrySource" }
         - { $ref: "#/components/parameters/PlatformFrom" }
         - { $ref: "#/components/parameters/PlatformTo" }
         - { name: sort, in: query, schema: { $ref: "#/components/schemas/PlatformTenantSort" } }
@@ -9070,6 +9130,23 @@ paths:
 
   /platform/plans/{planKey}/extensions:
     parameters: [{ $ref: "#/components/parameters/PlanKey" }]
+    get:
+      operationId: getPlatformPlanExtensions
+      tags: [platform]
+      summary: The plan's row of the plan × extension matrix
+      description: >-
+        Every published extension's cell on the plan: the stored cell, else the manifest's default (as
+        the companies see it: a purchasable cell on a free extension, which has no price, reads as
+        included). `grace` is always empty.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: The plan's matrix row
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformPlanExtensionsResponse" }
+        default: { $ref: "#/components/responses/Error" }
     patch:
       operationId: updatePlatformPlanExtensions
       tags: [platform]
@@ -9080,7 +9157,8 @@ paths:
         (422). Taking an extension out of the plan (included → purchasable or hidden) never applies
         mid-period: every company on the plan with the extension installed gets a `grace` right until
         its period ends (the later of the paid period's end and a past-due company's grace, or the end
-        of Messora's trial); without a period it applies at once; `grace` counts both.
+        of Messora's trial); without a period it applies at once; `grace` counts both. A purchasable
+        cell on a free extension (no price) reads as included. Answers the whole row as the GET does.
         Applies to every company within 30 seconds (at once on this replica); recorded in the platform
         audit log.
       security: [{ platform: [] }]
@@ -9135,6 +9213,71 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PlatformTenantPlanResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/tenants/{tenantId}/extension-rights:
+    parameters: [{ $ref: "#/components/parameters/TenantId" }]
+    get:
+      operationId: listPlatformTenantExtensionRights
+      tags: [platform]
+      summary: A company's extension rights
+      description: Every right of the company (all sources, ended ones too), newest first; at most 200.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: The rights
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformExtensionRightListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: grantPlatformTenantExtensionRight
+      tags: [platform]
+      summary: Give one company an extension
+      description: >-
+        A right of source `admin` from now until `ends_at` (null: for good), whatever the company's
+        plan offers. The extension must be published; `ends_at` must be in the future. Takes effect at
+        once; recorded in both audit logs with the reason.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GrantExtensionRightRequest" }
+      responses:
+        "201":
+          description: Granted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformExtensionRightResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/tenants/{tenantId}/extension-rights/{rightId}:
+    parameters:
+      - { $ref: "#/components/parameters/TenantId" }
+      - { name: rightId, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      operationId: revokePlatformTenantExtensionRight
+      tags: [platform]
+      summary: End a right given by the admin
+      description: >-
+        Ends a running right of source `admin` now (the row stays as history). Other sources are
+        billing's (404 here). Takes effect at once; recorded in both audit logs with the reason.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RevokeExtensionRightRequest" }
+      responses:
+        "200":
+          description: Ended
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformExtensionRightResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   /platform/tenants/{tenantId}/ai-credits:
@@ -9942,7 +10085,9 @@ paths:
         and an individual the 11-digit TCKN; elsewhere the number is
         optional and checked against the country's VAT number format where
         it is known (the format only, no register is asked). The billing
-        e-mail address gets the billing mail, like the owners.
+        e-mail address gets the billing mail, like the owners. The country
+        is the company's region (it decides the currency): another country
+        is refused with 409 BILLING_COUNTRY_MISMATCH.
       security: [{ session: [settings.update] }]
       x-messora-read-only: allow
       requestBody:
@@ -15482,6 +15627,78 @@ components:
         package:
           type: [string, "null"]
           description: The main extension this one belongs to (e.g. mcp for an MCP tool pack).
+        price:
+          $ref: "#/components/schemas/ExtensionPrice"
+        trial_days:
+          type: integer
+          description: >-
+            The platform admin's trial length in days, once per company and extension. Absent
+            without a trial, and when `price` is.
+        trial_available:
+          type: boolean
+          description: >-
+            The workspace can start the trial now: the extension has trial days, is purchasable on
+            the plan and the company never tried it. Present with `trial_days`.
+        right:
+          $ref: "#/components/schemas/ExtensionRight"
+    ExtensionPrice:
+      type: object
+      required: [model, currency]
+      description: >-
+        The extension's list price in the workspace's billing currency, converted like a plan's
+        (TL at the TL price rate for a workspace whose invoice details are in Türkiye, else US
+        dollars). Present only on a purchasable or owned extension that has a price; absent for a
+        free, included or hidden one, and for TL without a rate. A code or reward discount is not
+        applied.
+      properties:
+        model:
+          type: string
+          enum: [one_time, subscription]
+        currency: { $ref: "#/components/schemas/BillingCurrency" }
+        month:
+          $ref: "#/components/schemas/Amount"
+          description: "subscription: the monthly price."
+        year:
+          $ref: "#/components/schemas/Amount"
+          description: "subscription: the yearly price (ten monthly prices without an own yearly price)."
+        once:
+          $ref: "#/components/schemas/Amount"
+          description: "one_time: the price."
+    ExtensionRight:
+      type: object
+      required: [source, state, model, ends_at, cancel_at_period_end]
+      description: >-
+        The company's current right to the extension. active: a right valid now (a bought one
+        first, a permanent one over one that ends, else the one that ends last); pending: bought
+        during Messora's trial, a line of the next plan proforma. Absent without either.
+      properties:
+        source:
+          type: string
+          enum: [purchase, trial, admin, promo, referral, grace]
+          description: >-
+            purchase: bought; trial: the extension's free trial; admin: given by Messora; promo: a
+            code's benefit; referral: a referral reward; grace: kept until the period's end after
+            the plan stopped including it.
+        state:
+          type: string
+          enum: [active, pending]
+        model:
+          type: [string, "null"]
+          enum: [subscription, one_time, null]
+          description: A bought right's model (null for the other sources).
+        ends_at:
+          type: [string, "null"]
+          format: date-time
+          description: >-
+            When the right ends (a renewing subscription renews then with the plan); null:
+            permanent, or pending.
+        cancel_at_period_end: { type: boolean, description: "A bought subscription that will not renew." }
+        price:
+          $ref: "#/components/schemas/Amount"
+          description: >-
+            A bought right's list price per renewal (the plan's cycle; one_time: what it cost), in
+            `currency`. Absent for the other sources and for TL without a rate.
+        currency: { $ref: "#/components/schemas/BillingCurrency" }
     ExtensionItem:
       type: object
       required: [kind, key, name]
@@ -15906,7 +16123,7 @@ components:
         name: { type: string }
     PlatformExtension:
       type: object
-      required: [key, name, kind, runtime, featured, rollout, workspaces, installs, versions, pricing, trial_days]
+      required: [key, name, kind, runtime, featured, rollout, workspaces, installs, versions, pricing, trial_days, requires]
       properties:
         key: { type: string }
         name: { type: string, description: The newest version's name in English. }
@@ -15920,6 +16137,52 @@ components:
         versions: { type: array, items: { $ref: "#/components/schemas/PlatformExtensionVersion" } }
         pricing: { $ref: "#/components/schemas/PlatformExtensionPricing" }
         trial_days: { type: integer, minimum: 0, maximum: 60, description: "Trial length, once per company and extension; 0 = no trial." }
+        requires:
+          type: array
+          items: { type: string }
+          description: The newest version's required extensions (a sub-extension names its main one first).
+        package: { type: string, description: "A sub-extension's main extension (the matrix editor indents it under it)." }
+    PlatformExtensionRight:
+      type: object
+      required: [id, extension, source, starts_at, ends_at, cancel_at_period_end, model, note, created_at, active]
+      properties:
+        id: { type: string, format: uuid }
+        extension: { type: string }
+        source: { type: string, enum: [purchase, trial, admin, promo, referral, grace] }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: [string, "null"], format: date-time, description: "null: for good." }
+        cancel_at_period_end: { type: boolean }
+        model:
+          type: [string, "null"]
+          enum: [subscription, one_time, null]
+        note: { type: string, description: The reason or the billing note. }
+        created_at: { type: string, format: date-time }
+        active: { type: boolean, description: Valid now. }
+    PlatformExtensionRightResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformExtensionRight" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformExtensionRightListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PlatformExtensionRight" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    GrantExtensionRightRequest:
+      type: object
+      additionalProperties: false
+      required: [extension, reason]
+      properties:
+        extension: { type: string, pattern: '^[a-z0-9][a-z0-9-]{1,39}$' }
+        ends_at: { type: [string, "null"], format: date-time, description: "In the future; null or absent: for good." }
+        reason: { type: string, minLength: 3, maxLength: 500 }
+      example: {"extension": "public-api", "ends_at": "2027-06-30T21:00:00Z", "reason": "Enterprise pilot"}
+    RevokeExtensionRightRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 3, maxLength: 500 }
     PlatformExtensionPricing:
       type: object
       required: [model]
@@ -17025,6 +17288,12 @@ components:
         mfa_enabled: { type: boolean }
         locale: { type: string }
         timezone: { type: string }
+        country:
+          type: string
+          description: >-
+            Where the person works (ISO 3166-1 alpha-2). It suggests their
+            language and time zone and picks the legal texts they are shown
+            (KVKK in Türkiye); it never changes how the company is billed.
         last_login_at: { type: [string, "null"], format: date-time }
         created_at: { type: string, format: date-time }
 
@@ -17080,6 +17349,9 @@ components:
                 The workspace's own public API base URL (url + /api/v1). API keys
                 of this workspace work only there; there is no shared API host.
             plan: { $ref: "#/components/schemas/MePlan" }
+            country:
+              type: string
+              description: The company's region (ISO 3166-1 alpha-2); it decides how the company is billed.
         support:
           oneOf:
             - { $ref: "#/components/schemas/SupportInfo" }
@@ -17169,6 +17441,7 @@ components:
             terms: { type: string }
             help: { type: string }
             support: { type: string }
+            kvkk: { type: string, description: "The KVKK disclosure, shown to people in Türkiye." }
         passkeys:
           type: boolean
           description: Passkeys work at this address (the platform's own hosts; not custom domains).
@@ -17187,6 +17460,10 @@ components:
         name: { $ref: "#/components/schemas/PersonName" }
         locale: { type: string, pattern: '^[a-z]{2}(-[A-Z]{2})?$' }
         timezone: { type: string, minLength: 1, maxLength: 64 }
+        country:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: The person's region; language and time zone stay as they are.
 
     ChangePasswordRequest:
       type: object
@@ -19466,8 +19743,7 @@ components:
         data:
           type: object
           required: [conversation, routing_reason]
-          example: { conversation: { id: 019a8c2e-4f1b-7a0e-9c3d-5e7a1000000e, status: open, routing_state: placed, routing_reason: external,
-            department: { id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f, code: billing, name: Muhasebe } }, routing_reason: external }
+          example: {"conversation": {"id": "019a8c2e-4f1b-7a0e-9c3d-5e7a1000000e", "contact": {"id": "019a8c2e-4f1b-7a09-9c3d-5e7a10000009", "phone": "+905321234567", "name": "Ayşe Yılmaz", "profile_name": "Ayşe", "opted_out": false, "ai_disabled": false}, "phone_number": {"id": "019a8c2e-4f1b-7a04-9c3d-5e7a10000004", "account_id": "019a8c2e-4f1b-7a0f-9c3d-5e7a1000000f", "display_phone_number": "+90 212 555 01 23", "verified_name": "Messora Demo"}, "status": "open", "assignee": {"id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007", "name": "Mehmet Kaya"}, "unread_count": 2, "last_message_at": "2026-11-25T08:41:00Z", "last_inbound_at": "2026-11-25T08:41:00Z", "window_open": true, "window_expires_at": "2026-11-26T08:41:00Z", "last_message": {"direction": "inbound", "type": "text", "body": "Siparişim ne zaman gelir?", "status": "received"}, "closed_at": null, "created_at": "2026-11-20T12:00:00Z", "owner_type": "human", "ai_mode": "suggest", "ai_status": "idle", "ai_status_detail": null, "ai_profile_id": "019a8c2e-4f1b-7a20-9c3d-5e7a10000020", "pending_handoff_id": null, "routing_state": "placed", "routing_reason": "external", "department": {"id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f", "code": "billing", "name": "Muhasebe"}}, "routing_reason": "external"}
           properties:
             conversation: { $ref: "#/components/schemas/Conversation" }
             routing_reason: { type: string, enum: [external] }
@@ -20980,6 +21256,49 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/ConsentSettings" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    CountrySource:
+      type: string
+      enum: [signup, derived, owner, admin, backfill]
+      description: >-
+        Who set the company's region: chosen at sign-up, derived from the
+        sign-up language (no choice sent), the owner in Settings, the
+        platform admin, or the region migration.
+      x-enum-varnames: [CountrySourceSignup, CountrySourceDerived, CountrySourceOwner, CountrySourceAdmin, CountrySourceBackfill]
+
+    WorkspaceRegion:
+      type: object
+      required: [country, source, locked, billing]
+      properties:
+        country: { type: string, pattern: '^[A-Z]{2}$' }
+        source: { $ref: "#/components/schemas/CountrySource" }
+        locked:
+          type: boolean
+          description: The company has billing documents; only Messora support can change the region.
+        billing: { $ref: "#/components/schemas/WorkspaceRegionBilling" }
+
+    WorkspaceRegionBilling:
+      type: object
+      required: [currency, provider]
+      description: What the region means for payment.
+      properties:
+        currency: { $ref: "#/components/schemas/BillingCurrency" }
+        provider: { type: string, enum: [paytr], x-enum-varnames: [RegionProviderPaytr], description: The card payment provider. }
+        tax_included_name:
+          type: string
+          description: The tax on the company's documents (e.g. KDV); absent when no rate applies.
+
+    WorkspaceRegionResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/WorkspaceRegion" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    UpdateWorkspaceRegionRequest:
+      type: object
+      additionalProperties: false
+      required: [country]
+      properties:
+        country: { type: string, pattern: '^[A-Z]{2}$' }
 
     QuietHoursDay:
       type: string
@@ -23540,27 +23859,6 @@ components:
         key: { type: string }
         version: { type: integer }
 
-    InstallAutomationPresetRequest:
-      type: object
-      additionalProperties: false
-      properties:
-        name: { type: string, minLength: 1, maxLength: 120, description: Replaces the preset's title as the automation's name. }
-        values:
-          type: array
-          maxItems: 10
-          description: >-
-            Starting values for the preset's own steps (for example a sector's welcome text): `text`
-            of a reply step or `tag` of an add_tag step. Other fields are refused.
-          items: { $ref: "#/components/schemas/AutomationPresetValue" }
-    AutomationPresetValue:
-      type: object
-      additionalProperties: false
-      required: [step_id, field, value]
-      properties:
-        step_id: { type: string, minLength: 1, maxLength: 64 }
-        field: { type: string, enum: [text, tag] }
-        value: { type: string, minLength: 1, maxLength: 1024 }
-
     AutomationPresetSetup:
       type: object
       required: [step_id, field, label]
@@ -24041,6 +24339,14 @@ components:
             code makes the new company a referral of the inviting one and gives
             it the programme's advantage; an unknown or switched-off code is
             ignored (the sign-up goes on).
+        country:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: >-
+            The company's country (ISO 3166-1 alpha-2). It decides how the
+            company is billed: TL with KDV in Türkiye, US dollars elsewhere.
+            When omitted it is derived from `locale` and flagged for the
+            platform admin.
 
     TenantRef:
       type: object
@@ -24754,6 +25060,8 @@ components:
         primary_host: { type: [string, "null"] }
         url: { type: [string, "null"] }
         created_at: { type: string, format: date-time }
+        country: { type: string, description: "The company's region (ISO 3166-1 alpha-2)." }
+        country_source: { $ref: "#/components/schemas/CountrySource" }
 
     PlatformDomain:
       type: object
@@ -24852,6 +25160,12 @@ components:
         owner_email: { $ref: "#/components/schemas/Email" }
         locale: { $ref: "#/components/schemas/Locale" }
         trial_days: { type: integer, minimum: 0, maximum: 365, description: "0 starts the company without a trial (subscription active)." }
+        country:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: >-
+            The company's country (ISO 3166-1 alpha-2); it decides how the
+            company is billed. Default TR.
 
     OwnerInvitation:
       type: object
@@ -24877,6 +25191,15 @@ components:
         name: { type: string, minLength: 1, maxLength: 120 }
         trial_ends_at: { type: [string, "null"], format: date-time }
         subscription_status: { $ref: "#/components/schemas/SubscriptionStatus" }
+        country:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: >-
+            The company's region; needs country_reason. Allowed with billing
+            documents: issued documents keep their currency, new proformas use
+            the new region's currency and tax. The same country confirms a
+            derived or backfilled region (source becomes admin).
+        country_reason: { type: string, minLength: 1, maxLength: 500, description: Why the region changes (both audit logs). }
 
     SuspendTenantRequest:
       type: object
@@ -24932,6 +25255,7 @@ components:
         locked_until: { type: [string, "null"], format: date-time }
         last_login_at: { type: [string, "null"], format: date-time }
         created_at: { type: string, format: date-time }
+        country: { type: string, description: "The person's region (ISO 3166-1 alpha-2)." }
 
     PlatformAdminAccount:
       type: object
@@ -25297,6 +25621,10 @@ components:
               - { key: c1k, min_contacts: 0, max_contacts: 1000, monthly_usd: 0, yearly_usd: 0, monthly_try: 0, yearly_try: 0 }
               - { key: c5k, min_contacts: 1001, max_contacts: 5000, monthly_usd: 12, yearly_usd: 120, monthly_try: 509, yearly_try: 5090 }
               - { key: c20k, min_contacts: 5001, max_contacts: null, monthly_usd: 39, yearly_usd: 390, monthly_try: 1653, yearly_try: 16530 }
+            extensions:
+              - { key: mcp, name: { tr: "MCP sunucusu", en: "MCP server", de: "MCP-Server", fr: "Serveur MCP", it: "Server MCP", es: "Servidor MCP" }, package: null, state: purchasable }
+              - { key: public-api, name: { tr: "Public API", en: "Public API", de: "Öffentliche API", fr: "API publique", it: "API pubblica", es: "API pública" }, package: null, state: purchasable }
+              - { key: webhooks, name: { tr: "Webhook'lar", en: "Webhooks", de: "Webhooks", fr: "Webhooks", it: "Webhook", es: "Webhooks" }, package: null, state: included }
           - key: enterprise
             name: { tr: "Kurumsal", en: "Enterprise" }
             description: { tr: "Özel limitler, kendi alan adınız, SMTP sunucunuz ve AI anahtarlarınız; teklifle.", en: "Custom limits, your own domain, SMTP server and AI keys; priced per offer." }
@@ -25306,11 +25634,15 @@ components:
                       webhook_endpoints: 50, storage_bytes: null, campaign_messages_per_second: null }
             features: { custom_smtp: true, byo_ai_keys: true, custom_domain: true, public_api: true, webhooks: true, ai_agents: true }
             contact_tiers: []
+            extensions:
+              - { key: mcp, name: { tr: "MCP sunucusu", en: "MCP server", de: "MCP-Server", fr: "Serveur MCP", it: "Server MCP", es: "Servidor MCP" }, package: null, state: included }
+              - { key: public-api, name: { tr: "Public API", en: "Public API", de: "Öffentliche API", fr: "API publique", it: "API pubblica", es: "API pública" }, package: null, state: included }
+              - { key: webhooks, name: { tr: "Webhook'lar", en: "Webhooks", de: "Webhooks", fr: "Webhooks", it: "Webhook", es: "Webhooks" }, package: null, state: included }
         updated_at: "2026-11-28T09:00:00Z"
         try_prices_from: "2026-12-01T09:00:00Z"
     PublicPlan:
       type: object
-      required: [key, name, description, prices, limits, features, contact_tiers]
+      required: [key, name, description, prices, limits, features, contact_tiers, extensions]
       properties:
         key: { type: string, description: "Stable plan key, e.g. `starter`." }
         contact_tiers:
@@ -25324,6 +25656,36 @@ components:
         prices: { $ref: "#/components/schemas/PublicPlanPrices" }
         limits: { $ref: "#/components/schemas/PublicPlanLimits" }
         features: { $ref: "#/components/schemas/PlanFeatures" }
+        extensions:
+          type: array
+          items: { $ref: "#/components/schemas/PublicPlanExtension" }
+          description: >-
+            What the plan offers of each Market add-on available to every
+            workspace, in key order: the plan × extension matrix, else the
+            extension's default (its manifest and price model). Content packs
+            (the ready automations) are not listed. No prices: the Market
+            shows them.
+    PublicPlanExtension:
+      type: object
+      required: [key, name, package, state]
+      properties:
+        key: { type: string, description: "Extension key, e.g. `public-api`; its Market page is `/market/{key}`." }
+        name: { $ref: "#/components/schemas/PublicExtensionName" }
+        package:
+          type: [string, "null"]
+          description: The main extension's key on a sub-extension (an MCP tool pack's `mcp`); null otherwise.
+        state: { $ref: "#/components/schemas/PlanExtensionState" }
+    PublicExtensionName:
+      type: object
+      description: The extension's name in each website language (a missing translation is the English name).
+      required: [tr, en, de, fr, it, es]
+      properties:
+        tr: { type: string }
+        en: { type: string }
+        de: { type: string }
+        fr: { type: string }
+        it: { type: string }
+        es: { type: string }
     PublicPlanPrices:
       type: object
       required: [monthly_usd, yearly_usd, tax_rate, tax_name, tax_included, currency, custom_pricing, monthly_try, yearly_try, tax_rate_try, tax_name_try]
@@ -25623,6 +25985,7 @@ components:
         terms_url: { type: string, maxLength: 500 }
         cookies_url: { type: string, maxLength: 500 }
         data_request_url: { type: string, maxLength: 500 }
+        kvkk_url: { type: string, maxLength: 500, description: The KVKK disclosure shown to people in Türkiye; empty hides the link. }
     PlatformRuntimeSettings:
       type: object
       required: [signup, fairness, media, branding, legal, flags, catalogue]
@@ -26193,7 +26556,14 @@ components:
         tax_number: { type: string, maxLength: 40, description: "In Türkiye VKN (10 digits, companies) or TCKN (11 digits, individuals); elsewhere the VAT or tax number, optional. Spaces, dots and dashes are dropped." }
         address: { type: string, minLength: 5, maxLength: 500 }
         city: { type: string, maxLength: 100 }
-        country: { type: string, pattern: '^[A-Z]{2}$', default: TR, description: ISO 3166-1 alpha-2; it decides the tax. }
+        country:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: >-
+            ISO 3166-1 alpha-2; it must be the company's region (Settings ›
+            Language and time), which decides the currency and the tax.
+            Omitted: the company's region. Another country: 409
+            BILLING_COUNTRY_MISMATCH.
         email: { type: string, format: email, maxLength: 254 }
         phone: { type: string, maxLength: 40 }
     BillingProfile:
@@ -26206,7 +26576,7 @@ components:
         tax_number: { type: string }
         address: { type: string }
         city: { type: string }
-        country: { type: string }
+        country: { type: string, description: "The invoice country: the company's region." }
         email: { type: string }
         phone: { type: string }
         updated_at: { type: string, format: date-time }

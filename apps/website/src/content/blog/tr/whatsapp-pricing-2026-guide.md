@@ -19,6 +19,8 @@ faq:
 
 WhatsApp Business API'nin en çok sorulan sorusu: "Mesaj başına ne ödeyeceğim?" Cevap, mesajın türüne, alıcının ülkesine ve ayda kaç mesaj gönderdiğinize göre değişiyor. Bu rehberde Meta'nın 2026'daki fiyatlandırma modelini, Türkiye tarifesini, 1 Ekim 2026'da yürürlüğe giren değişiklikleri ve TL cinsinden örnek hesapları bulacaksınız.
 
+API'nin kendisine yeniyseniz önce [WhatsApp Business API nedir?](/what-is-whatsapp-business-api) rehberine göz atın.
+
 Önce iki ayrımı netleştirelim:
 
 - **Meta ücretleri:** Meta'nın her teslim edilen mesaj için aldığı ücret. Hangi platformu kullanırsanız kullanın ödersiniz.

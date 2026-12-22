@@ -201,6 +201,7 @@ const admin: Messages['admin'] = {
             pricing: 'Fiyat',
             limits: 'Limitler',
             features: 'Özellikler',
+            extensions: 'Eklentiler',
             tiers: 'Kişi aralıkları',
             preview: 'Önizleme',
             history: 'Geçmiş',
@@ -353,6 +354,9 @@ const admin: Messages['admin'] = {
             terms_url: 'Kullanım koşulları',
             cookies_url: 'Çerez politikası (isteğe bağlı)',
             data_request_url: 'Veri talep formu (isteğe bağlı)',
+            kvkk_url: 'KVKK aydınlatma metni (isteğe bağlı)',
+            kvkk_urlHint:
+                'Bölgesi Türkiye olan kişilere gösterilir; boş bırakılırsa bağlantı gizlenir.',
             data_request_urlHint: 'Meta’ya verilen veri silme adresi de budur.',
         },
         fairness: {

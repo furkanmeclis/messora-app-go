@@ -5,7 +5,7 @@ import { configuredBaseDomain } from '@/lib/platform-host';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
 import { AdminListPage } from '../list-page';
-import { apiQuery, pageParams } from '../table-params';
+import { apiQuery, pageParams, withRegion } from '../table-params';
 import { TenantList, TenantSelects } from './tenant-list';
 import { CreateTenant } from './tenants-client';
 
@@ -30,10 +30,13 @@ export default async function TenantsPage({
 }) {
     const sp = await searchParams;
     const { page, limit, sort } = pageParams(sp, SORTS);
-    const q = apiQuery(
+    const q = withRegion(
+        apiQuery(
+            sp,
+            ['q', 'status', 'plan', 'subscription_status', 'from', 'to'],
+            { page, limit, sort: sort ?? 'newest' },
+        ),
         sp,
-        ['q', 'status', 'plan', 'subscription_status', 'from', 'to'],
-        { page, limit, sort: sort ?? 'newest' },
     );
     const [t, list, plans] = await Promise.all([
         getT(),
@@ -69,7 +72,12 @@ export default async function TenantsPage({
                     ],
                 },
                 selects: <TenantSelects plans={plans} />,
-                selectParams: ['subscription_status', 'plan'],
+                selectParams: [
+                    'subscription_status',
+                    'plan',
+                    'country',
+                    'country_source',
+                ],
                 dateRange: true,
             }}
         >

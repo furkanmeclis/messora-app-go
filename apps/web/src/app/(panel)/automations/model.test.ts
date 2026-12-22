@@ -7,6 +7,8 @@ import {
     eventVariablesOf,
     extensionActions,
     extensionIconSvg,
+    lockedStep,
+    stepExtension,
     type ExtensionPoints,
     newExtensionAction,
     pointName,
@@ -529,4 +531,20 @@ test('palette actions are concrete and start with their defaults', () => {
         },
     ]);
     assert.deepEqual(withDefault.params, { status: 'completed' });
+});
+
+test('AI and HTTP steps are locked while their extension is not active', () => {
+    assert.equal(stepExtension('ai_auto_reply'), 'ai-agents');
+    assert.equal(stepExtension('handoff_to_ai'), 'ai-agents');
+    assert.equal(stepExtension('http_request'), 'webhooks');
+    assert.equal(stepExtension('add_tag'), null);
+    const states = { 'ai-agents': 'not_installed', webhooks: 'active' };
+    assert.equal(lockedStep('ai_generate_message', states), 'ai-agents');
+    assert.equal(lockedStep('http_request', states), null);
+    assert.equal(
+        lockedStep('http_request', { webhooks: 'paused' }),
+        'webhooks',
+    );
+    assert.equal(lockedStep('add_tag', states), null);
+    assert.equal(lockedStep('ai_auto_reply', undefined), null);
 });

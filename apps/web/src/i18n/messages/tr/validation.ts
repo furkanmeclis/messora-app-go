@@ -810,6 +810,7 @@ export const validationMessages: Record<string, string> = {
     'This ticket has no company': 'Bu talebin bir firması yok',
     'The test e-mail could not be sent: ': 'Test e-postası gönderilemedi: ',
     'Choose USD or TRY.': 'USD ya da TRY seçin.',
+    'Say why the region changes.': 'Bölgenin neden değiştiğini yazın.',
     'Choose a country.': 'Bir ülke seçin.',
     'A tax number has 4 to 20 letters and digits; leave it empty when you have none.':
         'Vergi numarası 4–20 harf ve rakamdan oluşur; yoksa boş bırakın.',

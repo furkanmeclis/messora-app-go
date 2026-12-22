@@ -210,3 +210,100 @@ func TestPlatformMatrixEdit(t *testing.T) {
 		t.Errorf("no-period company got %d rights", n)
 	}
 }
+
+// The platform admin gives one company an extension its plan only sells
+// (spec §5.1 per-company override): a right of source admin, active at
+// once (the company's cached plan is dropped), listed, recorded in both
+// audit logs with the reason; ending it takes the extension away at once.
+// A grant needs a reason, a published extension and a future end.
+func TestPlatformGrantRight(t *testing.T) {
+	m := newMarketCase(t)
+	h := m.h
+	ctx := context.Background()
+	installBuiltins(t, h.owner, h.tenantID)
+	m.rule("growth", "webhooks", "purchasable")
+	state := func() entitlements.ExtState {
+		t.Helper()
+		p, err := h.svc.planDB.Limits(ctx, h.tenantID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p.Extension("webhooks")
+	}
+	if st := state(); st == entitlements.ExtActive {
+		t.Fatalf("webhooks before the grant: %s", st)
+	}
+	base := "/tenants/" + h.tenantID.String() + "/extension-rights"
+	grant := func(body map[string]any) resp {
+		return h.adminDo(call{method: "POST", path: base, body: body})
+	}
+	h.expect(grant(map[string]any{"extension": "webhooks"}), 422, "")
+	h.expect(grant(map[string]any{"extension": "webhooks", "reason": "  "}), 422, "VALIDATION_ERROR")
+	h.expect(grant(map[string]any{"extension": "no-such-ext", "reason": "Enterprise pilot"}), 422, "VALIDATION_ERROR")
+	h.expect(grant(map[string]any{"extension": "webhooks", "reason": "Enterprise pilot",
+		"ends_at": time.Now().Add(-time.Hour).UTC().Format(time.RFC3339)}), 422, "VALIDATION_ERROR")
+	h.expect(h.adminDo(call{method: "POST", path: "/tenants/" + uuid.NewString() + "/extension-rights",
+		body: map[string]any{"extension": "webhooks", "reason": "Enterprise pilot"}}), 404, "NOT_FOUND")
+
+	ends := time.Now().Add(30 * 24 * time.Hour).UTC().Truncate(time.Second)
+	r := grant(map[string]any{"extension": "webhooks", "reason": "Enterprise pilot", "ends_at": ends.Format(time.RFC3339)})
+	h.expect(r, 201, "")
+	d := r.data()
+	id, _ := d["id"].(string)
+	if d["source"] != "admin" || d["active"] != true || d["note"] != "Enterprise pilot" || id == "" {
+		t.Fatalf("granted: %v", d)
+	}
+	if st := state(); st != entitlements.ExtActive {
+		t.Fatalf("webhooks after the grant: %s", st)
+	}
+	list := h.adminDo(call{method: "GET", path: base})
+	h.expect(list, 200, "")
+	if rows := list.list(); len(rows) != 1 || rows[0].(map[string]any)["id"] != id {
+		t.Fatalf("listed: %v", rows)
+	}
+	if n := h.ownerCount(`SELECT count(*) FROM platform_audit_logs WHERE action = 'tenant.extension_grant' AND tenant_id = $1`, h.tenantID); n != 1 {
+		t.Errorf("platform audit rows: %d", n)
+	}
+	if n := h.ownerCount(`SELECT count(*) FROM audit_logs WHERE tenant_id = $1 AND action = 'extension.admin_grant'`, h.tenantID); n != 1 {
+		t.Errorf("tenant audit rows: %d", n)
+	}
+
+	// Ending it: a reason is needed; another source cannot be ended here.
+	revoke := func(rightID string, body map[string]any) resp {
+		return h.adminDo(call{method: "DELETE", path: base + "/" + rightID, body: body})
+	}
+	h.expect(revoke(id, map[string]any{}), 422, "")
+	var grace uuid.UUID
+	if err := h.owner.QueryRow(ctx, `INSERT INTO tenant_extension_rights (tenant_id, extension_key, source, starts_at, ends_at)
+		VALUES ($1, 'ai-agents', 'grace', now(), now() + interval '1 day') RETURNING id`, h.tenantID).Scan(&grace); err != nil {
+		t.Fatal(err)
+	}
+	h.expect(revoke(grace.String(), map[string]any{"reason": "Not ours"}), 404, "NOT_FOUND")
+	r = revoke(id, map[string]any{"reason": "Pilot over"})
+	h.expect(r, 200, "")
+	if r.data()["active"] != false {
+		t.Errorf("ended right: %v", r.data())
+	}
+	if st := state(); st == entitlements.ExtActive {
+		t.Errorf("webhooks after the revoke: %s", st)
+	}
+	h.expect(revoke(id, map[string]any{"reason": "Twice"}), 404, "NOT_FOUND")
+	if n := h.ownerCount(`SELECT count(*) FROM platform_audit_logs WHERE action = 'tenant.extension_revoke' AND tenant_id = $1`, h.tenantID); n != 1 {
+		t.Errorf("platform revoke audit rows: %d", n)
+	}
+}
+
+// The plan's matrix row as the editor reads it: stored cells and the
+// manifests' defaults for the others.
+func TestPlatformPlanExtensionsRow(t *testing.T) {
+	m := newMarketCase(t)
+	h := m.h
+	m.rule("growth", "webhooks", "hidden")
+	r := h.adminDo(call{method: "GET", path: "/plans/growth/extensions"})
+	h.expect(r, 200, "")
+	rules := r.data()["rules"].(map[string]any)
+	if rules["webhooks"] != "hidden" || rules["mcp"] == nil || len(r.data()["grace"].([]any)) != 0 {
+		t.Fatalf("row: %v", r.data())
+	}
+	h.expect(h.adminDo(call{method: "GET", path: "/plans/no-such-plan/extensions"}), 404, "NOT_FOUND")
+}

@@ -1,0 +1,12 @@
+{
+  "name": "Reazione positiva del cliente",
+  "summary": "Etichetta i clienti che reagiscono positivamente e li assegna al tuo addetto vendite.",
+  "description": "Quando un cliente reagisce positivamente a un messaggio o a una campagna (👍, ❤️ …, un pulsante di risposta rapida positivo o una risposta che l'IA giudica positiva), gli assegna il tag \"Riscontro positivo\" e affida la conversazione all'addetto vendite che scegli. L'automazione viene aggiunta disattivata: controllala e attivala in Automazioni.",
+  "privacy.role": "Questo pacchetto aggiunge solo un'automazione (e i suoi tag) al tuo spazio di lavoro Messora. Non si collega ad altri servizi e, una volta installato, non accede ai tuoi dati.",
+  "privacy.purpose.items": "Gli elementi che il pacchetto aggiunge, perché tu possa usarli e rimuovere quelli non modificati disinstallando il pacchetto.",
+  "privacy.not.share": "Nessun dato esce da Messora: il pacchetto non invia nulla ai fornitori di Messora né a terzi.",
+  "privacy.not.send": "Installare il pacchetto non invia alcun messaggio ai contatti.",
+  "privacy.not.enable": "L'automazione non viene attivata; la controlli e la attivi tu.",
+  "privacy.not.contacts": "L'installazione non legge né modifica contatti o conversazioni; una volta attivata, l'automazione segue i passaggi che vedi nell'editor.",
+  "privacy.responsibility": "Quando modifichi o attivi l'automazione, è tua come tutto ciò che crei in Messora. Assicurati che i suoi messaggi siano adatti alla tua attività e al consenso dei tuoi clienti."
+}

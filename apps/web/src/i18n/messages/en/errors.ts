@@ -122,6 +122,10 @@ const errors = {
         'This rate has taken effect and stays in the history. Set a new rate instead.',
     TCMB_RATE_MISSING:
         'No TCMB bulletin is stored yet. Type the rate or fetch TCMB’s rates first.',
+    REGION_LOCKED:
+        'The region decides billing and this company already has billing documents; ask Messora support to change it.',
+    BILLING_COUNTRY_MISMATCH:
+        "The invoice country must be the company's region. Change the region in Settings › Language and time first.",
     BILLING_PROFILE_REQUIRED: 'Enter the invoice details first.',
     CURRENCY_MISMATCH:
         'The transfer and the proforma are in different currencies. Match it to the company: it is kept as credit in its own currency.',

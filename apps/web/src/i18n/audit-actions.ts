@@ -458,6 +458,16 @@ const ACTIONS: [string, string, string][] = [
     ['domain.remove', 'Domain removed', 'Alan adı kaldırıldı'],
     ['domain.verify', 'Domain verified', 'Alan adı doğrulandı'],
     ['error_group.update', 'Error group changed', 'Hata grubu değiştirildi'],
+    [
+        'extension.admin_grant',
+        'Extension given by Messora',
+        'Messora eklenti verdi',
+    ],
+    [
+        'extension.admin_revoke',
+        'Extension given by Messora ended',
+        'Messora’nın verdiği eklenti sonlandırıldı',
+    ],
     ['extension.connect', 'Extension connected', 'Eklenti bağlandı'],
     [
         'extension.connection_rename',
@@ -1061,6 +1071,16 @@ const ACTIONS: [string, string, string][] = [
     ],
     ['tenant.create', 'Company created', 'Firma oluşturuldu'],
     [
+        'tenant.extension_grant',
+        'Extension given to a company',
+        'Firmaya eklenti verildi',
+    ],
+    [
+        'tenant.extension_revoke',
+        'Company’s given extension ended',
+        'Firmaya verilen eklenti sonlandırıldı',
+    ],
+    [
         'tenant.feedback_update',
         'Company’s feedback changed',
         'Firmanın geri bildirimi güncellendi',
@@ -1169,6 +1189,11 @@ const ACTIONS: [string, string, string][] = [
         'Firmanın destek talebi değiştirildi',
     ],
     ['tenant.unsuspend', 'Company restored', 'Firma yeniden açıldı'],
+    [
+        'tenant.region_update',
+        'Company region changed',
+        'Firma bölgesi değiştirildi',
+    ],
     ['tenant.update', 'Company changed', 'Firma değiştirildi'],
     ['user.device_revoke', 'Device signed out', 'Cihazın oturumu kapatıldı'],
     ['user.disable', 'User disabled', 'Kullanıcı devre dışı bırakıldı'],
@@ -1337,6 +1362,9 @@ const ACTIONS: [string, string, string][] = [
         'Sınıflandırıcı anahtarı yenilendi',
     ],
 ];
+
+/** Every audit action code (api-texts.test.ts checks the translations). */
+export const AUDIT_ACTION_CODES: readonly string[] = ACTIONS.map(([c]) => c);
 
 const BY_CODE = new Map(ACTIONS.map(([code, en, tr]) => [code, { en, tr }]));
 
