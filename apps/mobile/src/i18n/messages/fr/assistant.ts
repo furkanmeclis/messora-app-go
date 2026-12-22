@@ -230,7 +230,7 @@ const assistant: Messages['assistant'] = {
         get_extension: 'Consulter une extension',
         list_installed_extensions: 'Consulter les extensions installées',
         list_extension_connections: 'Consulter les connexions d’une extension',
-        install_extension: 'Installer une extension gratuite',
+        install_extension: 'Installer une extension',
         list_ai_profiles: 'Consulter les profils IA',
         get_ai_profile: 'Consulter un profil IA',
         update_ai_profile: 'Modifier un profil IA',

@@ -10,6 +10,13 @@ const market: Messages['market'] = {
     free: 'Gratis',
     version: 'Versione {version}',
     installedOn: 'Installata il {date}',
+    offer: {
+        included: 'Incluso nel tuo piano — gratis',
+        purchasable: 'Acquistabile',
+        hidden: 'In un piano superiore',
+        owned: 'Hai accesso',
+        webOnly: 'Per acquistare, usa il pannello web',
+    },
     kinds: {
         content: 'Pacchetto di contenuti',
         integration: 'Integrazione',

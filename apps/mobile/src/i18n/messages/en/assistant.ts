@@ -223,7 +223,7 @@ const assistant = {
         get_extension: 'Look at an extension',
         list_installed_extensions: 'Look at the installed extensions',
         list_extension_connections: 'Look at an extension’s connections',
-        install_extension: 'Install a free extension',
+        install_extension: 'Install an extension',
         list_ai_profiles: 'Look at the AI profiles',
         get_ai_profile: 'Look at an AI profile',
         update_ai_profile: 'Change an AI profile',

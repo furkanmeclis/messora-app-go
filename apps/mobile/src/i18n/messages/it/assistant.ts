@@ -228,7 +228,7 @@ const assistant: Messages['assistant'] = {
         get_extension: 'Consulta un’estensione',
         list_installed_extensions: 'Consulta le estensioni installate',
         list_extension_connections: 'Consulta le connessioni di un’estensione',
-        install_extension: 'Installa un’estensione gratuita',
+        install_extension: 'Installa un’estensione',
         list_ai_profiles: 'Consulta i profili IA',
         get_ai_profile: 'Consulta un profilo IA',
         update_ai_profile: 'Modifica un profilo IA',

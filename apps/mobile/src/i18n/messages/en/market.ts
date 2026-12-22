@@ -8,6 +8,13 @@ const market = {
     free: 'Free',
     version: 'Version {version}',
     installedOn: 'Installed on {date}',
+    offer: {
+        included: 'Included in your plan — free',
+        purchasable: 'Available to buy',
+        hidden: 'On a higher plan',
+        owned: 'You have access',
+        webOnly: 'Use the web panel to buy',
+    },
     kinds: {
         content: 'Content pack',
         integration: 'Integration',

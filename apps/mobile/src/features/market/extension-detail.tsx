@@ -36,7 +36,7 @@ import {
     useRestore,
     useUninstall,
 } from './installed';
-import { ExtensionIcon } from './parts';
+import { ExtensionIcon, OfferPill, canInstall } from './parts';
 import { ExtensionPreviews } from './previews';
 
 /** One extension: what it is, its guide and privacy, install or remove. */
@@ -135,6 +135,14 @@ function Loaded({ ext }: { ext: ExtensionDetail }) {
                                 >
                                     {`${t(`market.kinds.${ext.kind}` as MessageKey)} · ${t('market.version', { version: ext.version })}${ext.free ? ` · ${t('market.free')}` : ''}`}
                                 </Text>
+                                {inst ? null : (
+                                    <View style={{ flexDirection: 'row' }}>
+                                        <OfferPill
+                                            testID="extension-offer"
+                                            state={ext.offer.state}
+                                        />
+                                    </View>
+                                )}
                             </View>
                         </View>
                     </RNHostView>
@@ -206,6 +214,17 @@ function Loaded({ ext }: { ext: ExtensionDetail }) {
                             />
                         </FormSection>
                     </>
+                ) : !canInstall(ext.offer.state) ? (
+                    // Buying is a web-panel matter: plain text, no link or button.
+                    <FormNotice
+                        testID="extension-web-only"
+                        title={
+                            ext.offer.state === 'purchasable'
+                                ? t('market.offer.webOnly')
+                                : t('market.offer.hidden')
+                        }
+                        tone="info"
+                    />
                 ) : (
                     <>
                         {ext.items.length > 0 ? (

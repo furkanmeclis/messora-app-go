@@ -223,7 +223,7 @@ const assistant: Messages['assistant'] = {
         get_extension: 'Eklentiye bakma',
         list_installed_extensions: 'Kurulu eklentilere bakma',
         list_extension_connections: 'Eklentinin bağlantılarına bakma',
-        install_extension: 'Ücretsiz eklentiyi kurma',
+        install_extension: 'Eklenti kurma',
         list_ai_profiles: 'AI profillerine bakma',
         get_ai_profile: 'AI profiline bakma',
         update_ai_profile: 'AI profilini değiştirme',

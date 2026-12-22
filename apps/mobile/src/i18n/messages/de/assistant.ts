@@ -229,7 +229,7 @@ const assistant: Messages['assistant'] = {
         get_extension: 'Erweiterung ansehen',
         list_installed_extensions: 'Installierte Erweiterungen ansehen',
         list_extension_connections: 'Verbindungen einer Erweiterung ansehen',
-        install_extension: 'Kostenlose Erweiterung installieren',
+        install_extension: 'Erweiterung installieren',
         list_ai_profiles: 'KI-Profile ansehen',
         get_ai_profile: 'KI-Profil ansehen',
         update_ai_profile: 'KI-Profil ändern',

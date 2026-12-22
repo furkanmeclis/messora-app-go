@@ -14,7 +14,7 @@ import {
 
 import { useExtensions, useInstalledExtensions } from './api';
 import { languageName } from './installed';
-import { ExtensionIcon } from './parts';
+import { ExtensionIcon, OfferPill } from './parts';
 
 /**
  * The market (extensions.manage): every extension live for the workspace,
@@ -61,7 +61,12 @@ export function MarketScreen() {
                                             label={t('market.installedBadge')}
                                             tone="success"
                                         />
-                                    ) : undefined
+                                    ) : (
+                                        <OfferPill
+                                            testID={`offer-${e.key}`}
+                                            state={e.offer.state}
+                                        />
+                                    )
                                 }
                                 chevron
                                 onPress={() => open(e.key)}
