@@ -501,6 +501,11 @@ const ACTIONS: [string, string, string][] = [
         'Eklenti ögeleri geri yüklendi',
     ],
     ['extension.purchase', 'Extension paid', 'Eklenti ödendi'],
+    [
+        'extension.settings_updated',
+        'Extension settings changed',
+        'Eklenti ayarları değiştirildi',
+    ],
     ['extension.uninstall', 'Extension removed', 'Eklenti kaldırıldı'],
     ['failed_job.delete', 'Failed job deleted', 'Başarısız iş silindi'],
     ['failed_job.retry', 'Failed job retried', 'Başarısız iş yeniden denendi'],

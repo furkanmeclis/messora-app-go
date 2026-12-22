@@ -128,6 +128,11 @@ const market: Messages['market'] = {
             'Créé dans la langue choisie à l’installation. Les étiquettes, groupes et segments qui existent déjà sous le même nom sont utilisés à la place.',
         privacy: 'Déclaration de confidentialité',
         privacyVersion: 'Version {version} de la déclaration',
+        privacyAccept:
+            'Installer {name} vaut acceptation de cette déclaration.',
+        membersPrivacy: 'Confidentialité des extensions du pack',
+        membersPrivacyHint:
+            'Chaque extension du pack a sa propre déclaration. Installer une extension vaut acceptation de sa déclaration.',
     },
     preview: {
         title: 'Aperçu',

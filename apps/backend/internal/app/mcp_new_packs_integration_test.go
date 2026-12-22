@@ -99,7 +99,8 @@ func TestMCPNewPacks(t *testing.T) {
 
 	t.Run("each pack alone", func(t *testing.T) {
 		for scope, want := range map[string][]string{
-			"market":      {"get_extension", "list_extension_connections", "list_extensions", "list_installed_extensions"},
+			"market": {"get_extension", "get_extension_settings", "list_extension_connections", "list_extension_states", "list_extensions",
+				"list_installed_extensions", "suggest_extension", "update_extension_settings"},
 			"support":     {"create_support_ticket", "get_support_options", "get_support_ticket", "list_support_tickets", "reply_to_support_ticket"},
 			"ai_profiles": {"get_ai_profile", "list_ai_profiles", "update_ai_profile"},
 		} {

@@ -25,6 +25,7 @@ import { InstallPanel } from './install-panel';
 import { PurchasePanel, type PurchaseRow } from './purchase-panel';
 import { OfferBadges } from '../offer-badge';
 import { ExtensionPreviews } from './previews';
+import { PrivacyBody } from './privacy-body';
 
 type Params = { params: Promise<{ key: string }> };
 
@@ -55,32 +56,38 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 /**
  * The members of package key (catalogue entries whose offer names it as
- * their package), each with its privacy declaration in short. A member
- * whose page cannot be read shows without it.
+ * their package), each with its privacy declaration: the package page
+ * shows every member's in full (spec §3.4). A member whose page cannot be
+ * read shows without it.
  */
 async function packageMembers(
     key: string,
     locale: string,
-): Promise<PurchaseRow[]> {
+): Promise<
+    { row: PurchaseRow; declaration: Schemas['ExtensionPrivacy'] | null }[]
+> {
     const all = (
         await api<Schemas['Extension'][]>(`/extensions?lang=${locale}`)
     ).data.filter((e) => e.offer.package === key);
     return Promise.all(
         all.map(async (e) => {
-            const privacy = await api<Schemas['ExtensionDetail']>(
+            const declaration = await api<Schemas['ExtensionDetail']>(
                 `/extensions/${e.key}?lang=${locale}`,
             )
-                .then((r) => ({
-                    flows: r.data.privacy.flows.length,
-                    subprocessor: r.data.privacy.subprocessor,
-                }))
+                .then((r) => r.data.privacy)
                 .catch(() => null);
             return {
-                key: e.key,
-                name: e.name,
-                free: e.free,
-                offer: e.offer,
-                privacy,
+                row: {
+                    key: e.key,
+                    name: e.name,
+                    free: e.free,
+                    offer: e.offer,
+                    privacy: declaration && {
+                        flows: declaration.flows.length,
+                        subprocessor: declaration.subprocessor,
+                    },
+                },
+                declaration,
             };
         }),
     );
@@ -199,73 +206,72 @@ export default async function ExtensionPage({ params }: Params) {
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4 text-sm">
-                            <Section title={t('market.privacy.role')}>
-                                <p>{p.role}</p>
-                            </Section>
-                            <Section title={t('market.privacy.flows')}>
-                                {p.flows.length === 0 ? (
-                                    <p>{t('market.privacy.noFlows')}</p>
-                                ) : (
-                                    <ul className="list-disc space-y-1 pl-5">
-                                        {p.flows.map((f) => (
-                                            <li key={f.id}>
-                                                {f.purpose}{' '}
-                                                <span className="text-muted-foreground">
-                                                    ({f.data.join(', ')}
-                                                    {f.destination
-                                                        ? ` → ${f.destination}`
-                                                        : ''}
-                                                    {f.optional
-                                                        ? `, ${t('market.privacy.optional')}`
-                                                        : ''}
-                                                    )
-                                                </span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                )}
-                            </Section>
-                            {p.stored.length > 0 && (
-                                <Section title={t('market.privacy.stored')}>
-                                    <ul className="list-disc space-y-1 pl-5">
-                                        {p.stored.map((s, i) => (
-                                            <li key={i}>
-                                                {s.purpose ?? s.data.join(', ')}{' '}
-                                                <span className="text-muted-foreground">
-                                                    (
-                                                    {t(
-                                                        `market.privacy.forms.${s.form}` as MessageKey,
-                                                    )}
-                                                    ,{' '}
-                                                    {t(
-                                                        `market.privacy.retention.${s.retention}` as MessageKey,
-                                                    )}
-                                                    )
-                                                </span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </Section>
-                            )}
-                            {p.not_done.length > 0 && (
-                                <Section title={t('market.privacy.notDone')}>
-                                    <ul className="list-disc space-y-1 pl-5">
-                                        {p.not_done.map((n, i) => (
-                                            <li key={i}>{n}</li>
-                                        ))}
-                                    </ul>
-                                </Section>
-                            )}
-                            <Section title={t('market.privacy.responsibility')}>
-                                <p>{p.responsibility}</p>
-                            </Section>
+                            <PrivacyBody privacy={p} />
                             <p className="text-muted-foreground">
-                                {p.subprocessor
-                                    ? t('market.privacy.subprocessor')
-                                    : t('market.privacy.noSubprocessor')}
+                                {t('market.detail.privacyAccept', {
+                                    name: ext.name,
+                                })}
                             </p>
                         </CardContent>
                     </Card>
+                    {members.length > 0 && (
+                        <Card data-testid="package-privacy">
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2">
+                                    <ShieldCheck className="size-4 text-primary" />
+                                    {t('market.detail.membersPrivacy')}
+                                </CardTitle>
+                                <CardDescription>
+                                    {t('market.detail.membersPrivacyHint')}
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-3 text-sm">
+                                {members.map(({ row, declaration }) => (
+                                    <details
+                                        key={row.key}
+                                        className="rounded-lg border px-3 py-2"
+                                        data-testid="member-privacy"
+                                        data-extension-key={row.key}
+                                    >
+                                        <summary className="cursor-pointer font-medium">
+                                            {row.name}
+                                            {declaration && (
+                                                <span className="ml-2 text-xs font-normal text-muted-foreground">
+                                                    {t(
+                                                        'market.detail.privacyVersion',
+                                                        {
+                                                            version:
+                                                                declaration.version,
+                                                        },
+                                                    )}
+                                                </span>
+                                            )}
+                                        </summary>
+                                        <div className="mt-3 space-y-4">
+                                            {declaration ? (
+                                                <PrivacyBody
+                                                    privacy={declaration}
+                                                />
+                                            ) : (
+                                                <Link
+                                                    href={`/market/${row.key}`}
+                                                    className="text-primary hover:underline"
+                                                >
+                                                    {row.name}
+                                                </Link>
+                                            )}
+                                            <p className="text-muted-foreground">
+                                                {t(
+                                                    'market.detail.privacyAccept',
+                                                    { name: row.name },
+                                                )}
+                                            </p>
+                                        </div>
+                                    </details>
+                                ))}
+                            </CardContent>
+                        </Card>
+                    )}
                 </div>
                 <div className="space-y-6">
                     <PurchasePanel
@@ -279,7 +285,7 @@ export default async function ExtensionPage({ params }: Params) {
                                 subprocessor: p.subprocessor,
                             },
                         }}
-                        members={members}
+                        members={members.map((m) => m.row)}
                         canPurchase={can(me, 'settings.update') && !me.support}
                     />
                     <InstallPanel
@@ -348,20 +354,5 @@ export default async function ExtensionPage({ params }: Params) {
                 </div>
             </div>
         </>
-    );
-}
-
-function Section({
-    title,
-    children,
-}: {
-    title: string;
-    children: React.ReactNode;
-}) {
-    return (
-        <div className="space-y-1">
-            <p className="font-medium">{title}</p>
-            {children}
-        </div>
     );
 }

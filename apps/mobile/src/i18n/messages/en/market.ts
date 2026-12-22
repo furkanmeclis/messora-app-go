@@ -33,6 +33,8 @@ const market = {
             'Created in the language you pick when installing. Tags, groups and segments that already exist under the same name are used instead.',
         privacy: 'Privacy declaration',
         privacyVersion: 'Declaration version {version}',
+        privacyAccept: 'Installing {name} accepts this declaration.',
+        memberPrivacy: 'Privacy: {name}',
     },
     preview: {
         title: 'Preview',

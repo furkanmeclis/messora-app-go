@@ -40,7 +40,7 @@ const aiApps: Messages['aiApps'] = {
         },
         market: {
             name: 'Market',
-            desc: 'Ver las extensiones del Market, sus conexiones y lo que añadieron (se instalan en el Market).',
+            desc: 'Ver las extensiones del Market con su estado, sus conexiones y lo que añadieron, recomendar una extensión con su enlace al Market, ver y cambiar los ajustes no sensibles de una extensión instalada (instalar, comprar y quitar siguen en el Market).',
         },
         ai_profiles: {
             name: 'Perfiles de IA',
