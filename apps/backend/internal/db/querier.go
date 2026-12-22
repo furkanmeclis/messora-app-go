@@ -83,6 +83,9 @@ type Querier interface {
 	// Monotonic status transition from a webhook; see the messages table comment.
 	ApplyMessageStatus(ctx context.Context, arg ApplyMessageStatusParams) (Message, error)
 	ApprovalPolicyMatches(ctx context.Context, arg ApprovalPolicyMatchesParams) (bool, error)
+	// The default department is never archived (another becomes default
+	// first).
+	ArchiveDepartment(ctx context.Context, id uuid.UUID) (Department, error)
 	// The member's assistant turns since @since (rate and the usage card).
 	AssistantUsageSince(ctx context.Context, arg AssistantUsageSinceParams) (AssistantUsageSinceRow, error)
 	// Tickets waiting for the customer (or resolved) without activity since
@@ -97,6 +100,9 @@ type Querier interface {
 	// after a delay step since it was written. No row: it is no such answer.
 	AutoReplyToSend(ctx context.Context, id uuid.UUID) (AutoReplyToSendRow, error)
 	AutomationExists(ctx context.Context, id uuid.UUID) (bool, error)
+	// Messages of the conversation since a time take its department (those
+	// that arrived while it was being routed).
+	BackfillMessageDepartments(ctx context.Context, arg BackfillMessageDepartmentsParams) (int64, error)
 	// How WhatsApp names the workspace itself: its numbers and their Meta ids.
 	BusinessNames(ctx context.Context) ([]string, error)
 	// AI usage attributed to the campaign (ai_usage.campaign_id: each request
@@ -218,6 +224,9 @@ type Querier interface {
 	ClearContactTags(ctx context.Context, contactID uuid.UUID) error
 	ClearContactUndeliverable(ctx context.Context, id uuid.UUID) (int64, error)
 	ClearDefaultCard(ctx context.Context) error
+	// Run before SetDefaultDepartment in the same transaction (one default per
+	// workspace; the unique index is checked row by row).
+	ClearDefaultDepartment(ctx context.Context, id uuid.UUID) error
 	ClearDefaultPhoneNumber(ctx context.Context) error
 	// ── Uses ─────────────────────────────────────────────────────────────────────
 	ClearMediaAssetUses(ctx context.Context, arg ClearMediaAssetUsesParams) error
@@ -345,6 +354,7 @@ type Querier interface {
 	CountConversationClassifications(ctx context.Context, conversationID *uuid.UUID) (int64, error)
 	CountDataRequestDownload(ctx context.Context, id uuid.UUID) error
 	CountDeferred(ctx context.Context, campaignID *uuid.UUID) (int64, error)
+	CountDepartmentMembers(ctx context.Context, departmentID uuid.UUID) (int32, error)
 	// Installations per version in every workspace (platform role, read-only
 	// policy).
 	CountExtensionInstallations(ctx context.Context) ([]CountExtensionInstallationsRow, error)
@@ -416,6 +426,10 @@ type Querier interface {
 	// neither. Returns the new contact's id; fails on a duplicate identity, so
 	// look it up first.
 	CreateContactWithIdentity(ctx context.Context, arg CreateContactWithIdentityParams) (uuid.UUID, error)
+	// Departments (internal/modules/departments): departments, members and
+	// leads, the package's settings, the department and routing state of
+	// conversations, the transfer log and read-only access grants.
+	CreateDepartment(ctx context.Context, arg CreateDepartmentParams) (Department, error)
 	// ── E-mail verification ─────────────────────────────────────────────────────
 	CreateEmailVerification(ctx context.Context, arg CreateEmailVerificationParams) error
 	CreateIdentity(ctx context.Context, arg CreateIdentityParams) (UserIdentity, error)
@@ -481,6 +495,9 @@ type Querier interface {
 	DeleteContactImport(ctx context.Context, id uuid.UUID) error
 	DeleteContactNote(ctx context.Context, arg DeleteContactNoteParams) (int64, error)
 	DeleteConversation(ctx context.Context, id uuid.UUID) error
+	// Only a department that never held anything goes for good: no
+	// conversation, transfer or message names it (D19).
+	DeleteDepartmentIfUnused(ctx context.Context, id uuid.UUID) (int64, error)
 	// Authorizations nobody finished within their time.
 	DeleteExpiredExtensionConnects(ctx context.Context) (int64, error)
 	DeleteExpiredOAuthCodes(ctx context.Context, grantID uuid.UUID) error
@@ -768,7 +785,12 @@ type Querier interface {
 	GetConversationRow(ctx context.Context, id uuid.UUID) (GetConversationRowRow, error)
 	GetDataRequest(ctx context.Context, id uuid.UUID) (DataRequest, error)
 	GetDefaultCard(ctx context.Context) (SavedCard, error)
+	GetDefaultDepartment(ctx context.Context) (Department, error)
 	GetDefaultPhoneNumber(ctx context.Context) (PhoneNumber, error)
+	GetDepartment(ctx context.Context, id uuid.UUID) (Department, error)
+	GetDepartmentByCode(ctx context.Context, code string) (Department, error)
+	GetDepartmentForUpdate(ctx context.Context, id uuid.UUID) (Department, error)
+	GetDepartmentSettings(ctx context.Context) (GetDepartmentSettingsRow, error)
 	GetEmailVerification(ctx context.Context, tokenHash []byte) (GetEmailVerificationRow, error)
 	// Modules as extensions, Stage 2 (docs/superpowers/specs/2026-12-13-
 	// modules-as-extensions-design.md §5.4–5.6): buying extensions. Billing
@@ -967,6 +989,7 @@ type Querier interface {
 	HasActiveAutomation(ctx context.Context, triggerType string) (bool, error)
 	HasCardRefundSince(ctx context.Context, arg HasCardRefundSinceParams) (bool, error)
 	HasContactQuotaPeriod(ctx context.Context, periodStart time.Time) (bool, error)
+	HasLiveAccessGrant(ctx context.Context, arg HasLiveAccessGrantParams) (bool, error)
 	// Whether the company ever paid a plan period (first-purchase codes).
 	HasPaidSubscription(ctx context.Context) (bool, error)
 	// Whether the workspace has anybody who does not count yet: only imports
@@ -1008,6 +1031,7 @@ type Querier interface {
 	InsertAIProfile(ctx context.Context, arg InsertAIProfileParams) (AiProfile, error)
 	InsertAIProvider(ctx context.Context, arg InsertAIProviderParams) (AiProvider, error)
 	InsertAIUsage(ctx context.Context, arg InsertAIUsageParams) (uuid.UUID, error)
+	InsertAccessGrant(ctx context.Context, arg InsertAccessGrantParams) (ConversationAccessGrant, error)
 	// Self-service account deletion (internal/modules/privacy, account*.go).
 	// The account is global: the API reads and writes these rows with the
 	// platform role, the erasure runs on the system pool.
@@ -1074,6 +1098,7 @@ type Querier interface {
 	InsertConversationHandoff(ctx context.Context, arg InsertConversationHandoffParams) (ConversationHandoff, error)
 	// ── Notes ──────────────────────────────────────────────────────────────────
 	InsertConversationNote(ctx context.Context, arg InsertConversationNoteParams) (ConversationNote, error)
+	InsertConversationTransfer(ctx context.Context, arg InsertConversationTransferParams) (ConversationTransfer, error)
 	InsertCreditLot(ctx context.Context, arg InsertCreditLotParams) (AiCreditLot, error)
 	// Company data requests (internal/modules/privacy). The company reads and
 	// writes its own requests (row-level security); the platform panel and the
@@ -1253,6 +1278,8 @@ type Querier interface {
 	InsightNumbers(ctx context.Context) ([]InsightNumbersRow, error)
 	InsightWebhooks(ctx context.Context) ([]InsightWebhooksRow, error)
 	InvalidatePasswordResets(ctx context.Context, userID uuid.UUID) error
+	IsDepartmentLead(ctx context.Context, arg IsDepartmentLeadParams) (bool, error)
+	IsDepartmentMember(ctx context.Context, arg IsDepartmentMemberParams) (bool, error)
 	// Whether what the WhatsApp Business app sends about this number is wanted:
 	// it is connected with coexistence, or a coexistence onboarding of it (or
 	// one of its WABA that does not know its number yet) is under way, done or
@@ -1382,6 +1409,8 @@ type Querier interface {
 	ListCoexistenceAccounts(ctx context.Context) ([]uuid.UUID, error)
 	ListConsentEvents(ctx context.Context, contactID uuid.UUID) ([]ListConsentEventsRow, error)
 	ListContactAttributeKeys(ctx context.Context) ([]string, error)
+	// The departments a contact's conversations went to, newest first.
+	ListContactDepartmentHistory(ctx context.Context, arg ListContactDepartmentHistoryParams) ([]ListContactDepartmentHistoryRow, error)
 	ListContactFieldSources(ctx context.Context, contactID uuid.UUID) ([]ContactFieldSource, error)
 	// ── Groups ──────────────────────────────────────────────────────────────────
 	ListContactGroups(ctx context.Context) ([]ListContactGroupsRow, error)
@@ -1400,6 +1429,7 @@ type Querier interface {
 	ListConversationNotes(ctx context.Context, arg ListConversationNotesParams) ([]ListConversationNotesRow, error)
 	// Active users who can read conversations (escalation notices).
 	ListConversationReaders(ctx context.Context) ([]ListConversationReadersRow, error)
+	ListConversationTransfers(ctx context.Context, conversationID uuid.UUID) ([]ConversationTransfer, error)
 	// see_all is false for users who may only read conversations assigned to
 	// them or to nobody (conversations.read without conversations.read_all).
 	ListConversations(ctx context.Context, arg ListConversationsParams) ([]ListConversationsRow, error)
@@ -1416,6 +1446,9 @@ type Querier interface {
 	ListCreditLots(ctx context.Context, lim int32) ([]AiCreditLot, error)
 	ListDataRequestEvents(ctx context.Context, ids []uuid.UUID) ([]DataRequestEvent, error)
 	ListDataRequests(ctx context.Context) ([]DataRequest, error)
+	ListDepartmentMembers(ctx context.Context, departmentID uuid.UUID) ([]ListDepartmentMembersRow, error)
+	// The default first, then by name; with their member counts.
+	ListDepartments(ctx context.Context, includeArchived bool) ([]ListDepartmentsRow, error)
 	// Custom domains added in the last week and still unverified, not checked
 	// in the last few minutes: the periodic check verifies them once their
 	// TXT record is in place, without the admin pressing "Verify".
@@ -1440,6 +1473,9 @@ type Querier interface {
 	// Messora's trial (platform role: a matrix edit takes the extension out of
 	// the plan and gives each a grace right until its period ends).
 	ListGraceCandidates(ctx context.Context, arg ListGraceCandidatesParams) ([]ListGraceCandidatesRow, error)
+	// Who holds live read-only access: users of user grants and the members
+	// of department grants.
+	ListGrantUserIDs(ctx context.Context, conversationID uuid.UUID) ([]uuid.UUID, error)
 	// The history import of every coexistence number whose history was asked
 	// for or arrived: waiting until Meta sends the first part (finished_at is
 	// of an earlier import then).
@@ -1687,6 +1723,10 @@ type Querier interface {
 	// Usage rows of conversations without a campaign since @since (the
 	// reconcile job retries them for late-arriving campaign data).
 	ListUnattributedAIUsage(ctx context.Context, arg ListUnattributedAIUsageParams) ([]ListUnattributedAIUsageRow, error)
+	// The active departments the user is a member of (any role).
+	ListUserDepartmentIDs(ctx context.Context, userID uuid.UUID) ([]uuid.UUID, error)
+	// The user's memberships of active departments, with their role.
+	ListUserDepartmentRoles(ctx context.Context, userID uuid.UUID) ([]ListUserDepartmentRolesRow, error)
 	ListUserSessions(ctx context.Context, userID uuid.UUID) ([]UserSession, error)
 	// The members of the connection's tenant. status is the membership's,
 	// or disabled when the account itself is.
@@ -2146,6 +2186,10 @@ type Querier interface {
 	RenameExtensionConnection(ctx context.Context, arg RenameExtensionConnectionParams) (ExtensionConnection, error)
 	RenamePasskey(ctx context.Context, arg RenamePasskeyParams) (WebauthnCredential, error)
 	RenameTenantDomain(ctx context.Context, arg RenameTenantDomainParams) (TenantDomain, error)
+	// The department's members become exactly @members, a JSON array of
+	// {"user_id", "role"}: members not listed leave, listed ones join or keep
+	// and change their role.
+	ReplaceDepartmentMembers(ctx context.Context, arg ReplaceDepartmentMembersParams) error
 	// A new signup of the WABA takes the place of an unfinished coexistence
 	// one, unless that is being worked on. What Meta still has to be asked for
 	// is asked with the token it keeps (ListOpenSMBSyncs), until a signup of
@@ -2169,6 +2213,7 @@ type Querier interface {
 	ResetWebhookDelivery(ctx context.Context, id uuid.UUID) (WebhookDelivery, error)
 	ResolveContactIdentityConflict(ctx context.Context, arg ResolveContactIdentityConflictParams) error
 	ResolvePlanChangeRequest(ctx context.Context, arg ResolvePlanChangeRequestParams) (PlanChangeRequest, error)
+	RestoreDepartment(ctx context.Context, id uuid.UUID) (Department, error)
 	// A disconnected account whose last number was connected again under
 	// another account: it is switched off and its token forgotten. With a
 	// number left it stays as it is, since that number still needs the token.
@@ -2178,6 +2223,7 @@ type Querier interface {
 	// Money received, by card and by transfer; an account credit is none. Lira
 	// only comes in for documents of before the dollar prices.
 	RevenueByDay(ctx context.Context, since pgtype.Date) ([]RevenueByDayRow, error)
+	RevokeAccessGrants(ctx context.Context, conversationID uuid.UUID) (int64, error)
 	RevokeApiKey(ctx context.Context, id uuid.UUID) (string, error)
 	RevokeInvitation(ctx context.Context, id uuid.UUID) (int64, error)
 	RevokeOAuthGrant(ctx context.Context, arg RevokeOAuthGrantParams) (OauthGrant, error)
@@ -2265,11 +2311,14 @@ type Querier interface {
 	SetConversationAIHandled(ctx context.Context, arg SetConversationAIHandledParams) error
 	SetConversationAIStatus(ctx context.Context, arg SetConversationAIStatusParams) (Conversation, error)
 	SetConversationAssignee(ctx context.Context, arg SetConversationAssigneeParams) (Conversation, error)
+	// Places the conversation (routed_at when placed).
+	SetConversationDepartment(ctx context.Context, arg SetConversationDepartmentParams) (Conversation, error)
 	// Applies a transition of the ownership state machine
 	// (internal/modules/conversations/ownership.go).
 	SetConversationOwnership(ctx context.Context, arg SetConversationOwnershipParams) (Conversation, error)
 	SetConversationStatus(ctx context.Context, arg SetConversationStatusParams) (Conversation, error)
 	SetDefaultCard(ctx context.Context, id uuid.UUID) (SavedCard, error)
+	SetDefaultDepartment(ctx context.Context, id uuid.UUID) (Department, error)
 	SetDefaultPhoneNumber(ctx context.Context, id uuid.UUID) (int64, error)
 	SetExtensionConnectionRemote(ctx context.Context, arg SetExtensionConnectionRemoteParams) error
 	// The extensions service's verdict after connecting or a health check.
@@ -2409,6 +2458,7 @@ type Querier interface {
 	StalePreparingCampaigns(ctx context.Context, olderThanSeconds float64) ([]uuid.UUID, error)
 	StaleRunningRuns(ctx context.Context) ([]uuid.UUID, error)
 	StartContactImport(ctx context.Context, id uuid.UUID) (ContactImport, error)
+	StartConversationRouting(ctx context.Context, id uuid.UUID) (Conversation, error)
 	// Only one worker at a time asks Meta about the account's token, and not
 	// again before gap_seconds have passed.
 	StartWhatsAppTokenProbe(ctx context.Context, arg StartWhatsAppTokenProbeParams) (int64, error)
@@ -2514,6 +2564,8 @@ type Querier interface {
 	UpdateCoalescedNotification(ctx context.Context, arg UpdateCoalescedNotificationParams) (Notification, error)
 	UpdateContact(ctx context.Context, arg UpdateContactParams) (Contact, error)
 	UpdateContactGroup(ctx context.Context, arg UpdateContactGroupParams) (ContactGroup, error)
+	// Replaces every editable field (the service merges the request first).
+	UpdateDepartment(ctx context.Context, arg UpdateDepartmentParams) (Department, error)
 	// A restored item: the row it is now, its name and the fingerprint of its
 	// restored state.
 	UpdateExtensionInstalledItem(ctx context.Context, arg UpdateExtensionInstalledItemParams) error
@@ -2560,6 +2612,7 @@ type Querier interface {
 	// ── Contacts ────────────────────────────────────────────────────────────────
 	UpsertContactByPhone(ctx context.Context, arg UpsertContactByPhoneParams) (Contact, error)
 	UpsertContactFieldSource(ctx context.Context, arg UpsertContactFieldSourceParams) error
+	UpsertDepartmentSettings(ctx context.Context, arg UpsertDepartmentSettingsParams) (UpsertDepartmentSettingsRow, error)
 	UpsertExtensionCredential(ctx context.Context, arg UpsertExtensionCredentialParams) error
 	UpsertExtensionRecord(ctx context.Context, arg UpsertExtensionRecordParams) error
 	UpsertGoogleAnalyticsRows(ctx context.Context, arg UpsertGoogleAnalyticsRowsParams) error
@@ -2631,6 +2684,7 @@ type Querier interface {
 	UsePlatformOAuthCode(ctx context.Context, codeHash []byte) error
 	UsePlatformOAuthRefreshToken(ctx context.Context, id uuid.UUID) error
 	UseRecoveryCode(ctx context.Context, arg UseRecoveryCodeParams) (int64, error)
+	UserIsAnyLead(ctx context.Context, userID uuid.UUID) (bool, error)
 	UserPermissions(ctx context.Context, userID uuid.UUID) ([]string, error)
 	// ── Tech Provider ───────────────────────────────────────────────────────────
 	UsesTechProvider(ctx context.Context) (bool, error)

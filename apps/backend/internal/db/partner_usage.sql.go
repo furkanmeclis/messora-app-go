@@ -135,7 +135,7 @@ func (q *Queries) ListOpenPartnerCreditLotsFor(ctx context.Context, ids []uuid.U
 }
 
 const listPartnerMessages = `-- name: ListPartnerMessages :many
-SELECT pm.message_id, pm.tenant_id, pm.customer_id, pm.reservation_id, pm.credits, pm.settlement, pm.idempotency_key, pm.request_hash, pm.contact_id, pm.phone_number_id, pm.recipient, pm.template_name, pm.language, pm.events, pm.created_at, pm.settled_at, pm.unlimited, m.id, m.phone_number_id, m.contact_id, m.direction, m.wamid, m.type, m.body, m.payload, m.status, m.status_rank, m.reply_to_wamid, m.error_code, m.error_title, m.attempts, m.source, m.created_by, m.sent_at, m.delivered_at, m.read_at, m.failed_at, m.occurred_at, m.created_at, m.updated_at, m.campaign_id, m.meta_status, m.pricing_type, m.pricing_category, m.pricing_model, m.billable, m.recipient_country, m.cost_amount, m.cost_currency, m.cost_source, m.failure_class, m.consent_category, m.next_attempt_at, m.retry_of, m.sent_by, m.ai_usage_id, m.tenant_id, m.template_snapshot, m.edited_at, m.revoked_at
+SELECT pm.message_id, pm.tenant_id, pm.customer_id, pm.reservation_id, pm.credits, pm.settlement, pm.idempotency_key, pm.request_hash, pm.contact_id, pm.phone_number_id, pm.recipient, pm.template_name, pm.language, pm.events, pm.created_at, pm.settled_at, pm.unlimited, m.id, m.phone_number_id, m.contact_id, m.direction, m.wamid, m.type, m.body, m.payload, m.status, m.status_rank, m.reply_to_wamid, m.error_code, m.error_title, m.attempts, m.source, m.created_by, m.sent_at, m.delivered_at, m.read_at, m.failed_at, m.occurred_at, m.created_at, m.updated_at, m.campaign_id, m.meta_status, m.pricing_type, m.pricing_category, m.pricing_model, m.billable, m.recipient_country, m.cost_amount, m.cost_currency, m.cost_source, m.failure_class, m.consent_category, m.next_attempt_at, m.retry_of, m.sent_by, m.ai_usage_id, m.tenant_id, m.template_snapshot, m.edited_at, m.revoked_at, m.department_id
 FROM partner_messages pm
 JOIN messages m ON m.id = pm.message_id
 WHERE ($1::uuid IS NULL OR pm.customer_id = $1::uuid)
@@ -242,6 +242,7 @@ func (q *Queries) ListPartnerMessages(ctx context.Context, arg ListPartnerMessag
 			&i.Message.TemplateSnapshot,
 			&i.Message.EditedAt,
 			&i.Message.RevokedAt,
+			&i.Message.DepartmentID,
 		); err != nil {
 			return nil, err
 		}

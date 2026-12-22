@@ -285,6 +285,37 @@ func TestRowLevelSecurityIsolatesTenants(t *testing.T) {
 	if err := db.System.QueryRow(sys, "SELECT count(*) FROM contacts").Scan(&n); err != nil || n != 2 {
 		t.Fatalf("system pool sees %d contacts (%v)", n, err)
 	}
+	// Departments: B cannot read A's department, add a member to it or log
+	// a transfer into it, and B's own department rows stay B's.
+	var deptA uuid.UUID
+	if err := db.App.QueryRow(ctxA, "INSERT INTO departments (name, code) VALUES ('Sales', 'sales') RETURNING id").Scan(&deptA); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.App.QueryRow(ctxB, "SELECT count(*) FROM departments WHERE id = $1", deptA).Scan(&n); err != nil || n != 0 {
+		t.Fatalf("tenant B reads A's department: %d %v", n, err)
+	}
+	var userB uuid.UUID
+	if err := db.Owner.QueryRow(context.Background(), `INSERT INTO users (email, name, password_hash)
+		VALUES ('b-dept@example.com', 'B', 'x') RETURNING id`).Scan(&userB); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.App.Exec(ctxB, "INSERT INTO department_members (department_id, user_id) VALUES ($1, $2)", deptA, userB); err == nil {
+		t.Fatal("tenant B added a member to A's department")
+	}
+	if _, err := db.App.Exec(ctxB, "INSERT INTO department_members (tenant_id, department_id, user_id) VALUES ($1, $2, $3)", a, deptA, userB); err == nil {
+		t.Fatal("tenant B wrote a member row into A")
+	}
+	if _, err := db.App.Exec(ctxB, "INSERT INTO department_settings (transfer_visibility) VALUES ('nobody')"); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.App.QueryRow(ctxA, "SELECT count(*) FROM department_settings").Scan(&n); err != nil || n != 0 {
+		t.Fatalf("tenant A reads B's department settings: %d %v", n, err)
+	}
+	for _, table := range []string{"conversation_transfers", "conversation_access_grants", "template_departments"} {
+		if err := db.App.QueryRow(ctxB, "SELECT count(*) FROM "+table).Scan(&n); err != nil || n != 0 {
+			t.Fatalf("%s: %d %v", table, n, err)
+		}
+	}
 	// A unchanged.
 	var name string
 	if err := db.App.QueryRow(ctxA, "SELECT name FROM contacts WHERE id = $1", contactA).Scan(&name); err != nil || name != "c" {

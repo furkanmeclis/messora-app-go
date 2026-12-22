@@ -429,6 +429,8 @@ type Campaign struct {
 	ReactionMap         []byte
 	TenantID            pgtype.UUID
 	EndReason           *string
+	ReplyDepartmentID   pgtype.UUID
+	ReplyWindowHours    int32
 }
 
 type CampaignCounter struct {
@@ -885,6 +887,22 @@ type Conversation struct {
 	AiDisclosedAt      pgtype.Timestamptz
 	PendingHandoffID   pgtype.UUID
 	TenantID           pgtype.UUID
+	DepartmentID       pgtype.UUID
+	RoutingState       string
+	RoutingReason      *string
+	RoutingStartedAt   pgtype.Timestamptz
+	RoutedAt           pgtype.Timestamptz
+}
+
+type ConversationAccessGrant struct {
+	ID             pgtype.UUID
+	TenantID       pgtype.UUID
+	ConversationID pgtype.UUID
+	UserID         pgtype.UUID
+	DepartmentID   pgtype.UUID
+	TransferID     pgtype.UUID
+	CreatedAt      pgtype.Timestamptz
+	RevokedAt      pgtype.Timestamptz
 }
 
 type ConversationActivity struct {
@@ -960,6 +978,24 @@ type ConversationNote struct {
 	TenantID       pgtype.UUID
 }
 
+type ConversationTransfer struct {
+	ID               pgtype.UUID
+	TenantID         pgtype.UUID
+	ConversationID   pgtype.UUID
+	ContactID        pgtype.UUID
+	Kind             string
+	FromDepartmentID pgtype.UUID
+	ToDepartmentID   pgtype.UUID
+	Reason           string
+	ActorType        string
+	ActorID          pgtype.UUID
+	Note             *string
+	Result           string
+	ErrorCode        *string
+	Detail           []byte
+	CreatedAt        pgtype.Timestamptz
+}
+
 type DataRequest struct {
 	ID                 pgtype.UUID
 	TenantID           pgtype.UUID
@@ -1007,6 +1043,43 @@ type DataRequestEvent struct {
 	ActorName string
 	Note      string
 	CreatedAt pgtype.Timestamptz
+}
+
+type Department struct {
+	ID             pgtype.UUID
+	TenantID       pgtype.UUID
+	Name           string
+	Code           string
+	Description    string
+	IsDefault      bool
+	AssignmentMode string
+	MemberCap      *int32
+	BusinessHours  []byte
+	ReopenRule     string
+	ReopenDays     int32
+	AiProfileID    pgtype.UUID
+	RrCursor       pgtype.UUID
+	Status         string
+	ArchivedAt     pgtype.Timestamptz
+	CreatedAt      pgtype.Timestamptz
+	UpdatedAt      pgtype.Timestamptz
+}
+
+type DepartmentMember struct {
+	TenantID     pgtype.UUID
+	DepartmentID pgtype.UUID
+	UserID       pgtype.UUID
+	Role         string
+	CreatedAt    pgtype.Timestamptz
+}
+
+type DepartmentSetting struct {
+	TenantID           pgtype.UUID
+	TransferVisibility string
+	AiThreshold        pgtype.Numeric
+	SetupCompletedAt   pgtype.Timestamptz
+	AiReplyChoice      *string
+	UpdatedAt          pgtype.Timestamptz
 }
 
 type EmailVerificationToken struct {
@@ -1441,6 +1514,7 @@ type Message struct {
 	TemplateSnapshot []byte
 	EditedAt         pgtype.Timestamptz
 	RevokedAt        pgtype.Timestamptz
+	DepartmentID     pgtype.UUID
 }
 
 type MessageTemplate struct {
@@ -2690,6 +2764,14 @@ type TaxRate struct {
 	UpdatedAt     pgtype.Timestamptz
 	ExemptionCode *string
 	ExemptionNote string
+}
+
+type TemplateDepartment struct {
+	TenantID     pgtype.UUID
+	TemplateID   pgtype.UUID
+	DepartmentID pgtype.UUID
+	CreatedBy    pgtype.UUID
+	CreatedAt    pgtype.Timestamptz
 }
 
 type TemplateDraft struct {
