@@ -22,7 +22,50 @@ func (s *Service) checkConsent(ctx context.Context, q *db.Queries, c db.Contact,
 	}
 	st := consent.StateOf(c)
 	st.LastInboundAt = lastInbound
-	return consent.Decide(st, category, set.Policy()).Err()
+	d := consent.Decide(st, category, set.Policy())
+	if !d.Allowed() {
+		return d.Err()
+	}
+	td, err := turkeyDecision(ctx, q, consent.Guard(), c, category, st, false)
+	if err != nil {
+		return err
+	}
+	return td.Err()
+}
+
+// turkeyDecision applies the Turkish rule (docs/IYS.md) to a marketing
+// message to a +90 number that Decide allowed. cachedOnly is the last check
+// right before Meta: it reads the İYS status cache only, whatever its age,
+// because queueing looked the status up at most a day earlier and the hot
+// path makes no integrator call; a RET recorded since (a refusal report or
+// an integrator push) still blocks.
+func turkeyDecision(ctx context.Context, q *db.Queries, g consent.MarketingGuard, c db.Contact, category string, st consent.State,
+	cachedOnly bool) (consent.Decision, error) {
+	if !consent.InTurkeyScope(c, category) {
+		return consent.Decision{Verdict: consent.Allow}, nil
+	}
+	r, err := g.Rule(ctx, q)
+	if err != nil {
+		return consent.Decision{}, err
+	}
+	if !r.Required && !r.ExtensionActive {
+		return consent.Decision{Verdict: consent.Allow}, nil
+	}
+	var status consent.IYSStatus
+	if r.ExtensionActive {
+		phones := []string{*c.PhoneE164}
+		var m map[string]consent.IYSStatus
+		if cs, ok := g.(consent.CachedStatuses); ok && cachedOnly {
+			m, err = cs.CachedStatuses(ctx, q, phones)
+		} else {
+			m, err = g.Statuses(ctx, q, phones)
+		}
+		if err != nil {
+			return consent.Decision{}, err
+		}
+		status = m[*c.PhoneE164]
+	}
+	return consent.DecideTurkey(st, status, r), nil
 }
 
 // categoryOf returns the consent category a message was queued with. Rows
@@ -77,6 +120,11 @@ func (s *Service) recheckConsent(ctx context.Context, m db.Message) (consent.Dec
 		}
 	}
 	d := consent.Decide(st, category, set.Policy())
+	if d.Allowed() {
+		if d, err = turkeyDecision(ctx, s.q, consent.Guard(), c, category, st, true); err != nil {
+			return consent.Decision{}, err
+		}
+	}
 	if d.Allowed() {
 		return consent.Decision{}, nil
 	}

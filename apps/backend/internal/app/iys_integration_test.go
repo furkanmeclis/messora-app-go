@@ -6,8 +6,10 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/furkanmeclis/messora-app-go/internal/modules/iys/provider/iysfake"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
 )
 
 // iysAudits counts the audit rows of an İYS action: the platform log and
@@ -171,5 +173,78 @@ func TestIysSettingsRoundTrip(t *testing.T) {
 	r = h.do(call{method: "GET", path: "/api/v1/iys/settings", token: owner})
 	if r.data()["configured"] != false {
 		t.Fatalf("still configured: %s", r.raw)
+	}
+}
+
+// With the requirement on and the extension not installed, a marketing
+// template to a +90 contact without recorded consent is refused on every
+// send path; other categories, other countries and phoneless contacts are
+// unchanged.
+func TestEverySendPathApplies(t *testing.T) {
+	h := newHarness(t)
+	owner, key := h.partnerSetup()
+	h.addMarketingTemplate()
+	h.iysRequire(true)
+	h.uninstall("iys")
+
+	// Session and API key.
+	h.expect(h.send(owner, tpl("+905320000001", "spring_sale")), 409, "IYS_EXTENSION_REQUIRED")
+	api := h.apiKey(owner, "messages.send")
+	h.expect(h.send(api, tpl("+905320000001", "spring_sale")), 409, "IYS_EXTENSION_REQUIRED")
+	h.expect(h.send(owner, tpl("+905320000001", "order_update")), 202, "")
+	h.expect(h.send(owner, tpl("+4915112345678", "spring_sale")), 202, "")
+
+	// Recorded consent is enough without the extension.
+	ok := h.contactID("+905320000001")
+	h.expect(h.do(call{method: "POST", path: "/api/v1/contacts/" + ok + "/consent", token: owner,
+		body: map[string]any{"status": "opted_in", "category": "marketing", "note": "signed the form"}}), 200, "")
+	h.expect(h.send(owner, tpl("+905320000001", "spring_sale")), 202, "")
+
+	// Partner API: the same refusal.
+	h.ownerExec(`UPDATE message_templates SET category = 'MARKETING' WHERE name = 'invoice_ready'`)
+	h.expect(h.do(call{method: "PUT", path: "/api/v1/partner/templates/invoice_ready/cost", token: key, body: map[string]any{"credits": 1}}), 200, "")
+	h.partnerCustomer("acc-iys", partnerGrant{10, time.Now().Add(24 * time.Hour)})
+	h.expect(h.partnerSend(key, "iys-send-000001", invoice(map[string]any{"external_id": "acc-iys"}, "+905320000002")), 409, "IYS_EXTENSION_REQUIRED")
+
+	// Automations: the step is skipped with the code.
+	h.automation(owner, map[string]any{"name": "Sale", "active": true, "trigger_type": "message_received",
+		"steps": []any{map[string]any{"type": "send_template", "template": map[string]any{"name": "spring_sale", "language": "en"}}}})
+	h.webhook(whatsapptest.InboundText(testPNID, "905320000003", "wamid.iys-auto", "merhaba", "", time.Now()))
+	h.drain()
+	if h.count("SELECT count(*) FROM automation_run_steps WHERE outcome = 'skipped' AND detail->>'reason' = 'IYS_EXTENSION_REQUIRED'") != 1 {
+		t.Fatal("automation step not refused")
+	}
+}
+
+// With the extension configured, İYS's answer decides: RET is refused,
+// no record is sent with a warning, an outage is never consent, and a RET
+// recorded after queueing stops the message before Meta.
+func TestIysStatusDecidesSends(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.connect()
+	h.addMarketingTemplate()
+	f := h.iysFake()
+	h.iysConfigure(owner)
+	f.SetStatus("+905320000011", "RET")
+	f.SetStatus("+905320000012", "ONAY")
+
+	h.expect(h.send(owner, tpl("+905320000011", "spring_sale")), 422, "IYS_REFUSED")
+	r := h.send(owner, tpl("+905320000012", "spring_sale"))
+	h.expect(r, 202, "")
+	h.expect(h.send(owner, tpl("+905320000013", "spring_sale")), 202, "") // no record: warn
+	f.SetDown(true)
+	h.expect(h.send(owner, tpl("+905320000014", "spring_sale")), 503, "IYS_UNAVAILABLE")
+	// The cached ONAY is used within a day, outage or not.
+	h.expect(h.send(owner, tpl("+905320000012", "spring_sale")), 202, "")
+	f.SetDown(false)
+
+	// Queued while ONAY; a RET arrives in the cache before sending.
+	id := r.data()["id"].(string)
+	h.ownerExec(`UPDATE iys_statuses SET message_status = 'RET' WHERE phone_e164 = '+905320000012'`)
+	if err := h.deliver(id); err != nil {
+		t.Fatal(err)
+	}
+	if m := h.message(owner, id); m["status"] != "skipped" || m["error_code"] != "iys_ret" {
+		t.Fatalf("recheck: %v", m)
 	}
 }

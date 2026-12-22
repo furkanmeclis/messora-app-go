@@ -24092,7 +24092,11 @@ paths:
         templates (422 TEMPLATE_NEEDS_PHONE), and one WhatsApp gave this number no
         user id for cannot be written to (422 CONTACT_NOT_REACHABLE). While the sending
         number''s WhatsApp account is disconnected nothing is queued (409 channel_disconnected),
-        and messages that were still queued when it happened fail with the same code.'
+        and messages that were still queued when it happened fail with the same code.
+        A marketing template to a Turkish (+90) number follows the İYS rule: 409 IYS_EXTENSION_REQUIRED
+        when the platform requires İYS, the extension is not set up and the contact
+        has no recorded marketing consent; 422 IYS_REFUSED when İYS records a refusal
+        (RET); 503 IYS_UNAVAILABLE when İYS could not be asked (try again later).'
       operationId: sendMessage
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'

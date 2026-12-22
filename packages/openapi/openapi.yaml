@@ -2680,7 +2680,12 @@ paths:
         this number no user id for cannot be written to (422 CONTACT_NOT_REACHABLE).
         While the sending number's WhatsApp account is disconnected nothing is
         queued (409 channel_disconnected), and messages that were still queued
-        when it happened fail with the same code.
+        when it happened fail with the same code. A marketing template to a
+        Turkish (+90) number follows the İYS rule: 409 IYS_EXTENSION_REQUIRED
+        when the platform requires İYS, the extension is not set up and the
+        contact has no recorded marketing consent; 422 IYS_REFUSED when İYS
+        records a refusal (RET); 503 IYS_UNAVAILABLE when İYS could not be
+        asked (try again later).
       security: [{ session: [messages.send] }, { apiKey: [messages.send] }]
       parameters:
         - { $ref: "#/components/parameters/IdempotencyKey" }
@@ -11846,7 +11851,10 @@ paths:
         template's company-name variable unless `variables` gives it. The
         `Idempotency-Key` header is required and unique per provider for
         good: the same key returns the first send (`200`), a different
-        request with it is `409 IDEMPOTENCY_KEY_REUSED`. Meta bills its fee
+        request with it is `409 IDEMPOTENCY_KEY_REUSED`. A marketing template
+        to a Turkish (+90) number follows the İYS rule as every send does
+        (`409 IYS_EXTENSION_REQUIRED`, `422 IYS_REFUSED`, `503
+        IYS_UNAVAILABLE`). Meta bills its fee
         for the message to your WhatsApp Business Account, not to Messora.
       security: [{ session: [partner.manage] }, { apiKey: [partner.manage] }, { session: [partner.send] }, { apiKey: [partner.send] }]
       x-messora-feature: partner
