@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://messora.tech/schemas/content.schema.json",
+  "title": "Messora content pack items",
+  "description": "The items a content pack (kind: content) adds to a workspace when it is installed. Texts are given per language: tr and en are required, de, fr, it and es fall back to en. \"$tag:<id>\" in a segment definition or an automation stands for the name of the pack's tag <id> in the installed language.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "tags": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "name": { "$ref": "#/$defs/shortText" },
+          "color": {
+            "enum": ["gray", "red", "orange", "amber", "yellow", "green", "teal", "cyan", "blue", "indigo", "violet", "pink"]
+          }
+        }
+      }
+    },
+    "groups": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "name": { "$ref": "#/$defs/shortText" },
+          "description": { "$ref": "#/$defs/text" }
+        }
+      }
+    },
+    "segments": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "definition"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "name": { "$ref": "#/$defs/shortText" },
+          "description": { "$ref": "#/$defs/text" },
+          "definition": { "type": "object", "description": "A segment rule tree (docs/DATABASE_DESIGN.md, segments.definition)." }
+        }
+      }
+    },
+    "templates": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "category", "name", "body", "examples"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "category": { "enum": ["UTILITY", "MARKETING"] },
+          "name": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["tr", "en"],
+            "properties": {
+              "tr": { "$ref": "#/$defs/templateName" },
+              "en": { "$ref": "#/$defs/templateName" },
+              "de": { "$ref": "#/$defs/templateName" },
+              "fr": { "$ref": "#/$defs/templateName" },
+              "it": { "$ref": "#/$defs/templateName" },
+              "es": { "$ref": "#/$defs/templateName" }
+            }
+          },
+          "header": { "$ref": "#/$defs/text" },
+          "body": { "$ref": "#/$defs/text" },
+          "footer": { "$ref": "#/$defs/text" },
+          "examples": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["tr", "en"],
+            "description": "One sample value per body variable, in order.",
+            "properties": {
+              "tr": { "$ref": "#/$defs/samples" },
+              "en": { "$ref": "#/$defs/samples" },
+              "de": { "$ref": "#/$defs/samples" },
+              "fr": { "$ref": "#/$defs/samples" },
+              "it": { "$ref": "#/$defs/samples" },
+              "es": { "$ref": "#/$defs/samples" }
+            }
+          },
+          "buttons": {
+            "type": "array",
+            "maxItems": 3,
+            "description": "Quick-reply buttons.",
+            "items": { "$ref": "#/$defs/shortText" }
+          }
+        }
+      }
+    },
+    "automations": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "trigger_type", "steps"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "name": { "$ref": "#/$defs/shortText" },
+          "description": { "$ref": "#/$defs/text" },
+          "trigger_type": { "type": "string", "pattern": "^[a-z_]+$" },
+          "trigger": { "type": "object", "description": "The automation editor's trigger; any value may be a text per language." },
+          "steps": { "type": "array", "minItems": 1, "description": "The automation editor's steps; any value may be a text per language." }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
+    "text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tr", "en"],
+      "properties": {
+        "tr": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "en": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "de": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "fr": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "it": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "es": { "type": "string", "minLength": 1, "maxLength": 1024 }
+      }
+    },
+    "shortText": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tr", "en"],
+      "properties": {
+        "tr": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "en": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "de": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "fr": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "it": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "es": { "type": "string", "minLength": 1, "maxLength": 60 }
+      }
+    },
+    "templateName": { "type": "string", "pattern": "^[a-z0-9_]{1,512}$" },
+    "samples": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "Asistente de IA",
+  "summary": "Un asistente en el panel que trabaja con sus datos; los cambios requieren su aprobación.",
+  "description": "Pregunte en el panel o en la aplicación móvil: el asistente busca, resume y prepara trabajo con las herramientas de MCP y de los paquetes instalados en su espacio de trabajo, dentro de su rol. Cada cambio que propone espera su aprobación. Forma parte del paquete MCP: instale primero MCP. El uso se paga con créditos de IA o con su propia clave de IA.",
+  "privacy.purpose.to_platform_provider": "Para responder, sus mensajes al asistente y los resultados de las herramientas que usa (los datos del espacio de trabajo que leen esas herramientas) van al proveedor de IA.",
+  "privacy.purpose.to_own_provider": "Con su propia clave de IA, los mismos datos van en su lugar al proveedor de esa clave.",
+  "privacy.purpose.threads": "Sus chats con el asistente, para que pueda volver a leerlos; se conservan hasta que borre un chat, también después de quitar la extensión.",
+  "privacy.not.approval": "El asistente no cambia nada sin su aprobación de cada cambio.",
+  "privacy.not.packs": "El asistente solo usa las herramientas propias de MCP y los paquetes instalados en su espacio de trabajo, dentro de su rol.",
+  "privacy.role": "Usted es el responsable de los datos de su espacio de trabajo; Messora los trata por cuenta suya, como el resto de su espacio de trabajo.",
+  "privacy.not.sell": "Messora nunca vende sus datos ni los comparte con fines publicitarios.",
+  "privacy.not.train": "Messora no utiliza sus datos para entrenar modelos de IA.",
+  "privacy.location.platform_providers": "Con las claves de IA de Messora: los proveedores de IA que Messora indica como subencargados",
+  "privacy.location.own_provider": "Con su propia clave de IA: el proveedor de IA que usted eligió",
+  "privacy.responsibility": "Informe a sus clientes de que sus mensajes pueden responderse con IA y ser tratados por un proveedor de IA (en Ajustes → IA hay un aviso listo). Con su propia clave de IA se aplica su acuerdo con ese proveedor."
+}

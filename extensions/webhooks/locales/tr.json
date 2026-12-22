@@ -1,0 +1,15 @@
+{
+  "name": "Webhook'lar",
+  "summary": "Sistemlerinize imzalı olay bildirimleri.",
+  "description": "Messora seçtiğiniz olayları (yeni mesajlar, teslim ve okundu durumları, kişiler, kampanyalar, şablonlar ve daha fazlası) yalnızca sisteminizin bildiği bir anahtarla imzalayarak, yeniden denemeler ve teslimat kaydıyla kendi adreslerinize gönderir. Otomasyonlardaki HTTP isteği adımı da bu eklentiyle gelir.",
+  "privacy.purpose.events_to_your_urls": "Messora abone olduğunuz olayları, anlattıkları mesaj, kişi ve konuşma bilgileriyle birlikte belirlediğiniz adreslere gönderir.",
+  "privacy.purpose.http_steps": "Bir otomasyondaki HTTP isteği adımı, içine koyduklarınızı adımda belirlediğiniz adrese gönderir.",
+  "privacy.location.your_urls": "Yalnızca belirlediğiniz adresler",
+  "privacy.purpose.endpoints": "Uç noktalarınız ve imzalama anahtarları (şifreli); eklentiyi kaldırdıktan sonra da siz silene kadar tutulur.",
+  "privacy.purpose.deliveries": "Teslimatları görüp yeniden gönderebilmeniz için olaylar ve teslimat kayıtları; 30 gün saklanır.",
+  "privacy.not.other_urls": "Messora olayları yalnızca belirlediğiniz adreslere gönderir, asla başka bir yere göndermez.",
+  "privacy.responsibility": "Kontrolünüzdeki adresleri kullanın, her olayın imzasını doğrulayın ve imzalama anahtarlarını güvende tutun. Sistemlerinizin olaylarla yaptıklarından siz sorumlusunuz.",
+  "privacy.role": "Çalışma alanınızdaki verilerin sorumlusu sizsiniz; Messora, çalışma alanınızın geri kalanında olduğu gibi bu verileri sizin adınıza işler.",
+  "privacy.not.sell": "Messora verilerinizi asla satmaz ve reklam amacıyla paylaşmaz.",
+  "privacy.not.train": "Messora verilerinizi yapay zekâ modellerini eğitmek için kullanmaz."
+}

@@ -1,0 +1,15 @@
+{
+  "name": "Webhooks",
+  "summary": "Signierte Ereignisbenachrichtigungen an Ihre Systeme.",
+  "description": "Messora sendet die Ereignisse Ihrer Wahl (neue Nachrichten, Zustell- und Lesestatus, Kontakte, Kampagnen, Vorlagen und mehr) an Ihre eigenen Adressen, signiert mit einem Geheimnis, das nur Ihr System kennt, mit Wiederholungen und Zustellprotokoll. Auch der HTTP-Anfrage-Schritt von Automatisierungen gehört zu dieser Erweiterung.",
+  "privacy.purpose.events_to_your_urls": "Messora sendet die abonnierten Ereignisse mit den beschriebenen Nachrichten-, Kontakt- und Unterhaltungsdetails an die Adressen, die Sie festlegen.",
+  "privacy.purpose.http_steps": "Ein HTTP-Anfrage-Schritt einer Automatisierung sendet, was Sie hineinschreiben, an die Adresse, die Sie im Schritt festlegen.",
+  "privacy.location.your_urls": "Nur die Adressen, die Sie festlegen",
+  "privacy.purpose.endpoints": "Ihre Endpunkte und deren Signaturgeheimnisse (verschlüsselt), aufbewahrt, bis Sie sie löschen, auch nach dem Entfernen der Erweiterung.",
+  "privacy.purpose.deliveries": "Ereignisse und ihr Zustellprotokoll, damit Sie Zustellungen sehen und erneut senden können; 30 Tage aufbewahrt.",
+  "privacy.not.other_urls": "Messora sendet Ereignisse nur an die Adressen, die Sie festlegen, nie anderswohin.",
+  "privacy.responsibility": "Verwenden Sie Adressen, die Sie kontrollieren, prüfen Sie die Signatur jedes Ereignisses und bewahren Sie die Signaturgeheimnisse sicher auf. Was Ihre Systeme mit den Ereignissen tun, liegt in Ihrer Verantwortung.",
+  "privacy.role": "Sie sind Verantwortlicher für die Daten Ihres Workspace; Messora verarbeitet sie in Ihrem Auftrag, wie den Rest Ihres Workspace.",
+  "privacy.not.sell": "Messora verkauft Ihre Daten nie und gibt sie nicht zu Werbezwecken weiter.",
+  "privacy.not.train": "Messora verwendet Ihre Daten nicht zum Trainieren von KI-Modellen."
+}

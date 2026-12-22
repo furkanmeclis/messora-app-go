@@ -1,0 +1,21 @@
+# The data declaration of the Public API. Data leaves only to the systems the company gives a key.
+# Texts are locale keys (locales/*.json).
+version: 1
+role: privacy.role
+flows:
+  - id: data_to_your_systems
+    direction: messora_to_third_party
+    data: [contacts, conversations, messages, templates, campaigns, reports]
+    purpose: privacy.purpose.data_to_your_systems
+    trigger: on_request
+    destination: { party: customer_chosen, location: privacy.location.your_systems }
+  - id: data_from_your_systems
+    direction: third_party_to_messora
+    data: [contacts, messages]
+    purpose: privacy.purpose.data_from_your_systems
+    trigger: on_request
+stored_by_messora:
+  - { data: [credentials.api_key], form: hashed, retention: until_deleted, purpose: privacy.purpose.keys }
+not_done: [privacy.not.push, privacy.not.sell, privacy.not.train]
+responsibility: privacy.responsibility
+subprocessor: false        # the company's own systems, not Messora's

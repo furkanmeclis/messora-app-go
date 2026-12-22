@@ -10207,8 +10207,16 @@ export interface components {
             data: string[];
             /** @enum {string} */
             form: 'encrypted' | 'plain' | 'hashed';
-            /** @enum {string} */
-            retention: 'until_uninstalled' | '30_days' | '90_days' | '1_year';
+            /**
+             * @description until_deleted: kept after removing the extension, until the company deletes it or the workspace is deleted.
+             * @enum {string}
+             */
+            retention:
+                | 'until_uninstalled'
+                | '30_days'
+                | '90_days'
+                | '1_year'
+                | 'until_deleted';
             purpose?: string;
         };
         /** @description The privacy declaration in the requested language; installing accepts this version. */
@@ -10514,8 +10522,11 @@ export interface components {
             /** @description The newest version's name in English. */
             name: string;
             kind: components['schemas']['ExtensionKind'];
-            /** @enum {string} */
-            runtime: 'service' | 'none';
+            /**
+             * @description builtin: code in the main app, published by `messora migrate`.
+             * @enum {string}
+             */
+            runtime: 'service' | 'none' | 'builtin';
             icon_svg?: string;
             featured: boolean;
             /** @enum {string} */

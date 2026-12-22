@@ -1,0 +1,23 @@
+# The data declaration of the AI assistant. The chat and its tools' results go to the AI provider.
+# Texts are locale keys (locales/*.json).
+version: 1
+role: privacy.role
+flows:
+  - id: to_platform_provider
+    direction: messora_to_third_party
+    data: [assistant.messages, tool.results]
+    purpose: privacy.purpose.to_platform_provider
+    trigger: on_request
+    destination: { party: messora, location: privacy.location.platform_providers }
+  - id: to_own_provider
+    direction: messora_to_third_party
+    data: [assistant.messages, tool.results]
+    purpose: privacy.purpose.to_own_provider
+    trigger: on_request
+    destination: { party: customer_chosen, location: privacy.location.own_provider }
+    optional: true
+stored_by_messora:
+  - { data: [assistant.chats], form: plain, retention: until_deleted, purpose: privacy.purpose.threads }
+not_done: [privacy.not.approval, privacy.not.packs, privacy.not.sell, privacy.not.train]
+responsibility: privacy.responsibility
+subprocessor: true        # with Messora's AI keys the AI providers are Messora's sub-processors

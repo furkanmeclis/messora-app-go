@@ -50,7 +50,8 @@ func ValidateRegistry(dir string) error {
 
 // RunExtensions is messora-extensions (docs/EXTENSIONS.md): it validates
 // the registry (EXTENSIONS_REGISTRY_DIR), stores every version that is not
-// stored yet (EXTENSIONS_INITIAL_STATE, draft by default) and then serves
+// stored yet (EXTENSIONS_INITIAL_STATE, draft by default; built-ins are
+// left to the main app's `messora migrate`) and then serves
 // /healthz and /readyz on INTERNAL_ADDR until stopped. An invalid registry
 // stops it; a published version whose folder changed is logged and left
 // as it is.
@@ -90,7 +91,8 @@ func RunExtensions(ctx context.Context) error {
 			registry.Runtimes[r.Key()] = true
 		}
 	}
-	results, err := registry.Publish(ctx, pool, exts, state)
+	// Built-ins are the main app's: `messora migrate` publishes them live.
+	results, err := registry.PublishWith(ctx, pool, exts, registry.Options{State: state, SkipBuiltin: true})
 	for _, r := range results {
 		log.Info("extension", "key", r.Key, "version", r.Version, "outcome", string(r.Outcome), "reason", r.Reason)
 	}

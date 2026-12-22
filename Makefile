@@ -195,6 +195,17 @@ mobile-api-check: ## Fail if apps/mobile/openapi.yaml is stale or an x-mobile op
 extensions-check: ## Validate every folder of the extensions registry (extensions/; CI: the registry's Go tests)
 	cd $(BACKEND) && go run ./cmd/extensions validate $(CURDIR)/extensions
 
+BUILTINS_DIR := $(BACKEND)/internal/extensions/builtin/registry
+.PHONY: builtins
+builtins: ## Copy extensions/schema and every runtime: builtin folder into the main app (embedded; TestBuiltinCopyIsCurrent checks the copy)
+	rm -rf $(BUILTINS_DIR)
+	mkdir -p $(BUILTINS_DIR)
+	cp -R extensions/schema $(BUILTINS_DIR)/schema
+	@for d in extensions/*/; do \
+		k=$$(basename $$d); \
+		if grep -Eq '^runtime:[[:space:]]*builtin([[:space:]]|$$)' $$d/extension.yaml 2>/dev/null; then cp -R $$d $(BUILTINS_DIR)/$$k; echo "builtin $$k"; fi; \
+	done
+
 .PHONY: meta-texts
 meta-texts: ## Copy packages/meta-texts (Meta's account problems and events in six languages) into the panel and the mobile app
 	cp packages/meta-texts/meta-texts.ts $(WEB)/src/i18n/meta-texts.gen.ts

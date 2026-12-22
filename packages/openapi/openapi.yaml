@@ -14726,7 +14726,10 @@ components:
       properties:
         data: { type: array, items: { type: string } }
         form: { type: string, enum: [encrypted, plain, hashed] }
-        retention: { type: string, enum: [until_uninstalled, 30_days, 90_days, 1_year] }
+        retention:
+          type: string
+          enum: [until_uninstalled, 30_days, 90_days, 1_year, until_deleted]
+          description: "until_deleted: kept after removing the extension, until the company deletes it or the workspace is deleted."
         purpose: { type: string }
     ExtensionPrivacy:
       type: object
@@ -15075,7 +15078,7 @@ components:
         key: { type: string }
         name: { type: string, description: The newest version's name in English. }
         kind: { $ref: "#/components/schemas/ExtensionKind" }
-        runtime: { type: string, enum: [service, none] }
+        runtime: { type: string, enum: [service, none, builtin], description: "builtin: code in the main app, published by `messora migrate`." }
         icon_svg: { type: string }
         featured: { type: boolean }
         rollout: { type: string, enum: [all, workspaces] }

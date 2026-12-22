@@ -105,7 +105,7 @@ func TestMatrixSeedFromFeatures(t *testing.T) {
 	}
 	if err := owner.QueryRow(ctx, `
 		SELECT count(*) FROM extension_plan_rules r JOIN plans p ON p.key = r.plan_key
-		WHERE (p.features->>replace(CASE r.extension_key WHEN 'mcp' THEN 'mcp_server' ELSE r.extension_key END, '-', '_') = 'true')
+		WHERE (coalesce(p.features->>replace(CASE r.extension_key WHEN 'mcp' THEN 'mcp_server' ELSE r.extension_key END, '-', '_'), '') = 'true')
 		      <> (r.state = 'included')`).Scan(&wrong); err != nil {
 		t.Fatal(err)
 	}

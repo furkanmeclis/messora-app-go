@@ -1,0 +1,12 @@
+{
+  "name": "MCP: modelli e offerte",
+  "summary": "Le app IA creano bozze di modelli e offerte.",
+  "description": "Le app IA creano bozze di modelli e offerte. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e nell’assistente IA, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP.",
+  "privacy.purpose.to_app": "L’app IA che un membro collega riceve modelli, bozze di modelli e offerte quando chiama gli strumenti di questo pacchetto; ciò che modifica, lo modifica come quel membro.",
+  "privacy.role": "Lei è titolare dei dati del Suo spazio di lavoro; Messora li tratta per Suo conto, come il resto dello spazio di lavoro.",
+  "privacy.not.sell": "Messora non vende mai i Suoi dati né li condivide a fini pubblicitari.",
+  "privacy.not.train": "Messora non utilizza i Suoi dati per addestrare modelli di IA.",
+  "privacy.not.mcp_role": "Un’app collegata può fare solo ciò che il ruolo del membro consente, e solo con i pacchetti installati nel Suo spazio di lavoro.",
+  "privacy.location.ai_app": "L’app IA che un membro del Suo spazio di lavoro collega (ad esempio Claude, ChatGPT o Cursor) e il suo fornitore",
+  "privacy.responsibility": "Colleghi solo app IA di cui si fida: il fornitore dell’app riceve ciò che i suoi strumenti leggono, nell’ambito del Suo accordo con quel fornitore. I membri collegano le app con il proprio account e ruolo, e Lei può scollegare qualsiasi app dal pannello."
+}

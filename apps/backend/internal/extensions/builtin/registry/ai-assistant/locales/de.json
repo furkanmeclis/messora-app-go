@@ -1,0 +1,16 @@
+{
+  "name": "KI-Assistent",
+  "summary": "Ein Assistent im Panel, der mit Ihren Daten arbeitet; Änderungen erfordern Ihre Genehmigung.",
+  "description": "Fragen Sie im Panel oder in der mobilen App: Der Assistent sucht, fasst zusammen und bereitet Arbeit vor, mit den Werkzeugen von MCP und der Pakete, die Ihr Workspace installiert hat, im Rahmen Ihrer Rolle. Jede vorgeschlagene Änderung wartet auf Ihre Genehmigung. Teil des MCP-Pakets: Installieren Sie zuerst MCP. Die Nutzung wird mit KI-Guthaben oder Ihrem eigenen KI-Schlüssel bezahlt.",
+  "privacy.purpose.to_platform_provider": "Um zu antworten, gehen Ihre Nachrichten an den Assistenten und die Ergebnisse der Werkzeuge, die er nutzt (die Workspace-Daten, die diese Werkzeuge lesen), an den KI-Anbieter.",
+  "privacy.purpose.to_own_provider": "Mit Ihrem eigenen KI-Schlüssel gehen dieselben Daten stattdessen an den Anbieter dieses Schlüssels.",
+  "privacy.purpose.threads": "Ihre Chats mit dem Assistenten, damit Sie sie erneut lesen können; aufbewahrt, bis Sie einen Chat löschen, auch nach dem Entfernen der Erweiterung.",
+  "privacy.not.approval": "Der Assistent ändert nichts ohne Ihre Genehmigung jeder einzelnen Änderung.",
+  "privacy.not.packs": "Der Assistent nutzt nur die eigenen Werkzeuge von MCP und die Pakete, die Ihr Workspace installiert hat, im Rahmen Ihrer Rolle.",
+  "privacy.role": "Sie sind Verantwortlicher für die Daten Ihres Workspace; Messora verarbeitet sie in Ihrem Auftrag, wie den Rest Ihres Workspace.",
+  "privacy.not.sell": "Messora verkauft Ihre Daten nie und gibt sie nicht zu Werbezwecken weiter.",
+  "privacy.not.train": "Messora verwendet Ihre Daten nicht zum Trainieren von KI-Modellen.",
+  "privacy.location.platform_providers": "Mit den KI-Schlüsseln von Messora: die KI-Anbieter, die Messora als Unterauftragsverarbeiter aufführt",
+  "privacy.location.own_provider": "Mit Ihrem eigenen KI-Schlüssel: der KI-Anbieter, den Sie gewählt haben",
+  "privacy.responsibility": "Informieren Sie Ihre Kunden, dass ihre Nachrichten mit KI beantwortet und von einem KI-Anbieter verarbeitet werden können (unter Einstellungen → KI gibt es einen fertigen Hinweis). Mit Ihrem eigenen KI-Schlüssel gilt Ihre Vereinbarung mit diesem Anbieter."
+}

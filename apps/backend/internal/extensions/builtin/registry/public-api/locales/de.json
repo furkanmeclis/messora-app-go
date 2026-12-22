@@ -1,0 +1,14 @@
+{
+  "name": "Öffentliche API",
+  "summary": "API-Schlüssel für Ihre eigenen Systeme.",
+  "description": "Erstellen Sie API-Schlüssel mit den Berechtigungen Ihrer Wahl, damit Ihr CRM, Ihr Shop, Ihr ERP oder Ihr eigener Code mit Ihrem Workspace arbeiten kann: Kontakte lesen und schreiben, Nachrichten und Vorlagen senden, Unterhaltungen, Kampagnen und Berichte lesen. Die Nutzung zählt zu den monatlichen API-Aufrufen Ihres Plans.",
+  "privacy.purpose.data_to_your_systems": "Ihre Systeme erhalten die Daten, die sie mit Ihren API-Schlüsseln anfragen, im Rahmen der Berechtigungen jedes Schlüssels.",
+  "privacy.purpose.data_from_your_systems": "Ihre Systeme schreiben über die API Kontakte und senden Nachrichten; Messora speichert und sendet sie wie im Panel erstellte.",
+  "privacy.location.your_systems": "Ihre eigenen Systeme, die einen Ihrer API-Schlüssel haben",
+  "privacy.purpose.keys": "API-Schlüssel, nur als Hash gespeichert, damit niemand sie erneut lesen kann; aufbewahrt, bis Sie sie löschen, auch nach dem Entfernen der Erweiterung.",
+  "privacy.not.push": "Messora sendet von sich aus nichts an Ihre Systeme: Sie erhalten nur, was sie mit Ihren Schlüsseln anfragen.",
+  "privacy.responsibility": "Halten Sie Ihre API-Schlüssel geheim, geben Sie jedem System nur die nötigen Berechtigungen und löschen Sie Schlüssel, die Sie nicht mehr verwenden. Was Ihre Systeme mit den Daten tun, liegt in Ihrer Verantwortung.",
+  "privacy.role": "Sie sind Verantwortlicher für die Daten Ihres Workspace; Messora verarbeitet sie in Ihrem Auftrag, wie den Rest Ihres Workspace.",
+  "privacy.not.sell": "Messora verkauft Ihre Daten nie und gibt sie nicht zu Werbezwecken weiter.",
+  "privacy.not.train": "Messora verwendet Ihre Daten nicht zum Trainieren von KI-Modellen."
+}

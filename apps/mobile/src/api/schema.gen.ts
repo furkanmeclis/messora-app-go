@@ -8700,8 +8700,11 @@ export interface components {
             /** @enum {string} */
             form: "encrypted" | "plain" | "hashed";
             purpose?: string;
-            /** @enum {string} */
-            retention: "until_uninstalled" | "30_days" | "90_days" | "1_year";
+            /**
+             * @description until_deleted: kept after removing the extension, until the company deletes it or the workspace is deleted.
+             * @enum {string}
+             */
+            retention: "until_uninstalled" | "30_days" | "90_days" | "1_year" | "until_deleted";
         };
         ExtensionSegmentPreview: {
             definition: components["schemas"]["SegmentDefinition"];

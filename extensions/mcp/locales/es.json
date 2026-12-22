@@ -1,0 +1,14 @@
+{
+  "name": "Servidor MCP",
+  "summary": "Claude, ChatGPT, Cursor y otras aplicaciones de IA trabajan en el espacio de trabajo mediante MCP.",
+  "description": "Los miembros conectan al espacio de trabajo las aplicaciones de IA que usan con su propia cuenta, y la aplicación trabaja como ese miembro, dentro de su rol. MCP aporta búsqueda, informes, el Market y sus solicitudes de soporte; los paquetes de herramientas del paquete MCP (contactos, bandeja de entrada, mensajes, plantillas, campañas, automatizaciones, webhooks, biblioteca multimedia, perfiles de IA) y el asistente de IA se instalan a su lado, uno a uno.",
+  "privacy.purpose.results_to_app": "La aplicación de IA que conecta un miembro recibe los resultados de las herramientas propias de MCP: resultados de búsqueda, informes, el catálogo del Market y sus solicitudes de soporte.",
+  "privacy.purpose.connections": "Las aplicaciones conectadas y sus accesos, con sus tokens guardados solo como hash; se conservan hasta que un miembro o un administrador desconecte la aplicación.",
+  "privacy.not.install": "Una aplicación conectada no puede instalar extensiones ni aceptar una declaración de privacidad por usted.",
+  "privacy.role": "Usted es el responsable de los datos de su espacio de trabajo; Messora los trata por cuenta suya, como el resto de su espacio de trabajo.",
+  "privacy.not.sell": "Messora nunca vende sus datos ni los comparte con fines publicitarios.",
+  "privacy.not.train": "Messora no utiliza sus datos para entrenar modelos de IA.",
+  "privacy.not.mcp_role": "Una aplicación conectada solo puede hacer lo que permite el rol del miembro, y solo con los paquetes instalados en su espacio de trabajo.",
+  "privacy.location.ai_app": "La aplicación de IA que conecta un miembro de su espacio de trabajo (por ejemplo Claude, ChatGPT o Cursor) y su proveedor",
+  "privacy.responsibility": "Conecte solo aplicaciones de IA de confianza: el proveedor de la aplicación recibe lo que leen sus herramientas, según su propio acuerdo con ese proveedor. Los miembros conectan aplicaciones con su propia cuenta y rol, y usted puede desconectar cualquier aplicación en el panel."
+}

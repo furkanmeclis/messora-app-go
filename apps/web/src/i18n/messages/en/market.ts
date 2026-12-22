@@ -107,6 +107,7 @@ const market = {
             '30_days': '30 days',
             '90_days': '90 days',
             '1_year': '1 year',
+            until_deleted: 'until you delete it',
         },
     },
     install: {
@@ -251,6 +252,7 @@ const market = {
         runtime: {
             none: 'No code',
             service: 'Service',
+            builtin: 'Built in (main app)',
         },
     },
 };

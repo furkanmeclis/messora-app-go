@@ -1,0 +1,14 @@
+{
+  "name": "API publique",
+  "summary": "Des clés API pour vos propres systèmes.",
+  "description": "Créez des clés API avec les autorisations de votre choix pour que votre CRM, votre boutique, votre ERP ou votre propre code travaillent avec votre espace de travail : lire et écrire des contacts, envoyer des messages et des modèles, lire les conversations, campagnes et rapports. L’utilisation compte dans les appels API mensuels de votre plan.",
+  "privacy.purpose.data_to_your_systems": "Vos systèmes reçoivent les données qu’ils demandent avec vos clés API, dans les limites des autorisations de chaque clé.",
+  "privacy.purpose.data_from_your_systems": "Vos systèmes écrivent des contacts et envoient des messages via l’API ; Messora les conserve et les envoie comme ceux créés dans le panneau.",
+  "privacy.location.your_systems": "Vos propres systèmes qui détiennent l’une de vos clés API",
+  "privacy.purpose.keys": "Les clés API, conservées uniquement sous forme de hachage afin que personne ne puisse les relire ; gardées jusqu’à ce que vous les supprimiez, même après le retrait de l’extension.",
+  "privacy.not.push": "Messora n’envoie rien de lui-même à vos systèmes : ils ne reçoivent que ce qu’ils demandent avec vos clés.",
+  "privacy.responsibility": "Gardez vos clés API secrètes, donnez à chaque système uniquement les autorisations nécessaires et supprimez les clés que vous n’utilisez plus. Ce que vos systèmes font des données relève de votre responsabilité.",
+  "privacy.role": "Vous êtes responsable du traitement des données de votre espace de travail ; Messora les traite pour votre compte, comme le reste de votre espace de travail.",
+  "privacy.not.sell": "Messora ne vend jamais vos données et ne les partage pas à des fins publicitaires.",
+  "privacy.not.train": "Messora n’utilise pas vos données pour entraîner des modèles d’IA."
+}

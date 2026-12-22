@@ -1,0 +1,24 @@
+# The data declaration of Webhook. Events go only to the addresses the company sets.
+# Texts are locale keys (locales/*.json).
+version: 1
+role: privacy.role
+flows:
+  - id: events_to_your_urls
+    direction: messora_to_third_party
+    data: [event.type, message.text, message.status, contact.name, contact.phone, conversation.id, campaign.status, template.status]
+    purpose: privacy.purpose.events_to_your_urls
+    trigger: on_event
+    destination: { party: customer_chosen, location: privacy.location.your_urls }
+  - id: http_steps
+    direction: messora_to_third_party
+    data: [automation.http_request]
+    purpose: privacy.purpose.http_steps
+    trigger: on_event
+    destination: { party: customer_chosen, location: privacy.location.your_urls }
+    optional: true
+stored_by_messora:
+  - { data: [webhook.url, webhook.signing_secret], form: encrypted, retention: until_deleted, purpose: privacy.purpose.endpoints }
+  - { data: [webhook.event, webhook.delivery_log], form: plain, retention: 30_days, purpose: privacy.purpose.deliveries }
+not_done: [privacy.not.other_urls, privacy.not.sell, privacy.not.train]
+responsibility: privacy.responsibility
+subprocessor: false        # the company's own addresses, not Messora's

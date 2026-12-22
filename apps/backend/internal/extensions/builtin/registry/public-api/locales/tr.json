@@ -1,0 +1,14 @@
+{
+  "name": "Public API",
+  "summary": "Kendi sistemleriniz için API anahtarları.",
+  "description": "CRM'iniz, mağazanız, ERP'niz veya kendi kodunuz çalışma alanınızla çalışabilsin diye seçtiğiniz yetkilerle API anahtarları oluşturun: kişileri okuyup yazın, mesaj ve şablon gönderin, konuşmaları, kampanyaları ve raporları okuyun. Kullanım planınızın aylık API çağrısı limitinden düşer.",
+  "privacy.purpose.data_to_your_systems": "Sistemleriniz, API anahtarlarınızla istedikleri verileri her anahtarın yetkileri içinde alır.",
+  "privacy.purpose.data_from_your_systems": "Sistemleriniz API üzerinden kişi yazar ve mesaj gönderir; Messora bunları panelde yapılanlar gibi saklar ve gönderir.",
+  "privacy.location.your_systems": "API anahtarlarınızdan birine sahip kendi sistemleriniz",
+  "privacy.purpose.keys": "API anahtarları, kimsenin yeniden okuyamaması için yalnızca hash olarak saklanır; eklentiyi kaldırdıktan sonra da siz silene kadar tutulur.",
+  "privacy.not.push": "Messora sistemlerinize kendiliğinden hiçbir şey göndermez: yalnızca anahtarlarınızla istediklerini alırlar.",
+  "privacy.responsibility": "API anahtarlarınızı gizli tutun, her sisteme yalnızca ihtiyaç duyduğu yetkileri verin ve artık kullanmadığınız anahtarları silin. Sistemlerinizin verilerle yaptıklarından siz sorumlusunuz.",
+  "privacy.role": "Çalışma alanınızdaki verilerin sorumlusu sizsiniz; Messora, çalışma alanınızın geri kalanında olduğu gibi bu verileri sizin adınıza işler.",
+  "privacy.not.sell": "Messora verilerinizi asla satmaz ve reklam amacıyla paylaşmaz.",
+  "privacy.not.train": "Messora verilerinizi yapay zekâ modellerini eğitmek için kullanmaz."
+}

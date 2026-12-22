@@ -1,0 +1,23 @@
+# The data declaration of AI agents. Conversation text goes to the AI provider.
+# Texts are locale keys (locales/*.json).
+version: 1
+role: privacy.role
+flows:
+  - id: to_platform_provider
+    direction: messora_to_third_party
+    data: [conversation.messages, contact.name, ai_profile.instructions]
+    purpose: privacy.purpose.to_platform_provider
+    trigger: on_event
+    destination: { party: messora, location: privacy.location.platform_providers }
+  - id: to_own_provider
+    direction: messora_to_third_party
+    data: [conversation.messages, contact.name, ai_profile.instructions]
+    purpose: privacy.purpose.to_own_provider
+    trigger: on_event
+    destination: { party: customer_chosen, location: privacy.location.own_provider }
+    optional: true
+stored_by_messora:
+  - { data: [ai_profile.settings, ai_profile.instructions, ai.replies, ai.usage], form: plain, retention: until_deleted, purpose: privacy.purpose.profiles }
+not_done: [privacy.not.only_where_on, privacy.not.sell, privacy.not.train]
+responsibility: privacy.responsibility
+subprocessor: true        # with Messora's AI keys the AI providers are Messora's sub-processors

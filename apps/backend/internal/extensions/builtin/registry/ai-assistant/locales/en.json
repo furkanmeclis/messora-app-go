@@ -1,0 +1,16 @@
+{
+  "name": "AI assistant",
+  "summary": "An assistant in the panel that works with your data; changes need your approval.",
+  "description": "Ask in the panel or the mobile app: the assistant searches, summarises and prepares work with the tools of MCP and of the packs your workspace installed, within your role. Every change it proposes waits for your approval. Part of the MCP package: install MCP first. Usage is paid with AI credits or your own AI key.",
+  "privacy.purpose.to_platform_provider": "To answer, your messages to the assistant and the results of the tools it uses (the workspace data those tools read) go to the AI provider.",
+  "privacy.purpose.to_own_provider": "With your own AI key, the same data goes to the provider of that key instead.",
+  "privacy.purpose.threads": "Your chats with the assistant, so you can read them again; kept until you delete a chat, also after removing the extension.",
+  "privacy.not.approval": "The assistant changes nothing without your approval of each change.",
+  "privacy.not.packs": "The assistant uses only MCP’s own tools and the packs your workspace installed, within your role.",
+  "privacy.role": "You are the controller of your workspace’s data and Messora processes it on your behalf, as for the rest of your workspace.",
+  "privacy.not.sell": "Messora never sells your data or shares it for advertising.",
+  "privacy.not.train": "Messora does not use your data to train AI models.",
+  "privacy.location.platform_providers": "With Messora’s AI keys: the AI providers Messora lists as its sub-processors",
+  "privacy.location.own_provider": "With your own AI key: the AI provider you chose",
+  "privacy.responsibility": "Tell your customers that their messages may be answered with AI and processed by an AI provider (Settings → AI has a ready notice). With your own AI key, your agreement with that provider applies."
+}

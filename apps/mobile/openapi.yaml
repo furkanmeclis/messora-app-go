@@ -8847,11 +8847,14 @@ components:
         purpose:
           type: string
         retention:
+          description: 'until_deleted: kept after removing the extension, until the
+            company deletes it or the workspace is deleted.'
           enum:
             - until_uninstalled
             - 30_days
             - 90_days
             - 1_year
+            - until_deleted
           type: string
       required:
         - data

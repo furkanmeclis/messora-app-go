@@ -1,0 +1,29 @@
+# Public API: API keys for the company's own systems (plan feature public_api).
+# Format: docs/EXTENSIONS.md, schema: ../schema/extension.schema.json
+# A built-in extension: its code is the main app's own and the main app
+# publishes it (messora migrate, embedded copy: make builtins).
+key: public-api
+version: 1.0.0
+kind: addon
+publisher: messora
+categories: [addon]
+runtime: builtin
+
+name: name
+summary: summary
+description: description
+links:
+  docs: docs/{lang}/guide.md
+  support: https://messora.tech/help
+
+assets:
+  icon: assets/icon.svg
+
+# Never free: the plan includes it or the company buys it (the Market and
+# the plan matrix decide; the assistant installs free extensions only).
+pricing:
+  - { id: standard, model: subscription, interval: month }
+
+# The main app's own code does the work; the extension grants no new
+# permissions inside Messora.
+permissions: []

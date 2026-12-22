@@ -372,8 +372,9 @@ func checkRequires(exts []Extension) []error {
 			}
 		}
 	}
-	// Depth-first search; a key met again while still on the path closes a
-	// cycle. Each cycle is reported once, from its smallest key.
+	// Depth-first search in key order; a key met again while still on the
+	// path closes a cycle, reported once from the first of its keys the
+	// search reached.
 	const (
 		unseen = iota
 		onPath

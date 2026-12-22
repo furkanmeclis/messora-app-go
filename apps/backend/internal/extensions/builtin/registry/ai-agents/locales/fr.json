@@ -1,0 +1,15 @@
+{
+  "name": "Agents IA",
+  "summary": "Réponses IA, brouillons et étapes d’automatisation IA.",
+  "description": "Les profils IA répondent à vos clients dans les conversations que vous leur confiez, rédigent des brouillons de réponse pour votre équipe et exécutent les étapes IA des automatisations (analyser, classer, extraire, générer, orienter). Ils transfèrent une conversation à une personne quand il le faut. Le nombre de profils IA dépend de votre plan ; l’usage de l’IA est payé avec des crédits IA ou votre propre clé IA.",
+  "privacy.purpose.to_platform_provider": "Pour rédiger une réponse, un brouillon ou le résultat d’une étape IA, les derniers messages de la conversation, le nom du contact et les instructions du profil IA sont envoyés au fournisseur d’IA.",
+  "privacy.purpose.to_own_provider": "Avec votre propre clé IA, les mêmes données vont plutôt au fournisseur de cette clé.",
+  "privacy.purpose.profiles": "Les profils IA, les réponses de l’IA (comme messages de la conversation) et les relevés d’usage de l’IA ; conservés jusqu’à ce que vous les supprimiez, même après le retrait de l’extension.",
+  "privacy.not.only_where_on": "L’IA ne répond que là où vous l’avez activée : une conversation confiée à un profil IA, une étape IA d’une automatisation ou un brouillon demandé par un membre.",
+  "privacy.role": "Vous êtes responsable du traitement des données de votre espace de travail ; Messora les traite pour votre compte, comme le reste de votre espace de travail.",
+  "privacy.not.sell": "Messora ne vend jamais vos données et ne les partage pas à des fins publicitaires.",
+  "privacy.not.train": "Messora n’utilise pas vos données pour entraîner des modèles d’IA.",
+  "privacy.location.platform_providers": "Avec les clés IA de Messora : les fournisseurs d’IA que Messora indique comme sous-traitants",
+  "privacy.location.own_provider": "Avec votre propre clé IA : le fournisseur d’IA que vous avez choisi",
+  "privacy.responsibility": "Informez vos clients que leurs messages peuvent recevoir une réponse générée par IA et être traités par un fournisseur d’IA (Paramètres → IA propose un avis prêt à l’emploi). Avec votre propre clé IA, votre accord avec ce fournisseur s’applique."
+}

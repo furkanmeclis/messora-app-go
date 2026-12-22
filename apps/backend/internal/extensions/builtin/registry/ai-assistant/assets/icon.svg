@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="AI assistant">
+  <rect width="64" height="64" rx="14" fill="#DB2777"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 18h36a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H30l-10 8v-8h-6a4 4 0 0 1-4-4V22a4 4 0 0 1 4-4z"/><path d="M32 24l2.5 6.5L41 33l-6.5 2.5L32 42l-2.5-6.5L23 33l6.5-2.5z"/>
+  </g>
+</svg>

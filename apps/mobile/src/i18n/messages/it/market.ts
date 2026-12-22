@@ -63,6 +63,7 @@ const market: Messages['market'] = {
             '30_days': '30 giorni',
             '90_days': '90 giorni',
             '1_year': '1 anno',
+            until_deleted: 'finché non lo elimina',
         },
     },
     install: {

@@ -1,0 +1,16 @@
+{
+  "name": "AI asistanı",
+  "summary": "Panelde verilerinizle çalışan asistan; değişiklikler onayınızla yapılır.",
+  "description": "Panelde veya mobil uygulamada sorun: asistan, MCP'nin ve çalışma alanınızın kurduğu paketlerin araçlarıyla rolünüz içinde arar, özetler ve iş hazırlar. Önerdiği her değişiklik onayınızı bekler. MCP paketinin parçasıdır: önce MCP'yi kurun. Kullanım AI kredileriyle veya kendi AI anahtarınızla ödenir.",
+  "privacy.purpose.to_platform_provider": "Yanıt verebilmek için asistana yazdığınız mesajlar ve kullandığı araçların sonuçları (bu araçların okuduğu çalışma alanı verileri) AI sağlayıcısına gider.",
+  "privacy.purpose.to_own_provider": "Kendi AI anahtarınızla aynı veriler bunun yerine o anahtarın sağlayıcısına gider.",
+  "privacy.purpose.threads": "Yeniden okuyabilmeniz için asistanla sohbetleriniz; eklentiyi kaldırdıktan sonra da siz bir sohbeti silene kadar tutulur.",
+  "privacy.not.approval": "Asistan, her değişikliği onaylamadığınız sürece hiçbir şeyi değiştirmez.",
+  "privacy.not.packs": "Asistan yalnızca MCP'nin kendi araçlarını ve çalışma alanınızın kurduğu paketleri, rolünüz içinde kullanır.",
+  "privacy.role": "Çalışma alanınızdaki verilerin sorumlusu sizsiniz; Messora, çalışma alanınızın geri kalanında olduğu gibi bu verileri sizin adınıza işler.",
+  "privacy.not.sell": "Messora verilerinizi asla satmaz ve reklam amacıyla paylaşmaz.",
+  "privacy.not.train": "Messora verilerinizi yapay zekâ modellerini eğitmek için kullanmaz.",
+  "privacy.location.platform_providers": "Messora'nın AI anahtarlarıyla: Messora'nın alt işleyen olarak listelediği AI sağlayıcıları",
+  "privacy.location.own_provider": "Kendi AI anahtarınızla: seçtiğiniz AI sağlayıcısı",
+  "privacy.responsibility": "Müşterilerinize mesajlarının yapay zekâ ile yanıtlanabileceğini ve bir AI sağlayıcısı tarafından işlenebileceğini bildirin (Ayarlar → AI'da hazır bir bilgilendirme metni vardır). Kendi AI anahtarınızla o sağlayıcıyla yaptığınız sözleşme geçerlidir."
+}

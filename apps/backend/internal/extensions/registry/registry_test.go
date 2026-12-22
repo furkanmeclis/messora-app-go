@@ -46,6 +46,27 @@ func TestRepositoryRegistryIsValid(t *testing.T) {
 	if _, ok := keys["twenty"]; !ok {
 		t.Error("the Twenty design folder is not checked")
 	}
+	// Built-ins (code in the main app) speak all six languages, texts and
+	// guide, and require only other built-ins: the main app's embedded
+	// copy holds nothing else.
+	for _, e := range exts {
+		if e.Runtime != RuntimeBuiltin {
+			continue
+		}
+		for _, lang := range Languages {
+			if len(e.Locales[lang]) != len(e.Locales[Fallback]) {
+				t.Errorf("%s: locales/%s.json has %d texts, en.json %d", e.Key, lang, len(e.Locales[lang]), len(e.Locales[Fallback]))
+			}
+			if e.Guides[lang] == "" {
+				t.Errorf("%s: no docs/%s/guide.md", e.Key, lang)
+			}
+		}
+		for _, r := range e.Requires {
+			if keys[r].Runtime != RuntimeBuiltin {
+				t.Errorf("%s: requires %s, which is not a built-in", e.Key, r)
+			}
+		}
+	}
 }
 
 // copyRegistry returns the repository's registry as a map file system.
@@ -280,7 +301,7 @@ func TestManifestBuiltinRuntime(t *testing.T) {
 
 	m = copyRegistry(t)
 	addAddon(m, "public-api", "runtime: other\n")
-	if _, err := Load(m); err == nil || !strings.Contains(err.Error(), "extension.yaml") {
+	if _, err := Load(m); err == nil || !strings.Contains(err.Error(), "extension.yaml") || !strings.Contains(err.Error(), "/runtime") {
 		t.Fatalf("runtime other: %v", err)
 	}
 

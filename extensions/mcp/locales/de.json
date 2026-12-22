@@ -1,0 +1,14 @@
+{
+  "name": "MCP-Server",
+  "summary": "Claude, ChatGPT, Cursor und andere KI-Apps arbeiten über MCP im Workspace.",
+  "description": "Mitglieder verbinden die KI-Apps, die sie nutzen, mit ihrem eigenen Konto mit dem Workspace, und die App arbeitet als dieses Mitglied im Rahmen seiner Rolle. MCP selbst bringt Suche, Berichte, den Market und Ihre Support-Tickets; die Werkzeugpakete des MCP-Pakets (Kontakte, Posteingang, Nachrichten, Vorlagen, Kampagnen, Automatisierungen, Webhooks, Medienbibliothek, KI-Profile) und der KI-Assistent werden einzeln daneben installiert.",
+  "privacy.purpose.results_to_app": "Die KI-App, die ein Mitglied verbindet, erhält die Ergebnisse der eigenen MCP-Werkzeuge: Suchergebnisse, Berichte, den Katalog des Market und Ihre Support-Tickets.",
+  "privacy.purpose.connections": "Die verbundenen Apps und ihre Zugriffe, ihre Tokens nur als Hash gespeichert; aufbewahrt, bis ein Mitglied oder ein Admin die App trennt.",
+  "privacy.not.install": "Eine verbundene App kann keine Erweiterungen installieren und keine Datenschutzerklärung für Sie akzeptieren.",
+  "privacy.role": "Sie sind Verantwortlicher für die Daten Ihres Workspace; Messora verarbeitet sie in Ihrem Auftrag, wie den Rest Ihres Workspace.",
+  "privacy.not.sell": "Messora verkauft Ihre Daten nie und gibt sie nicht zu Werbezwecken weiter.",
+  "privacy.not.train": "Messora verwendet Ihre Daten nicht zum Trainieren von KI-Modellen.",
+  "privacy.not.mcp_role": "Eine verbundene App kann nur tun, was die Rolle des Mitglieds erlaubt, und nur mit den Paketen, die Ihr Workspace installiert hat.",
+  "privacy.location.ai_app": "Die KI-App, die ein Mitglied Ihres Workspace verbindet (zum Beispiel Claude, ChatGPT oder Cursor), und ihr Anbieter",
+  "privacy.responsibility": "Verbinden Sie nur KI-Apps, denen Sie vertrauen: Der Anbieter der App erhält, was ihre Werkzeuge lesen, im Rahmen Ihrer eigenen Vereinbarung mit diesem Anbieter. Mitglieder verbinden Apps mit ihrem eigenen Konto und ihrer Rolle; Sie können jede App im Panel trennen."
+}

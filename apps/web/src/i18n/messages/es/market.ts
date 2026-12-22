@@ -109,6 +109,7 @@ const market: Messages['market'] = {
             '30_days': '30 días',
             '90_days': '90 días',
             '1_year': '1 año',
+            until_deleted: 'hasta que usted lo borre',
         },
     },
     install: {
@@ -255,6 +256,7 @@ const market: Messages['market'] = {
         runtime: {
             none: 'Sin código',
             service: 'Servicio',
+            builtin: 'Integrada (aplicación principal)',
         },
     },
 };

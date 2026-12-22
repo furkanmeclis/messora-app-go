@@ -1,0 +1,15 @@
+{
+  "name": "Webhooks",
+  "summary": "Notifications d’événements signées vers vos systèmes.",
+  "description": "Messora envoie les événements de votre choix (nouveaux messages, statuts de remise et de lecture, contacts, campagnes, modèles, etc.) à vos propres adresses, signés avec un secret que seul votre système connaît, avec nouvelles tentatives et journal des livraisons. L’étape de requête HTTP des automatisations est aussi fournie par cette extension.",
+  "privacy.purpose.events_to_your_urls": "Messora envoie les événements auxquels vous êtes abonné, avec les détails de message, de contact et de conversation qu’ils décrivent, aux adresses que vous définissez.",
+  "privacy.purpose.http_steps": "Une étape de requête HTTP d’une automatisation envoie ce que vous y mettez à l’adresse définie dans l’étape.",
+  "privacy.location.your_urls": "Uniquement les adresses que vous définissez",
+  "privacy.purpose.endpoints": "Vos endpoints et leurs secrets de signature (chiffrés), conservés jusqu’à ce que vous les supprimiez, même après le retrait de l’extension.",
+  "privacy.purpose.deliveries": "Les événements et leur journal de livraison, pour voir et renvoyer les livraisons ; conservés 30 jours.",
+  "privacy.not.other_urls": "Messora envoie les événements uniquement aux adresses que vous définissez, jamais ailleurs.",
+  "privacy.responsibility": "Utilisez des adresses que vous contrôlez, vérifiez la signature de chaque événement et protégez les secrets de signature. Ce que vos systèmes font des événements relève de votre responsabilité.",
+  "privacy.role": "Vous êtes responsable du traitement des données de votre espace de travail ; Messora les traite pour votre compte, comme le reste de votre espace de travail.",
+  "privacy.not.sell": "Messora ne vend jamais vos données et ne les partage pas à des fins publicitaires.",
+  "privacy.not.train": "Messora n’utilise pas vos données pour entraîner des modèles d’IA."
+}
