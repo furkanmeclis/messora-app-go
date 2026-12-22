@@ -14,6 +14,7 @@ import {
     CELLS,
     graceTotals,
     includedDisabled,
+    matrixExtensions,
     matrixPatch,
     matrixRows,
     setCell,
@@ -35,7 +36,12 @@ export function ExtensionMatrixEditor({
 }) {
     const t = useT();
     const router = useRouter();
-    const rows = useMemo(() => matrixRows(extensions), [extensions]);
+    // Rows only for the extensions with a cell in the plan's matrix (a
+    // live manifest): a draft or unpublished extension has none.
+    const rows = useMemo(
+        () => matrixRows(matrixExtensions(extensions, rules)),
+        [extensions, rules],
+    );
     const [base, setBase] = useState<Record<string, Cell>>(rules);
     const [cells, setCells] = useState<Record<string, Cell>>(rules);
     const [grace, setGrace] = useState<{

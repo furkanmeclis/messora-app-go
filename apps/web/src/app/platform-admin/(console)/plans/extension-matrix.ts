@@ -14,6 +14,8 @@ export type MatrixExtension = {
     /** A sub-extension's main extension. */
     package?: string;
     requires: string[];
+    /** No price (pricing model free): hidden rather than sold. */
+    free?: boolean;
 };
 
 export type MatrixRow = {
@@ -22,7 +24,38 @@ export type MatrixRow = {
     /** 1 for a sub-extension shown under its main. */
     depth: 0 | 1;
     requires: string[];
+    /** No price (pricing model free). */
+    free: boolean;
 };
+
+/** What the editor reads of a platform extension (PlatformExtension). */
+export type MatrixSource = {
+    key: string;
+    name: string;
+    package?: string;
+    requires: string[];
+    pricing: { model: string };
+};
+
+/**
+ * The matrix's extensions: only those with a cell in the plan's matrix
+ * row (the GET answers one per live manifest), in list order, with their
+ * requirements, package and whether they are free.
+ */
+export function matrixExtensions(
+    list: readonly MatrixSource[],
+    rules: Readonly<Record<string, unknown>>,
+): MatrixExtension[] {
+    return list
+        .filter((e) => Object.hasOwn(rules, e.key))
+        .map((e) => ({
+            key: e.key,
+            name: e.name,
+            package: e.package,
+            requires: e.requires,
+            free: e.pricing.model === 'free',
+        }));
+}
 
 const byName = (a: MatrixExtension, b: MatrixExtension) =>
     a.name.localeCompare(b.name) || a.key.localeCompare(b.key);
@@ -42,6 +75,7 @@ export function matrixRows(list: readonly MatrixExtension[]): MatrixRow[] {
             name: main.name,
             depth: 0,
             requires: main.requires,
+            free: !!main.free,
         });
         for (const sub of list
             .filter((e) => isSub(e) && e.package === main.key)
@@ -51,6 +85,7 @@ export function matrixRows(list: readonly MatrixExtension[]): MatrixRow[] {
                 name: sub.name,
                 depth: 1,
                 requires: sub.requires,
+                free: !!sub.free,
             });
         }
     }
@@ -69,8 +104,10 @@ export function includedDisabled(
 }
 
 /**
- * Sets one cell. Hiding an extension moves the cells that require it from
- * included to purchasable, so the row stays valid.
+ * Sets one cell. Hiding an extension moves the cells that require it out
+ * of included, so the row stays valid: a free one (nothing to sell) to
+ * hidden, which in turn moves its own dependents; a priced one to
+ * purchasable.
  */
 export function setCell(
     cells: Readonly<Record<string, Cell>>,
@@ -79,11 +116,15 @@ export function setCell(
     value: Cell,
 ): Record<string, Cell> {
     const next: Record<string, Cell> = { ...cells, [key]: value };
-    if (value === 'hidden') {
+    const hidden = value === 'hidden' ? [key] : [];
+    while (hidden.length > 0) {
+        const h = hidden.pop()!;
         for (const r of rows) {
-            if (r.requires.includes(key) && next[r.key] === 'included') {
-                next[r.key] = 'purchasable';
+            if (!r.requires.includes(h) || next[r.key] !== 'included') {
+                continue;
             }
+            next[r.key] = r.free ? 'hidden' : 'purchasable';
+            if (r.free) hidden.push(r.key);
         }
     }
     return next;
