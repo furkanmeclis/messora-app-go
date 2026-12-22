@@ -3,7 +3,7 @@
   "summary": "Chiavi API per i Suoi sistemi.",
   "description": "Crei chiavi API con le autorizzazioni che sceglie, così che il Suo CRM, il negozio, l’ERP o il Suo codice possano lavorare con lo spazio di lavoro: leggere e scrivere contatti, inviare messaggi e modelli, leggere conversazioni, campagne e report. L’uso rientra nelle chiamate API mensili del Suo piano.",
   "privacy.purpose.data_to_your_systems": "I Suoi sistemi ricevono i dati che richiedono con le Sue chiavi API, entro le autorizzazioni di ciascuna chiave.",
-  "privacy.purpose.data_from_your_systems": "I Suoi sistemi scrivono contatti e inviano messaggi tramite l’API; Messora li conserva e li invia come quelli creati nel pannello.",
+  "privacy.purpose.data_from_your_systems": "I Suoi sistemi scrivono tramite l’API ciò che le loro chiavi consentono: contatti e relativi consensi, messaggi e modelli, campagne, note e assegnazioni delle conversazioni, media ed endpoint webhook. Messora li conserva e li invia come quelli creati nel pannello.",
   "privacy.location.your_systems": "I Suoi sistemi che dispongono di una delle Sue chiavi API",
   "privacy.purpose.keys": "Le chiavi API, conservate solo come hash perché nessuno possa rileggerle; mantenute finché non le elimina, anche dopo la rimozione dell’estensione.",
   "privacy.not.push": "Messora non invia nulla di propria iniziativa ai Suoi sistemi: ricevono solo ciò che richiedono con le Sue chiavi.",

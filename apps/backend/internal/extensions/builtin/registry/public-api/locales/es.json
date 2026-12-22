@@ -3,7 +3,7 @@
   "summary": "Claves de API para sus propios sistemas.",
   "description": "Cree claves de API con los permisos que elija para que su CRM, su tienda, su ERP o su propio código trabajen con su espacio de trabajo: leer y escribir contactos, enviar mensajes y plantillas, leer conversaciones, campañas e informes. El uso cuenta para las llamadas a la API mensuales de su plan.",
   "privacy.purpose.data_to_your_systems": "Sus sistemas reciben los datos que piden con sus claves de API, dentro de los permisos de cada clave.",
-  "privacy.purpose.data_from_your_systems": "Sus sistemas escriben contactos y envían mensajes mediante la API; Messora los guarda y envía como los creados en el panel.",
+  "privacy.purpose.data_from_your_systems": "Sus sistemas escriben mediante la API lo que permiten sus claves: contactos y sus consentimientos, mensajes y plantillas, campañas, notas y asignaciones de conversaciones, archivos multimedia y endpoints de webhook. Messora los guarda y envía como los creados en el panel.",
   "privacy.location.your_systems": "Sus propios sistemas que tienen una de sus claves de API",
   "privacy.purpose.keys": "Las claves de API, guardadas solo como hash para que nadie pueda volver a leerlas; se conservan hasta que usted las borre, también después de quitar la extensión.",
   "privacy.not.push": "Messora no envía nada por sí misma a sus sistemas: solo reciben lo que piden con sus claves.",

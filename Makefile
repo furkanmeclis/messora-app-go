@@ -205,6 +205,8 @@ builtins: ## Copy extensions/schema and every runtime: builtin folder into the m
 		k=$$(basename $$d); \
 		if grep -Eq '^runtime:[[:space:]]*builtin([[:space:]]|$$)' $$d/extension.yaml 2>/dev/null; then cp -R $$d $(BUILTINS_DIR)/$$k; echo "builtin $$k"; fi; \
 	done
+	@# Dotfiles (.DS_Store and the like) never enter the embedded copy.
+	find $(BUILTINS_DIR) -name '.*' -type f -delete
 
 .PHONY: meta-texts
 meta-texts: ## Copy packages/meta-texts (Meta's account problems and events in six languages) into the panel and the mobile app

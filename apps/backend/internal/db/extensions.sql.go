@@ -761,6 +761,27 @@ func (q *Queries) ListPackMetaTemplates(ctx context.Context, arg ListPackMetaTem
 	return items, nil
 }
 
+const promoteExtensionVersion = `-- name: PromoteExtensionVersion :execrows
+UPDATE extension_versions SET state = 'live', state_changed_at = now()
+WHERE key = $1 AND version = $2 AND state = 'draft' AND state_changed_at IS NULL
+`
+
+type PromoteExtensionVersionParams struct {
+	Key     string
+	Version string
+}
+
+// A built-in version stored as a draft that no admin ever touched goes
+// live (messora migrate). An admin's draft or disabled stays: the guard
+// is in the statement, so a concurrent admin change wins.
+func (q *Queries) PromoteExtensionVersion(ctx context.Context, arg PromoteExtensionVersionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, promoteExtensionVersion, arg.Key, arg.Version)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const setExtensionVersionState = `-- name: SetExtensionVersionState :one
 UPDATE extension_versions SET state = $1, state_changed_at = now(), state_changed_by = $2
 WHERE key = $3 AND version = $4

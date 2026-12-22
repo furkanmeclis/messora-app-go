@@ -2,7 +2,7 @@
   "name": "AI asistanı",
   "summary": "Panelde verilerinizle çalışan asistan; değişiklikler onayınızla yapılır.",
   "description": "Panelde veya mobil uygulamada sorun: asistan, MCP'nin ve çalışma alanınızın kurduğu paketlerin araçlarıyla rolünüz içinde arar, özetler ve iş hazırlar. Önerdiği her değişiklik onayınızı bekler. MCP paketinin parçasıdır: önce MCP'yi kurun. Kullanım AI kredileriyle veya kendi AI anahtarınızla ödenir.",
-  "privacy.purpose.to_platform_provider": "Yanıt verebilmek için asistana yazdığınız mesajlar ve kullandığı araçların sonuçları (bu araçların okuduğu çalışma alanı verileri) AI sağlayıcısına gider.",
+  "privacy.purpose.to_platform_provider": "Yanıt verebilmek için AI sağlayıcısına asistana yazdığınız mesajlar, kullandığı araçların sonuçları (bu araçların okuduğu çalışma alanı verileri), adınız ve rolünüz, çalışma alanının adı ve bulunduğunuz panel sayfası gider.",
   "privacy.purpose.to_own_provider": "Kendi AI anahtarınızla aynı veriler bunun yerine o anahtarın sağlayıcısına gider.",
   "privacy.purpose.threads": "Yeniden okuyabilmeniz için asistanla sohbetleriniz; eklentiyi kaldırdıktan sonra da siz bir sohbeti silene kadar tutulur.",
   "privacy.not.approval": "Asistan, her değişikliği onaylamadığınız sürece hiçbir şeyi değiştirmez.",

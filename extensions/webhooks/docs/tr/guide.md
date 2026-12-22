@@ -14,7 +14,7 @@ Yeni teslimat kuyruğa alınmaz; otomasyonlardaki HTTP isteği adımları açık
 
 ## Kaldırma
 
-Kaldırmak hiçbir veriyi silmez: uç noktalarınız ve teslimat geçmişi kalır. Yeniden kurduğunuzda her şey geri gelir.
+Kaldırmak hiçbir veriyi silmez: uç noktalarınız kalır; teslimat geçmişi de her zamanki gibi 30 gün sonra silinene kadar kalır. Yeniden kurduğunuzda her şey geri gelir.
 
 ## Verileriniz
 

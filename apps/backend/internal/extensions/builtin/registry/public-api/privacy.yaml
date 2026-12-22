@@ -11,7 +11,7 @@ flows:
     destination: { party: customer_chosen, location: privacy.location.your_systems }
   - id: data_from_your_systems
     direction: third_party_to_messora
-    data: [contacts, messages]
+    data: [contacts, contact.consent, messages, templates, campaigns, conversation.notes, conversation.assignment, media, webhook_endpoints]
     purpose: privacy.purpose.data_from_your_systems
     trigger: on_request
 stored_by_messora:

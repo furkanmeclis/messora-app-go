@@ -2,7 +2,7 @@
   "name": "Agenti IA",
   "summary": "Risposte IA, bozze e passaggi di automazione IA.",
   "description": "I profili IA rispondono ai Suoi clienti nelle conversazioni che affida loro, scrivono bozze di risposta per il Suo team ed eseguono i passaggi IA delle automazioni (analizzare, classificare, estrarre, generare, instradare). Quando serve, passano la conversazione a una persona. Il numero di profili IA dipende dal Suo piano; l’uso dell’IA si paga con crediti IA o con la Sua chiave IA.",
-  "privacy.purpose.to_platform_provider": "Per scrivere una risposta, una bozza o il risultato di un passaggio IA, gli ultimi messaggi della conversazione, il nome del contatto e le istruzioni del profilo IA vanno al fornitore di IA.",
+  "privacy.purpose.to_platform_provider": "Per scrivere una risposta, una bozza o il risultato di un passaggio IA, il fornitore di IA riceve gli ultimi messaggi della conversazione e le sue note per l’IA, i dati del contatto (nome, nome WhatsApp, telefono, e-mail, variabili 1–5 e campi personalizzati), le istruzioni del profilo IA e l’input del passaggio IA.",
   "privacy.purpose.to_own_provider": "Con la Sua chiave IA, gli stessi dati vanno invece al fornitore di quella chiave.",
   "privacy.purpose.profiles": "I profili IA, le risposte dell’IA (come messaggi della conversazione) e i dati d’uso dell’IA; conservati finché non li elimina, anche dopo la rimozione dell’estensione.",
   "privacy.not.only_where_on": "L’IA risponde solo dove l’ha attivata: una conversazione affidata a un profilo IA, un passaggio IA di un’automazione o una bozza richiesta da un membro.",

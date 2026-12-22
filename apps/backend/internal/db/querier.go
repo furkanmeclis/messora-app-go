@@ -1936,6 +1936,10 @@ type Querier interface {
 	ProgressContactImport(ctx context.Context, arg ProgressContactImportParams) (bool, error)
 	PromoStats(ctx context.Context) (PromoStatsRow, error)
 	PromoStatsByCode(ctx context.Context, lim int32) ([]PromoStatsByCodeRow, error)
+	// A built-in version stored as a draft that no admin ever touched goes
+	// live (messora migrate). An admin's draft or disabled stays: the guard
+	// is in the statement, so a concurrent admin change wins.
+	PromoteExtensionVersion(ctx context.Context, arg PromoteExtensionVersionParams) (int64, error)
 	// After the default card is deleted the newest card becomes the default.
 	PromoteNewestCard(ctx context.Context) error
 	// Tried again from its start after retry_seconds.

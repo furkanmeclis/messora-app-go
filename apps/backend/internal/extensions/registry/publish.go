@@ -64,9 +64,10 @@ type Options struct {
 	// SkipBuiltin leaves runtime: builtin folders to the main app, which
 	// publishes them itself (the messora-extensions service).
 	SkipBuiltin bool
-	// Promote makes a stored draft of the same content live (the main
-	// app's built-ins, which an older extensions service may have stored as
-	// drafts). A disabled version stays disabled: that is the admin's.
+	// Promote makes a stored draft of the same content live when no admin
+	// ever changed its state (the main app's built-ins, which an older
+	// extensions service may have stored as drafts). A state an admin set
+	// (draft or disabled) stays.
 	Promote bool
 }
 
@@ -126,16 +127,22 @@ func publishOne(ctx context.Context, q *db.Queries, e Extension, o Options, r *R
 	case err == nil && got.ContentHash != e.Hash:
 		r.Outcome, r.Reason = Conflict, "the folder changed after "+e.Version+" was published; raise the version"
 		return nil
-	case err == nil && o.Promote && got.State == StateDraft:
-		if _, err := q.SetExtensionVersionState(ctx, db.SetExtensionVersionStateParams{State: StateLive, Key: e.Key, Version: e.Version}); err != nil {
+	case err == nil && o.Promote && got.State == StateDraft && got.StateChangedAt == nil:
+		// Guarded in the statement too: an admin's change that commits
+		// after the read wins (0 rows: Unchanged).
+		n, err := q.PromoteExtensionVersion(ctx, db.PromoteExtensionVersionParams{Key: e.Key, Version: e.Version})
+		if err != nil {
 			return err
 		}
-		r.Outcome = Promoted
+		r.Outcome = Unchanged
+		if n > 0 {
+			r.Outcome = Promoted
+		}
 		return nil
 	case err == nil:
 		r.Outcome = Unchanged
-		if got.State == StateDisabled {
-			r.Reason = "disabled by an admin"
+		if got.State != StateLive && got.StateChangedAt != nil {
+			r.Reason = got.State + " by an admin"
 		}
 		return nil
 	case !errors.Is(err, pgx.ErrNoRows):

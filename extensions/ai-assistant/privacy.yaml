@@ -5,13 +5,13 @@ role: privacy.role
 flows:
   - id: to_platform_provider
     direction: messora_to_third_party
-    data: [assistant.messages, tool.results]
+    data: [assistant.messages, tool.results, member.name, member.role, workspace.name, panel.page]
     purpose: privacy.purpose.to_platform_provider
     trigger: on_request
     destination: { party: messora, location: privacy.location.platform_providers }
   - id: to_own_provider
     direction: messora_to_third_party
-    data: [assistant.messages, tool.results]
+    data: [assistant.messages, tool.results, member.name, member.role, workspace.name, panel.page]
     purpose: privacy.purpose.to_own_provider
     trigger: on_request
     destination: { party: customer_chosen, location: privacy.location.own_provider }

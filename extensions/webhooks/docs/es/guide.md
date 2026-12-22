@@ -14,7 +14,7 @@ No se ponen en cola nuevas entregas y los pasos de solicitud HTTP de las automat
 
 ## Quitarla
 
-Quitarla nunca borra datos: sus endpoints y el historial de entregas se conservan. Al instalarla de nuevo, todo vuelve.
+Quitarla nunca borra datos: sus endpoints se conservan, y el historial de entregas se conserva hasta su borrado habitual a los 30 días. Al instalarla de nuevo, todo vuelve.
 
 ## Sus datos
 

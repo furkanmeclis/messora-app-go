@@ -94,15 +94,28 @@ func TestPublishBuiltinsAtStart(t *testing.T) {
 		t.Fatalf("extension_settings rows %d %v", settings, err)
 	}
 
-	// Again: nothing to do.
-	results, err = builtin.PublishBuiltins(ctx, tdb.Owner)
-	if err != nil {
+	// An admin hides a built-in (draft) and disables another: the next
+	// runs leave both as the admin set them.
+	if _, err := tdb.Owner.Exec(ctx, `UPDATE extension_versions SET state = 'draft', state_changed_at = now() WHERE key = 'public-api'`); err != nil {
 		t.Fatal(err)
 	}
-	for _, r := range results {
-		if r.Outcome != registry.Unchanged {
-			t.Errorf("second run %s: %s %s", r.Key, r.Outcome, r.Reason)
+	if _, err := tdb.Owner.Exec(ctx, `UPDATE extension_versions SET state = 'disabled', state_changed_at = now() WHERE key = 'ai-agents'`); err != nil {
+		t.Fatal(err)
+	}
+	// Again: nothing to do.
+	for run := 0; run < 2; run++ {
+		results, err = builtin.PublishBuiltins(ctx, tdb.Owner)
+		if err != nil {
+			t.Fatal(err)
 		}
+		for _, r := range results {
+			if r.Outcome != registry.Unchanged {
+				t.Errorf("run %d %s: %s %s", run+2, r.Key, r.Outcome, r.Reason)
+			}
+		}
+	}
+	if states := versionStates(t, tdb); states["public-api"] != registry.StateDraft || states["ai-agents"] != registry.StateDisabled {
+		t.Fatalf("the admin's states: public-api %q, ai-agents %q", states["public-api"], states["ai-agents"])
 	}
 
 	// The extensions service publishes the rest and skips the built-ins.

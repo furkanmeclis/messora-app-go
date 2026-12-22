@@ -3,7 +3,7 @@
   "summary": "API keys for your own systems.",
   "description": "Create API keys with the scopes you choose so that your CRM, shop, ERP or your own code can work with your workspace: read and write contacts, send messages and templates, read conversations, campaigns and reports. Usage counts towards your plan’s monthly API calls.",
   "privacy.purpose.data_to_your_systems": "Your systems receive the data they ask for with your API keys, within each key’s scopes.",
-  "privacy.purpose.data_from_your_systems": "Your systems write contacts and send messages through the API; Messora stores and sends them like those made in the panel.",
+  "privacy.purpose.data_from_your_systems": "Your systems write through the API what their keys allow: contacts and their consent, messages and templates, campaigns, conversation notes and assignments, media and webhook endpoints. Messora stores and sends them like those made in the panel.",
   "privacy.location.your_systems": "Your own systems that hold one of your API keys",
   "privacy.purpose.keys": "API keys, stored only as a hash so that nobody can read them again; kept until you delete them, also after removing the extension.",
   "privacy.not.push": "Messora sends nothing to your systems by itself: they receive only what they ask for with your keys.",

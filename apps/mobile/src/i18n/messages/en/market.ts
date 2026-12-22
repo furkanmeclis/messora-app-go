@@ -49,7 +49,8 @@ const market = {
         notDone: 'What it never does',
         responsibility: 'Your responsibility',
         subprocessor: 'A third party processes data on Messora’s behalf.',
-        noSubprocessor: 'No third party processes data.',
+        noSubprocessor:
+            'No sub-processor works on Messora’s behalf; data goes only where the flows above say.',
         optional: 'optional',
         forms: {
             encrypted: 'encrypted',

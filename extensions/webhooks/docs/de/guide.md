@@ -14,7 +14,7 @@ Es werden keine neuen Zustellungen eingeplant, und HTTP-Anfrage-Schritte von Aut
 
 ## Entfernen
 
-Beim Entfernen werden nie Daten gelöscht: Ihre Endpunkte und der Zustellverlauf bleiben erhalten. Nach einer erneuten Installation ist alles wieder da.
+Beim Entfernen werden nie Daten gelöscht: Ihre Endpunkte bleiben erhalten, der Zustellverlauf bis zur üblichen Löschung nach 30 Tagen. Nach einer erneuten Installation ist alles wieder da.
 
 ## Ihre Daten
 

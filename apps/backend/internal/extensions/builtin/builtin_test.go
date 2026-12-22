@@ -2,6 +2,7 @@ package builtin
 
 import (
 	"encoding/json"
+	"flag"
 	"io/fs"
 	"maps"
 	"os"
@@ -10,6 +11,8 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/registry"
 )
+
+var update = flag.Bool("update", false, "add the built-ins' new versions to versions.json")
 
 // repoDir is the repository's registry, seen from this package.
 const repoDir = "../../../../../extensions"
@@ -176,6 +179,51 @@ func TestPlatformFlags(t *testing.T) {
 	} {
 		if got := PlatformFlags(key); !slices.Equal(got, want) {
 			t.Errorf("%s: %v, want %v", key, got, want)
+		}
+	}
+}
+
+// versionsFile pins the content hash of every built-in version ever
+// published ("key@version": hash). Stored versions are immutable, so a
+// folder that changes keeps failing here until its version is raised; a
+// new version is added with
+// `go test ./internal/extensions/builtin -run TestBuiltinVersionsArePinned -update`.
+const versionsFile = "versions.json"
+
+func TestBuiltinVersionsArePinned(t *testing.T) {
+	exts, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pinned := map[string]string{}
+	raw, err := os.ReadFile(versionsFile)
+	if err != nil && !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	if err == nil {
+		if err := json.Unmarshal(raw, &pinned); err != nil {
+			t.Fatalf("%s: %v", versionsFile, err)
+		}
+	}
+	added := false
+	for _, e := range exts {
+		id := e.Key + "@" + e.Version
+		switch hash, ok := pinned[id]; {
+		case ok && hash != e.Hash:
+			t.Errorf("%s changed after it was pinned: raise its version (and add a CHANGELOG entry)", id)
+		case !ok && *update:
+			pinned[id], added = e.Hash, true
+		case !ok:
+			t.Errorf("%s is not pinned in %s: run this test with -update", id, versionsFile)
+		}
+	}
+	if added {
+		out, err := json.MarshalIndent(pinned, "", "  ")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(versionsFile, append(out, '\n'), 0o644); err != nil {
+			t.Fatal(err)
 		}
 	}
 }

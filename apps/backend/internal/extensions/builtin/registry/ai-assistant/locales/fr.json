@@ -2,7 +2,7 @@
   "name": "Assistant IA",
   "summary": "Un assistant dans le panneau qui travaille avec vos données ; les modifications nécessitent votre approbation.",
   "description": "Posez vos questions dans le panneau ou l’application mobile : l’assistant recherche, résume et prépare le travail avec les outils de MCP et des packs installés dans votre espace de travail, dans les limites de votre rôle. Chaque modification qu’il propose attend votre approbation. Fait partie du pack MCP : installez d’abord MCP. L’usage est payé avec des crédits IA ou votre propre clé IA.",
-  "privacy.purpose.to_platform_provider": "Pour répondre, vos messages à l’assistant et les résultats des outils qu’il utilise (les données de l’espace de travail que ces outils lisent) sont envoyés au fournisseur d’IA.",
+  "privacy.purpose.to_platform_provider": "Pour répondre, le fournisseur d’IA reçoit vos messages à l’assistant, les résultats des outils qu’il utilise (les données de l’espace de travail que ces outils lisent), votre nom et votre rôle, le nom de l’espace de travail et la page du panneau où vous vous trouvez.",
   "privacy.purpose.to_own_provider": "Avec votre propre clé IA, les mêmes données vont plutôt au fournisseur de cette clé.",
   "privacy.purpose.threads": "Vos discussions avec l’assistant, pour pouvoir les relire ; conservées jusqu’à ce que vous supprimiez une discussion, même après le retrait de l’extension.",
   "privacy.not.approval": "L’assistant ne modifie rien sans votre approbation de chaque modification.",

@@ -40,6 +40,13 @@ UPDATE extension_versions SET state = @state, state_changed_at = now(), state_ch
 WHERE key = @key AND version = @version
 RETURNING *;
 
+-- name: PromoteExtensionVersion :execrows
+-- A built-in version stored as a draft that no admin ever touched goes
+-- live (messora migrate). An admin's draft or disabled stays: the guard
+-- is in the statement, so a concurrent admin change wins.
+UPDATE extension_versions SET state = 'live', state_changed_at = now()
+WHERE key = @key AND version = @version AND state = 'draft' AND state_changed_at IS NULL;
+
 -- name: UpdateExtensionSettings :one
 UPDATE extension_settings
 SET featured = @featured, rollout = @rollout, workspace_ids = @workspace_ids::uuid[], updated_at = now(), updated_by = sqlc.narg(updated_by)

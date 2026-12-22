@@ -14,7 +14,7 @@ Aucune nouvelle livraison n’est mise en file et les étapes de requête HTTP d
 
 ## La retirer
 
-La retirer ne supprime jamais de données : vos endpoints et l’historique des livraisons restent. La réinstaller rétablit tout.
+La retirer ne supprime jamais de données : vos endpoints restent, et l’historique des livraisons reste jusqu’à sa suppression habituelle après 30 jours. La réinstaller rétablit tout.
 
 ## Vos données
 

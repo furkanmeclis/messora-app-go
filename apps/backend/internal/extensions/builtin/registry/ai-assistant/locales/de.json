@@ -2,7 +2,7 @@
   "name": "KI-Assistent",
   "summary": "Ein Assistent im Panel, der mit Ihren Daten arbeitet; Änderungen erfordern Ihre Genehmigung.",
   "description": "Fragen Sie im Panel oder in der mobilen App: Der Assistent sucht, fasst zusammen und bereitet Arbeit vor, mit den Werkzeugen von MCP und der Pakete, die Ihr Workspace installiert hat, im Rahmen Ihrer Rolle. Jede vorgeschlagene Änderung wartet auf Ihre Genehmigung. Teil des MCP-Pakets: Installieren Sie zuerst MCP. Die Nutzung wird mit KI-Guthaben oder Ihrem eigenen KI-Schlüssel bezahlt.",
-  "privacy.purpose.to_platform_provider": "Um zu antworten, gehen Ihre Nachrichten an den Assistenten und die Ergebnisse der Werkzeuge, die er nutzt (die Workspace-Daten, die diese Werkzeuge lesen), an den KI-Anbieter.",
+  "privacy.purpose.to_platform_provider": "Um zu antworten, erhält der KI-Anbieter Ihre Nachrichten an den Assistenten, die Ergebnisse der Werkzeuge, die er nutzt (die Workspace-Daten, die diese Werkzeuge lesen), Ihren Namen und Ihre Rolle, den Namen des Workspace und die Panel-Seite, auf der Sie sich befinden.",
   "privacy.purpose.to_own_provider": "Mit Ihrem eigenen KI-Schlüssel gehen dieselben Daten stattdessen an den Anbieter dieses Schlüssels.",
   "privacy.purpose.threads": "Ihre Chats mit dem Assistenten, damit Sie sie erneut lesen können; aufbewahrt, bis Sie einen Chat löschen, auch nach dem Entfernen der Erweiterung.",
   "privacy.not.approval": "Der Assistent ändert nichts ohne Ihre Genehmigung jeder einzelnen Änderung.",

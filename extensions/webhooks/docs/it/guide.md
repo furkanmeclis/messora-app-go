@@ -14,7 +14,7 @@ Non vengono messe in coda nuove consegne e i passaggi di richiesta HTTP delle au
 
 ## Rimozione
 
-La rimozione non elimina mai dati: i Suoi endpoint e lo storico delle consegne restano. Reinstallandola torna tutto com’era.
+La rimozione non elimina mai dati: i Suoi endpoint restano, e lo storico delle consegne resta fino alla consueta eliminazione dopo 30 giorni. Reinstallandola torna tutto com’era.
 
 ## I Suoi dati
 

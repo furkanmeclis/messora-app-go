@@ -51,7 +51,8 @@ const market: Messages['market'] = {
         notDone: 'Lo que nunca hace',
         responsibility: 'Tu responsabilidad',
         subprocessor: 'Un tercero trata datos en nombre de Messora.',
-        noSubprocessor: 'Ningún tercero trata datos.',
+        noSubprocessor:
+            'Ningún subencargado trabaja en nombre de Messora; los datos van solo adonde indican los flujos de arriba.',
         optional: 'opcional',
         forms: {
             encrypted: 'cifrado',

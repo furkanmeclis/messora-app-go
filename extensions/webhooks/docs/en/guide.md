@@ -14,7 +14,7 @@ No new deliveries are queued and the HTTP request steps of automations fail with
 
 ## Removing it
 
-Removing it never deletes data: your endpoints and the delivery history stay. Installing it again brings everything back.
+Removing it never deletes data: your endpoints stay, and the delivery history stays until it is purged after 30 days as usual. Installing it again brings everything back.
 
 ## Your data
 

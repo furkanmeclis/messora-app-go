@@ -5,13 +5,13 @@ role: privacy.role
 flows:
   - id: to_platform_provider
     direction: messora_to_third_party
-    data: [conversation.messages, contact.name, ai_profile.instructions]
+    data: [conversation.messages, conversation.ai_notes, contact.name, contact.whatsapp_name, contact.phone, contact.email, contact.variables, contact.custom_fields, ai_profile.instructions, automation.ai_step_input]
     purpose: privacy.purpose.to_platform_provider
     trigger: on_event
     destination: { party: messora, location: privacy.location.platform_providers }
   - id: to_own_provider
     direction: messora_to_third_party
-    data: [conversation.messages, contact.name, ai_profile.instructions]
+    data: [conversation.messages, conversation.ai_notes, contact.name, contact.whatsapp_name, contact.phone, contact.email, contact.variables, contact.custom_fields, ai_profile.instructions, automation.ai_step_input]
     purpose: privacy.purpose.to_own_provider
     trigger: on_event
     destination: { party: customer_chosen, location: privacy.location.own_provider }

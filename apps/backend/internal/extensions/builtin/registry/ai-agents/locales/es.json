@@ -2,7 +2,7 @@
   "name": "Agentes de IA",
   "summary": "Respuestas de IA, borradores y pasos de automatización con IA.",
   "description": "Los perfiles de IA responden a sus clientes en las conversaciones que usted les confía, escriben borradores de respuesta para su equipo y ejecutan los pasos de IA de las automatizaciones (analizar, clasificar, extraer, generar, derivar). Cuando conviene, pasan la conversación a una persona. El número de perfiles de IA depende de su plan; el uso de la IA se paga con créditos de IA o con su propia clave de IA.",
-  "privacy.purpose.to_platform_provider": "Para escribir una respuesta, un borrador o el resultado de un paso de IA, los últimos mensajes de la conversación, el nombre del contacto y las instrucciones del perfil de IA van al proveedor de IA.",
+  "privacy.purpose.to_platform_provider": "Para escribir una respuesta, un borrador o el resultado de un paso de IA, el proveedor de IA recibe los últimos mensajes de la conversación y sus notas para la IA, los datos del contacto (nombre, nombre de WhatsApp, teléfono, correo electrónico, variables 1–5 y campos personalizados), las instrucciones del perfil de IA y la entrada del paso de IA.",
   "privacy.purpose.to_own_provider": "Con su propia clave de IA, los mismos datos van en su lugar al proveedor de esa clave.",
   "privacy.purpose.profiles": "Los perfiles de IA, las respuestas de la IA (como mensajes de la conversación) y los registros de uso de la IA; se conservan hasta que los borre, también después de quitar la extensión.",
   "privacy.not.only_where_on": "La IA solo responde donde usted la activó: una conversación confiada a un perfil de IA, un paso de IA de una automatización o un borrador que pide un miembro.",

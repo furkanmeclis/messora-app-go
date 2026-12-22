@@ -18,6 +18,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/builtin"
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/registry"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/errtrack"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/identity"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/database"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/logger"
@@ -75,6 +76,10 @@ func RunMigrate(ctx context.Context) error {
 	}
 	if err != nil {
 		log.Error("could not publish the built-in extensions; the versions published before stay", "err", err)
+		// Also in the platform's error list (the admin's Errors page; no
+		// alert from here), so a failed first publish is seen.
+		errtrack.New(pool, Version, nil, log).Synchronous().Record(errtrack.Event{Source: errtrack.SourceWorker,
+			Kind: errtrack.KindError, Route: "messora migrate", Message: "publish built-in extensions: " + err.Error()})
 	}
 	// Without a platform admin, a one-time link creates the first one.
 	token, err := identity.IssueBootstrapToken(ctx, db.New(pool), time.Now())
