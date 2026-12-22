@@ -2099,6 +2099,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/extension-states": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The extensions with the workspace's state of each
+         * @description Every extension live for this workspace, as the Market lists it, with whether it is installed, its state in the workspace (`state`: active, paused, not_installed, not_entitled, requires_inactive) and what the plan offers of it (`offer`, with the price, the trial and the company's current right: `offer.right.source` trial while it is tried). `url` is the extension's Market page in the panel. Reads only.
+         */
+        get: operations["listExtensionsForAssistant"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/extensions": {
         parameters: {
             query?: never;
@@ -2254,6 +2274,54 @@ export interface paths {
          * @description Puts the pack's automations and template drafts back as installing created them, in the installation's language: a deleted one is created again (a template that was submitted to Meta gets a new draft; the Meta template stays), an edited one is overwritten in place (same id, so links and run history stay) and an automation is switched off, as after installing. Without `items` every automation and template draft of the installation that is missing or changed is restored. Nothing is sent to anyone.
          */
         post: operations["restoreExtensionItems"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/extensions/{extensionKey}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+            };
+            cookie?: never;
+        };
+        /**
+         * An installed extension's settings
+         * @description The installed extension's settings (extension.yaml `settings`) with their current values (the manifest's default until one is set), texts in `lang`. Sensitive settings and the connection's fields are never listed. 409 EXTENSION_NOT_INSTALLED when the extension is not installed.
+         */
+        get: operations["getExtensionSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change an installed extension's settings
+         * @description Sets the named settings (`values`: key → value; null goes back to the default); the others keep theirs. 403 EXTENSION_SETTING_SENSITIVE when a key is a sensitive setting or a connection field (details: `values.<key>`), 422 VALIDATION_ERROR for an unknown key or a value of the wrong type or outside the setting's options, 409 EXTENSION_NOT_INSTALLED when the extension is not installed. Only the settings change: never the installation's state, the price, a trial or the company's rights. Audited as `extension.settings_updated`.
+         */
+        patch: operations["updateExtensionSettings"];
+        trace?: never;
+    };
+    "/extensions/{extensionKey}/suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Recommend an extension with its Market link
+         * @description The extension's name and summary in `lang`, what the plan offers of it and the Market page (`url`, `/market/<key>`) where a member installs, buys or tries it. Changes nothing: a recommendation is never an installation.
+         */
+        get: operations["suggestExtension"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8757,6 +8825,54 @@ export interface components {
             key: string;
             name: string;
         };
+        ExtensionSettingField: {
+            /** @description The manifest's default (absent without one). */
+            default?: unknown;
+            key: string;
+            label: string;
+            /** @description select: the allowed values. */
+            options?: string[];
+            /** @enum {string} */
+            type: "text" | "select" | "toggle" | "number" | "field_mapping";
+            /** @description The current value (the default until one is set; absent without either). */
+            value?: unknown;
+        };
+        ExtensionSettings: {
+            /** @description The settings in manifest order, sensitive ones left out. */
+            fields: components["schemas"]["ExtensionSettingField"][];
+            key: string;
+        };
+        ExtensionSettingsResponse: {
+            data: components["schemas"]["ExtensionSettings"];
+            meta: components["schemas"]["Meta"];
+        };
+        ExtensionStateItem: {
+            installed: boolean;
+            key: string;
+            kind: components["schemas"]["ExtensionKind"];
+            name: string;
+            offer: components["schemas"]["ExtensionOffer"];
+            state: components["schemas"]["ExtensionUseState"];
+            summary: string;
+            /** @description The extension's Market page in the panel: /market/<key>. */
+            url: string;
+        };
+        ExtensionStateListResponse: {
+            data: components["schemas"]["ExtensionStateItem"][];
+            meta: components["schemas"]["Meta"];
+        };
+        ExtensionSuggestion: {
+            key: string;
+            name: string;
+            offer: components["schemas"]["ExtensionOffer"];
+            summary: string;
+            /** @description The extension's Market page in the panel: /market/<key>. */
+            url: string;
+        };
+        ExtensionSuggestionResponse: {
+            data: components["schemas"]["ExtensionSuggestion"];
+            meta: components["schemas"]["Meta"];
+        };
         ExtensionTagPreview: {
             color: string;
             key: string;
@@ -8774,6 +8890,11 @@ export interface components {
             language: components["schemas"]["Locale"];
             name: string;
         };
+        /**
+         * @description The extension's state in the workspace. active: installed, entitled, not paused, and everything it requires active; paused: installed and entitled but paused; not_installed; not_entitled: installed without a right to it (the plan does not include it and nothing else gives it); requires_inactive: an extension it requires is not active.
+         * @enum {string}
+         */
+        ExtensionUseState: "active" | "paused" | "not_installed" | "not_entitled" | "requires_inactive";
         FailedJob: {
             /** Format: date-time */
             failed_at?: string;
@@ -12815,6 +12936,12 @@ export interface components {
         UpdateExtensionConnectionRequest: {
             name: string;
         };
+        UpdateExtensionSettingsRequest: {
+            /** @description Setting key → new value (null: back to the default). */
+            values: {
+                [key: string]: unknown;
+            };
+        };
         UpdateMeRequest: {
             locale?: string;
             name?: components["schemas"]["PersonName"];
@@ -16786,6 +16913,30 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listExtensionsForAssistant: {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components["parameters"]["ExtensionLang"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Extensions with their states */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtensionStateListResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     listExtensions: {
         parameters: {
             query?: {
@@ -17070,6 +17221,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InstalledExtensionResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getExtensionSettings: {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components["parameters"]["ExtensionLang"];
+            };
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtensionSettingsResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateExtensionSettings: {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components["parameters"]["ExtensionLang"];
+            };
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateExtensionSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description The settings after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtensionSettingsResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    suggestExtension: {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components["parameters"]["ExtensionLang"];
+            };
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The recommendation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtensionSuggestionResponse"];
                 };
             };
             default: components["responses"]["Error"];

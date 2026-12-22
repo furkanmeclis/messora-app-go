@@ -883,6 +883,36 @@ func (q *Queries) SetExtensionVersionState(ctx context.Context, arg SetExtension
 	return i, err
 }
 
+const updateExtensionInstallationSettings = `-- name: UpdateExtensionInstallationSettings :one
+UPDATE extension_installations SET settings = $1, updated_at = now() WHERE id = $2
+RETURNING id, tenant_id, extension_key, version, status, language, settings, installed_by, installed_at, updated_at
+`
+
+type UpdateExtensionInstallationSettingsParams struct {
+	Settings []byte
+	ID       uuid.UUID
+}
+
+// An installation's settings (the manifest's settings, values only); its
+// state, version and everything else stay.
+func (q *Queries) UpdateExtensionInstallationSettings(ctx context.Context, arg UpdateExtensionInstallationSettingsParams) (ExtensionInstallation, error) {
+	row := q.db.QueryRow(ctx, updateExtensionInstallationSettings, arg.Settings, arg.ID)
+	var i ExtensionInstallation
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.ExtensionKey,
+		&i.Version,
+		&i.Status,
+		&i.Language,
+		&i.Settings,
+		&i.InstalledBy,
+		&i.InstalledAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const updateExtensionInstalledItem = `-- name: UpdateExtensionInstalledItem :exec
 UPDATE extension_installed_items SET item_id = $1, name = $2, created = $3, fingerprint = $4
 WHERE id = $5
