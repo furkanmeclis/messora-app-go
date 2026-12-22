@@ -1169,7 +1169,7 @@ export interface paths {
         put?: never;
         /**
          * Create an API key; the secret is shown once
-         * @description Requires recent re-authentication. Scopes cannot exceed the creator's permissions.
+         * @description Requires recent re-authentication. Scopes cannot exceed the creator's permissions. Scopes that come with an extension (departments, tickets, SLA, conversations.transfer, conversations.route) need it active: 422 with detail code `scope_requires_extension` otherwise; existing keys keep such scopes and their calls are refused while the extension is off.
          */
         post: operations['createApiKey'];
         delete?: never;
@@ -21085,12 +21085,18 @@ export interface components {
         /**
          * @example {
          *       "type": "message.received",
-         *       "description": "A customer sent a message."
+         *       "description": "A customer sent a message.",
+         *       "available": true,
+         *       "extension": null
          *     }
          */
         WebhookEventTypeInfo: {
             type: components['schemas']['WebhookEventType'];
             description: string;
+            /** @description False while the extension the event belongs to is not active: nothing emits it; endpoints keep the subscription (shown as paused) and receive it again once the extension is active. */
+            available: boolean;
+            /** @description The extension the event comes with (null for the core). */
+            extension: string | null;
         };
         /**
          * @example {

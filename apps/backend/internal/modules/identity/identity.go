@@ -149,6 +149,8 @@ type Service struct {
 	// permExt add permissions to a member's role permissions (a
 	// department lead's templates.create).
 	permExt []PermissionExtender
+	// scopeGate refuses API key scopes of inactive extensions (nil: none).
+	scopeGate ScopeGate
 }
 
 // SetPlans installs the plan provider (seats are counted against it).

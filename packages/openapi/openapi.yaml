@@ -1718,7 +1718,11 @@ paths:
       x-messora-feature: public_api
       tags: [api-keys]
       summary: Create an API key; the secret is shown once
-      description: Requires recent re-authentication. Scopes cannot exceed the creator's permissions.
+      description: >-
+        Requires recent re-authentication. Scopes cannot exceed the creator's permissions. Scopes that come
+        with an extension (departments, tickets, SLA, conversations.transfer, conversations.route) need it
+        active: 422 with detail code `scope_requires_extension` otherwise; existing keys keep such scopes and
+        their calls are refused while the extension is off.
       security: [{ session: [api_keys.manage] }]
       parameters:
         - { $ref: "#/components/parameters/IdempotencyKey" }
@@ -24402,11 +24406,19 @@ components:
       example:
         type: message.received
         description: A customer sent a message.
+        available: true
+        extension: null
       type: object
-      required: [type, description]
+      required: [type, description, available, extension]
       properties:
         type: { $ref: "#/components/schemas/WebhookEventType" }
         description: { type: string }
+        available:
+          type: boolean
+          description: >-
+            False while the extension the event belongs to is not active: nothing emits it; endpoints keep the
+            subscription (shown as paused) and receive it again once the extension is active.
+        extension: { type: [string, "null"], description: The extension the event comes with (null for the core). }
 
     WebhookEndpoint:
       example:

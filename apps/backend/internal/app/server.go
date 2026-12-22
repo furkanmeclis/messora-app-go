@@ -523,6 +523,10 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// Department leads create templates (through approval) while
 	// Departments mode runs.
 	idsvc.AddPermissionExtender(out.departments.LeadPermissions)
+	// API key scopes of the departments extensions need them active, and
+	// payloads carry the department only in Departments mode.
+	idsvc.SetScopeGate(out.departments.ScopeAllowed)
+	webhooks.SetDepartmentRef(out.departments.PayloadDepartment)
 	// The inbox follows the one visibility rule of Departments mode.
 	inbox.SetDepartmentsMode(out.departments.Mode)
 	// Conversation and message events reach department channels in the
@@ -750,7 +754,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 			WithDepartments(svc.departments.MemberOf, svc.departments.ModeOn, svc.departments.InAny), log).WithSync(svc.inbox.ChangedSince, svc.campaigns.ChangedSince).
 			WithNotificationSync(nh.Sync()),
 		inboxHandler:        conversations.NewHandler(svc.inbox, log),
-		webhooksHandler:     webhooks.NewHandler(svc.webhooks, log),
+		webhooksHandler:     newWebhooksHandler(svc, log),
 		automationHandler:   automation.NewHandler(svc.automation, log),
 		consentHandler:      consent.NewHandler(pool, log),
 		offersHandler:       offers.NewHandler(svc.offers, log),
@@ -1196,4 +1200,12 @@ func disconnectTechProvider(ctx context.Context, q *db.Queries, ch *channels.Ser
 		}
 	}
 	return nil
+}
+
+// newWebhooksHandler is the webhooks handler; its event list marks the
+// events of inactive extensions.
+func newWebhooksHandler(svc *services, log *slog.Logger) *webhooks.Handler {
+	h := webhooks.NewHandler(svc.webhooks, log)
+	h.SetExtensionActive(svc.departments.ExtensionActive)
+	return h
 }

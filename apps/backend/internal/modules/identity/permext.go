@@ -32,3 +32,10 @@ func (s *Service) extendPermissions(ctx context.Context, userID uuid.UUID, perms
 	slices.Sort(perms)
 	return slices.Compact(perms), nil
 }
+
+// ScopeGate reports whether an API key may be granted scope (of module):
+// a scope that comes with an extension needs it active; ext names it.
+type ScopeGate func(ctx context.Context, scope, module string) (ext string, allowed bool, err error)
+
+// SetScopeGate installs the extension check of API key scopes.
+func (s *Service) SetScopeGate(f ScopeGate) { s.scopeGate = f }

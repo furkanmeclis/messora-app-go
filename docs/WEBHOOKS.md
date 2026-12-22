@@ -227,6 +227,16 @@ a committed change always produces its event.
 > stays the same when the number becomes known. Answer such a customer with
 > `POST /messages` and `contact_id` in place of `to`.
 
+> **Departments mode.** While the Departmanlar extension is active,
+> `message.*` and `conversation.*` payloads also carry `department`
+> (`{id, code, name}`) and `routing_reason` (the routing method, `transfer`,
+> `sticky` …) of the conversation; the fields are absent otherwise. The
+> extensions' own events (`department.*`, `conversation.routed`,
+> `conversation.transferred`, `conversation.routing_requested`) are listed
+> with `"extension": "departments"`; while it is not active they show
+> `"available": false`, nothing emits them and endpoints keep the
+> subscription (paused) until it is active again.
+
 ### `message.received`
 
 A customer sent a message.

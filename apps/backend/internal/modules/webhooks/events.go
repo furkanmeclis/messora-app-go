@@ -48,35 +48,41 @@ const (
 	TypeTest = "webhook.test"
 )
 
-// EventType describes a subscribable event.
+// EventType describes a subscribable event. Extension names the
+// extension whose events these are ("" for the core): while it is not
+// active the type is listed as unavailable and nothing emits it.
 type EventType struct {
 	Type        string
 	Description string
+	Extension   string
 }
+
+// ExtDepartments is the Departmanlar extension's key.
+const ExtDepartments = "departments"
 
 // Catalogue lists every subscribable event type.
 var Catalogue = []EventType{
-	{TypeMessageReceived, "A customer sent a message (includes the text)."},
-	{TypeMessageStatus, "A message's delivery state changed: sent, delivered, read, failed or unknown."},
-	{TypeConversationAssigned, "A conversation was assigned to a user or unassigned."},
-	{TypeConversationClosed, "A conversation was closed."},
-	{TypeConversationReopened, "A conversation was reopened by a user or by a new customer message."},
-	{TypeCampaignCompleted, "A campaign finished sending."},
-	{TypeCampaignFailed, "A campaign stopped because of an error."},
-	{TypeCampaignCancelled, "A campaign was cancelled."},
-	{TypeContactCreated, "A contact was created in the panel or through the API."},
-	{TypeContactUpdated, "A contact's fields, tags or groups were changed in the panel or through the API."},
-	{TypeContactOptedOut, "A contact opted out of messages."},
-	{TypeContactOptedIn, "A contact opted back in."},
-	{TypeTemplateStatus, "A message template's review status changed: Meta approved, rejected, paused or disabled it."},
-	{TypeApprovalRequested, "A member asked the company's approval for an action (creating a template)."},
-	{TypeApprovalDecided, "An approval request was approved, rejected, or approved but its action failed."},
-	{TypeDepartmentCreated, "A department was created (Departmanlar extension)."},
-	{TypeDepartmentUpdated, "A department's fields, members or default flag changed (Departmanlar extension)."},
-	{TypeDepartmentArchived, "A department was archived (Departmanlar extension)."},
-	{TypeConversationRouted, "A conversation was placed in a department by routing, with the method that decided (Departmanlar extension)."},
-	{TypeConversationTransferred, "A conversation was transferred to another department, with who did it and the note (Departmanlar extension)."},
-	{TypeConversationRoutingRequested, "Routing asks your classifier for a new conversation's department; answer through POST /conversations/{id}/route before answer_before (Departmanlar extension)."},
+	{TypeMessageReceived, "A customer sent a message (includes the text).", ""},
+	{TypeMessageStatus, "A message's delivery state changed: sent, delivered, read, failed or unknown.", ""},
+	{TypeConversationAssigned, "A conversation was assigned to a user or unassigned.", ""},
+	{TypeConversationClosed, "A conversation was closed.", ""},
+	{TypeConversationReopened, "A conversation was reopened by a user or by a new customer message.", ""},
+	{TypeCampaignCompleted, "A campaign finished sending.", ""},
+	{TypeCampaignFailed, "A campaign stopped because of an error.", ""},
+	{TypeCampaignCancelled, "A campaign was cancelled.", ""},
+	{TypeContactCreated, "A contact was created in the panel or through the API.", ""},
+	{TypeContactUpdated, "A contact's fields, tags or groups were changed in the panel or through the API.", ""},
+	{TypeContactOptedOut, "A contact opted out of messages.", ""},
+	{TypeContactOptedIn, "A contact opted back in.", ""},
+	{TypeTemplateStatus, "A message template's review status changed: Meta approved, rejected, paused or disabled it.", ""},
+	{TypeApprovalRequested, "A member asked the company's approval for an action (creating a template).", ""},
+	{TypeApprovalDecided, "An approval request was approved, rejected, or approved but its action failed.", ""},
+	{TypeDepartmentCreated, "A department was created (Departmanlar extension).", ExtDepartments},
+	{TypeDepartmentUpdated, "A department's fields, members or default flag changed (Departmanlar extension).", ExtDepartments},
+	{TypeDepartmentArchived, "A department was archived (Departmanlar extension).", ExtDepartments},
+	{TypeConversationRouted, "A conversation was placed in a department by routing, with the method that decided (Departmanlar extension).", ExtDepartments},
+	{TypeConversationTransferred, "A conversation was transferred to another department, with who did it and the note (Departmanlar extension).", ExtDepartments},
+	{TypeConversationRoutingRequested, "Routing asks your classifier for a new conversation's department; answer through POST /conversations/{id}/route before answer_before (Departmanlar extension).", ExtDepartments},
 }
 
 // The Partner API's events (docs/PARTNERS.md "Webhook events"): only a
@@ -97,15 +103,15 @@ const (
 
 // PartnerCatalogue lists the Partner API's event types.
 var PartnerCatalogue = []EventType{
-	{TypePartnerMessageSent, "Meta sent a notification of a sub-customer (its credits are charged)."},
-	{TypePartnerMessageDelivered, "A notification was delivered to the recipient's phone."},
-	{TypePartnerMessageRead, "The recipient read a notification."},
-	{TypePartnerMessageFailed, "A notification failed (its credits are given back)."},
-	{TypePartnerMessageUnknown, "Meta reported no outcome for a notification within 7 days (its credits are given back)."},
-	{TypeCreditLow, "A sub-customer's available credits fell below its threshold (once per crossing)."},
-	{TypeCreditExpired, "Some of a sub-customer's credits expired."},
-	{TypeRecipientOptedOut, "A recipient opted out (a stop word or the API)."},
-	{TypeReplyReceived, "A recipient answered; the reply is attributed to a sub-customer."},
+	{TypePartnerMessageSent, "Meta sent a notification of a sub-customer (its credits are charged).", ""},
+	{TypePartnerMessageDelivered, "A notification was delivered to the recipient's phone.", ""},
+	{TypePartnerMessageRead, "The recipient read a notification.", ""},
+	{TypePartnerMessageFailed, "A notification failed (its credits are given back).", ""},
+	{TypePartnerMessageUnknown, "Meta reported no outcome for a notification within 7 days (its credits are given back).", ""},
+	{TypeCreditLow, "A sub-customer's available credits fell below its threshold (once per crossing).", ""},
+	{TypeCreditExpired, "Some of a sub-customer's credits expired.", ""},
+	{TypeRecipientOptedOut, "A recipient opted out (a stop word or the API).", ""},
+	{TypeReplyReceived, "A recipient answered; the reply is attributed to a sub-customer.", ""},
 }
 
 // KnownPartner reports whether t is a Partner API event type.
@@ -202,19 +208,23 @@ func contactRef(ctx context.Context, q *db.Queries, c db.Contact) (ContactRef, e
 
 // MessageData is the payload of message.received and message.status.
 type MessageData struct {
-	MessageID      uuid.UUID   `json:"message_id"`
-	Wamid          *string     `json:"wamid"`
-	ConversationID *uuid.UUID  `json:"conversation_id"`
-	PhoneNumberID  uuid.UUID   `json:"phone_number_id"`
-	Direction      string      `json:"direction"`
-	MessageType    string      `json:"message_type"`
-	Status         string      `json:"status"`
-	Contact        ContactRef  `json:"contact"`
-	CampaignID     *uuid.UUID  `json:"campaign_id,omitempty"`
-	Text           *string     `json:"text,omitempty"`
-	ReplyToWamid   *string     `json:"reply_to_wamid,omitempty"`
-	Error          *ErrorField `json:"error,omitempty"`
-	OccurredAt     time.Time   `json:"occurred_at"`
+	MessageID      uuid.UUID  `json:"message_id"`
+	Wamid          *string    `json:"wamid"`
+	ConversationID *uuid.UUID `json:"conversation_id"`
+	PhoneNumberID  uuid.UUID  `json:"phone_number_id"`
+	Direction      string     `json:"direction"`
+	MessageType    string     `json:"message_type"`
+	Status         string     `json:"status"`
+	Contact        ContactRef `json:"contact"`
+	CampaignID     *uuid.UUID `json:"campaign_id,omitempty"`
+	// Department and RoutingReason: Departments mode only (the fields are
+	// absent while the extension is not active).
+	Department    *DepartmentRef `json:"department,omitempty"`
+	RoutingReason string         `json:"routing_reason,omitempty"`
+	Text          *string        `json:"text,omitempty"`
+	ReplyToWamid  *string        `json:"reply_to_wamid,omitempty"`
+	Error         *ErrorField    `json:"error,omitempty"`
+	OccurredAt    time.Time      `json:"occurred_at"`
 }
 
 // ErrorField describes why a message failed.
@@ -236,6 +246,9 @@ func messageData(ctx context.Context, q *db.Queries, m db.Message, conv *uuid.UU
 		MessageType: m.Type, Status: m.Status, Contact: ref, CampaignID: m.CampaignID, OccurredAt: m.UpdatedAt.UTC()}
 	if m.ErrorCode != nil || m.ErrorTitle != nil {
 		d.Error = &ErrorField{Code: m.ErrorCode, Title: m.ErrorTitle}
+	}
+	if err := withDepartment(ctx, q, conv, &d.Department, &d.RoutingReason); err != nil {
+		return MessageData{}, err
 	}
 	return d, nil
 }
@@ -276,6 +289,32 @@ type ConversationData struct {
 	Status         string     `json:"status"`
 	AssigneeID     *uuid.UUID `json:"assignee_id"`
 	Actor          Actor      `json:"actor"`
+	// Department and RoutingReason: Departments mode only.
+	Department    *DepartmentRef `json:"department,omitempty"`
+	RoutingReason string         `json:"routing_reason,omitempty"`
+}
+
+// DepartmentRefFunc is a conversation's department for payloads: nil
+// unless the Departmanlar extension is active.
+type DepartmentRefFunc func(ctx context.Context, q *db.Queries, conversationID uuid.UUID) (*DepartmentRef, string, error)
+
+var departmentRef DepartmentRefFunc
+
+// SetDepartmentRef installs the departments lookup of payloads (process
+// wide, at wiring time).
+func SetDepartmentRef(fn DepartmentRefFunc) { departmentRef = fn }
+
+// withDepartment fills a payload's department fields.
+func withDepartment(ctx context.Context, q *db.Queries, conversationID *uuid.UUID, dept **DepartmentRef, reason *string) error {
+	if departmentRef == nil || conversationID == nil {
+		return nil
+	}
+	d, r, err := departmentRef(ctx, q, *conversationID)
+	if err != nil {
+		return err
+	}
+	*dept, *reason = d, r
+	return nil
 }
 
 // ConversationChanged emits the event matching a conversation history kind
@@ -301,8 +340,12 @@ func ConversationChanged(ctx context.Context, tx outbox.DBTX, kind string, c db.
 		if err != nil {
 			return nil, err
 		}
-		return ConversationData{ConversationID: c.ID, Contact: ref, PhoneNumberID: c.PhoneNumberID, Status: c.Status,
-			AssigneeID: c.AssigneeID, Actor: Actor{Type: actorType, ID: actorID}}, nil
+		d := ConversationData{ConversationID: c.ID, Contact: ref, PhoneNumberID: c.PhoneNumberID, Status: c.Status,
+			AssigneeID: c.AssigneeID, Actor: Actor{Type: actorType, ID: actorID}}
+		if err := withDepartment(ctx, q, &c.ID, &d.Department, &d.RoutingReason); err != nil {
+			return nil, err
+		}
+		return d, nil
 	})
 }
 
