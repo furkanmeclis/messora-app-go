@@ -1791,7 +1791,8 @@ paths:
         messages, median first response, conversations answered only by the
         AI and conversations closed with conversations.read_all, the read
         rate of campaign messages with campaigns.read; a figure is left out
-        when the caller may not read it or it has nothing to measure). `sections` limits the answer to
+        when the caller may not read it or it has nothing to measure, and
+        the section when no figure is left). `sections` limits the answer to
         some of them (the page re-reads a section when a realtime event says
         it changed). Lists are bounded; `*_total` fields count everything.
       security: [{ session: [] }]
@@ -17262,7 +17263,7 @@ components:
         Trend figures of the last 7 days (`value`) against the 7 days before
         (`previous`), as rolling 24-hour days up to `generated_at`. A figure
         is left out when the caller may not read its source or it has
-        nothing to measure.
+        nothing to measure; with no figure left the section is left out.
       required: [window_days]
       properties:
         window_days: { type: integer, description: "Days in each period (7)." }

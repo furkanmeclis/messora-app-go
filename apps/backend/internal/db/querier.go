@@ -1816,7 +1816,7 @@ type Querier interface {
 	// Those written on a phone are counted apart, imported ones not at all.
 	OpsMessageHours(ctx context.Context, sinceID uuid.UUID) ([]OpsMessageHoursRow, error)
 	// Conversations answered only by the AI in a period: at least one outbound
-	// message tied to an AI request, none written by a person (in the panel or
+	// message tied to an AI request that did not fail, none written by a person (in the panel or
 	// on the phone; API keys and the system do not count), and no handoff
 	// raised, all within that period.
 	OpsPulseAIOnly(ctx context.Context, arg OpsPulseAIOnlyParams) (OpsPulseAIOnlyRow, error)
@@ -1835,8 +1835,9 @@ type Querier interface {
 	OpsPulseFirstResponse(ctx context.Context, arg OpsPulseFirstResponseParams) (OpsPulseFirstResponseRow, error)
 	// Pulse (the overview's trend figures): every query counts the last 7 days
 	// [mid_at, to_at) as value and the 7 before [from_at, mid_at) as previous.
-	// since_id is the UUIDv7 bound of from_at, so the primary key limits each
-	// scan to the window; imported history never counts. Here: messages from
+	// since_id is the UUIDv7 bound of from_at; with tenant_id = app_tenant_id()
+	// the index messages_tenant_id_id_key limits a message scan to the
+	// tenant's window (as InsightFailures); imported history never counts. Here: messages from
 	// customers, reactions and system notices left out.
 	OpsPulseInbound(ctx context.Context, arg OpsPulseInboundParams) (OpsPulseInboundRow, error)
 	// The newest messages of one direction since since_id (a UUIDv7 bound,

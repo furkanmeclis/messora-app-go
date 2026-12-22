@@ -265,7 +265,7 @@ func TestOpsPulse(t *testing.T) {
 
 	// The workspace has AI switched on (the AI-only figure needs it).
 	h.sqlOne(`INSERT INTO settings (key, value) VALUES ('ai', '{"enabled": true}')
-	          ON CONFLICT (key) DO UPDATE SET value = jsonb_set(settings.value, '{enabled}', 'true')`)
+	          ON CONFLICT (tenant_id, key) DO UPDATE SET value = jsonb_set(settings.value, '{enabled}', 'true')`)
 	pn := h.sqlOne(`WITH a AS (INSERT INTO whatsapp_accounts (name, waba_id, access_token_enc, currency)
 	                           VALUES ('Pulse', '5550101', '\x00', 'TRY') RETURNING id)
 	                INSERT INTO phone_numbers (account_id, phone_number_id, display_phone_number)
@@ -295,6 +295,11 @@ func TestOpsPulse(t *testing.T) {
 	c, _ := conv("+905550001003")
 	msg(c, "inbound", "webhook", "received", "", nil, "4 hours")
 	msg(c, "outbound", "api", "sent", "ai", usage, "4 hours -120 seconds")
+	// F: the AI's reply failed; it never reached the customer, so F is not
+	// answered by the AI and has no answered wait.
+	f, _ := conv("+905550001006")
+	msg(f, "inbound", "webhook", "received", "", nil, "6 hours")
+	msg(f, "outbound", "api", "failed", "ai", usage, "6 hours -30 seconds")
 	// The week before: one message, never answered.
 	d, _ := conv("+905550001004")
 	msg(d, "inbound", "webhook", "received", "", nil, "10 days")
@@ -320,7 +325,7 @@ func TestOpsPulse(t *testing.T) {
 		t.Fatalf("window_days: %v", p)
 	}
 	for name, want := range map[string][2]float64{
-		"inbound":                {4, 1},
+		"inbound":                {5, 1},
 		"first_response_seconds": {120, 0}, // median of 60, 120 and 180; nothing answered the week before
 		"ai_only":                {1, 0},
 		"closed":                 {1, 0},

@@ -228,7 +228,13 @@ func alertsToAPI(a Alerts) *api.OpsAlerts {
 	return out
 }
 
+// pulseToAPI is nil when no figure is left (e.g. a campaigns.read-only
+// caller in a workspace that sent no campaign): the section is left out,
+// as for a caller who may not read it.
 func pulseToAPI(x Pulse) *api.OpsPulse {
+	if x == (Pulse{}) {
+		return nil
+	}
 	m := func(v *Metric) *api.OpsMetric {
 		if v == nil {
 			return nil

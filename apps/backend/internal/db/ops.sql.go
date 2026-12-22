@@ -586,10 +586,10 @@ func (q *Queries) OpsMessageHours(ctx context.Context, sinceID uuid.UUID) ([]Ops
 const opsPulseAIOnly = `-- name: OpsPulseAIOnly :one
 WITH per AS (
     SELECT contact_id, phone_number_id, created_at >= $2::timestamptz AS cur,
-        bool_or(ai_usage_id IS NOT NULL) AS ai,
-        bool_or(sent_by IN ('user', 'phone')) AS person
+        coalesce(bool_or(ai_usage_id IS NOT NULL AND status <> 'failed'), false) AS ai,
+        coalesce(bool_or(sent_by IN ('user', 'phone')), false) AS person
     FROM messages
-    WHERE id >= $1::uuid AND direction = 'outbound' AND source <> 'history'
+    WHERE tenant_id = app_tenant_id() AND id >= $1::uuid AND direction = 'outbound' AND source <> 'history'
       AND created_at >= $3::timestamptz AND created_at < $4::timestamptz
     GROUP BY 1, 2, 3
 )
@@ -618,7 +618,7 @@ type OpsPulseAIOnlyRow struct {
 }
 
 // Conversations answered only by the AI in a period: at least one outbound
-// message tied to an AI request, none written by a person (in the panel or
+// message tied to an AI request that did not fail, none written by a person (in the panel or
 // on the phone; API keys and the system do not count), and no handoff
 // raised, all within that period.
 func (q *Queries) OpsPulseAIOnly(ctx context.Context, arg OpsPulseAIOnlyParams) (OpsPulseAIOnlyRow, error) {
@@ -639,7 +639,7 @@ SELECT count(*) FILTER (WHERE created_at >= $1::timestamptz)::bigint AS sent,
     count(*) FILTER (WHERE created_at < $1::timestamptz)::bigint AS previous_sent,
     count(*) FILTER (WHERE created_at < $1::timestamptz AND (status = 'read' OR read_at IS NOT NULL))::bigint AS previous_read
 FROM messages
-WHERE id >= $2::uuid AND direction = 'outbound' AND source = 'campaign'
+WHERE tenant_id = app_tenant_id() AND id >= $2::uuid AND direction = 'outbound' AND source = 'campaign'
   AND status IN ('sent', 'delivered', 'read')
   AND created_at >= $3::timestamptz AND created_at < $4::timestamptz
 `
@@ -717,7 +717,7 @@ WITH m AS (
         min(CASE WHEN direction = 'outbound' AND source <> 'campaign' THEN created_at END)
             OVER (w ROWS BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING) AS answered_at
     FROM messages
-    WHERE id >= $2::uuid AND source <> 'history'
+    WHERE tenant_id = app_tenant_id() AND id >= $2::uuid AND source <> 'history'
       AND type NOT IN ('reaction', 'unsupported', 'system')
       AND NOT (direction = 'outbound' AND status = 'failed')
       AND created_at >= $3::timestamptz AND created_at < $4::timestamptz
@@ -778,7 +778,7 @@ const opsPulseInbound = `-- name: OpsPulseInbound :one
 SELECT count(*) FILTER (WHERE created_at >= $1::timestamptz)::bigint AS value,
     count(*) FILTER (WHERE created_at < $1::timestamptz)::bigint AS previous
 FROM messages
-WHERE id >= $2::uuid AND direction = 'inbound' AND source <> 'history'
+WHERE tenant_id = app_tenant_id() AND id >= $2::uuid AND direction = 'inbound' AND source <> 'history'
   AND type NOT IN ('reaction', 'unsupported', 'system')
   AND created_at >= $3::timestamptz AND created_at < $4::timestamptz
 `
@@ -797,8 +797,9 @@ type OpsPulseInboundRow struct {
 
 // Pulse (the overview's trend figures): every query counts the last 7 days
 // [mid_at, to_at) as value and the 7 before [from_at, mid_at) as previous.
-// since_id is the UUIDv7 bound of from_at, so the primary key limits each
-// scan to the window; imported history never counts. Here: messages from
+// since_id is the UUIDv7 bound of from_at; with tenant_id = app_tenant_id()
+// the index messages_tenant_id_id_key limits a message scan to the
+// tenant's window (as InsightFailures); imported history never counts. Here: messages from
 // customers, reactions and system notices left out.
 func (q *Queries) OpsPulseInbound(ctx context.Context, arg OpsPulseInboundParams) (OpsPulseInboundRow, error) {
 	row := q.db.QueryRow(ctx, opsPulseInbound,

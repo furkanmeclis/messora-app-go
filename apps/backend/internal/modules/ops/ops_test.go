@@ -138,3 +138,14 @@ func TestReadRateBasisPoints(t *testing.T) {
 		}
 	}
 }
+
+// A pulse with nothing in it is left out, as for a caller who may not read it.
+func TestPulseToAPIOmitsEmpty(t *testing.T) {
+	if got := pulseToAPI(Pulse{}); got != nil {
+		t.Fatalf("empty pulse = %+v, want nil", got)
+	}
+	got := pulseToAPI(Pulse{Sent: &Metric{2, 0}, ReadRate: &Metric{5000, 0}})
+	if got == nil || got.WindowDays != 7 || got.CampaignSent == nil || got.Inbound != nil {
+		t.Fatalf("campaign-only pulse = %+v", got)
+	}
+}
