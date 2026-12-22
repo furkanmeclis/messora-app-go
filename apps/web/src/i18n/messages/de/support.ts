@@ -255,7 +255,6 @@ const support: Messages['support'] = {
             anyAssignee: 'Alle',
             me: 'Mir zugewiesen',
             none: 'Nicht zugewiesen',
-            apply: 'Filtern',
             anySource: 'Alle Quellen',
             source: { panel: 'Panel', feedback: 'Feedback', email: 'E-Mail' },
             empty: 'Keine passenden Anfragen.',

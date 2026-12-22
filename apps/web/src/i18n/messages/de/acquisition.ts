@@ -1,7 +1,6 @@
 import type { Messages } from '../en';
 
 const acquisition: Messages['acquisition'] = {
-    nav: 'Akquise',
     title: 'Akquise',
     description:
         'Woher neue Unternehmen kommen: der erste Marketing-Kontaktpunkt jeder Registrierung, die E-Mail-Bestätigung und die Umwandlung in zahlende Kunden.',

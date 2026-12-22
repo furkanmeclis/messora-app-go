@@ -73,7 +73,6 @@ const cards: Messages['cards'] = {
             paytr: 'Kartenzahlungen (PayTR)',
             callbacks: 'PayTR-Callbacks',
             cardPayments: 'Kartenzahlungen',
-            fx: 'Wechselkurs',
         },
         paytr: {
             title: 'Kartenzahlungen (PayTR)',

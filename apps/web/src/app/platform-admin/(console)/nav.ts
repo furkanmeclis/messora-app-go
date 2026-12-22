@@ -171,7 +171,7 @@ export const NAV: NavGroup[] = [
         items: [
             {
                 href: '/billing',
-                label: 'billing.admin.nav.overview',
+                label: 'platform.nav.revenueSummary',
                 icon: TrendingUp,
                 goKey: 'b',
             },

@@ -70,7 +70,6 @@ const cards = {
             paytr: 'Card payments (PayTR)',
             callbacks: 'PayTR callbacks',
             cardPayments: 'Card payments',
-            fx: 'Exchange rate',
         },
         paytr: {
             title: 'Card payments (PayTR)',

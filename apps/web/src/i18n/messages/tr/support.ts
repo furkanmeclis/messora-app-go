@@ -252,7 +252,6 @@ const support: Messages['support'] = {
             anyAssignee: 'Herkes',
             me: 'Bana atananlar',
             none: 'Atanmamış',
-            apply: 'Filtrele',
             anySource: 'Her kaynak',
             source: {
                 panel: 'Panel',

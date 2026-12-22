@@ -254,7 +254,6 @@ const support: Messages['support'] = {
             anyAssignee: 'Tout le monde',
             me: 'Attribuées à moi',
             none: 'Non attribuées',
-            apply: 'Filtrer',
             anySource: 'Toutes les sources',
             source: { panel: 'Panneau', feedback: 'Retour', email: 'E-mail' },
             empty: 'Aucune demande ne correspond.',

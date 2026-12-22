@@ -169,9 +169,6 @@ const billing: Messages['billing'] = {
     },
     admin: {
         nav: {
-            group: 'Faturalama',
-            overview: 'Gelir',
-            payments: 'Ödemeler',
             subscriptions: 'Abonelikler',
             proformas: 'Proformalar',
             invoices: 'Faturalar',

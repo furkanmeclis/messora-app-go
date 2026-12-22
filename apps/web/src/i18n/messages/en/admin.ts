@@ -10,7 +10,6 @@ const admin = {
         system: 'System',
     },
     nav: {
-        system: 'System',
         failedJobs: 'Failed jobs',
         onboardings: 'Tech Provider onboardings',
     },

@@ -12,7 +12,6 @@ const admin: Messages['admin'] = {
         system: 'Sistema',
     },
     nav: {
-        system: 'Sistema',
         failedJobs: 'Tareas fallidas',
         onboardings: 'Altas de Tech Provider',
     },

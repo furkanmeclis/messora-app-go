@@ -1,5 +1,4 @@
 const acquisition = {
-    nav: 'Acquisition',
     title: 'Acquisition',
     description:
         'Where new companies come from: the first marketing touch of every sign-up, e-mail confirmation and conversion to paying.',

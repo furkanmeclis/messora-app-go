@@ -168,9 +168,6 @@ const billing = {
     },
     admin: {
         nav: {
-            group: 'Billing',
-            overview: 'Revenue',
-            payments: 'Payments',
             subscriptions: 'Subscriptions',
             proformas: 'Proformas',
             invoices: 'Invoices',

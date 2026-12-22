@@ -68,7 +68,6 @@ const cards: Messages['cards'] = {
             paytr: 'Kartla ödeme (PayTR)',
             callbacks: 'PayTR bildirimleri',
             cardPayments: 'Kart ödemeleri',
-            fx: 'Döviz kuru',
         },
         paytr: {
             title: 'Kartla ödeme (PayTR)',

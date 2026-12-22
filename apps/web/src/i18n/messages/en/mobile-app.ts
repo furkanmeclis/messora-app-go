@@ -1,9 +1,7 @@
 /** The mobile app: platform admin pages and the panel's app prompt. */
 const mobileApp = {
     nav: {
-        group: 'Mobile app',
         versions: 'Versions',
-        errors: 'App errors',
         sourceMaps: 'Source maps',
     },
     platform: { ios: 'iOS', android: 'Android' },

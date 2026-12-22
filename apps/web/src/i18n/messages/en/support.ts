@@ -247,7 +247,6 @@ const support = {
             anyAssignee: 'Anyone',
             me: 'Assigned to me',
             none: 'Unassigned',
-            apply: 'Filter',
             anySource: 'Any source',
             source: { panel: 'Panel', feedback: 'Feedback', email: 'E-mail' },
             empty: 'No tickets match.',

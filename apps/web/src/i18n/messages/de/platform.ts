@@ -36,6 +36,7 @@ const platform: Messages['platform'] = {
         systemStatus: 'Systemstatus',
         mcp: 'MCP',
         fxRate: 'Zentralbankkurs',
+        revenueSummary: 'Übersicht',
         tabs: {
             transfer: 'Überweisung',
             card: 'Karte',

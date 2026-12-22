@@ -36,6 +36,7 @@ const platform: Messages['platform'] = {
         systemStatus: 'Sistem durumu',
         mcp: 'MCP',
         fxRate: 'TCMB döviz kuru',
+        revenueSummary: 'Özet',
         tabs: {
             transfer: 'Havale',
             card: 'Kart',

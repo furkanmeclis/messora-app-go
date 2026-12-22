@@ -73,7 +73,6 @@ const cards: Messages['cards'] = {
             paytr: 'Pagamenti con carta (PayTR)',
             callbacks: 'Callback PayTR',
             cardPayments: 'Pagamenti con carta',
-            fx: 'Tasso di cambio',
         },
         paytr: {
             title: 'Pagamenti con carta (PayTR)',

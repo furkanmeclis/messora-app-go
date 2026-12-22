@@ -34,6 +34,7 @@ const platform = {
         systemStatus: 'System status',
         mcp: 'MCP',
         fxRate: 'Central bank rate',
+        revenueSummary: 'Summary',
         tabs: {
             transfer: 'Bank transfer',
             card: 'Card',

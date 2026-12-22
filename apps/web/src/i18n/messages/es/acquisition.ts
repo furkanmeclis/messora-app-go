@@ -1,7 +1,6 @@
 import type { Messages } from '../en';
 
 const acquisition: Messages['acquisition'] = {
-    nav: 'Captación',
     title: 'Captación',
     description:
         'De dónde vienen las nuevas empresas: el primer contacto de marketing de cada registro, la confirmación del correo electrónico y la conversión a cliente de pago.',

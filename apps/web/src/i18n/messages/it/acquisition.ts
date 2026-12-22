@@ -1,7 +1,6 @@
 import type { Messages } from '../en';
 
 const acquisition: Messages['acquisition'] = {
-    nav: 'Acquisizione',
     title: 'Acquisizione',
     description:
         'Da dove arrivano le nuove aziende: il primo contatto di marketing di ogni registrazione, la conferma dell’e-mail e la conversione a pagamento.',

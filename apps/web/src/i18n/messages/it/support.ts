@@ -252,7 +252,6 @@ const support: Messages['support'] = {
             anyAssignee: 'Chiunque',
             me: 'Assegnate a me',
             none: 'Non assegnate',
-            apply: 'Filtra',
             anySource: 'Qualsiasi origine',
             source: {
                 panel: 'Pannello',

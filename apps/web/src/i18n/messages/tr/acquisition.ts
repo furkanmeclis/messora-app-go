@@ -1,7 +1,6 @@
 import type { Messages } from '../en';
 
 const acquisition: Messages['acquisition'] = {
-    nav: 'Edinim',
     title: 'Edinim',
     description:
         'Yeni firmalar nereden geliyor: her kaydın ilk pazarlama teması, e-posta onayı ve ücretli müşteriye dönüşüm.',
