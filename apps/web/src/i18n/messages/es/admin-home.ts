@@ -57,6 +57,16 @@ const adminHome: Messages['adminHome'] = {
         messages: 'Mensajes',
         companies: 'Empresas con mensajes',
     },
+    traffic: {
+        title: 'Tráfico de mensajes',
+        period: 'Últimos {count} días, comparado con los {count} días anteriores',
+        messages: 'Mensajes',
+        failed: 'No entregados',
+        perDay: 'Mensajes por día',
+        empty: 'Sin mensajes en este período',
+        emptyHint: 'El gráfico aparece con el primer dato.',
+        counted: 'Los mensajes se cuentan cada 15 minutos.',
+    },
     business: {
         inbound: 'Recibidos',
         outbound: 'Enviados',

@@ -1,5 +1,6 @@
 'use client';
 
+import { Fragment } from 'react';
 import Link from 'next/link';
 import {
     Building2,
@@ -21,6 +22,7 @@ import { adminFigures, adminRows } from '@/lib/admin-home';
 import { figureView } from '@/lib/home';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { MESSAGE_TRAFFIC_ID } from './billing/message-traffic';
 
 type Overview = Schemas['PlatformOverview'];
 type Event = Schemas['PlatformRecentEvent'];
@@ -60,7 +62,7 @@ export function AdminFigures({ overview: o }: { overview: Overview }) {
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {figures.map((f) => {
                     const view = figureView(f, t, numbers, String);
-                    return (
+                    const tile = (
                         <TrendFigure
                             key={f.key}
                             id={f.key}
@@ -77,6 +79,19 @@ export function AdminFigures({ overview: o }: { overview: Overview }) {
                                     : undefined
                             }
                         />
+                    );
+                    // The messages open their daily traffic on /billing.
+                    return f.key === 'messages' ? (
+                        <Link
+                            key={f.key}
+                            href={`/billing#${MESSAGE_TRAFFIC_ID}`}
+                            className="rounded-xl outline-none hover:opacity-90 focus-visible:ring-3 focus-visible:ring-ring/50"
+                            data-testid="figure-messages-link"
+                        >
+                            {tile}
+                        </Link>
+                    ) : (
+                        <Fragment key={f.key}>{tile}</Fragment>
                     );
                 })}
             </div>
