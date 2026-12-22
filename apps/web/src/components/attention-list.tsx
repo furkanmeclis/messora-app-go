@@ -1,3 +1,5 @@
+'use client';
+
 import Link from 'next/link';
 import { CheckCircle2, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';

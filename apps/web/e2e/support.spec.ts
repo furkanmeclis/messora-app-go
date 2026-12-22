@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { PLATFORM, signInAdmin, waitForMail } from './platform';
+import { homeHeading } from './regexp';
 
 /**
  * Support tickets and feedback. A member opens a ticket with
@@ -63,7 +64,7 @@ async function signIn(page: Page) {
     await page.getByLabel('Password', { exact: true }).fill(USER.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(
-        page.getByRole('heading', { name: /Welcome.*Sue/ }),
+        page.getByRole('heading', { name: homeHeading('Sue') }),
     ).toBeVisible();
 }
 

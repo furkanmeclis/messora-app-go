@@ -23,8 +23,6 @@ const PERMISSIONS = [
     'campaigns.pause',
     'conversations.read',
     'conversations.read_all',
-    'conversations.reply',
-    'conversations.assign',
     'automations.read',
     'settings.read',
     'contacts.read',
@@ -201,6 +199,10 @@ test('a new escalation counts on the first row live', async ({ page }) => {
     );
     await first.getByRole('link', { name: 'Open inbox' }).click();
     await expect(page).toHaveURL(/\/inbox\?ai=waiting_human/);
+    // Leave no pending escalation behind for the specs after this one.
+    sql(
+        `UPDATE conversations SET pending_handoff_id = NULL WHERE id = '${id}'`,
+    );
     noErrors();
 });
 
@@ -254,7 +256,10 @@ test('an agent home shows no figure the agent may not read', async ({
     await signIn(page, AGENT, 'Ari');
     await expect(page.getByTestId('ops-center')).toBeVisible();
     await expect(
-        page.getByRole('heading', { name: 'Waiting for you' }),
+        page.getByRole('heading', {
+            name: 'Waiting for you',
+            exact: true,
+        }),
     ).toBeVisible();
     // Incoming messages, first response, closed and AI-only conversations
     // need conversations.read_all: the API leaves them out.

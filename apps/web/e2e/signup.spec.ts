@@ -89,7 +89,10 @@ test('sign-up, e-mail verification and the first sign-in at the shared host', as
     );
     await expect(rows.and(page.locator('[data-key="setup"]'))).toBeVisible();
     await expect(rows.and(page.locator('[data-tone="danger"]'))).toHaveCount(0);
-    await expect(page.getByText(/^Finish setting up /)).toHaveCount(0);
+    // The banner's link; the setup row's action is "Continue setup".
+    await expect(page.getByRole('link', { name: 'Resume setup' })).toHaveCount(
+        0,
+    );
 
     // A second verification attempt with the used link is refused.
     await page.goto(link!);

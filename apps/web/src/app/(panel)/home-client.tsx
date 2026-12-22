@@ -193,18 +193,17 @@ export function HomeClient(props: HomeProps) {
             channel === 'campaign:all' &&
             data.campaigns
         ) {
-            const res = applyCampaign(data.campaigns.active, e);
-            if (res.list !== data.campaigns.active) {
-                setData((d) =>
-                    d.campaigns
-                        ? {
-                              ...d,
-                              campaigns: { ...d.campaigns, active: res.list },
-                          }
-                        : d,
-                );
+            // Applied to the latest state: events of one burst all land.
+            setData((d) => {
+                if (!d.campaigns) return d;
+                const { list } = applyCampaign(d.campaigns.active, e);
+                return list === d.campaigns.active
+                    ? d
+                    : { ...d, campaigns: { ...d.campaigns, active: list } };
+            });
+            if (applyCampaign(data.campaigns.active, e).refetch) {
+                refetch('campaigns');
             }
-            if (res.refetch) refetch('campaigns');
             return;
         }
         const inbox =

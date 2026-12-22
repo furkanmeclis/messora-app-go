@@ -45,14 +45,14 @@ const overview: Messages['overview'] = {
             evening: 'İyi akşamlar {name}',
         },
         heading: {
-            waiting: '{greeting}, {count} iş seni bekliyor',
+            waiting: '{greeting}, {count} iş sizi bekliyor',
             calm: '{greeting}, her şey yolunda',
         },
         list: {
-            title: 'Seni bekleyenler',
-            emptyTitle: 'Şu an seni bekleyen bir şey yok',
+            title: 'Sizi bekleyenler',
+            emptyTitle: 'Şu an sizi bekleyen bir şey yok',
             emptyBody:
-                'İlgilenmen gereken yeni bir şey olduğunda burada görünür.',
+                'İlgilenmeniz gereken yeni bir şey olduğunda burada görünür.',
             dismiss: 'Gizle',
         },
         figures: {
