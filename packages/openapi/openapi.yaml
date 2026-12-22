@@ -23167,12 +23167,13 @@ components:
       properties:
         kind:
           type: string
-          enum: [failed_cards, overdue_tickets, errors, read_only, past_due, overdue_proformas, failed_data_requests, data_requests, unmatched_transfers, failed_onboardings, open_tickets, plan_requests, provider_applications, pending_invoices, trials_ending, feedback]
+          enum: [failed_cards, overdue_tickets, errors, read_only, past_due, overdue_proformas, failed_data_requests, data_requests, unmatched_transfers, failed_onboardings, open_tickets, plan_requests, provider_applications, pending_invoices, trials_ending, feedback, my_tickets, mobile_errors]
+          description: "my_tickets: open tickets assigned to the signed-in admin (critical when one is past its deadline), first within its level. mobile_errors: open mobile app issues."
         level: { type: string, enum: [critical, warning, info] }
         count: { type: integer, format: int64 }
         amount: { type: string, description: "The money it is about, in US dollars (payments)." }
         amount_try: { type: string, description: "The same in TRY, for documents of before the dollar prices." }
-        at: { type: string, format: date-time, description: "When the first one is due (trials, data requests) or the last one was seen (errors)." }
+        at: { type: string, format: date-time, description: "When the first one is due (trials, data requests) or the last one was seen (errors, mobile errors)." }
     PlatformMetric:
       type: object
       required: [value, previous]

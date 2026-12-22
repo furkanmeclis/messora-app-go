@@ -1853,8 +1853,9 @@ type Querier interface {
 	// Waiting runs whose resume task may have been lost.
 	OverdueWaitingRuns(ctx context.Context) ([]uuid.UUID, error)
 	// ── Overview (platform role) ────────────────────────────────────────────────
-	// What waits for the platform's team, each with a list in the panel.
-	OverviewAttention(ctx context.Context) (OverviewAttentionRow, error)
+	// What waits for the platform's team, each with a list in the panel;
+	// my_tickets are the open tickets assigned to the admin who asks.
+	OverviewAttention(ctx context.Context, adminID uuid.UUID) (OverviewAttentionRow, error)
 	// The latest events across companies. Each branch reads its newest rows.
 	OverviewRecent(ctx context.Context, lim int32) ([]OverviewRecentRow, error)
 	// Which of the automation runs made AI calls with the company's own keys

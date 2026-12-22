@@ -29,6 +29,8 @@ const adminHome: Messages['adminHome'] = {
             pending_invoices: 'Fatture da emettere',
             trials_ending: 'Prove in scadenza entro 7 giorni',
             feedback: 'Feedback non letti',
+            my_tickets: 'Ticket aperti assegnati a lei',
+            mobile_errors: "Errori aperti dell'app mobile",
         },
         nextDue: 'Prima scadenza: {time}',
         lastSeen: 'Ultima volta: {time}',

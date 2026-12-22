@@ -30,6 +30,8 @@ const adminHome: Messages['adminHome'] = {
             pending_invoices: 'Kesilecek faturalar',
             trials_ending: '7 gün içinde biten denemeler',
             feedback: 'Okunmamış geri bildirimler',
+            my_tickets: 'Size atanan açık destek talepleri',
+            mobile_errors: 'Açık mobil uygulama hataları',
         },
         nextDue: 'İlki: {time}',
         lastSeen: 'Son görülme: {time}',

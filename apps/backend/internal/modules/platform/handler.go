@@ -56,7 +56,7 @@ func respond[T any](h *Handler, w http.ResponseWriter, r *http.Request, status i
 
 // GetPlatformOverview implements api.ServerInterface.
 func (h *Handler) GetPlatformOverview(w http.ResponseWriter, r *http.Request) {
-	v, err := h.svc.Overview(r.Context())
+	v, err := h.svc.Overview(r.Context(), principal.From(r.Context()).ID)
 	respond(h, w, r, http.StatusOK, v, err)
 }
 

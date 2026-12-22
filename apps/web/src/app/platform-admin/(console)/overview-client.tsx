@@ -49,6 +49,8 @@ const LISTS: Record<Attention['kind'], string> = {
     pending_invoices: '/invoices?status=pending',
     trials_ending: '/subscriptions?status=trial',
     feedback: '/feedback?status=new',
+    my_tickets: '/tickets?assignee=me&status=open',
+    mobile_errors: '/mobile/errors?status=open',
 };
 
 const LEVELS = {
@@ -167,7 +169,9 @@ export function AttentionCard({ items }: { items: Attention[] }) {
                                                                               )
                                                                         : t(
                                                                               i.kind ===
-                                                                                  'errors'
+                                                                                  'errors' ||
+                                                                                  i.kind ===
+                                                                                      'mobile_errors'
                                                                                   ? 'adminHome.attention.lastSeen'
                                                                                   : 'adminHome.attention.nextDue',
                                                                               {

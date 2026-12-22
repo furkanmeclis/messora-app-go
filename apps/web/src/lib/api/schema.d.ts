@@ -19916,7 +19916,10 @@ export interface components {
             recent: components['schemas']['PlatformRecentEvent'][];
         };
         PlatformAttention: {
-            /** @enum {string} */
+            /**
+             * @description my_tickets: open tickets assigned to the signed-in admin (critical when one is past its deadline), first within its level. mobile_errors: open mobile app issues.
+             * @enum {string}
+             */
             kind:
                 | 'failed_cards'
                 | 'overdue_tickets'
@@ -19933,7 +19936,9 @@ export interface components {
                 | 'provider_applications'
                 | 'pending_invoices'
                 | 'trials_ending'
-                | 'feedback';
+                | 'feedback'
+                | 'my_tickets'
+                | 'mobile_errors';
             /** @enum {string} */
             level: 'critical' | 'warning' | 'info';
             /** Format: int64 */
@@ -19944,7 +19949,7 @@ export interface components {
             amount_try?: string;
             /**
              * Format: date-time
-             * @description When the first one is due (trials, data requests) or the last one was seen (errors).
+             * @description When the first one is due (trials, data requests) or the last one was seen (errors, mobile errors).
              */
             at?: string;
         };

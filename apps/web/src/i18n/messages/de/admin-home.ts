@@ -30,6 +30,8 @@ const adminHome: Messages['adminHome'] = {
             pending_invoices: 'Auszustellende Rechnungen',
             trials_ending: 'Testphasen, die in 7 Tagen enden',
             feedback: 'Ungelesenes Feedback',
+            my_tickets: 'Ihnen zugewiesene offene Tickets',
+            mobile_errors: 'Offene Fehler der mobilen App',
         },
         nextDue: 'Erste: {time}',
         lastSeen: 'Zuletzt: {time}',

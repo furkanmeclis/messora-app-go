@@ -26,7 +26,8 @@ SET inbound = excluded.inbound, outbound = excluded.outbound, failed = excluded.
 -- ── Overview (platform role) ────────────────────────────────────────────────
 
 -- name: OverviewAttention :one
--- What waits for the platform's team, each with a list in the panel.
+-- What waits for the platform's team, each with a list in the panel;
+-- my_tickets are the open tickets assigned to the admin who asks.
 SELECT
     (SELECT count(*) FROM tenants WHERE status = 'active' AND subscription_status = 'past_due') AS past_due,
     (SELECT count(*) FROM tenants WHERE status = 'active' AND subscription_status = 'read_only') AS read_only,
@@ -60,7 +61,12 @@ SELECT
     (SELECT count(*) FROM feedback_items WHERE status = 'new') AS new_feedback,
     (SELECT count(*) FROM error_events WHERE status = 'open') AS open_errors,
     (SELECT coalesce(max(last_seen), 'epoch') FROM error_events WHERE status = 'open')::timestamptz AS last_error_at,
-    (SELECT count(*) FROM meta_onboardings WHERE status = 'failed') AS failed_onboardings;
+    (SELECT count(*) FROM meta_onboardings WHERE status = 'failed') AS failed_onboardings,
+    (SELECT count(*) FROM support_tickets WHERE status = 'open' AND assignee_id = @admin_id::uuid) AS my_tickets,
+    (SELECT count(*) FROM support_tickets WHERE status = 'open' AND assignee_id = @admin_id::uuid
+        AND ((first_responded_at IS NULL AND first_response_due_at < now()) OR resolution_due_at < now())) AS my_tickets_overdue,
+    (SELECT count(*) FROM mobile_error_issues WHERE status = 'open') AS open_mobile_errors,
+    (SELECT coalesce(max(last_seen), 'epoch') FROM mobile_error_issues WHERE status = 'open')::timestamptz AS last_mobile_error_at;
 
 -- name: SignupsByDay :many
 SELECT (created_at AT TIME ZONE 'Europe/Istanbul')::date AS day, count(*) AS companies

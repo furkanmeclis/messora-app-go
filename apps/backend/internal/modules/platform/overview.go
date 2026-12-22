@@ -95,7 +95,9 @@ func amount(minor int64) *string {
 	return &v
 }
 
-// attention lists what there is, the most urgent first.
+// attention lists what there is, the most urgent first. The admin's own
+// tickets come first within their level: critical when one of them is past
+// its deadline (it also stays among overdue_tickets), warning otherwise.
 func attention(a db.OverviewAttentionRow) []api.PlatformAttention {
 	out := []api.PlatformAttention{}
 	add := func(kind api.PlatformAttentionKind, level api.PlatformAttentionLevel, n int64, at *time.Time) {
@@ -109,16 +111,23 @@ func attention(a db.OverviewAttentionRow) []api.PlatformAttention {
 		}
 	}
 	const critical, warning, info = api.PlatformAttentionLevelCritical, api.PlatformAttentionLevelWarning, api.PlatformAttentionLevelInfo
+	if a.MyTicketsOverdue > 0 {
+		add(api.PlatformAttentionKindMyTickets, critical, a.MyTickets, nil)
+	}
 	money(api.PlatformAttentionKindFailedCards, critical, a.FailedCards, a.FailedCardsCents, a.FailedCardsKurus)
 	add(api.PlatformAttentionKindOverdueTickets, critical, a.OverdueTickets, nil)
 	add(api.PlatformAttentionKindErrors, critical, a.OpenErrors, known(a.LastErrorAt))
 	add(api.PlatformAttentionKindFailedDataRequests, critical, a.FailedDataRequests, nil)
+	if a.MyTicketsOverdue == 0 {
+		add(api.PlatformAttentionKindMyTickets, warning, a.MyTickets, nil)
+	}
 	add(api.PlatformAttentionKindReadOnly, warning, a.ReadOnly, nil)
 	add(api.PlatformAttentionKindPastDue, warning, a.PastDue, nil)
 	money(api.PlatformAttentionKindOverdueProformas, warning, a.OverdueProformas, a.OverdueCents, a.OverdueKurus)
 	add(api.PlatformAttentionKindDataRequests, warning, a.DataRequests, known(a.DataRequestDue))
 	money(api.PlatformAttentionKindUnmatchedTransfers, warning, a.UnmatchedTransfers, a.UnmatchedCents, a.UnmatchedKurus)
 	add(api.PlatformAttentionKindFailedOnboardings, warning, a.FailedOnboardings, nil)
+	add(api.PlatformAttentionKindMobileErrors, warning, a.OpenMobileErrors, known(a.LastMobileErrorAt))
 	add(api.PlatformAttentionKindOpenTickets, info, a.OpenTickets, nil)
 	add(api.PlatformAttentionKindPlanRequests, info, a.PlanRequests, nil)
 	add(api.PlatformAttentionKindProviderApplications, info, a.ProviderApplications, nil)
@@ -128,8 +137,8 @@ func attention(a db.OverviewAttentionRow) []api.PlatformAttention {
 	return out
 }
 
-// Overview is the admin panel's first page.
-func (s *Service) Overview(ctx context.Context) (api.PlatformOverview, error) {
+// Overview is the admin panel's first page, as adminID sees it.
+func (s *Service) Overview(ctx context.Context, adminID uuid.UUID) (api.PlatformOverview, error) {
 	ctx = pctx(ctx)
 	since := s.today().AddDate(0, 0, 1-overviewDays)
 	before := since.AddDate(0, 0, -overviewDays)
@@ -145,7 +154,7 @@ func (s *Service) Overview(ctx context.Context) (api.PlatformOverview, error) {
 	g, gctx := errgroup.WithContext(ctx)
 	g.SetLimit(3) // a page view does not take the pool's connections
 	g.Go(func() (err error) { counts, err = s.q.PlatformCounts(gctx); return })
-	g.Go(func() (err error) { waiting, err = s.q.OverviewAttention(gctx); return })
+	g.Go(func() (err error) { waiting, err = s.q.OverviewAttention(gctx, adminID); return })
 	g.Go(func() (err error) { signups, err = s.q.SignupsByDay(gctx, startOf(before)); return })
 	g.Go(func() (err error) { revenue, err = s.q.RevenueByDay(gctx, pgDate(before)); return })
 	g.Go(func() (err error) { messages, err = s.q.MessagesByDay(gctx, pgDate(before)); return })
