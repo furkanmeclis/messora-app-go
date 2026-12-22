@@ -99,6 +99,56 @@ func (q *Queries) ListAllPlanRules(ctx context.Context) ([]ExtensionPlanRule, er
 	return items, nil
 }
 
+const listGraceCandidates = `-- name: ListGraceCandidates :many
+SELECT t.id, t.subscription_status, t.trial_ends_at, s.period_end
+FROM tenants t
+JOIN extension_installations i ON i.tenant_id = t.id AND i.extension_key = $1
+LEFT JOIN subscriptions s ON s.tenant_id = t.id
+WHERE t.plan_key = $2 AND t.deleted_at IS NULL
+ORDER BY t.id
+`
+
+type ListGraceCandidatesParams struct {
+	ExtensionKey string
+	PlanKey      *string
+}
+
+type ListGraceCandidatesRow struct {
+	ID                 uuid.UUID
+	SubscriptionStatus string
+	TrialEndsAt        *time.Time
+	PeriodEnd          *time.Time
+}
+
+// Modules as extensions (spec §5.6): the companies on @plan_key with
+// @extension_key installed, with the end of their paid period and of
+// Messora's trial (platform role: a matrix edit takes the extension out of
+// the plan and gives each a grace right until its period ends).
+func (q *Queries) ListGraceCandidates(ctx context.Context, arg ListGraceCandidatesParams) ([]ListGraceCandidatesRow, error) {
+	rows, err := q.db.Query(ctx, listGraceCandidates, arg.ExtensionKey, arg.PlanKey)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListGraceCandidatesRow{}
+	for rows.Next() {
+		var i ListGraceCandidatesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.SubscriptionStatus,
+			&i.TrialEndsAt,
+			&i.PeriodEnd,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listLiveExtensionRequires = `-- name: ListLiveExtensionRequires :many
 SELECT DISTINCT ON (key) key, version, runtime,
        coalesce(nullif(manifest -> 'requires', 'null'::jsonb), '[]'::jsonb)::jsonb AS requires,
@@ -256,6 +306,43 @@ func (q *Queries) ListRightsNotEndedAt(ctx context.Context, at time.Time) ([]Ten
 			&i.CreatedBy,
 			&i.CreatedAt,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRightsOfExtensionAt = `-- name: ListRightsOfExtensionAt :many
+SELECT tenant_id, ends_at FROM tenant_extension_rights
+WHERE extension_key = $1 AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2)
+ORDER BY tenant_id, id
+`
+
+type ListRightsOfExtensionAtParams struct {
+	ExtensionKey string
+	At           time.Time
+}
+
+type ListRightsOfExtensionAtRow struct {
+	TenantID uuid.UUID
+	EndsAt   *time.Time
+}
+
+// Every company's rights to @extension_key valid at @at (platform role).
+func (q *Queries) ListRightsOfExtensionAt(ctx context.Context, arg ListRightsOfExtensionAtParams) ([]ListRightsOfExtensionAtRow, error) {
+	rows, err := q.db.Query(ctx, listRightsOfExtensionAt, arg.ExtensionKey, arg.At)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListRightsOfExtensionAtRow{}
+	for rows.Next() {
+		var i ListRightsOfExtensionAtRow
+		if err := rows.Scan(&i.TenantID, &i.EndsAt); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

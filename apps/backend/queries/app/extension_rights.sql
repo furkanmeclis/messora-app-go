@@ -67,3 +67,21 @@ ORDER BY extension_key;
 SELECT * FROM tenant_extension_rights
 WHERE tenant_id = app_tenant_id() AND (ends_at IS NULL OR ends_at > @at::timestamptz)
 ORDER BY extension_key, starts_at, id;
+
+-- name: ListGraceCandidates :many
+-- Modules as extensions (spec §5.6): the companies on @plan_key with
+-- @extension_key installed, with the end of their paid period and of
+-- Messora's trial (platform role: a matrix edit takes the extension out of
+-- the plan and gives each a grace right until its period ends).
+SELECT t.id, t.subscription_status, t.trial_ends_at, s.period_end
+FROM tenants t
+JOIN extension_installations i ON i.tenant_id = t.id AND i.extension_key = @extension_key
+LEFT JOIN subscriptions s ON s.tenant_id = t.id
+WHERE t.plan_key = @plan_key AND t.deleted_at IS NULL
+ORDER BY t.id;
+
+-- name: ListRightsOfExtensionAt :many
+-- Every company's rights to @extension_key valid at @at (platform role).
+SELECT tenant_id, ends_at FROM tenant_extension_rights
+WHERE extension_key = @extension_key AND starts_at <= @at AND (ends_at IS NULL OR ends_at > @at)
+ORDER BY tenant_id, id;

@@ -45,6 +45,10 @@ type Options struct {
 	// DBProvider.Invalidate): installing, removing and restoring change
 	// the extension states. nil: nothing is cached.
 	Invalidate func(ids ...uuid.UUID)
+	// InvalidateAll drops every cached plan (entitlements
+	// DBProvider.InvalidateAll): a matrix edit changes the plan of every
+	// company on it. nil: nothing is cached.
+	InvalidateAll func()
 	// Flag reads a platform-wide switch (platformcfg); a built-in whose
 	// switch is off (the MCP server, the assistant) is not in the Market.
 	// nil: every switch is on.
@@ -75,6 +79,7 @@ type Service struct {
 	origin         func(ctx context.Context) string
 	deleteTemplate func(ctx context.Context, id uuid.UUID) error
 	invalidatePlan func(ids ...uuid.UUID)
+	invalidateAll  func()
 	flag           func(ctx context.Context, key string) bool
 	// texts keeps the names and summaries the search reads (search.go).
 	texts textCache
@@ -89,7 +94,7 @@ func New(pool *pgxpool.Pool, o Options) *Service {
 		o.PublicURL = connect.DefaultPublicURL
 	}
 	return &Service{pool: pool, q: db.New(pool), plans: o.Plans, log: o.Logger, sealer: o.Sealer, publicURL: o.PublicURL, origin: o.Origin,
-		deleteTemplate: o.DeleteTemplate, invalidatePlan: o.Invalidate, flag: o.Flag}
+		deleteTemplate: o.DeleteTemplate, invalidatePlan: o.Invalidate, invalidateAll: o.InvalidateAll, flag: o.Flag}
 }
 
 // errNotFound hides an extension the workspace may not see.

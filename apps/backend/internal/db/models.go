@@ -1112,12 +1112,17 @@ type ExtensionRecord struct {
 }
 
 type ExtensionSetting struct {
-	Key          string
-	Featured     bool
-	Rollout      string
-	WorkspaceIds []uuid.UUID
-	UpdatedAt    time.Time
-	UpdatedBy    *uuid.UUID
+	Key             string
+	Featured        bool
+	Rollout         string
+	WorkspaceIds    []uuid.UUID
+	UpdatedAt       time.Time
+	UpdatedBy       *uuid.UUID
+	PriceModel      string
+	PriceMonthCents *int64
+	PriceYearCents  *int64
+	PriceOnceCents  *int64
+	TrialDays       int32
 }
 
 type ExtensionVersion struct {

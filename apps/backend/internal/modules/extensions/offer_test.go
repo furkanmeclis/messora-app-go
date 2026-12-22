@@ -84,12 +84,12 @@ func TestOfferAPI(t *testing.T) {
 		plan: entitlements.Plan{Key: "starter", Extensions: map[string]entitlements.ExtState{},
 			Offers: map[string]string{"mcp-contacts": entitlements.OfferHidden}}}
 	o := w.offer(versionOf(t, "mcp-contacts"))
-	if o.State != api.Hidden || !slices.Equal(o.IncludedIn, []string{"growth"}) || !slices.Equal(o.Requires, []string{"mcp"}) ||
+	if o.State != api.ExtensionOfferStateHidden || !slices.Equal(o.IncludedIn, []string{"growth"}) || !slices.Equal(o.Requires, []string{"mcp"}) ||
 		o.Package == nil || *o.Package != "mcp" {
 		t.Fatalf("mcp-contacts: %+v", o)
 	}
 	o = w.offer(versionOf(t, "ecommerce-starter"))
-	if o.State != api.Included || o.Requires == nil || len(o.Requires) != 0 || o.Package != nil {
+	if o.State != api.ExtensionOfferStateIncluded || o.Requires == nil || len(o.Requires) != 0 || o.Package != nil {
 		t.Fatalf("ecommerce-starter: %+v", o)
 	}
 }

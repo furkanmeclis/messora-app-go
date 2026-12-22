@@ -5710,6 +5710,28 @@ export interface paths {
         patch: operations['updatePlatformPlan'];
         trace?: never;
     };
+    '/platform/plans/{planKey}/extensions': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planKey: components['parameters']['PlanKey'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change cells of the plan × extension matrix
+         * @description Sets what the plan offers of each named extension: included, purchasable or hidden. Cells left out keep their value. An extension cannot be included where an extension it requires is hidden (422). Taking an extension out of the plan (included → purchasable or hidden) never applies mid-period: every company on the plan with the extension installed gets a `grace` right until its period ends (the paid period's end, or the end of Messora's trial); `grace` counts them. Applies to every company within 30 seconds (at once on this replica); recorded in the platform audit log.
+         */
+        patch: operations['updatePlatformPlanExtensions'];
+        trace?: never;
+    };
     '/platform/tenants/{tenantId}/plan': {
         parameters: {
             query?: never;
@@ -9438,8 +9460,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Feature an extension or change its rollout
-         * @description `rollout` all shows the live version to every workspace; workspaces only to `workspace_ids`. Fields left out keep their value.
+         * Feature an extension, change its rollout, price or trial
+         * @description `rollout` all shows the live version to every workspace; workspaces only to `workspace_ids`. `pricing` and `trial_days` are the admin's price (US cents) and trial length. Fields left out keep their value.
          */
         patch: operations['updatePlatformExtension'];
         trace?: never;
@@ -10551,12 +10573,63 @@ export interface components {
             /** Format: int64 */
             installs: number;
             versions: components['schemas']['PlatformExtensionVersion'][];
+            pricing: components['schemas']['PlatformExtensionPricing'];
+            /** @description Trial length, once per company and extension; 0 = no trial. */
+            trial_days: number;
+        };
+        /** @description The extension's price, set by the platform admin in US cents (Turkish companies pay it in TL at the platform's TL rate). free: no price; one_time: `price_once_cents`, never renewed; subscription: `price_month_cents` (required) and `price_year_cents` for the yearly cycle. */
+        PlatformExtensionPricing: {
+            /** @enum {string} */
+            model: 'free' | 'one_time' | 'subscription';
+            /** Format: int64 */
+            price_month_cents?: number | null;
+            /**
+             * Format: int64
+             * @description null = ten monthly prices.
+             */
+            price_year_cents?: number | null;
+            /** Format: int64 */
+            price_once_cents?: number | null;
         };
         UpdatePlatformExtensionRequest: {
             featured?: boolean;
             /** @enum {string} */
             rollout?: 'all' | 'workspaces';
             workspace_ids?: string[];
+            /** @description Replaces the whole price (a price left out is cleared). A subscription needs a monthly price, a one-time extension its price (422). */
+            pricing?: components['schemas']['PlatformExtensionPricing'];
+            /** @description 0 = no trial; a free extension has none (422). */
+            trial_days?: number;
+        };
+        /**
+         * @description A cell of the plan × extension matrix. included: free on the plan; purchasable: sold on top of it; hidden: not offered.
+         * @enum {string}
+         */
+        PlanExtensionState: 'included' | 'purchasable' | 'hidden';
+        PlatformPlanExtensionsPatch: {
+            /** @description Extension key → the plan's new cell. */
+            rules: {
+                [key: string]: components['schemas']['PlanExtensionState'];
+            };
+        };
+        PlatformPlanExtensionGrace: {
+            extension: string;
+            /** @description Companies given a grace right until their period ends. */
+            granted: number;
+            /** @description Companies with the extension installed but no current period (no paid period, no trial) — no grace right; the change applies to them at once. */
+            without_period: number;
+        };
+        PlatformPlanExtensions: {
+            plan_key: string;
+            /** @description The plan's matrix row (extensions without a row follow their manifest's default). */
+            rules: {
+                [key: string]: components['schemas']['PlanExtensionState'];
+            };
+            grace: components['schemas']['PlatformPlanExtensionGrace'][];
+        };
+        PlatformPlanExtensionsResponse: {
+            data: components['schemas']['PlatformPlanExtensions'];
+            meta: components['schemas']['Meta'];
         };
         SetExtensionVersionStateRequest: {
             state: components['schemas']['ExtensionVersionState'];
@@ -35368,6 +35441,33 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformPlanResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformPlanExtensions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planKey: components['parameters']['PlanKey'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PlatformPlanExtensionsPatch'];
+            };
+        };
+        responses: {
+            /** @description The plan's matrix row */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformPlanExtensionsResponse'];
                 };
             };
             default: components['responses']['Error'];

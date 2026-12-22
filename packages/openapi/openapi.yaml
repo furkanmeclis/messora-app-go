@@ -8439,6 +8439,35 @@ paths:
               schema: { $ref: "#/components/schemas/PlatformPlanResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /platform/plans/{planKey}/extensions:
+    parameters: [{ $ref: "#/components/parameters/PlanKey" }]
+    patch:
+      operationId: updatePlatformPlanExtensions
+      tags: [platform]
+      summary: Change cells of the plan × extension matrix
+      description: >-
+        Sets what the plan offers of each named extension: included, purchasable or hidden. Cells left
+        out keep their value. An extension cannot be included where an extension it requires is hidden
+        (422). Taking an extension out of the plan (included → purchasable or hidden) never applies
+        mid-period: every company on the plan with the extension installed gets a `grace` right until
+        its period ends (the paid period's end, or the end of Messora's trial); `grace` counts them.
+        Applies to every company within 30 seconds (at once on this replica); recorded in the platform
+        audit log.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlatformPlanExtensionsPatch" }
+      responses:
+        "200":
+          description: The plan's matrix row
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformPlanExtensionsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /platform/tenants/{tenantId}/plan:
     parameters: [{ $ref: "#/components/parameters/TenantId" }]
     get:
@@ -13443,10 +13472,11 @@ paths:
     patch:
       operationId: updatePlatformExtension
       tags: [platform]
-      summary: Feature an extension or change its rollout
+      summary: Feature an extension, change its rollout, price or trial
       description: >-
         `rollout` all shows the live version to every workspace; workspaces only to
-        `workspace_ids`. Fields left out keep their value.
+        `workspace_ids`. `pricing` and `trial_days` are the admin's price (US cents) and trial length.
+        Fields left out keep their value.
       security: [{ platform: [] }]
       x-messora-host: platform
       requestBody:
@@ -15118,7 +15148,7 @@ components:
         name: { type: string }
     PlatformExtension:
       type: object
-      required: [key, name, kind, runtime, featured, rollout, workspaces, installs, versions]
+      required: [key, name, kind, runtime, featured, rollout, workspaces, installs, versions, pricing, trial_days]
       properties:
         key: { type: string }
         name: { type: string, description: The newest version's name in English. }
@@ -15130,6 +15160,21 @@ components:
         workspaces: { type: array, items: { $ref: "#/components/schemas/PlatformExtensionWorkspace" } }
         installs: { type: integer, format: int64 }
         versions: { type: array, items: { $ref: "#/components/schemas/PlatformExtensionVersion" } }
+        pricing: { $ref: "#/components/schemas/PlatformExtensionPricing" }
+        trial_days: { type: integer, minimum: 0, maximum: 60, description: "Trial length, once per company and extension; 0 = no trial." }
+    PlatformExtensionPricing:
+      type: object
+      required: [model]
+      additionalProperties: false
+      description: >-
+        The extension's price, set by the platform admin in US cents (Turkish companies pay it in TL at
+        the platform's TL rate). free: no price; one_time: `price_once_cents`, never renewed;
+        subscription: `price_month_cents` (required) and `price_year_cents` for the yearly cycle.
+      properties:
+        model: { type: string, enum: [free, one_time, subscription] }
+        price_month_cents: { type: [integer, "null"], format: int64, minimum: 0 }
+        price_year_cents: { type: [integer, "null"], format: int64, minimum: 0, description: "null = ten monthly prices." }
+        price_once_cents: { type: [integer, "null"], format: int64, minimum: 0 }
     UpdatePlatformExtensionRequest:
       type: object
       additionalProperties: false
@@ -15137,6 +15182,48 @@ components:
         featured: { type: boolean }
         rollout: { type: string, enum: [all, workspaces] }
         workspace_ids: { type: array, maxItems: 1000, items: { type: string, format: uuid } }
+        pricing: { $ref: "#/components/schemas/PlatformExtensionPricing", description: "Replaces the whole price (a price left out is cleared). A subscription needs a monthly price, a one-time extension its price (422)." }
+        trial_days: { type: integer, minimum: 0, maximum: 60, description: "0 = no trial; a free extension has none (422)." }
+    PlanExtensionState:
+      type: string
+      enum: [included, purchasable, hidden]
+      description: "A cell of the plan × extension matrix. included: free on the plan; purchasable: sold on top of it; hidden: not offered."
+    PlatformPlanExtensionsPatch:
+      type: object
+      required: [rules]
+      additionalProperties: false
+      properties:
+        rules:
+          type: object
+          minProperties: 1
+          maxProperties: 100
+          additionalProperties: { $ref: "#/components/schemas/PlanExtensionState" }
+          description: Extension key → the plan's new cell.
+    PlatformPlanExtensionGrace:
+      type: object
+      required: [extension, granted, without_period]
+      properties:
+        extension: { type: string }
+        granted: { type: integer, description: Companies given a grace right until their period ends. }
+        without_period:
+          type: integer
+          description: Companies with the extension installed but no current period (no paid period, no trial) — no grace right; the change applies to them at once.
+    PlatformPlanExtensions:
+      type: object
+      required: [plan_key, rules, grace]
+      properties:
+        plan_key: { type: string }
+        rules:
+          type: object
+          additionalProperties: { $ref: "#/components/schemas/PlanExtensionState" }
+          description: The plan's matrix row (extensions without a row follow their manifest's default).
+        grace: { type: array, items: { $ref: "#/components/schemas/PlatformPlanExtensionGrace" } }
+    PlatformPlanExtensionsResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/PlatformPlanExtensions" }
+        meta: { $ref: "#/components/schemas/Meta" }
     SetExtensionVersionStateRequest:
       type: object
       required: [state]

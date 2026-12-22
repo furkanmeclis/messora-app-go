@@ -1384,6 +1384,11 @@ type Querier interface {
 	ListFeedbackAttachments(ctx context.Context, ids []uuid.UUID) ([]SupportAttachment, error)
 	ListGooglePages(ctx context.Context, site string) ([]GoogleUrlInspection, error)
 	ListGooglePagesDue(ctx context.Context, arg ListGooglePagesDueParams) ([]string, error)
+	// Modules as extensions (spec §5.6): the companies on @plan_key with
+	// @extension_key installed, with the end of their paid period and of
+	// Messora's trial (platform role: a matrix edit takes the extension out of
+	// the plan and gives each a grace right until its period ends).
+	ListGraceCandidates(ctx context.Context, arg ListGraceCandidatesParams) ([]ListGraceCandidatesRow, error)
 	// The history import of every coexistence number whose history was asked
 	// for or arrived: waiting until Meta sends the first part (finished_at is
 	// of an earlier import then).
@@ -1559,6 +1564,8 @@ type Querier interface {
 	// starting later (the entitlements provider; a later start ends its
 	// cache early).
 	ListRightsNotEndedAt(ctx context.Context, at time.Time) ([]TenantExtensionRight, error)
+	// Every company's rights to @extension_key valid at @at (platform role).
+	ListRightsOfExtensionAt(ctx context.Context, arg ListRightsOfExtensionAtParams) ([]ListRightsOfExtensionAtRow, error)
 	ListRolePermissions(ctx context.Context) ([]ListRolePermissionsRow, error)
 	// ── Roles ───────────────────────────────────────────────────────────────────
 	ListRoles(ctx context.Context) ([]Role, error)
@@ -2430,6 +2437,8 @@ type Querier interface {
 	// A restored item: the row it is now, its name and the fingerprint of its
 	// restored state.
 	UpdateExtensionInstalledItem(ctx context.Context, arg UpdateExtensionInstalledItemParams) error
+	// The platform admin's settings, prices (US cents, migration 00129) and
+	// trial length of an extension.
 	UpdateExtensionSettings(ctx context.Context, arg UpdateExtensionSettingsParams) (ExtensionSetting, error)
 	UpdateFeedbackItem(ctx context.Context, arg UpdateFeedbackItemParams) (FeedbackItem, error)
 	UpdateMediaAsset(ctx context.Context, arg UpdateMediaAssetParams) (MediaAsset, error)

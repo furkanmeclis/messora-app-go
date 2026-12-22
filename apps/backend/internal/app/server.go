@@ -543,7 +543,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// preflight F-25: workers follow within their TTL); built-ins behind
 	// an off platform switch are not in the Market (F-18).
 	out.market = extensions.New(pool, extensions.Options{Plans: func() entitlements.Provider { return out.plans }, Logger: log,
-		Invalidate: planDB.Invalidate, Flag: rt.Flag,
+		Invalidate: planDB.Invalidate, InvalidateAll: planDB.InvalidateAll, Flag: rt.Flag,
 		Sealer: sealer, PublicURL: cfg.ExtensionsPublicURL,
 		Origin: func(ctx context.Context) string { return hosts.URL(tenant.RequestHostOf(ctx)) },
 		// Removing an extension may delete its templates at Meta.

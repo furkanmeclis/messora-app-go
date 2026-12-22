@@ -860,7 +860,7 @@ the Market.
 tenant in the API process only; worker processes (webhook fan-out, AI
 replies, automation runs) follow within 30 s. The matrix is cached for every
 tenant for the same 30 s: an SQL edit of `extension_plan_rules` shows within
-30 s (Stage 3's matrix editor calls `InvalidateAll`).
+30 s; the matrix editor (§15.5) calls `InvalidateAll`.
 
 ### 15.4 Existing workspaces: the hand-install report
 
@@ -1023,3 +1023,35 @@ API and workers start with the extensions already installed. Step 1 (the
 switches) still comes first. Without real companies (only test
 companies), accepting the gap is fine too.
 
+### 15.5 Prices, trials and the matrix editor (admin)
+
+Spec §5.3–5.6. The platform admin sets, per extension, on
+`PATCH /platform/extensions/{key}` (migration 00129, columns of
+`extension_settings`):
+
+- `pricing` — replaced as a whole: `model` `free` | `one_time` |
+  `subscription`; `price_month_cents` (required for a subscription),
+  `price_year_cents` (NULL = ten monthly prices), `price_once_cents`
+  (required for one-time). US cents; Turkish companies pay them in TL at
+  `try_price_rates`, as the plans do. A missing amount is a 422.
+- `trial_days` — 0 to 60, once per company and extension; a free extension
+  has none (422).
+
+The manifest's `pricing` only names the models; the amounts live here.
+
+`PATCH /platform/plans/{key}/extensions` sets cells of the plan's matrix
+row (`{"rules": {"<extension>": "included" | "purchasable" | "hidden"}}`).
+An extension cannot be included where an extension it requires is hidden
+(422 on `rules.<key>`). The edit drops every cached plan
+(`DBProvider.InvalidateAll`) and is recorded in the platform audit log
+(`platform.plan_extensions`).
+
+Taking an extension out of a plan (included → purchasable or hidden) never
+applies mid-period: every company on the plan with the extension installed
+gets a right with source `grace` until its period ends — the paid period's
+`period_end`, or the end of Messora's trial for a company on trial. A
+company whose right already reaches that far gets none; a company with no
+current period (no paid period, no running trial) gets none either and the
+change applies to it at once. The answer's `grace` counts both per
+extension. The notice to those companies comes with the downgrade notices
+(Stage 2, Task 2.3).
