@@ -885,4 +885,6 @@ export const validationMessages: Record<string, string> = {
     'Replies go to a department only while Departments mode runs.':
         'Yanıtlar yalnızca Departman modu açıkken bir departmana gider.',
     'The reply window is 1 to 720 hours.': 'Yanıt süresi 1–720 saattir.',
+    'The default department must be an active department.':
+        'Varsayılan departman etkin bir departman olmalıdır.',
 };

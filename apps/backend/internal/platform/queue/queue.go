@@ -166,6 +166,8 @@ var policies = map[string]Policy{
 	// The reply cap and the routing deadline (no-ops once placed).
 	"departments:route_cap":      {Critical, 5},
 	"departments:route_deadline": {Critical, 10},
+	// The setup's placing of open conversations (idempotent).
+	"departments:backfill": {Default, 5},
 }
 
 // campaignAware task types move to the Campaigns queue when their payload

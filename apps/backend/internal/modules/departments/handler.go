@@ -276,3 +276,33 @@ func (h *Handler) UpdateDepartmentRouting(w http.ResponseWriter, r *http.Request
 	}
 	httpx.JSON(w, r, http.StatusOK, routingToAPI(rt))
 }
+
+// GetDepartmentSetup implements api.ServerInterface.
+func (h *Handler) GetDepartmentSetup(w http.ResponseWriter, r *http.Request) {
+	st, err := h.svc.Setup(r.Context())
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	out := api.DepartmentSetup{CompletedAt: st.CompletedAt}
+	out.Backfill.Pending, out.Backfill.Placed = int(st.Pending), int(st.Placed)
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// CompleteDepartmentSetup implements api.ServerInterface.
+func (h *Handler) CompleteDepartmentSetup(w http.ResponseWriter, r *http.Request) {
+	var req api.DepartmentSetupInput
+	if err := httpx.Decode(r, &req); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	res, err := h.svc.CompleteSetup(r.Context(), principal.From(r.Context()),
+		SetupInput{DefaultDepartmentID: req.DefaultDepartmentId, AIReply: string(req.AiReply)})
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	out := api.DepartmentSetupResult{Placed: res.Placed}
+	out.ByReason.Number, out.ByReason.Tag, out.ByReason.Default = res.ByReason[MethodNumber], res.ByReason[MethodTag], res.ByReason[ReasonDefault]
+	httpx.JSON(w, r, http.StatusOK, out)
+}

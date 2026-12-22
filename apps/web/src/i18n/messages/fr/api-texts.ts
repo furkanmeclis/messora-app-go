@@ -903,6 +903,8 @@ const apiTexts: ApiTexts = {
             'Les réponses ne vont à un département que pendant le mode Départements.',
         'The reply window is 1 to 720 hours.':
             'La fenêtre de réponse est de 1 à 720 heures.',
+        'The default department must be an active department.':
+            'Le département par défaut doit être un département actif.',
     },
     stored: {
         'The uploaded file is missing.': 'Le fichier importé est introuvable.',
@@ -1313,6 +1315,7 @@ const apiTexts: ApiTexts = {
         'department.members': 'Membres du département modifiés',
         'department.settings': 'Réglages des départements modifiés',
         'department.routing': 'Routage modifié',
+        'department.setup_complete': 'Configuration des départements terminée',
     },
     schema: {
         'minimum string length is 1': 'Ce champ est obligatoire.',

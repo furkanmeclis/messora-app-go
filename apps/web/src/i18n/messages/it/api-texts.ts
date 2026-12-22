@@ -889,6 +889,8 @@ const apiTexts: ApiTexts = {
             'Le risposte vanno a un reparto solo mentre è attiva la modalità Reparti.',
         'The reply window is 1 to 720 hours.':
             'La finestra di risposta è da 1 a 720 ore.',
+        'The default department must be an active department.':
+            'Il reparto predefinito deve essere un reparto attivo.',
     },
     stored: {
         'The uploaded file is missing.':
@@ -1303,6 +1305,7 @@ const apiTexts: ApiTexts = {
         'department.members': 'Membri del reparto modificati',
         'department.settings': 'Impostazioni dei reparti modificate',
         'department.routing': 'Instradamento modificato',
+        'department.setup_complete': 'Configurazione dei reparti completata',
     },
     schema: {
         'minimum string length is 1': 'Questo campo è obbligatorio.',

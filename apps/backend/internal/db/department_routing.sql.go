@@ -54,6 +54,29 @@ func (q *Queries) ActiveDepartments(ctx context.Context) ([]Department, error) {
 	return items, nil
 }
 
+const countBackfilledConversations = `-- name: CountBackfilledConversations :one
+SELECT count(*) FROM conversation_transfers WHERE kind = 'route' AND detail @> '{"backfill": true}'
+`
+
+func (q *Queries) CountBackfilledConversations(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countBackfilledConversations)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countUnplacedOpenConversations = `-- name: CountUnplacedOpenConversations :one
+SELECT count(*) FROM conversations
+WHERE status <> 'closed' AND department_id IS NULL AND routing_state <> 'pending'
+`
+
+func (q *Queries) CountUnplacedOpenConversations(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countUnplacedOpenConversations)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const deleteNumberRules = `-- name: DeleteNumberRules :exec
 DELETE FROM department_number_rules
 `
@@ -264,6 +287,70 @@ func (q *Queries) ListTagRules(ctx context.Context) ([]ListTagRulesRow, error) {
 	for rows.Next() {
 		var i ListTagRulesRow
 		if err := rows.Scan(&i.TagID, &i.DepartmentID, &i.Position); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUnplacedOpenConversations = `-- name: ListUnplacedOpenConversations :many
+SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at FROM conversations
+WHERE status <> 'closed' AND department_id IS NULL AND routing_state <> 'pending' AND id > $1::uuid
+ORDER BY id
+LIMIT $2::int
+`
+
+type ListUnplacedOpenConversationsParams struct {
+	AfterID uuid.UUID
+	Lim     int32
+}
+
+// The setup's backfill: open conversations without a department (not
+// being routed), in id order after after_id.
+func (q *Queries) ListUnplacedOpenConversations(ctx context.Context, arg ListUnplacedOpenConversationsParams) ([]Conversation, error) {
+	rows, err := q.db.Query(ctx, listUnplacedOpenConversations, arg.AfterID, arg.Lim)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Conversation{}
+	for rows.Next() {
+		var i Conversation
+		if err := rows.Scan(
+			&i.ID,
+			&i.ContactID,
+			&i.PhoneNumberID,
+			&i.Status,
+			&i.AssigneeID,
+			&i.LastMessageID,
+			&i.LastMessageAt,
+			&i.LastInboundAt,
+			&i.UnreadCount,
+			&i.ClosedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.OwnerType,
+			&i.AiMode,
+			&i.AiProfileID,
+			&i.AiPausedReason,
+			&i.AiStatus,
+			&i.AiStatusDetail,
+			&i.AiModeSetAt,
+			&i.AiHandledMessageID,
+			&i.AiDisclosedAt,
+			&i.PendingHandoffID,
+			&i.TenantID,
+			&i.DepartmentID,
+			&i.RoutingState,
+			&i.RoutingReason,
+			&i.RoutingStartedAt,
+			&i.RoutedAt,
+			&i.RoutingResumedAt,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

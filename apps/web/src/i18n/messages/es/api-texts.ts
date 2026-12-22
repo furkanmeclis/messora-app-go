@@ -899,6 +899,8 @@ const apiTexts: ApiTexts = {
             'Las respuestas van a un departamento solo mientras funciona el modo Departamentos.',
         'The reply window is 1 to 720 hours.':
             'El plazo de respuesta es de 1 a 720 horas.',
+        'The default department must be an active department.':
+            'El departamento predeterminado debe ser un departamento activo.',
     },
     stored: {
         'The uploaded file is missing.': 'Falta el archivo subido.',
@@ -1319,6 +1321,8 @@ const apiTexts: ApiTexts = {
         'department.members': 'Miembros del departamento cambiados',
         'department.settings': 'Ajustes de departamentos cambiados',
         'department.routing': 'Enrutamiento modificado',
+        'department.setup_complete':
+            'Configuración de departamentos completada',
     },
     schema: {
         'minimum string length is 1': 'Este campo es obligatorio.',

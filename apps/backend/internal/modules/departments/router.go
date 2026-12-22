@@ -125,6 +125,7 @@ func (r *Router) SetMethodWait(fn func(ctx context.Context, q *db.Queries) (time
 // NewRouter returns the router with the given methods (by Kind).
 func NewRouter(s *Service, methods ...Method) *Router {
 	r := &Router{s: s, methods: map[string]Method{}, now: time.Now}
+	s.router = r
 	for _, m := range methods {
 		r.methods[m.Kind()] = m
 	}

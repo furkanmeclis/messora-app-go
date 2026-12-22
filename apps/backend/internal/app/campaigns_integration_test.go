@@ -108,6 +108,8 @@ func (h *harness) pump(ctx context.Context, workers int) int {
 		case "task:" + departments.TypeRouteDeadline:
 			raw, _ := json.Marshal(e.payload)
 			err = h.svc.router.HandleRouteDeadline(ctx, raw)
+		case "task:" + departments.TypeBackfill:
+			err = h.svc.router.HandleBackfill(ctx, nil)
 		case "task:" + messaging.TypeUserPreference:
 			var up messaging.UserPreferenceEvent
 			raw, _ := json.Marshal(e.payload)

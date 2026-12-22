@@ -231,3 +231,65 @@ func TestRoutingDefaultAndCampaignReply(t *testing.T) {
 		t.Fatalf("refusal: %s", r.raw)
 	}
 }
+
+func TestSetupCompleteEntersMode(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.connect()
+	agentToken, agentID := h.invite(owner, "agent@example.com", "agent")
+	sales := h.createDepartment(owner, "Satış", "sales")
+	support := h.createDepartment(owner, "Destek", "support")
+	h.expect(h.do(call{method: "PUT", path: "/api/v1/departments/" + support + "/members", token: owner,
+		body: map[string]any{"members": []map[string]any{{"user_id": agentID, "role": "member"}}}}), 200, "")
+	// Three open conversations and a closed one before the mode.
+	h.inbound("905550000011", "wamid.bf1", "merhaba", time.Now())
+	h.inbound("905550000012", "wamid.bf2", "merhaba", time.Now())
+	h.inbound("905550000013", "wamid.bf3", "merhaba", time.Now())
+	closed := h.conversationOf("905550000013")
+	h.ownerExec(`UPDATE conversations SET status = 'closed', closed_at = now() WHERE id = $1`, closed)
+	if n := len(h.do(call{method: "GET", path: "/api/v1/conversations", token: agentToken}).list()); n != 3 {
+		t.Fatalf("before the mode the agent sees the unassigned inbox: %d", n)
+	}
+	// The number rule sends one of them to Support; the tag rule nothing.
+	tag := h.do(call{method: "POST", path: "/api/v1/tags", token: owner, body: map[string]any{"name": "vip"}})
+	h.expect(tag, 201, "")
+	if _, err := h.pool.Exec(h.ctx(), `INSERT INTO contact_tags (contact_id, tag_id)
+		SELECT id, $1 FROM contacts WHERE phone_e164 = '+905550000012'`, tag.data()["id"]); err != nil {
+		t.Fatal(err)
+	}
+	h.expect(h.do(call{method: "PUT", path: "/api/v1/departments/routing", token: owner, body: map[string]any{
+		"methods":      []map[string]any{{"method": "tag", "enabled": true}, {"method": "ai", "enabled": true}},
+		"number_rules": []any{}, "tag_rules": []map[string]any{{"tag_id": tag.data()["id"], "department_id": support}}}}), 200, "")
+
+	h.expect(h.do(call{method: "POST", path: "/api/v1/departments/setup/complete", token: owner,
+		body: map[string]any{"default_department_id": uuid.NewString(), "ai_reply": "off"}}), 422, "VALIDATION_ERROR")
+	r := h.do(call{method: "POST", path: "/api/v1/departments/setup/complete", token: owner,
+		body: map[string]any{"default_department_id": sales, "ai_reply": "off"}})
+	h.expect(r, 200, "")
+	by := r.data()["by_reason"].(map[string]any)
+	if r.data()["placed"] != float64(2) || by["tag"] != float64(1) || by["default"] != float64(1) || by["number"] != float64(0) {
+		t.Fatalf("setup: %s", r.raw)
+	}
+	if n := h.count(`SELECT count(*) FROM conversations WHERE id = $1 AND department_id IS NULL`, closed); n != 1 {
+		t.Fatal("a closed conversation was placed")
+	}
+	if n := h.count(`SELECT count(*) FROM conversation_transfers WHERE detail->>'backfill' = 'true' AND reason = 'ai'`); n != 0 {
+		t.Fatal("the backfill used AI")
+	}
+	s := h.do(call{method: "GET", path: "/api/v1/departments/setup", token: owner})
+	h.expect(s, 200, "")
+	if b := s.data()["backfill"].(map[string]any); b["pending"] != float64(0) || b["placed"] != float64(2) || s.data()["completed_at"] == nil {
+		t.Fatalf("setup state: %s", s.raw)
+	}
+	// In the mode the Support agent sees Support's conversation only.
+	list := h.do(call{method: "GET", path: "/api/v1/conversations", token: agentToken}).list()
+	if len(list) != 1 || list[0].(map[string]any)["id"] != h.conversationOf("905550000012") {
+		t.Fatalf("in the mode: %v", list)
+	}
+	// Finishing again places nothing new.
+	r = h.do(call{method: "POST", path: "/api/v1/departments/setup/complete", token: owner,
+		body: map[string]any{"default_department_id": sales, "ai_reply": "on"}})
+	h.expect(r, 200, "")
+	if r.data()["placed"] != float64(0) {
+		t.Fatalf("again: %s", r.raw)
+	}
+}

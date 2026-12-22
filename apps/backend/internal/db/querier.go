@@ -338,6 +338,7 @@ type Querier interface {
 	CountActiveOwners(ctx context.Context) (int64, error)
 	CountAssistantThreads(ctx context.Context, userID uuid.UUID) (int64, error)
 	CountAutomationRuns(ctx context.Context, automationID uuid.UUID) (int64, error)
+	CountBackfilledConversations(ctx context.Context) (int64, error)
 	// Billable messages of the same account, category and market sent earlier
 	// in the calendar month: the volume that selects a rate tier.
 	CountBillableInMonth(ctx context.Context, arg CountBillableInMonthParams) (int64, error)
@@ -409,6 +410,7 @@ type Querier interface {
 	CountTenantSessionsFromIP(ctx context.Context, arg CountTenantSessionsFromIPParams) (int64, error)
 	CountTenants(ctx context.Context, arg CountTenantsParams) (int64, error)
 	CountUnmatchedTransfers(ctx context.Context) (int64, error)
+	CountUnplacedOpenConversations(ctx context.Context) (int64, error)
 	CountUnreadNotifications(ctx context.Context, userID uuid.UUID) (int64, error)
 	// As CountUnreadNotifications, of these categories only.
 	CountUnreadNotificationsIn(ctx context.Context, arg CountUnreadNotificationsInParams) (int64, error)
@@ -1745,6 +1747,9 @@ type Querier interface {
 	// Usage rows of conversations without a campaign since @since (the
 	// reconcile job retries them for late-arriving campaign data).
 	ListUnattributedAIUsage(ctx context.Context, arg ListUnattributedAIUsageParams) ([]ListUnattributedAIUsageRow, error)
+	// The setup's backfill: open conversations without a department (not
+	// being routed), in id order after after_id.
+	ListUnplacedOpenConversations(ctx context.Context, arg ListUnplacedOpenConversationsParams) ([]Conversation, error)
 	// The active departments the user is a member of (any role).
 	ListUserDepartmentIDs(ctx context.Context, userID uuid.UUID) ([]uuid.UUID, error)
 	// The user's memberships of active departments, with their role.

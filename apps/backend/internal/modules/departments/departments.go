@@ -65,6 +65,8 @@ type Service struct {
 	gate Gate
 	log  *slog.Logger
 	now  func() time.Time
+	// router places conversations (set by NewRouter).
+	router *Router
 }
 
 // New returns the service; gate answers the package's extension states.

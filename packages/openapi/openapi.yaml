@@ -2640,6 +2640,57 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /departments/setup:
+    get:
+      operationId: getDepartmentSetup
+      tags: [departments]
+      summary: The setup of Departments mode
+      description: >-
+        When the setup wizard was finished (`completed_at`, null before) and how far the placing of the
+        open conversations that had no department is (`backfill.pending` still to place, `backfill.placed`
+        placed so far). The wizard polls it after finishing the setup.
+      security: [{ session: [departments.read] }, { apiKey: [departments.read] }]
+      responses:
+        "200":
+          description: The setup state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentSetupResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /departments/setup/complete:
+    post:
+      operationId: completeDepartmentSetup
+      tags: [departments]
+      summary: Finish the setup and start Departments mode
+      description: >-
+        Owners and admins finish the setup wizard: `default_department_id` (an active department) becomes
+        the default department, `ai_reply` stores the wizard's AI auto-reply choice, and Departments mode
+        starts. The open conversations without a department are placed by the number and tag rules, the
+        rest in the default department (never by AI or the external classifier; closed conversations stay
+        as they are). The answer counts the first batch; the rest is placed in the background (see
+        `GET /departments/setup`). Finishing again changes nothing but the default and the choice.
+      security: [{ session: [departments.manage] }, { apiKey: [departments.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DepartmentSetupInput" }
+      responses:
+        "200":
+          description: Departments mode runs; the first batch was placed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentSetupResultResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /departments/{departmentId}:
     get:
       operationId: getDepartment
@@ -19259,6 +19310,46 @@ components:
               tag_id: { type: string, format: uuid }
               department_id: { type: string, format: uuid }
         ai_threshold: { type: number, minimum: 0, maximum: 1 }
+    DepartmentSetup:
+      type: object
+      required: [completed_at, backfill]
+      example: { completed_at: "2026-12-22T09:30:00Z", backfill: { pending: 120, placed: 500 } }
+      properties:
+        completed_at: { type: [string, "null"], format: date-time }
+        backfill:
+          type: object
+          required: [pending, placed]
+          properties:
+            pending: { type: integer, description: Open conversations still without a department }
+            placed: { type: integer, description: Conversations the setup placed so far }
+    DepartmentSetupResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/DepartmentSetup" }, meta: { $ref: "#/components/schemas/Meta" } }
+    DepartmentSetupInput:
+      type: object
+      required: [default_department_id, ai_reply]
+      example: { default_department_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f, ai_reply: "off" }
+      properties:
+        default_department_id: { type: string, format: uuid }
+        ai_reply: { type: string, enum: ["on", "off"] }
+    DepartmentSetupResult:
+      type: object
+      required: [placed, by_reason]
+      example: { placed: 500, by_reason: { number: 120, tag: 30, default: 350 } }
+      properties:
+        placed: { type: integer, description: Conversations placed in the first batch }
+        by_reason:
+          type: object
+          required: [number, tag, default]
+          properties:
+            number: { type: integer }
+            tag: { type: integer }
+            default: { type: integer }
+    DepartmentSetupResultResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/DepartmentSetupResult" }, meta: { $ref: "#/components/schemas/Meta" } }
     DepartmentRoutingResponse:
       type: object
       required: [data, meta]

@@ -1829,6 +1829,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/departments/setup': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The setup of Departments mode
+         * @description When the setup wizard was finished (`completed_at`, null before) and how far the placing of the open conversations that had no department is (`backfill.pending` still to place, `backfill.placed` placed so far). The wizard polls it after finishing the setup.
+         */
+        get: operations['getDepartmentSetup'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/departments/setup/complete': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish the setup and start Departments mode
+         * @description Owners and admins finish the setup wizard: `default_department_id` (an active department) becomes the default department, `ai_reply` stores the wizard's AI auto-reply choice, and Departments mode starts. The open conversations without a department are placed by the number and tag rules, the rest in the default department (never by AI or the external classifier; closed conversations stay as they are). The answer counts the first batch; the rest is placed in the background (see `GET /departments/setup`). Finishing again changes nothing but the default and the choice.
+         */
+        post: operations['completeDepartmentSetup'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/departments/{departmentId}': {
         parameters: {
             query?: never;
@@ -14953,6 +14993,64 @@ export interface components {
                 department_id: string;
             }[];
             ai_threshold?: number;
+        };
+        /**
+         * @example {
+         *       "completed_at": "2026-12-22T09:30:00Z",
+         *       "backfill": {
+         *         "pending": 120,
+         *         "placed": 500
+         *       }
+         *     }
+         */
+        DepartmentSetup: {
+            /** Format: date-time */
+            completed_at: string | null;
+            backfill: {
+                /** @description Open conversations still without a department */
+                pending: number;
+                /** @description Conversations the setup placed so far */
+                placed: number;
+            };
+        };
+        DepartmentSetupResponse: {
+            data: components['schemas']['DepartmentSetup'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "default_department_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f",
+         *       "ai_reply": "off"
+         *     }
+         */
+        DepartmentSetupInput: {
+            /** Format: uuid */
+            default_department_id: string;
+            /** @enum {string} */
+            ai_reply: 'on' | 'off';
+        };
+        /**
+         * @example {
+         *       "placed": 500,
+         *       "by_reason": {
+         *         "number": 120,
+         *         "tag": 30,
+         *         "default": 350
+         *       }
+         *     }
+         */
+        DepartmentSetupResult: {
+            /** @description Conversations placed in the first batch */
+            placed: number;
+            by_reason: {
+                number: number;
+                tag: number;
+                default: number;
+            };
+        };
+        DepartmentSetupResultResponse: {
+            data: components['schemas']['DepartmentSetupResult'];
+            meta: components['schemas']['Meta'];
         };
         DepartmentRoutingResponse: {
             data: components['schemas']['DepartmentRouting'];
@@ -29724,6 +29822,59 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['DepartmentRoutingResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getDepartmentSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The setup state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentSetupResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    completeDepartmentSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['DepartmentSetupInput'];
+            };
+        };
+        responses: {
+            /** @description Departments mode runs; the first batch was placed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentSetupResultResponse'];
                 };
             };
             401: components['responses']['Unauthorized'];

@@ -904,6 +904,8 @@ const apiTexts: ApiTexts = {
             'Antworten gehen nur im Abteilungsmodus an eine Abteilung.',
         'The reply window is 1 to 720 hours.':
             'Das Antwortfenster beträgt 1 bis 720 Stunden.',
+        'The default department must be an active department.':
+            'Die Standardabteilung muss eine aktive Abteilung sein.',
     },
     stored: {
         'The uploaded file is missing.': 'Die hochgeladene Datei fehlt.',
@@ -1306,6 +1308,7 @@ const apiTexts: ApiTexts = {
         'department.members': 'Abteilungsmitglieder geändert',
         'department.settings': 'Abteilungseinstellungen geändert',
         'department.routing': 'Routing geändert',
+        'department.setup_complete': 'Abteilungseinrichtung abgeschlossen',
     },
     schema: {
         'minimum string length is 1': 'Dieses Feld ist erforderlich.',

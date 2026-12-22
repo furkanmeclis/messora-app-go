@@ -64,3 +64,18 @@ SELECT * FROM conversations WHERE id = @id FOR UPDATE;
 
 -- name: ActiveDepartments :many
 SELECT * FROM departments WHERE status = 'active' ORDER BY is_default DESC, name, id;
+
+-- name: ListUnplacedOpenConversations :many
+-- The setup's backfill: open conversations without a department (not
+-- being routed), in id order after after_id.
+SELECT * FROM conversations
+WHERE status <> 'closed' AND department_id IS NULL AND routing_state <> 'pending' AND id > @after_id::uuid
+ORDER BY id
+LIMIT sqlc.arg(lim)::int;
+
+-- name: CountUnplacedOpenConversations :one
+SELECT count(*) FROM conversations
+WHERE status <> 'closed' AND department_id IS NULL AND routing_state <> 'pending';
+
+-- name: CountBackfilledConversations :one
+SELECT count(*) FROM conversation_transfers WHERE kind = 'route' AND detail @> '{"backfill": true}';
