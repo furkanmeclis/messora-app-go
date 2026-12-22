@@ -205,14 +205,11 @@ func (s *Service) PresenceReport(ctx context.Context, p *principal.Principal, fr
 	return q.PresenceReport(ctx, db.PresenceReportParams{FromAt: from, UntilAt: until, UserIds: ids})
 }
 
-// HandleDrain runs task TypeDrain (the assignment modes fill it in).
+// HandleDrain runs task TypeDrain.
 func (s *Service) HandleDrain(ctx context.Context, raw []byte) error {
 	var p DrainPayload
 	if err := json.Unmarshal(raw, &p); err != nil {
 		return fmt.Errorf("%w: %w", ErrBadPayload, err)
 	}
-	if s.drain == nil {
-		return nil
-	}
-	return s.drain(ctx, p.DepartmentID)
+	return s.drainDepartment(ctx, p.DepartmentID)
 }

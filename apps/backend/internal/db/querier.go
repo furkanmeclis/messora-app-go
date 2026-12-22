@@ -89,6 +89,10 @@ type Querier interface {
 	// The default department is never archived (another becomes default
 	// first).
 	ArchiveDepartment(ctx context.Context, id uuid.UUID) (Department, error)
+	// A department's members for automatic assignment: their status, their
+	// open conversations in it and those not waiting on the customer (the
+	// last message is the customer's), by user id.
+	AssignCandidates(ctx context.Context, departmentID uuid.UUID) ([]AssignCandidatesRow, error)
 	// The member's assistant turns since @since (rate and the usage card).
 	AssistantUsageSince(ctx context.Context, arg AssistantUsageSinceParams) (AssistantUsageSinceRow, error)
 	// Tickets waiting for the customer (or resolved) without activity since
@@ -2154,6 +2158,8 @@ type Querier interface {
 	// Open tickets of @categories whose resolution is due before @before and
 	// that were not alerted yet (every company's and the e-mail tickets).
 	PlatformSupportTicketsToAlert(ctx context.Context, arg PlatformSupportTicketsToAlertParams) ([]SupportTicket, error)
+	// A department's open conversations nobody has, oldest first.
+	PooledConversations(ctx context.Context, arg PooledConversationsParams) ([]uuid.UUID, error)
 	// Campaign messages of the account that are queued or being sent: they
 	// count once accepted.
 	PortfolioInFlight(ctx context.Context, accountID uuid.UUID) (int64, error)
@@ -2406,6 +2412,7 @@ type Querier interface {
 	SetDefaultCard(ctx context.Context, id uuid.UUID) (SavedCard, error)
 	SetDefaultDepartment(ctx context.Context, id uuid.UUID) (Department, error)
 	SetDefaultPhoneNumber(ctx context.Context, id uuid.UUID) (int64, error)
+	SetDepartmentRRCursor(ctx context.Context, arg SetDepartmentRRCursorParams) error
 	SetExtensionConnectionRemote(ctx context.Context, arg SetExtensionConnectionRemoteParams) error
 	// The extensions service's verdict after connecting or a health check.
 	SetExtensionConnectionStatus(ctx context.Context, arg SetExtensionConnectionStatusParams) (ExtensionConnection, error)

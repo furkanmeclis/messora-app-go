@@ -446,5 +446,6 @@ const errors: Messages['errors'] = {
     ROUTING_NOT_PENDING: 'Das Gespräch wartet nicht mehr auf das Routing.',
     DEPARTMENTS_MODE_OFF:
         'Schließen Sie zuerst die Einrichtung der Abteilungen ab.',
+    CONVERSATION_TAKEN: 'Jemand hat dieses Gespräch bereits übernommen.',
 };
 export default errors;

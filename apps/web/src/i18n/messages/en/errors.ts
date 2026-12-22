@@ -381,5 +381,6 @@ const errors = {
     ROUTING_NOT_PENDING:
         'The conversation is not waiting for routing any more.',
     DEPARTMENTS_MODE_OFF: 'Finish the departments setup first.',
+    CONVERSATION_TAKEN: 'Somebody has this conversation already.',
 };
 export default errors;

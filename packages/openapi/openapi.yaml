@@ -5892,6 +5892,32 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /conversations/{conversationId}/take:
+    post:
+      operationId: takeConversation
+      x-mobile: true
+      tags: [departments]
+      summary: Take a waiting conversation of my department
+      description: >-
+        Departments mode: a member of the conversation's department takes it from the pool; it is assigned to
+        them. 409 `CONVERSATION_TAKEN` when somebody has it already.
+      security: [{ session: [conversations.read] }, { session: [conversations.read_all] }]
+      parameters:
+        - { $ref: "#/components/parameters/ConversationId" }
+      responses:
+        "200":
+          description: The conversation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConversationResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /conversations/{conversationId}/transfer:
     post:
       operationId: transferConversation

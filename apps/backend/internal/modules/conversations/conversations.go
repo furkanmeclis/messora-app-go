@@ -66,6 +66,7 @@ type Service struct {
 	// transfer moves a conversation to another department (nil: not
 	// offered).
 	transfer TransferFunc
+	take     TakeFunc
 	// memberPrincipal loads a member's principal (SetMemberPrincipal).
 	memberPrincipal func(ctx context.Context, userID uuid.UUID) (*principal.Principal, error)
 }

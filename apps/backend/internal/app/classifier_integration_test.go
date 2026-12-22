@@ -75,9 +75,11 @@ func (h *harness) useClassifier(owner string, stub *classifierStub, settings map
 
 func TestClassifierPlacesConversation(t *testing.T) {
 	h, owner, _, support, _ := routingMode(t)
-	_, agentID := h.invite(owner, "agent@example.com", "agent")
+	agentTok, agentID := h.invite(owner, "agent@example.com", "agent")
 	h.expect(h.do(call{method: "PUT", path: "/api/v1/departments/" + support + "/members", token: owner, body: map[string]any{
 		"members": []map[string]any{{"user_id": agentID, "role": "member"}}}}), 200, "")
+	// The classifier's assignee gets it while available (pool mode).
+	h.expect(h.do(call{method: "PUT", path: "/api/v1/me/status", token: agentTok, body: map[string]any{"status": "available"}}), 200, "")
 	stub := newClassifierStub(t, `{"department":"support","assignee":"agent@example.com","note":"refund"}`)
 	h.useClassifier(owner, stub, map[string]any{"send_phone": false})
 	r := h.do(call{method: "GET", path: "/api/v1/departments/classifier", token: owner})

@@ -134,5 +134,6 @@ const errors = {
     CONVERSATION_READ_ONLY:
         'You can read this conversation but not act on it: it was transferred to another department.',
     DEPARTMENTS_MODE_OFF: 'Finish the departments setup first.',
+    CONVERSATION_TAKEN: 'Somebody has this conversation already.',
 };
 export default errors;

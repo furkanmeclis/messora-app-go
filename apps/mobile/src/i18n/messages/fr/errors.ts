@@ -145,5 +145,6 @@ const errors: Messages['errors'] = {
     CONVERSATION_READ_ONLY:
         'Vous pouvez lire cette conversation mais pas agir dessus : elle a été transférée à un autre département.',
     DEPARTMENTS_MODE_OFF: 'Terminez d’abord la configuration des départements.',
+    CONVERSATION_TAKEN: 'Quelqu’un a déjà pris cette conversation.',
 };
 export default errors;

@@ -434,5 +434,6 @@ const errors: Messages['errors'] = {
         'La conversación ya no está esperando el enrutamiento.',
     DEPARTMENTS_MODE_OFF:
         'Primero termine la configuración de los departamentos.',
+    CONVERSATION_TAKEN: 'Otra persona ya tiene esta conversación.',
 };
 export default errors;

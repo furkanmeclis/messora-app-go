@@ -413,5 +413,6 @@ const errors: Messages['errors'] = {
     ROUTING_NOT_PENDING:
         'La conversazione non è più in attesa di instradamento.',
     DEPARTMENTS_MODE_OFF: 'Completa prima la configurazione dei reparti.',
+    CONVERSATION_TAKEN: 'Qualcun altro ha già preso questa conversazione.',
 };
 export default errors;

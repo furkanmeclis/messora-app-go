@@ -45,6 +45,52 @@ func (q *Queries) ArchiveDepartment(ctx context.Context, id uuid.UUID) (Departme
 	return i, err
 }
 
+const assignCandidates = `-- name: AssignCandidates :many
+SELECT m.user_id, coalesce(ms.status, 'offline')::text AS status,
+    (SELECT count(*) FROM conversations c WHERE c.department_id = m.department_id AND c.assignee_id = m.user_id
+        AND c.status = 'open')::bigint AS open_count,
+    (SELECT count(*) FROM conversations c WHERE c.department_id = m.department_id AND c.assignee_id = m.user_id
+        AND c.status = 'open' AND c.last_inbound_at IS NOT NULL AND c.last_inbound_at >= c.last_message_at)::bigint AS busy_count
+FROM department_members m LEFT JOIN member_status ms ON ms.user_id = m.user_id
+WHERE m.department_id = $1
+ORDER BY m.user_id
+`
+
+type AssignCandidatesRow struct {
+	UserID    uuid.UUID
+	Status    string
+	OpenCount int64
+	BusyCount int64
+}
+
+// A department's members for automatic assignment: their status, their
+// open conversations in it and those not waiting on the customer (the
+// last message is the customer's), by user id.
+func (q *Queries) AssignCandidates(ctx context.Context, departmentID uuid.UUID) ([]AssignCandidatesRow, error) {
+	rows, err := q.db.Query(ctx, assignCandidates, departmentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AssignCandidatesRow{}
+	for rows.Next() {
+		var i AssignCandidatesRow
+		if err := rows.Scan(
+			&i.UserID,
+			&i.Status,
+			&i.OpenCount,
+			&i.BusyCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const backfillMessageDepartments = `-- name: BackfillMessageDepartments :execrows
 UPDATE messages m SET department_id = c.department_id
 FROM conversations c
@@ -932,6 +978,39 @@ func (q *Queries) MarkRoutingResumed(ctx context.Context, id uuid.UUID) (Convers
 	return i, err
 }
 
+const pooledConversations = `-- name: PooledConversations :many
+SELECT id FROM conversations
+WHERE department_id = $1 AND status = 'open' AND assignee_id IS NULL AND routing_state = 'placed'
+ORDER BY created_at, id
+LIMIT $2
+`
+
+type PooledConversationsParams struct {
+	DepartmentID *uuid.UUID
+	Max          int32
+}
+
+// A department's open conversations nobody has, oldest first.
+func (q *Queries) PooledConversations(ctx context.Context, arg PooledConversationsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, pooledConversations, arg.DepartmentID, arg.Max)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const replaceDepartmentMembers = `-- name: ReplaceDepartmentMembers :exec
 WITH wanted AS (
     SELECT (e.value ->> 'user_id')::uuid AS user_id, e.value ->> 'role' AS role
@@ -1140,6 +1219,20 @@ func (q *Queries) SetDefaultDepartment(ctx context.Context, id uuid.UUID) (Depar
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const setDepartmentRRCursor = `-- name: SetDepartmentRRCursor :exec
+UPDATE departments SET rr_cursor = $1 WHERE id = $2
+`
+
+type SetDepartmentRRCursorParams struct {
+	RrCursor *uuid.UUID
+	ID       uuid.UUID
+}
+
+func (q *Queries) SetDepartmentRRCursor(ctx context.Context, arg SetDepartmentRRCursorParams) error {
+	_, err := q.db.Exec(ctx, setDepartmentRRCursor, arg.RrCursor, arg.ID)
+	return err
 }
 
 const startConversationRouting = `-- name: StartConversationRouting :one

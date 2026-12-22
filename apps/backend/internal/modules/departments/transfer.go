@@ -217,6 +217,18 @@ func (s *Service) transfer(ctx context.Context, tx pgx.Tx, q *db.Queries, p *pri
 	if updated, err = q.SetConversationAssignee(ctx, db.SetConversationAssigneeParams{ID: c.ID, AssigneeID: in.AssigneeID}); err != nil {
 		return TransferResult{}, err
 	}
+	if in.AssigneeID == nil {
+		// Nobody named: the target department's assignment mode decides.
+		who, err := s.AutoAssign(ctx, tx, q, updated, to, nil)
+		if err != nil {
+			return TransferResult{}, err
+		}
+		if who != nil {
+			if updated, err = s.assignTo(ctx, tx, q, updated, *who, Actor{Type: "system"}); err != nil {
+				return TransferResult{}, err
+			}
+		}
+	}
 	if _, err := q.RevokeAccessGrants(ctx, c.ID); err != nil {
 		return TransferResult{}, err
 	}

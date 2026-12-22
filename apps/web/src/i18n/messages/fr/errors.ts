@@ -435,5 +435,6 @@ const errors: Messages['errors'] = {
         'Vous pouvez lire cette conversation mais pas agir dessus : elle a été transférée à un autre département.',
     ROUTING_NOT_PENDING: 'La conversation n’attend plus le routage.',
     DEPARTMENTS_MODE_OFF: 'Terminez d’abord la configuration des départements.',
+    CONVERSATION_TAKEN: 'Quelqu’un a déjà pris cette conversation.',
 };
 export default errors;

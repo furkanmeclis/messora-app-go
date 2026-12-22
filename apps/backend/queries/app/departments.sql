@@ -242,3 +242,26 @@ LEFT JOIN departments td ON td.id = t.to_department_id
 LEFT JOIN users u ON t.actor_type = 'user' AND u.id = t.actor_id
 WHERE t.conversation_id = @conversation_id
 ORDER BY t.created_at, t.id;
+
+-- name: AssignCandidates :many
+-- A department's members for automatic assignment: their status, their
+-- open conversations in it and those not waiting on the customer (the
+-- last message is the customer's), by user id.
+SELECT m.user_id, coalesce(ms.status, 'offline')::text AS status,
+    (SELECT count(*) FROM conversations c WHERE c.department_id = m.department_id AND c.assignee_id = m.user_id
+        AND c.status = 'open')::bigint AS open_count,
+    (SELECT count(*) FROM conversations c WHERE c.department_id = m.department_id AND c.assignee_id = m.user_id
+        AND c.status = 'open' AND c.last_inbound_at IS NOT NULL AND c.last_inbound_at >= c.last_message_at)::bigint AS busy_count
+FROM department_members m LEFT JOIN member_status ms ON ms.user_id = m.user_id
+WHERE m.department_id = @department_id
+ORDER BY m.user_id;
+
+-- name: SetDepartmentRRCursor :exec
+UPDATE departments SET rr_cursor = @rr_cursor WHERE id = @id;
+
+-- name: PooledConversations :many
+-- A department's open conversations nobody has, oldest first.
+SELECT id FROM conversations
+WHERE department_id = @department_id AND status = 'open' AND assignee_id IS NULL AND routing_state = 'placed'
+ORDER BY created_at, id
+LIMIT @max;

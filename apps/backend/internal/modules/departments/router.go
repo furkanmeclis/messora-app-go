@@ -571,8 +571,24 @@ func (r *Router) place(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conve
 	if err != nil {
 		return c, err
 	}
-	if d.Assignee != nil {
-		if placed, err = q.SetConversationAssignee(ctx, db.SetConversationAssigneeParams{ID: c.ID, AssigneeID: d.Assignee}); err != nil {
+	// The classifier's choice, or the last assignee of a reopened
+	// conversation, before the department's assignment mode.
+	preferred := d.Assignee
+	if preferred == nil {
+		preferred = c.AssigneeID
+	}
+	who, err := r.s.AutoAssign(ctx, tx, q, placed, dept, preferred)
+	if err != nil {
+		return c, err
+	}
+	switch {
+	case who != nil && (c.AssigneeID == nil || *c.AssigneeID != *who):
+		if placed, err = r.s.assignTo(ctx, tx, q, placed, *who, Actor{Type: "system"}); err != nil {
+			return c, err
+		}
+	case who == nil && c.AssigneeID != nil:
+		// The last assignee cannot take it now: back to the pool.
+		if placed, err = q.SetConversationAssignee(ctx, db.SetConversationAssigneeParams{ID: c.ID, AssigneeID: nil}); err != nil {
 			return c, err
 		}
 	}

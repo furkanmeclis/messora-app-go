@@ -593,3 +593,14 @@ func (h *Handler) TransferConversation(w http.ResponseWriter, r *http.Request, i
 	out.Data.Conversation = conversationToAPI(c, h.now(), Viewer{DeptMode: true}, a)
 	httpx.JSON(w, r, http.StatusOK, out.Data)
 }
+
+// TakeConversation implements api.ServerInterface.
+func (h *Handler) TakeConversation(w http.ResponseWriter, r *http.Request, id api.ConversationId) {
+	ctx := r.Context()
+	c, a, err := h.svc.Take(ctx, principal.From(ctx), id)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, conversationToAPI(c, h.now(), Viewer{DeptMode: true}, a))
+}

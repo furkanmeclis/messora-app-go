@@ -551,6 +551,10 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		}
 		return api.ConversationTransfer{}, errors.New("departments: the transfer row is missing")
 	})
+	inbox.SetTake(func(ctx context.Context, p *principal.Principal, id uuid.UUID) error {
+		_, err := out.departments.Take(ctx, p, id)
+		return err
+	})
 	// Transfers follow the inbox's access rule.
 	out.departments.SetConversationAccess(func(ctx context.Context, q *db.Queries, p *principal.Principal, c db.Conversation) (int, error) {
 		a, err := inbox.AccessOf(ctx, q, p, c)

@@ -151,5 +151,6 @@ const errors: Messages['errors'] = {
         'Puede leer esta conversación pero no actuar en ella: se transfirió a otro departamento.',
     DEPARTMENTS_MODE_OFF:
         'Primero termine la configuración de los departamentos.',
+    CONVERSATION_TAKEN: 'Otra persona ya tiene esta conversación.',
 };
 export default errors;

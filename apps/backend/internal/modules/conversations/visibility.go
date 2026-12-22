@@ -269,3 +269,21 @@ func (s *Service) Transfer(ctx context.Context, p *principal.Principal, id, depa
 	r, err := s.q.GetConversationRow(ctx, id)
 	return t, db.ListConversationsRow(r), a, err
 }
+
+// TakeFunc gives a pooled conversation to the caller (departments).
+type TakeFunc func(ctx context.Context, p *principal.Principal, id uuid.UUID) error
+
+// SetTake installs the departments take.
+func (s *Service) SetTake(fn TakeFunc) { s.take = fn }
+
+// Take gives a waiting conversation of the caller's department to them.
+func (s *Service) Take(ctx context.Context, p *principal.Principal, id uuid.UUID) (db.ListConversationsRow, Access, error) {
+	if s.take == nil {
+		return db.ListConversationsRow{}, AccessNone, errNotFound
+	}
+	if err := s.take(ctx, p, id); err != nil {
+		return db.ListConversationsRow{}, AccessNone, err
+	}
+	r, err := s.q.GetConversationRow(ctx, id)
+	return db.ListConversationsRow(r), AccessFull, err
+}

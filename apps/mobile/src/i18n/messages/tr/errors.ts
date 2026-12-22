@@ -132,5 +132,6 @@ const errors: Messages['errors'] = {
     CONVERSATION_READ_ONLY:
         'Bu konuşmayı okuyabilirsiniz ama üzerinde işlem yapamazsınız: başka bir departmana aktarıldı.',
     DEPARTMENTS_MODE_OFF: 'Önce departman kurulumunu tamamlayın.',
+    CONVERSATION_TAKEN: 'Bu görüşmeyi başka biri aldı.',
 };
 export default errors;

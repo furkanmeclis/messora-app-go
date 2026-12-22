@@ -23446,6 +23446,44 @@ paths:
       tags:
         - conversations
       x-mobile: true
+  /conversations/{conversationId}/take:
+    post:
+      description: 'Departments mode: a member of the conversation''s department takes
+        it from the pool; it is assigned to them. 409 `CONVERSATION_TAKEN` when somebody
+        has it already.'
+      operationId: takeConversation
+      parameters:
+        - $ref: '#/components/parameters/ConversationId'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationResponse'
+          description: The conversation
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - conversations.read
+        - session:
+            - conversations.read_all
+      summary: Take a waiting conversation of my department
+      tags:
+        - departments
+      x-mobile: true
   /conversations/{conversationId}/takeover:
     post:
       description: The caller becomes the owner and assignee; a pending escalation
