@@ -41,6 +41,20 @@ const settings: Messages['settings'] = {
         removed: 'Logo kaldırıldı',
         remove: 'Logoyu kaldır',
     },
+    region: {
+        title: 'Firma bölgesi',
+        description:
+            'Firmanızın kayıtlı olduğu ülke. Faturalarınızın para birimini ve vergisini belirler; ekibinizin dili ve saat dilimi ayrıdır.',
+        country: 'Ülke',
+        billingTry:
+            'Faturalandırma: Türk lirası ve {tax}; PayTR üzerinden kartla ya da havaleyle.',
+        billingUsd: 'Faturalandırma: ABD doları.',
+        locked: 'Firmanızın fatura belgeleri olduğu için bölge artık buradan değiştirilemez.',
+        contactSupport: 'Messora desteğine yazın',
+        changeNote:
+            'Yeni proformalar yeni bölgenin para birimi ve vergisiyle kesilir.',
+        saved: 'Firma bölgesi kaydedildi.',
+    },
     general: {
         organization: 'Organizasyon',
         organizationName: 'Organizasyon adı',

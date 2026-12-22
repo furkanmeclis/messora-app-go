@@ -195,3 +195,26 @@ export async function saveCampaignProtectionAction(
     if (res.ok) revalidatePath('/settings/campaign-protection');
     return res;
 }
+
+/** Changes the company's region (refused once billing documents exist). */
+export async function updateWorkspaceRegionAction(
+    country: string,
+): Promise<ActionResult<Schemas['WorkspaceRegion']>> {
+    const t = await getT();
+    const res = await runAction(
+        async () =>
+            (
+                await api<Schemas['WorkspaceRegion']>('/settings/region', {
+                    method: 'PUT',
+                    body: { country },
+                })
+            ).data,
+        t('settings.region.saved'),
+    );
+    if (res.ok) {
+        revalidatePath('/settings/regional');
+        revalidatePath('/settings/billing');
+        revalidatePath('/settings/plan');
+    }
+    return res;
+}

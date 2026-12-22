@@ -60,6 +60,8 @@ const (
 const (
 	CodeReadOnly        = "SUBSCRIPTION_READ_ONLY"
 	CodeProfileRequired = "BILLING_PROFILE_REQUIRED"
+	// CodeCountryMismatch: the invoice country is not the company's region.
+	CodeCountryMismatch = "BILLING_COUNTRY_MISMATCH"
 	CodeNotConfigured   = "BILLING_NOT_CONFIGURED"
 )
 

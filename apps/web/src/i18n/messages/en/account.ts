@@ -13,6 +13,12 @@ const account = {
         regional: 'Language and region',
         regionalHint: 'Dates and times across the panel follow these.',
         localTime: 'Your local time: {time}',
+        country: 'Your region',
+        countryPlaceholder: 'Choose a country',
+        countryHint:
+            'Suggests your language and time zone and decides which legal notices you see. Billing follows the company’s region.',
+        useRegionDefaults: 'Use {language} and {timezone} time too?',
+        useRegionDefaultsAction: 'Use them',
         memberSince: 'Member since {date}',
         lastSignIn: 'Last sign-in {date}',
         twoFactorOn: 'Two-factor on',

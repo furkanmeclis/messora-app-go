@@ -314,6 +314,7 @@ export function LegalForm({ settings }: { settings: Runtime }) {
                     { key: 'terms_url', required: true },
                     { key: 'cookies_url' },
                     { key: 'data_request_url' },
+                    { key: 'kvkk_url' },
                 ]}
             />
         </SectionCard>

@@ -5,8 +5,18 @@
 -- ── Tenants ─────────────────────────────────────────────────────────────────
 
 -- name: CreateTenant :one
-INSERT INTO tenants (slug, name, subscription_status, trial_ends_at, plan_key, plan_changed_at)
-VALUES (@slug, @name, @subscription_status, sqlc.narg(trial_ends_at), sqlc.narg(plan_key), now())
+INSERT INTO tenants (slug, name, subscription_status, trial_ends_at, plan_key, plan_changed_at, country, country_source)
+VALUES (@slug, @name, @subscription_status, sqlc.narg(trial_ends_at), sqlc.narg(plan_key), now(), @country, @country_source)
+RETURNING *;
+
+-- name: GetTenantCountry :one
+-- The region of the connection's tenant: it decides how the company is billed.
+SELECT country FROM tenants WHERE id = app_tenant_id();
+
+-- name: SetTenantCountry :one
+-- Platform work (the tenants table): the owner in Settings or the platform admin.
+UPDATE tenants SET country = @country, country_source = @country_source, country_changed_at = now(), updated_at = now()
+WHERE id = @id
 RETURNING *;
 
 -- name: GetTenant :one

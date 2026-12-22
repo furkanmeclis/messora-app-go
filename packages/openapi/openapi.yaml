@@ -1517,6 +1517,48 @@ paths:
               schema: { $ref: "#/components/schemas/ConsentSettingsResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /settings/region:
+    get:
+      operationId: getWorkspaceRegion
+      x-mobile: true
+      tags: [settings]
+      summary: The company's region and what it means for billing
+      description: >-
+        The company's country (ISO 3166-1 alpha-2). It decides how the
+        company is billed (Türkiye: TL with KDV; every other country: US
+        dollars) and is the region the İYS module reads; every other feature
+        is open to every region. `locked` is true once the company has a
+        proforma or an invoice: then only Messora support can change it.
+      security: [{ session: [settings.read] }]
+      responses:
+        "200":
+          description: Region
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkspaceRegionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updateWorkspaceRegion
+      tags: [settings]
+      summary: Change the company's region
+      description: >-
+        Allowed until the company's first proforma or invoice; after that
+        409 REGION_LOCKED (Messora support changes it). Written to the
+        audit log as tenant.region_update.
+      security: [{ session: [settings.update] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateWorkspaceRegionRequest" }
+      responses:
+        "200":
+          description: Region
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkspaceRegionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /settings/quiet-hours:
     get:
       operationId: getQuietHours
@@ -7469,6 +7511,16 @@ paths:
           schema: { $ref: "#/components/schemas/TenantStatus" }
         - { name: plan, in: query, description: "Plan key; `none` = companies without a plan.", schema: { type: string, maxLength: 40 } }
         - { name: subscription_status, in: query, schema: { $ref: "#/components/schemas/SubscriptionStatus" } }
+        - { name: country, in: query, description: "The company's region.", schema: { type: string, pattern: '^[A-Z]{2}$' } }
+        - name: country_source
+          in: query
+          description: Who set the region; repeat for several (derived and backfill are the regions to review).
+          style: form
+          explode: true
+          schema:
+            type: array
+            maxItems: 5
+            items: { $ref: "#/components/schemas/CountrySource" }
         - { $ref: "#/components/parameters/PlatformFrom" }
         - { $ref: "#/components/parameters/PlatformTo" }
         - { name: sort, in: query, schema: { $ref: "#/components/schemas/PlatformTenantSort" } }
@@ -9404,7 +9456,9 @@ paths:
         and an individual the 11-digit TCKN; elsewhere the number is
         optional and checked against the country's VAT number format where
         it is known (the format only, no register is asked). The billing
-        e-mail address gets the billing mail, like the owners.
+        e-mail address gets the billing mail, like the owners. The country
+        is the company's region (it decides the currency): another country
+        is refused with 409 BILLING_COUNTRY_MISMATCH.
       security: [{ session: [settings.update] }]
       x-messora-read-only: allow
       requestBody:
@@ -16590,6 +16644,12 @@ components:
         mfa_enabled: { type: boolean }
         locale: { type: string }
         timezone: { type: string }
+        country:
+          type: string
+          description: >-
+            Where the person works (ISO 3166-1 alpha-2). It suggests their
+            language and time zone and picks the legal texts they are shown
+            (KVKK in Türkiye); it never changes how the company is billed.
         last_login_at: { type: [string, "null"], format: date-time }
         created_at: { type: string, format: date-time }
 
@@ -16645,6 +16705,9 @@ components:
                 The workspace's own public API base URL (url + /api/v1). API keys
                 of this workspace work only there; there is no shared API host.
             plan: { $ref: "#/components/schemas/MePlan" }
+            country:
+              type: string
+              description: The company's region (ISO 3166-1 alpha-2); it decides how the company is billed.
         support:
           oneOf:
             - { $ref: "#/components/schemas/SupportInfo" }
@@ -16734,6 +16797,7 @@ components:
             terms: { type: string }
             help: { type: string }
             support: { type: string }
+            kvkk: { type: string, description: "The KVKK disclosure, shown to people in Türkiye." }
         passkeys:
           type: boolean
           description: Passkeys work at this address (the platform's own hosts; not custom domains).
@@ -16752,6 +16816,10 @@ components:
         name: { $ref: "#/components/schemas/PersonName" }
         locale: { type: string, pattern: '^[a-z]{2}(-[A-Z]{2})?$' }
         timezone: { type: string, minLength: 1, maxLength: 64 }
+        country:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: The person's region; language and time zone stay as they are.
 
     ChangePasswordRequest:
       type: object
@@ -20098,6 +20166,49 @@ components:
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/ConsentSettings" }, meta: { $ref: "#/components/schemas/Meta" } }
 
+    CountrySource:
+      type: string
+      enum: [signup, derived, owner, admin, backfill]
+      description: >-
+        Who set the company's region: chosen at sign-up, derived from the
+        sign-up language (no choice sent), the owner in Settings, the
+        platform admin, or the region migration.
+      x-enum-varnames: [CountrySourceSignup, CountrySourceDerived, CountrySourceOwner, CountrySourceAdmin, CountrySourceBackfill]
+
+    WorkspaceRegion:
+      type: object
+      required: [country, source, locked, billing]
+      properties:
+        country: { type: string, pattern: '^[A-Z]{2}$' }
+        source: { $ref: "#/components/schemas/CountrySource" }
+        locked:
+          type: boolean
+          description: The company has billing documents; only Messora support can change the region.
+        billing: { $ref: "#/components/schemas/WorkspaceRegionBilling" }
+
+    WorkspaceRegionBilling:
+      type: object
+      required: [currency, provider]
+      description: What the region means for payment.
+      properties:
+        currency: { $ref: "#/components/schemas/BillingCurrency" }
+        provider: { type: string, enum: [paytr], x-enum-varnames: [RegionProviderPaytr], description: The card payment provider. }
+        tax_included_name:
+          type: string
+          description: The tax on the company's documents (e.g. KDV); absent when no rate applies.
+
+    WorkspaceRegionResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/WorkspaceRegion" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    UpdateWorkspaceRegionRequest:
+      type: object
+      additionalProperties: false
+      required: [country]
+      properties:
+        country: { type: string, pattern: '^[A-Z]{2}$' }
+
     QuietHoursDay:
       type: string
       enum: [mon, tue, wed, thu, fri, sat, sun]
@@ -23107,6 +23218,14 @@ components:
             code makes the new company a referral of the inviting one and gives
             it the programme's advantage; an unknown or switched-off code is
             ignored (the sign-up goes on).
+        country:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: >-
+            The company's country (ISO 3166-1 alpha-2). It decides how the
+            company is billed: TL with KDV in Türkiye, US dollars elsewhere.
+            When omitted it is derived from `locale` and flagged for the
+            platform admin.
 
     TenantRef:
       type: object
@@ -23820,6 +23939,8 @@ components:
         primary_host: { type: [string, "null"] }
         url: { type: [string, "null"] }
         created_at: { type: string, format: date-time }
+        country: { type: string, description: "The company's region (ISO 3166-1 alpha-2)." }
+        country_source: { $ref: "#/components/schemas/CountrySource" }
 
     PlatformDomain:
       type: object
@@ -23918,6 +24039,12 @@ components:
         owner_email: { $ref: "#/components/schemas/Email" }
         locale: { $ref: "#/components/schemas/Locale" }
         trial_days: { type: integer, minimum: 0, maximum: 365, description: "0 starts the company without a trial (subscription active)." }
+        country:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: >-
+            The company's country (ISO 3166-1 alpha-2); it decides how the
+            company is billed. Default TR.
 
     OwnerInvitation:
       type: object
@@ -23943,6 +24070,15 @@ components:
         name: { type: string, minLength: 1, maxLength: 120 }
         trial_ends_at: { type: [string, "null"], format: date-time }
         subscription_status: { $ref: "#/components/schemas/SubscriptionStatus" }
+        country:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: >-
+            The company's region; needs country_reason. Allowed with billing
+            documents: issued documents keep their currency, new proformas use
+            the new region's currency and tax. The same country confirms a
+            derived or backfilled region (source becomes admin).
+        country_reason: { type: string, minLength: 1, maxLength: 500, description: Why the region changes (both audit logs). }
 
     SuspendTenantRequest:
       type: object
@@ -23998,6 +24134,7 @@ components:
         locked_until: { type: [string, "null"], format: date-time }
         last_login_at: { type: [string, "null"], format: date-time }
         created_at: { type: string, format: date-time }
+        country: { type: string, description: "The person's region (ISO 3166-1 alpha-2)." }
 
     PlatformAdminAccount:
       type: object
@@ -24727,6 +24864,7 @@ components:
         terms_url: { type: string, maxLength: 500 }
         cookies_url: { type: string, maxLength: 500 }
         data_request_url: { type: string, maxLength: 500 }
+        kvkk_url: { type: string, maxLength: 500, description: The KVKK disclosure shown to people in Türkiye; empty hides the link. }
     PlatformRuntimeSettings:
       type: object
       required: [signup, fairness, media, branding, legal, flags, catalogue]
@@ -25297,7 +25435,14 @@ components:
         tax_number: { type: string, maxLength: 40, description: "In Türkiye VKN (10 digits, companies) or TCKN (11 digits, individuals); elsewhere the VAT or tax number, optional. Spaces, dots and dashes are dropped." }
         address: { type: string, minLength: 5, maxLength: 500 }
         city: { type: string, maxLength: 100 }
-        country: { type: string, pattern: '^[A-Z]{2}$', default: TR, description: ISO 3166-1 alpha-2; it decides the tax. }
+        country:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: >-
+            ISO 3166-1 alpha-2; it must be the company's region (Settings ›
+            Language and time), which decides the currency and the tax.
+            Omitted: the company's region. Another country: 409
+            BILLING_COUNTRY_MISMATCH.
         email: { type: string, format: email, maxLength: 254 }
         phone: { type: string, maxLength: 40 }
     BillingProfile:
@@ -25310,7 +25455,7 @@ components:
         tax_number: { type: string }
         address: { type: string }
         city: { type: string }
-        country: { type: string }
+        country: { type: string, description: "The invoice country: the company's region." }
         email: { type: string }
         phone: { type: string }
         updated_at: { type: string, format: date-time }

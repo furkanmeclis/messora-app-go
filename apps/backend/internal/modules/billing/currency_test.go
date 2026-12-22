@@ -153,3 +153,22 @@ func TestCodeAmountPerCurrency(t *testing.T) {
 		t.Fatal("below the minimum in TL (85,000)")
 	}
 }
+
+// What a region means for payment (Settings › Language and time): TL with
+// the TR tax through PayTR in Türkiye, dollars with the foreign tax elsewhere.
+func TestWorkspaceRegionBilling(t *testing.T) {
+	tr, other := "TR", (*string)(nil)
+	p := Pricing{TaxRates: []db.TaxRate{{Country: &tr, Name: "KDV", RateBp: 2000}, {Country: other, Name: "VAT 0", RateBp: 0}}}
+	now := time.Now()
+	got := p.RegionBilling("TR", now)
+	if got.Currency != api.BillingCurrencyTRY || got.Provider != api.RegionProviderPaytr || got.TaxIncludedName == nil || *got.TaxIncludedName != "KDV" {
+		t.Errorf("TR: %+v", got)
+	}
+	got = p.RegionBilling("DE", now)
+	if got.Currency != api.BillingCurrencyUSD || got.Provider != api.RegionProviderPaytr || got.TaxIncludedName == nil || *got.TaxIncludedName != "VAT 0" {
+		t.Errorf("DE: %+v", got)
+	}
+	if got := (Pricing{}).RegionBilling("FR", now); got.Currency != api.BillingCurrencyUSD || got.TaxIncludedName != nil {
+		t.Errorf("no rates: %+v", got)
+	}
+}

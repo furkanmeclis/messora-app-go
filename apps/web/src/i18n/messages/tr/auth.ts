@@ -114,6 +114,13 @@ const auth: Messages['auth'] = {
         terms: '{terms} ve {privacy} kabul ediyorum.',
         termsLink: 'Kullanım koşullarını',
         privacyLink: 'aydınlatma metnini',
+        country: 'Firmanın ülkesi',
+        countryPlaceholder: 'Ülke seçin',
+        countryHint: 'Faturalarınızın para birimini ve vergisini belirler.',
+        countryBillingTry:
+            'Faturalandırma Türk lirası ve KDV ile; PayTR üzerinden kartla ya da havaleyle.',
+        countryBillingUsd: 'Faturalandırma ABD doları ile.',
+        kvkkLink: 'KVKK aydınlatma metni',
         submit: 'Hesap oluştur',
         haveAccount: 'Zaten hesabınız var mı?',
         signin: 'Giriş yapın',

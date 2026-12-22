@@ -190,12 +190,16 @@ export async function signupAction(
     if (attribution) body.attribution = attribution;
     // The invitation code of the sign-up link (checked again by the API).
     const invite = cleanInvite(form.get('referral_code'));
+    // The company's region: decides the currency and tax of billing.
+    const country = field(form, 'country');
+    if (country) body.country = country;
     if (invite) body.referral_code = invite;
     // A sign-up that started with GitHub or Google (HttpOnly cookie).
     const oauth = await getOAuthSignup();
     if (oauth) body.oauth_ticket = oauth.ticket;
     // The form checks all of this first; this covers requests without it.
     const fieldErrors: Record<string, string> = {};
+    if (!country) fieldErrors.country = t('auth.validation.required');
     for (const k of ['name', 'email', 'company_name'] as const) {
         if (!body[k]) fieldErrors[k] = t('auth.validation.required');
     }

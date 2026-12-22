@@ -7,7 +7,8 @@ import { useConfirm } from '@/components/confirm';
 import { notify } from '@/components/notify';
 import { Button } from '@/components/ui/button';
 import { useFormatDateTime } from '@/components/display-preferences';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
+import { countryName } from '@/lib/countries';
 import type { Schemas } from '@/lib/types';
 import { userAction } from '../../../actions';
 import { Facts } from '../../admin-table';
@@ -76,6 +77,7 @@ export function UserActions({ user }: { user: Schemas['PlatformUser'] }) {
 /** The account's key facts, for the facts column. */
 export function UserFacts({ user }: { user: Schemas['PlatformUser'] }) {
     const t = useT();
+    const locale = useLocale();
     const fmt = useFormatDateTime();
     return (
         <FactsCard>
@@ -84,6 +86,12 @@ export function UserFacts({ user }: { user: Schemas['PlatformUser'] }) {
                     {
                         label: t('platform.users.columns.email'),
                         value: user.email,
+                    },
+                    {
+                        label: t('platform.users.region'),
+                        value: user.country
+                            ? countryName(user.country, locale)
+                            : '—',
                     },
                     {
                         label: t('platform.users.columns.memberships'),

@@ -10,6 +10,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/region"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
@@ -218,5 +219,16 @@ func TestConfiguredPerCurrency(t *testing.T) {
 	s := api.BillingSeller{CompanyName: "M", BankAccounts: []api.BankAccount{old, dollar}}
 	if a, b := sellerOf(s, USD).Banks, sellerOf(s, TRY).Banks; len(a) != 1 || len(b) != 1 {
 		t.Fatalf("banks %v %v", a, b)
+	}
+}
+
+func TestBillingValidCountryDelegates(t *testing.T) {
+	for _, c := range []string{"TR", "DE", "tr", "XX", "EU", ""} {
+		if ValidCountry(c) != region.Valid(c) {
+			t.Errorf("ValidCountry(%q) differs from region.Valid", c)
+		}
+	}
+	if HomeCountry != region.Turkey {
+		t.Errorf("HomeCountry = %q", HomeCountry)
 	}
 }

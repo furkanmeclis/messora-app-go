@@ -358,6 +358,9 @@ const admin: Messages['admin'] = {
             terms_url: 'Condiciones del servicio',
             cookies_url: 'Política de cookies (opcional)',
             data_request_url: 'Formulario de solicitud de datos (opcional)',
+            kvkk_url: 'Aviso KVKK (opcional)',
+            kvkk_urlHint:
+                'Se muestra a las personas cuya región es Turquía; vacío oculta el enlace.',
             data_request_urlHint:
                 'También la dirección de eliminación de datos facilitada a Meta.',
         },

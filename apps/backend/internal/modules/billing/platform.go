@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"math/big"
+	"net/http"
 	"net/mail"
 	"strings"
 	"time"
@@ -64,14 +65,22 @@ func digits(s string, n int) bool {
 
 // SetProfile stores the context tenant's invoice details.
 func (s *Service) SetProfile(ctx context.Context, actor *principal.Principal, in api.BillingProfileInput) (api.BillingProfile, error) {
+	// The invoice country is the company's region; omitted, it is taken.
+	region, err := s.q.GetTenantCountry(ctx)
+	if err != nil {
+		return api.BillingProfile{}, err
+	}
 	p := db.UpsertBillingProfileParams{Kind: string(in.Kind), Title: strings.TrimSpace(in.Title), TaxNumber: NormalizeTaxNumber(deref(in.TaxNumber, "")),
-		Address: strings.TrimSpace(in.Address), Email: strings.TrimSpace(string(in.Email)), Country: HomeCountry, UpdatedBy: actorID(actor)}
+		Address: strings.TrimSpace(in.Address), Email: strings.TrimSpace(string(in.Email)), Country: region, UpdatedBy: actorID(actor)}
 	p.TaxOffice, p.City, p.Phone = strings.TrimSpace(deref(in.TaxOffice, "")), strings.TrimSpace(deref(in.City, "")), strings.TrimSpace(deref(in.Phone, ""))
 	if in.Country != nil {
 		p.Country = strings.ToUpper(strings.TrimSpace(*in.Country))
 	}
 	if !ValidCountry(p.Country) {
 		return api.BillingProfile{}, apperr.Validation("country", "Choose a country.")
+	}
+	if err := checkProfileRegion(p.Country, region); err != nil {
+		return api.BillingProfile{}, err
 	}
 	switch in.Kind {
 	case api.BillingProfileInputKindCompany:
@@ -98,7 +107,7 @@ func (s *Service) SetProfile(ctx context.Context, actor *principal.Principal, in
 		return api.BillingProfile{}, apperr.Validation("email", "Enter the e-mail address invoices go to.")
 	}
 	var out db.BillingProfile
-	err := s.tenantTx(ctx, tenant.ID(ctx), func(ctx context.Context, q *db.Queries, _ *effects) error {
+	err = s.tenantTx(ctx, tenant.ID(ctx), func(ctx context.Context, q *db.Queries, _ *effects) error {
 		var err error
 		if out, err = q.UpsertBillingProfile(ctx, p); err != nil {
 			return err
@@ -107,6 +116,17 @@ func (s *Service) SetProfile(ctx context.Context, actor *principal.Principal, in
 			Changes: map[string]any{"kind": p.Kind, "title": p.Title, "country": p.Country, "tax_office": p.TaxOffice, "email": p.Email}})
 	})
 	return profileToAPI(out), err
+}
+
+// checkProfileRegion refuses invoice details in another country than the
+// company's region: the region decides the currency and the tax, and a
+// Turkish company is never invoiced in dollars.
+func checkProfileRegion(country, region string) error {
+	if country == region {
+		return nil
+	}
+	return &apperr.Error{Status: http.StatusConflict, Code: CodeCountryMismatch, Field: "country",
+		Message: fmt.Sprintf("The invoice country must be the company's region (%s). Change the region in Settings › Language and time first; once billing documents exist only Messora support can change it.", region)}
 }
 
 // ── Settings ───────────────────────────────────────────────────────────────
@@ -159,12 +179,9 @@ func (s *Service) UpdatePlatformSettings(ctx context.Context, req api.UpdatePlat
 
 // ── Lists and numbers ──────────────────────────────────────────────────────
 
-// rowCurrency is a row's currency (TL for invoice details in Türkiye).
+// rowCurrency is a row's currency (its region's).
 func rowCurrency(r db.ListBillingSubscriptionsRow) string {
-	if c := CurrencyOf(r.BuyerCountry); c != "" {
-		return c
-	}
-	return TRY // no invoice details: the default country's
+	return CurrencyOf(r.BuyerCountry)
 }
 
 // rowMonthly is a row's monthly recurring value in its currency's minor
@@ -672,9 +689,9 @@ func (s *Service) Action(ctx context.Context, admin *principal.Principal, id uui
 			var cur string
 			if req.Currency != nil {
 				cur = string(*req.Currency)
-			} else if p, err := q.GetBillingProfile(ctx); err == nil {
-				cur = CurrencyOf(p.Country)
-			} else if !errors.Is(err, pgx.ErrNoRows) {
+			} else if region, err := q.GetTenantCountry(ctx); err == nil {
+				cur = CurrencyOf(region)
+			} else {
 				return err
 			}
 			if cur == "" {

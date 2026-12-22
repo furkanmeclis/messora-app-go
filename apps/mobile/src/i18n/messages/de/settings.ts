@@ -28,6 +28,28 @@ const settings: Messages['settings'] = {
     timezoneDevice: 'Die des Telefons verwenden: {timezone}',
     accountLanguage: 'Sprache für E-Mails und Benachrichtigungen',
     profileSaved: 'Profil gespeichert',
+    region: 'Ihre Region',
+    regionHint:
+        'Schlägt Sprache und Zeitzone vor und bestimmt, welche rechtlichen Hinweise Sie sehen. Die Abrechnung folgt der Region des Unternehmens.',
+    regionNone: 'Nicht festgelegt',
+    regionDefaults: 'Auch {language} und die Zeit von {timezone} verwenden',
+    countrySearch: 'Länder suchen',
+    countryNone: 'Kein Land gefunden.',
+    companyRegion: 'Region des Unternehmens',
+    companyRegionCountry: 'Land',
+    companyRegionBilling: 'Abrechnung',
+    companyRegionHint:
+        'Der Inhaber kann sie bis zur ersten Rechnung im Web-Panel ändern.',
+    companyRegionLocked:
+        'Das Unternehmen hat Abrechnungsbelege; nur der Messora-Support kann die Region ändern.',
+    billingTry: 'Türkische Lira mit {tax}',
+    billingUsd: 'US-Dollar',
+    legal: 'Rechtliches',
+    legalLinks: {
+        terms: 'Nutzungsbedingungen',
+        privacy: 'Datenschutzerklärung',
+        kvkk: 'KVKK-Hinweis',
+    },
     appLock: 'App-Sperre',
     appLockTitle: 'Mit {method} entsperren',
     appLockHint:

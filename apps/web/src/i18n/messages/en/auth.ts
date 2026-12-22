@@ -112,6 +112,13 @@ const auth = {
         terms: 'I accept the {terms} and the {privacy}.',
         termsLink: 'terms of service',
         privacyLink: 'privacy notice',
+        country: 'Company country',
+        countryPlaceholder: 'Choose a country',
+        countryHint: 'Decides the currency and tax of your invoices.',
+        countryBillingTry:
+            'Billing in Turkish lira with KDV, by card through PayTR or bank transfer.',
+        countryBillingUsd: 'Billing in US dollars.',
+        kvkkLink: 'KVKK disclosure (personal data in Türkiye)',
         submit: 'Create account',
         haveAccount: 'Already have an account?',
         signin: 'Sign in',

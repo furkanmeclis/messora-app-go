@@ -5,6 +5,7 @@ import {
     startTransition,
     useActionState,
     useEffect,
+    useMemo,
     useRef,
     useState,
 } from 'react';
@@ -17,6 +18,8 @@ import {
     ShieldCheck,
 } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Combobox } from '@/components/ui/combobox';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -28,6 +31,8 @@ import {
 } from '@/lib/auth/contracts';
 import type { SignupAttribution } from '@/lib/attribution';
 import { PASSWORD_MIN } from '@/lib/auth/password-strength';
+import { countryOptions } from '@/lib/countries';
+import { legalLinksFor, suggestRegion, TURKEY } from '@/lib/region';
 import {
     AuthField,
     AuthSubmit,
@@ -521,7 +526,7 @@ export function SignupForm({
     /** The platform setting signup_enabled is off. */
     closed?: boolean;
     /** The legal pages the platform admin set (capabilities). */
-    legal?: { privacy: string; terms: string };
+    legal?: { privacy: string; terms: string; kvkk?: string };
     /** How the person reached the sign-up (lib/attribution.ts), sent with it. */
     attribution?: SignupAttribution;
     /** Cloudflare Turnstile site key (serverConfig); empty hides the widget. */
@@ -533,6 +538,9 @@ export function SignupForm({
         ? {
               privacy: localizedSiteLink(adminLegal.privacy, locale),
               terms: localizedSiteLink(adminLegal.terms, locale),
+              kvkk: adminLegal.kvkk
+                  ? localizedSiteLink(adminLegal.kvkk, locale)
+                  : undefined,
           }
         : legalLinks(locale);
     const r = useCommonRules();
@@ -541,6 +549,7 @@ export function SignupForm({
         email: r.email,
         password: r.newPassword,
         company_name: r.required,
+        country: r.required,
         accept_terms: (_v, form) =>
             form.get('accept_terms') === 'on'
                 ? undefined
@@ -549,6 +558,18 @@ export function SignupForm({
     const [name, setName] = useState(oauth?.name ?? '');
     const [email, setEmail] = useState(oauth?.email ?? '');
     const [company, setCompany] = useState(f.values.company_name ?? '');
+    const [country, setCountry] = useState(f.values.country ?? '');
+    const countries = useMemo(() => countryOptions(locale), [locale]);
+    // Suggested from the browser's time zone and languages; the person
+    // confirms it (the field is required).
+    useEffect(() => {
+        if (country) return;
+        const zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
+        const suggested = suggestRegion(navigator.languages ?? [], zone);
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time suggestion from the browser
+        if (suggested) setCountry(suggested);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the form opens
+    }, []);
 
     if (
         closed ||
@@ -596,8 +617,13 @@ export function SignupForm({
         email: t('auth.signup.email'),
         password: t('auth.signup.password'),
         company_name: t('auth.signup.company'),
+        country: t('auth.signup.country'),
         accept_terms: t('auth.signup.termsLink'),
     };
+    const countryError = f.errorFor('country');
+    const kvkk = legalLinksFor(country || null, legal).find(
+        (l) => l.kind === 'kvkk',
+    );
     const [termsBefore, termsMid, termsAfter] = splitTerms(
         t('auth.signup.terms'),
     );
@@ -671,6 +697,40 @@ export function SignupForm({
                 maxLength={120}
                 error={f.errorFor('company_name')}
             />
+            <Field
+                data-invalid={countryError ? true : undefined}
+                className="gap-2"
+            >
+                <FieldLabel
+                    htmlFor="field-country"
+                    className="text-sm font-medium"
+                >
+                    {labels.country}
+                </FieldLabel>
+                <Combobox
+                    id="field-country"
+                    name="country"
+                    options={countries}
+                    value={country}
+                    onValueChange={setCountry}
+                    placeholder={t('auth.signup.countryPlaceholder')}
+                    searchPlaceholder={t('common.searchPlaceholder')}
+                    emptyText={t('common.noResults')}
+                    aria-label={labels.country}
+                    className="h-11 w-full rounded-xl"
+                />
+                {countryError ? (
+                    <p className="text-sm text-destructive">{countryError}</p>
+                ) : (
+                    <FieldDescription className="text-xs">
+                        {country
+                            ? country === TURKEY
+                                ? t('auth.signup.countryBillingTry')
+                                : t('auth.signup.countryBillingUsd')
+                            : t('auth.signup.countryHint')}
+                    </FieldDescription>
+                )}
+            </Field>
             <div className="flex flex-col gap-1.5">
                 <div className="flex items-start gap-3">
                     <Checkbox
@@ -708,6 +768,18 @@ export function SignupForm({
                         {termsAfter}
                     </Label>
                 </div>
+                {kvkk && (
+                    <p className="pl-[30px] text-sm text-muted-foreground">
+                        <a
+                            href={kvkk.href}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="font-medium text-primary underline underline-offset-2"
+                        >
+                            {t('auth.signup.kvkkLink')}
+                        </a>
+                    </p>
+                )}
                 {termsError && (
                     <p
                         id="field-accept_terms-error"

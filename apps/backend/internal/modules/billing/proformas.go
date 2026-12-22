@@ -188,11 +188,16 @@ func (s *Service) issue(ctx context.Context, q *db.Queries, sub *db.Subscription
 	if err != nil {
 		return db.Proforma{}, err
 	}
+	// The company's region decides the currency and the tax.
+	region, err := q.GetTenantCountry(ctx)
+	if err != nil {
+		return db.Proforma{}, err
+	}
 	now := s.now()
-	if CurrencyOf(profile.Country) != currency {
+	if CurrencyOf(region) != currency {
 		return db.Proforma{}, errors.New("billing: the draft's currency is not the buyer's")
 	}
-	tax, ok := pricing.TaxFor(profile.Country, now)
+	tax, ok := pricing.TaxFor(region, now)
 	if !ok {
 		return db.Proforma{}, errNoTax()
 	}
@@ -224,7 +229,7 @@ func (s *Service) issue(ctx context.Context, q *db.Queries, sub *db.Subscription
 		PlanKey: d.planKey, BillingCycle: d.cycle, PeriodStart: d.periodStart, PeriodEnd: d.periodEnd, AiCredits: d.aiCredits,
 		PackKey: d.packKey, MessageAmountKurus: d.messageAmount, Buyer: buyer, Seller: sel, DueAt: due, CreatedBy: d.createdBy,
 		ContactTier: d.contactTier, DiscountKurus: d.discount, PromoRedemptionID: d.redemption,
-		Currency: currency, TaxName: tax.Name, TaxCountry: profile.Country, PricesIncludeTax: tax.Included,
+		Currency: currency, TaxName: tax.Name, TaxCountry: region, PricesIncludeTax: tax.Included,
 		TaxExemptionCode: tax.ExemptionCode, TaxExemptionNote: tax.ExemptionNote})
 	if err != nil {
 		return db.Proforma{}, err

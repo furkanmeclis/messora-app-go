@@ -240,9 +240,9 @@ func (q *Queries) CreateSupportSession(ctx context.Context, arg CreateSupportSes
 const createTenant = `-- name: CreateTenant :one
 
 
-INSERT INTO tenants (slug, name, subscription_status, trial_ends_at, plan_key, plan_changed_at)
-VALUES ($1, $2, $3, $4, $5, now())
-RETURNING id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at, industry
+INSERT INTO tenants (slug, name, subscription_status, trial_ends_at, plan_key, plan_changed_at, country, country_source)
+VALUES ($1, $2, $3, $4, $5, now(), $6, $7)
+RETURNING id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at, industry, country, country_source, country_changed_at
 `
 
 type CreateTenantParams struct {
@@ -251,6 +251,8 @@ type CreateTenantParams struct {
 	SubscriptionStatus string
 	TrialEndsAt        *time.Time
 	PlanKey            *string
+	Country            string
+	CountrySource      string
 }
 
 // Platform queries. Unless noted, they run as
@@ -264,6 +266,8 @@ func (q *Queries) CreateTenant(ctx context.Context, arg CreateTenantParams) (Ten
 		arg.SubscriptionStatus,
 		arg.TrialEndsAt,
 		arg.PlanKey,
+		arg.Country,
+		arg.CountrySource,
 	)
 	var i Tenant
 	err := row.Scan(
@@ -282,6 +286,9 @@ func (q *Queries) CreateTenant(ctx context.Context, arg CreateTenantParams) (Ten
 		&i.PlanOverrides,
 		&i.PlanChangedAt,
 		&i.Industry,
+		&i.Country,
+		&i.CountrySource,
+		&i.CountryChangedAt,
 	)
 	return i, err
 }
@@ -585,7 +592,7 @@ func (q *Queries) GetSupportGrantForSession(ctx context.Context, id uuid.UUID) (
 }
 
 const getTenant = `-- name: GetTenant :one
-SELECT id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at, industry FROM tenants WHERE id = $1
+SELECT id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at, industry, country, country_source, country_changed_at FROM tenants WHERE id = $1
 `
 
 func (q *Queries) GetTenant(ctx context.Context, id uuid.UUID) (Tenant, error) {
@@ -607,8 +614,23 @@ func (q *Queries) GetTenant(ctx context.Context, id uuid.UUID) (Tenant, error) {
 		&i.PlanOverrides,
 		&i.PlanChangedAt,
 		&i.Industry,
+		&i.Country,
+		&i.CountrySource,
+		&i.CountryChangedAt,
 	)
 	return i, err
+}
+
+const getTenantCountry = `-- name: GetTenantCountry :one
+SELECT country FROM tenants WHERE id = app_tenant_id()
+`
+
+// The region of the connection's tenant: it decides how the company is billed.
+func (q *Queries) GetTenantCountry(ctx context.Context) (string, error) {
+	row := q.db.QueryRow(ctx, getTenantCountry)
+	var country string
+	err := row.Scan(&country)
+	return country, err
 }
 
 const getTenantDomain = `-- name: GetTenantDomain :one
@@ -634,7 +656,7 @@ func (q *Queries) GetTenantDomain(ctx context.Context, id uuid.UUID) (TenantDoma
 }
 
 const getTenantForUpdate = `-- name: GetTenantForUpdate :one
-SELECT id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at, industry FROM tenants WHERE id = $1 FOR UPDATE
+SELECT id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at, industry, country, country_source, country_changed_at FROM tenants WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetTenantForUpdate(ctx context.Context, id uuid.UUID) (Tenant, error) {
@@ -656,6 +678,9 @@ func (q *Queries) GetTenantForUpdate(ctx context.Context, id uuid.UUID) (Tenant,
 		&i.PlanOverrides,
 		&i.PlanChangedAt,
 		&i.Industry,
+		&i.Country,
+		&i.CountrySource,
+		&i.CountryChangedAt,
 	)
 	return i, err
 }
@@ -1062,7 +1087,7 @@ func (q *Queries) ListTenantDomains(ctx context.Context, tenantID uuid.UUID) ([]
 }
 
 const listTenants = `-- name: ListTenants :many
-SELECT t.id, t.slug, t.name, t.status, t.suspended_at, t.deleted_at, t.created_at, t.updated_at, t.subscription_status, t.trial_ends_at, t.suspended_reason, t.plan_key, t.plan_overrides, t.plan_changed_at, t.industry,
+SELECT t.id, t.slug, t.name, t.status, t.suspended_at, t.deleted_at, t.created_at, t.updated_at, t.subscription_status, t.trial_ends_at, t.suspended_reason, t.plan_key, t.plan_overrides, t.plan_changed_at, t.industry, t.country, t.country_source, t.country_changed_at,
        (SELECT count(*) FROM tenant_memberships m WHERE m.tenant_id = t.id AND m.status = 'active') AS member_count,
        coalesce((SELECT d.hostname FROM tenant_domains d WHERE d.tenant_id = t.id AND d.is_primary), '')::text AS primary_host
 FROM tenants t
@@ -1099,6 +1124,9 @@ type ListTenantsRow struct {
 	PlanOverrides      []byte
 	PlanChangedAt      *time.Time
 	Industry           *string
+	Country            string
+	CountrySource      string
+	CountryChangedAt   *time.Time
 	MemberCount        int64
 	PrimaryHost        string
 }
@@ -1133,6 +1161,9 @@ func (q *Queries) ListTenants(ctx context.Context, arg ListTenantsParams) ([]Lis
 			&i.PlanOverrides,
 			&i.PlanChangedAt,
 			&i.Industry,
+			&i.Country,
+			&i.CountrySource,
+			&i.CountryChangedAt,
 			&i.MemberCount,
 			&i.PrimaryHost,
 		); err != nil {
@@ -1368,7 +1399,7 @@ func (q *Queries) RevokeUserSessionsEverywhere(ctx context.Context, arg RevokeUs
 
 const searchUsers = `-- name: SearchUsers :many
 
-SELECT u.id, u.email, u.name, u.password_hash, u.status, u.totp_secret_enc, u.totp_confirmed_at, u.locale, u.timezone, u.failed_logins, u.locked_until, u.last_login_at, u.created_at, u.updated_at, u.email_verified_at, u.is_platform_admin, u.password_reset_required, u.platform_admin_since,
+SELECT u.id, u.email, u.name, u.password_hash, u.status, u.totp_secret_enc, u.totp_confirmed_at, u.locale, u.timezone, u.failed_logins, u.locked_until, u.last_login_at, u.created_at, u.updated_at, u.email_verified_at, u.is_platform_admin, u.password_reset_required, u.platform_admin_since, u.country,
        (SELECT count(*) FROM tenant_memberships m WHERE m.user_id = u.id) AS membership_count
 FROM users u
 WHERE ($1::text IS NULL
@@ -1404,6 +1435,7 @@ type SearchUsersRow struct {
 	IsPlatformAdmin       bool
 	PasswordResetRequired bool
 	PlatformAdminSince    *time.Time
+	Country               string
 	MembershipCount       int64
 }
 
@@ -1436,6 +1468,7 @@ func (q *Queries) SearchUsers(ctx context.Context, arg SearchUsersParams) ([]Sea
 			&i.IsPlatformAdmin,
 			&i.PasswordResetRequired,
 			&i.PlatformAdminSince,
+			&i.Country,
 			&i.MembershipCount,
 		); err != nil {
 			return nil, err
@@ -1495,6 +1528,45 @@ func (q *Queries) SetPrimaryDomain(ctx context.Context, arg SetPrimaryDomainPara
 	return err
 }
 
+const setTenantCountry = `-- name: SetTenantCountry :one
+UPDATE tenants SET country = $1, country_source = $2, country_changed_at = now(), updated_at = now()
+WHERE id = $3
+RETURNING id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at, industry, country, country_source, country_changed_at
+`
+
+type SetTenantCountryParams struct {
+	Country       string
+	CountrySource string
+	ID            uuid.UUID
+}
+
+// Platform work (the tenants table): the owner in Settings or the platform admin.
+func (q *Queries) SetTenantCountry(ctx context.Context, arg SetTenantCountryParams) (Tenant, error) {
+	row := q.db.QueryRow(ctx, setTenantCountry, arg.Country, arg.CountrySource, arg.ID)
+	var i Tenant
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Name,
+		&i.Status,
+		&i.SuspendedAt,
+		&i.DeletedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.SubscriptionStatus,
+		&i.TrialEndsAt,
+		&i.SuspendedReason,
+		&i.PlanKey,
+		&i.PlanOverrides,
+		&i.PlanChangedAt,
+		&i.Industry,
+		&i.Country,
+		&i.CountrySource,
+		&i.CountryChangedAt,
+	)
+	return i, err
+}
+
 const setTenantLocal = `-- name: SetTenantLocal :exec
 SELECT set_config('app.tenant_id', $1::text, true)
 `
@@ -1508,7 +1580,7 @@ func (q *Queries) SetTenantLocal(ctx context.Context, tenantID string) error {
 }
 
 const setTenantSlug = `-- name: SetTenantSlug :one
-UPDATE tenants SET slug = $1, updated_at = now() WHERE id = $2 RETURNING id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at, industry
+UPDATE tenants SET slug = $1, updated_at = now() WHERE id = $2 RETURNING id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at, industry, country, country_source, country_changed_at
 `
 
 type SetTenantSlugParams struct {
@@ -1535,6 +1607,9 @@ func (q *Queries) SetTenantSlug(ctx context.Context, arg SetTenantSlugParams) (T
 		&i.PlanOverrides,
 		&i.PlanChangedAt,
 		&i.Industry,
+		&i.Country,
+		&i.CountrySource,
+		&i.CountryChangedAt,
 	)
 	return i, err
 }
@@ -1574,7 +1649,7 @@ func (q *Queries) SlugInUse(ctx context.Context, arg SlugInUseParams) (bool, err
 const suspendTenant = `-- name: SuspendTenant :one
 UPDATE tenants SET status = 'suspended', suspended_at = now(), suspended_reason = $1, updated_at = now()
 WHERE id = $2 AND status = 'active'
-RETURNING id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at, industry
+RETURNING id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at, industry, country, country_source, country_changed_at
 `
 
 type SuspendTenantParams struct {
@@ -1601,6 +1676,9 @@ func (q *Queries) SuspendTenant(ctx context.Context, arg SuspendTenantParams) (T
 		&i.PlanOverrides,
 		&i.PlanChangedAt,
 		&i.Industry,
+		&i.Country,
+		&i.CountrySource,
+		&i.CountryChangedAt,
 	)
 	return i, err
 }
@@ -1673,7 +1751,7 @@ func (q *Queries) TouchPlatformSession(ctx context.Context, id uuid.UUID) error 
 const unsuspendTenant = `-- name: UnsuspendTenant :one
 UPDATE tenants SET status = 'active', suspended_at = NULL, suspended_reason = NULL, updated_at = now()
 WHERE id = $1 AND status = 'suspended'
-RETURNING id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at, industry
+RETURNING id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at, industry, country, country_source, country_changed_at
 `
 
 func (q *Queries) UnsuspendTenant(ctx context.Context, id uuid.UUID) (Tenant, error) {
@@ -1695,6 +1773,9 @@ func (q *Queries) UnsuspendTenant(ctx context.Context, id uuid.UUID) (Tenant, er
 		&i.PlanOverrides,
 		&i.PlanChangedAt,
 		&i.Industry,
+		&i.Country,
+		&i.CountrySource,
+		&i.CountryChangedAt,
 	)
 	return i, err
 }
@@ -1706,7 +1787,7 @@ UPDATE tenants SET
     subscription_status = coalesce($4, subscription_status),
     updated_at = now()
 WHERE id = $5
-RETURNING id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at, industry
+RETURNING id, slug, name, status, suspended_at, deleted_at, created_at, updated_at, subscription_status, trial_ends_at, suspended_reason, plan_key, plan_overrides, plan_changed_at, industry, country, country_source, country_changed_at
 `
 
 type UpdateTenantParams struct {
@@ -1742,6 +1823,9 @@ func (q *Queries) UpdateTenant(ctx context.Context, arg UpdateTenantParams) (Ten
 		&i.PlanOverrides,
 		&i.PlanChangedAt,
 		&i.Industry,
+		&i.Country,
+		&i.CountrySource,
+		&i.CountryChangedAt,
 	)
 	return i, err
 }
