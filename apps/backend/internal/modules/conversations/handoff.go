@@ -430,7 +430,7 @@ func (s *Service) AddNote(ctx context.Context, p *principal.Principal, id uuid.U
 			"preview": activity.Preview(body, 140)}); err != nil {
 			return err
 		}
-		return notifyMentions(ctx, tx, q, p, c, n)
+		return s.notifyMentions(ctx, tx, q, p, c, n)
 	})
 	return n, err
 }

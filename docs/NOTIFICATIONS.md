@@ -177,6 +177,13 @@ after 15 minutes with the same rule, five other refusals in a row drop it
 too. Admin: `GET/PUT /platform/mobile-push` (admin panel → Platform
 settings → Mobile push; the Expo access token is sealed and write-only).
 
+A push (web or mobile) about a conversation its recipient can no longer
+read when it is sent (Departments mode: moved to another department, D22)
+shows the neutral line in the recipient's language and opens `/inbox`
+(`notify.Service.SetConversationCheck`, `conversations.Service.CanUserRead`).
+Mentions follow the same rule: only members with at least read-only access
+are notified.
+
 ## Web push
 
 - The platform admin sets it up (admin panel → Web push, `GET/PUT

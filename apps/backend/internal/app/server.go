@@ -517,6 +517,9 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// Conversation and message events reach department channels in the
 	// mode (process-wide: published from many modules).
 	realtime.SetAudience(out.departments.Audience)
+	// Mentions and push previews follow the inbox's visibility (D22).
+	inbox.SetMemberPrincipal(idsvc.MemberPrincipal)
+	notes.SetConversationCheck(inbox.CanUserRead)
 	// Search finds what the inbox shows.
 	out.search.SetInbox(func(ctx context.Context, p *principal.Principal) (search.Inbox, error) {
 		v, err := inbox.Viewer(ctx, p)

@@ -61,6 +61,8 @@ type Service struct {
 	readOnly func(ctx context.Context) bool
 	// deptMode reports Departments mode (nil: never).
 	deptMode func(ctx context.Context) (bool, error)
+	// memberPrincipal loads a member's principal (SetMemberPrincipal).
+	memberPrincipal func(ctx context.Context, userID uuid.UUID) (*principal.Principal, error)
 }
 
 // SetReadOnly installs billing's read-only check.
