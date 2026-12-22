@@ -213,7 +213,10 @@ answer: `PAID_EXTENSION` (install_extension for a paid extension; details
 `market_url`), `EXTENSION_UNREADABLE` (the extension could not be read before
 installing), `UNKNOWN_TOOL` (a tool the member or the connection does not
 have) and, on the assistant's approval request, `UPDATE_REQUIRED` (a mobile
-app too old to show a privacy declaration; details `market_url`).
+app too old to show a privacy declaration, or a mobile session whose version
+is unknown; details `market_url`) and `PRIVACY_DECLARATION_CHANGED` (the
+call accepts another declaration than the card showed; the call does not
+run).
 
 **AI profiles.** The tools need the plan's `ai_agents` too (`toolDef.Needs`):
 the operations do not carry the feature, because the panel lists a
@@ -229,7 +232,19 @@ every member sees them in the panel (no permission; replying needs the
 ticket's creator or support.manage, as in the panel). Internal notes of the
 support team are never part of a ticket, and the support team's side
 (`/platform/support/*`) is never a tool. Closing, reopening, rating and files
-stay in the panel; tickets get no attachments through a tool.
+stay in the panel; tickets get no attachments through a tool. An AI client
+(a connected app or the assistant) reads no member's e-mail in a ticket (the
+creator's, and the one stored with the ticket's context), and the support
+team's replies are signed "Messora", without the agent's name or id; the
+panel keeps the full view (`TestTicketsForAIClients`, `TestMCPNewPacks`).
+Reading a ticket through a tool marks its replies read for its creator, as in
+the panel.
+
+The consent screen marks a pack "not in your plan" when the plan opens none
+of its tools: AI profiles on a plan without AI agents
+(`TestConsentPackNotInPlanWithoutItsTools`). The assistant checks a tool's
+own pack in the plan but not the packs of `AlsoNeeds`: those protect what a
+third-party app sees, and the member reads the same data in the panel.
 
 **Partners, referrals and privacy requests.** Four reads in `insights`.
 get_partner_usage is the provider programme's usage report
@@ -242,17 +257,21 @@ export). Granting, adjusting or buying credits and the rest of the Partner
 API are never tools (`TestPartnerReferralAndPrivacyReads`,
 `TestCatalogueExcludesCriticalOperations`). get_referrals is the referral
 programme as Settings shows it (settings.read): the code and link, the
-invited companies (names masked), their status and the rewards.
+invited companies (names masked), their status and the rewards. Its first
+read creates the workspace's referral code, as the panel's first view does
+(no approval: it changes nothing else).
 list_data_requests and get_data_request read the company's export,
 anonymization and deletion requests with their status and timeline
 (privacy.manage, the owner). The privacy module lets a member's AI client
 read them (`privacy.reader`); requesting, cancelling, the export's download
 and its ZIP password stay with the person in the panel (`privacy.member`
-refuses connected apps and the assistant there). The answer holds the
-requesting member's name and e-mail, as the panel's list does; a platform
-admin who decided the request reads as "Messora" (`privacy.forAIClient`),
-and it never holds the file key, a link, the ZIP password or the requester's
-address (`TestMCPPartnerReferralAndPrivacyReads`).
+refuses connected apps and the assistant there). The answer holds no member's e-mail: the requester is named only (the
+e-mail is empty), and an actor whose name is an e-mail (a member without a
+name) has none. A platform admin who decided the request reads as
+"Messora" (`privacy.forAIClient`). It never holds the file key, a link, the
+ZIP password or the requester's address
+(`TestMCPPartnerReferralAndPrivacyReads`). The panel and the platform keep
+the full view.
 
 **Tools that need more than their pack.** The insights of a tag, a segment
 and a group (get_tag_insights, get_segment_insights, get_group_insights) name

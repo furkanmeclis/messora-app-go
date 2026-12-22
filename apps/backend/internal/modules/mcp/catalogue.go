@@ -469,7 +469,7 @@ func (t *Tool) Allowed(p *principal.Principal, plan *entitlements.Plan, scopes [
 // and the tool's (Needs), and the member's role satisfies one of the
 // operation's session requirements.
 func (t *Tool) Usable(p *principal.Principal, plan *entitlements.Plan) bool {
-	if plan != nil && (!plan.Has(t.category.Feature) || (t.feature != "" && !plan.Has(t.feature)) || (t.Needs != "" && !plan.Has(t.Needs))) {
+	if !t.inPlan(plan) {
 		return false
 	}
 	for _, req := range t.security {
@@ -479,6 +479,12 @@ func (t *Tool) Usable(p *principal.Principal, plan *entitlements.Plan) bool {
 		}
 	}
 	return false
+}
+
+// inPlan reports whether plan includes the tool's pack, the operation's
+// own feature and the tool's (Needs), whatever the role.
+func (t *Tool) inPlan(plan *entitlements.Plan) bool {
+	return plan == nil || plan.Has(t.category.Feature) && (t.feature == "" || plan.Has(t.feature)) && (t.Needs == "" || plan.Has(t.Needs))
 }
 
 // Permissions lists the permission alternatives of t (for the docs and

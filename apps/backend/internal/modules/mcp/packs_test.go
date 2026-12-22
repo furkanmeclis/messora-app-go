@@ -215,3 +215,28 @@ func TestPaidExtensionInstallRefused(t *testing.T) {
 		t.Errorf("create_contact: %+v", prep)
 	}
 }
+
+// The consent screen does not call a pack part of the plan when the plan
+// opens none of its tools: AI profiles without AI agents in the plan.
+func TestConsentPackNotInPlanWithoutItsTools(t *testing.T) {
+	s := &Service{o: Options{Catalogue: catalogue(t)}}
+	owner := &principal.Principal{Kind: principal.KindUser, Permissions: []string{"ai.manage", "ai.read", "conversations.reply"}}
+	inPlan := func(plan entitlements.Plan) bool {
+		out, _ := s.categoryInfo(owner, &plan, []string{"ai_profiles", "inbox"})
+		for _, c := range out {
+			if c.Key == "ai_profiles" {
+				return c.InPlan
+			}
+		}
+		t.Fatal("no ai_profiles")
+		return false
+	}
+	if !inPlan(entitlements.Default()) {
+		t.Error("ai_profiles not in the full plan")
+	}
+	noAgents := entitlements.Default()
+	noAgents.Features[entitlements.AIAgents] = false
+	if inPlan(noAgents) {
+		t.Error("ai_profiles in a plan without AI agents")
+	}
+}

@@ -4,8 +4,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
 func TestNumber(t *testing.T) {
@@ -139,5 +142,46 @@ func TestExcerpt(t *testing.T) {
 	}
 	if got := excerpt("abcdefghij", 4); got != "abcd…" {
 		t.Fatalf("clipped: %q", got)
+	}
+}
+
+// An AI client (a connected app or the assistant) reads no member's e-mail
+// in a ticket, and the support team's replies are Messora's; the panel's
+// view is built before and keeps everything.
+func TestTicketsForAIClients(t *testing.T) {
+	mail := "ayse@example.com"
+	agent := uuid.New()
+	v := api.SupportTicket{CreatedBy: &api.SupportPerson{Id: uuid.New(), Name: "Ayşe", Email: &mail},
+		Context: map[string]string{"user_email": mail, "browser": "Safari"}}
+	panel := *v.CreatedBy
+	hideFromAIClient(&v)
+	if v.CreatedBy.Email != nil || v.Context["user_email"] != "" || v.Context["browser"] != "Safari" || v.CreatedBy.Name != "Ayşe" {
+		t.Errorf("ticket: %+v %v", v.CreatedBy, v.Context)
+	}
+	if panel.Email == nil {
+		t.Error("the panel's creator lost the e-mail")
+	}
+	msgs := []api.SupportMessage{
+		{AuthorKind: api.SupportMessageAuthorKindSupport, Author: &api.SupportPerson{Id: agent, Name: "Destek Ali", Email: &mail}},
+		{AuthorKind: api.SupportMessageAuthorKindCustomer, Author: &api.SupportPerson{Id: uuid.New(), Name: "Ayşe", Email: &mail}},
+		{AuthorKind: api.SupportMessageAuthorKindSystem},
+	}
+	supportTeamForAIClient(msgs)
+	if a := msgs[0].Author; a.Name != "Messora" || a.Id != uuid.Nil || a.Email != nil {
+		t.Errorf("support reply: %+v", a)
+	}
+	if a := msgs[1].Author; a.Name != "Ayşe" || a.Email != nil {
+		t.Errorf("member reply: %+v", a)
+	}
+	if msgs[2].Author != nil {
+		t.Errorf("system: %+v", msgs[2].Author)
+	}
+	for _, p := range []*principal.Principal{{MCP: &principal.MCP{}}, {Assistant: &principal.Assistant{}}} {
+		if !aiClient(p) {
+			t.Errorf("not an AI client: %+v", p)
+		}
+	}
+	if aiClient(&principal.Principal{}) {
+		t.Error("the panel is an AI client")
 	}
 }

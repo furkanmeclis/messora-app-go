@@ -51,21 +51,29 @@ func TestMCPPartnerReferralAndPrivacyReads(t *testing.T) {
 	}
 
 	t.Run("a data request holds no secret", func(t *testing.T) {
-		var id string
-		if err := h.pool.QueryRow(h.ctx(), `INSERT INTO data_requests (tenant_id, kind, status, requester_email, requester_name, declarations,
-			declaration_version, declared_ip, declared_user_agent, due_at, decided_at, file_key, file_size, password_enc, expires_at)
-			VALUES ($1, 'export', 'ready', 'owner@example.com', 'Ayşe Owner', '[]', 'v1', '203.0.113.7', 'Mozilla/5.0 secret-agent',
-			now() + interval '30 days', now(), 'exports/secret-file-key.zip', 1024, '\x0102', now() + interval '7 days') RETURNING id`,
-			h.tenantID).Scan(&id); err != nil {
+		var id, ownerID string
+		if err := h.owner.QueryRow(h.ctx(), `SELECT id::text FROM users WHERE email = 'owner@example.com'`).Scan(&ownerID); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := h.pool.Exec(h.ctx(), `INSERT INTO data_request_events (tenant_id, request_id, event, actor_kind, actor_name)
-			VALUES ($1, $2, 'approved', 'admin', 'Zeynep Platform')`, h.tenantID, id); err != nil {
+		// Requested by the owner; the "requested" event names a member
+		// without a name by the e-mail, as privacy.event does.
+		if err := h.pool.QueryRow(h.ctx(), `INSERT INTO data_requests (tenant_id, kind, status, requested_by, requester_email, requester_name,
+			declarations, declaration_version, declared_ip, declared_user_agent, due_at, decided_at, file_key, file_size, password_enc, expires_at)
+			VALUES ($1, 'export', 'ready', $2, 'owner@example.com', 'Ayşe Owner', '[]', 'v1',
+			'203.0.113.7', 'Mozilla/5.0 secret-agent', now() + interval '30 days', now(), 'exports/secret-file-key.zip', 1024, '\x0102',
+			now() + interval '7 days') RETURNING id`,
+			h.tenantID, ownerID).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := h.pool.Exec(h.ctx(), `INSERT INTO data_request_events (tenant_id, request_id, event, actor_kind, actor_name, created_at)
+			VALUES ($1, $2, 'requested', 'customer', 'unnamed.member@example.com', now() - interval '1 minute'),
+			       ($1, $2, 'approved', 'admin', 'Zeynep Platform', now())`, h.tenantID, id); err != nil {
 			t.Fatal(err)
 		}
 		got := data(t, "get_data_request", map[string]any{"dataRequestId": id}).(map[string]any)
 		raw, _ := json.Marshal(got)
-		for _, secret := range []string{"secret-file-key", "203.0.113.7", "secret-agent", "http", "Zeynep"} {
+		// No member's e-mail: neither the requester's nor an actor's.
+		for _, secret := range []string{"secret-file-key", "203.0.113.7", "secret-agent", "http", "Zeynep", "@example.com"} {
 			if strings.Contains(string(raw), secret) {
 				t.Errorf("the answer holds %q: %s", secret, raw)
 			}
@@ -76,14 +84,23 @@ func TestMCPPartnerReferralAndPrivacyReads(t *testing.T) {
 		if _, ok := got["password"]; ok {
 			t.Fatalf("a password: %s", raw)
 		}
+		if by := got["requested_by"].(map[string]any); by["name"] != "Ayşe Owner" || by["email"] != "" {
+			t.Fatalf("requested_by: %v", by)
+		}
 		events := got["events"].([]any)
-		if len(events) != 1 || events[0].(map[string]any)["actor_name"] != "Messora" {
-			t.Fatalf("the platform admin is named: %v", events)
+		if len(events) != 2 || events[0].(map[string]any)["actor_name"] != nil || events[1].(map[string]any)["actor_name"] != "Messora" {
+			t.Fatalf("event actors: %v", events)
+		}
+		// The list reads the same way.
+		list, _ := json.Marshal(data(t, "list_data_requests", nil))
+		if strings.Contains(string(list), "@example.com") || strings.Contains(string(list), "Zeynep") {
+			t.Errorf("list_data_requests: %s", list)
 		}
 		// The panel keeps the name.
 		r := h.do(call{method: "GET", path: "/api/v1/privacy/data-requests/" + id, token: owner})
 		h.expect(r, 200, "")
-		if !strings.Contains(string(r.raw), "Zeynep Platform") {
+		if raw := string(r.raw); !strings.Contains(raw, "Zeynep Platform") || !strings.Contains(raw, "owner@example.com") ||
+			!strings.Contains(raw, "unnamed.member@example.com") {
 			t.Fatalf("panel: %s", r.raw)
 		}
 	})
