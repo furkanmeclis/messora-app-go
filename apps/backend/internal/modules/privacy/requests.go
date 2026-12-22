@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -54,13 +55,26 @@ func reader(ctx context.Context) (*principal.Principal, error) {
 func aiClient(p *principal.Principal) bool { return p.MCP != nil || p.Assistant != nil }
 
 // forAIClient is v as a member's AI client reads it: a platform admin who
-// decided the request is "Messora", not named. The panel and the platform
-// keep the names.
+// decided the request is "Messora", not named, and no member's e-mail is
+// in it (the requester's is empty; a name that is an e-mail, the fallback
+// for a member without a name, is left out). The panel and the platform
+// keep the full view.
 func forAIClient(v api.DataRequest) api.DataRequest {
+	if v.RequestedBy != nil {
+		by := *v.RequestedBy
+		by.Email = ""
+		if strings.Contains(by.Name, "@") {
+			by.Name = ""
+		}
+		v.RequestedBy = &by
+	}
 	events := make([]api.DataRequestEvent, len(v.Events))
 	for i, e := range v.Events {
-		if e.ActorKind == api.DataRequestEventActorKindAdmin && e.ActorName != nil {
+		switch {
+		case e.ActorKind == api.DataRequestEventActorKindAdmin && e.ActorName != nil:
 			e.ActorName = ptr("Messora")
+		case e.ActorName != nil && strings.Contains(*e.ActorName, "@"):
+			e.ActorName = nil
 		}
 		events[i] = e
 	}

@@ -54,3 +54,31 @@ func TestAIClientsDoNotNamePlatformAdmins(t *testing.T) {
 		t.Fatal("the caller's request was changed")
 	}
 }
+
+// An AI client never reads a member's e-mail: not the requester's, not an
+// event actor's (whose name falls back to the e-mail when it is empty).
+// The view the panel gets is not changed.
+func TestAIClientsReadNoEmail(t *testing.T) {
+	name := func(s string) *string { return &s }
+	v := api.DataRequest{
+		RequestedBy: &api.DataRequestPerson{Name: "Ayşe Owner", Email: "owner@example.com"},
+		Events: []api.DataRequestEvent{
+			{ActorKind: api.DataRequestEventActorKindCustomer, ActorName: name("ayse@example.com")},
+			{ActorKind: api.DataRequestEventActorKindCustomer, ActorName: name("Ayşe Owner")},
+		},
+	}
+	got := forAIClient(v)
+	if got.RequestedBy.Email != "" || got.RequestedBy.Name != "Ayşe Owner" {
+		t.Fatalf("requester: %+v", got.RequestedBy)
+	}
+	if got.Events[0].ActorName != nil || *got.Events[1].ActorName != "Ayşe Owner" {
+		t.Fatalf("actors: %v %v", got.Events[0].ActorName, got.Events[1].ActorName)
+	}
+	noName := forAIClient(api.DataRequest{RequestedBy: &api.DataRequestPerson{Email: "x@example.com", Name: "x@example.com"}})
+	if noName.RequestedBy.Name != "" || noName.RequestedBy.Email != "" {
+		t.Fatalf("a name that is an e-mail: %+v", noName.RequestedBy)
+	}
+	if v.RequestedBy.Email != "owner@example.com" || *v.Events[0].ActorName != "ayse@example.com" {
+		t.Fatal("the panel's view was changed")
+	}
+}
