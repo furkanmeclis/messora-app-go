@@ -7,6 +7,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
 // ErrorKind classifies a failed provider call so callers know whether and
@@ -53,6 +56,42 @@ type Error struct {
 	Code       string        // provider error code, when given
 	Message    string        // safe to show to admins
 	RetryAfter time.Duration // for KindRateLimited, when the provider says
+	// Plan is the plan's own refusal of a KindNotInPlan error (403
+	// FEATURE_NOT_IN_PLAN, or EXTENSION_NOT_ACTIVE with the extension and
+	// its state); nil otherwise.
+	Plan *apperr.Error
+}
+
+// NotInPlan is a call the workspace's plan refused: refusal is the plan's
+// Require error, kept for the API and the handoff reason.
+func NotInPlan(message string, refusal error) *Error {
+	e := &Error{Kind: KindNotInPlan, Message: message}
+	if pe, ok := apperr.As(refusal); ok {
+		e.Plan = pe
+	}
+	return e
+}
+
+// ExtensionInactive reports whether err is a call refused because the
+// extension giving it (ai-agents, ai-assistant) is not active.
+func ExtensionInactive(err error) bool {
+	var e *Error
+	return errors.As(err, &e) && e.Kind == KindNotInPlan && e.Plan != nil && e.Plan.Code == entitlements.CodeExtensionNotActive
+}
+
+// ExtensionState is the state of the inactive extension of an
+// ExtensionInactive error ("" otherwise).
+func ExtensionState(err error) string {
+	var e *Error
+	if !ExtensionInactive(err) || !errors.As(err, &e) {
+		return ""
+	}
+	for _, d := range e.Plan.Details {
+		if d.Field == "state" {
+			return d.Code
+		}
+	}
+	return ""
 }
 
 func (e *Error) Error() string {

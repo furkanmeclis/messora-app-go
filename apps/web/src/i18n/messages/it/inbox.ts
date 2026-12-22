@@ -245,6 +245,7 @@ const inbox: Messages['inbox'] = {
             ai_budget: 'Il budget IA mensile è esaurito',
             ai_credits: 'Crediti IA esauriti',
             profile_complete: 'I dati del nuovo cliente sono stati raccolti',
+            extension_inactive: 'L’estensione IA non è attiva',
             automation: 'Passata da un’automazione',
         },
         draft: {

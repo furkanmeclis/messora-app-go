@@ -188,6 +188,20 @@ const plans: Messages['plans'] = {
         limit: 'Planınız en fazla {limit} {resource} kullanmanıza izin veriyor; şu an {current}.',
         limitAdded: 'Bu kampanyada {added} yeni kişi var.',
         limitShort: 'Planınızın {resource} sınırına ulaşıldı.',
+        market: 'Market’ten kurun',
+        marketTitle: 'Market eklentisi',
+        marketHint:
+            '{feature} bir Market eklentisi. Kullanmak için Market’ten kurun.',
+        extension: {
+            not_installed:
+                '{feature} bir Market eklentisi; kullanmak için Market’ten kurun.',
+            not_entitled:
+                '{feature} planınıza dahil değil; Market’ten edinebilirsiniz.',
+            paused: '{feature} duraklatılmış; Market’ten devam ettirebilirsiniz.',
+            requires_inactive:
+                '{feature} etkin olmayan başka bir eklentiye ihtiyaç duyuyor.',
+            inactive: '{feature} çalışma alanınızda etkin değil.',
+        },
     },
     banner: {
         credits: 'Bu ayın AI kredisi bitti; AI yanıtları duraklatıldı.',

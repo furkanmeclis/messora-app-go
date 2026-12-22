@@ -247,6 +247,7 @@ const inbox: Messages['inbox'] = {
             ai_credits: 'Crédits IA épuisés',
             profile_complete:
                 'Les informations du nouveau client sont collectées',
+            extension_inactive: 'L’extension IA n’est pas active',
             automation: 'Transférée par une automatisation',
         },
         draft: {

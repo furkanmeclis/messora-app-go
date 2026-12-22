@@ -114,6 +114,46 @@ export const MODULE_FEATURE: Record<string, GatedFeature> = {
     'ai-assistant': 'ai_assistant',
 };
 
+/**
+ * Features that became built-in Market extensions (modules as extensions),
+ * mirroring entitlements.ExtensionOf on the backend: on a catalogue plan
+ * the feature is on exactly when its extension is installed and active.
+ * The MCP packs insights, market and support come with mcp.
+ */
+export const EXTENSION_OF: Readonly<Record<string, string>> = {
+    public_api: 'public-api',
+    webhooks: 'webhooks',
+    ai_agents: 'ai-agents',
+    mcp_server: 'mcp',
+    mcp_insights: 'mcp',
+    mcp_market: 'mcp',
+    mcp_support: 'mcp',
+    ai_assistant: 'ai-assistant',
+    mcp_contacts: 'mcp-contacts',
+    mcp_inbox: 'mcp-inbox',
+    mcp_messaging: 'mcp-messaging',
+    mcp_templates: 'mcp-templates',
+    mcp_campaigns: 'mcp-campaigns',
+    mcp_automations: 'mcp-automations',
+    mcp_webhooks: 'mcp-webhooks',
+    mcp_library: 'mcp-library',
+    mcp_ai_profiles: 'mcp-ai-profiles',
+};
+
+/** The Market extension a feature became, or null. */
+export function extensionOf(feature: string | undefined): string | null {
+    if (!feature) return null;
+    return Object.hasOwn(EXTENSION_OF, feature)
+        ? (EXTENSION_OF[feature] ?? null)
+        : null;
+}
+
+/** The Market page that installs feature's extension, or null. */
+export function marketHrefFor(feature: string | undefined): string | null {
+    const key = extensionOf(feature);
+    return key ? `/market/${key}` : null;
+}
+
 type MeLike = {
     tenant?: { plan?: { features: readonly string[] } | null } | null;
 };

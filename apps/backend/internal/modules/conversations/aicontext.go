@@ -194,6 +194,7 @@ func FallbackSummary(msgs []db.Message, reason Reason, intent string, lang ai.La
 		ReasonAIBudget:           {"Aylık AI bütçesi doldu; müşteriyi siz yanıtlayın.", "The monthly AI budget is used up; answer the customer yourself."},
 		ReasonAICredits:          {"Bu ayın AI kredisi bitti; müşteriyi siz yanıtlayın.", "This month's AI credits are used up; answer the customer yourself."},
 		ReasonProfileComplete:    {"Yeni müşterinin bilgileri toplandı; ihtiyacıyla ilgilenin.", "The new customer's details are collected; take care of their need."},
+		ReasonExtensionInactive:  {"AI ajanları eklentisi etkin değil; müşteriyi siz yanıtlayın.", "The AI agents extension is not active; answer the customer yourself."},
 	}[reason]
 	if tr {
 		s.NextAction = next[0]

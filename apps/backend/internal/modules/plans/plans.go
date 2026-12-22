@@ -163,8 +163,8 @@ func cents(field string, p *api.Price) (*int64, error) {
 
 // catalogToAPI renders a plan of the comparison in pr's currency; rated
 // false (TL without a TL price rate) shows no prices.
-func catalogToAPI(r db.Plan, current string, pr billing.Prices, rated bool) api.CatalogPlan {
-	p := catalogue(r.Limits, r.Features)
+func catalogToAPI(r db.Plan, current string, pr billing.Prices, rated bool, m matrix) api.CatalogPlan {
+	p := m.overlay(r.Key, catalogue(r.Limits, r.Features))
 	out := api.CatalogPlan{Key: r.Key, NameTr: r.NameTr, NameEn: r.NameEn, DescriptionTr: r.DescriptionTr, DescriptionEn: r.DescriptionEn,
 		SortOrder: r.SortOrder, Limits: limitsToAPI(p), Features: featuresToAPI(p), Currency: api.CatalogPlanCurrency(pr.Currency),
 		CustomPricing: r.CustomPricing, Current: r.Key == current, ContactTiers: []api.ContactTier{}}
@@ -183,8 +183,8 @@ func catalogToAPI(r db.Plan, current string, pr billing.Prices, rated bool) api.
 	return out
 }
 
-func platformPlanToAPI(r db.ListPlansRow) api.PlatformPlan {
-	p := catalogue(r.Limits, r.Features)
+func platformPlanToAPI(r db.ListPlansRow, m matrix) api.PlatformPlan {
+	p := m.overlay(r.Key, catalogue(r.Limits, r.Features))
 	return api.PlatformPlan{Key: r.Key, NameTr: r.NameTr, NameEn: r.NameEn, DescriptionTr: r.DescriptionTr, DescriptionEn: r.DescriptionEn,
 		SortOrder: r.SortOrder, Limits: limitsToAPI(p), Features: featuresToAPI(p), Currency: "USD", PriceMonthly: price(r.PriceMonthlyCents),
 		PriceYearly: price(r.PriceYearlyCents), CustomPricing: r.CustomPricing, Active: r.Active, Public: r.Public, TenantCount: r.TenantCount,
@@ -370,9 +370,13 @@ func (s *Service) Catalog(ctx context.Context) ([]api.CatalogPlan, error) {
 	if err != nil {
 		return nil, err
 	}
+	m, err := readMatrix(ctx, s.q)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]api.CatalogPlan, len(rows))
 	for i, r := range rows {
-		out[i] = catalogToAPI(r, current, pr, rated)
+		out[i] = catalogToAPI(r, current, pr, rated, m)
 	}
 	return out, nil
 }
@@ -472,9 +476,13 @@ func (s *Service) ListPlans(ctx context.Context) ([]api.PlatformPlan, error) {
 	if err != nil {
 		return nil, err
 	}
+	m, err := readMatrix(pctx(ctx), s.q)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]api.PlatformPlan, len(rows))
 	for i, r := range rows {
-		out[i] = platformPlanToAPI(r)
+		out[i] = platformPlanToAPI(r, m)
 	}
 	return out, nil
 }
@@ -512,8 +520,13 @@ func mergeLimits(raw []byte, in *api.PlanLimitsInput) ([]byte, error) {
 }
 
 // mergeFeatures applies the features present in in over raw; the result
-// names every feature.
-func mergeFeatures(raw []byte, in *api.PlanFeaturesInput) ([]byte, error) {
+// names every feature. Without keepMoved (saving an existing plan) the
+// features that became Market extensions keep their stored value: the
+// matrix decides them, and an older editor that still sends them changes
+// nothing (ignored rather than refused, so saving such a form keeps
+// working). A new plan (keepMoved) stores them and seeds its matrix rows
+// from them.
+func mergeFeatures(raw []byte, in *api.PlanFeaturesInput, keepMoved bool) ([]byte, error) {
 	m := map[string]bool{}
 	if len(raw) > 0 {
 		if err := json.Unmarshal(raw, &m); err != nil {
@@ -527,6 +540,9 @@ func mergeFeatures(raw []byte, in *api.PlanFeaturesInput) ([]byte, error) {
 		for k := range add {
 			if !entitlements.Known(entitlements.Feature(k)) {
 				return nil, apperr.Validation("features", "Unknown feature: "+k)
+			}
+			if !keepMoved && moved(k) {
+				delete(add, k)
 			}
 		}
 		maps.Copy(m, add)
@@ -555,7 +571,7 @@ func (s *Service) CreatePlan(ctx context.Context, in api.PlatformPlanInput) (api
 	if err != nil {
 		return api.PlatformPlan{}, err
 	}
-	features, err := mergeFeatures(nil, &in.Features)
+	features, err := mergeFeatures(nil, &in.Features, true)
 	if err != nil {
 		return api.PlatformPlan{}, err
 	}
@@ -585,8 +601,16 @@ func (s *Service) CreatePlan(ctx context.Context, in api.PlatformPlanInput) (api
 				return err
 			}
 		}
+		// The new plan's matrix rows (the moved features it names).
+		rules := seedRules(features)
+		for _, k := range sortedKeys(rules) {
+			if _, err := q.UpsertPlanRule(pctx(ctx), db.UpsertPlanRuleParams{PlanKey: p.Key, ExtensionKey: k, State: rules[k],
+				UpdatedBy: actorID(ctx)}); err != nil {
+				return err
+			}
+		}
 		return audit.Record(pctx(ctx), q, audit.Entry{Action: "plan.create", EntityType: "plan",
-			Changes: map[string]any{"key": p.Key, "limits": json.RawMessage(limits), "features": json.RawMessage(features)}})
+			Changes: map[string]any{"key": p.Key, "limits": json.RawMessage(limits), "features": json.RawMessage(features), "extensions": rules}})
 	})
 	if err != nil {
 		return api.PlatformPlan{}, err
@@ -617,7 +641,7 @@ func (s *Service) UpdatePlan(ctx context.Context, key string, in api.PlatformPla
 		if err != nil {
 			return err
 		}
-		features, err := mergeFeatures(cur.Features, in.Features)
+		features, err := mergeFeatures(cur.Features, in.Features, false)
 		if err != nil {
 			return err
 		}

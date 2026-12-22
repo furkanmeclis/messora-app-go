@@ -230,6 +230,7 @@ const admin: Messages['admin'] = {
             mcp: 'MCP-Tool-Pakete',
             automation: 'Automatisierung',
         },
+        marketExtension: 'Market-Erweiterung: {key}',
         featureNames: {
             mcp_server: 'MCP-Server',
             ai_assistant: 'KI-Assistent',

@@ -166,10 +166,11 @@ func (s *Service) authenticate(w http.ResponseWriter, r *http.Request) (*callSes
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "temporarily_unavailable"})
 		return nil, err
 	}
-	if plan != nil && !plan.Has(entitlements.MCPServer) {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "access_denied",
-			"error_description": "The workspace's plan does not include the MCP server (" + entitlements.CodeFeatureNotInPlan + ")"})
-		return nil, errors.New("plan")
+	if plan != nil {
+		if err := plan.Require(entitlements.MCPServer); err != nil {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "access_denied", "error_description": denial(err)})
+			return nil, errors.New("plan")
+		}
 	}
 	p.MCP.Scopes = grantedPacks(row.Scopes, plan)
 	// The endpoint's own flood guard; every tool call is also counted by
@@ -201,6 +202,22 @@ func or(a, b string) string {
 
 // grantedPacks are the packs of scopes that plan includes: what the tools
 // follow (Tool.Allowed), for an operation that spans several packs.
+// denial is the OAuth error_description of a workspace whose plan refuses
+// the MCP server: EXTENSION_NOT_ACTIVE with the mcp extension's state, or
+// FEATURE_NOT_IN_PLAN for a plan without the extension system.
+func denial(refusal error) string {
+	if e, ok := apperr.As(refusal); ok && e.Code == entitlements.CodeExtensionNotActive {
+		state := ""
+		for _, d := range e.Details {
+			if d.Field == "state" {
+				state = d.Code
+			}
+		}
+		return "The workspace's MCP extension is not active (" + entitlements.CodeExtensionNotActive + ": " + state + ")"
+	}
+	return "The workspace's plan does not include the MCP server (" + entitlements.CodeFeatureNotInPlan + ")"
+}
+
 func grantedPacks(scopes []string, plan *entitlements.Plan) []string {
 	var out []string
 	for _, key := range scopes {

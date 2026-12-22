@@ -9193,7 +9193,9 @@ components:
       type: object
     HandoffReason:
       description: 'ai_budget: the company''s monthly AI budget (own keys) is used
-        up; ai_credits: its AI credits (Messora''s keys) are used up.'
+        up; ai_credits: its AI credits (Messora''s keys) are used up; extension_inactive:
+        the AI agents extension is not active (reason_detail: its state: not_installed,
+        not_entitled, paused, requires_inactive).'
       enum:
         - customer_request
         - no_answer
@@ -9207,6 +9209,7 @@ components:
         - ai_credits
         - profile_complete
         - automation
+        - extension_inactive
       type: string
     HandoffRequest:
       additionalProperties: false

@@ -147,8 +147,10 @@ func (s *Service) prepare(ctx context.Context, p *principal.Principal, threadID 
 	if err != nil {
 		return nil, nil, err
 	}
-	if plan != nil && !plan.Has(entitlements.AIAssistant) {
-		return nil, nil, entitlements.ErrFeature(entitlements.AIAssistant)
+	if plan != nil {
+		if err := plan.Require(entitlements.AIAssistant); err != nil {
+			return nil, nil, err
+		}
 	}
 	if err := s.rate(ctx, p); err != nil {
 		return nil, nil, err

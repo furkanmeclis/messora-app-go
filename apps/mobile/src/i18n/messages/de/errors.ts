@@ -133,5 +133,23 @@ const errors: Messages['errors'] = {
     contactLimitShort: 'Der Workspace hat sein Kontaktlimit erreicht.',
     planLimit: 'Ihr Workspace hat ein Limit seines Tarifs erreicht.',
     featureLocked: 'Das ist nicht im Tarif Ihres Workspace enthalten.',
+    EXTENSION_NOT_ACTIVE:
+        'Diese Erweiterung ist in Ihrem Workspace nicht aktiv.',
+    EXTENSION_NOT_OFFERED:
+        'Diese Erweiterung ist nicht im Tarif Ihres Workspace enthalten.',
+    EXTENSION_REQUIRES:
+        'Installieren Sie zuerst die Erweiterungen, die diese benötigt.',
+    EXTENSION_PURCHASE_REQUIRED:
+        'Diese Erweiterung ist nicht im Tarif Ihres Workspace enthalten.',
+    EXTENSION_HAS_DEPENDENTS:
+        'Andere installierte Erweiterungen benötigen diese; entfernen Sie sie zuerst.',
+    extensionNotInstalled:
+        'Diese Erweiterung ist nicht installiert. Ein Admin kann sie im Market des Webpanels installieren.',
+    extensionNotEntitled:
+        'Diese Erweiterung ist nicht im Tarif Ihres Workspace enthalten.',
+    extensionPaused:
+        'Diese Erweiterung ist pausiert. Ein Admin kann sie im Webpanel fortsetzen.',
+    extensionRequiresInactive:
+        'Diese Erweiterung benötigt eine andere Erweiterung, die nicht aktiv ist.',
 };
 export default errors;

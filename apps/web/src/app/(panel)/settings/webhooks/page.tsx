@@ -80,7 +80,7 @@ export default async function WebhooksPage() {
             />
             {!enabled && (
                 <div className="mb-4">
-                    <UpgradeHint testId="webhooks-locked">
+                    <UpgradeHint testId="webhooks-locked" feature="webhooks">
                         {t('plans.gate.webhooks')}
                     </UpgradeHint>
                 </div>

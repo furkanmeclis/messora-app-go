@@ -20457,8 +20457,8 @@ components:
     HandoffReason:
       type: string
       enum: [customer_request, no_answer, low_confidence, critical_intent, unauthorized_action, window_closed, ai_error, manual,
-             ai_budget, ai_credits, profile_complete, automation]
-      description: "ai_budget: the company's monthly AI budget (own keys) is used up; ai_credits: its AI credits (Messora's keys) are used up."
+             ai_budget, ai_credits, profile_complete, automation, extension_inactive]
+      description: "ai_budget: the company's monthly AI budget (own keys) is used up; ai_credits: its AI credits (Messora's keys) are used up; extension_inactive: the AI agents extension is not active (reason_detail: its state: not_installed, not_entitled, paused, requires_inactive)."
     ConversationHandoff:
       type: object
       required: [id, from_type, from_user, to_type, to_user, reason, reason_detail, summary, summary_source, detected_need,
@@ -23823,7 +23823,7 @@ components:
         ai_agents: { type: boolean }
     PlanFeaturesInput:
       type: object
-      description: Features to switch; keys outside the catalogue are refused.
+      description: Features to switch; keys outside the catalogue are refused. On an existing plan the features that became Market extensions (the catalogue names their extension) are ignored, since the plan matrix decides them; a new plan seeds its matrix rows from them (true = included, otherwise purchasable).
       additionalProperties: { type: boolean }
       properties:
         custom_smtp: { type: boolean }
@@ -24257,6 +24257,12 @@ components:
               key: { type: string }
               group: { type: string, enum: [messaging, ai, integrations, workspace, automation, mcp] }
               status: { type: string, enum: [available, planned], description: "planned: shown for later, not switchable yet." }
+              extension:
+                type: string
+                description: >-
+                  The Market extension a moved feature became (modules as extensions). The plan matrix decides
+                  it: the editor shows the extension instead of a switch, and the plan's own switch for it is
+                  ignored when a plan is saved. Absent for the other features.
         limits:
           type: array
           items:

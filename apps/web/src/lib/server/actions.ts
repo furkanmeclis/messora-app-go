@@ -10,7 +10,7 @@ import { apiErrorText } from '@/i18n/api-error';
 import { inSentence } from '@/i18n/text';
 import { validationMessage } from '@/i18n/validation';
 import { createTranslator, type MessageKey } from '@/i18n/translate';
-import { PLAN_PAGE, planError } from '@/lib/plan';
+import { extensionTextKey, PLAN_PAGE, planError } from '@/lib/plan';
 import { BILLING_PAGE, isBillingError } from '@/lib/billing';
 
 /** The message for an API error in the user's language. */
@@ -23,6 +23,15 @@ export async function errorMessage(err: ApiError): Promise<string> {
             const name = t(`plans.features.${plan.feature}.name` as MessageKey);
             return t('plans.upgrade.hint', {
                 feature: name.startsWith('plans.') ? plan.feature : name,
+            });
+        }
+        if (plan.kind === 'extension') {
+            const name = plan.feature
+                ? t(`plans.features.${plan.feature}.name` as MessageKey)
+                : plan.extension;
+            return t(extensionTextKey(plan.state) as MessageKey, {
+                feature: name.startsWith('plans.') ? plan.feature : name,
+                extension: plan.extension,
             });
         }
         const r = t(`plans.resources.${plan.resource}` as MessageKey);

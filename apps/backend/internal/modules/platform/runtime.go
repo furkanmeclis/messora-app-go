@@ -188,11 +188,16 @@ func (s *Service) EntitlementCatalogue() api.PlatformEntitlementCatalogue {
 		if f.Planned {
 			st = api.Planned
 		}
+		var ext *string
+		if f.Extension != "" {
+			ext = &f.Extension
+		}
 		out.Features = append(out.Features, struct {
-			Group  api.PlatformEntitlementCatalogueFeaturesGroup  `json:"group"`
-			Key    string                                         `json:"key"`
-			Status api.PlatformEntitlementCatalogueFeaturesStatus `json:"status"`
-		}{Group: api.PlatformEntitlementCatalogueFeaturesGroup(f.Group), Key: string(f.Key), Status: st})
+			Extension *string                                        `json:"extension,omitempty"`
+			Group     api.PlatformEntitlementCatalogueFeaturesGroup  `json:"group"`
+			Key       string                                         `json:"key"`
+			Status    api.PlatformEntitlementCatalogueFeaturesStatus `json:"status"`
+		}{Extension: ext, Group: api.PlatformEntitlementCatalogueFeaturesGroup(f.Group), Key: string(f.Key), Status: st})
 	}
 	for _, l := range entitlements.LimitCatalogue {
 		out.Limits = append(out.Limits, struct {

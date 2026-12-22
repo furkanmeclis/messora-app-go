@@ -112,6 +112,46 @@ func (s *Service) Install(ctx context.Context, in Install) (out api.InstalledExt
 	return out, created, err
 }
 
+// InstallIncluded installs extension key in workspace tid for platform
+// work (a partner approval opening the provider's workspace) when the
+// workspace's plan includes it; the offer rules apply as for a member's
+// install. No member accepted a privacy declaration, so no consent row is
+// written: the caller records the platform admin's action in the platform
+// audit log. created is false when it was installed already.
+func (s *Service) InstallIncluded(ctx context.Context, tid uuid.UUID, key string) (created bool, err error) {
+	ctx = tenant.Enter(ctx, tid)
+	defer func() {
+		if err == nil && created {
+			s.invalidate(ctx)
+		}
+	}()
+	err = database.InTx(ctx, s.pool, func(tx pgx.Tx) error {
+		if err := LockInstallations(ctx, tx); err != nil {
+			return err
+		}
+		q := db.New(tx)
+		v, err := s.find(ctx, q, key)
+		if err != nil {
+			return err
+		}
+		if _, err := q.GetExtensionInstallation(ctx, key); err == nil {
+			return nil
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if err := s.offered(ctx, q, v); err != nil {
+			return err
+		}
+		if _, err := q.InsertExtensionInstallation(ctx, db.InsertExtensionInstallationParams{ExtensionKey: v.row.Key,
+			Version: v.row.Version, Language: lang(consent.WorkspaceLocale(ctx, q))}); err != nil {
+			return err
+		}
+		created = true
+		return nil
+	})
+	return created, err
+}
+
 // offered refuses installing v when the workspace's plan does not offer it,
 // an extension it requires is not installed or it is sold without a right.
 func (s *Service) offered(ctx context.Context, q *db.Queries, v version) error {

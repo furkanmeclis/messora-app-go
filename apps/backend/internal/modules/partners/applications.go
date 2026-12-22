@@ -333,7 +333,8 @@ func (s *Service) Approve(ctx context.Context, id uuid.UUID, in api.PartnerAppli
 	case !features[string(entitlements.Partner)]:
 		return out, apperr.Validation("plan_key", "The plan does not include the partner feature")
 	case !features[string(entitlements.PublicAPI)]:
-		// Providers work through API keys, which need the public API.
+		// Providers work through API keys, which need the public API
+		// extension included in the plan (the matrix, preflight F-11).
 		return out, apperr.Validation("plan_key", "The plan does not include the public API")
 	}
 	note := strings.TrimSpace(deref(in.Note))
@@ -408,6 +409,21 @@ func (s *Service) Approve(ctx context.Context, id uuid.UUID, in api.PartnerAppli
 			return err
 		}
 		ev("plan_assigned", "system", planKey)
+		// Providers work through API keys: the workspace gets the public
+		// API extension the plan includes, as the approving admin
+		// (preflight F-11).
+		if s.o.InstallPublicAPI != nil {
+			created, err := s.o.InstallPublicAPI(ctx, tid)
+			if err != nil {
+				return err
+			}
+			if created {
+				if err := audit.Record(c, q, audit.Entry{Action: "extension.install", EntityType: "extension", Tenant: &tid,
+					Changes: map[string]any{"extension": "public-api", "via": "partner_approval", "application": id}}); err != nil {
+					return err
+				}
+			}
+		}
 		if _, err := q.DecidePartnerApplication(c, db.DecidePartnerApplicationParams{ID: id, Status: StatusApproved, TenantID: &tid,
 			WorkspaceMode: &mode, PlanKey: &planKey, DecidedBy: &adm.ID, DecisionReason: note}); err != nil {
 			return err

@@ -72,7 +72,13 @@ test.beforeAll(() => {
         VALUES ('${PLAN}', 'Sağlayıcı E2E', 'Provider E2E', 90, '{}',
                 '{"partner": true, "public_api": true, "webhooks": true}', true, false)
         ON CONFLICT (key) DO UPDATE SET active = true,
-            features = plans.features || '{"partner": true, "public_api": true}'::jsonb;`);
+            features = plans.features || '{"partner": true, "public_api": true}'::jsonb;
+        -- The plan matrix decides the features that became Market
+        -- extensions: the provider plan includes the public API and
+        -- webhooks.
+        INSERT INTO extension_plan_rules (plan_key, extension_key, state)
+        VALUES ('${PLAN}', 'public-api', 'included'), ('${PLAN}', 'webhooks', 'included')
+        ON CONFLICT (plan_key, extension_key) DO UPDATE SET state = 'included';`);
 });
 
 test('the website form sends two applications', async ({ request }) => {
@@ -139,6 +145,13 @@ test('the platform admin approves one with a provider plan', async ({
         sql(`SELECT t.plan_key FROM partner_applications a JOIN tenants t ON t.id = a.tenant_id
              WHERE a.email = '${APPROVED.email}'`),
     ).toBe(PLAN);
+    // Providers work through API keys: the approval installed the public
+    // API extension the plan includes.
+    expect(
+        sql(`SELECT count(*) FROM partner_applications a
+             JOIN extension_installations i ON i.tenant_id = a.tenant_id AND i.extension_key = 'public-api'
+             WHERE a.email = '${APPROVED.email}'`),
+    ).toBe('1');
 });
 
 test('the platform admin rejects the other with a reason', async ({ page }) => {

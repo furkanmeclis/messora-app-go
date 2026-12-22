@@ -227,6 +227,7 @@ const admin: Messages['admin'] = {
             mcp: 'MCP araç paketleri',
             automation: 'Otomasyon',
         },
+        marketExtension: 'Market eklentisi: {key}',
         featureNames: {
             mcp_server: 'MCP sunucusu',
             ai_assistant: 'AI asistanı',

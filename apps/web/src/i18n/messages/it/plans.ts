@@ -190,6 +190,20 @@ const plans: Messages['plans'] = {
         limit: 'Il Suo piano consente {limit} {resource}; ne ha {current}.',
         limitAdded: 'Nuovi contatti in questa campagna: {added}.',
         limitShort: 'Il limite del Suo piano per {resource} è stato raggiunto.',
+        market: 'Installi dal Market',
+        marketTitle: 'Un’estensione del Market',
+        marketHint:
+            '{feature} è un’estensione del Market. La installi dal Market per usarla.',
+        extension: {
+            not_installed:
+                '{feature} è un’estensione del Market: la installi per usarla.',
+            not_entitled:
+                '{feature} non è incluso nel Suo piano; lo ottenga nel Market.',
+            paused: '{feature} è in pausa: lo riprenda nel Market.',
+            requires_inactive:
+                '{feature} ha bisogno di un’altra estensione che non è attiva.',
+            inactive: '{feature} non è attivo nel Suo spazio di lavoro.',
+        },
     },
     banner: {
         credits:

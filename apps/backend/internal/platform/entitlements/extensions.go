@@ -54,7 +54,7 @@ const CodeExtensionNotActive = "EXTENSION_NOT_ACTIVE"
 // ExtensionOf maps every moved feature to its extension (preflight F-06).
 // MCPInsights, MCPMarket and MCPSupport come with the mcp extension and
 // have no matrix row of their own.
-var ExtensionOf = map[Feature]string{
+var ExtensionOf = map[Feature]string{ //nolint:gosec // G101: feature → extension keys, no credentials
 	PublicAPI:      "public-api",
 	Webhooks:       "webhooks",
 	AIAgents:       "ai-agents",

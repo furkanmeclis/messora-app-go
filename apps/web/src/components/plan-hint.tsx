@@ -7,7 +7,13 @@ import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useT } from '@/i18n/client';
 import type { MessageKey, Translate } from '@/i18n/translate';
-import { PLAN_PAGE, planError, type PlanFeature } from '@/lib/plan';
+import {
+    extensionTextKey,
+    PLAN_PAGE,
+    planError,
+    type PlanFeature,
+} from '@/lib/plan';
+import { marketHrefFor } from '@/lib/feature-gates';
 import { BILLING_PAGE, isBillingError } from '@/lib/billing';
 
 type ApiErrorLike = {
@@ -35,6 +41,17 @@ export function planErrorText(
 ): string | null {
     const p = planError(e?.code, e?.details);
     if (!p) return null;
+    if (p.kind === 'extension') {
+        // The extension's state says what to do: install it, get it with
+        // the plan, resume it, or activate what it needs.
+        const feature = p.feature
+            ? label(t, `plans.features.${p.feature}.name`, p.feature)
+            : p.extension;
+        return t(extensionTextKey(p.state) as MessageKey, {
+            feature,
+            extension: p.extension,
+        });
+    }
     if (p.kind === 'feature') {
         return t('plans.upgrade.hint', {
             feature: label(t, `plans.features.${p.feature}.name`, p.feature),
@@ -67,10 +84,19 @@ export function toastApiError(
 ) {
     const text = planErrorText(t, e);
     if (text) {
+        // An inactive extension is installed in the Market; the rest is a
+        // plan matter.
+        const p = planError(e?.code, e?.details);
+        const market =
+            p?.kind === 'extension' && p.extension
+                ? `/market/${p.extension}`
+                : null;
         toast.error(text, {
             action: {
-                label: t('plans.upgrade.link'),
-                onClick: () => window.location.assign(PLAN_PAGE),
+                label: market
+                    ? t('plans.upgrade.market')
+                    : t('plans.upgrade.link'),
+                onClick: () => window.location.assign(market ?? PLAN_PAGE),
             },
         });
         return;
@@ -98,23 +124,39 @@ export function UpgradeHint({
     testId?: string;
 }) {
     const t = useT();
+    // A feature that became a Market extension is installed there.
+    const market = marketHrefFor(feature);
     return (
         <Alert data-testid={testId ?? 'upgrade-hint'}>
             <Sparkles />
-            <AlertTitle>{t('plans.upgrade.title')}</AlertTitle>
+            <AlertTitle>
+                {market
+                    ? t('plans.upgrade.marketTitle')
+                    : t('plans.upgrade.title')}
+            </AlertTitle>
             <AlertDescription>
                 <p>
                     {children ??
                         (feature &&
-                            t('plans.upgrade.hint', {
-                                feature: t(`plans.features.${feature}.name`),
-                            }))}
+                            t(
+                                market
+                                    ? 'plans.upgrade.marketHint'
+                                    : 'plans.upgrade.hint',
+                                {
+                                    feature: t(
+                                        `plans.features.${feature}.name`,
+                                    ),
+                                },
+                            ))}
                 </p>
                 <Link
-                    href={PLAN_PAGE}
+                    href={market ?? PLAN_PAGE}
+                    data-testid={market ? 'upgrade-hint-market' : undefined}
                     className="font-medium text-primary underline-offset-4 hover:underline"
                 >
-                    {t('plans.upgrade.link')}
+                    {market
+                        ? t('plans.upgrade.market')
+                        : t('plans.upgrade.link')}
                 </Link>
             </AlertDescription>
         </Alert>

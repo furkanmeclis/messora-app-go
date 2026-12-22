@@ -96,6 +96,7 @@ const dashboard: Messages['dashboard'] = {
         ai_budget: 'Aylık AI bütçesi doldu',
         ai_credits: 'AI kredisi bitti',
         profile_complete: 'Yeni müşterinin bilgileri toplandı',
+        extension_inactive: 'AI eklentisi etkin değil',
         automation: 'Bir otomasyon devretti',
     },
     showAll: 'Tümü ({count})',

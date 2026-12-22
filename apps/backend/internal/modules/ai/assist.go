@@ -43,8 +43,8 @@ func (s *Service) assistRoute(ctx context.Context) (route, error) {
 	if err != nil {
 		return route{}, err
 	}
-	if !plan.Has(entitlements.AIAssistant) {
-		return route{}, &Error{Kind: KindNotInPlan, Message: "the AI assistant is not included in the workspace's plan"}
+	if err := plan.Require(entitlements.AIAssistant); err != nil {
+		return route{}, NotInPlan("the AI assistant is not included in the workspace's plan", err)
 	}
 	if b, err := s.budgetOf(ctx, s.q, st); err != nil {
 		return route{}, err

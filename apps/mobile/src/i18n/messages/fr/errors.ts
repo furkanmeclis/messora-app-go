@@ -124,5 +124,23 @@ const errors: Messages['errors'] = {
     contactLimitShort: 'L’espace de travail a atteint sa limite de contacts.',
     planLimit: 'Votre espace de travail a atteint une limite de son forfait.',
     featureLocked: 'Non inclus dans le forfait de votre espace de travail.',
+    EXTENSION_NOT_ACTIVE:
+        'Cette extension n’est pas active dans votre espace de travail.',
+    EXTENSION_NOT_OFFERED:
+        'Cette extension n’est pas incluse dans le forfait de votre espace de travail.',
+    EXTENSION_REQUIRES:
+        'Installez d’abord les extensions dont celle-ci a besoin.',
+    EXTENSION_PURCHASE_REQUIRED:
+        'Cette extension n’est pas incluse dans le forfait de votre espace de travail.',
+    EXTENSION_HAS_DEPENDENTS:
+        'D’autres extensions installées ont besoin de celle-ci ; retirez-les d’abord.',
+    extensionNotInstalled:
+        'Cette extension n’est pas installée. Un administrateur peut l’installer dans le Market du panneau web.',
+    extensionNotEntitled:
+        'Cette extension n’est pas incluse dans le forfait de votre espace de travail.',
+    extensionPaused:
+        'Cette extension est en pause. Un administrateur peut la reprendre dans le panneau web.',
+    extensionRequiresInactive:
+        'Cette extension a besoin d’une autre extension qui n’est pas active.',
 };
 export default errors;

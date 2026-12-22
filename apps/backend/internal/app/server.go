@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -564,14 +563,9 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 			}
 			return v.DefaultTimezone
 		},
-		PlanFeatures: func(ctx context.Context, key string) (map[string]bool, bool, error) {
-			p, err := q.GetPlan(tenant.Platform(ctx), key)
-			if err != nil {
-				return nil, false, err
-			}
-			f := map[string]bool{}
-			_ = json.Unmarshal(p.Features, &f)
-			return f, p.Active, nil
+		PlanFeatures: out.plansSvc.PlanFeatures,
+		InstallPublicAPI: func(ctx context.Context, id uuid.UUID) (bool, error) {
+			return out.market.InstallIncluded(ctx, id, "public-api")
 		}})
 	// Partner API sends settle their credits and reach the provider's
 	// webhooks in the transactions that record their states and replies.

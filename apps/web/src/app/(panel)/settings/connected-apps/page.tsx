@@ -54,7 +54,7 @@ export default async function ConnectedAppsPage({
             <SettingsHeading page="mcp" />
             {!info.in_plan && (
                 <div className="mb-4">
-                    <UpgradeHint testId="mcp-locked">
+                    <UpgradeHint testId="mcp-locked" feature="mcp_server">
                         {t('mcp.consent.planBody')}
                     </UpgradeHint>
                 </div>

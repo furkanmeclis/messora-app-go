@@ -96,6 +96,7 @@ const dashboard: Messages['dashboard'] = {
         ai_budget: 'Le budget IA mensuel est épuisé',
         ai_credits: 'Crédits IA épuisés',
         profile_complete: 'Les informations du nouveau client sont collectées',
+        extension_inactive: 'L’extension IA n’est pas active',
         automation: 'Transférée par une automatisation',
     },
     showAll: 'Tout afficher ({count})',

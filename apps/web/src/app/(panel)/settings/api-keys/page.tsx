@@ -63,7 +63,10 @@ export default async function ApiKeysPage() {
             />
             {!publicApi && (
                 <div className="mb-4">
-                    <UpgradeHint testId="public-api-locked">
+                    <UpgradeHint
+                        testId="public-api-locked"
+                        feature="public_api"
+                    >
                         {t('plans.gate.apiKeys')}
                     </UpgradeHint>
                 </div>

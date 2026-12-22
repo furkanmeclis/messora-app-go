@@ -16587,7 +16587,7 @@ export interface components {
             note?: string;
         };
         /**
-         * @description ai_budget: the company's monthly AI budget (own keys) is used up; ai_credits: its AI credits (Messora's keys) are used up.
+         * @description ai_budget: the company's monthly AI budget (own keys) is used up; ai_credits: its AI credits (Messora's keys) are used up; extension_inactive: the AI agents extension is not active (reason_detail: its state: not_installed, not_entitled, paused, requires_inactive).
          * @enum {string}
          */
         HandoffReason:
@@ -16602,7 +16602,8 @@ export interface components {
             | 'ai_budget'
             | 'ai_credits'
             | 'profile_complete'
-            | 'automation';
+            | 'automation'
+            | 'extension_inactive';
         /**
          * @example {
          *       "id": "0195f0c2-6b1e-7c4a-9d3e-2f1a4b5c6d7e",
@@ -20608,7 +20609,7 @@ export interface components {
         } & {
             [key: string]: boolean;
         };
-        /** @description Features to switch; keys outside the catalogue are refused. */
+        /** @description Features to switch; keys outside the catalogue are refused. On an existing plan the features that became Market extensions (the catalogue names their extension) are ignored, since the plan matrix decides them; a new plan seeds its matrix rows from them (true = included, otherwise purchasable). */
         PlanFeaturesInput: {
             custom_smtp?: boolean;
             byo_ai_keys?: boolean;
@@ -21213,6 +21214,8 @@ export interface components {
                  * @enum {string}
                  */
                 status: 'available' | 'planned';
+                /** @description The Market extension a moved feature became (modules as extensions). The plan matrix decides it: the editor shows the extension instead of a switch, and the plan's own switch for it is ignored when a plan is saved. Absent for the other features. */
+                extension?: string;
             }[];
             limits: {
                 /** @description A PlanLimits field. */

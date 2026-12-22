@@ -394,6 +394,12 @@ func reasonOf(err error) (string, bool) {
 func refusal(err error) error {
 	switch ai.KindOf(err) {
 	case ai.KindNotInPlan:
+		// The plan's own refusal: EXTENSION_NOT_ACTIVE when the
+		// assistant's extension is not active (preflight F-09).
+		var ae *ai.Error
+		if errors.As(err, &ae) && ae.Plan != nil {
+			return ae.Plan
+		}
 		return entitlements.ErrFeature(entitlements.AIAssistant)
 	case ai.KindDisabled:
 		return apperr.Conflict("AI_DISABLED", "AI is turned off for the workspace (Settings → AI)")

@@ -8849,10 +8849,10 @@ export interface components {
             meta: components["schemas"]["Meta"];
         };
         /**
-         * @description ai_budget: the company's monthly AI budget (own keys) is used up; ai_credits: its AI credits (Messora's keys) are used up.
+         * @description ai_budget: the company's monthly AI budget (own keys) is used up; ai_credits: its AI credits (Messora's keys) are used up; extension_inactive: the AI agents extension is not active (reason_detail: its state: not_installed, not_entitled, paused, requires_inactive).
          * @enum {string}
          */
-        HandoffReason: "customer_request" | "no_answer" | "low_confidence" | "critical_intent" | "unauthorized_action" | "window_closed" | "ai_error" | "manual" | "ai_budget" | "ai_credits" | "profile_complete" | "automation";
+        HandoffReason: "customer_request" | "no_answer" | "low_confidence" | "critical_intent" | "unauthorized_action" | "window_closed" | "ai_error" | "manual" | "ai_budget" | "ai_credits" | "profile_complete" | "automation" | "extension_inactive";
         HandoffRequest: {
             /**
              * Format: uuid

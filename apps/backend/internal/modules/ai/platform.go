@@ -463,9 +463,6 @@ func (s *Service) OwnKeysAllowed(ctx context.Context) bool {
 	return err == nil && p.Has(entitlements.BYOAIKeys)
 }
 
-// errNotInPlan is a call of a company whose plan has no AI.
-var errNotInPlan = &Error{Kind: KindNotInPlan, Message: "AI is not included in the workspace's plan"}
-
 // errCreditsExhausted is a call with the platform's keys without credits.
 var errCreditsExhausted = &Error{Kind: KindCreditsExhausted, Message: "the workspace's AI credits are used up"}
 
@@ -530,8 +527,8 @@ func (s *Service) resolve(ctx context.Context, c Call) (route, error) {
 	if err != nil {
 		return route{}, err
 	}
-	if !plan.Has(entitlements.AIAgents) {
-		return route{}, errNotInPlan
+	if err := plan.Require(entitlements.AIAgents); err != nil {
+		return route{}, NotInPlan("AI is not included in the workspace's plan", err)
 	}
 	if plan.Has(entitlements.BYOAIKeys) {
 		own, model, err := s.chosenOwn(ctx, c, st)

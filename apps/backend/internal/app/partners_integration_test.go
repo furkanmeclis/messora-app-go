@@ -49,6 +49,14 @@ func (h *harness) providerPlan(key string, partner bool) {
 		VALUES ($1, $1, $1, '{}', $2, 6900, false)`, key, features); err != nil {
 		h.t.Fatal(err)
 	}
+	// As the plan editor does (Task 1.5): the moved features seed the
+	// plan's matrix rows, which approvals and gates read.
+	if _, err := h.owner.Exec(context.Background(), `INSERT INTO extension_plan_rules (plan_key, extension_key, state)
+		SELECT $1, k, CASE WHEN ($2::jsonb)->>f = 'true' THEN 'included' ELSE 'purchasable' END
+		FROM (VALUES ('public_api', 'public-api'), ('webhooks', 'webhooks')) AS m (f, k)`, key, features); err != nil {
+		h.t.Fatal(err)
+	}
+	h.svc.planDB.InvalidateAll()
 }
 
 func (h *harness) applicationEvents(id string) []string {

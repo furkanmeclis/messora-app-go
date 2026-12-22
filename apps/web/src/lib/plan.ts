@@ -119,12 +119,38 @@ export type PlanError =
           /** People a campaign would add (detail "new_contacts"). */
           added?: number;
       }
-    | { kind: 'feature'; feature: string };
+    | { kind: 'feature'; feature: string }
+    | {
+          kind: 'extension';
+          /** The moved feature (empty for an install check). */
+          feature: string;
+          /** The Market extension that gives it. */
+          extension: string;
+          /** not_installed, not_entitled, paused or requires_inactive. */
+          state: string;
+      };
+
+const EXTENSION_STATES = [
+    'not_installed',
+    'not_entitled',
+    'paused',
+    'requires_inactive',
+] as const;
+
+/**
+ * The message key that explains an inactive extension by its state
+ * (plans.upgrade.extension.*); an unknown state reads as inactive.
+ */
+export function extensionTextKey(state: string): string {
+    const known = (EXTENSION_STATES as readonly string[]).includes(state);
+    return `plans.upgrade.extension.${known ? state : 'inactive'}`;
+}
 
 /**
  * Reads the plan errors of the API: 409 PLAN_LIMIT_REACHED (details
  * field "limit"/"current", code = resource) and 403 FEATURE_NOT_IN_PLAN
- * (details field "feature", code = feature). Anything else: null.
+ * (details field "feature", code = feature) and 403 EXTENSION_NOT_ACTIVE
+ * (details "feature", "extension" and "state"). Anything else: null.
  */
 export function planError(
     code: string | undefined,
@@ -155,6 +181,16 @@ export function planError(
     if (code === 'FEATURE_NOT_IN_PLAN') {
         const f = ds.find((d) => d.field === 'feature');
         return { kind: 'feature', feature: f?.code ?? '' };
+    }
+    if (code === 'EXTENSION_NOT_ACTIVE') {
+        const of = (field: string) =>
+            ds.find((d) => d.field === field)?.code ?? '';
+        return {
+            kind: 'extension',
+            feature: of('feature'),
+            extension: of('extension'),
+            state: of('state'),
+        };
     }
     return null;
 }

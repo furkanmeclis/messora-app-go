@@ -163,6 +163,45 @@ describe('errors', () => {
         );
     });
 
+    it('explains inactive extensions by their state, without upsell', () => {
+        const inactive = (state: string) =>
+            new ApiError(403, 'EXTENSION_NOT_ACTIVE', 'x', undefined, [
+                { field: 'feature', code: 'ai_agents' },
+                { field: 'extension', code: 'ai-agents' },
+                { field: 'state', code: state },
+            ]);
+        expect(errorMessage(t, inactive('not_installed'))).toBe(
+            dictionaries.en.errors.extensionNotInstalled,
+        );
+        expect(errorMessage(t, inactive('paused'))).toBe(
+            dictionaries.en.errors.extensionPaused,
+        );
+        expect(errorMessage(t, inactive('not_entitled'))).toBe(
+            dictionaries.en.errors.extensionNotEntitled,
+        );
+        expect(errorMessage(t, inactive('requires_inactive'))).toBe(
+            dictionaries.en.errors.extensionRequiresInactive,
+        );
+        // An unknown state still reads as inactive.
+        expect(errorMessage(t, inactive('later'))).toBe(
+            dictionaries.en.errors.EXTENSION_NOT_ACTIVE,
+        );
+        for (const code of [
+            'EXTENSION_NOT_OFFERED',
+            'EXTENSION_REQUIRES',
+            'EXTENSION_PURCHASE_REQUIRED',
+            'EXTENSION_HAS_DEPENDENTS',
+        ]) {
+            const err = new ApiError(409, code, 'x');
+            expect(errorMessage(t, err)).toBe(
+                (dictionaries.en.errors as Record<string, string>)[code],
+            );
+            expect(errorMessage(tr, err)).not.toMatch(
+                /bill|upgrade|fatura|yükselt|ödeme/i,
+            );
+        }
+    });
+
     it('says the sign-in could not be stored when the keychain refuses', async () => {
         const failed = guardKeychain(async () => {
             throw new Error('Keychain access failed: -34018');

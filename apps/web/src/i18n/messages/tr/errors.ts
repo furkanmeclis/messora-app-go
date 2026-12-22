@@ -336,5 +336,12 @@ const errors: Messages['errors'] = {
         'Sunucudan beklenmeyen bir yanıt geldi. Tekrar deneyin.',
     WEB_PUSH_DISABLED: 'Tarayıcı bildirimleri kullanılamıyor.',
     WEB_PUSH_UNAVAILABLE: 'Tarayıcı bildirimleri burada ayarlanamaz.',
+    EXTENSION_NOT_ACTIVE: 'Bu eklenti çalışma alanınızda etkin değil.',
+    EXTENSION_NOT_OFFERED: 'Planınız bu eklentiyi sunmuyor.',
+    EXTENSION_REQUIRES: 'Önce bu eklentinin ihtiyaç duyduğu eklentileri kurun.',
+    EXTENSION_PURCHASE_REQUIRED:
+        'Bu eklenti planınızda ücretli; önce Market’ten satın alın.',
+    EXTENSION_HAS_DEPENDENTS:
+        'Kurulu başka eklentiler buna ihtiyaç duyuyor; önce onları kaldırın.',
 };
 export default errors;

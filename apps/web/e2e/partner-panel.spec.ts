@@ -67,6 +67,12 @@ test.beforeAll(() => {
                 '{"partner": true, "public_api": true, "webhooks": true}', true, false)
         ON CONFLICT (key) DO UPDATE SET active = true,
             features = plans.features || '{"partner": true, "public_api": true}'::jsonb;
+        -- The plan matrix decides the features that became Market
+        -- extensions: the provider plan includes the public API and
+        -- webhooks.
+        INSERT INTO extension_plan_rules (plan_key, extension_key, state)
+        VALUES ('${PLAN}', 'public-api', 'included'), ('${PLAN}', 'webhooks', 'included')
+        ON CONFLICT (plan_key, extension_key) DO UPDATE SET state = 'included';
         INSERT INTO tenants (slug, name, subscription_status, plan_key)
         VALUES ('${SLUG}', '${COMPANY}', 'active', '${PLAN}');
         INSERT INTO users (email, name, password_hash, email_verified_at)

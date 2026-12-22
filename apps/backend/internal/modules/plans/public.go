@@ -43,6 +43,9 @@ func (s *Service) PublicCatalog(r *http.Request) (api.PublicPlanCatalog, error) 
 	q.usdTax, _ = pricing.ForeignTax(now)
 	q.tryTax, _ = pricing.TaxFor(billing.HomeCountry, now)
 	q.try, q.tryOK = pricing.PricesIn(billing.TRY, now)
+	if q.matrix, err = readMatrix(ctx, s.q); err != nil {
+		return api.PublicPlanCatalog{}, err
+	}
 	return publicCatalog(rows, updated, q), nil
 }
 
@@ -53,6 +56,8 @@ type publicQuote struct {
 	usdTax, tryTax billing.Tax
 	try            billing.Prices
 	tryOK          bool
+	// matrix decides the moved features (nil: the stored ones).
+	matrix matrix
 }
 
 // lira is a dollar list price as a number of lira at the TL price rate
@@ -83,7 +88,7 @@ func publicCatalog(rows []db.Plan, updated time.Time, q publicQuote) api.PublicP
 }
 
 func publicPlanToAPI(r db.Plan, q publicQuote) api.PublicPlan {
-	p := catalogue(r.Limits, r.Features)
+	p := q.matrix.overlay(r.Key, catalogue(r.Limits, r.Features))
 	// null = no limit (custom per offer on a custom-priced plan); 0 = the
 	// plan lacks the feature the limit belongs to.
 	limit := func(n int64, feature entitlements.Feature) *int64 {

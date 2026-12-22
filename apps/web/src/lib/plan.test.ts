@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
     formatBytes,
     formatCredits,
+    extensionTextKey,
     formatPrice,
     hasFeature,
     parseOverrides,
@@ -113,4 +114,41 @@ test('parseOverrides validates keys and values', () => {
         ok: false,
         error: 'features.webhooks',
     });
+});
+
+test('planError reads EXTENSION_NOT_ACTIVE with its extension and state', () => {
+    assert.deepEqual(
+        planError('EXTENSION_NOT_ACTIVE', [
+            { field: 'feature', code: 'public_api' },
+            { field: 'extension', code: 'public-api' },
+            { field: 'state', code: 'not_installed' },
+        ]),
+        {
+            kind: 'extension',
+            feature: 'public_api',
+            extension: 'public-api',
+            state: 'not_installed',
+        },
+    );
+    // An install check names no feature.
+    assert.deepEqual(
+        planError('EXTENSION_NOT_ACTIVE', [
+            { field: 'extension', code: 'mcp' },
+            { field: 'state', code: 'paused' },
+        ]),
+        { kind: 'extension', feature: '', extension: 'mcp', state: 'paused' },
+    );
+});
+
+test('extensionTextKey picks the text for an extension state', () => {
+    assert.equal(
+        extensionTextKey('not_installed'),
+        'plans.upgrade.extension.not_installed',
+    );
+    assert.equal(extensionTextKey('paused'), 'plans.upgrade.extension.paused');
+    assert.equal(
+        extensionTextKey('constructor'),
+        'plans.upgrade.extension.inactive',
+    );
+    assert.equal(extensionTextKey(''), 'plans.upgrade.extension.inactive');
 });

@@ -239,6 +239,7 @@ const inbox = {
             ai_budget: 'The monthly AI budget is used up',
             ai_credits: 'AI credits used up',
             profile_complete: 'The new customer’s details are collected',
+            extension_inactive: 'The AI extension is not active',
             automation: 'Handed over by an automation',
         },
         draft: {

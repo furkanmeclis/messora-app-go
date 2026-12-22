@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
     createBody,
     draftOf,
+    editableFeatures,
     fromGiB,
     GIB,
     isDirty,
@@ -102,4 +103,23 @@ test('storage converts between GiB and bytes', () => {
     assert.equal(toGiB(20 * GIB), 20);
     assert.equal(fromGiB(1.5), 1.5 * GIB);
     assert.equal(createBody(draftOf(plan, [], [])).price_yearly, null);
+});
+
+test('editableFeatures leaves out planned features and Market extensions', () => {
+    const catalogue = [
+        { key: 'custom_smtp', status: 'available' },
+        { key: 'public_api', status: 'available', extension: 'public-api' },
+        { key: 'mcp_insights', status: 'available', extension: 'mcp' },
+        { key: 'later', status: 'planned' },
+    ];
+    assert.deepEqual(editableFeatures(catalogue), ['custom_smtp']);
+    // A plan's draft then never carries the moved switches: neither a
+    // PATCH nor a new plan's body names them.
+    const d = draftOf(
+        { ...plan, features: { public_api: true, custom_smtp: false } },
+        ['users'],
+        editableFeatures(catalogue),
+    );
+    assert.deepEqual(d.features, { custom_smtp: false });
+    assert.deepEqual(createBody(d).features, { custom_smtp: false });
 });

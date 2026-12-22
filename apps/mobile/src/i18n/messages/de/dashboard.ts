@@ -96,6 +96,7 @@ const dashboard: Messages['dashboard'] = {
         ai_budget: 'Das monatliche KI-Budget ist aufgebraucht',
         ai_credits: 'KI-Credits aufgebraucht',
         profile_complete: 'Die Angaben des neuen Kunden sind erfasst',
+        extension_inactive: 'Die KI-Erweiterung ist nicht aktiv',
         automation: 'Von einer Automatisierung übergeben',
     },
     showAll: 'Alle anzeigen ({count})',

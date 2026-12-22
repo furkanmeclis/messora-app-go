@@ -4,6 +4,7 @@ package database_test
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -67,7 +68,7 @@ func TestMatrixSeedFromFeatures(t *testing.T) {
 		t.Helper()
 		var s string
 		err := owner.QueryRow(ctx, `SELECT state FROM extension_plan_rules WHERE plan_key = $1 AND extension_key = $2`, plan, key).Scan(&s)
-		if err == pgx.ErrNoRows {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return ""
 		}
 		if err != nil {
