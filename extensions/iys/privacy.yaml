@@ -1,0 +1,33 @@
+# The data declaration of İYS. Numbers go only to the İYS integrator (or
+# İYS itself) the company chooses, with the company's own credentials.
+# Texts are locale keys (locales/*.json).
+version: 1
+role: privacy.role
+flows:
+  - id: status_checks
+    direction: messora_to_third_party
+    data: [contact.phone]
+    purpose: privacy.purpose.status_checks
+    trigger: on_request
+    destination: { party: customer_chosen, location: privacy.location.your_integrator }
+  - id: opt_out_reports
+    direction: messora_to_third_party
+    data: [contact.phone, consent.marketing]
+    purpose: privacy.purpose.opt_out_reports
+    trigger: on_change
+    destination: { party: customer_chosen, location: privacy.location.your_integrator }
+    optional: true
+  - id: consent_changes_in
+    direction: third_party_to_messora
+    data: [contact.phone, consent.iys_status]
+    purpose: privacy.purpose.consent_changes_in
+    trigger: on_event
+    destination: { party: customer_chosen, location: privacy.location.your_integrator }
+    optional: true
+stored_by_messora:
+  - { data: [iys.credentials], form: encrypted, retention: until_deleted, purpose: privacy.purpose.credentials }
+  - { data: [iys.status], form: plain, retention: until_deleted, purpose: privacy.purpose.status }
+  - { data: [iys.reports], form: plain, retention: until_deleted, purpose: privacy.purpose.reports }
+not_done: [privacy.not.other_parties, privacy.not.sell, privacy.not.train]
+responsibility: privacy.responsibility
+subprocessor: false        # the company's own integrator, chosen and contracted by the company

@@ -1,0 +1,31 @@
+# İYS: checks of Türkiye's commercial message register (İleti Yönetim
+# Sistemi) for marketing templates sent to Turkish (+90) numbers, opt-out
+# reports to İYS through the company's own integrator (docs/IYS.md).
+# Format: docs/EXTENSIONS.md, schema: ../schema/extension.schema.json
+# A built-in extension: its code is the main app's own and the main app
+# publishes it (messora migrate, embedded copy: make builtins).
+key: iys
+version: 1.0.0
+kind: addon
+publisher: messora
+categories: [addon]
+runtime: builtin
+
+name: name
+summary: summary
+description: description
+links:
+  docs: docs/{lang}/guide.md
+  support: https://messora.tech/help
+
+assets:
+  icon: assets/icon.svg
+
+# Free on every plan: offered "included" without a matrix row
+# (entitlements.DefaultOffer). Only a member installs it, in the Market.
+pricing:
+  - { id: free, model: free }
+
+# The main app's own code does the work; the extension grants no new
+# permissions inside Messora (iys.read and iys.manage are role permissions).
+permissions: []
