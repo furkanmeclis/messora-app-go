@@ -424,5 +424,7 @@ const errors: Messages['errors'] = {
         'Este departamento está archivado; restáurelo primero.',
     DEPARTMENT_DEFAULT_REQUIRED:
         'Elija un departamento predeterminado antes de terminar la configuración.',
+    CONVERSATION_READ_ONLY:
+        'Puede leer esta conversación pero no actuar en ella: se transfirió a otro departamento.',
 };
 export default errors;

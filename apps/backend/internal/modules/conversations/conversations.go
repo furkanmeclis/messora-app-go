@@ -2,10 +2,11 @@
 // business number, derived from messages (see messaging/conversation.go,
 // which keeps it current in the transaction of every message write).
 //
-// Visibility rules, enforced on every operation:
+// Visibility rules, enforced on every operation (visibility.go, Viewer):
 //   - conversations.read_all sees every conversation;
 //   - conversations.read alone sees conversations assigned to the caller or
-//     to nobody.
+//     to nobody; in Departments mode, those of the caller's departments
+//     (read-only after a transfer, with a grant), never while routing runs.
 //
 // A conversation the caller may not see answers 404, exactly like one that
 // does not exist.
@@ -58,6 +59,8 @@ type Service struct {
 	// readOnly reports a read-only subscription: the AI
 	// does not answer while it is.
 	readOnly func(ctx context.Context) bool
+	// deptMode reports Departments mode (nil: never).
+	deptMode func(ctx context.Context) (bool, error)
 }
 
 // SetReadOnly installs billing's read-only check.
@@ -73,31 +76,9 @@ var errNotFound = apperr.NotFound("Conversation not found.")
 // SeesAll reports whether p may read every conversation.
 func SeesAll(p *principal.Principal) bool { return p != nil && p.Has(PermReadAll) }
 
-// Visible reports whether p may read a conversation with the given assignee.
-func Visible(p *principal.Principal, assignee *uuid.UUID) bool {
-	switch {
-	case p == nil:
-		return false
-	case p.Has(PermReadAll):
-		return true
-	case !p.Has(PermRead):
-		return false
-	}
-	return assignee == nil || *assignee == p.ID
-}
-
-// load returns a conversation visible to p.
-func (s *Service) load(ctx context.Context, q *db.Queries, p *principal.Principal, id uuid.UUID) (db.Conversation, error) {
-	c, err := q.GetConversation(ctx, id)
-	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !Visible(p, c.AssigneeID)) {
-		return db.Conversation{}, errNotFound
-	}
-	return c, err
-}
-
 // CanRead is the realtime channel check for users with conversations.read.
 func (s *Service) CanRead(ctx context.Context, p *principal.Principal, id uuid.UUID) (bool, error) {
-	_, err := s.load(ctx, s.q, p, id)
+	_, err := s.load(ctx, s.q, p, id, AccessReadOnly)
 	if errors.Is(err, errNotFound) {
 		return false, nil
 	}
@@ -110,8 +91,13 @@ func (s *Service) ChangedSince(ctx context.Context, p *principal.Principal, scop
 	if p == nil {
 		return nil, errNotFound
 	}
-	return s.q.ListConversationsChangedSince(ctx, db.ListConversationsChangedSinceParams{Since: since, SeeAll: SeesAll(p), ViewerID: p.ID,
-		OnlyUnassigned: scope.Unassigned, AssigneeID: scope.Assignee, ID: scope.ID, Lim: int32(min(limit, 1000))}) //nolint:gosec // bounded above
+	v, err := s.ViewerFor(ctx, s.q, p)
+	if err != nil {
+		return nil, err
+	}
+	return s.q.ListConversationsChangedSince(ctx, db.ListConversationsChangedSinceParams{Since: since, SeeAll: v.SeesAll, ViewerID: p.ID,
+		DeptMode: v.DeptMode, MyDepartments: v.SQLDepartments(), OnlyUnassigned: scope.Unassigned, AssigneeID: scope.Assignee, ID: scope.ID,
+		DepartmentID: scope.Department, Lim: int32(min(limit, 1000))}) //nolint:gosec // bounded above
 }
 
 // Filter narrows a listing.
@@ -125,11 +111,16 @@ type Filter struct {
 	AI            string    // "", "ai" (the AI owns it) or "waiting_human" (escalated, not taken)
 	Window        string    // "", "open", "closing" (open, ends within messaging.WindowClosingThreshold) or "closed"
 	Now           time.Time // clock for Window; zero means time.Now()
+	DepartmentID  *uuid.UUID
+	// Routing lists only conversations whose routing runs (read_all).
+	Routing bool
 }
 
 // params turns f into query parameters for p.
-func (f Filter) params(p *principal.Principal) (db.ListConversationsParams, error) {
-	out := db.ListConversationsParams{SeeAll: SeesAll(p), ViewerID: p.ID, Status: f.Status, PhoneNumberID: f.PhoneNumberID, ContactID: f.ContactID, OnlyUnread: f.UnreadOnly}
+func (f Filter) params(p *principal.Principal, v Viewer) (db.ListConversationsParams, error) {
+	out := db.ListConversationsParams{SeeAll: v.SeesAll, ViewerID: p.ID, DeptMode: v.DeptMode, MyDepartments: v.SQLDepartments(),
+		Status: f.Status, PhoneNumberID: f.PhoneNumberID, ContactID: f.ContactID, OnlyUnread: f.UnreadOnly, DepartmentID: f.DepartmentID,
+		OnlyRouting: f.Routing && v.SeesAll}
 	switch f.AI {
 	case "":
 	case "ai":
@@ -183,9 +174,18 @@ func (f Filter) params(p *principal.Principal) (db.ListConversationsParams, erro
 }
 
 // List returns up to limit conversations visible to p, most recent first,
-// after the cursor conversation.
-func (s *Service) List(ctx context.Context, p *principal.Principal, f Filter, cursor *uuid.UUID, limit int) ([]db.ListConversationsRow, error) {
-	params, err := f.params(p)
+// after the cursor conversation, and p as their viewer.
+func (s *Service) List(ctx context.Context, p *principal.Principal, f Filter, cursor *uuid.UUID, limit int) ([]db.ListConversationsRow, Viewer, error) {
+	v, err := s.ViewerFor(ctx, s.q, p)
+	if err != nil {
+		return nil, v, err
+	}
+	rows, err := s.list(ctx, p, v, f, cursor, limit)
+	return rows, v, err
+}
+
+func (s *Service) list(ctx context.Context, p *principal.Principal, v Viewer, f Filter, cursor *uuid.UUID, limit int) ([]db.ListConversationsRow, error) {
+	params, err := f.params(p, v)
 	if err != nil {
 		return nil, err
 	}
@@ -203,22 +203,24 @@ func (s *Service) List(ctx context.Context, p *principal.Principal, f Filter, cu
 	return s.q.ListConversations(ctx, params)
 }
 
-// Get returns a conversation with its contact and number.
-func (s *Service) Get(ctx context.Context, p *principal.Principal, id uuid.UUID) (db.ListConversationsRow, error) {
-	if _, err := s.load(ctx, s.q, p, id); err != nil {
-		return db.ListConversationsRow{}, err
+// Get returns a conversation with its contact and number, and p's access
+// to it.
+func (s *Service) Get(ctx context.Context, p *principal.Principal, id uuid.UUID) (db.ListConversationsRow, Access, error) {
+	_, a, err := s.loadAccess(ctx, s.q, p, id, AccessReadOnly)
+	if err != nil {
+		return db.ListConversationsRow{}, a, err
 	}
 	r, err := s.q.GetConversationRow(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return db.ListConversationsRow{}, errNotFound
+		return db.ListConversationsRow{}, a, errNotFound
 	}
-	return db.ListConversationsRow(r), err
+	return db.ListConversationsRow(r), a, err
 }
 
 // Messages returns a page of the conversation's history, newest first,
 // with the media files of those messages.
 func (s *Service) Messages(ctx context.Context, p *principal.Principal, id uuid.UUID, before *uuid.UUID, limit int) ([]db.Message, ThreadExtras, error) {
-	c, err := s.load(ctx, s.q, p, id)
+	c, err := s.load(ctx, s.q, p, id, AccessReadOnly)
 	if err != nil {
 		return nil, ThreadExtras{}, err
 	}
@@ -367,7 +369,7 @@ func legacyTemplateName(body string) *whatsapp.Template {
 // are checked against the template, then placeholders such as
 // {{first_name}} are resolved from the conversation's contact.
 func (s *Service) Reply(ctx context.Context, p *principal.Principal, id uuid.UUID, in messaging.SendInput, params *campaigns.Params) (db.Message, error) {
-	c, err := s.load(ctx, s.q, p, id)
+	c, err := s.load(ctx, s.q, p, id, AccessFull)
 	if err != nil {
 		return db.Message{}, err
 	}
@@ -473,7 +475,7 @@ func (s *Service) change(ctx context.Context, p *principal.Principal, id uuid.UU
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	q := db.New(tx)
-	c, err := s.load(ctx, q, p, id)
+	c, err := s.load(ctx, q, p, id, AccessFull)
 	if err != nil {
 		return err
 	}
@@ -593,12 +595,13 @@ func (s *Service) MarkRead(ctx context.Context, p *principal.Principal, id uuid.
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	q := db.New(tx)
-	c, err := s.load(ctx, q, p, id)
+	c, a, err := s.loadAccess(ctx, q, p, id, AccessReadOnly)
 	if err != nil {
 		return err
 	}
 	changed := false
-	if c.UnreadCount > 0 {
+	// Only who may act on it resets the counter (not a read-only grant).
+	if c.UnreadCount > 0 && a == AccessFull {
 		updated, err := q.MarkConversationRead(ctx, id)
 		if err != nil {
 			return err
@@ -631,7 +634,7 @@ func (s *Service) MarkRead(ctx context.Context, p *principal.Principal, id uuid.
 // Typing tells the customer an agent is writing: only people who may reply
 // to the conversation (the route checks the permission) and can see it.
 func (s *Service) Typing(ctx context.Context, p *principal.Principal, id uuid.UUID) error {
-	if _, err := s.load(ctx, s.q, p, id); err != nil {
+	if _, err := s.load(ctx, s.q, p, id, AccessFull); err != nil {
 		return err
 	}
 	return s.msg.Typing(ctx, id)
@@ -639,7 +642,7 @@ func (s *Service) Typing(ctx context.Context, p *principal.Principal, id uuid.UU
 
 // Events returns the conversation's recent history.
 func (s *Service) Events(ctx context.Context, p *principal.Principal, id uuid.UUID) ([]db.ListConversationEventsRow, error) {
-	if _, err := s.load(ctx, s.q, p, id); err != nil {
+	if _, err := s.load(ctx, s.q, p, id, AccessReadOnly); err != nil {
 		return nil, err
 	}
 	return s.q.ListConversationEvents(ctx, db.ListConversationEventsParams{ConversationID: id, Lim: 100})
@@ -650,7 +653,7 @@ func (s *Service) Events(ctx context.Context, p *principal.Principal, id uuid.UU
 // history gave: a message's own file, the library file it was sent with, or
 // the picture of a link preview.
 func (s *Service) OpenMedia(ctx context.Context, p *principal.Principal, id, mediaID uuid.UUID) (db.MediaFile, string, error) {
-	c, err := s.load(ctx, s.q, p, id)
+	c, err := s.load(ctx, s.q, p, id, AccessReadOnly)
 	if err != nil {
 		return db.MediaFile{}, "", err
 	}
@@ -722,7 +725,7 @@ func (s *Service) openOther(ctx context.Context, c db.Conversation, id uuid.UUID
 // template messages was sent with the library file as a header (the
 // library serves it then, whoever owns it).
 func (s *Service) TemplateAsset(ctx context.Context, p *principal.Principal, id, assetID uuid.UUID) error {
-	c, err := s.load(ctx, s.q, p, id)
+	c, err := s.load(ctx, s.q, p, id, AccessReadOnly)
 	if err != nil {
 		return err
 	}

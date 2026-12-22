@@ -16859,6 +16859,34 @@ export interface components {
              * @description An escalation nobody took yet (see /handoffs).
              */
             pending_handoff_id: string | null;
+            /** @description The department holding the conversation (Departments mode of the Departmanlar extension only). */
+            department?: components['schemas']['DepartmentRef'] | null;
+            /**
+             * @description Department routing (Departments mode only); `pending` while it is being routed.
+             * @enum {string}
+             */
+            routing_state?: 'none' | 'pending' | 'placed';
+            /**
+             * @description How it reached its department (Departments mode only).
+             * @enum {string|null}
+             */
+            routing_reason?:
+                | 'sticky'
+                | 'number'
+                | 'tag'
+                | 'ai'
+                | 'external'
+                | 'default'
+                | 'manual'
+                | 'transfer'
+                | 'campaign'
+                | 'archive'
+                | null;
+            /**
+             * @description What the caller may do (Departments mode only): `read_only` after the conversation was transferred away from the caller's department (replies and changes are refused).
+             * @enum {string}
+             */
+            access?: 'full' | 'read_only';
         };
         ConversationResponse: {
             data: components['schemas']['Conversation'];
@@ -32512,6 +32540,10 @@ export interface operations {
                 ai?: 'ai' | 'waiting_human';
                 /** @description Customer service window. `open` — the 24-hour window is open (closing ones included); `closing` — open and ends within 4 hours; `closed` — expired or the customer never wrote. Omit for every conversation. */
                 window?: 'open' | 'closing' | 'closed';
+                /** @description Only the conversations of this department (Departmanlar extension). */
+                department_id?: string;
+                /** @description Only conversations whose department routing is running (Departmanlar extension; needs conversations.read_all, ignored otherwise). */
+                routing?: boolean;
                 /** @description Opaque cursor from `meta.next_cursor`. */
                 cursor?: components['parameters']['Cursor'];
                 limit?: components['parameters']['Limit'];

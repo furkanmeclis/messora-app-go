@@ -24,6 +24,7 @@ type ConversationScope struct {
 	Unassigned bool       // inbox:unassigned
 	Assignee   *uuid.UUID // personal:#<id>
 	ID         *uuid.UUID // conversation:<id>
+	Department *uuid.UUID // inbox:department:<id>
 }
 
 // ConversationsSince returns up to limit conversations in scope, changed at

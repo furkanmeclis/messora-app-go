@@ -5325,6 +5325,13 @@ paths:
             `closing` — open and ends within 4 hours; `closed` — expired or the customer never wrote.
             Omit for every conversation.
           schema: { type: string, enum: [open, closing, closed] }
+        - { name: department_id, in: query, schema: { type: string, format: uuid }, description: Only the conversations of this department (Departmanlar extension). }
+        - name: routing
+          in: query
+          description: >-
+            Only conversations whose department routing is running (Departmanlar extension; needs
+            conversations.read_all, ignored otherwise).
+          schema: { type: boolean }
         - { $ref: "#/components/parameters/Cursor" }
         - { $ref: "#/components/parameters/Limit" }
       responses:
@@ -20989,6 +20996,25 @@ components:
         ai_status_detail: { type: [string, "null"], description: "Why the AI stopped (with error), e.g. disabled or rate_limited." }
         ai_profile_id: { type: [string, "null"], format: uuid }
         pending_handoff_id: { type: [string, "null"], format: uuid, description: An escalation nobody took yet (see /handoffs). }
+        department:
+          description: The department holding the conversation (Departments mode of the Departmanlar extension only).
+          oneOf:
+            - { $ref: "#/components/schemas/DepartmentRef" }
+            - { type: "null" }
+        routing_state:
+          type: string
+          enum: [none, pending, placed]
+          description: Department routing (Departments mode only); `pending` while it is being routed.
+        routing_reason:
+          type: [string, "null"]
+          enum: [sticky, number, tag, ai, external, default, manual, transfer, campaign, archive, null]
+          description: How it reached its department (Departments mode only).
+        access:
+          type: string
+          enum: [full, read_only]
+          description: >-
+            What the caller may do (Departments mode only): `read_only` after the conversation was
+            transferred away from the caller's department (replies and changes are refused).
     ConversationResponse:
       type: object
       required: [data, meta]

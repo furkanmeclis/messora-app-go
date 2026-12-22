@@ -512,8 +512,10 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// Department leads create templates (through approval) while
 	// Departments mode runs.
 	idsvc.AddPermissionExtender(out.departments.LeadPermissions)
+	// The inbox follows the one visibility rule of Departments mode.
+	inbox.SetDepartmentsMode(out.departments.Mode)
 	out.mobile = mobileapp.New(pool, mobileapp.Options{Store: stores.Private, TempDir: stores.Scratch, Limiter: ratelimit.New(rdb, "messora:rl"), Alerts: alertSvc,
-		Logger: log})
+		Logger: log, Viewer: inbox.Viewer})
 	// Support tickets: attachments in the private store,
 	// e-mails through identity, support access through the platform module.
 	// Inbound e-mail: Resend's webhook on the webhook host, the
@@ -676,7 +678,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		aiHandler:           aih,
 		platformHandler:     platform.NewHandler(svc.platform, ch.AllMetaRates, aih.ListAllPrices, sys.FailedJobs(), log),
 		opsHandler: ops.NewHandler(ops.New(pool, ops.Deps{Campaigns: svc.campaigns, FailedJobs: sys.FailedJobsTotal,
-			Budget: svc.ai.BudgetStatus, AIEnabled: svc.ai.Enabled}), log),
+			Budget: svc.ai.BudgetStatus, AIEnabled: svc.ai.Enabled, Viewer: svc.inbox.Viewer}), log),
 		plansHandler:       plans.NewHandler(svc.plansSvc, svc.mail, log),
 		billingHandler:     billing.NewHandler(svc.billing, log),
 		libraryHandler:     library.NewHandler(svc.library, svc.channels, log),

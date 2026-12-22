@@ -365,5 +365,7 @@ const errors: Messages['errors'] = {
     DEPARTMENT_ARCHIVED: 'Bu departman arşivlenmiş; önce geri yükleyin.',
     DEPARTMENT_DEFAULT_REQUIRED:
         'Kurulumu bitirmeden önce bir varsayılan departman seçin.',
+    CONVERSATION_READ_ONLY:
+        'Bu konuşmayı okuyabilirsiniz ama üzerinde işlem yapamazsınız: başka bir departmana aktarıldı.',
 };
 export default errors;

@@ -38,35 +38,42 @@ SELECT * FROM conversations WHERE id = @id;
 SELECT c.*, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
        pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
        m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status,
-       u.name AS assignee_name
+       u.name AS assignee_name, d.name AS department_name, d.code AS department_code
 FROM conversations c
 JOIN contacts ct ON ct.id = c.contact_id
 JOIN phone_numbers pn ON pn.id = c.phone_number_id
 JOIN whatsapp_accounts wa ON wa.id = pn.account_id
 LEFT JOIN messages m ON m.id = c.last_message_id
 LEFT JOIN users u ON u.id = c.assignee_id
+LEFT JOIN departments d ON d.id = c.department_id
 WHERE c.id = @id;
 
 -- name: ListConversations :many
--- see_all is false for users who may only read conversations assigned to
--- them or to nobody (conversations.read without conversations.read_all).
+-- What the viewer may read: the one visibility rule (migration 00135).
 SELECT c.*, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
        pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
        m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status,
-       u.name AS assignee_name
+       u.name AS assignee_name, d.name AS department_name, d.code AS department_code
 FROM conversations c
 JOIN contacts ct ON ct.id = c.contact_id
 JOIN phone_numbers pn ON pn.id = c.phone_number_id
 JOIN whatsapp_accounts wa ON wa.id = pn.account_id
 LEFT JOIN messages m ON m.id = c.last_message_id
 LEFT JOIN users u ON u.id = c.assignee_id
-WHERE (@see_all::bool OR c.assignee_id IS NULL OR c.assignee_id = @viewer_id::uuid)
+LEFT JOIN departments d ON d.id = c.department_id
+WHERE (@see_all::bool OR c.assignee_id = @viewer_id::uuid
+       OR (NOT @dept_mode::bool AND c.assignee_id IS NULL)
+       OR (@dept_mode::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY (@my_departments::uuid[])
+           OR (cardinality(@my_departments::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+           OR conversation_granted(c.id, @viewer_id::uuid, @my_departments::uuid[]))))
   -- Numbers in notification mode have no inbox (docs/PARTNERS.md).
   AND NOT pn.notification_only
   AND (sqlc.narg(status)::text IS NULL OR c.status = sqlc.narg(status)::text)
   AND (NOT @only_unassigned::bool OR c.assignee_id IS NULL)
   AND (sqlc.narg(assignee_id)::uuid IS NULL OR c.assignee_id = sqlc.narg(assignee_id)::uuid)
   AND (sqlc.narg(phone_number_id)::uuid IS NULL OR c.phone_number_id = sqlc.narg(phone_number_id)::uuid)
+  AND (sqlc.narg(department_id)::uuid IS NULL OR c.department_id = sqlc.narg(department_id)::uuid)
+  AND (NOT @only_routing::bool OR c.routing_state = 'pending')
   AND (sqlc.narg(contact_id)::uuid IS NULL OR c.contact_id = sqlc.narg(contact_id)::uuid)
   AND (NOT @only_unread::bool OR c.unread_count > 0)
   AND (sqlc.narg(owner_type)::text IS NULL OR c.owner_type = sqlc.narg(owner_type)::text)
@@ -157,10 +164,15 @@ WHERE u.id = @id AND u.status = 'active' AND EXISTS (
 SELECT c.* FROM conversations c
 WHERE c.updated_at >= @since
   AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
-  AND (@see_all::bool OR c.assignee_id IS NULL OR c.assignee_id = @viewer_id::uuid)
+  AND (@see_all::bool OR c.assignee_id = @viewer_id::uuid
+       OR (NOT @dept_mode::bool AND c.assignee_id IS NULL)
+       OR (@dept_mode::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY (@my_departments::uuid[])
+           OR (cardinality(@my_departments::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+           OR conversation_granted(c.id, @viewer_id::uuid, @my_departments::uuid[]))))
   AND (NOT @only_unassigned::bool OR c.assignee_id IS NULL)
   AND (sqlc.narg(assignee_id)::uuid IS NULL OR c.assignee_id = sqlc.narg(assignee_id)::uuid)
   AND (sqlc.narg(id)::uuid IS NULL OR c.id = sqlc.narg(id)::uuid)
+  AND (sqlc.narg(department_id)::uuid IS NULL OR c.department_id = sqlc.narg(department_id)::uuid)
 ORDER BY c.updated_at, c.id
 LIMIT @lim;
 

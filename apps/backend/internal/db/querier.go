@@ -1433,8 +1433,7 @@ type Querier interface {
 	// Active users who can read conversations (escalation notices).
 	ListConversationReaders(ctx context.Context) ([]ListConversationReadersRow, error)
 	ListConversationTransfers(ctx context.Context, conversationID uuid.UUID) ([]ConversationTransfer, error)
-	// see_all is false for users who may only read conversations assigned to
-	// them or to nobody (conversations.read without conversations.read_all).
+	// What the viewer may read: the one visibility rule (migration 00135).
 	ListConversations(ctx context.Context, arg ListConversationsParams) ([]ListConversationsRow, error)
 	// Realtime re-sync after missed events: conversations changed at or after
 	// since, oldest change first, limited to what the viewer may read (see
@@ -1998,7 +1997,7 @@ type Querier interface {
 	OpsRecentMessages(ctx context.Context, arg OpsRecentMessagesParams) ([]OpsRecentMessagesRow, error)
 	// Open conversations nobody is assigned to, not answered by the AI, whose
 	// last message is the customer's; longest waiting first.
-	OpsUnassignedWaiting(ctx context.Context, lim int32) ([]OpsUnassignedWaitingRow, error)
+	OpsUnassignedWaiting(ctx context.Context, arg OpsUnassignedWaitingParams) ([]OpsUnassignedWaitingRow, error)
 	// Open conversations visible to the viewer whose last message is the
 	// customer's (waiting for an answer), longest waiting first.
 	OpsWaitingReply(ctx context.Context, arg OpsWaitingReplyParams) ([]OpsWaitingReplyRow, error)

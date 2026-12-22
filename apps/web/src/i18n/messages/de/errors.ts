@@ -437,5 +437,7 @@ const errors: Messages['errors'] = {
         'Diese Abteilung ist archiviert; stellen Sie sie zuerst wieder her.',
     DEPARTMENT_DEFAULT_REQUIRED:
         'Wählen Sie eine Standardabteilung, bevor Sie die Einrichtung abschließen.',
+    CONVERSATION_READ_ONLY:
+        'Sie können dieses Gespräch lesen, aber nicht bearbeiten: Es wurde an eine andere Abteilung übergeben.',
 };
 export default errors;

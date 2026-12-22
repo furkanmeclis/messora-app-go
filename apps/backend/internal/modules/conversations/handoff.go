@@ -26,7 +26,7 @@ import (
 func (s *Service) ownershipChange(ctx context.Context, p *principal.Principal, id uuid.UUID,
 	fn func(tx pgx.Tx, q *db.Queries, c db.Conversation, contact db.Contact) error) error {
 	return s.withTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
-		if _, err := s.load(ctx, q, p, id); err != nil {
+		if _, err := s.load(ctx, q, p, id, AccessFull); err != nil {
 			return err
 		}
 		c, err := q.LockConversation(ctx, id)
@@ -414,7 +414,7 @@ func (s *Service) AddNote(ctx context.Context, p *principal.Principal, id uuid.U
 	}
 	var n db.ConversationNote
 	err := s.withTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
-		c, err := s.load(ctx, q, p, id)
+		c, err := s.load(ctx, q, p, id, AccessFull)
 		if err != nil {
 			return err
 		}
@@ -437,7 +437,7 @@ func (s *Service) AddNote(ctx context.Context, p *principal.Principal, id uuid.U
 
 // Notes lists a conversation's internal notes, newest first.
 func (s *Service) Notes(ctx context.Context, p *principal.Principal, id uuid.UUID) ([]db.ListConversationNotesRow, error) {
-	if _, err := s.load(ctx, s.q, p, id); err != nil {
+	if _, err := s.load(ctx, s.q, p, id, AccessReadOnly); err != nil {
 		return nil, err
 	}
 	return s.q.ListConversationNotes(ctx, db.ListConversationNotesParams{ConversationID: id, Lim: 100})
@@ -445,7 +445,7 @@ func (s *Service) Notes(ctx context.Context, p *principal.Principal, id uuid.UUI
 
 // Handoffs lists a conversation's handoffs, newest first.
 func (s *Service) Handoffs(ctx context.Context, p *principal.Principal, id uuid.UUID) ([]db.ListConversationHandoffsRow, error) {
-	if _, err := s.load(ctx, s.q, p, id); err != nil {
+	if _, err := s.load(ctx, s.q, p, id, AccessReadOnly); err != nil {
 		return nil, err
 	}
 	return s.q.ListConversationHandoffs(ctx, db.ListConversationHandoffsParams{ConversationID: id, Lim: 50})
@@ -454,7 +454,7 @@ func (s *Service) Handoffs(ctx context.Context, p *principal.Principal, id uuid.
 // Activity returns a page of the timeline before the cursor item: the
 // latest limit items, oldest first, and whether older ones exist.
 func (s *Service) Activity(ctx context.Context, p *principal.Principal, id uuid.UUID, before *uuid.UUID, limit int) ([]db.ListConversationActivityRow, bool, error) {
-	if _, err := s.load(ctx, s.q, p, id); err != nil {
+	if _, err := s.load(ctx, s.q, p, id, AccessReadOnly); err != nil {
 		return nil, false, err
 	}
 	limit = min(max(limit, 1), 200)
@@ -496,7 +496,7 @@ func (s *Service) hideRunErrors(ctx context.Context, data []map[string]any) erro
 
 // AutomationRuns lists the automation runs of a conversation, newest first.
 func (s *Service) AutomationRuns(ctx context.Context, p *principal.Principal, id uuid.UUID) ([]db.ListConversationAutomationRunsRow, error) {
-	if _, err := s.load(ctx, s.q, p, id); err != nil {
+	if _, err := s.load(ctx, s.q, p, id, AccessReadOnly); err != nil {
 		return nil, err
 	}
 	rows, err := s.q.ListConversationAutomationRuns(ctx, db.ListConversationAutomationRunsParams{ConversationID: &id, Lim: 50})
@@ -512,7 +512,7 @@ func (s *Service) AutomationRuns(ctx context.Context, p *principal.Principal, id
 
 // Drafts lists AI drafts, newest first.
 func (s *Service) Drafts(ctx context.Context, p *principal.Principal, id uuid.UUID, pendingOnly bool) ([]db.ConversationAiDraft, error) {
-	if _, err := s.load(ctx, s.q, p, id); err != nil {
+	if _, err := s.load(ctx, s.q, p, id, AccessReadOnly); err != nil {
 		return nil, err
 	}
 	return s.q.ListAIDrafts(ctx, db.ListAIDraftsParams{ConversationID: id, OnlyPending: pendingOnly, Lim: 20})
@@ -524,7 +524,7 @@ var errDraftDecided = apperr.Conflict("DRAFT_DECIDED", "Someone already decided 
 func (s *Service) AcceptDraft(ctx context.Context, p *principal.Principal, id, draftID uuid.UUID, body *string) (db.ConversationAiDraft, error) {
 	var out db.ConversationAiDraft
 	err := s.withTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
-		c, err := s.load(ctx, q, p, id)
+		c, err := s.load(ctx, q, p, id, AccessFull)
 		if err != nil {
 			return err
 		}
@@ -577,7 +577,7 @@ func (s *Service) AcceptDraft(ctx context.Context, p *principal.Principal, id, d
 func (s *Service) RejectDraft(ctx context.Context, p *principal.Principal, id, draftID uuid.UUID) (db.ConversationAiDraft, error) {
 	var out db.ConversationAiDraft
 	err := s.withTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
-		if _, err := s.load(ctx, q, p, id); err != nil {
+		if _, err := s.load(ctx, q, p, id, AccessFull); err != nil {
 			return err
 		}
 		d, err := q.LockAIDraft(ctx, db.LockAIDraftParams{ID: draftID, ConversationID: id})

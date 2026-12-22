@@ -83,8 +83,12 @@ func (h *Handler) GetOpsOverview(w http.ResponseWriter, r *http.Request, params 
 		case SectionAutomations:
 			g.Go(func() error {
 				a, err := h.svc.AutomationSection(gctx)
+				if err != nil {
+					return err
+				}
+				v, err := h.svc.viewer(gctx, p)
 				if err == nil {
-					out.Automations = automationsToAPI(p, a)
+					out.Automations = automationsToAPI(v, a)
 				}
 				return err
 			})
@@ -178,10 +182,17 @@ func messagesToAPI(rows []db.OpsRecentMessagesRow) []api.OpsMessage {
 	return out
 }
 
-// automationsToAPI links a run's conversation only when p may open it.
-func automationsToAPI(p *principal.Principal, a Automations) *api.OpsAutomations {
-	conv := func(id, assignee *uuid.UUID) *uuid.UUID {
-		if id == nil || !conversations.Visible(p, assignee) {
+// automationsToAPI links a run's conversation only when v may open it.
+func automationsToAPI(v conversations.Viewer, a Automations) *api.OpsAutomations {
+	conv := func(id, assignee, dept *uuid.UUID, routing *string) *uuid.UUID {
+		if id == nil {
+			return nil
+		}
+		c := db.Conversation{ID: *id, AssigneeID: assignee, DepartmentID: dept}
+		if routing != nil {
+			c.RoutingState = *routing
+		}
+		if v.Access(c, false) == conversations.AccessNone {
 			return nil
 		}
 		return id
@@ -191,14 +202,14 @@ func automationsToAPI(p *principal.Principal, a Automations) *api.OpsAutomations
 		steps, by := int(r.StepsExecuted), r.StartedBy
 		out.Running[i] = api.OpsAutomationRun{Id: r.ID, AutomationId: r.AutomationID, AutomationName: r.AutomationName,
 			Status: api.OpsAutomationRunStatus(r.Status), StepsDone: &steps, StartedBy: &by, At: r.CreatedAt.UTC(),
-			ConversationId: conv(r.ConversationID, r.ConversationAssigneeID)}
+			ConversationId: conv(r.ConversationID, r.ConversationAssigneeID, r.ConversationDepartmentID, r.ConversationRoutingState)}
 		out.RunningTotal = r.Total
 	}
 	for i, r := range a.Failed {
 		e, attempt := r.Error, int(r.Attempt)
 		out.Failed[i] = api.OpsAutomationRun{Id: r.ID, AutomationId: r.AutomationID, AutomationName: r.AutomationName,
 			Status: api.OpsAutomationRunStatus("failed"), Error: &e, ErrorCode: r.ErrorCode, Attempt: &attempt, At: at(r.FinishedAt),
-			ConversationId: conv(r.ConversationID, r.ConversationAssigneeID)}
+			ConversationId: conv(r.ConversationID, r.ConversationAssigneeID, r.ConversationDepartmentID, r.ConversationRoutingState)}
 		out.FailedTotal = r.Total
 	}
 	return out

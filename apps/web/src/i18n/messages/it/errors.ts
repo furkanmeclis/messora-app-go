@@ -404,5 +404,7 @@ const errors: Messages['errors'] = {
     DEPARTMENT_ARCHIVED: 'Questo reparto è archiviato; lo ripristini prima.',
     DEPARTMENT_DEFAULT_REQUIRED:
         'Scelga un reparto predefinito prima di completare la configurazione.',
+    CONVERSATION_READ_ONLY:
+        'Può leggere questa conversazione ma non agire su di essa: è stata trasferita a un altro reparto.',
 };
 export default errors;

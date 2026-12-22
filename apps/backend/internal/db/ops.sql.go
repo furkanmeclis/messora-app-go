@@ -15,17 +15,28 @@ import (
 const opsAIActiveCount = `-- name: OpsAIActiveCount :one
 SELECT count(*)::bigint FROM conversations c
 WHERE c.owner_type = 'ai' AND c.status = 'open'
-  AND ($1::bool OR c.assignee_id IS NULL OR c.assignee_id = $2::uuid)
+  AND ($1::bool OR c.assignee_id = $2::uuid
+       OR (NOT $3::bool AND c.assignee_id IS NULL)
+       OR ($3::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY ($4::uuid[])
+           OR (cardinality($4::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+           OR conversation_granted(c.id, $2::uuid, $4::uuid[]))))
 `
 
 type OpsAIActiveCountParams struct {
-	SeeAll   bool
-	ViewerID uuid.UUID
+	SeeAll        bool
+	ViewerID      uuid.UUID
+	DeptMode      bool
+	MyDepartments []uuid.UUID
 }
 
 // Open conversations the AI answers, visible to the viewer.
 func (q *Queries) OpsAIActiveCount(ctx context.Context, arg OpsAIActiveCountParams) (int64, error) {
-	row := q.db.QueryRow(ctx, opsAIActiveCount, arg.SeeAll, arg.ViewerID)
+	row := q.db.QueryRow(ctx, opsAIActiveCount,
+		arg.SeeAll,
+		arg.ViewerID,
+		arg.DeptMode,
+		arg.MyDepartments,
+	)
 	var column_1 int64
 	err := row.Scan(&column_1)
 	return column_1, err
@@ -256,7 +267,8 @@ func (q *Queries) OpsActiveCampaigns(ctx context.Context, lim int32) ([]OpsActiv
 
 const opsActiveRuns = `-- name: OpsActiveRuns :many
 SELECT r.id, r.automation_id, a.name AS automation_name, r.status, r.started_by, r.steps_executed, r.created_at,
-    r.conversation_id, c.assignee_id AS conversation_assignee_id,
+    r.conversation_id, c.assignee_id AS conversation_assignee_id, c.department_id AS conversation_department_id,
+    c.routing_state AS conversation_routing_state,
     count(*) OVER ()::bigint AS total
 FROM automation_runs r
 JOIN automations a ON a.id = r.automation_id
@@ -267,16 +279,18 @@ LIMIT $1
 `
 
 type OpsActiveRunsRow struct {
-	ID                     uuid.UUID
-	AutomationID           uuid.UUID
-	AutomationName         string
-	Status                 string
-	StartedBy              string
-	StepsExecuted          int32
-	CreatedAt              time.Time
-	ConversationID         *uuid.UUID
-	ConversationAssigneeID *uuid.UUID
-	Total                  int64
+	ID                       uuid.UUID
+	AutomationID             uuid.UUID
+	AutomationName           string
+	Status                   string
+	StartedBy                string
+	StepsExecuted            int32
+	CreatedAt                time.Time
+	ConversationID           *uuid.UUID
+	ConversationAssigneeID   *uuid.UUID
+	ConversationDepartmentID *uuid.UUID
+	ConversationRoutingState *string
+	Total                    int64
 }
 
 // Automation runs in progress, newest first.
@@ -299,6 +313,8 @@ func (q *Queries) OpsActiveRuns(ctx context.Context, lim int32) ([]OpsActiveRuns
 			&i.CreatedAt,
 			&i.ConversationID,
 			&i.ConversationAssigneeID,
+			&i.ConversationDepartmentID,
+			&i.ConversationRoutingState,
 			&i.Total,
 		); err != nil {
 			return nil, err
@@ -321,15 +337,21 @@ JOIN conversation_handoffs h ON h.id = c.pending_handoff_id
 JOIN contacts ct ON ct.id = c.contact_id
 WHERE c.pending_handoff_id IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
-  AND ($1::bool OR c.assignee_id IS NULL OR c.assignee_id = $2::uuid)
+  AND ($1::bool OR c.assignee_id = $2::uuid
+       OR (NOT $3::bool AND c.assignee_id IS NULL)
+       OR ($3::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY ($4::uuid[])
+           OR (cardinality($4::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+           OR conversation_granted(c.id, $2::uuid, $4::uuid[]))))
 ORDER BY h.created_at, c.id
-LIMIT $3
+LIMIT $5
 `
 
 type OpsAwaitingHumanParams struct {
-	SeeAll   bool
-	ViewerID uuid.UUID
-	Lim      int32
+	SeeAll        bool
+	ViewerID      uuid.UUID
+	DeptMode      bool
+	MyDepartments []uuid.UUID
+	Lim           int32
 }
 
 type OpsAwaitingHumanRow struct {
@@ -352,7 +374,13 @@ type OpsAwaitingHumanRow struct {
 
 // Conversations whose escalation no person accepted yet, oldest first.
 func (q *Queries) OpsAwaitingHuman(ctx context.Context, arg OpsAwaitingHumanParams) ([]OpsAwaitingHumanRow, error) {
-	rows, err := q.db.Query(ctx, opsAwaitingHuman, arg.SeeAll, arg.ViewerID, arg.Lim)
+	rows, err := q.db.Query(ctx, opsAwaitingHuman,
+		arg.SeeAll,
+		arg.ViewerID,
+		arg.DeptMode,
+		arg.MyDepartments,
+		arg.Lim,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -437,7 +465,8 @@ func (q *Queries) OpsCampaignStatusCounts(ctx context.Context, dayStart time.Tim
 
 const opsFailedRuns = `-- name: OpsFailedRuns :many
 SELECT r.id, r.automation_id, a.name AS automation_name, coalesce(r.error, '')::text AS error, r.error_code, r.attempt, r.finished_at, r.created_at,
-    r.conversation_id, c.assignee_id AS conversation_assignee_id,
+    r.conversation_id, c.assignee_id AS conversation_assignee_id, c.department_id AS conversation_department_id,
+    c.routing_state AS conversation_routing_state,
     count(*) OVER ()::bigint AS total
 FROM automation_runs r
 JOIN automations a ON a.id = r.automation_id
@@ -453,17 +482,19 @@ type OpsFailedRunsParams struct {
 }
 
 type OpsFailedRunsRow struct {
-	ID                     uuid.UUID
-	AutomationID           uuid.UUID
-	AutomationName         string
-	Error                  string
-	ErrorCode              *string
-	Attempt                int32
-	FinishedAt             *time.Time
-	CreatedAt              time.Time
-	ConversationID         *uuid.UUID
-	ConversationAssigneeID *uuid.UUID
-	Total                  int64
+	ID                       uuid.UUID
+	AutomationID             uuid.UUID
+	AutomationName           string
+	Error                    string
+	ErrorCode                *string
+	Attempt                  int32
+	FinishedAt               *time.Time
+	CreatedAt                time.Time
+	ConversationID           *uuid.UUID
+	ConversationAssigneeID   *uuid.UUID
+	ConversationDepartmentID *uuid.UUID
+	ConversationRoutingState *string
+	Total                    int64
 }
 
 // Automation runs that failed since since, newest first.
@@ -487,6 +518,8 @@ func (q *Queries) OpsFailedRuns(ctx context.Context, arg OpsFailedRunsParams) ([
 			&i.CreatedAt,
 			&i.ConversationID,
 			&i.ConversationAssigneeID,
+			&i.ConversationDepartmentID,
+			&i.ConversationRoutingState,
 			&i.Total,
 		); err != nil {
 			return nil, err
@@ -826,17 +859,23 @@ FROM messages m
 JOIN contacts ct ON ct.id = m.contact_id
 LEFT JOIN conversations c ON c.contact_id = m.contact_id AND c.phone_number_id = m.phone_number_id
 WHERE m.direction = $1 AND m.id >= $2::uuid AND m.source NOT IN ('phone', 'history')
-  AND ($3::bool OR (c.id IS NOT NULL AND (c.assignee_id IS NULL OR c.assignee_id = $4::uuid)))
+  AND ($3::bool OR (c.id IS NOT NULL AND ($3::bool OR c.assignee_id = $4::uuid
+       OR (NOT $5::bool AND c.assignee_id IS NULL)
+       OR ($5::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY ($6::uuid[])
+           OR (cardinality($6::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+           OR conversation_granted(c.id, $4::uuid, $6::uuid[]))))))
 ORDER BY m.id DESC
-LIMIT $5
+LIMIT $7
 `
 
 type OpsRecentMessagesParams struct {
-	Direction string
-	SinceID   uuid.UUID
-	SeeAll    bool
-	ViewerID  uuid.UUID
-	Lim       int32
+	Direction     string
+	SinceID       uuid.UUID
+	SeeAll        bool
+	ViewerID      uuid.UUID
+	DeptMode      bool
+	MyDepartments []uuid.UUID
+	Lim           int32
 }
 
 type OpsRecentMessagesRow struct {
@@ -864,6 +903,8 @@ func (q *Queries) OpsRecentMessages(ctx context.Context, arg OpsRecentMessagesPa
 		arg.SinceID,
 		arg.SeeAll,
 		arg.ViewerID,
+		arg.DeptMode,
+		arg.MyDepartments,
 		arg.Lim,
 	)
 	if err != nil {
@@ -905,11 +946,24 @@ SELECT c.id, c.contact_id, c.last_inbound_at, c.unread_count, c.owner_type,
 FROM conversations c
 JOIN contacts ct ON ct.id = c.contact_id
 WHERE c.status = 'open' AND c.assignee_id IS NULL AND c.owner_type <> 'ai' AND c.pending_handoff_id IS NULL
+  AND ($1::bool OR c.assignee_id = $2::uuid
+       OR (NOT $3::bool AND c.assignee_id IS NULL)
+       OR ($3::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY ($4::uuid[])
+           OR (cardinality($4::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+           OR conversation_granted(c.id, $2::uuid, $4::uuid[]))))
   AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
   AND c.last_inbound_at IS NOT NULL AND c.last_inbound_at >= c.last_message_at
 ORDER BY c.last_inbound_at, c.id
-LIMIT $1
+LIMIT $5
 `
+
+type OpsUnassignedWaitingParams struct {
+	SeeAll        bool
+	ViewerID      uuid.UUID
+	DeptMode      bool
+	MyDepartments []uuid.UUID
+	Lim           int32
+}
 
 type OpsUnassignedWaitingRow struct {
 	ID            uuid.UUID
@@ -925,8 +979,14 @@ type OpsUnassignedWaitingRow struct {
 
 // Open conversations nobody is assigned to, not answered by the AI, whose
 // last message is the customer's; longest waiting first.
-func (q *Queries) OpsUnassignedWaiting(ctx context.Context, lim int32) ([]OpsUnassignedWaitingRow, error) {
-	rows, err := q.db.Query(ctx, opsUnassignedWaiting, lim)
+func (q *Queries) OpsUnassignedWaiting(ctx context.Context, arg OpsUnassignedWaitingParams) ([]OpsUnassignedWaitingRow, error) {
+	rows, err := q.db.Query(ctx, opsUnassignedWaiting,
+		arg.SeeAll,
+		arg.ViewerID,
+		arg.DeptMode,
+		arg.MyDepartments,
+		arg.Lim,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -965,15 +1025,21 @@ JOIN contacts ct ON ct.id = c.contact_id
 LEFT JOIN users u ON u.id = c.assignee_id
 WHERE c.status = 'open' AND c.last_inbound_at IS NOT NULL AND c.last_inbound_at >= c.last_message_at
   AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
-  AND ($1::bool OR c.assignee_id IS NULL OR c.assignee_id = $2::uuid)
+  AND ($1::bool OR c.assignee_id = $2::uuid
+       OR (NOT $3::bool AND c.assignee_id IS NULL)
+       OR ($3::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY ($4::uuid[])
+           OR (cardinality($4::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+           OR conversation_granted(c.id, $2::uuid, $4::uuid[]))))
 ORDER BY c.last_inbound_at, c.id
-LIMIT $3
+LIMIT $5
 `
 
 type OpsWaitingReplyParams struct {
-	SeeAll   bool
-	ViewerID uuid.UUID
-	Lim      int32
+	SeeAll        bool
+	ViewerID      uuid.UUID
+	DeptMode      bool
+	MyDepartments []uuid.UUID
+	Lim           int32
 }
 
 type OpsWaitingReplyRow struct {
@@ -993,7 +1059,13 @@ type OpsWaitingReplyRow struct {
 // Open conversations visible to the viewer whose last message is the
 // customer's (waiting for an answer), longest waiting first.
 func (q *Queries) OpsWaitingReply(ctx context.Context, arg OpsWaitingReplyParams) ([]OpsWaitingReplyRow, error) {
-	rows, err := q.db.Query(ctx, opsWaitingReply, arg.SeeAll, arg.ViewerID, arg.Lim)
+	rows, err := q.db.Query(ctx, opsWaitingReply,
+		arg.SeeAll,
+		arg.ViewerID,
+		arg.DeptMode,
+		arg.MyDepartments,
+		arg.Lim,
+	)
 	if err != nil {
 		return nil, err
 	}

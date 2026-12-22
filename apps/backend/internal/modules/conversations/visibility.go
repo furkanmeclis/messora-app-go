@@ -1,0 +1,203 @@
+package conversations
+
+import (
+	"context"
+	"errors"
+	"slices"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
+)
+
+// Access is what a viewer may do with one conversation.
+type Access int
+
+// Access levels: none (404), read-only (a grant after a transfer, D10) and
+// full (read and act).
+const (
+	AccessNone Access = iota
+	AccessReadOnly
+	AccessFull
+)
+
+// String is the API spelling (full, read_only, none).
+func (a Access) String() string {
+	switch a {
+	case AccessFull:
+		return "full"
+	case AccessReadOnly:
+		return "read_only"
+	}
+	return "none"
+}
+
+// Viewer is the one visibility rule of the inbox (departments spec D26),
+// the same as the predicate of the inbox queries (migration 00135).
+type Viewer struct {
+	UserID uuid.UUID
+	// SeesAll is conversations.read_all; CanRead conversations.read (or
+	// read_all).
+	SeesAll, CanRead bool
+	// DeptMode: Departments mode runs (extension active, setup finished).
+	DeptMode bool
+	// Departments are the viewer's active departments (Departments mode).
+	Departments []uuid.UUID
+}
+
+// Access is what v may do with c; grant says whether v holds a live
+// read-only grant on it (only asked when it matters).
+func (v Viewer) Access(c db.Conversation, grant bool) Access {
+	switch {
+	case v.SeesAll:
+		return AccessFull
+	case !v.CanRead:
+		return AccessNone
+	case c.AssigneeID != nil && *c.AssigneeID == v.UserID:
+		return AccessFull
+	case !v.DeptMode:
+		if c.AssigneeID == nil {
+			return AccessFull
+		}
+		return AccessNone
+	case c.RoutingState == "pending":
+		return AccessNone
+	case c.DepartmentID != nil && slices.Contains(v.Departments, *c.DepartmentID):
+		return AccessFull
+	case len(v.Departments) == 0 && c.AssigneeID == nil && c.DepartmentID == nil:
+		return AccessFull
+	case grant:
+		return AccessReadOnly
+	}
+	return AccessNone
+}
+
+// needsGrant reports whether a grant could change v's access to c.
+func (v Viewer) needsGrant(c db.Conversation) bool {
+	return v.DeptMode && v.CanRead && c.RoutingState != "pending" && v.Access(c, false) == AccessNone
+}
+
+// SQLDepartments is the my_departments parameter of that predicate:
+// never NULL.
+func (v Viewer) SQLDepartments() []uuid.UUID {
+	if v.Departments == nil {
+		return []uuid.UUID{}
+	}
+	return v.Departments
+}
+
+// SetDepartmentsMode installs the Departments mode check (the departments
+// wiring); without one the inbox keeps the rule without departments.
+func (s *Service) SetDepartmentsMode(fn func(ctx context.Context) (bool, error)) { s.deptMode = fn }
+
+// DepartmentsMode reports whether Departments mode runs.
+func (s *Service) DepartmentsMode(ctx context.Context) (bool, error) {
+	if s.deptMode == nil {
+		return false, nil
+	}
+	return s.deptMode(ctx)
+}
+
+// ViewerFor describes p as a viewer of the inbox.
+func (s *Service) ViewerFor(ctx context.Context, q *db.Queries, p *principal.Principal) (Viewer, error) {
+	if p == nil {
+		return Viewer{}, nil
+	}
+	v := Viewer{UserID: p.ID, SeesAll: p.Has(PermReadAll)}
+	v.CanRead = v.SeesAll || p.Has(PermRead)
+	if !v.CanRead {
+		return v, nil
+	}
+	mode, err := s.DepartmentsMode(ctx)
+	if err != nil || !mode {
+		return v, err
+	}
+	v.DeptMode = true
+	if !v.SeesAll && p.Kind == principal.KindUser {
+		if v.Departments, err = q.ListUserDepartmentIDs(ctx, p.ID); err != nil {
+			return v, err
+		}
+	}
+	return v, nil
+}
+
+// Viewer describes p as a viewer of the inbox (ops center, widgets).
+func (s *Service) Viewer(ctx context.Context, p *principal.Principal) (Viewer, error) {
+	return s.ViewerFor(ctx, s.q, p)
+}
+
+// BasicViewer describes p without Departments mode.
+func BasicViewer(p *principal.Principal) Viewer {
+	if p == nil {
+		return Viewer{}
+	}
+	v := Viewer{UserID: p.ID, SeesAll: p.Has(PermReadAll)}
+	v.CanRead = v.SeesAll || p.Has(PermRead)
+	return v
+}
+
+// accessOf is v's access to c, asking for a grant when it matters.
+func accessOf(ctx context.Context, q *db.Queries, v Viewer, c db.Conversation) (Access, error) {
+	if !v.needsGrant(c) {
+		return v.Access(c, false), nil
+	}
+	grant, err := q.HasLiveAccessGrant(ctx, db.HasLiveAccessGrantParams{ConversationID: c.ID, UserID: &v.UserID, DepartmentIds: v.SQLDepartments()})
+	if err != nil {
+		return AccessNone, err
+	}
+	return v.Access(c, grant), nil
+}
+
+// errReadOnly refuses a change of a conversation the caller may only read.
+var errReadOnly = apperr.Forbidden("CONVERSATION_READ_ONLY", "You can read this conversation but not act on it: it was transferred to another department.")
+
+// load returns a conversation p may use at the given level: none is 404,
+// read-only where full access is needed 403.
+func (s *Service) load(ctx context.Context, q *db.Queries, p *principal.Principal, id uuid.UUID, need Access) (db.Conversation, error) {
+	c, _, err := s.loadAccess(ctx, q, p, id, need)
+	return c, err
+}
+
+// loadAccess is load that also returns the caller's access.
+func (s *Service) loadAccess(ctx context.Context, q *db.Queries, p *principal.Principal, id uuid.UUID, need Access) (db.Conversation, Access, error) {
+	c, err := q.GetConversation(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return db.Conversation{}, AccessNone, errNotFound
+	}
+	if err != nil {
+		return c, AccessNone, err
+	}
+	v, err := s.ViewerFor(ctx, q, p)
+	if err != nil {
+		return c, AccessNone, err
+	}
+	a, err := accessOf(ctx, q, v, c)
+	switch {
+	case err != nil:
+		return c, a, err
+	case a == AccessNone:
+		return db.Conversation{}, a, errNotFound
+	case a < need:
+		return db.Conversation{}, a, errReadOnly
+	}
+	return c, a, nil
+}
+
+// AccessTo is p's access to conversation id (none when it does not exist).
+func (s *Service) AccessTo(ctx context.Context, p *principal.Principal, id uuid.UUID) (Access, error) {
+	c, err := s.q.GetConversation(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return AccessNone, nil
+	}
+	if err != nil {
+		return AccessNone, err
+	}
+	v, err := s.ViewerFor(ctx, s.q, p)
+	if err != nil {
+		return AccessNone, err
+	}
+	return accessOf(ctx, s.q, v, c)
+}

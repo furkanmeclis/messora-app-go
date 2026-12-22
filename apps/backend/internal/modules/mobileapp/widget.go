@@ -76,7 +76,14 @@ func (s *Service) WidgetSummary(ctx context.Context, p *principal.Principal) (Wi
 	if p != nil {
 		viewer = p.ID
 	}
-	seeAll := conversations.SeesAll(p)
+	v := conversations.BasicViewer(p)
+	if s.o.Viewer != nil && inbox {
+		var err error
+		if v, err = s.o.Viewer(ctx, p); err != nil {
+			return out, err
+		}
+	}
+	seeAll, mode, mine := v.SeesAll, v.DeptMode, v.SQLDepartments()
 	b := &pgx.Batch{}
 	if inbox {
 		out.Inbox = &WidgetInbox{Conversations: []WidgetConversation{}}
@@ -84,7 +91,9 @@ func (s *Service) WidgetSummary(ctx context.Context, p *principal.Principal) (Wi
 			  count(*) FILTER (WHERE c.assignee_id = $2)
 			FROM conversations c JOIN phone_numbers pn ON pn.id = c.phone_number_id
 			WHERE c.status = 'open' AND NOT pn.notification_only
-			  AND ($1 OR c.assignee_id IS NULL OR c.assignee_id = $2)`, seeAll, viewer).
+			  AND ($1 OR c.assignee_id = $2 OR (NOT $3 AND c.assignee_id IS NULL)
+			    OR ($3 AND c.routing_state <> 'pending' AND (c.department_id = ANY ($4) OR (cardinality($4::uuid[]) = 0
+			      AND c.assignee_id IS NULL AND c.department_id IS NULL) OR conversation_granted(c.id, $2, $4))))`, seeAll, viewer, mode, mine).
 			QueryRow(func(row pgx.Row) error {
 				return row.Scan(&out.Inbox.Unread, &out.Inbox.Unassigned, &out.Inbox.AssignedToMe)
 			})
@@ -94,9 +103,11 @@ func (s *Service) WidgetSummary(ctx context.Context, p *principal.Principal) (Wi
 			JOIN contacts ct ON ct.id = c.contact_id
 			JOIN phone_numbers pn ON pn.id = c.phone_number_id
 			LEFT JOIN messages m ON m.id = c.last_message_id
-			WHERE NOT pn.notification_only AND ($1 OR c.assignee_id IS NULL OR c.assignee_id = $2)
+			WHERE NOT pn.notification_only AND ($1 OR c.assignee_id = $2 OR (NOT $3 AND c.assignee_id IS NULL)
+			    OR ($3 AND c.routing_state <> 'pending' AND (c.department_id = ANY ($4) OR (cardinality($4::uuid[]) = 0
+			      AND c.assignee_id IS NULL AND c.department_id IS NULL) OR conversation_granted(c.id, $2, $4))))
 			ORDER BY c.last_message_at DESC, c.id DESC
-			LIMIT 3`, seeAll, viewer).
+			LIMIT 3`, seeAll, viewer, mode, mine).
 			Query(func(rows pgx.Rows) error {
 				for rows.Next() {
 					var c WidgetConversation

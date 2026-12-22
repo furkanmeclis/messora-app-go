@@ -151,5 +151,7 @@ const errors: Messages['errors'] = {
         'Diese Erweiterung ist pausiert. Ein Admin kann sie im Webpanel fortsetzen.',
     extensionRequiresInactive:
         'Diese Erweiterung benötigt eine andere Erweiterung, die nicht aktiv ist.',
+    CONVERSATION_READ_ONLY:
+        'Sie können dieses Gespräch lesen, aber nicht bearbeiten: Es wurde an eine andere Abteilung übergeben.',
 };
 export default errors;

@@ -44,7 +44,7 @@ func TestVisible(t *testing.T) {
 		{"anonymous", nil, nil, false},
 	}
 	for _, c := range cases {
-		if got := Visible(c.p, c.assignee); got != c.want {
+		if got := BasicViewer(c.p).Access(db.Conversation{AssigneeID: c.assignee}, false) != AccessNone; got != c.want {
 			t.Errorf("%s: visible=%v, want %v", c.who, got, c.want)
 		}
 	}
@@ -58,30 +58,30 @@ func TestFilterParams(t *testing.T) {
 	owner := user(PermRead, PermReadAll)
 	someone := uuid.Must(uuid.NewV7())
 
-	p, err := Filter{Assignee: "me"}.params(agent)
+	p, err := Filter{Assignee: "me"}.params(agent, BasicViewer(agent))
 	if err != nil || p.AssigneeID == nil || *p.AssigneeID != agent.ID || p.SeeAll || p.ViewerID != agent.ID {
 		t.Fatalf("me: %+v %v", p, err)
 	}
-	p, _ = Filter{Assignee: "unassigned"}.params(owner)
+	p, _ = Filter{Assignee: "unassigned"}.params(owner, BasicViewer(owner))
 	if !p.OnlyUnassigned || p.AssigneeID != nil || !p.SeeAll {
 		t.Fatalf("unassigned: %+v", p)
 	}
-	p, _ = Filter{Assignee: someone.String()}.params(owner)
+	p, _ = Filter{Assignee: someone.String()}.params(owner, BasicViewer(owner))
 	if p.AssigneeID == nil || *p.AssigneeID != someone {
 		t.Fatalf("by id: %+v", p)
 	}
-	if _, err := (Filter{Assignee: "nobody"}).params(owner); !isValidation(err, "assignee") {
+	if _, err := (Filter{Assignee: "nobody"}).params(owner, BasicViewer(owner)); !isValidation(err, "assignee") {
 		t.Fatalf("bad assignee: %v", err)
 	}
 	// Search is a contains match with LIKE wildcards escaped.
-	p, _ = Filter{Query: `  50%_off\ `}.params(owner)
+	p, _ = Filter{Query: `  50%_off\ `}.params(owner, BasicViewer(owner))
 	if p.Q == nil || *p.Q != `%50\%\_off\\%` {
 		t.Fatalf("q: %v", p.Q)
 	}
-	if _, err := (Filter{Query: strings.Repeat("x", 101)}).params(owner); !isValidation(err, "q") {
+	if _, err := (Filter{Query: strings.Repeat("x", 101)}).params(owner, BasicViewer(owner)); !isValidation(err, "q") {
 		t.Fatalf("long q: %v", err)
 	}
-	p, _ = Filter{}.params(owner)
+	p, _ = Filter{}.params(owner, BasicViewer(owner))
 	if p.Q != nil || p.AssigneeID != nil || p.OnlyUnassigned || p.OnlyUnread {
 		t.Fatalf("empty filter: %+v", p)
 	}
@@ -100,18 +100,18 @@ func TestConversationToAPIWindow(t *testing.T) {
 	row := db.ListConversationsRow{ID: uuid.Must(uuid.NewV7()), Status: "open", AssigneeID: &assignee, AssigneeName: &name,
 		LastInboundAt: &in, LastDirection: &dir, LastType: &typ, LastBody: &body, LastStatus: &status, UnreadCount: 2}
 
-	c := conversationToAPI(row, now)
+	c := conversationToAPI(row, now, Viewer{}, AccessFull)
 	if !c.WindowOpen || c.WindowExpiresAt == nil || !c.WindowExpiresAt.Equal(in.Add(24*time.Hour)) {
 		t.Fatalf("window: %v %v", c.WindowOpen, c.WindowExpiresAt)
 	}
 	if c.Assignee == nil || c.Assignee.Name != name || c.LastMessage == nil || c.LastMessage.Body != "çok uzun bir mesaj" {
 		t.Fatalf("conversation: %+v", c)
 	}
-	if c := conversationToAPI(row, now.Add(2*time.Hour)); c.WindowOpen {
+	if c := conversationToAPI(row, now.Add(2*time.Hour), Viewer{}, AccessFull); c.WindowOpen {
 		t.Fatal("window must close 24 hours after the last customer message")
 	}
 	row.LastInboundAt, row.AssigneeID, row.LastDirection = nil, nil, nil
-	if c := conversationToAPI(row, now); c.WindowOpen || c.WindowExpiresAt != nil || c.Assignee != nil || c.LastMessage != nil {
+	if c := conversationToAPI(row, now, Viewer{}, AccessFull); c.WindowOpen || c.WindowExpiresAt != nil || c.Assignee != nil || c.LastMessage != nil {
 		t.Fatalf("never written: %+v", c)
 	}
 	if got := preview(strings.Repeat("a", 300)); len([]rune(got)) != 140 || !strings.HasSuffix(got, "…") {
@@ -195,7 +195,7 @@ func TestFilterWindowParams(t *testing.T) {
 	owner := user(PermRead, PermReadAll)
 	now := time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC)
 
-	p, err := Filter{Window: "closing", Now: now}.params(owner)
+	p, err := Filter{Window: "closing", Now: now}.params(owner, BasicViewer(owner))
 	if err != nil || p.ServiceWindow == nil || *p.ServiceWindow != "closing" {
 		t.Fatalf("closing: %+v %v", p, err)
 	}
@@ -206,14 +206,14 @@ func TestFilterWindowParams(t *testing.T) {
 		t.Fatalf("closing ceiling %v, want %v", p.WindowClosingCeil, want)
 	}
 	for _, w := range []string{"open", "closed"} {
-		if p, err = (Filter{Window: w, Now: now}).params(owner); err != nil || p.ServiceWindow == nil || *p.ServiceWindow != w {
+		if p, err = (Filter{Window: w, Now: now}).params(owner, BasicViewer(owner)); err != nil || p.ServiceWindow == nil || *p.ServiceWindow != w {
 			t.Fatalf("%s: %+v %v", w, p, err)
 		}
 	}
-	if _, err = (Filter{Window: "soon", Now: now}).params(owner); !isValidation(err, "window") {
+	if _, err = (Filter{Window: "soon", Now: now}).params(owner, BasicViewer(owner)); !isValidation(err, "window") {
 		t.Fatalf("bad window: %v", err)
 	}
-	if p, _ = (Filter{}).params(owner); p.ServiceWindow != nil {
+	if p, _ = (Filter{}).params(owner, BasicViewer(owner)); p.ServiceWindow != nil {
 		t.Fatalf("no window filter must stay nil: %+v", p)
 	}
 }

@@ -372,5 +372,7 @@ const errors = {
     DEPARTMENT_ARCHIVED: 'This department is archived; restore it first.',
     DEPARTMENT_DEFAULT_REQUIRED:
         'Choose a default department before finishing the setup.',
+    CONVERSATION_READ_ONLY:
+        'You can read this conversation but not act on it: it was transferred to another department.',
 };
 export default errors;

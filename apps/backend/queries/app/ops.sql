@@ -39,7 +39,11 @@ JOIN conversation_handoffs h ON h.id = c.pending_handoff_id
 JOIN contacts ct ON ct.id = c.contact_id
 WHERE c.pending_handoff_id IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
-  AND (@see_all::bool OR c.assignee_id IS NULL OR c.assignee_id = @viewer_id::uuid)
+  AND (@see_all::bool OR c.assignee_id = @viewer_id::uuid
+       OR (NOT @dept_mode::bool AND c.assignee_id IS NULL)
+       OR (@dept_mode::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY (@my_departments::uuid[])
+           OR (cardinality(@my_departments::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+           OR conversation_granted(c.id, @viewer_id::uuid, @my_departments::uuid[]))))
 ORDER BY h.created_at, c.id
 LIMIT @lim;
 
@@ -52,6 +56,11 @@ SELECT c.id, c.contact_id, c.last_inbound_at, c.unread_count, c.owner_type,
 FROM conversations c
 JOIN contacts ct ON ct.id = c.contact_id
 WHERE c.status = 'open' AND c.assignee_id IS NULL AND c.owner_type <> 'ai' AND c.pending_handoff_id IS NULL
+  AND (@see_all::bool OR c.assignee_id = @viewer_id::uuid
+       OR (NOT @dept_mode::bool AND c.assignee_id IS NULL)
+       OR (@dept_mode::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY (@my_departments::uuid[])
+           OR (cardinality(@my_departments::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+           OR conversation_granted(c.id, @viewer_id::uuid, @my_departments::uuid[]))))
   AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
   AND c.last_inbound_at IS NOT NULL AND c.last_inbound_at >= c.last_message_at
 ORDER BY c.last_inbound_at, c.id
@@ -69,7 +78,11 @@ JOIN contacts ct ON ct.id = c.contact_id
 LEFT JOIN users u ON u.id = c.assignee_id
 WHERE c.status = 'open' AND c.last_inbound_at IS NOT NULL AND c.last_inbound_at >= c.last_message_at
   AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
-  AND (@see_all::bool OR c.assignee_id IS NULL OR c.assignee_id = @viewer_id::uuid)
+  AND (@see_all::bool OR c.assignee_id = @viewer_id::uuid
+       OR (NOT @dept_mode::bool AND c.assignee_id IS NULL)
+       OR (@dept_mode::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY (@my_departments::uuid[])
+           OR (cardinality(@my_departments::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+           OR conversation_granted(c.id, @viewer_id::uuid, @my_departments::uuid[]))))
 ORDER BY c.last_inbound_at, c.id
 LIMIT @lim;
 
@@ -77,7 +90,11 @@ LIMIT @lim;
 -- Open conversations the AI answers, visible to the viewer.
 SELECT count(*)::bigint FROM conversations c
 WHERE c.owner_type = 'ai' AND c.status = 'open'
-  AND (@see_all::bool OR c.assignee_id IS NULL OR c.assignee_id = @viewer_id::uuid);
+  AND (@see_all::bool OR c.assignee_id = @viewer_id::uuid
+       OR (NOT @dept_mode::bool AND c.assignee_id IS NULL)
+       OR (@dept_mode::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY (@my_departments::uuid[])
+           OR (cardinality(@my_departments::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+           OR conversation_granted(c.id, @viewer_id::uuid, @my_departments::uuid[]))));
 
 -- name: OpsRecentMessages :many
 -- The newest messages of one direction since since_id (a UUIDv7 bound,
@@ -90,7 +107,11 @@ FROM messages m
 JOIN contacts ct ON ct.id = m.contact_id
 LEFT JOIN conversations c ON c.contact_id = m.contact_id AND c.phone_number_id = m.phone_number_id
 WHERE m.direction = @direction AND m.id >= @since_id::uuid AND m.source NOT IN ('phone', 'history')
-  AND (@see_all::bool OR (c.id IS NOT NULL AND (c.assignee_id IS NULL OR c.assignee_id = @viewer_id::uuid)))
+  AND (@see_all::bool OR (c.id IS NOT NULL AND (@see_all::bool OR c.assignee_id = @viewer_id::uuid
+       OR (NOT @dept_mode::bool AND c.assignee_id IS NULL)
+       OR (@dept_mode::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY (@my_departments::uuid[])
+           OR (cardinality(@my_departments::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+           OR conversation_granted(c.id, @viewer_id::uuid, @my_departments::uuid[]))))))
 ORDER BY m.id DESC
 LIMIT @lim;
 
@@ -109,7 +130,8 @@ ORDER BY 1;
 -- name: OpsActiveRuns :many
 -- Automation runs in progress, newest first.
 SELECT r.id, r.automation_id, a.name AS automation_name, r.status, r.started_by, r.steps_executed, r.created_at,
-    r.conversation_id, c.assignee_id AS conversation_assignee_id,
+    r.conversation_id, c.assignee_id AS conversation_assignee_id, c.department_id AS conversation_department_id,
+    c.routing_state AS conversation_routing_state,
     count(*) OVER ()::bigint AS total
 FROM automation_runs r
 JOIN automations a ON a.id = r.automation_id
@@ -121,7 +143,8 @@ LIMIT @lim;
 -- name: OpsFailedRuns :many
 -- Automation runs that failed since since, newest first.
 SELECT r.id, r.automation_id, a.name AS automation_name, coalesce(r.error, '')::text AS error, r.error_code, r.attempt, r.finished_at, r.created_at,
-    r.conversation_id, c.assignee_id AS conversation_assignee_id,
+    r.conversation_id, c.assignee_id AS conversation_assignee_id, c.department_id AS conversation_department_id,
+    c.routing_state AS conversation_routing_state,
     count(*) OVER ()::bigint AS total
 FROM automation_runs r
 JOIN automations a ON a.id = r.automation_id

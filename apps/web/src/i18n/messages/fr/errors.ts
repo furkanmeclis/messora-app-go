@@ -427,5 +427,7 @@ const errors: Messages['errors'] = {
     DEPARTMENT_ARCHIVED: 'Ce département est archivé ; restaurez-le d’abord.',
     DEPARTMENT_DEFAULT_REQUIRED:
         'Choisissez un département par défaut avant de terminer la configuration.',
+    CONVERSATION_READ_ONLY:
+        'Vous pouvez lire cette conversation mais pas agir dessus : elle a été transférée à un autre département.',
 };
 export default errors;

@@ -147,5 +147,7 @@ const errors: Messages['errors'] = {
         'Esta extensión está en pausa. Un administrador puede reanudarla en el panel web.',
     extensionRequiresInactive:
         'Esta extensión necesita otra extensión que no está activa.',
+    CONVERSATION_READ_ONLY:
+        'Puede leer esta conversación pero no actuar en ella: se transfirió a otro departamento.',
 };
 export default errors;

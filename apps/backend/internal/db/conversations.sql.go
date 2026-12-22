@@ -121,13 +121,14 @@ const getConversationRow = `-- name: GetConversationRow :one
 SELECT c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, c.department_id, c.routing_state, c.routing_reason, c.routing_started_at, c.routed_at, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
        pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
        m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status,
-       u.name AS assignee_name
+       u.name AS assignee_name, d.name AS department_name, d.code AS department_code
 FROM conversations c
 JOIN contacts ct ON ct.id = c.contact_id
 JOIN phone_numbers pn ON pn.id = c.phone_number_id
 JOIN whatsapp_accounts wa ON wa.id = pn.account_id
 LEFT JOIN messages m ON m.id = c.last_message_id
 LEFT JOIN users u ON u.id = c.assignee_id
+LEFT JOIN departments d ON d.id = c.department_id
 WHERE c.id = $1
 `
 
@@ -176,6 +177,8 @@ type GetConversationRowRow struct {
 	LastBody           *string
 	LastStatus         *string
 	AssigneeName       *string
+	DepartmentName     *string
+	DepartmentCode     *string
 }
 
 func (q *Queries) GetConversationRow(ctx context.Context, id uuid.UUID) (GetConversationRowRow, error) {
@@ -226,6 +229,8 @@ func (q *Queries) GetConversationRow(ctx context.Context, id uuid.UUID) (GetConv
 		&i.LastBody,
 		&i.LastStatus,
 		&i.AssigneeName,
+		&i.DepartmentName,
+		&i.DepartmentCode,
 	)
 	return i, err
 }
@@ -397,50 +402,61 @@ const listConversations = `-- name: ListConversations :many
 SELECT c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, c.department_id, c.routing_state, c.routing_reason, c.routing_started_at, c.routed_at, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
        pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
        m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status,
-       u.name AS assignee_name
+       u.name AS assignee_name, d.name AS department_name, d.code AS department_code
 FROM conversations c
 JOIN contacts ct ON ct.id = c.contact_id
 JOIN phone_numbers pn ON pn.id = c.phone_number_id
 JOIN whatsapp_accounts wa ON wa.id = pn.account_id
 LEFT JOIN messages m ON m.id = c.last_message_id
 LEFT JOIN users u ON u.id = c.assignee_id
-WHERE ($1::bool OR c.assignee_id IS NULL OR c.assignee_id = $2::uuid)
+LEFT JOIN departments d ON d.id = c.department_id
+WHERE ($1::bool OR c.assignee_id = $2::uuid
+       OR (NOT $3::bool AND c.assignee_id IS NULL)
+       OR ($3::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY ($4::uuid[])
+           OR (cardinality($4::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+           OR conversation_granted(c.id, $2::uuid, $4::uuid[]))))
   -- Numbers in notification mode have no inbox (docs/PARTNERS.md).
   AND NOT pn.notification_only
-  AND ($3::text IS NULL OR c.status = $3::text)
-  AND (NOT $4::bool OR c.assignee_id IS NULL)
-  AND ($5::uuid IS NULL OR c.assignee_id = $5::uuid)
-  AND ($6::uuid IS NULL OR c.phone_number_id = $6::uuid)
-  AND ($7::uuid IS NULL OR c.contact_id = $7::uuid)
-  AND (NOT $8::bool OR c.unread_count > 0)
-  AND ($9::text IS NULL OR c.owner_type = $9::text)
-  AND (NOT $10::bool OR c.pending_handoff_id IS NOT NULL)
-  AND ($11::text IS NULL OR ct.name ILIKE $11::text OR ct.profile_name ILIKE $11::text
-       OR ct.phone_e164 LIKE $11::text
+  AND ($5::text IS NULL OR c.status = $5::text)
+  AND (NOT $6::bool OR c.assignee_id IS NULL)
+  AND ($7::uuid IS NULL OR c.assignee_id = $7::uuid)
+  AND ($8::uuid IS NULL OR c.phone_number_id = $8::uuid)
+  AND ($9::uuid IS NULL OR c.department_id = $9::uuid)
+  AND (NOT $10::bool OR c.routing_state = 'pending')
+  AND ($11::uuid IS NULL OR c.contact_id = $11::uuid)
+  AND (NOT $12::bool OR c.unread_count > 0)
+  AND ($13::text IS NULL OR c.owner_type = $13::text)
+  AND (NOT $14::bool OR c.pending_handoff_id IS NOT NULL)
+  AND ($15::text IS NULL OR ct.name ILIKE $15::text OR ct.profile_name ILIKE $15::text
+       OR ct.phone_e164 LIKE $15::text
        -- username_q is the search without "@" ('' matches nobody).
-       OR EXISTS (SELECT 1 FROM contact_identities i WHERE i.contact_id = ct.id AND i.kind = 'username' AND i.value ILIKE $12::text))
+       OR EXISTS (SELECT 1 FROM contact_identities i WHERE i.contact_id = ct.id AND i.kind = 'username' AND i.value ILIKE $16::text))
   -- Customer service window (all bounds computed in Go from one "now"):
   -- open = window_floor < last_inbound_at; closing = open and it ends within
   -- the closing threshold (last_inbound_at <= window_closing_ceil);
   -- closed = never wrote or window_floor >= last_inbound_at.
-  AND ($13::text IS NULL
-       OR ($13::text = 'open' AND c.last_inbound_at > $14::timestamptz)
-       OR ($13::text = 'closing' AND c.last_inbound_at > $14::timestamptz
-           AND c.last_inbound_at <= $15::timestamptz)
-       OR ($13::text = 'closed' AND (c.last_inbound_at IS NULL OR c.last_inbound_at <= $14::timestamptz)))
-  AND ($16::timestamptz IS NULL
-       OR (c.last_message_at, c.id) < ($16::timestamptz, $17::uuid))
+  AND ($17::text IS NULL
+       OR ($17::text = 'open' AND c.last_inbound_at > $18::timestamptz)
+       OR ($17::text = 'closing' AND c.last_inbound_at > $18::timestamptz
+           AND c.last_inbound_at <= $19::timestamptz)
+       OR ($17::text = 'closed' AND (c.last_inbound_at IS NULL OR c.last_inbound_at <= $18::timestamptz)))
+  AND ($20::timestamptz IS NULL
+       OR (c.last_message_at, c.id) < ($20::timestamptz, $21::uuid))
 ORDER BY c.last_message_at DESC, c.id DESC
-LIMIT $18
+LIMIT $22
 `
 
 type ListConversationsParams struct {
 	SeeAll             bool
 	ViewerID           uuid.UUID
+	DeptMode           bool
+	MyDepartments      []uuid.UUID
 	Status             *string
 	OnlyUnassigned     bool
 	AssigneeID         *uuid.UUID
 	PhoneNumberID      *uuid.UUID
+	DepartmentID       *uuid.UUID
+	OnlyRouting        bool
 	ContactID          *uuid.UUID
 	OnlyUnread         bool
 	OwnerType          *string
@@ -500,18 +516,23 @@ type ListConversationsRow struct {
 	LastBody           *string
 	LastStatus         *string
 	AssigneeName       *string
+	DepartmentName     *string
+	DepartmentCode     *string
 }
 
-// see_all is false for users who may only read conversations assigned to
-// them or to nobody (conversations.read without conversations.read_all).
+// What the viewer may read: the one visibility rule (migration 00135).
 func (q *Queries) ListConversations(ctx context.Context, arg ListConversationsParams) ([]ListConversationsRow, error) {
 	rows, err := q.db.Query(ctx, listConversations,
 		arg.SeeAll,
 		arg.ViewerID,
+		arg.DeptMode,
+		arg.MyDepartments,
 		arg.Status,
 		arg.OnlyUnassigned,
 		arg.AssigneeID,
 		arg.PhoneNumberID,
+		arg.DepartmentID,
+		arg.OnlyRouting,
 		arg.ContactID,
 		arg.OnlyUnread,
 		arg.OwnerType,
@@ -577,6 +598,8 @@ func (q *Queries) ListConversations(ctx context.Context, arg ListConversationsPa
 			&i.LastBody,
 			&i.LastStatus,
 			&i.AssigneeName,
+			&i.DepartmentName,
+			&i.DepartmentCode,
 		); err != nil {
 			return nil, err
 		}
@@ -592,21 +615,29 @@ const listConversationsChangedSince = `-- name: ListConversationsChangedSince :m
 SELECT c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, c.department_id, c.routing_state, c.routing_reason, c.routing_started_at, c.routed_at FROM conversations c
 WHERE c.updated_at >= $1
   AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
-  AND ($2::bool OR c.assignee_id IS NULL OR c.assignee_id = $3::uuid)
-  AND (NOT $4::bool OR c.assignee_id IS NULL)
-  AND ($5::uuid IS NULL OR c.assignee_id = $5::uuid)
-  AND ($6::uuid IS NULL OR c.id = $6::uuid)
+  AND ($2::bool OR c.assignee_id = $3::uuid
+       OR (NOT $4::bool AND c.assignee_id IS NULL)
+       OR ($4::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY ($5::uuid[])
+           OR (cardinality($5::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+           OR conversation_granted(c.id, $3::uuid, $5::uuid[]))))
+  AND (NOT $6::bool OR c.assignee_id IS NULL)
+  AND ($7::uuid IS NULL OR c.assignee_id = $7::uuid)
+  AND ($8::uuid IS NULL OR c.id = $8::uuid)
+  AND ($9::uuid IS NULL OR c.department_id = $9::uuid)
 ORDER BY c.updated_at, c.id
-LIMIT $7
+LIMIT $10
 `
 
 type ListConversationsChangedSinceParams struct {
 	Since          time.Time
 	SeeAll         bool
 	ViewerID       uuid.UUID
+	DeptMode       bool
+	MyDepartments  []uuid.UUID
 	OnlyUnassigned bool
 	AssigneeID     *uuid.UUID
 	ID             *uuid.UUID
+	DepartmentID   *uuid.UUID
 	Lim            int32
 }
 
@@ -618,9 +649,12 @@ func (q *Queries) ListConversationsChangedSince(ctx context.Context, arg ListCon
 		arg.Since,
 		arg.SeeAll,
 		arg.ViewerID,
+		arg.DeptMode,
+		arg.MyDepartments,
 		arg.OnlyUnassigned,
 		arg.AssigneeID,
 		arg.ID,
+		arg.DepartmentID,
 		arg.Lim,
 	)
 	if err != nil {

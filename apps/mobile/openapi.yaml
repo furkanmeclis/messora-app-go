@@ -6998,6 +6998,14 @@ components:
         window_expires_at: "2026-11-26T08:41:00Z"
         window_open: true
       properties:
+        access:
+          description: 'What the caller may do (Departments mode only): `read_only`
+            after the conversation was transferred away from the caller''s department
+            (replies and changes are refused).'
+          enum:
+            - full
+            - read_only
+          type: string
         ai_mode:
           $ref: '#/components/schemas/ConversationAIMode'
         ai_profile_id:
@@ -7031,6 +7039,12 @@ components:
         created_at:
           format: date-time
           type: string
+        department:
+          description: The department holding the conversation (Departments mode of
+            the Departmanlar extension only).
+          oneOf:
+            - $ref: '#/components/schemas/DepartmentRef'
+            - type: "null"
         id:
           format: uuid
           type: string
@@ -7057,6 +7071,31 @@ components:
             - "null"
         phone_number:
           $ref: '#/components/schemas/ConversationPhoneNumber'
+        routing_reason:
+          description: How it reached its department (Departments mode only).
+          enum:
+            - sticky
+            - number
+            - tag
+            - ai
+            - external
+            - default
+            - manual
+            - transfer
+            - campaign
+            - archive
+            - null
+          type:
+            - string
+            - "null"
+        routing_state:
+          description: Department routing (Departments mode only); `pending` while
+            it is being routed.
+          enum:
+            - none
+            - pending
+            - placed
+          type: string
         status:
           enum:
             - open
@@ -8339,6 +8378,20 @@ components:
       required:
         - user
         - role
+      type: object
+    DepartmentRef:
+      properties:
+        code:
+          type: string
+        id:
+          format: uuid
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - name
+        - code
       type: object
     DepartmentReopenRule:
       description: 'window: back to the last department within reopen_days, else routed
@@ -21997,6 +22050,18 @@ paths:
               - closing
               - closed
             type: string
+        - description: Only the conversations of this department (Departmanlar extension).
+          in: query
+          name: department_id
+          schema:
+            format: uuid
+            type: string
+        - description: Only conversations whose department routing is running (Departmanlar
+            extension; needs conversations.read_all, ignored otherwise).
+          in: query
+          name: routing
+          schema:
+            type: boolean
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
       responses:
