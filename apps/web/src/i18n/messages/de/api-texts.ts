@@ -911,6 +911,15 @@ const apiTexts: ApiTexts = {
         'Unknown purpose.': 'Unbekannter Zweck.',
         'A department AI profile needs AI access.':
             'Ein KI-Profil der Abteilung braucht KI-Zugang.',
+        'The classifier needs a public HTTPS address.':
+            'Der Klassifikator braucht eine öffentliche HTTPS-Adresse.',
+        'The classifier mode is direct or webhook.':
+            'Der Klassifikatormodus ist direct oder webhook.',
+        'The timeout is 500 to 5000 ms.':
+            'Das Zeitlimit beträgt 500 bis 5000 ms.',
+        'The waiting time is 10 to 300 seconds.':
+            'Die Wartezeit beträgt 10 bis 300 Sekunden.',
+        'The limit is 1 to 100.': 'Das Limit beträgt 1 bis 100.',
     },
     stored: {
         'The uploaded file is missing.': 'Die hochgeladene Datei fehlt.',
@@ -1315,6 +1324,8 @@ const apiTexts: ApiTexts = {
         'department.routing': 'Routing geändert',
         'department.setup_complete': 'Abteilungseinrichtung abgeschlossen',
         'ai.access_lost': 'KI-Zugang verloren',
+        'department.classifier': 'Klassifikator geändert',
+        'department.classifier_secret': 'Klassifikator-Schlüssel erneuert',
     },
     schema: {
         'minimum string length is 1': 'Dieses Feld ist erforderlich.',

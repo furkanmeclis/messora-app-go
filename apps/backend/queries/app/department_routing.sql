@@ -83,7 +83,7 @@ SELECT count(*) FROM conversation_transfers WHERE kind = 'route' AND detail @> '
 -- name: RoutingMessages :many
 -- The customer's messages of a conversation being routed (the AI and the
 -- external classifier read them), oldest first.
-SELECT m.id, m.type, coalesce(m.body, '')::text AS body, m.created_at
+SELECT m.id, m.type, coalesce(m.body, '')::text AS body, coalesce(m.payload -> m.type ->> 'mime_type', '')::text AS media_type, m.created_at
 FROM messages m JOIN conversations c ON c.id = @conversation_id
 WHERE m.contact_id = c.contact_id AND m.phone_number_id = c.phone_number_id AND m.direction = 'inbound'
   AND m.created_at >= coalesce(c.routing_started_at, c.last_message_at, now()) - interval '1 minute'

@@ -69,6 +69,7 @@ const notifications: Messages['notifications'] = {
         security: 'Sicherheit',
         approvals: 'Freigaben',
         ai: 'KI',
+        departments: 'Abteilungen',
         other: 'Sonstige',
     },
     kinds: {
@@ -92,6 +93,8 @@ const notifications: Messages['notifications'] = {
         approval_requested: 'Jemand bittet um meine Freigabe',
         approval_decided: 'Über meine Freigabeanfrage wurde entschieden',
         ai_access_lost: 'Das Unternehmen verliert den KI-Zugang',
+        classifier_unavailable:
+            'Der externe Klassifikator antwortet nicht mehr',
     },
     channelsTitle: 'Wo Sie das erreicht',
 };

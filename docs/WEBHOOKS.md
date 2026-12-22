@@ -419,6 +419,39 @@ payload names the sub-customer. The events of this page (for example
 events of this page. Payloads and rules: docs/PARTNERS.md "Webhook
 events".
 
+## The departments classifier
+
+Departments mode's routing chain can ask the company's own service which
+department a new conversation belongs to (the `external` method, set at
+`PUT /departments/classifier`, owners and admins). Messora POSTs the
+request below to the classifier's HTTPS URL, signed like webhook deliveries
+(`Messora-Signature: t=…,v1=…`; verify it with the secret from
+`POST /departments/classifier/rotate-secret`, which for 24 hours after a
+rotation also signs with the previous secret). The phone is left out when
+`send_phone` is off; `custom_fields` holds only the contact fields named in
+`contact_fields`.
+
+```json
+{
+  "messages": [{"id": "01b1…", "text": "Faturam yanlış geldi", "type": "text", "media_type": null}],
+  "conversation": {"id": "01a2…", "receiving_number": "+90 850 123 45 67", "reopened": false, "last_closed_at": null},
+  "contact": {"id": "01a3…", "name": "Ayşe", "phone": "+905321234567", "tags": ["vip"], "custom_fields": {"customer_no": "C-7"}, "language": "tr"},
+  "previous_departments": [{"department": {"id": "01a5…", "code": "sales", "name": "Satış"}, "from": "2026-11-02T10:00:00Z", "to": "2026-11-03T08:00:00Z"}],
+  "departments": [{"id": "01a5…", "code": "sales", "name": "Satış"}, {"id": "01a6…", "code": "billing", "name": "Muhasebe"}]
+}
+```
+
+In direct mode the response, within `timeout_ms` (500–5000, default 3000),
+is the answer: `{"department": "billing", "assignee": "ayse@example.com",
+"note": "invoice question"}`. `department` is a code or id of an active
+department; `assignee` (a user id or e-mail) is kept only when that person is
+a member of the department (otherwise the conversation is placed without
+one and `detail.assignee_ignored` is set); `note` is kept on the routing
+record. A timeout, a non-2xx status or a body that is not JSON goes on to
+the next method; five such failures in a row skip the classifier for five
+minutes and tell the department managers once (`classifier.unavailable`).
+Every call is in `GET /departments/classifier/calls` for 30 days.
+
 ## For operators
 
 - Delivery runs in the worker (`webhook:fanout` and `webhook:deliver` on the

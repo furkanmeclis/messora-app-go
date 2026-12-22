@@ -1829,6 +1829,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/departments/classifier': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The external classifier of Departments mode
+         * @description The company's own service that names a new conversation's department (the routing chain's `external` step): its HTTPS URL, mode (`direct`: Messora POSTs the request and reads the answer from the response; `webhook`: Messora sends a `conversation.routing_requested` event and the answer comes through `POST /conversations/{conversationId}/route`), timeout, waiting time, whether the contact's phone and which custom fields are sent. The signing secret is never returned: `secret_set` and its last four characters. `breaker_open_until` is set while repeated failures skip the classifier.
+         */
+        get: operations['getDepartmentClassifier'];
+        /**
+         * Change the external classifier
+         * @description Owners and admins set the classifier. The URL must be a public HTTPS address. `timeout_ms` is 500 to 5000 (default 3000), `wait_seconds` 10 to 300 (default 60); fields left out keep their value. The classifier is called only once it has a signing secret: create one with `POST /departments/classifier/rotate-secret`.
+         */
+        put: operations['updateDepartmentClassifier'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/departments/classifier/rotate-secret': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rotate the classifier's signing secret
+         * @description A new signing secret (the first one, or a replacement), returned once. Requests are signed like outgoing webhooks (`Messora-Signature: t=…,v1=…`); for 24 hours they also carry a signature with the previous secret, so the classifier can switch without missing a request.
+         */
+        post: operations['rotateDepartmentClassifierSecret'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/departments/classifier/calls': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The classifier's recent calls
+         * @description The log of classifier calls of the last 30 days, newest first: mode, latency, outcome (`ok`, `timeout`, `http_error`, `invalid_json`, `unknown_department`, `breaker_open`, `late`, `not_member`), the HTTP status and the department it named. Test calls are marked `test`. Page with `before` (the `next_cursor` of the previous page).
+         */
+        get: operations['listDepartmentClassifierCalls'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/departments/setup': {
         parameters: {
             query?: never;
@@ -14993,6 +15057,125 @@ export interface components {
                 department_id: string;
             }[];
             ai_threshold?: number;
+        };
+        /**
+         * @example {
+         *       "url": "https://crm.example.com/messora/route",
+         *       "mode": "direct",
+         *       "timeout_ms": 3000,
+         *       "wait_seconds": 60,
+         *       "send_phone": true,
+         *       "contact_fields": [
+         *         "customer_no"
+         *       ],
+         *       "secret_set": true,
+         *       "secret_preview": "x9Kq",
+         *       "breaker_open_until": null
+         *     }
+         */
+        DepartmentClassifier: {
+            url: string;
+            /** @enum {string} */
+            mode: 'direct' | 'webhook';
+            timeout_ms: number;
+            wait_seconds: number;
+            send_phone: boolean;
+            contact_fields: string[];
+            secret_set: boolean;
+            /** @description The secret's last four characters. */
+            secret_preview: string | null;
+            /** Format: date-time */
+            breaker_open_until: string | null;
+        };
+        DepartmentClassifierResponse: {
+            data: components['schemas']['DepartmentClassifier'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "url": "https://crm.example.com/messora/route",
+         *       "mode": "direct",
+         *       "timeout_ms": 3000,
+         *       "send_phone": false,
+         *       "contact_fields": [
+         *         "customer_no"
+         *       ]
+         *     }
+         */
+        DepartmentClassifierInput: {
+            url: string;
+            /** @enum {string} */
+            mode: 'direct' | 'webhook';
+            timeout_ms?: number;
+            wait_seconds?: number;
+            send_phone?: boolean;
+            contact_fields?: string[];
+        };
+        DepartmentClassifierSecretResponse: {
+            /**
+             * @example {
+             *       "secret": "mcls_3f9a1c7e2b8d4a6f0e5c9b1d7a3e8f2c4b6d0a9e1f7c3b5d",
+             *       "classifier": {
+             *         "url": "https://crm.example.com/messora/route",
+             *         "mode": "direct",
+             *         "timeout_ms": 3000,
+             *         "wait_seconds": 60,
+             *         "send_phone": true,
+             *         "contact_fields": [],
+             *         "secret_set": true,
+             *         "secret_preview": "3b5d",
+             *         "breaker_open_until": null
+             *       }
+             *     }
+             */
+            data: {
+                /** @description The new signing secret; shown once. */
+                secret: string;
+                classifier: components['schemas']['DepartmentClassifier'];
+            };
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c90",
+         *       "conversation_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c91",
+         *       "mode": "direct",
+         *       "test": false,
+         *       "latency_ms": 240,
+         *       "outcome": "ok",
+         *       "http_status": 200,
+         *       "department_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f",
+         *       "created_at": "2026-12-22T09:30:04Z"
+         *     }
+         */
+        DepartmentClassifierCall: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            conversation_id: string | null;
+            /** @enum {string} */
+            mode: 'direct' | 'webhook';
+            test: boolean;
+            latency_ms: number;
+            /** @enum {string} */
+            outcome:
+                | 'ok'
+                | 'timeout'
+                | 'http_error'
+                | 'invalid_json'
+                | 'unknown_department'
+                | 'breaker_open'
+                | 'late'
+                | 'not_member';
+            http_status: number | null;
+            /** Format: uuid */
+            department_id: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        DepartmentClassifierCallList: {
+            data: components['schemas']['DepartmentClassifierCall'][];
+            meta: components['schemas']['Meta'];
         };
         /**
          * @example {
@@ -29843,6 +30026,111 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['DepartmentRoutingResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getDepartmentClassifier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The classifier settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentClassifierResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    updateDepartmentClassifier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['DepartmentClassifierInput'];
+            };
+        };
+        responses: {
+            /** @description The classifier settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentClassifierResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    rotateDepartmentClassifierSecret: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The new secret and the settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentClassifierSecretResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listDepartmentClassifierCalls: {
+        parameters: {
+            query?: {
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The calls */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentClassifierCallList'];
                 };
             };
             401: components['responses']['Unauthorized'];

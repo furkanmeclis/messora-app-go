@@ -68,6 +68,7 @@ const notifications: Messages['notifications'] = {
         security: 'Güvenlik',
         approvals: 'Onaylar',
         ai: 'Yapay zekâ',
+        departments: 'Departmanlar',
         other: 'Diğer',
     },
     kinds: {
@@ -90,6 +91,7 @@ const notifications: Messages['notifications'] = {
         approval_requested: 'Biri onayımı istiyor',
         approval_decided: 'Onay isteğim sonuçlandı',
         ai_access_lost: 'Şirketin yapay zekâ erişimi kesilir',
+        classifier_unavailable: 'Harici sınıflandırıcı yanıt vermez',
     },
     channelsTitle: 'Bu bildirim size nereden ulaşsın',
 };

@@ -285,7 +285,7 @@ func RunWorker(ctx context.Context) error {
 	})
 
 	registerSearch(mux, svc.indexer, sysPool, log)
-	registerDepartments(mux, svc.router)
+	registerDepartments(mux, svc.router, svc.departments, log)
 	// Changed records reach the search engine through search_outbox
 	// (triggers) and this relay; tasks are tenant-tagged, so the fair share
 	// above applies to indexing too.
@@ -695,7 +695,7 @@ func opsFailedJobHint(pool *pgxpool.Pool, log *slog.Logger) func(context.Context
 
 // registerNotify handles the notification tasks (docs/NOTIFICATIONS.md).
 // registerDepartments wires the routing tasks of Departments mode.
-func registerDepartments(mux *asynq.ServeMux, r *departments.Router) {
+func registerDepartments(mux *asynq.ServeMux, r *departments.Router, d *departments.Service, log *slog.Logger) {
 	skip := func(err error) error {
 		if errors.Is(err, departments.ErrBadPayload) {
 			return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
@@ -713,6 +713,13 @@ func registerDepartments(mux *asynq.ServeMux, r *departments.Router) {
 	})
 	mux.HandleFunc(departments.TypeBackfill, func(ctx context.Context, t *asynq.Task) error {
 		return r.HandleBackfill(ctx, t.Payload())
+	})
+	mux.HandleFunc(departments.TypeClassifierRetention, func(ctx context.Context, _ *asynq.Task) error {
+		removed, err := d.ClassifierRetention(ctx)
+		if removed > 0 {
+			log.InfoContext(ctx, "old classifier calls removed", "count", removed)
+		}
+		return err
 	})
 }
 

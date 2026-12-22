@@ -69,6 +69,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/platformcfg"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/ratelimit"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/safehttp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/turnstile"
@@ -252,8 +253,10 @@ type services struct {
 	// departments is the Departmanlar extension package (departments,
 	// members and leads, the package's settings).
 	departments *departments.Service
-	// router places conversations in departments (Departments mode).
-	router *departments.Router
+	// router places conversations in departments (Departments mode);
+	// classifier calls the company's external classifier.
+	router     *departments.Router
+	classifier *departments.Classifier
 }
 
 // planOf is the services' plan provider as it is at call time.
@@ -530,6 +533,16 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		departments.AIMethod{AI: aiSvc})
 	out.router.SetResume(msg.ResumeInbound)
 	out.departments.SetAIAccess(aiSvc.Access)
+	// The company's external classifier: an SSRF-safe client like the
+	// outgoing webhooks'; a tripped breaker is told to department managers.
+	out.classifier = departments.NewClassifier(out.departments, sealer, safehttp.New(safehttp.Options{
+		AllowHTTP: cfg.Env == config.EnvDevelopment, AllowedPrefixes: cfg.WebhookAllowedCIDRs, MaxResponseBytes: 64 << 10,
+		UserAgent: "Messora-Classifier/1"}))
+	out.classifier.SetUnavailableNotifier(func(ctx context.Context, tx pgx.Tx) error {
+		return notify.Send(ctx, tx, notify.Event{Kind: notify.ClassifierUnavailable, Permission: departments.PermManage,
+			Link: "/settings/departments", GroupKey: "classifier"})
+	})
+	out.router.AddMethod(departments.ExternalMethod{C: out.classifier})
 	msg.SetRoutingHook(out.router.HandleInbound)
 	camp.SetReplyDepartmentCheck(out.departments.ReplyDepartmentCheck)
 	// Mentions and push previews follow the inbox's visibility (D22).

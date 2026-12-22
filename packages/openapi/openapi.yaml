@@ -2648,6 +2648,103 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /departments/classifier:
+    get:
+      operationId: getDepartmentClassifier
+      tags: [departments]
+      summary: The external classifier of Departments mode
+      description: >-
+        The company's own service that names a new conversation's department (the routing chain's `external`
+        step): its HTTPS URL, mode (`direct`: Messora POSTs the request and reads the answer from the response;
+        `webhook`: Messora sends a `conversation.routing_requested` event and the answer comes through
+        `POST /conversations/{conversationId}/route`), timeout, waiting time, whether the contact's phone
+        and which custom fields are sent. The signing secret is never returned: `secret_set` and its last four
+        characters. `breaker_open_until` is set while repeated failures skip the classifier.
+      security: [{ session: [departments.manage] }, { apiKey: [departments.manage] }]
+      responses:
+        "200":
+          description: The classifier settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentClassifierResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updateDepartmentClassifier
+      tags: [departments]
+      summary: Change the external classifier
+      description: >-
+        Owners and admins set the classifier. The URL must be a public HTTPS address. `timeout_ms` is 500 to
+        5000 (default 3000), `wait_seconds` 10 to 300 (default 60); fields left out keep their value. The
+        classifier is called only once it has a signing secret: create one with
+        `POST /departments/classifier/rotate-secret`.
+      security: [{ session: [departments.manage] }, { apiKey: [departments.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DepartmentClassifierInput" }
+      responses:
+        "200":
+          description: The classifier settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentClassifierResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /departments/classifier/rotate-secret:
+    post:
+      operationId: rotateDepartmentClassifierSecret
+      tags: [departments]
+      summary: Rotate the classifier's signing secret
+      description: >-
+        A new signing secret (the first one, or a replacement), returned once. Requests are signed like outgoing webhooks
+        (`Messora-Signature: t=…,v1=…`); for 24 hours they also carry a signature with the previous secret,
+        so the classifier can switch without missing a request.
+      security: [{ session: [departments.manage] }, { apiKey: [departments.manage] }]
+      responses:
+        "200":
+          description: The new secret and the settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentClassifierSecretResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /departments/classifier/calls:
+    get:
+      operationId: listDepartmentClassifierCalls
+      tags: [departments]
+      summary: The classifier's recent calls
+      description: >-
+        The log of classifier calls of the last 30 days, newest first: mode, latency, outcome (`ok`, `timeout`,
+        `http_error`, `invalid_json`, `unknown_department`, `breaker_open`, `late`, `not_member`), the HTTP
+        status and the department it named. Test calls are marked `test`. Page with `before` (the
+        `next_cursor` of the previous page).
+      security: [{ session: [departments.manage] }, { apiKey: [departments.manage] }]
+      parameters:
+        - { name: before, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        "200":
+          description: The calls
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentClassifierCallList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /departments/setup:
     get:
       operationId: getDepartmentSetup
@@ -19318,6 +19415,71 @@ components:
               tag_id: { type: string, format: uuid }
               department_id: { type: string, format: uuid }
         ai_threshold: { type: number, minimum: 0, maximum: 1 }
+    DepartmentClassifier:
+      type: object
+      required: [url, mode, timeout_ms, wait_seconds, send_phone, contact_fields, secret_set, secret_preview, breaker_open_until]
+      example: { url: "https://crm.example.com/messora/route", mode: direct, timeout_ms: 3000, wait_seconds: 60, send_phone: true,
+        contact_fields: [customer_no], secret_set: true, secret_preview: "x9Kq", breaker_open_until: null }
+      properties:
+        url: { type: string }
+        mode: { type: string, enum: [direct, webhook] }
+        timeout_ms: { type: integer }
+        wait_seconds: { type: integer }
+        send_phone: { type: boolean }
+        contact_fields: { type: array, items: { type: string } }
+        secret_set: { type: boolean }
+        secret_preview: { type: [string, "null"], description: The secret's last four characters. }
+        breaker_open_until: { type: [string, "null"], format: date-time }
+    DepartmentClassifierResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/DepartmentClassifier" }, meta: { $ref: "#/components/schemas/Meta" } }
+    DepartmentClassifierInput:
+      type: object
+      required: [url, mode]
+      example: { url: "https://crm.example.com/messora/route", mode: direct, timeout_ms: 3000, send_phone: false, contact_fields: [customer_no] }
+      properties:
+        url: { type: string, maxLength: 2048 }
+        mode: { type: string, enum: [direct, webhook] }
+        timeout_ms: { type: integer, minimum: 500, maximum: 5000 }
+        wait_seconds: { type: integer, minimum: 10, maximum: 300 }
+        send_phone: { type: boolean }
+        contact_fields: { type: array, maxItems: 50, items: { type: string, maxLength: 100 } }
+    DepartmentClassifierSecretResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: object
+          required: [secret, classifier]
+          example: { secret: "mcls_3f9a1c7e2b8d4a6f0e5c9b1d7a3e8f2c4b6d0a9e1f7c3b5d", classifier: { url: "https://crm.example.com/messora/route",
+            mode: direct, timeout_ms: 3000, wait_seconds: 60, send_phone: true, contact_fields: [], secret_set: true, secret_preview: "3b5d",
+            breaker_open_until: null } }
+          properties:
+            secret: { type: string, description: The new signing secret; shown once. }
+            classifier: { $ref: "#/components/schemas/DepartmentClassifier" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    DepartmentClassifierCall:
+      type: object
+      required: [id, conversation_id, mode, test, latency_ms, outcome, http_status, department_id, created_at]
+      example: { id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c90, conversation_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c91, mode: direct, test: false,
+        latency_ms: 240, outcome: ok, http_status: 200, department_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f, created_at: "2026-12-22T09:30:04Z" }
+      properties:
+        id: { type: string, format: uuid }
+        conversation_id: { type: [string, "null"], format: uuid }
+        mode: { type: string, enum: [direct, webhook] }
+        test: { type: boolean }
+        latency_ms: { type: integer }
+        outcome: { type: string, enum: [ok, timeout, http_error, invalid_json, unknown_department, breaker_open, late, not_member] }
+        http_status: { type: [integer, "null"] }
+        department_id: { type: [string, "null"], format: uuid }
+        created_at: { type: string, format: date-time }
+    DepartmentClassifierCallList:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/DepartmentClassifierCall" } }
+        meta: { $ref: "#/components/schemas/Meta" }
     DepartmentSetup:
       type: object
       required: [completed_at, backfill]

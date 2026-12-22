@@ -37,6 +37,7 @@ const notifications = {
         security: 'Security',
         approvals: 'Approvals',
         ai: 'AI',
+        departments: 'Departments',
     },
     kinds: {
         'conversation.assigned': 'A conversation is assigned to me',
@@ -64,6 +65,7 @@ const notifications = {
         'approval.requested': 'Someone asks for my approval',
         'approval.decided': 'My approval request is decided',
         'ai.access_lost': 'The company loses AI access',
+        'classifier.unavailable': 'The external classifier stops answering',
     },
     channels: {
         in_app: 'In the panel',

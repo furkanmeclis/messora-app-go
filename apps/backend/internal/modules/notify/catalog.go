@@ -35,13 +35,16 @@ const (
 	ApprovalDecided      Kind = "approval.decided"
 	// AIAccessLost: the company lost AI access (departments spec D24).
 	AIAccessLost Kind = "ai.access_lost"
+	// ClassifierUnavailable: the external classifier failed five times in
+	// a row and is skipped for five minutes (departments spec D7).
+	ClassifierUnavailable Kind = "classifier.unavailable"
 )
 
 // SixLanguageKinds are the kinds whose words exist in all six languages
 // of the panel and the app (tr, en, de, es, fr, it). Every kind added
 // from the departments release on is listed here; the older kinds speak
 // Turkish and English, other languages read English.
-var SixLanguageKinds = []Kind{ApprovalRequested, ApprovalDecided, AIAccessLost}
+var SixLanguageKinds = []Kind{ApprovalRequested, ApprovalDecided, AIAccessLost, ClassifierUnavailable}
 
 // Channel is a way a notification reaches a person.
 type Channel string
@@ -121,7 +124,7 @@ type Def struct {
 }
 
 // Categories in display order.
-var Categories = []string{"inbox", "campaigns", "contacts", "automations", "channels", "billing", "support", "security", "approvals", "ai"}
+var Categories = []string{"inbox", "campaigns", "contacts", "automations", "channels", "billing", "support", "security", "approvals", "ai", "departments"}
 
 var defs = []Def{
 	{Kind: ConversationAssigned, Category: "inbox", Defaults: Channels{true, true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
@@ -212,6 +215,14 @@ var defs = []Def{
 		ES: Words{Title: "Se perdió el acceso a la IA", Body: "El enrutamiento con IA y los perfiles de IA de los departamentos se detienen hasta que la IA vuelva a funcionar."},
 		FR: Words{Title: "L’accès à l’IA est perdu", Body: "Le routage par IA et les profils IA des départements sont suspendus jusqu’à ce que l’IA fonctionne à nouveau."},
 		IT: Words{Title: "L’accesso all’IA è stato perso", Body: "L’instradamento con IA e i profili IA dei reparti sono sospesi finché l’IA non torna a funzionare."}},
+	// The routing chain skips the classifier until it answers again.
+	{Kind: ClassifierUnavailable, Category: "departments", Defaults: Channels{true, false, false, true}, Coalesce: time.Hour, Urgency: "high",
+		TR: Words{Title: "Sınıflandırıcı yanıt vermiyor", Body: "Harici sınıflandırıcı art arda 5 kez başarısız oldu; yönlendirme 5 dakika onu atlayıp sonraki yöntemle devam ediyor."},
+		EN: Words{Title: "The classifier is not answering", Body: "The external classifier failed 5 times in a row; routing skips it for 5 minutes and goes on with the next method."},
+		DE: Words{Title: "Der Klassifikator antwortet nicht", Body: "Der externe Klassifikator ist 5-mal hintereinander fehlgeschlagen; das Routing überspringt ihn 5 Minuten lang und macht mit der nächsten Methode weiter."},
+		ES: Words{Title: "El clasificador no responde", Body: "El clasificador externo falló 5 veces seguidas; el enrutamiento lo omite durante 5 minutos y continúa con el siguiente método."},
+		FR: Words{Title: "Le classificateur ne répond pas", Body: "Le classificateur externe a échoué 5 fois de suite ; le routage l’ignore pendant 5 minutes et passe à la méthode suivante."},
+		IT: Words{Title: "Il classificatore non risponde", Body: "Il classificatore esterno ha fallito 5 volte di seguito; l’instradamento lo salta per 5 minuti e prosegue con il metodo successivo."}},
 }
 
 var byKind = func() map[Kind]Def {

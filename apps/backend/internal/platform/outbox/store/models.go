@@ -1076,6 +1076,36 @@ type Department struct {
 	UpdatedAt      pgtype.Timestamptz
 }
 
+type DepartmentClassifier struct {
+	TenantID            pgtype.UUID
+	Url                 string
+	SecretSealed        []byte
+	SecretLast4         string
+	PrevSecretSealed    []byte
+	PrevSecretExpiresAt pgtype.Timestamptz
+	Mode                string
+	TimeoutMs           int64
+	WaitSeconds         int64
+	SendPhone           bool
+	ContactFields       []string
+	BreakerFailures     int64
+	BreakerOpenUntil    pgtype.Timestamptz
+	UpdatedAt           pgtype.Timestamptz
+}
+
+type DepartmentClassifierCall struct {
+	ID             pgtype.UUID
+	TenantID       pgtype.UUID
+	ConversationID pgtype.UUID
+	Mode           string
+	Test           bool
+	LatencyMs      int64
+	Outcome        string
+	HttpStatus     *int64
+	DepartmentID   pgtype.UUID
+	CreatedAt      pgtype.Timestamptz
+}
+
 type DepartmentMember struct {
 	TenantID     pgtype.UUID
 	DepartmentID pgtype.UUID

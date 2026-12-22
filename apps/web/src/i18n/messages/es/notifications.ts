@@ -39,6 +39,7 @@ const notifications: Messages['notifications'] = {
         security: 'Seguridad',
         approvals: 'Aprobaciones',
         ai: 'IA',
+        departments: 'Departamentos',
     },
     kinds: {
         'conversation.assigned': 'Se me asigna una conversación',
@@ -66,6 +67,7 @@ const notifications: Messages['notifications'] = {
         'approval.requested': 'Alguien pide mi aprobación',
         'approval.decided': 'Se decide mi solicitud de aprobación',
         'ai.access_lost': 'La empresa pierde el acceso a la IA',
+        'classifier.unavailable': 'El clasificador externo deja de responder',
     },
     channels: {
         in_app: 'En el panel',

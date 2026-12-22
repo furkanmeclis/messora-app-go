@@ -39,6 +39,7 @@ const notifications: Messages['notifications'] = {
         security: 'Sicherheit',
         approvals: 'Freigaben',
         ai: 'KI',
+        departments: 'Abteilungen',
     },
     kinds: {
         'conversation.assigned': 'Mir wird eine Unterhaltung zugewiesen',
@@ -66,6 +67,8 @@ const notifications: Messages['notifications'] = {
         'approval.requested': 'Jemand bittet um meine Freigabe',
         'approval.decided': 'Über meine Freigabeanfrage wurde entschieden',
         'ai.access_lost': 'Das Unternehmen verliert den KI-Zugang',
+        'classifier.unavailable':
+            'Der externe Klassifikator antwortet nicht mehr',
     },
     channels: {
         in_app: 'Im Panel',

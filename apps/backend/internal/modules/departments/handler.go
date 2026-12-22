@@ -306,3 +306,86 @@ func (h *Handler) CompleteDepartmentSetup(w http.ResponseWriter, r *http.Request
 	out.ByReason.Number, out.ByReason.Tag, out.ByReason.Default = res.ByReason[MethodNumber], res.ByReason[MethodTag], res.ByReason[ReasonDefault]
 	httpx.JSON(w, r, http.StatusOK, out)
 }
+
+func classifierToAPI(c ClassifierSettings) api.DepartmentClassifier {
+	out := api.DepartmentClassifier{Url: c.URL, Mode: api.DepartmentClassifierMode(c.Mode), TimeoutMs: int(c.TimeoutMs), WaitSeconds: int(c.WaitSeconds),
+		SendPhone: c.SendPhone, ContactFields: c.ContactFields, SecretSet: c.SecretSet, BreakerOpenUntil: c.BreakerOpenUntil}
+	if c.SecretPreview != "" {
+		v := c.SecretPreview
+		out.SecretPreview = &v
+	}
+	return out
+}
+
+// GetDepartmentClassifier implements api.ServerInterface.
+func (h *Handler) GetDepartmentClassifier(w http.ResponseWriter, r *http.Request) {
+	c, err := h.svc.Classifier(r.Context(), principal.From(r.Context()))
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, classifierToAPI(c))
+}
+
+// UpdateDepartmentClassifier implements api.ServerInterface.
+func (h *Handler) UpdateDepartmentClassifier(w http.ResponseWriter, r *http.Request) {
+	var req api.DepartmentClassifierInput
+	if err := httpx.Decode(r, &req); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	in := ClassifierInput{URL: req.Url, Mode: string(req.Mode), SendPhone: req.SendPhone, ContactFields: req.ContactFields}
+	if req.TimeoutMs != nil {
+		v := int64(*req.TimeoutMs)
+		in.TimeoutMs = &v
+	}
+	if req.WaitSeconds != nil {
+		v := int64(*req.WaitSeconds)
+		in.WaitSeconds = &v
+	}
+	c, err := h.svc.UpdateClassifier(r.Context(), principal.From(r.Context()), in)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, classifierToAPI(c))
+}
+
+// RotateDepartmentClassifierSecret implements api.ServerInterface.
+func (h *Handler) RotateDepartmentClassifierSecret(w http.ResponseWriter, r *http.Request) {
+	secret, c, err := h.svc.RotateClassifierSecret(r.Context(), principal.From(r.Context()))
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	var out api.DepartmentClassifierSecretResponse
+	out.Data.Secret, out.Data.Classifier = secret, classifierToAPI(c)
+	httpx.JSON(w, r, http.StatusOK, out.Data)
+}
+
+// ListDepartmentClassifierCalls implements api.ServerInterface.
+func (h *Handler) ListDepartmentClassifierCalls(w http.ResponseWriter, r *http.Request, p api.ListDepartmentClassifierCallsParams) {
+	limit := 50
+	if p.Limit != nil {
+		limit = *p.Limit
+	}
+	rows, err := h.svc.ClassifierCalls(r.Context(), principal.From(r.Context()), p.Before, limit)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	out := make([]api.DepartmentClassifierCall, len(rows))
+	for i, c := range rows {
+		out[i] = api.DepartmentClassifierCall{Id: c.ID, ConversationId: c.ConversationID, Mode: api.DepartmentClassifierCallMode(c.Mode), Test: c.Test,
+			LatencyMs: int(c.LatencyMs), Outcome: api.DepartmentClassifierCallOutcome(c.Outcome), DepartmentId: c.DepartmentID, CreatedAt: c.CreatedAt}
+		if c.HttpStatus != nil {
+			v := int(*c.HttpStatus)
+			out[i].HttpStatus = &v
+		}
+	}
+	next := ""
+	if len(rows) == limit {
+		next = rows[len(rows)-1].ID.String()
+	}
+	httpx.JSONPage(w, r, http.StatusOK, out, next)
+}

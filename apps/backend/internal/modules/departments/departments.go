@@ -71,6 +71,8 @@ type Service struct {
 	// aiAccess reports the company's AI access (ai.Service.Access; nil:
 	// department AI profiles are refused).
 	aiAccess func(ctx context.Context) (ai.AccessState, error)
+	// classifier calls the company's classifier (set by NewClassifier).
+	classifier *Classifier
 }
 
 // SetAIAccess installs the AI access check of department AI profiles.

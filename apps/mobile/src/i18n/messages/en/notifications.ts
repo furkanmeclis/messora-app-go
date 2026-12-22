@@ -66,6 +66,7 @@ const notifications = {
         security: 'Security',
         approvals: 'Approvals',
         ai: 'AI',
+        departments: 'Departments',
         other: 'Other',
     },
     kinds: {
@@ -88,6 +89,7 @@ const notifications = {
         approval_requested: 'Someone asks for my approval',
         approval_decided: 'My approval request is decided',
         ai_access_lost: 'The company loses AI access',
+        classifier_unavailable: 'The external classifier stops answering',
     },
     channelsTitle: 'Where this reaches you',
 };

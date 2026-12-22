@@ -215,6 +215,10 @@ type Querier interface {
 	// no widget_refresh push within the interval; claimed (widget_push_at) so
 	// the next change in the interval sends nothing to them.
 	ClaimWidgetRefreshTargets(ctx context.Context, intervalSeconds float64) ([]ClaimWidgetRefreshTargetsRow, error)
+	// One more consecutive failure; the fifth opens the breaker until
+	// @open_until (opened reports it, the count starts again).
+	ClassifierFailed(ctx context.Context, arg ClassifierFailedParams) (bool, error)
+	ClassifierSucceeded(ctx context.Context) error
 	// The model override of the profiles that use a connection which is about
 	// to be deleted (it belongs to that connection).
 	ClearAIProfileModels(ctx context.Context, providerID *uuid.UUID) error
@@ -296,6 +300,8 @@ type Querier interface {
 	// the given ones ('' = the payload named none of that kind).
 	ContactHasOtherUserID(ctx context.Context, arg ContactHasOtherUserIDParams) (bool, error)
 	ContactHasTag(ctx context.Context, arg ContactHasTagParams) (bool, error)
+	// The departments the contact's other conversations were in, latest first.
+	ContactPreviousDepartments(ctx context.Context, arg ContactPreviousDepartmentsParams) ([]ContactPreviousDepartmentsRow, error)
 	// Whether the person's latest message in one of their conversations was
 	// answered from the phone.
 	ContactRepliedFromPhone(ctx context.Context, contactID uuid.UUID) (bool, error)
@@ -525,6 +531,7 @@ type Querier interface {
 	DeleteMobileDevice(ctx context.Context, arg DeleteMobileDeviceParams) (int64, error)
 	DeleteNumberRules(ctx context.Context) error
 	DeleteOffer(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteOldClassifierCalls(ctx context.Context) (int64, error)
 	DeleteOldExtensionDeliveries(ctx context.Context) (int64, error)
 	DeleteOldIdempotencyKeys(ctx context.Context) (int64, error)
 	DeleteOldNotificationReceipts(ctx context.Context, days int32) (int64, error)
@@ -790,6 +797,7 @@ type Querier interface {
 	// Any company's payment by its order number (platform: the callback).
 	GetCardPaymentByOid(ctx context.Context, merchantOid string) (CardPayment, error)
 	GetCardPaymentForUpdate(ctx context.Context, id uuid.UUID) (CardPayment, error)
+	GetClassifier(ctx context.Context) (DepartmentClassifier, error)
 	GetCoexistenceOfNumber(ctx context.Context, phoneNumberID string) (bool, error)
 	GetContact(ctx context.Context, id uuid.UUID) (Contact, error)
 	GetContactByPhone(ctx context.Context, phoneE164 string) (Contact, error)
@@ -1090,6 +1098,7 @@ type Querier interface {
 	InsertCardPayment(ctx context.Context, arg InsertCardPaymentParams) (CardPayment, error)
 	// ── Refunds ─────────────────────────────────────────────────────────────────
 	InsertCardRefund(ctx context.Context, arg InsertCardRefundParams) (CardRefund, error)
+	InsertClassifierCall(ctx context.Context, arg InsertClassifierCallParams) error
 	// What the WhatsApp Business app of a coexistence number sent: kept events
 	// (coexistence_events) and their import (docs/WHATSAPP.md "Phone app data").
 	// The same value delivered again is one row. last_error and retry_at are
@@ -1430,6 +1439,7 @@ type Querier interface {
 	ListCardMarks(ctx context.Context) ([]ListCardMarksRow, error)
 	ListCardPayments(ctx context.Context, lim int32) ([]CardPayment, error)
 	ListCardRefunds(ctx context.Context, cardPaymentID uuid.UUID) ([]CardRefund, error)
+	ListClassifierCalls(ctx context.Context, arg ListClassifierCallsParams) ([]DepartmentClassifierCall, error)
 	ListCoexistenceAccounts(ctx context.Context) ([]uuid.UUID, error)
 	ListConsentEvents(ctx context.Context, contactID uuid.UUID) ([]ListConsentEventsRow, error)
 	ListContactAttributeKeys(ctx context.Context) ([]string, error)
@@ -2331,6 +2341,8 @@ type Querier interface {
 	SetCampaignResumeAt(ctx context.Context, arg SetCampaignResumeAtParams) (Campaign, error)
 	// Generic transition guarded by the allowed source states.
 	SetCampaignStatus(ctx context.Context, arg SetCampaignStatusParams) (Campaign, error)
+	// A new secret; the current one stays valid until @prev_expires_at.
+	SetClassifierSecret(ctx context.Context, arg SetClassifierSecretParams) (DepartmentClassifier, error)
 	// A person was taken out of the event; what is left is imported from its
 	// start.
 	SetCoexistenceEventValue(ctx context.Context, arg SetCoexistenceEventValueParams) error
@@ -2652,6 +2664,7 @@ type Querier interface {
 	UpsertAIModel(ctx context.Context, arg UpsertAIModelParams) error
 	UpsertAIPrice(ctx context.Context, arg UpsertAIPriceParams) (UpsertAIPriceRow, error)
 	UpsertBillingProfile(ctx context.Context, arg UpsertBillingProfileParams) (BillingProfile, error)
+	UpsertClassifier(ctx context.Context, arg UpsertClassifierParams) (DepartmentClassifier, error)
 	// ── Contacts ────────────────────────────────────────────────────────────────
 	UpsertContactByPhone(ctx context.Context, arg UpsertContactByPhoneParams) (Contact, error)
 	UpsertContactFieldSource(ctx context.Context, arg UpsertContactFieldSourceParams) error

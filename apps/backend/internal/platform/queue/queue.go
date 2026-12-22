@@ -168,6 +168,8 @@ var policies = map[string]Policy{
 	"departments:route_deadline": {Critical, 10},
 	// The setup's placing of open conversations (idempotent).
 	"departments:backfill": {Default, 5},
+	// The classifier call log's 30-day retention.
+	"departments:classifier_retention": {Default, periodicMaxRetry},
 }
 
 // campaignAware task types move to the Campaigns queue when their payload

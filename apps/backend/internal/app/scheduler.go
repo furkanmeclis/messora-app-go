@@ -14,6 +14,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/departments"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/offers"
@@ -86,6 +87,8 @@ func PeriodicJobs() []scheduler.Job {
 		// held back) and the notification retention.
 		{Name: "notification_digest", Every: 15 * time.Minute, TaskType: notify.TypeDigest},
 		{Name: "notification_retention", Every: 24 * time.Hour, TaskType: notify.TypeRetention},
+		// Departments mode: the classifier call log keeps 30 days.
+		{Name: "department_classifier_retention", Every: 24 * time.Hour, TaskType: departments.TypeClassifierRetention},
 		// The TCMB exchange rate: once per bulletin, checked hourly.
 		{Name: "billing_fx_fetch", Every: time.Hour, TaskType: billing.TypeFXFetch, Platform: true},
 		// The companies' messages per day, for the admin panel.

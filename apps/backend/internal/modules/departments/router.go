@@ -73,9 +73,11 @@ var ErrSkipped = errors.New("departments: method skipped")
 
 // RoutePayload is the payload of TypeRoute.
 type RoutePayload struct {
-	ConversationID uuid.UUID `json:"conversation_id"`
-	MessageID      uuid.UUID `json:"message_id"`
-	NewContact     bool      `json:"new_contact"`
+	ConversationID uuid.UUID  `json:"conversation_id"`
+	MessageID      uuid.UUID  `json:"message_id"`
+	NewContact     bool       `json:"new_contact"`
+	Reopened       bool       `json:"reopened,omitempty"`
+	PrevClosedAt   *time.Time `json:"prev_closed_at,omitempty"`
 }
 
 // RouteInput is what a method decides on.
@@ -257,7 +259,7 @@ func (r *Router) HandleInbound(ctx context.Context, tx pgx.Tx, q *db.Queries, co
 	if err := realtime.PublishConversationChange(ctx, tx, conv, pending); err != nil {
 		return false, err
 	}
-	p := RoutePayload{ConversationID: conv.ID, MessageID: m.ID, NewContact: in.NewContact}
+	p := RoutePayload{ConversationID: conv.ID, MessageID: m.ID, NewContact: in.NewContact, Reopened: in.Reopened, PrevClosedAt: in.PrevClosedAt}
 	if _, err := outbox.Write(ctx, tx, outbox.TaskTopic(TypeRoute), p, 0); err != nil {
 		return false, err
 	}
@@ -354,6 +356,7 @@ func (r *Router) HandleRoute(ctx context.Context, raw []byte) error {
 	if err != nil {
 		return err
 	}
+	in.Reopened, in.PrevClosedAt = p.Reopened, p.PrevClosedAt
 	methods, err := r.enabled(ctx, q)
 	if err != nil {
 		return err
@@ -492,6 +495,11 @@ func (r *Router) place(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conve
 		RoutingState: "placed", RoutingReason: &reason})
 	if err != nil {
 		return c, err
+	}
+	if d.Assignee != nil {
+		if placed, err = q.SetConversationAssignee(ctx, db.SetConversationAssigneeParams{ID: c.ID, AssigneeID: d.Assignee}); err != nil {
+			return c, err
+		}
 	}
 	detail := d.Detail
 	if detail == nil {

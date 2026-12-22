@@ -1326,6 +1326,16 @@ const ACTIONS: [string, string, string][] = [
         'Departman kurulumu tamamlandı',
     ],
     ['ai.access_lost', 'AI access lost', 'Yapay zekâ erişimi kesildi'],
+    [
+        'department.classifier',
+        'Classifier changed',
+        'Sınıflandırıcı değiştirildi',
+    ],
+    [
+        'department.classifier_secret',
+        'Classifier secret rotated',
+        'Sınıflandırıcı anahtarı yenilendi',
+    ],
 ];
 
 const BY_CODE = new Map(ACTIONS.map(([code, en, tr]) => [code, { en, tr }]));

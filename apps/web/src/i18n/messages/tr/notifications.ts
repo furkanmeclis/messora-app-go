@@ -39,6 +39,7 @@ const notifications: Messages['notifications'] = {
         security: 'Güvenlik',
         approvals: 'Onaylar',
         ai: 'Yapay zekâ',
+        departments: 'Departmanlar',
     },
     kinds: {
         'conversation.assigned': 'Bana bir konuşma atandığında',
@@ -66,6 +67,7 @@ const notifications: Messages['notifications'] = {
         'approval.requested': 'Biri onayımı istiyor',
         'approval.decided': 'Onay isteğim sonuçlandı',
         'ai.access_lost': 'Şirketin yapay zekâ erişimi kesilir',
+        'classifier.unavailable': 'Harici sınıflandırıcı yanıt vermez',
     },
     channels: {
         in_app: 'Panelde',

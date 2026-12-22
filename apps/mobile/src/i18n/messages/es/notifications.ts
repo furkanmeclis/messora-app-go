@@ -69,6 +69,7 @@ const notifications: Messages['notifications'] = {
         security: 'Seguridad',
         approvals: 'Aprobaciones',
         ai: 'IA',
+        departments: 'Departamentos',
         other: 'Otros',
     },
     kinds: {
@@ -92,6 +93,7 @@ const notifications: Messages['notifications'] = {
         approval_requested: 'Alguien pide mi aprobación',
         approval_decided: 'Se decide mi solicitud de aprobación',
         ai_access_lost: 'La empresa pierde el acceso a la IA',
+        classifier_unavailable: 'El clasificador externo deja de responder',
     },
     channelsTitle: 'Dónde le llega este aviso',
 };
