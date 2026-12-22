@@ -179,6 +179,56 @@ const overview: Messages['overview'] = {
             },
         },
     },
+    home: {
+        rows: {
+            people: '{count} client attend une personne|{count} clients attendent une personne',
+            unassigned:
+                '{count} conversation n’est attribuée à personne|{count} conversations ne sont attribuées à personne',
+            longest: 'Le plus ancien attend depuis {age}',
+            accountStatus: {
+                error: 'Le compte WhatsApp « {name} » est en erreur',
+                disabled: 'Le compte WhatsApp « {name} » est désactivé',
+                disconnected: 'Le compte WhatsApp « {name} » est déconnecté',
+            },
+            tokenExpires: 'Le jeton d’accès de « {name} » expire le {date}',
+            accountCheck: 'Vérifiez le compte WhatsApp « {name} »',
+            budget: 'Le budget IA mensuel est épuisé ({spent} sur {limit} USD) ; les réponses de l’IA sont en pause',
+            campaignPaused: 'La campagne « {name} » est en pause',
+            campaignsFailed:
+                '{count} campagne a échoué aujourd’hui|{count} campagnes ont échoué aujourd’hui',
+            runs: '{count} exécution d’automatisation a échoué ces dernières 24 heures|{count} exécutions d’automatisation ont échoué ces dernières 24 heures',
+            jobs: '{count} tâche de fond a épuisé ses tentatives|{count} tâches de fond ont épuisé leurs tentatives',
+            mfa: 'Activez la vérification en deux étapes',
+            mfaDetail:
+                'Ainsi, un mot de passe volé ne suffit pas pour se connecter.',
+            setup: 'Terminez la configuration de votre espace',
+            sector: 'Suggestions pour votre secteur',
+        },
+        actions: {
+            inbox: 'Ouvrir la boîte',
+            assign: 'Attribuer',
+            channels: 'Ouvrir les canaux',
+            templates: 'Ouvrir les modèles',
+            aiUsage: 'Utilisation de l’IA',
+            campaign: 'Ouvrir la campagne',
+            campaigns: 'Ouvrir les campagnes',
+            automations: 'Ouvrir les automatisations',
+            jobs: 'Voir les tâches en échec',
+            mfa: 'Configurer',
+            setup: 'Reprendre la configuration',
+            sector: 'Voir les suggestions',
+        },
+        age: {
+            minutes: '{count} minute|{count} minutes',
+            hours: '{count} heure|{count} heures',
+            days: '{count} jour|{count} jours',
+        },
+        summary: {
+            campaign: '« {name} » en est à {percent} %.',
+            aiOnly: 'Ces 7 derniers jours, l’IA a répondu seule à {count} conversation.|Ces 7 derniers jours, l’IA a répondu seule à {count} conversations.',
+            waiting: '{name} attend depuis {age}.',
+        },
+    },
     error: {
         title: 'Cette page n’a pas pu être chargée',
         body: 'Réessayez dans un instant. Si le problème persiste, contactez le support.',

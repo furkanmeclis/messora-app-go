@@ -178,6 +178,56 @@ const overview: Messages['overview'] = {
             },
         },
     },
+    home: {
+        rows: {
+            people: '{count} cliente aspetta una persona|{count} clienti aspettano una persona',
+            unassigned:
+                '{count} conversazione non è assegnata a nessuno|{count} conversazioni non sono assegnate a nessuno',
+            longest: 'Chi aspetta da più tempo aspetta da {age}',
+            accountStatus: {
+                error: 'L’account WhatsApp “{name}” è in errore',
+                disabled: 'L’account WhatsApp “{name}” è disattivato',
+                disconnected: 'L’account WhatsApp “{name}” è scollegato',
+            },
+            tokenExpires: 'Il token di accesso di “{name}” scade il {date}',
+            accountCheck: 'Controlla l’account WhatsApp “{name}”',
+            budget: 'Il budget mensile dell’IA è esaurito ({spent} di {limit} USD); le risposte dell’IA sono in pausa',
+            campaignPaused: 'La campagna “{name}” è in pausa',
+            campaignsFailed:
+                '{count} campagna è fallita oggi|{count} campagne sono fallite oggi',
+            runs: '{count} esecuzione di automazione è fallita nelle ultime 24 ore|{count} esecuzioni di automazione sono fallite nelle ultime 24 ore',
+            jobs: '{count} attività in background ha esaurito i tentativi|{count} attività in background hanno esaurito i tentativi',
+            mfa: 'Attiva la verifica in due passaggi',
+            mfaDetail:
+                'Così una password rubata da sola non basta per accedere.',
+            setup: 'Completa la configurazione dello spazio di lavoro',
+            sector: 'Suggerimenti per il tuo settore',
+        },
+        actions: {
+            inbox: 'Apri la posta',
+            assign: 'Assegna',
+            channels: 'Apri i canali',
+            templates: 'Apri i modelli',
+            aiUsage: 'Uso dell’IA',
+            campaign: 'Apri la campagna',
+            campaigns: 'Apri le campagne',
+            automations: 'Apri le automazioni',
+            jobs: 'Rivedi le attività fallite',
+            mfa: 'Configura ora',
+            setup: 'Continua la configurazione',
+            sector: 'Vedi i suggerimenti',
+        },
+        age: {
+            minutes: '{count} minuto|{count} minuti',
+            hours: '{count} ora|{count} ore',
+            days: '{count} giorno|{count} giorni',
+        },
+        summary: {
+            campaign: '“{name}” è al {percent}%.',
+            aiOnly: 'Negli ultimi 7 giorni l’IA ha risposto da sola a {count} conversazione.|Negli ultimi 7 giorni l’IA ha risposto da sola a {count} conversazioni.',
+            waiting: '{name} aspetta da {age}.',
+        },
+    },
     error: {
         title: 'Impossibile caricare questa pagina',
         body: 'Riprovi tra un momento. Se il problema persiste, contatti l’assistenza.',

@@ -179,6 +179,56 @@ const overview: Messages['overview'] = {
             },
         },
     },
+    home: {
+        rows: {
+            people: '{count} Kunde wartet auf eine Person|{count} Kunden warten auf eine Person',
+            unassigned:
+                '{count} Unterhaltung ist niemandem zugewiesen|{count} Unterhaltungen sind niemandem zugewiesen',
+            longest: 'Am längsten wartet jemand seit {age}',
+            accountStatus: {
+                error: 'WhatsApp-Konto „{name}“ meldet einen Fehler',
+                disabled: 'WhatsApp-Konto „{name}“ ist deaktiviert',
+                disconnected: 'WhatsApp-Konto „{name}“ ist getrennt',
+            },
+            tokenExpires: 'Das Zugriffstoken von „{name}“ läuft am {date} ab',
+            accountCheck: 'WhatsApp-Konto „{name}“ prüfen',
+            budget: 'Das monatliche KI-Budget ist aufgebraucht ({spent} von {limit} USD); KI-Antworten sind pausiert',
+            campaignPaused: 'Kampagne „{name}“ ist pausiert',
+            campaignsFailed:
+                '{count} Kampagne ist heute fehlgeschlagen|{count} Kampagnen sind heute fehlgeschlagen',
+            runs: '{count} Automationslauf ist in den letzten 24 Stunden fehlgeschlagen|{count} Automationsläufe sind in den letzten 24 Stunden fehlgeschlagen',
+            jobs: '{count} Hintergrundjob hat keine Wiederholungen mehr|{count} Hintergrundjobs haben keine Wiederholungen mehr',
+            mfa: 'Zwei-Schritt-Verifizierung einschalten',
+            mfaDetail:
+                'Dann reicht ein gestohlenes Passwort allein nicht zur Anmeldung.',
+            setup: 'Einrichtung des Arbeitsbereichs abschließen',
+            sector: 'Vorschläge für Ihre Branche',
+        },
+        actions: {
+            inbox: 'Posteingang öffnen',
+            assign: 'Zuweisen',
+            channels: 'Kanäle öffnen',
+            templates: 'Vorlagen öffnen',
+            aiUsage: 'KI-Nutzung',
+            campaign: 'Kampagne öffnen',
+            campaigns: 'Kampagnen öffnen',
+            automations: 'Automationen öffnen',
+            jobs: 'Fehlgeschlagene Jobs prüfen',
+            mfa: 'Jetzt einrichten',
+            setup: 'Einrichtung fortsetzen',
+            sector: 'Vorschläge ansehen',
+        },
+        age: {
+            minutes: '{count} Minute|{count} Minuten',
+            hours: '{count} Stunde|{count} Stunden',
+            days: '{count} Tag|{count} Tagen',
+        },
+        summary: {
+            campaign: '„{name}“ steht bei {percent} %.',
+            aiOnly: 'In den letzten 7 Tagen hat die KI {count} Unterhaltung allein beantwortet.|In den letzten 7 Tagen hat die KI {count} Unterhaltungen allein beantwortet.',
+            waiting: '{name} wartet seit {age}.',
+        },
+    },
     error: {
         title: 'Diese Seite konnte nicht geladen werden',
         body: 'Versuchen Sie es gleich noch einmal. Falls es weiterhin passiert, wenden Sie sich an den Support.',
