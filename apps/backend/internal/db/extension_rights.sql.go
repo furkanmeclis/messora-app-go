@@ -12,6 +12,41 @@ import (
 	"github.com/google/uuid"
 )
 
+const endAdminRight = `-- name: EndAdminRight :one
+UPDATE tenant_extension_rights
+SET ends_at = greatest($1::timestamptz, starts_at + interval '1 millisecond')
+WHERE id = $2 AND tenant_id = app_tenant_id() AND source = 'admin' AND (ends_at IS NULL OR ends_at > $1::timestamptz)
+RETURNING id, tenant_id, extension_key, source, starts_at, ends_at, cancel_at_period_end, model, proforma_id, discount, note, created_by, created_at
+`
+
+type EndAdminRightParams struct {
+	At time.Time
+	ID uuid.UUID
+}
+
+// Ends a running right the platform admin gave the context company (the
+// platform role scoped to it); the row stays as history.
+func (q *Queries) EndAdminRight(ctx context.Context, arg EndAdminRightParams) (TenantExtensionRight, error) {
+	row := q.db.QueryRow(ctx, endAdminRight, arg.At, arg.ID)
+	var i TenantExtensionRight
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.ExtensionKey,
+		&i.Source,
+		&i.StartsAt,
+		&i.EndsAt,
+		&i.CancelAtPeriodEnd,
+		&i.Model,
+		&i.ProformaID,
+		&i.Discount,
+		&i.Note,
+		&i.CreatedBy,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const insertRight = `-- name: InsertRight :one
 INSERT INTO tenant_extension_rights (extension_key, source, starts_at, ends_at, cancel_at_period_end, model, proforma_id,
                                      discount, note, created_by)
@@ -440,6 +475,49 @@ func (q *Queries) ListTenantExtensionStatuses(ctx context.Context) ([]ListTenant
 	for rows.Next() {
 		var i ListTenantExtensionStatusesRow
 		if err := rows.Scan(&i.ExtensionKey, &i.Status); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTenantRightsPlatform = `-- name: ListTenantRightsPlatform :many
+SELECT id, tenant_id, extension_key, source, starts_at, ends_at, cancel_at_period_end, model, proforma_id, discount, note, created_by, created_at FROM tenant_extension_rights
+WHERE tenant_id = $1
+ORDER BY created_at DESC, id DESC
+LIMIT 200
+`
+
+// Every right of one company, newest first (platform role: the admin
+// panel's company page).
+func (q *Queries) ListTenantRightsPlatform(ctx context.Context, tenantID uuid.UUID) ([]TenantExtensionRight, error) {
+	rows, err := q.db.Query(ctx, listTenantRightsPlatform, tenantID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TenantExtensionRight{}
+	for rows.Next() {
+		var i TenantExtensionRight
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.ExtensionKey,
+			&i.Source,
+			&i.StartsAt,
+			&i.EndsAt,
+			&i.CancelAtPeriodEnd,
+			&i.Model,
+			&i.ProformaID,
+			&i.Discount,
+			&i.Note,
+			&i.CreatedBy,
+			&i.CreatedAt,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

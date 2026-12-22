@@ -578,6 +578,9 @@ type Querier interface {
 	// Edited on the phone. An older edit never replaces a newer one, and a
 	// deleted message stays deleted.
 	EditPhoneMessage(ctx context.Context, arg EditPhoneMessageParams) (Message, error)
+	// Ends a running right the platform admin gave the context company (the
+	// platform role scoped to it); the row stays as history.
+	EndAdminRight(ctx context.Context, arg EndAdminRightParams) (TenantExtensionRight, error)
 	// The number left the WhatsApp Business app and is an ordinary one.
 	EndCoexistenceOfNumber(ctx context.Context, phoneNumberID string) (int64, error)
 	// 38 days: 8 in which a part of the import can still come, 30 in which one
@@ -1662,6 +1665,9 @@ type Querier interface {
 	ListTenantPromoRedemptions(ctx context.Context, lim int32) ([]ListTenantPromoRedemptionsRow, error)
 	ListTenantReferralRewards(ctx context.Context, tenantID uuid.UUID) ([]ReferralReward, error)
 	ListTenantReferrals(ctx context.Context, arg ListTenantReferralsParams) ([]ListTenantReferralsRow, error)
+	// Every right of one company, newest first (platform role: the admin
+	// panel's company page).
+	ListTenantRightsPlatform(ctx context.Context, tenantID uuid.UUID) ([]TenantExtensionRight, error)
 	ListTenants(ctx context.Context, arg ListTenantsParams) ([]ListTenantsRow, error)
 	// The expiry job (platform role): companies with lots past their expiry
 	// that still have credits left.

@@ -1073,3 +1073,24 @@ that far. The grace right is recorded in the company's own audit log
 one plan are serialised (an advisory lock per plan). The editor reads the
 live manifest version, as the entitlements do. The notice to those
 companies comes with the downgrade notices (Stage 2, Task 2.3).
+
+`GET /platform/plans/{key}/extensions` returns the plan's row as the
+companies see it: every published extension, the stored cell or the
+manifest's default. The admin panel's plan page edits it (tab
+"Extensions": rows grouped by package, a sub-extension indented under its
+main, `included` disabled while a requirement is hidden; hiding a main moves
+its included sub-extensions to purchasable in the draft) and shows the
+`grace` counts after saving. `PlatformExtension` carries `requires` and
+`package` for that grouping.
+
+Per-company override (spec §5.1): `POST /platform/tenants/{id}/extension-rights`
+(`extension`, optional `ends_at` in the future, `reason` 3–500) gives one
+company a right of source `admin` from now, whatever its plan offers.
+`GET` on the same path lists the company's rights of every source (newest
+first, 200 at most); `DELETE …/extension-rights/{rightId}` with a `reason`
+ends a running `admin` right now (the row stays; other sources are
+billing's and answer 404). Both writes drop the company's cached plan
+(`DBProvider.Invalidate`) and are recorded in the platform audit log
+(`tenant.extension_grant`, `tenant.extension_revoke`) and the company's own
+(`extension.admin_grant`, `extension.admin_revoke`) with the reason. The
+company page's Billing tab shows the rights and the form.

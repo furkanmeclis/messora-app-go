@@ -5719,7 +5719,11 @@ export interface paths {
             };
             cookie?: never;
         };
-        get?: never;
+        /**
+         * The plan's row of the plan × extension matrix
+         * @description Every published extension's cell on the plan: the stored cell, else the manifest's default (as the companies see it). `grace` is always empty.
+         */
+        get: operations['getPlatformPlanExtensions'];
         put?: never;
         post?: never;
         delete?: never;
@@ -5750,6 +5754,55 @@ export interface paths {
         put: operations['setPlatformTenantPlan'];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/tenants/{tenantId}/extension-rights': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+            };
+            cookie?: never;
+        };
+        /**
+         * A company's extension rights
+         * @description Every right of the company (all sources, ended ones too), newest first; at most 200.
+         */
+        get: operations['listPlatformTenantExtensionRights'];
+        put?: never;
+        /**
+         * Give one company an extension
+         * @description A right of source `admin` from now until `ends_at` (null: for good), whatever the company's plan offers. The extension must be published; `ends_at` must be in the future. Takes effect at once; recorded in both audit logs with the reason.
+         */
+        post: operations['grantPlatformTenantExtensionRight'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/tenants/{tenantId}/extension-rights/{rightId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+                rightId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * End a right given by the admin
+         * @description Ends a running right of source `admin` now (the row stays as history). Other sources are billing's (404 here). Takes effect at once; recorded in both audit logs with the reason.
+         */
+        delete: operations['revokePlatformTenantExtensionRight'];
         options?: never;
         head?: never;
         patch?: never;
@@ -10690,6 +10743,61 @@ export interface components {
             pricing: components['schemas']['PlatformExtensionPricing'];
             /** @description Trial length, once per company and extension; 0 = no trial. */
             trial_days: number;
+            /** @description The newest version's required extensions (a sub-extension names its main one first). */
+            requires: string[];
+            /** @description A sub-extension's main extension (the matrix editor indents it under it). */
+            package?: string;
+        };
+        PlatformExtensionRight: {
+            /** Format: uuid */
+            id: string;
+            extension: string;
+            /** @enum {string} */
+            source:
+                'purchase' | 'trial' | 'admin' | 'promo' | 'referral' | 'grace';
+            /** Format: date-time */
+            starts_at: string;
+            /**
+             * Format: date-time
+             * @description null: for good.
+             */
+            ends_at: string | null;
+            cancel_at_period_end: boolean;
+            /** @enum {string|null} */
+            model: 'subscription' | 'one_time' | null;
+            /** @description The reason or the billing note. */
+            note: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @description Valid now. */
+            active: boolean;
+        };
+        PlatformExtensionRightResponse: {
+            data: components['schemas']['PlatformExtensionRight'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformExtensionRightListResponse: {
+            data: components['schemas']['PlatformExtensionRight'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "extension": "public-api",
+         *       "ends_at": "2027-06-30T21:00:00Z",
+         *       "reason": "Enterprise pilot"
+         *     }
+         */
+        GrantExtensionRightRequest: {
+            extension: string;
+            /**
+             * Format: date-time
+             * @description In the future; null or absent: for good.
+             */
+            ends_at?: string | null;
+            reason: string;
+        };
+        RevokeExtensionRightRequest: {
+            reason: string;
         };
         /** @description The extension's price, set by the platform admin in US cents (Turkish companies pay it in TL at the platform's TL rate). free: no price; one_time: `price_once_cents`, never renewed; subscription: `price_month_cents` (required) and `price_year_cents` for the yearly cycle. */
         PlatformExtensionPricing: {
@@ -35764,6 +35872,29 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    getPlatformPlanExtensions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planKey: components['parameters']['PlanKey'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The plan's matrix row */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformPlanExtensionsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
     updatePlatformPlanExtensions: {
         parameters: {
             query?: never;
@@ -35836,6 +35967,84 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformTenantPlanResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformTenantExtensionRights: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rights */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformExtensionRightListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    grantPlatformTenantExtensionRight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['GrantExtensionRightRequest'];
+            };
+        };
+        responses: {
+            /** @description Granted */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformExtensionRightResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    revokePlatformTenantExtensionRight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+                rightId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['RevokeExtensionRightRequest'];
+            };
+        };
+        responses: {
+            /** @description Ended */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformExtensionRightResponse'];
                 };
             };
             default: components['responses']['Error'];

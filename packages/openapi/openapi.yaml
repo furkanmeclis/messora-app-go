@@ -8442,6 +8442,22 @@ paths:
 
   /platform/plans/{planKey}/extensions:
     parameters: [{ $ref: "#/components/parameters/PlanKey" }]
+    get:
+      operationId: getPlatformPlanExtensions
+      tags: [platform]
+      summary: The plan's row of the plan × extension matrix
+      description: >-
+        Every published extension's cell on the plan: the stored cell, else the manifest's default (as
+        the companies see it). `grace` is always empty.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: The plan's matrix row
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformPlanExtensionsResponse" }
+        default: { $ref: "#/components/responses/Error" }
     patch:
       operationId: updatePlatformPlanExtensions
       tags: [platform]
@@ -8507,6 +8523,71 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PlatformTenantPlanResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/tenants/{tenantId}/extension-rights:
+    parameters: [{ $ref: "#/components/parameters/TenantId" }]
+    get:
+      operationId: listPlatformTenantExtensionRights
+      tags: [platform]
+      summary: A company's extension rights
+      description: Every right of the company (all sources, ended ones too), newest first; at most 200.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: The rights
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformExtensionRightListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: grantPlatformTenantExtensionRight
+      tags: [platform]
+      summary: Give one company an extension
+      description: >-
+        A right of source `admin` from now until `ends_at` (null: for good), whatever the company's
+        plan offers. The extension must be published; `ends_at` must be in the future. Takes effect at
+        once; recorded in both audit logs with the reason.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GrantExtensionRightRequest" }
+      responses:
+        "201":
+          description: Granted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformExtensionRightResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/tenants/{tenantId}/extension-rights/{rightId}:
+    parameters:
+      - { $ref: "#/components/parameters/TenantId" }
+      - { name: rightId, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      operationId: revokePlatformTenantExtensionRight
+      tags: [platform]
+      summary: End a right given by the admin
+      description: >-
+        Ends a running right of source `admin` now (the row stays as history). Other sources are
+        billing's (404 here). Takes effect at once; recorded in both audit logs with the reason.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RevokeExtensionRightRequest" }
+      responses:
+        "200":
+          description: Ended
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformExtensionRightResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   /platform/tenants/{tenantId}/ai-credits:
@@ -15335,7 +15416,7 @@ components:
         name: { type: string }
     PlatformExtension:
       type: object
-      required: [key, name, kind, runtime, featured, rollout, workspaces, installs, versions, pricing, trial_days]
+      required: [key, name, kind, runtime, featured, rollout, workspaces, installs, versions, pricing, trial_days, requires]
       properties:
         key: { type: string }
         name: { type: string, description: The newest version's name in English. }
@@ -15349,6 +15430,52 @@ components:
         versions: { type: array, items: { $ref: "#/components/schemas/PlatformExtensionVersion" } }
         pricing: { $ref: "#/components/schemas/PlatformExtensionPricing" }
         trial_days: { type: integer, minimum: 0, maximum: 60, description: "Trial length, once per company and extension; 0 = no trial." }
+        requires:
+          type: array
+          items: { type: string }
+          description: The newest version's required extensions (a sub-extension names its main one first).
+        package: { type: string, description: "A sub-extension's main extension (the matrix editor indents it under it)." }
+    PlatformExtensionRight:
+      type: object
+      required: [id, extension, source, starts_at, ends_at, cancel_at_period_end, model, note, created_at, active]
+      properties:
+        id: { type: string, format: uuid }
+        extension: { type: string }
+        source: { type: string, enum: [purchase, trial, admin, promo, referral, grace] }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: [string, "null"], format: date-time, description: "null: for good." }
+        cancel_at_period_end: { type: boolean }
+        model:
+          type: [string, "null"]
+          enum: [subscription, one_time, null]
+        note: { type: string, description: The reason or the billing note. }
+        created_at: { type: string, format: date-time }
+        active: { type: boolean, description: Valid now. }
+    PlatformExtensionRightResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformExtensionRight" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformExtensionRightListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PlatformExtensionRight" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    GrantExtensionRightRequest:
+      type: object
+      additionalProperties: false
+      required: [extension, reason]
+      properties:
+        extension: { type: string, pattern: '^[a-z0-9][a-z0-9-]{1,39}$' }
+        ends_at: { type: [string, "null"], format: date-time, description: "In the future; null or absent: for good." }
+        reason: { type: string, minLength: 3, maxLength: 500 }
+      example: {"extension": "public-api", "ends_at": "2027-06-30T21:00:00Z", "reason": "Enterprise pilot"}
+    RevokeExtensionRightRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 3, maxLength: 500 }
     PlatformExtensionPricing:
       type: object
       required: [model]

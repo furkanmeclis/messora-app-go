@@ -121,3 +121,19 @@ FROM extension_versions v
 LEFT JOIN extension_settings s ON s.key = v.key
 WHERE v.state = 'live' AND coalesce(s.rollout, 'all') = 'all'
 ORDER BY v.key, v.published_at DESC, v.version DESC;
+
+-- name: ListTenantRightsPlatform :many
+-- Every right of one company, newest first (platform role: the admin
+-- panel's company page).
+SELECT * FROM tenant_extension_rights
+WHERE tenant_id = @tenant_id
+ORDER BY created_at DESC, id DESC
+LIMIT 200;
+
+-- name: EndAdminRight :one
+-- Ends a running right the platform admin gave the context company (the
+-- platform role scoped to it); the row stays as history.
+UPDATE tenant_extension_rights
+SET ends_at = greatest(@at::timestamptz, starts_at + interval '1 millisecond')
+WHERE id = @id AND tenant_id = app_tenant_id() AND source = 'admin' AND (ends_at IS NULL OR ends_at > @at::timestamptz)
+RETURNING *;

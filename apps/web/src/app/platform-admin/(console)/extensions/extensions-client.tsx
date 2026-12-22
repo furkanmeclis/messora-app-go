@@ -26,7 +26,9 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
+import { useMoney } from '@/components/billing';
 import { useFormatDateTime } from '@/components/display-preferences';
+import { Input } from '@/components/ui/input';
 import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
 import type { Schemas } from '@/lib/types';
@@ -40,16 +42,27 @@ import {
     EmptyState,
     type AdminClientColumn,
 } from '../admin-table';
+import {
+    priceBody,
+    priceDraftOf,
+    validatePrice,
+    type PriceDraft,
+    type PriceModel,
+} from './extension-price';
 
 type Ext = Schemas['PlatformExtension'];
 type State = Schemas['ExtensionVersionState'];
 
 const STATES: State[] = ['draft', 'live', 'disabled'];
+const MODELS: PriceModel[] = ['free', 'subscription', 'one_time'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Every published extension; a row opens its versions and rollout. */
 export function ExtensionsAdmin({ extensions }: { extensions: Ext[] }) {
     const t = useT();
+    const money = useMoney();
+    const usd = (cents: number | null | undefined) =>
+        money(((cents ?? 0) / 100).toFixed(2), 'USD');
     const [open, setOpen] = useState<string | null>(null);
     const ext = extensions.find((e) => e.key === open) ?? null;
     const columns: AdminClientColumn<Ext>[] = [
@@ -113,6 +126,24 @@ export function ExtensionsAdmin({ extensions }: { extensions: Ext[] }) {
                             {t('market.admin.featured')}
                         </Badge>
                     )}
+                </span>
+            ),
+        },
+        {
+            id: 'price',
+            header: t('market.admin.price.column'),
+            csv: (e) => e.pricing.model,
+            cell: (e) => (
+                <span className="text-sm whitespace-nowrap">
+                    {e.pricing.model === 'subscription'
+                        ? t('market.admin.price.perMonth', {
+                              amount: usd(e.pricing.price_month_cents),
+                          })
+                        : e.pricing.model === 'one_time'
+                          ? t('market.admin.price.onceAmount', {
+                                amount: usd(e.pricing.price_once_cents),
+                            })
+                          : t('market.admin.price.free')}
                 </span>
             ),
         },
@@ -288,6 +319,7 @@ function ExtensionDetail({ ext }: { ext: Ext }) {
                     {t('market.admin.save')}
                 </Button>
             </div>
+            <PriceForm ext={ext} />
             <Table>
                 <TableHeader>
                     <TableRow>
@@ -343,5 +375,102 @@ function ExtensionDetail({ ext }: { ext: Ext }) {
                 </TableBody>
             </Table>
         </div>
+    );
+}
+
+/** The extension's price model, USD prices and trial length. */
+function PriceForm({ ext }: { ext: Ext }) {
+    const t = useT();
+    const [pending, start] = useTransition();
+    const [d, setD] = useState<PriceDraft>(() =>
+        priceDraftOf(ext.pricing, ext.trial_days),
+    );
+    const [tried, setTried] = useState(false);
+    const errors = validatePrice(d);
+    const shown = tried ? errors : {};
+    const set = (p: Partial<PriceDraft>) => setD((x) => ({ ...x, ...p }));
+    const save = () => {
+        setTried(true);
+        if (Object.keys(errors).length > 0) return;
+        start(async () => {
+            notify(await updateExtensionAction(ext.key, priceBody(d)));
+        });
+    };
+    const field = (
+        k: 'month' | 'year' | 'once' | 'trialDays',
+        label: string,
+        hint?: string,
+    ) => (
+        <div className="space-y-1.5">
+            <Label htmlFor={`price-${k}-${ext.key}`}>{label}</Label>
+            <Input
+                id={`price-${k}-${ext.key}`}
+                value={d[k]}
+                inputMode={k === 'trialDays' ? 'numeric' : 'decimal'}
+                aria-invalid={!!shown[k]}
+                data-testid={`extension-price-${k}`}
+                onChange={(e) => set({ [k]: e.target.value })}
+            />
+            {shown[k] ? (
+                <p className="text-xs text-destructive">
+                    {t(`market.admin.price.${shown[k]}`)}
+                </p>
+            ) : (
+                hint && <p className="text-xs text-muted-foreground">{hint}</p>
+            )}
+        </div>
+    );
+    return (
+        <section
+            className="grid gap-4 rounded-lg border p-4"
+            data-testid="extension-price-form"
+        >
+            <h3 className="font-medium">{t('market.admin.price.title')}</h3>
+            <div className="space-y-1.5">
+                <Label>{t('market.admin.price.model')}</Label>
+                <Select
+                    value={d.model}
+                    onValueChange={(v) => set({ model: v as PriceModel })}
+                >
+                    <SelectTrigger data-testid="extension-price-model">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {MODELS.map((m) => (
+                            <SelectItem key={m} value={m}>
+                                {t(`market.admin.price.models.${m}`)}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </div>
+            {d.model === 'subscription' && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                    {field('month', t('market.admin.price.month'))}
+                    {field(
+                        'year',
+                        t('market.admin.price.year'),
+                        t('market.admin.price.yearHint'),
+                    )}
+                </div>
+            )}
+            {d.model === 'one_time' &&
+                field('once', t('market.admin.price.once'))}
+            {d.model !== 'free' &&
+                field(
+                    'trialDays',
+                    t('market.admin.price.trialDays'),
+                    t('market.admin.price.trialHint'),
+                )}
+            <Button
+                onClick={save}
+                disabled={pending}
+                className="justify-self-start"
+                data-testid="extension-price-save"
+            >
+                {pending && <Spinner />}
+                {t('market.admin.price.save')}
+            </Button>
+        </section>
     );
 }

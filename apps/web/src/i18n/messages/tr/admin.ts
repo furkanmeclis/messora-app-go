@@ -201,6 +201,7 @@ const admin: Messages['admin'] = {
             pricing: 'Fiyat',
             limits: 'Limitler',
             features: 'Özellikler',
+            extensions: 'Eklentiler',
             tiers: 'Kişi aralıkları',
             preview: 'Önizleme',
             history: 'Geçmiş',

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { createContext, useContext, useState, useTransition } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Download, Plus, Ticket } from 'lucide-react';
 import {
@@ -8,6 +8,10 @@ import {
     type ClientColumn,
 } from '@/components/client-data-table';
 import { useMoney } from '@/components/billing';
+import {
+    ExtensionBenefitFields,
+    type ExtensionOption,
+} from '@/components/extension-benefit-fields';
 import {
     useDisplayPrefs,
     useFormatDate,
@@ -39,6 +43,13 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { useLocale, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
+import {
+    benefitDraftOf,
+    benefitOf,
+    EMPTY_BENEFIT,
+    validateBenefit,
+    type BenefitDraft,
+} from '@/lib/extension-benefit';
 import { utcToZoned, zonedToUtc } from '@/lib/timezone';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -68,7 +79,12 @@ const KINDS: Kind[] = [
     'ai_credits',
     'trial_days',
     'feature',
+    'extension',
 ];
+
+/** The published extensions an extension code may name. */
+const ExtensionOptions = createContext<ExtensionOption[]>([]);
+
 const DURATIONS: Duration[] = ['once', 'repeating', 'forever'];
 
 const STATE_TONE: Record<Code['state'], string> = {
@@ -87,6 +103,7 @@ type RulesForm = {
     credits: string;
     days: string;
     feature: string;
+    benefit: BenefitDraft;
     duration: Duration;
     periods: string;
     planKeys: string[];
@@ -107,6 +124,7 @@ const EMPTY_RULES: RulesForm = {
     credits: '',
     days: '',
     feature: '',
+    benefit: EMPTY_BENEFIT,
     duration: 'once',
     periods: '',
     planKeys: [],
@@ -134,6 +152,9 @@ function rulesOf(f: RulesForm, timeZone: string): Schemas['PromoRules'] {
             ? { days: num(f.days) }
             : {}),
         ...(f.kind === 'feature' ? { feature: f.feature } : {}),
+        ...(f.kind === 'extension'
+            ? { extension_benefit: benefitOf(f.benefit) }
+            : {}),
         ...(discount
             ? {
                   duration: f.duration,
@@ -152,6 +173,14 @@ function rulesOf(f: RulesForm, timeZone: string): Schemas['PromoRules'] {
         first_purchase_only: f.firstPurchase,
         note: f.note.trim(),
     };
+}
+
+/** Whether the form cannot be sent (an extension code's benefit). */
+function rulesInvalid(f: RulesForm): boolean {
+    return (
+        f.kind === 'extension' &&
+        Object.keys(validateBenefit(f.benefit)).length > 0
+    );
 }
 
 function Field({
@@ -192,6 +221,7 @@ function RulesFields({
 }) {
     const t = useT();
     const locale = useLocale();
+    const extensions = useContext(ExtensionOptions);
     const discount = f.kind === 'percent' || f.kind === 'fixed';
     const featureName = (k: string) => {
         const n = t(`plans.features.${k}.name` as MessageKey);
@@ -269,6 +299,17 @@ function RulesFields({
                         </SelectContent>
                     </Select>
                 </Field>
+            )}
+            {f.kind === 'extension' && (
+                <ExtensionBenefitFields
+                    className="sm:col-span-2"
+                    idPrefix="code-benefit"
+                    value={f.benefit}
+                    onChange={(benefit) => set({ benefit })}
+                    extensions={extensions}
+                    disabled={valueLocked}
+                    showErrors={!valueLocked}
+                />
             )}
             {(f.kind === 'trial_days' || f.kind === 'feature') && (
                 <Field id="code-days" label={t('codes.admin.form.days')}>
@@ -448,6 +489,7 @@ function formOf(c: Code, timeZone: string): RulesForm {
         credits: c.credits ? String(c.credits) : '',
         days: c.days ? String(c.days) : '',
         feature: c.feature ?? '',
+        benefit: benefitDraftOf(c.extension_benefit),
         duration: c.duration ?? 'once',
         periods: c.duration_periods ? String(c.duration_periods) : '',
         planKeys: c.plan_keys,
@@ -559,7 +601,11 @@ function CodeDialog({
                 <DialogFooter>
                     <Button
                         onClick={save}
-                        disabled={pending || (!code && name.trim().length < 3)}
+                        disabled={
+                            pending ||
+                            (!code &&
+                                (name.trim().length < 3 || rulesInvalid(f)))
+                        }
                         data-testid="code-save"
                     >
                         {code
@@ -662,7 +708,8 @@ function BatchDialog({
                         disabled={
                             pending ||
                             name.trim().length < 2 ||
-                            prefix.trim().length < 2
+                            prefix.trim().length < 2 ||
+                            rulesInvalid(f)
                         }
                     >
                         {t('codes.admin.form.generate')}
@@ -692,6 +739,7 @@ export function CodesClient({
     redemptions,
     plans,
     features,
+    extensions,
 }: {
     stats: Schemas['PromoStats'];
     codes: Code[];
@@ -699,12 +747,30 @@ export function CodesClient({
     redemptions: Redemption[];
     plans: PlanRef[];
     features: string[];
+    extensions: ExtensionOption[];
 }) {
     const t = useT();
     const money = useMoney();
     const fmt = useFormatDateTime();
     const fmtDate = useFormatDate();
-    const summary = useCodeSummary();
+    const codeSummary = useCodeSummary();
+    // An extension benefit names the extension, not its key.
+    const summary = (c: Parameters<typeof codeSummary>[0]) =>
+        codeSummary(
+            c.extension_benefit
+                ? {
+                      ...c,
+                      extension_benefit: {
+                          ...c.extension_benefit,
+                          extension:
+                              extensions.find(
+                                  (e) =>
+                                      e.key === c.extension_benefit?.extension,
+                              )?.name ?? c.extension_benefit.extension,
+                      },
+                  }
+                : c,
+        );
     const router = useRouter();
     const [pending, start] = useTransition();
     const [editing, setEditing] = useState<Code | null>(null);
@@ -938,190 +1004,195 @@ export function CodesClient({
     ];
 
     return (
-        <AdminListPage
-            icon={<Ticket />}
-            title={t('codes.admin.title')}
-            description={t('codes.admin.description')}
-            actions={
-                <>
-                    <Button variant="outline" asChild>
-                        <a href="/bff/codes/export" download>
-                            <Download />
-                            {t('codes.admin.exportCsv')}
-                        </a>
-                    </Button>
-                    <Button
-                        variant="outline"
-                        onClick={() => setBatching(true)}
-                        data-testid="new-batch"
-                    >
-                        <Plus />
-                        {t('codes.admin.newBatch')}
-                    </Button>
-                    <Button
-                        onClick={() => setCreating(true)}
-                        data-testid="new-code"
-                    >
-                        <Plus />
-                        {t('codes.admin.newCode')}
-                    </Button>
-                </>
-            }
-            intro={
-                <div className="grid gap-6">
-                    <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
-                        <Stat
-                            label={t('codes.admin.stats.redemptions')}
-                            value={String(stats.redemptions)}
-                        />
-                        <Stat
-                            label={t('codes.admin.stats.discount')}
-                            value={money(stats.discount_total, 'USD')}
-                        />
-                        <Stat
-                            label={t('codes.admin.stats.live')}
-                            value={String(stats.live_discounts)}
-                        />
-                        <Stat
-                            label={t('codes.admin.stats.credits')}
-                            value={String(stats.credits_total)}
-                        />
-                        <Stat
-                            label={t('codes.admin.stats.balance')}
-                            value={money(stats.balance_total, 'USD')}
-                        />
-                        <Stat
-                            label={t('codes.admin.stats.trials')}
-                            value={String(stats.trial_extensions)}
-                        />
-                        <Stat
-                            label={t('codes.admin.stats.features')}
-                            value={String(stats.feature_unlocks)}
-                        />
-                    </div>
-                    <ViewChips
-                        label={t('codes.admin.title')}
-                        items={VIEWS.map((v) => ({
-                            href: v === 'codes' ? '/codes' : `/codes?view=${v}`,
-                            label: t(`codes.admin.tabs.${v}`),
-                            active: view === v,
-                            count: counts[v],
-                            testId: `codes-view-${v}`,
-                        }))}
-                    />
-                </div>
-            }
-        >
-            {view === 'codes' && (
-                <ClientDataTable
-                    rows={codes}
-                    columns={codeColumns}
-                    rowId={(c) => c.id}
-                    storageKey="admin-promo-codes"
-                    initialSort="-created"
-                    searchText={(c) =>
-                        `${c.code} ${c.note} ${c.batch?.name ?? ''}`
-                    }
-                    rowTestId="promo-code"
-                    empty={t('codes.admin.none')}
-                    onRowClick={setEditing}
-                    rowActions={(c) => (
-                        <Button
-                            size="xs"
-                            variant="ghost"
-                            onClick={() => setEditing(c)}
-                            data-testid="edit-code"
-                        >
-                            {t('codes.admin.edit')}
-                        </Button>
-                    )}
-                />
-            )}
-            {view === 'batches' && (
-                <ClientDataTable
-                    rows={batches}
-                    columns={batchColumns}
-                    rowId={(b) => b.id}
-                    storageKey="admin-promo-batches"
-                    initialSort="-created"
-                    searchText={(b) => `${b.name} ${b.prefix}`}
-                    rowTestId="promo-batch"
-                    empty={t('codes.admin.none')}
-                    rowActions={(b) => (
-                        <Button size="xs" variant="ghost" asChild>
-                            <a
-                                href={`/bff/codes/export?batch_id=${b.id}`}
-                                download
-                            >
+        <ExtensionOptions.Provider value={extensions}>
+            <AdminListPage
+                icon={<Ticket />}
+                title={t('codes.admin.title')}
+                description={t('codes.admin.description')}
+                actions={
+                    <>
+                        <Button variant="outline" asChild>
+                            <a href="/bff/codes/export" download>
                                 <Download />
-                                CSV
+                                {t('codes.admin.exportCsv')}
                             </a>
                         </Button>
-                    )}
-                />
-            )}
-            {view === 'redemptions' && (
-                <ClientDataTable
-                    rows={redemptions}
-                    columns={redemptionColumns}
-                    rowId={(r) => r.id}
-                    storageKey="admin-promo-redemptions"
-                    initialSort="-created"
-                    searchText={(r) =>
-                        `${r.code} ${r.tenant?.name ?? ''} ${r.redeemed_by_email ?? ''}`
-                    }
-                    rowTestId="promo-redemption"
-                    empty={t('codes.admin.none')}
-                    rowActions={(r) =>
-                        r.status !== 'released' && (
-                            <ConfirmReason
-                                label={t('codes.admin.release')}
-                                title={t('codes.admin.releaseTitle')}
-                                description={t('codes.admin.releaseBody')}
-                                reasonLabel={t('codes.admin.reason')}
-                                testId="release-redemption"
-                                onConfirm={async (reason) => {
-                                    const ok = notify(
-                                        await releaseRedemptionAction(
-                                            r.id,
-                                            reason,
-                                        ),
-                                    );
-                                    if (ok) router.refresh();
-                                    return ok;
-                                }}
+                        <Button
+                            variant="outline"
+                            onClick={() => setBatching(true)}
+                            data-testid="new-batch"
+                        >
+                            <Plus />
+                            {t('codes.admin.newBatch')}
+                        </Button>
+                        <Button
+                            onClick={() => setCreating(true)}
+                            data-testid="new-code"
+                        >
+                            <Plus />
+                            {t('codes.admin.newCode')}
+                        </Button>
+                    </>
+                }
+                intro={
+                    <div className="grid gap-6">
+                        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
+                            <Stat
+                                label={t('codes.admin.stats.redemptions')}
+                                value={String(stats.redemptions)}
                             />
-                        )
-                    }
-                />
-            )}
-            {creating && (
-                <CodeDialog
-                    code={null}
-                    open
-                    onClose={() => setCreating(false)}
-                    plans={plans}
-                    features={features}
-                />
-            )}
-            {editing && (
-                <CodeDialog
-                    key={editing.id}
-                    code={editing}
-                    open
-                    onClose={() => setEditing(null)}
-                    plans={plans}
-                    features={features}
-                />
-            )}
-            {batching && (
-                <BatchDialog
-                    open
-                    onClose={() => setBatching(false)}
-                    plans={plans}
-                    features={features}
-                />
-            )}
-        </AdminListPage>
+                            <Stat
+                                label={t('codes.admin.stats.discount')}
+                                value={money(stats.discount_total, 'USD')}
+                            />
+                            <Stat
+                                label={t('codes.admin.stats.live')}
+                                value={String(stats.live_discounts)}
+                            />
+                            <Stat
+                                label={t('codes.admin.stats.credits')}
+                                value={String(stats.credits_total)}
+                            />
+                            <Stat
+                                label={t('codes.admin.stats.balance')}
+                                value={money(stats.balance_total, 'USD')}
+                            />
+                            <Stat
+                                label={t('codes.admin.stats.trials')}
+                                value={String(stats.trial_extensions)}
+                            />
+                            <Stat
+                                label={t('codes.admin.stats.features')}
+                                value={String(stats.feature_unlocks)}
+                            />
+                        </div>
+                        <ViewChips
+                            label={t('codes.admin.title')}
+                            items={VIEWS.map((v) => ({
+                                href:
+                                    v === 'codes'
+                                        ? '/codes'
+                                        : `/codes?view=${v}`,
+                                label: t(`codes.admin.tabs.${v}`),
+                                active: view === v,
+                                count: counts[v],
+                                testId: `codes-view-${v}`,
+                            }))}
+                        />
+                    </div>
+                }
+            >
+                {view === 'codes' && (
+                    <ClientDataTable
+                        rows={codes}
+                        columns={codeColumns}
+                        rowId={(c) => c.id}
+                        storageKey="admin-promo-codes"
+                        initialSort="-created"
+                        searchText={(c) =>
+                            `${c.code} ${c.note} ${c.batch?.name ?? ''}`
+                        }
+                        rowTestId="promo-code"
+                        empty={t('codes.admin.none')}
+                        onRowClick={setEditing}
+                        rowActions={(c) => (
+                            <Button
+                                size="xs"
+                                variant="ghost"
+                                onClick={() => setEditing(c)}
+                                data-testid="edit-code"
+                            >
+                                {t('codes.admin.edit')}
+                            </Button>
+                        )}
+                    />
+                )}
+                {view === 'batches' && (
+                    <ClientDataTable
+                        rows={batches}
+                        columns={batchColumns}
+                        rowId={(b) => b.id}
+                        storageKey="admin-promo-batches"
+                        initialSort="-created"
+                        searchText={(b) => `${b.name} ${b.prefix}`}
+                        rowTestId="promo-batch"
+                        empty={t('codes.admin.none')}
+                        rowActions={(b) => (
+                            <Button size="xs" variant="ghost" asChild>
+                                <a
+                                    href={`/bff/codes/export?batch_id=${b.id}`}
+                                    download
+                                >
+                                    <Download />
+                                    CSV
+                                </a>
+                            </Button>
+                        )}
+                    />
+                )}
+                {view === 'redemptions' && (
+                    <ClientDataTable
+                        rows={redemptions}
+                        columns={redemptionColumns}
+                        rowId={(r) => r.id}
+                        storageKey="admin-promo-redemptions"
+                        initialSort="-created"
+                        searchText={(r) =>
+                            `${r.code} ${r.tenant?.name ?? ''} ${r.redeemed_by_email ?? ''}`
+                        }
+                        rowTestId="promo-redemption"
+                        empty={t('codes.admin.none')}
+                        rowActions={(r) =>
+                            r.status !== 'released' && (
+                                <ConfirmReason
+                                    label={t('codes.admin.release')}
+                                    title={t('codes.admin.releaseTitle')}
+                                    description={t('codes.admin.releaseBody')}
+                                    reasonLabel={t('codes.admin.reason')}
+                                    testId="release-redemption"
+                                    onConfirm={async (reason) => {
+                                        const ok = notify(
+                                            await releaseRedemptionAction(
+                                                r.id,
+                                                reason,
+                                            ),
+                                        );
+                                        if (ok) router.refresh();
+                                        return ok;
+                                    }}
+                                />
+                            )
+                        }
+                    />
+                )}
+                {creating && (
+                    <CodeDialog
+                        code={null}
+                        open
+                        onClose={() => setCreating(false)}
+                        plans={plans}
+                        features={features}
+                    />
+                )}
+                {editing && (
+                    <CodeDialog
+                        key={editing.id}
+                        code={editing}
+                        open
+                        onClose={() => setEditing(null)}
+                        plans={plans}
+                        features={features}
+                    />
+                )}
+                {batching && (
+                    <BatchDialog
+                        open
+                        onClose={() => setBatching(false)}
+                        plans={plans}
+                        features={features}
+                    />
+                )}
+            </AdminListPage>
+        </ExtensionOptions.Provider>
     );
 }
