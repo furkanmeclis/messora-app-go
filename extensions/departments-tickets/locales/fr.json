@@ -1,0 +1,10 @@
+{
+  "name": "Départements : tickets",
+  "summary": "Transformez les conversations en tickets avec statut, priorité et responsable.",
+  "description": "Ouvrez des tickets depuis les conversations, donnez-leur un statut, une priorité et un responsable dans un département, et suivez-les jusqu’au bout. Fait partie du pack Départements : installez d’abord Départements.",
+  "privacy.purpose.stored": "Les tickets, leurs changements de statut et commentaires, conservés jusqu’à ce que vous les supprimiez, y compris après le retrait de l’extension.",
+  "privacy.role": "Vous êtes responsable du traitement des données de votre espace de travail ; Messora les traite pour votre compte, comme le reste de votre espace de travail.",
+  "privacy.not.sell": "Messora ne vend jamais vos données et ne les partage pas à des fins publicitaires.",
+  "privacy.not.train": "Messora n’utilise pas vos données pour entraîner des modèles d’IA.",
+  "privacy.responsibility.sub": "Qui voit quoi dépend de vos départements et rôles : tenez les appartenances à jour."
+}

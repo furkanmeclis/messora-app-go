@@ -1,0 +1,11 @@
+{
+  "name": "Reparti: SLA",
+  "summary": "Obiettivi di risposta e risoluzione per reparto, con avvisi.",
+  "description": "Imposti obiettivi di prima risposta e risoluzione per reparto e priorità, veda ciò che è vicino al limite e riceva un avviso prima che un obiettivo venga mancato. Fa parte del pacchetto Reparti: installi prima Reparti.",
+  "privacy.purpose.stored": "Gli obiettivi, i tempi misurati per ogni conversazione e le violazioni, conservati finché non li elimina, anche dopo la rimozione dell’estensione.",
+  "setting.sla_targets": "Obiettivi di risposta e risoluzione",
+  "privacy.role": "Lei è titolare dei dati del Suo spazio di lavoro; Messora li tratta per Suo conto, come il resto dello spazio di lavoro.",
+  "privacy.not.sell": "Messora non vende mai i Suoi dati né li condivide a fini pubblicitari.",
+  "privacy.not.train": "Messora non utilizza i Suoi dati per addestrare modelli di IA.",
+  "privacy.responsibility.sub": "Chi vede cosa dipende dai Suoi reparti e ruoli: mantenga aggiornate le appartenenze."
+}

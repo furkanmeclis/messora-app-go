@@ -1,0 +1,41 @@
+# Departments: departments with members and leads, routing, transfers and department inboxes (the Departmanlar package's main extension).
+# Format: docs/EXTENSIONS.md, schema: ../schema/extension.schema.json
+# A built-in extension: its code is the main app's own and the main app
+# publishes it (messora migrate, embedded copy: make builtins).
+key: departments
+version: 1.0.0
+kind: addon
+publisher: messora
+categories: [addon]
+runtime: builtin
+
+name: name
+summary: summary
+description: description
+links:
+  docs: docs/{lang}/guide.md
+  support: https://messora.tech/help
+
+assets:
+  icon: assets/icon.svg
+
+# The Departments package is free on every plan (free now and
+# free later); the plan x extension matrix can still change it.
+pricing:
+  - { id: free, model: free }
+
+# The main app's own code does the work; the extension grants no new
+# permissions inside Messora.
+permissions: []
+
+# Shown in the Market; the departments settings screen edits them.
+settings:
+  - { key: classifier_url, type: text, label: setting.classifier_url, sensitive: true }
+  - { key: classifier_secret, type: text, label: setting.classifier_secret, sensitive: true }
+  - { key: classifier_send_phone, type: toggle, label: setting.classifier_send_phone, default: false, sensitive: true }
+  - { key: default_department, type: select, label: setting.default_department }
+  - { key: routing_order, type: select, label: setting.routing_order, options: [sticky, number, tag, ai, external, default], default: sticky }
+  - { key: assignment_mode, type: select, label: setting.assignment_mode, options: [pool, round_robin, least_busy], default: pool }
+  - { key: member_cap, type: number, label: setting.member_cap }
+  - { key: reopen_rule, type: select, label: setting.reopen_rule, options: [window, same, reroute], default: window }
+  - { key: transfer_visibility, type: select, label: setting.transfer_visibility, options: [nobody, transferrer, old_department], default: transferrer }

@@ -1,0 +1,11 @@
+{
+  "name": "Departamentos: SLA",
+  "summary": "Objetivos de respuesta y resolución por departamento, con avisos.",
+  "description": "Fije objetivos de primera respuesta y de resolución por departamento y prioridad, vea lo que está cerca del límite y reciba un aviso antes de incumplir un objetivo. Forma parte del paquete Departamentos: instale primero Departamentos.",
+  "privacy.purpose.stored": "Objetivos, los tiempos medidos de cada conversación e incumplimientos, guardados hasta que usted los borre, también después de quitar la extensión.",
+  "setting.sla_targets": "Objetivos de respuesta y resolución",
+  "privacy.role": "Usted es el responsable de los datos de su espacio de trabajo; Messora los trata por cuenta suya, como el resto de su espacio de trabajo.",
+  "privacy.not.sell": "Messora nunca vende sus datos ni los comparte con fines publicitarios.",
+  "privacy.not.train": "Messora no utiliza sus datos para entrenar modelos de IA.",
+  "privacy.responsibility.sub": "Quién ve qué depende de sus departamentos y roles: mantenga las membresías al día."
+}

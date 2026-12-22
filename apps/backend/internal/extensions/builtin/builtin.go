@@ -78,6 +78,8 @@ var platformFlags = map[string][]string{
 	"mcp-webhooks":    {"mcp_server"},
 	"mcp-library":     {"mcp_server"},
 	"mcp-ai-profiles": {"mcp_server"},
+	"mcp-departments": {"mcp_server"},
+	"mcp-tickets":     {"mcp_server"},
 	"ai-assistant":    {"mcp_server", "ai_assistant"},
 }
 

@@ -70,11 +70,19 @@ var wantRequires = map[string][]string{
 	"ai-assistant": {"mcp"}, "mcp-contacts": {"mcp"}, "mcp-inbox": {"mcp"}, "mcp-messaging": {"mcp"},
 	"mcp-templates": {"mcp"}, "mcp-campaigns": {"mcp"}, "mcp-automations": {"mcp"}, "mcp-webhooks": {"mcp"},
 	"mcp-library": {"mcp"}, "mcp-ai-profiles": {"mcp"},
+	"departments": nil, "departments-tickets": {"departments"}, "departments-notes": {"departments"},
+	"departments-sla": {"departments"}, "mcp-departments": {"mcp", "departments"}, "mcp-tickets": {"mcp", "departments-tickets"},
 }
+
+// departmentsPackage are the built-ins of the Departmanlar package: free on
+// every plan (they are still never installed by the assistant: Is).
+var departmentsPackage = []string{"departments", "departments-tickets", "departments-notes", "departments-sla",
+	"mcp-departments", "mcp-tickets"}
 
 // The built-ins are the moved plan features: add-ons of Messora, never
 // free (the assistant installs free extensions only), sub-extensions in
-// the MCP package.
+// the MCP package; and the Departmanlar package, free on every plan, its
+// sub-extensions in the departments package (its MCP packs in MCP's).
 func TestBuiltinManifests(t *testing.T) {
 	exts, err := Load()
 	if err != nil {
@@ -97,7 +105,7 @@ func TestBuiltinManifests(t *testing.T) {
 		}
 		wantPkg := ""
 		if len(req) > 0 {
-			wantPkg = "mcp"
+			wantPkg = req[0]
 		}
 		if e.Package != wantPkg {
 			t.Errorf("%s: package %q, want %q", key, e.Package, wantPkg)
@@ -118,8 +126,8 @@ func TestBuiltinManifests(t *testing.T) {
 		for _, p := range m.Pricing {
 			paid = paid || p.Model != "free"
 		}
-		if !paid {
-			t.Errorf("%s: free (pricing %+v); a built-in is never free", key, m.Pricing)
+		if free := slices.Contains(departmentsPackage, key); paid == free {
+			t.Errorf("%s: pricing %+v; a built-in is never free, the Departmanlar package always", key, m.Pricing)
 		}
 		var p struct {
 			NotDone      []string `json:"not_done"`
@@ -128,7 +136,7 @@ func TestBuiltinManifests(t *testing.T) {
 		if err := json.Unmarshal(e.Privacy, &p); err != nil {
 			t.Fatal(err)
 		}
-		if ai := key == "ai-agents" || key == "ai-assistant"; p.Subprocessor != ai {
+		if ai := key == "ai-agents" || key == "ai-assistant" || key == "departments"; p.Subprocessor != ai {
 			t.Errorf("%s: subprocessor %v", key, p.Subprocessor)
 		}
 		for _, k := range []string{"privacy.not.train", "privacy.not.sell"} {

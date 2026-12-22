@@ -1,0 +1,12 @@
+{
+  "name": "MCP: departmanlar",
+  "summary": "Yapay zekâ uygulamaları departmanları görür ve konuşma aktarır.",
+  "description": "Yapay zekâ uygulamaları departmanlarınızı ve üyelerini okur, bir konuşmanın nerede olduğunu görür ve onu başka bir departmana aktarır. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve AI asistanında, her zaman üyenin rolü içinde çalışır. MCP ve Departmanlar gerekir.",
+  "privacy.purpose.to_app": "Bir üyenin bağladığı yapay zekâ uygulaması bu paketin araçlarını çağırdığında departmanları, üyelerini ve aktarım geçmişini alır; değiştirdiğini o üye olarak değiştirir.",
+  "privacy.role": "Çalışma alanınızdaki verilerin sorumlusu sizsiniz; Messora, çalışma alanınızın geri kalanında olduğu gibi bu verileri sizin adınıza işler.",
+  "privacy.not.sell": "Messora verilerinizi asla satmaz ve reklam amacıyla paylaşmaz.",
+  "privacy.not.train": "Messora verilerinizi yapay zekâ modellerini eğitmek için kullanmaz.",
+  "privacy.not.mcp_role": "Bağlı bir uygulama yalnızca üyenin rolünün izin verdiklerini ve yalnızca çalışma alanınızın kurduğu paketlerle yapabilir.",
+  "privacy.location.ai_app": "Çalışma alanınızın bir üyesinin bağladığı yapay zekâ uygulaması (örneğin Claude, ChatGPT veya Cursor) ve sağlayıcısı",
+  "privacy.responsibility": "Yalnızca güvendiğiniz yapay zekâ uygulamalarını bağlayın: araçlarının okuduğu veriler, o sağlayıcıyla yaptığınız kendi sözleşmeniz kapsamında uygulamanın sağlayıcısına gider. Üyeler uygulamaları kendi hesapları ve rolleriyle bağlar; herhangi bir uygulamanın bağlantısını panelden kesebilirsiniz."
+}

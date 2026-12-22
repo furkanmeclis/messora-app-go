@@ -1,0 +1,10 @@
+{
+  "name": "Reparti: note",
+  "summary": "Note interne di un reparto su contatti e conversazioni.",
+  "description": "Tenga note interne su contatti e conversazioni, visibili a un reparto o a tutto il team, con menzioni. I clienti non le vedono mai. Fa parte del pacchetto Reparti: installi prima Reparti.",
+  "privacy.purpose.stored": "Le note e le loro menzioni, conservate finché non le elimina, anche dopo la rimozione dell’estensione.",
+  "privacy.role": "Lei è titolare dei dati del Suo spazio di lavoro; Messora li tratta per Suo conto, come il resto dello spazio di lavoro.",
+  "privacy.not.sell": "Messora non vende mai i Suoi dati né li condivide a fini pubblicitari.",
+  "privacy.not.train": "Messora non utilizza i Suoi dati per addestrare modelli di IA.",
+  "privacy.responsibility.sub": "Chi vede cosa dipende dai Suoi reparti e ruoli: mantenga aggiornate le appartenenze."
+}

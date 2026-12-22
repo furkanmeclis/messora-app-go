@@ -36,8 +36,8 @@ full before installing. Details, previews, install and uninstall rules:
 ## Built-in extensions
 
 `kind: addon` with `runtime: builtin`: modules whose code is the main app's
-own (Public API, Webhook, AI agents, MCP with its tool packs and the AI
-assistant). The main image is built from `apps/backend` only, so
+own (Public API, Webhook, AI agents, MCP with its tool packs, the AI
+assistant and the Departmanlar package). The main image is built from `apps/backend` only, so
 `make builtins` copies `schema/` and every `runtime: builtin` folder into
 `apps/backend/internal/extensions/builtin/registry/` (committed, embedded);
 `messora migrate` publishes them live and the `messora-extensions` service
@@ -61,3 +61,4 @@ image build validates the registry it copies.
 | [twenty](twenty/) | integration (CRM) | design (not published: no runtime yet) |
 | [public-api](public-api/), [webhooks](webhooks/), [ai-agents](ai-agents/) | built-in add-ons | 1.0.0 |
 | [mcp](mcp/) and its packs (`mcp-*`), [ai-assistant](ai-assistant/) | built-in add-ons, the MCP package | 1.0.0 |
+| [departments](departments/) with [departments-tickets](departments-tickets/), [departments-notes](departments-notes/), [departments-sla](departments-sla/) (and the MCP packs [mcp-departments](mcp-departments/), [mcp-tickets](mcp-tickets/)) | built-in add-ons, the Departmanlar package | 1.0.0, free |

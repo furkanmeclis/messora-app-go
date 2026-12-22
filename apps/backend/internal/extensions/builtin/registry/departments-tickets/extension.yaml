@@ -1,0 +1,31 @@
+# Departments: tickets: conversations become tickets with status, priority and owner (Departmanlar package).
+# Format: docs/EXTENSIONS.md, schema: ../schema/extension.schema.json
+# A built-in extension: its code is the main app's own and the main app
+# publishes it (messora migrate, embedded copy: make builtins).
+key: departments-tickets
+version: 1.0.0
+kind: addon
+publisher: messora
+categories: [addon]
+runtime: builtin
+requires: [departments]
+package: departments
+
+name: name
+summary: summary
+description: description
+links:
+  docs: docs/{lang}/guide.md
+  support: https://messora.tech/help
+
+assets:
+  icon: assets/icon.svg
+
+# The Departments package is free on every plan (free now and
+# free later); the plan x extension matrix can still change it.
+pricing:
+  - { id: free, model: free }
+
+# The main app's own code does the work; the extension grants no new
+# permissions inside Messora.
+permissions: []
