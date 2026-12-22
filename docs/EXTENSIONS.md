@@ -301,6 +301,17 @@ responsibility: privacy.responsibility   # the third party's own processing is i
 subprocessor: false            # true if Messora itself sends data to the partner's servers
 ```
 
+Every folder's declaration is complete in all six languages: each locale
+key it names is in every `locales/*.json`, not empty, and the built-ins
+that send data to an AI provider (`ai-agents`, `ai-assistant`) declare
+`subprocessor: true` (`TestPrivacyComplete` in
+`internal/extensions/registry`). A package (a main extension and its
+sub-extensions, spec §3.4) shows its members' declarations together: the
+panel's package page lists each member's in full under its own, and the
+mobile app's detail screen a section per member. Each member keeps its own
+declaration: installing a member accepts that member's (its version is the
+one the install sends), never the main's or another member's.
+
 The website shows the declaration on the extension's page in every
 language; the privacy policy links the extensions' declarations instead of
 listing every flow. **The wording of `role`, `responsibility` and the

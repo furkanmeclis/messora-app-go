@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+    useMutation,
+    useQueries,
+    useQuery,
+    useQueryClient,
+} from '@tanstack/react-query';
 
 import { unwrap, type Schemas } from '@/api/client';
 import { wsKey } from '@/api/query';
@@ -157,6 +162,40 @@ export function useExtension(key: string | undefined) {
                 )
             ).data,
     });
+}
+
+/**
+ * The members of package key (extensions whose offer names it as their
+ * package) with each one's privacy declaration, once read (spec §3.4: a
+ * package shows its members' declarations together). Empty for an
+ * extension that is no package's main.
+ */
+export function usePackageMembers(key: string) {
+    const { api, ws } = useApi();
+    const { locale } = useI18n();
+    const list = useExtensions();
+    const members = (list.data ?? []).filter((e) => e.offer.package === key);
+    const details = useQueries({
+        queries: members.map((m) => ({
+            queryKey: marketKeys.one(ws.id, m.key, locale),
+            queryFn: async () =>
+                (
+                    await unwrap(
+                        api.GET('/extensions/{extensionKey}', {
+                            params: {
+                                path: { extensionKey: m.key },
+                                query: { lang: locale as Lang },
+                            },
+                        }),
+                    )
+                ).data,
+        })),
+    });
+    return members.map((m, i) => ({
+        key: m.key,
+        name: m.name,
+        privacy: details[i]?.data?.privacy,
+    }));
 }
 
 /** Installs after the member accepted the declaration's version shown. */
