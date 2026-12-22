@@ -10,6 +10,11 @@ const market: Messages['market'] = {
     free: 'Ücretsiz',
     version: 'Sürüm {version}',
     installedOn: '{date} tarihinde kuruldu',
+    price: {
+        month: '{amount} / ay',
+        once: '{amount} tek sefer',
+        trial: 'Dene: {days} gün',
+    },
     offer: {
         included: 'Planınıza dahil — ücretsiz',
         purchasable: 'Satın alınabilir',

@@ -8,6 +8,11 @@ const market = {
     free: 'Free',
     version: 'Version {version}',
     installedOn: 'Installed on {date}',
+    price: {
+        month: '{amount} / month',
+        once: '{amount} one-time',
+        trial: 'Try: {days} days',
+    },
     offer: {
         included: 'Included in your plan — free',
         purchasable: 'Available to buy',

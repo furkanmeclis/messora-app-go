@@ -21,7 +21,12 @@ import {
     type UninstallResult,
 } from '@/features/market/api';
 import { ExtensionDetailScreen } from '@/features/market/extension-detail';
-import { OfferPill, canInstall } from '@/features/market/parts';
+import {
+    OfferPill,
+    canInstall,
+    offerPrice,
+    offerTrial,
+} from '@/features/market/parts';
 import { MarketScreen } from '@/features/market/market-screen';
 import { uninstallSummary } from '@/features/market/installed';
 import { I18nProvider } from '@/i18n/i18n';
@@ -129,6 +134,18 @@ const offer = (state: OfferState) => ({
     included_in: ['pro'],
     requires: [],
     package: null,
+    ...(state === 'purchasable'
+        ? {
+              price: {
+                  model: 'subscription',
+                  currency: 'TRY',
+                  month: '100.00',
+                  year: '1000.00',
+              },
+              trial_available: true,
+              trial_days: 14,
+          }
+        : {}),
 });
 
 const detail = (installed: boolean, state: OfferState = 'included') => ({
@@ -484,6 +501,8 @@ test('a purchasable extension has no buy or install control, no link', async () 
     expect(await screen.findByTestId('extension-web-only')).toBeTruthy();
     expect(screen.getByText('Use the web panel to buy')).toBeTruthy();
     expect(screen.getByText('Available to buy')).toBeTruthy();
+    expect(screen.getByTestId('extension-price')).toBeTruthy();
+    expect(screen.getByText('Try: 14 days')).toBeTruthy();
     expect(screen.queryByTestId('extension-install')).toBeNull();
     expect(screen.queryByTestId('extension-accept-privacy')).toBeNull();
     // Nothing on the screen is a link or carries a URL.
@@ -535,4 +554,70 @@ test.each([
     await render(wrap(<OfferPill state={state} />));
     expect(screen.getByText(text)).toBeTruthy();
     expect(canInstall(state)).toBe(state === 'included' || state === 'owned');
+});
+
+describe('price and trial badges', () => {
+    const t = createTranslator(dictionaries.en, 'en');
+    const base = {
+        state: 'purchasable' as const,
+        included_in: [],
+        requires: [],
+        package: null,
+    };
+
+    test('a subscription shows its monthly price', () => {
+        expect(
+            offerPrice(
+                {
+                    ...base,
+                    price: {
+                        model: 'subscription',
+                        currency: 'USD',
+                        month: '20.00',
+                    },
+                },
+                t,
+                'en',
+            ),
+        ).toBe('$20.00 / month');
+    });
+
+    test('a one-time price says so', () => {
+        expect(
+            offerPrice(
+                {
+                    ...base,
+                    price: {
+                        model: 'one_time',
+                        currency: 'USD',
+                        once: '50.00',
+                    },
+                },
+                t,
+                'en',
+            ),
+        ).toBe('$50.00 one-time');
+    });
+
+    test('no price once the workspace has the right, or without a price', () => {
+        const price = {
+            model: 'subscription',
+            currency: 'USD',
+            month: '20.00',
+        } as const;
+        expect(
+            offerPrice({ ...base, state: 'owned', price }, t, 'en'),
+        ).toBeNull();
+        expect(offerPrice(base, t, 'en')).toBeNull();
+    });
+
+    test('the trial badge needs an available trial with days', () => {
+        expect(
+            offerTrial({ ...base, trial_available: true, trial_days: 7 }, t),
+        ).toBe('Try: 7 days');
+        expect(
+            offerTrial({ ...base, trial_available: false, trial_days: 7 }, t),
+        ).toBeNull();
+        expect(offerTrial(base, t)).toBeNull();
+    });
 });

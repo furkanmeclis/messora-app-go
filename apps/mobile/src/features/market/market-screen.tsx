@@ -14,14 +14,14 @@ import {
 
 import { useExtensions, useInstalledExtensions } from './api';
 import { languageName } from './installed';
-import { ExtensionIcon, OfferPill } from './parts';
+import { ExtensionIcon, OfferPill, offerPrice, offerTrial } from './parts';
 
 /**
  * The market (extensions.manage): every extension live for the workspace,
  * then the installed ones. A tap opens the extension.
  */
 export function MarketScreen() {
-    const { t } = useI18n();
+    const { t, intl } = useI18n();
     const router = useRouter();
     const list = useExtensions();
     const installed = useInstalledExtensions();
@@ -53,7 +53,18 @@ export function MarketScreen() {
                                 key={e.key}
                                 testID={`extension-${e.key}`}
                                 title={e.name}
-                                subtitle={`${t(`market.kinds.${e.kind}` as MessageKey)} · ${e.summary}`}
+                                subtitle={[
+                                    t(`market.kinds.${e.kind}` as MessageKey),
+                                    ...(e.installed
+                                        ? []
+                                        : [
+                                              offerPrice(e.offer, t, intl),
+                                              offerTrial(e.offer, t),
+                                          ]),
+                                    e.summary,
+                                ]
+                                    .filter(Boolean)
+                                    .join(' · ')}
                                 leading={<ExtensionIcon svg={e.icon_svg} />}
                                 trailing={
                                     e.installed ? (

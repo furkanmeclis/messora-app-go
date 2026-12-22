@@ -10,6 +10,11 @@ const market: Messages['market'] = {
     free: 'Gratis',
     version: 'Versione {version}',
     installedOn: 'Installata il {date}',
+    price: {
+        month: '{amount} / mese',
+        once: '{amount} una tantum',
+        trial: 'Prova: {days} giorni',
+    },
     offer: {
         included: 'Incluso nel tuo piano — gratis',
         purchasable: 'Acquistabile',

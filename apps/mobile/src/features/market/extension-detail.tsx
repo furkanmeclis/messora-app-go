@@ -36,7 +36,7 @@ import {
     useRestore,
     useUninstall,
 } from './installed';
-import { ExtensionIcon, OfferPill, canInstall } from './parts';
+import { ExtensionIcon, OfferPill, PriceBadges, canInstall } from './parts';
 import { ExtensionPreviews } from './previews';
 
 /** One extension: what it is, its guide and privacy, install or remove. */
@@ -136,11 +136,18 @@ function Loaded({ ext }: { ext: ExtensionDetail }) {
                                     {`${t(`market.kinds.${ext.kind}` as MessageKey)} · ${t('market.version', { version: ext.version })}${ext.free ? ` · ${t('market.free')}` : ''}`}
                                 </Text>
                                 {inst ? null : (
-                                    <View style={{ flexDirection: 'row' }}>
+                                    <View
+                                        style={{
+                                            flexDirection: 'row',
+                                            flexWrap: 'wrap',
+                                            gap: 6,
+                                        }}
+                                    >
                                         <OfferPill
                                             testID="extension-offer"
                                             state={ext.offer.state}
                                         />
+                                        <PriceBadges offer={ext.offer} />
                                     </View>
                                 )}
                             </View>
