@@ -1,0 +1,14 @@
+{
+  "code": "0",
+  "error": "false",
+  "query": {
+    "consentDate": "2020-11-06 11:22:34",
+    "source": "HS_FIZIKSEL_ORTAM",
+    "recipient": "+905XXXXXXXXX",
+    "recipientType": "BIREYSEL",
+    "type": "MESAJ",
+    "status": "ONAY",
+    "creationDate": "2020-11-06 11:23:49",
+    "retailerAccessCount": 0
+  }
+}

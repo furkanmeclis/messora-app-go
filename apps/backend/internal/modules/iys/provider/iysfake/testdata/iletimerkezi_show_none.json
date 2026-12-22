@@ -1,0 +1,5 @@
+{
+  "response": {
+    "status": { "code": 422, "message": "İstekte gönderilen bazı değerler doğrulanamadı" }
+  }
+}
