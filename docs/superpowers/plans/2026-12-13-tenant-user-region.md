@@ -173,7 +173,7 @@ func DefaultsFor(country string) Defaults
 ## Task 5: User region on the profile; legal links by region
 
 **Files:**
-- Modify: `packages/openapi/openapi.yaml` (`User.country`, `UpdateMeRequest.country`, the public auth capabilities' links gain `kvkk`), `apps/backend/internal/modules/identity/login.go` (`UpdateMe`, `Me`), `apps/backend/internal/modules/identity/shared.go` or wherever `User` is mapped to the API (`grep -n "api.User{" apps/backend/internal/modules/identity`), `apps/backend/internal/platform/platformcfg/platformcfg.go` (`Legal.KVKKURL`, default `https://messora.tech/legal/kvkk`, validated like the other links), `apps/backend/internal/modules/identity/runtime.go` (fills `c.Links` from `rt.Legal`; add `c.Links.KVKK`), `apps/backend/internal/modules/platform/platform.go` (`userView`: `PlatformUser.country`)
+- Modify: `packages/openapi/openapi.yaml` (`User.country`, `UpdateMeRequest.country`, the public auth capabilities' links gain `kvkk`), `apps/backend/internal/modules/identity/login.go` (`UpdateMe`, `Me`), `apps/backend/internal/modules/identity/shared.go` or wherever `User` is mapped to the API (`grep -n "api.User{" apps/backend/internal/modules/identity`), `apps/backend/internal/platform/platformcfg/platformcfg.go` (`Legal.KVKKURL`, default `https://messora.tech/legal/kvkk-notice`, validated like the other links), `apps/backend/internal/modules/identity/runtime.go` (fills `c.Links` from `rt.Legal`; add `c.Links.KVKK`), `apps/backend/internal/modules/platform/platform.go` (`userView`: `PlatformUser.country`)
 - Test: `apps/backend/internal/modules/identity/identity_test.go`, `apps/backend/internal/platform/platformcfg/platformcfg_test.go`
 
 **Interfaces:**
