@@ -72,7 +72,7 @@ func TestAIMethodSkippedWithoutAccess(t *testing.T) {
 		t.Fatalf("got %+v %v %v (routes %d)", d, ok, err, f.routes)
 	}
 	// In the chain: recorded as skipped, the default takes it.
-	dec := chain(context.Background(), nil, []Method{AIMethod{AI: f}}, aiInput(), defaultID)
+	dec, _ := chain(context.Background(), nil, []Method{AIMethod{AI: f}}, aiInput(), defaultID, "")
 	tried := dec.Detail["tried"].([]map[string]any)
 	if dec.DepartmentID != defaultID || tried[0]["outcome"] != "skipped" || tried[0]["reason"] != ai.AccessNoCredits {
 		t.Fatalf("chain: %+v", dec)

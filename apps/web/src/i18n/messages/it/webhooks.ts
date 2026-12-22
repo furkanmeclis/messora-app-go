@@ -148,6 +148,8 @@ const webhooks: Messages['webhooks'] = {
         department_archived: 'Un reparto è stato archiviato.',
         conversation_routed:
             'Una conversazione è stata assegnata a un reparto dall’instradamento.',
+        conversation_routing_requested:
+            'L’instradamento chiede al tuo classificatore il reparto di una nuova conversazione.',
     },
     form: {
         steps: {

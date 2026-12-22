@@ -900,4 +900,6 @@ export const validationMessages: Record<string, string> = {
     'The waiting time is 10 to 300 seconds.':
         'Bekleme süresi 10–300 saniyedir.',
     'The limit is 1 to 100.': "Sınır 1–100'dür.",
+    'The answer names no active department.':
+        'Yanıt etkin bir departman göstermiyor.',
 };

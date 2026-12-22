@@ -37,6 +37,9 @@ const (
 	TypeDepartmentUpdated    = "department.updated"
 	TypeDepartmentArchived   = "department.archived"
 	TypeConversationRouted   = "conversation.routed"
+	// TypeConversationRoutingRequested asks the company's classifier
+	// (webhook mode) for a conversation's department.
+	TypeConversationRoutingRequested = "conversation.routing_requested"
 	// TypeTest is sent by "send test event" to one endpoint; it cannot be
 	// subscribed to.
 	TypeTest = "webhook.test"
@@ -69,6 +72,7 @@ var Catalogue = []EventType{
 	{TypeDepartmentUpdated, "A department's fields, members or default flag changed (Departmanlar extension)."},
 	{TypeDepartmentArchived, "A department was archived (Departmanlar extension)."},
 	{TypeConversationRouted, "A conversation was placed in a department by routing, with the method that decided (Departmanlar extension)."},
+	{TypeConversationRoutingRequested, "Routing asks your classifier for a new conversation's department; answer through POST /conversations/{id}/route before answer_before (Departmanlar extension)."},
 }
 
 // The Partner API's events (docs/PARTNERS.md "Webhook events"): only a
@@ -486,6 +490,12 @@ type DepartmentRef struct {
 	ID   uuid.UUID `json:"id"`
 	Code string    `json:"code"`
 	Name string    `json:"name"`
+}
+
+// ConversationRoutingRequested emits conversation.routing_requested with
+// data (the departments classifier's request and its answer_before).
+func ConversationRoutingRequested(ctx context.Context, tx outbox.DBTX, data any) error {
+	return emit(ctx, tx, TypeConversationRoutingRequested, func(*db.Queries) (any, error) { return data, nil })
 }
 
 // ConversationRoutedData is the payload of conversation.routed.

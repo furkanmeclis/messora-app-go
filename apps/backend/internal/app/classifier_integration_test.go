@@ -159,3 +159,90 @@ func TestBreakerOpensAfterFive(t *testing.T) {
 		t.Fatalf("classifier: %s", r.raw)
 	}
 }
+
+// webhookModeConversation sets the classifier to webhook mode, subscribes
+// a receiver to conversation.routing_requested and has a customer write.
+func webhookModeConversation(t *testing.T) (h *harness, owner, support, conv string) {
+	h, owner, _, support, _ = routingMode(t)
+	h.allowLocalReceivers()
+	h.createEndpoint(owner, newHookReceiver(t), "conversation.routing_requested")
+	h.useClassifier(owner, newClassifierStub(t, `{}`), map[string]any{"mode": "webhook", "wait_seconds": 30})
+	h.inbound(testCustomer, "wamid.wh1", "faturam yanlış", time.Now())
+	conv = h.conversationOf(testCustomer)
+	h.pump(h.ctx(), 2)
+	return h, owner, support, conv
+}
+
+func TestWebhookModeAnswerPlaces(t *testing.T) {
+	h, owner, support, conv := webhookModeConversation(t)
+	if n := h.count(`SELECT count(*) FROM conversations WHERE id = $1 AND routing_state = 'pending'`, conv); n != 1 {
+		t.Fatal("not waiting for the answer")
+	}
+	var payload []byte
+	if err := h.pool.QueryRow(h.ctx(), `SELECT payload FROM outgoing_webhook_events WHERE type = 'conversation.routing_requested'`).Scan(&payload); err != nil {
+		t.Fatal(err)
+	}
+	var env struct {
+		Data map[string]any `json:"data"`
+	}
+	_ = json.Unmarshal(payload, &env)
+	if env.Data["answer_before"] == nil || env.Data["conversation"].(map[string]any)["id"] != conv {
+		t.Fatalf("event: %s", payload)
+	}
+	if n := h.countRows(`SELECT count(*) FROM outbox_events WHERE topic = 'task:departments:route_resume' AND published_at IS NULL
+		AND available_at > now() + interval '20 seconds'`); n != 1 {
+		t.Fatal("no resume scheduled after the wait")
+	}
+	r := h.do(call{method: "POST", path: "/api/v1/conversations/" + conv + "/route", token: owner, body: map[string]any{"department": "nope"}})
+	h.expect(r, 422, "VALIDATION_ERROR")
+	r = h.do(call{method: "POST", path: "/api/v1/conversations/" + conv + "/route", token: owner, body: map[string]any{"department": "support", "note": "fatura"}})
+	h.expect(r, 200, "")
+	if r.data()["routing_reason"] != "external" || r.data()["conversation"].(map[string]any)["id"] != conv {
+		t.Fatalf("route: %s", r.raw)
+	}
+	if n := h.count(`SELECT count(*) FROM conversations WHERE id = $1 AND routing_state = 'placed' AND routing_reason = 'external' AND department_id = $2`,
+		conv, support); n != 1 {
+		t.Fatal("not placed by the answer")
+	}
+	if n := h.count(`SELECT count(*) FROM department_classifier_calls WHERE mode = 'webhook' AND outcome IN ('ok', 'unknown_department')`); n != 2 {
+		t.Fatalf("calls: %d", n)
+	}
+}
+
+func TestWebhookModeLateAnswerConflicts(t *testing.T) {
+	h, owner, _, conv := webhookModeConversation(t)
+	if _, err := h.pool.Exec(h.ctx(), `UPDATE outbox_events SET available_at = now() WHERE topic = 'task:departments:route_resume'`); err != nil {
+		t.Fatal(err)
+	}
+	h.pump(h.ctx(), 2)
+	if n := h.count(`SELECT count(*) FROM conversations WHERE id = $1 AND routing_state = 'placed' AND routing_reason = 'default'`, conv); n != 1 {
+		t.Fatal("the resume did not place it in the default department")
+	}
+	if n := h.count(`SELECT count(*) FROM department_classifier_calls WHERE outcome = 'timeout' AND mode = 'webhook'`); n != 1 {
+		t.Fatal("the timeout is not logged")
+	}
+	r := h.do(call{method: "POST", path: "/api/v1/conversations/" + conv + "/route", token: owner, body: map[string]any{"department": "support"}})
+	h.expect(r, 409, "ROUTING_NOT_PENDING")
+	if n := h.count(`SELECT count(*) FROM department_classifier_calls WHERE outcome = 'late'`); n != 1 {
+		t.Fatal("the late answer is not logged")
+	}
+}
+
+func TestWebhookModeNeedsWebhookExtension(t *testing.T) {
+	h, owner, _, _, _ := routingMode(t)
+	h.useClassifier(owner, newClassifierStub(t, `{}`), map[string]any{"mode": "webhook"})
+	h.uninstall("webhooks")
+	h.inbound(testCustomer, "wamid.wh3", "merhaba", time.Now())
+	conv := h.conversationOf(testCustomer)
+	h.pump(h.ctx(), 2)
+	var detail string
+	if err := h.pool.QueryRow(h.ctx(), `SELECT detail::text FROM conversation_transfers WHERE conversation_id = $1 AND kind = 'route'`, conv).Scan(&detail); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(detail, `"reason": "extension_inactive"`) || !strings.Contains(detail, `"outcome": "skipped"`) {
+		t.Fatalf("detail: %s", detail)
+	}
+	if n := h.count(`SELECT count(*) FROM conversations WHERE id = $1 AND routing_reason = 'default'`, conv); n != 1 {
+		t.Fatal("not placed in the default department")
+	}
+}

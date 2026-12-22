@@ -3602,6 +3602,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/conversations/{conversationId}/route': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a routing request with the conversation's department
+         * @description The answer of the company's classifier in webhook mode (Departmanlar extension): after a `conversation.routing_requested` event, place the waiting conversation in a department by its code or id, optionally with an assignee (a user id or e-mail of a member of that department; anyone else is ignored) and a note. An answer after `answer_before`, once routing went on without it, is refused with 409 `ROUTING_NOT_PENDING`; an unknown department is 422 (`unknown_department`). Needs the webhooks and public API extensions for webhook mode.
+         */
+        post: operations['routeConversation'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/conversations/{conversationId}/close': {
         parameters: {
             query?: never;
@@ -15060,6 +15080,44 @@ export interface components {
         };
         /**
          * @example {
+         *       "department": "billing",
+         *       "assignee": "ayse@example.com",
+         *       "note": "invoice question"
+         *     }
+         */
+        ClassifierAnswer: {
+            /** @description A department's code or id. */
+            department: string;
+            /** @description A member's user id or e-mail. */
+            assignee?: string;
+            note?: string;
+        };
+        RouteConversationResponse: {
+            /**
+             * @example {
+             *       "conversation": {
+             *         "id": "019a8c2e-4f1b-7a0e-9c3d-5e7a1000000e",
+             *         "status": "open",
+             *         "routing_state": "placed",
+             *         "routing_reason": "external",
+             *         "department": {
+             *           "id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f",
+             *           "code": "billing",
+             *           "name": "Muhasebe"
+             *         }
+             *       },
+             *       "routing_reason": "external"
+             *     }
+             */
+            data: {
+                conversation: components['schemas']['Conversation'];
+                /** @enum {string} */
+                routing_reason: 'external';
+            };
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
          *       "url": "https://crm.example.com/messora/route",
          *       "mode": "direct",
          *       "timeout_ms": 3000,
@@ -20318,7 +20376,8 @@ export interface components {
             | 'department.created'
             | 'department.updated'
             | 'department.archived'
-            | 'conversation.routed';
+            | 'conversation.routed'
+            | 'conversation.routing_requested';
         /**
          * @example {
          *       "type": "message.received",
@@ -33356,6 +33415,39 @@ export interface operations {
             401: components['responses']['Unauthorized'];
             403: components['responses']['Forbidden'];
             404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    routeConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components['parameters']['ConversationId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ClassifierAnswer'];
+            };
+        };
+        responses: {
+            /** @description The conversation, placed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['RouteConversationResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
             422: components['responses']['ValidationFailed'];
             429: components['responses']['RateLimited'];
             default: components['responses']['Error'];

@@ -201,3 +201,27 @@ func (s *Service) AccessTo(ctx context.Context, p *principal.Principal, id uuid.
 	}
 	return accessOf(ctx, s.q, v, c)
 }
+
+// RouteAnswer places a pending conversation by the departments
+// classifier's answer (POST /conversations/{id}/route).
+type RouteAnswer func(ctx context.Context, id uuid.UUID, department, assignee, note string) error
+
+// SetRouteAnswer installs the classifier's answer (the departments wiring).
+func (s *Service) SetRouteAnswer(fn RouteAnswer) { s.routeAnswer = fn }
+
+// Route places a pending conversation by a classifier's answer and returns
+// it. The caller may route (conversations.route), so the conversation is
+// returned whatever department it lands in.
+func (s *Service) Route(ctx context.Context, id uuid.UUID, department, assignee, note string) (db.ListConversationsRow, error) {
+	if s.routeAnswer == nil {
+		return db.ListConversationsRow{}, errNotFound
+	}
+	if err := s.routeAnswer(ctx, id, department, assignee, note); err != nil {
+		return db.ListConversationsRow{}, err
+	}
+	r, err := s.q.GetConversationRow(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return db.ListConversationsRow{}, errNotFound
+	}
+	return db.ListConversationsRow(r), err
+}

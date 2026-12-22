@@ -429,5 +429,6 @@ const errors: Messages['errors'] = {
         'Choisissez un département par défaut avant de terminer la configuration.',
     CONVERSATION_READ_ONLY:
         'Vous pouvez lire cette conversation mais pas agir dessus : elle a été transférée à un autre département.',
+    ROUTING_NOT_PENDING: 'La conversation n’attend plus le routage.',
 };
 export default errors;

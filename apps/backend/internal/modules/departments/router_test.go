@@ -104,14 +104,14 @@ func active(ids ...uuid.UUID) []db.Department {
 func TestChainFirstMatchWins(t *testing.T) {
 	number := &fakeMethod{kind: MethodNumber, to: &salesID}
 	tag := &fakeMethod{kind: MethodTag, to: &supportID}
-	d := chain(context.Background(), nil, []Method{number, tag}, RouteInput{Departments: active(salesID, supportID, defaultID)}, defaultID)
+	d, _ := chain(context.Background(), nil, []Method{number, tag}, RouteInput{Departments: active(salesID, supportID, defaultID)}, defaultID, "")
 	if d.DepartmentID != salesID || d.Reason != MethodNumber || tag.calls != 0 {
 		t.Fatalf("got %+v (tag calls %d)", d, tag.calls)
 	}
 	// A match on an archived or unknown department falls through.
 	gone := uuid.New()
 	number.to = &gone
-	d = chain(context.Background(), nil, []Method{number, tag}, RouteInput{Departments: active(salesID, supportID, defaultID)}, defaultID)
+	d, _ = chain(context.Background(), nil, []Method{number, tag}, RouteInput{Departments: active(salesID, supportID, defaultID)}, defaultID, "")
 	if d.DepartmentID != supportID || d.Reason != MethodTag {
 		t.Fatalf("archived match: %+v", d)
 	}
@@ -120,7 +120,7 @@ func TestChainFirstMatchWins(t *testing.T) {
 func TestNoMatchGoesDefault(t *testing.T) {
 	number := &fakeMethod{kind: MethodNumber}
 	broken := &fakeMethod{kind: MethodExternal, err: errors.New("timeout")}
-	d := chain(context.Background(), nil, []Method{number, broken}, RouteInput{Departments: active(salesID, defaultID)}, defaultID)
+	d, _ := chain(context.Background(), nil, []Method{number, broken}, RouteInput{Departments: active(salesID, defaultID)}, defaultID, "")
 	if d.DepartmentID != defaultID || d.Reason != "default" {
 		t.Fatalf("got %+v", d)
 	}

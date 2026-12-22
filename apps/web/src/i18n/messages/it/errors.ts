@@ -406,5 +406,7 @@ const errors: Messages['errors'] = {
         'Scelga un reparto predefinito prima di completare la configurazione.',
     CONVERSATION_READ_ONLY:
         'Può leggere questa conversazione ma non agire su di essa: è stata trasferita a un altro reparto.',
+    ROUTING_NOT_PENDING:
+        'La conversazione non è più in attesa di instradamento.',
 };
 export default errors;

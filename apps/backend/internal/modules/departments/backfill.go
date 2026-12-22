@@ -105,7 +105,7 @@ func (r *Router) backfillOne(ctx context.Context, methods []Method, id uuid.UUID
 		if err != nil {
 			return err
 		}
-		d := chain(ctx, q, methods, in, def)
+		d, _ := chain(ctx, q, methods, in, def, "")
 		d.Detail["backfill"] = true
 		if _, err := r.place(ctx, tx, q, c, d); err != nil {
 			return err

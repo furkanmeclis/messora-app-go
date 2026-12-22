@@ -147,6 +147,8 @@ const webhooks: Messages['webhooks'] = {
         department_archived: 'Eine Abteilung wurde archiviert.',
         conversation_routed:
             'Ein Gespräch wurde durch das Routing einer Abteilung zugewiesen.',
+        conversation_routing_requested:
+            'Das Routing fragt Ihren Klassifikator nach der Abteilung eines neuen Gesprächs.',
     },
     form: {
         steps: {

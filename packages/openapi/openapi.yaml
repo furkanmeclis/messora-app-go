@@ -5684,6 +5684,42 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /conversations/{conversationId}/route:
+    post:
+      operationId: routeConversation
+      tags: [departments]
+      summary: Answer a routing request with the conversation's department
+      description: >-
+        The answer of the company's classifier in webhook mode (Departmanlar extension): after a
+        `conversation.routing_requested` event, place the waiting conversation in a department by its code or
+        id, optionally with an assignee (a user id or e-mail of a member of that department; anyone else is
+        ignored) and a note. An answer after `answer_before`, once routing went on without it, is refused with
+        409 `ROUTING_NOT_PENDING`; an unknown department is 422 (`unknown_department`). Needs the webhooks and
+        public API extensions for webhook mode.
+      security:
+        - { session: [conversations.route] }
+        - { apiKey: [conversations.route] }
+      parameters:
+        - { $ref: "#/components/parameters/ConversationId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClassifierAnswer" }
+      responses:
+        "200":
+          description: The conversation, placed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RouteConversationResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /conversations/{conversationId}/close:
     post:
       operationId: closeConversation
@@ -19415,6 +19451,27 @@ components:
               tag_id: { type: string, format: uuid }
               department_id: { type: string, format: uuid }
         ai_threshold: { type: number, minimum: 0, maximum: 1 }
+    ClassifierAnswer:
+      type: object
+      required: [department]
+      example: { department: billing, assignee: "ayse@example.com", note: "invoice question" }
+      properties:
+        department: { type: string, maxLength: 100, description: A department's code or id. }
+        assignee: { type: string, maxLength: 320, description: A member's user id or e-mail. }
+        note: { type: string, maxLength: 1000 }
+    RouteConversationResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: object
+          required: [conversation, routing_reason]
+          example: { conversation: { id: 019a8c2e-4f1b-7a0e-9c3d-5e7a1000000e, status: open, routing_state: placed, routing_reason: external,
+            department: { id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f, code: billing, name: Muhasebe } }, routing_reason: external }
+          properties:
+            conversation: { $ref: "#/components/schemas/Conversation" }
+            routing_reason: { type: string, enum: [external] }
+        meta: { $ref: "#/components/schemas/Meta" }
     DepartmentClassifier:
       type: object
       required: [url, mode, timeout_ms, wait_seconds, send_phone, contact_fields, secret_set, secret_preview, breaker_open_until]
@@ -23621,12 +23678,14 @@ components:
       enum: [message.received, message.status, conversation.assigned, conversation.closed, conversation.reopened,
              campaign.completed, campaign.failed, campaign.cancelled, contact.created, contact.updated,
              contact.opted_out, contact.opted_in, template.status, approval.requested, approval.decided,
-             department.created, department.updated, department.archived, conversation.routed]
+             department.created, department.updated, department.archived, conversation.routed,
+             conversation.routing_requested]
       x-enum-varnames: [WebhookMessageReceived, WebhookMessageStatus, WebhookConversationAssigned, WebhookConversationClosed,
                         WebhookConversationReopened, WebhookCampaignCompleted, WebhookCampaignFailed, WebhookCampaignCancelled,
                         WebhookContactCreated, WebhookContactUpdated, WebhookContactOptedOut, WebhookContactOptedIn,
                         WebhookTemplateStatus, WebhookApprovalRequested, WebhookApprovalDecided, WebhookDepartmentCreated,
-                        WebhookDepartmentUpdated, WebhookDepartmentArchived, WebhookConversationRouted]
+                        WebhookDepartmentUpdated, WebhookDepartmentArchived, WebhookConversationRouted,
+                        WebhookConversationRoutingRequested]
 
     WebhookEventTypeInfo:
       example:

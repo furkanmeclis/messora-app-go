@@ -439,5 +439,6 @@ const errors: Messages['errors'] = {
         'Wählen Sie eine Standardabteilung, bevor Sie die Einrichtung abschließen.',
     CONVERSATION_READ_ONLY:
         'Sie können dieses Gespräch lesen, aber nicht bearbeiten: Es wurde an eine andere Abteilung übergeben.',
+    ROUTING_NOT_PENDING: 'Das Gespräch wartet nicht mehr auf das Routing.',
 };
 export default errors;

@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-100 operations.
+101 operations.
 
 ## Messaging
 
@@ -172,6 +172,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 
 | Method | Path | Summary | Scope | Rate limit |
 |---|---|---|---|---|
+| POST | `/conversations/{conversationId}/route` | Answer a routing request with the conversation's department | `conversations.route` | 300/min per key |
 | GET | `/departments` | The workspace's departments | `departments.read` | 300/min per key |
 | POST | `/departments` | Create a department | `departments.manage` | 300/min per key |
 | GET | `/departments/classifier` | The external classifier of Departments mode | `departments.manage` | 300/min per key |

@@ -374,5 +374,7 @@ const errors = {
         'Choose a default department before finishing the setup.',
     CONVERSATION_READ_ONLY:
         'You can read this conversation but not act on it: it was transferred to another department.',
+    ROUTING_NOT_PENDING:
+        'The conversation is not waiting for routing any more.',
 };
 export default errors;

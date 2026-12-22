@@ -166,6 +166,9 @@ var policies = map[string]Policy{
 	// The reply cap and the routing deadline (no-ops once placed).
 	"departments:route_cap":      {Critical, 5},
 	"departments:route_deadline": {Critical, 10},
+	// The chain going on after the classifier's webhook wait (no-op once
+	// placed).
+	"departments:route_resume": {Critical, 5},
 	// The setup's placing of open conversations (idempotent).
 	"departments:backfill": {Default, 5},
 	// The classifier call log's 30-day retention.

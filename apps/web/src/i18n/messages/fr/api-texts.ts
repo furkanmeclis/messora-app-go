@@ -918,6 +918,8 @@ const apiTexts: ApiTexts = {
         'The waiting time is 10 to 300 seconds.':
             'Le temps d’attente est de 10 à 300 secondes.',
         'The limit is 1 to 100.': 'La limite est de 1 à 100.',
+        'The answer names no active department.':
+            'La réponse ne désigne aucun département actif.',
     },
     stored: {
         'The uploaded file is missing.': 'Le fichier importé est introuvable.',

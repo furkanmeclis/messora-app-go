@@ -138,6 +138,8 @@ const webhooks = {
         department_archived: 'A department was archived.',
         conversation_routed:
             'A conversation was placed in a department by routing.',
+        conversation_routing_requested:
+            "Routing asks your classifier for a new conversation's department.",
     },
     form: {
         steps: {

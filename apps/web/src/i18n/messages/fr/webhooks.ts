@@ -148,6 +148,8 @@ const webhooks: Messages['webhooks'] = {
         department_archived: 'Un département a été archivé.',
         conversation_routed:
             'Une conversation a été placée dans un département par le routage.',
+        conversation_routing_requested:
+            'Le routage demande à votre classificateur le département d’une nouvelle conversation.',
     },
     form: {
         steps: {

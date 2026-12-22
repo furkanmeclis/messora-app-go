@@ -139,6 +139,8 @@ const webhooks: Messages['webhooks'] = {
         department_archived: 'Bir departman arşivlendi.',
         conversation_routed:
             'Bir konuşma yönlendirmeyle bir departmana yerleştirildi.',
+        conversation_routing_requested:
+            'Yönlendirme, yeni bir konuşmanın departmanını sınıflandırıcınıza soruyor.',
     },
     form: {
         steps: {

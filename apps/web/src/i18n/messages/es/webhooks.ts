@@ -148,6 +148,8 @@ const webhooks: Messages['webhooks'] = {
         department_archived: 'Se archivó un departamento.',
         conversation_routed:
             'Una conversación fue asignada a un departamento por el enrutamiento.',
+        conversation_routing_requested:
+            'El enrutamiento pregunta a su clasificador el departamento de una nueva conversación.',
     },
     form: {
         steps: {

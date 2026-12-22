@@ -426,5 +426,7 @@ const errors: Messages['errors'] = {
         'Elija un departamento predeterminado antes de terminar la configuración.',
     CONVERSATION_READ_ONLY:
         'Puede leer esta conversación pero no actuar en ella: se transfirió a otro departamento.',
+    ROUTING_NOT_PENDING:
+        'La conversación ya no está esperando el enrutamiento.',
 };
 export default errors;

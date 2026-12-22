@@ -18,6 +18,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/crypto"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/safehttp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
 // The external classifier (departments spec D7): the company's own service
@@ -448,8 +449,14 @@ func (m ExternalMethod) Place(ctx context.Context, q *db.Queries, in RouteInput)
 	if err != nil {
 		return Decision{}, false, err
 	}
-	if cfg.Mode != ClassifierDirect {
-		return Decision{Detail: map[string]any{"reason": "mode_unsupported"}}, false, ErrSkipped
+	if cfg.Mode == ClassifierWebhook {
+		ok, err := ActiveAll(ctx, m.C.s.gate, KeyWebhooks, KeyPublicAPI)
+		if err != nil {
+			return Decision{}, false, err
+		}
+		if !ok {
+			return Decision{Detail: map[string]any{"reason": "extension_inactive"}}, false, ErrSkipped
+		}
 	}
 	if cfg.BreakerOpenUntil != nil && m.C.now().Before(*cfg.BreakerOpenUntil) {
 		res := callResult{outcome: OutcomeBreakerOpen}
@@ -457,6 +464,9 @@ func (m ExternalMethod) Place(ctx context.Context, q *db.Queries, in RouteInput)
 			return Decision{}, false, err
 		}
 		return Decision{Detail: map[string]any{"reason": OutcomeBreakerOpen}}, false, ErrSkipped
+	}
+	if cfg.Mode == ClassifierWebhook {
+		return m.C.await(ctx, q, cfg, in)
 	}
 	d, res, err := m.C.direct(ctx, q, cfg, in, false)
 	if err != nil {
@@ -470,4 +480,116 @@ func (m ExternalMethod) Place(ctx context.Context, q *db.Queries, in RouteInput)
 		d.Detail[k] = v
 	}
 	return d, true, nil
+}
+
+// RoutingRequested is the body of conversation.routing_requested: the
+// request and until when the answer is taken.
+type RoutingRequested struct {
+	ClassifierRequest
+	AnswerBefore time.Time `json:"answer_before"`
+}
+
+// await is webhook mode: the request goes out as an event and the chain
+// waits wait_seconds for POST /conversations/{id}/route.
+func (c *Classifier) await(ctx context.Context, q *db.Queries, cfg db.DepartmentClassifier, in RouteInput) (Decision, bool, error) {
+	req, err := c.request(ctx, q, cfg, in)
+	if err != nil {
+		return Decision{}, false, err
+	}
+	wait := time.Duration(cfg.WaitSeconds) * time.Second
+	now := c.now().UTC()
+	body := RoutingRequested{ClassifierRequest: req, AnswerBefore: now.Add(wait).Truncate(time.Second)}
+	return Decision{Wait: wait, Detail: map[string]any{"waiting_since": now.Format(time.RFC3339)},
+		Await: func(ctx context.Context, tx pgx.Tx) error {
+			return webhooks.ConversationRoutingRequested(ctx, tx, body)
+		}}, false, ErrAwaitAnswer
+}
+
+// Wait is the longest the chain waits for the classifier: wait_seconds in
+// webhook mode (Router.SetMethodWait), else none.
+func (c *Classifier) Wait(ctx context.Context, q *db.Queries) (time.Duration, error) {
+	cfg, err := c.config(ctx, q)
+	if errors.Is(err, ErrNotConfigured) || (err == nil && cfg.Mode != ClassifierWebhook) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	return time.Duration(cfg.WaitSeconds) * time.Second, nil
+}
+
+// TimedOut logs a webhook-mode wait that got no answer (Router.SetTimedOut).
+func (c *Classifier) TimedOut(ctx context.Context, q *db.Queries, method string, conv db.Conversation) error {
+	if method != MethodExternal {
+		return nil
+	}
+	return c.log(ctx, q, &conv.ID, ClassifierWebhook, false, callResult{outcome: OutcomeTimeout, latency: c.since(conv)}, nil)
+}
+
+// since is how long conv has waited for routing.
+func (c *Classifier) since(conv db.Conversation) time.Duration {
+	if conv.RoutingStartedAt == nil {
+		return 0
+	}
+	return c.now().Sub(*conv.RoutingStartedAt)
+}
+
+// CodeRoutingNotPending is the 409 of an answer for a conversation that is
+// no longer waiting for routing.
+const CodeRoutingNotPending = "ROUTING_NOT_PENDING"
+
+// Answer places a pending conversation by the classifier's answer (webhook
+// mode, POST /conversations/{id}/route). An answer for a conversation
+// already placed is 409 and logged late; an unknown department is 422.
+func (c *Classifier) Answer(ctx context.Context, convID uuid.UUID, a ClassifierAnswer) (db.Conversation, error) {
+	if err := c.s.Require(ctx); err != nil {
+		return db.Conversation{}, err
+	}
+	var placed db.Conversation
+	res := callResult{outcome: OutcomeOK}
+	var dept *uuid.UUID
+	err := c.s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+		conv, err := q.LockConversationForRouting(ctx, convID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			res.outcome = ""
+			return apperr.NotFound("Conversation not found")
+		}
+		if err != nil {
+			return err
+		}
+		res.latency = c.since(conv)
+		if conv.RoutingState != "pending" {
+			res.outcome = OutcomeLate
+			return apperr.Conflict(CodeRoutingNotPending, "The conversation is not waiting for routing any more.")
+		}
+		depts, err := q.ActiveDepartments(ctx)
+		if err != nil {
+			return err
+		}
+		d, outcome, _ := decideAnswer(a, depts, membersOf(ctx, q))
+		if outcome != OutcomeOK {
+			res.outcome = outcome
+			e := apperr.Validation("department", "The answer names no active department.")
+			e.Details = []apperr.Detail{{Field: "department", Code: "unknown_department", Message: e.Message}}
+			return e
+		}
+		step := map[string]any{"method": MethodExternal, "outcome": "matched", "mode": ClassifierWebhook}
+		for k, v := range d.Detail {
+			step[k] = v
+		}
+		d.Detail = map[string]any{"tried": []map[string]any{step}}
+		dept = &d.DepartmentID
+		placed, err = c.s.router.place(ctx, tx, q, conv, d)
+		if err != nil {
+			return err
+		}
+		return c.log(ctx, q, &conv.ID, ClassifierWebhook, false, res, dept)
+	})
+	if err != nil && res.outcome != "" && res.outcome != OutcomeOK {
+		// The refusal is logged outside the rolled back transaction.
+		if lerr := c.log(ctx, db.New(c.s.pool), &convID, ClassifierWebhook, false, res, nil); lerr != nil {
+			return placed, errors.Join(err, lerr)
+		}
+	}
+	return placed, err
 }

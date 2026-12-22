@@ -61,6 +61,8 @@ type Service struct {
 	readOnly func(ctx context.Context) bool
 	// deptMode reports Departments mode (nil: never).
 	deptMode func(ctx context.Context) (bool, error)
+	// routeAnswer places by a classifier's answer (nil: not offered).
+	routeAnswer RouteAnswer
 	// memberPrincipal loads a member's principal (SetMemberPrincipal).
 	memberPrincipal func(ctx context.Context, userID uuid.UUID) (*principal.Principal, error)
 }

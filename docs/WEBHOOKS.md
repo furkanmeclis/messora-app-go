@@ -395,6 +395,30 @@ tried with their outcome (`matched`, `no_match`, `skipped`, `error`,
 }
 ```
 
+### `conversation.routing_requested`
+
+The departments classifier in webhook mode (Departmanlar extension, with the
+webhooks and public API extensions active): the routing chain reached the
+`external` method and asks for the department. The body is the classifier
+request (see "The departments classifier" below) plus `answer_before`.
+Answer with `POST /conversations/{conversationId}/route` (scope
+`conversations.route`) and a body like the direct-mode answer. Until then
+the conversation waits (`routing_state: pending`); with no answer by
+`answer_before` (`wait_seconds`, 10–300, default 60) the chain goes on with
+the next method and the call is logged as `timeout`. A later answer gets
+409 `ROUTING_NOT_PENDING` and is logged as `late`; an unknown department is
+422 `unknown_department`.
+
+```json
+{
+  "messages": [{"id": "01b1…", "text": "Faturam yanlış geldi", "type": "text", "media_type": null}],
+  "conversation": {"id": "01a2…", "receiving_number": "+90 850 123 45 67", "reopened": false, "last_closed_at": null},
+  "contact": {"id": "01a3…", "name": "Ayşe", "phone": "+905321234567", "tags": [], "custom_fields": {}, "language": null},
+  "previous_departments": [], "departments": [{"id": "01a5…", "code": "billing", "name": "Muhasebe"}],
+  "answer_before": "2026-12-22T09:31:04Z"
+}
+```
+
 ### `webhook.test`
 
 Sent by "send test event"; cannot be subscribed to.

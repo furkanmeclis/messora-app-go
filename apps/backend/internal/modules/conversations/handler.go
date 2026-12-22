@@ -550,3 +550,27 @@ func deref(s *string) string {
 	}
 	return *s
 }
+
+// RouteConversation implements api.ServerInterface.
+func (h *Handler) RouteConversation(w http.ResponseWriter, r *http.Request, id api.ConversationId) {
+	var req api.ClassifierAnswer
+	if err := httpx.Decode(r, &req); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	ctx := r.Context()
+	c, err := h.svc.Route(ctx, id, req.Department, deref(req.Assignee), deref(req.Note))
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	mode, err := h.svc.DepartmentsMode(ctx)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	var out api.RouteConversationResponse
+	out.Data.Conversation = conversationToAPI(c, h.now(), Viewer{DeptMode: mode}, AccessFull)
+	out.Data.RoutingReason = api.RouteConversationResponseDataRoutingReasonExternal
+	httpx.JSON(w, r, http.StatusOK, out.Data)
+}

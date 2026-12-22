@@ -32,6 +32,9 @@ const (
 	// TypeRouteDeadline places a still pending conversation in the default
 	// department.
 	TypeRouteDeadline = "departments:route_deadline"
+	// TypeRouteResume goes on with the chain after a method that waited
+	// for an answer (the classifier's webhook mode) got none in time.
+	TypeRouteResume = "departments:route_resume"
 )
 
 // Guards of a pending conversation (D21): the customer's automations and
@@ -71,6 +74,11 @@ const (
 // classifier set up): recorded as skipped, not as an error.
 var ErrSkipped = errors.New("departments: method skipped")
 
+// ErrAwaitAnswer is a method's answer when the decision comes later (the
+// classifier's webhook mode): the conversation stays pending, Decision.Await
+// is sent, and TypeRouteResume goes on after Decision.Wait.
+var ErrAwaitAnswer = errors.New("departments: waiting for an answer")
+
 // RoutePayload is the payload of TypeRoute.
 type RoutePayload struct {
 	ConversationID uuid.UUID  `json:"conversation_id"`
@@ -78,6 +86,8 @@ type RoutePayload struct {
 	NewContact     bool       `json:"new_contact"`
 	Reopened       bool       `json:"reopened,omitempty"`
 	PrevClosedAt   *time.Time `json:"prev_closed_at,omitempty"`
+	// After is the method a resume goes on after (TypeRouteResume).
+	After string `json:"after,omitempty"`
 }
 
 // RouteInput is what a method decides on.
@@ -101,6 +111,10 @@ type Decision struct {
 	Assignee     *uuid.UUID
 	Note, Reason string
 	Detail       map[string]any
+	// Await is what a waiting method sends (ErrAwaitAnswer) and Wait how
+	// long it waits.
+	Await func(ctx context.Context, tx pgx.Tx) error
+	Wait  time.Duration
 }
 
 // Method is one step of the routing chain. matched false goes on to the
@@ -120,6 +134,14 @@ type Router struct {
 	now    func() time.Time
 	// wait is the longest a method may wait for an answer (nil: none).
 	wait func(ctx context.Context, q *db.Queries) (time.Duration, error)
+	// timedOut records a waiting method that got no answer (nil: nothing).
+	timedOut func(ctx context.Context, q *db.Queries, method string, c db.Conversation) error
+}
+
+// SetTimedOut installs what a resume records about the method that got no
+// answer in time (the classifier's call log).
+func (r *Router) SetTimedOut(fn func(ctx context.Context, q *db.Queries, method string, c db.Conversation) error) {
+	r.timedOut = fn
 }
 
 // SetMethodWait installs the longest wait of a method (the external
@@ -361,7 +383,7 @@ func (r *Router) HandleRoute(ctx context.Context, raw []byte) error {
 	if err != nil {
 		return err
 	}
-	d := chain(ctx, q, methods, in, def)
+	d, waiting := chain(ctx, q, methods, in, def, p.After)
 	return r.s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		cur, err := q.LockConversationForRouting(ctx, c.ID)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -370,9 +392,45 @@ func (r *Router) HandleRoute(ctx context.Context, raw []byte) error {
 		if err != nil || cur.RoutingState != "pending" {
 			return err
 		}
+		if waiting != "" {
+			if err := d.Await(ctx, tx); err != nil {
+				return err
+			}
+			next := p
+			next.After = waiting
+			_, err := outbox.Write(ctx, tx, outbox.TaskTopic(TypeRouteResume), next, d.Wait)
+			return err
+		}
 		_, err = r.place(ctx, tx, q, cur, d)
 		return err
 	})
+}
+
+// HandleRouteResume runs task TypeRouteResume: a conversation still
+// pending after its wait goes on with the methods after p.After (the wait
+// is recorded as a timeout).
+func (r *Router) HandleRouteResume(ctx context.Context, raw []byte) error {
+	var p RoutePayload
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return fmt.Errorf("%w: %w", ErrBadPayload, err)
+	}
+	if p.After == "" {
+		return fmt.Errorf("%w: no method to resume after", ErrBadPayload)
+	}
+	q := db.New(r.s.pool)
+	c, err := q.GetConversation(ctx, p.ConversationID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil || c.RoutingState != "pending" {
+		return err
+	}
+	if r.timedOut != nil {
+		if err := r.timedOut(ctx, q, p.After, c); err != nil {
+			return err
+		}
+	}
+	return r.HandleRoute(ctx, raw)
 }
 
 // routingMessages is how many of the customer's messages routing reads.
@@ -442,8 +500,21 @@ func (r *Router) enabled(ctx context.Context, q *db.Queries) ([]Method, error) {
 // chain runs the methods in order; the first match on an active
 // department wins, else the default department takes it. Detail["tried"]
 // lists every method with its outcome.
-func chain(ctx context.Context, q *db.Queries, methods []Method, in RouteInput, def uuid.UUID) Decision {
+//
+// after skips the methods up to and including that kind (a resume; it is
+// listed as timed out). A method that waits (ErrAwaitAnswer) ends the
+// chain: waiting is its kind and the decision carries Await.
+func chain(ctx context.Context, q *db.Queries, methods []Method, in RouteInput, def uuid.UUID, after string) (_ Decision, waiting string) {
 	tried := []map[string]any{}
+	if after != "" {
+		for i, m := range methods {
+			if m.Kind() == after {
+				methods = methods[i+1:]
+				break
+			}
+		}
+		tried = append(tried, map[string]any{"method": after, "outcome": "timeout"})
+	}
 	isActive := func(id uuid.UUID) bool {
 		for _, d := range in.Departments {
 			if d.ID == id {
@@ -456,6 +527,10 @@ func chain(ctx context.Context, q *db.Queries, methods []Method, in RouteInput, 
 		d, ok, err := m.Place(ctx, q, in)
 		step := map[string]any{"method": m.Kind()}
 		switch {
+		case errors.Is(err, ErrAwaitAnswer):
+			d.Reason, d.DepartmentID = m.Kind(), uuid.Nil
+			d.Detail = map[string]any{"tried": append(tried, map[string]any{"method": m.Kind(), "outcome": "waiting"})}
+			return d, m.Kind()
 		case errors.Is(err, ErrSkipped):
 			step["outcome"] = "skipped"
 		case err != nil:
@@ -476,10 +551,10 @@ func chain(ctx context.Context, q *db.Queries, methods []Method, in RouteInput, 
 				d.Reason = m.Kind()
 			}
 			d.Detail = map[string]any{"tried": tried}
-			return d
+			return d, ""
 		}
 	}
-	return Decision{DepartmentID: def, Reason: ReasonDefault, Detail: map[string]any{"tried": tried}}
+	return Decision{DepartmentID: def, Reason: ReasonDefault, Detail: map[string]any{"tried": tried}}, ""
 }
 
 // place puts c in d's department: the conversation, a transfer row of

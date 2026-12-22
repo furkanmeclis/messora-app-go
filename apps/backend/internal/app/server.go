@@ -543,6 +543,15 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 			Link: "/settings/departments", GroupKey: "classifier"})
 	})
 	out.router.AddMethod(departments.ExternalMethod{C: out.classifier})
+	// Webhook mode: the chain waits for the answer up to wait_seconds (the
+	// routing deadline follows), a missing answer is logged, and the answer
+	// comes through POST /conversations/{id}/route.
+	out.router.SetMethodWait(out.classifier.Wait)
+	out.router.SetTimedOut(out.classifier.TimedOut)
+	inbox.SetRouteAnswer(func(ctx context.Context, id uuid.UUID, department, assignee, note string) error {
+		_, err := out.classifier.Answer(ctx, id, departments.ClassifierAnswer{Department: department, Assignee: assignee, Note: note})
+		return err
+	})
 	msg.SetRoutingHook(out.router.HandleInbound)
 	camp.SetReplyDepartmentCheck(out.departments.ReplyDepartmentCheck)
 	// Mentions and push previews follow the inbox's visibility (D22).
