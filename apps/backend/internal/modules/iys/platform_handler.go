@@ -220,7 +220,6 @@ func configuredOf(set db.IysSetting) bool {
 	return len(set.CredentialsEnc) > 0 && set.VerifiedAt != nil
 }
 
-
 // GetPlatformIysSettings implements api.ServerInterface.
 func (h *Handler) GetPlatformIysSettings(w http.ResponseWriter, r *http.Request) {
 	v, err := h.svc.PlatformSettings(r.Context())
