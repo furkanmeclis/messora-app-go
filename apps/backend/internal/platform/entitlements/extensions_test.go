@@ -241,8 +241,7 @@ func TestMCPMarketFollowsMCP(t *testing.T) {
 			t.Errorf("%s → %q", f, ExtensionOf[f])
 		}
 	}
-	p := Plan{Features: map[Feature]bool{MCPInsights: true, MCPMarket: true, MCPSupport: true},
-		Extensions: map[string]ExtState{"mcp": ExtActive}}
+	p := Plan{Features: map[Feature]bool{}, Extensions: map[string]ExtState{"mcp": ExtActive}}
 	if !p.Has(MCPMarket) || !p.Has(MCPSupport) || !p.Has(MCPInsights) || p.Has(MCPContacts) {
 		t.Fatalf("with mcp: %v", p.FeatureList())
 	}
@@ -255,25 +254,36 @@ func TestMCPMarketFollowsMCP(t *testing.T) {
 	}
 }
 
-// An admin's override false of a feature riding on mcp still switches
-// that feature off, while mcp and the other riders stay on (preflight
-// F-13: the block survives).
+// The features riding on mcp come with an active mcp, whatever the frozen
+// plan features say (spec: insights "always free with MCP"); only the
+// company's override false of one of them blocks it (preflight F-13).
 func TestRiderOverrideFalseBlocks(t *testing.T) {
-	base := Plan{Key: PlanGrowth, Features: map[Feature]bool{MCPServer: true, MCPInsights: true, MCPMarket: true, MCPSupport: true}}
-	p, err := Overlay(base, []byte(`{"features": {"mcp_market": false}}`))
-	if err != nil {
-		t.Fatal(err)
+	// Starter has none of the riders in its features; mcp is active.
+	starter := Plan{Key: PlanStarter, Features: map[Feature]bool{}, Extensions: map[string]ExtState{"mcp": ExtActive}}
+	for _, f := range []Feature{MCPInsights, MCPMarket, MCPSupport} {
+		if !starter.Has(f) || starter.Require(f) != nil {
+			t.Errorf("starter with mcp lacks %s", f)
+		}
 	}
-	p.Extensions = map[string]ExtState{"mcp": ExtActive}
-	if p.Has(MCPMarket) || !p.Has(MCPServer) || !p.Has(MCPInsights) || !p.Has(MCPSupport) {
-		t.Fatalf("features: %v", p.FeatureList())
+	// An override false of mcp_market blocks only mcp_market.
+	blocked := starter
+	blocked.RidersBlocked = map[Feature]bool{MCPMarket: true}
+	if blocked.Has(MCPMarket) || !blocked.Has(MCPServer) || !blocked.Has(MCPInsights) || !blocked.Has(MCPSupport) {
+		t.Fatalf("features: %v", blocked.FeatureList())
 	}
-	// The refusal names the feature (the extension is active).
-	if e, _ := apperr.As(p.Require(MCPMarket)); e == nil || e.Code != CodeFeatureNotInPlan || e.Details[0].Code != string(MCPMarket) {
+	if e, _ := apperr.As(blocked.Require(MCPMarket)); e == nil || e.Code != CodeFeatureNotInPlan || e.Details[0].Code != string(MCPMarket) {
 		t.Fatalf("require: %+v", e)
 	}
-	if p.Require(MCPInsights) != nil {
-		t.Fatal("insights refused")
+	// Without mcp none of them is on, even with the frozen features true.
+	off := Plan{Key: PlanGrowth, Features: map[Feature]bool{MCPInsights: true, MCPMarket: true, MCPSupport: true},
+		Extensions: map[string]ExtState{}}
+	for _, f := range []Feature{MCPInsights, MCPMarket, MCPSupport} {
+		if off.Has(f) {
+			t.Errorf("%s on without mcp", f)
+		}
+		if e, _ := apperr.As(off.Require(f)); e == nil || e.Code != CodeExtensionNotActive {
+			t.Errorf("%s without mcp: %+v", f, e)
+		}
 	}
 }
 

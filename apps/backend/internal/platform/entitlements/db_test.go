@@ -311,7 +311,7 @@ func TestDBProviderReadsExtensions(t *testing.T) {
 	g, s := uuid.New(), uuid.New()
 	now := time.Date(2026, 12, 22, 12, 0, 0, 0, time.UTC)
 	gRow := planRow(g, "growth", `{"public_api": true, "webhooks": true, "ai_agents": true, "mcp_server": true}`)
-	gRow.PlanOverrides = []byte(`{"features": {"ai_assistant": false}}`)
+	gRow.PlanOverrides = []byte(`{"features": {"ai_assistant": false, "mcp_support": false}}`)
 	f := &fakePlans{
 		rows: map[uuid.UUID]db.GetTenantPlanRow{g: gRow, s: planRow(s, "starter", `{}`)},
 		rules: []db.ExtensionPlanRule{
@@ -357,6 +357,11 @@ func TestDBProviderReadsExtensions(t *testing.T) {
 	}
 	if !pg.Has(PublicAPI) || !pg.Has(Webhooks) || pg.Has(AIAgents) || !pg.Has(MCPCampaigns) || pg.Has(AIAssistant) || pg.Has(MCPInbox) {
 		t.Fatalf("growth features: %v", pg.FeatureList())
+	}
+	// Riders come with mcp (not in growth's features here); the
+	// override false of mcp_support blocks only that one.
+	if !pg.Has(MCPInsights) || !pg.Has(MCPMarket) || pg.Has(MCPSupport) {
+		t.Fatalf("growth riders: %v", pg.FeatureList())
 	}
 	ps, err := p.Limits(ctx, s)
 	if err != nil {

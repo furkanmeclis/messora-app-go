@@ -179,22 +179,24 @@ type Plan struct {
 	// Otherwise a moved feature (ExtensionOf) is on exactly when its
 	// extension is active, whatever Features says.
 	Extensions map[string]ExtState `json:"-"`
+	// RidersBlocked are the features riding on mcp (insights, market,
+	// support) that the company's override switches off; the others come
+	// with an active mcp, whatever Features says.
+	RidersBlocked map[Feature]bool `json:"-"`
 }
 
 // Has reports whether the plan includes f: for a moved feature on a plan
 // with extensions, whether its extension is active.
 //
-// The features riding on mcp (insights, market, support) also need their
-// own switch: an admin's override false still turns one off.
+// The features riding on mcp (insights, market, support) come with an
+// active mcp; only the company's override false (RidersBlocked) turns one
+// off.
 func (p Plan) Has(f Feature) bool {
 	if key, ok := p.movedTo(f); ok {
-		return p.Extension(key) == ExtActive && (!rider(f) || p.Features[f])
+		return p.Extension(key) == ExtActive && !p.RidersBlocked[f]
 	}
 	return p.Features[f]
 }
-
-// rider reports whether f comes with another feature's extension.
-func rider(f Feature) bool { return slices.Contains(rides, f) }
 
 // movedTo returns the extension that decides f on this plan.
 func (p Plan) movedTo(f Feature) (string, bool) {
@@ -455,7 +457,7 @@ func (p Plan) Require(f Feature) error {
 		if st := p.Extension(key); st != ExtActive {
 			return ErrExtension(key, st, f)
 		}
-		if rider(f) && !p.Features[f] {
+		if p.RidersBlocked[f] {
 			return ErrFeature(f)
 		}
 		return nil

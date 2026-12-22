@@ -265,6 +265,14 @@ func (p *DBProvider) withExtensions(ctx context.Context, id uuid.UUID, pl Plan, 
 		}
 	}
 	pl.Extensions = computeStates(in)
+	for _, f := range rides {
+		if v, ok := ov.Features[f]; ok && !v {
+			if pl.RidersBlocked == nil {
+				pl.RidersBlocked = map[Feature]bool{}
+			}
+			pl.RidersBlocked[f] = true
+		}
+	}
 	return pl, until, nil
 }
 
