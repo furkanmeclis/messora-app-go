@@ -41,6 +41,7 @@ const market = {
         cancel: 'Cancel at period end',
         resume: 'Undo cancellation',
         bought: 'Purchase recorded. You can pay on the Billing page.',
+        boughtPartly: 'Bought: {bought}. {failed} could not be bought: {error}',
         trialStarted: 'Trial started.',
         cancelled: 'It will not renew at the period’s end.',
         resumed: 'Renewal is on again.',

@@ -44,6 +44,8 @@ const market: Messages['market'] = {
         cancel: 'Annuler en fin de période',
         resume: 'Annuler la résiliation',
         bought: 'Achat enregistré. Vous pouvez payer sur la page Facturation.',
+        boughtPartly:
+            'Acheté : {bought}. {failed} n’a pas pu être acheté : {error}',
         trialStarted: 'Essai démarré.',
         cancelled: 'Ne sera pas renouvelée en fin de période.',
         resumed: 'Le renouvellement est réactivé.',

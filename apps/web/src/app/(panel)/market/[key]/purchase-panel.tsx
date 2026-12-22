@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CreditCard, ShieldCheck, Sparkles } from 'lucide-react';
+import { toast } from 'sonner';
 import { useFormatDate } from '@/components/display-preferences';
 import { notify } from '@/components/notify';
 import { Button } from '@/components/ui/button';
@@ -22,6 +23,7 @@ import {
     canBuy,
     canCancel,
     canResume,
+    defaultSelection,
     money,
     subtotal,
     trialOffer,
@@ -68,8 +70,10 @@ export function PurchasePanel({
     const [pending, start] = useTransition();
     const rows = useMemo(() => [main, ...members], [main, members]);
     const buyable = rows.filter((r) => canBuy(r.offer));
-    const [checked, setChecked] = useState<Set<string>>(
-        () => new Set(buyable.map((r) => r.key)),
+    // Only the page's own extension is checked at first; the member picks
+    // the package's other parts.
+    const [checked, setChecked] = useState<Set<string>>(() =>
+        defaultSelection(main.key, buyable),
     );
     const selected = buyable.filter((r) => checked.has(r.key));
     const sum = subtotal(selected.map((r) => r.offer.price));
@@ -91,7 +95,20 @@ export function PurchasePanel({
             const r = await purchaseExtensionsAction(
                 selected.map((x) => x.key),
             );
-            notify(r);
+            if (r.ok && r.data.failed) {
+                // Some were bought before a refusal: show both.
+                const name = (key: string) =>
+                    rows.find((x) => x.key === key)?.name ?? key;
+                toast.warning(
+                    t('market.offer.boughtPartly', {
+                        bought: r.data.bought.map(name).join(', '),
+                        failed: name(r.data.failed.key),
+                        error: r.data.failed.message,
+                    }),
+                );
+            } else {
+                notify(r);
+            }
             done();
         });
     const tryIt = () =>

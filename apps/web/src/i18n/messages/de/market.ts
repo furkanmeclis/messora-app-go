@@ -44,6 +44,8 @@ const market: Messages['market'] = {
         cancel: 'Zum Periodenende kündigen',
         resume: 'Kündigung zurücknehmen',
         bought: 'Kauf erfasst. Sie können auf der Seite Abrechnung bezahlen.',
+        boughtPartly:
+            'Gekauft: {bought}. {failed} konnte nicht gekauft werden: {error}',
         trialStarted: 'Testphase gestartet.',
         cancelled: 'Wird zum Periodenende nicht verlängert.',
         resumed: 'Verlängerung ist wieder aktiv.',
