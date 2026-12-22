@@ -178,12 +178,12 @@ read at every request, so a change applies immediately.
 | `automations` | `mcp_automations` | list_automations, get_automation, create_automation, update_automation, set_automation_active, list_automation_presets, install_automation_preset, list_automation_runs |
 | `webhooks` | `mcp_webhooks` | list_webhook_event_types, list_webhook_endpoints, get_webhook_endpoint, create_webhook_endpoint, update_webhook_endpoint, test_webhook_endpoint, list_webhook_deliveries |
 | `library` | `mcp_library` | list_media_assets, get_media_asset |
-| `insights` | `mcp_insights` | search (P5 `/search`), get_overview, get_tag_insights, get_segment_insights, get_group_insights, list_notifications, get_quiet_hours, list_meta_rates |
+| `insights` | `mcp_insights` | search (P5 `/search`), get_overview, get_tag_insights, get_segment_insights, get_group_insights, list_notifications, get_quiet_hours, list_meta_rates, get_referrals, list_data_requests, get_data_request; get_partner_usage for providers |
 | `market` | `mcp_market` | list_extensions, get_extension, list_installed_extensions, list_extension_connections; install_extension (free extensions only) in the in-panel assistant alone |
 | `ai_profiles` | `mcp_ai_profiles` (and `ai_agents`) | list_ai_profiles, get_ai_profile, update_ai_profile, set_conversation_ai_mode (also needs `inbox`) |
 | `support` | `mcp_support` | get_support_options, list_support_tickets, get_support_ticket, create_support_ticket, reply_to_support_ticket |
 
-90 tools in all, 89 for connected apps (install_extension is the assistant's only). A pack may gain tools later: an app that was granted the pack
+94 tools in all, 93 for connected apps (install_extension is the assistant's only). A pack may gain tools later: an app that was granted the pack
 gets them without asking again, within the member's role. Each addition is in
 CHANGELOG.md, and the pack's text on the consent screen (`mcp.categories` in
 the panel, `aiApps.packs` in the mobile app) names what is new.
@@ -246,6 +246,33 @@ of its tools: AI profiles on a plan without AI agents
 (`TestConsentPackNotInPlanWithoutItsTools`). The assistant checks a tool's
 own pack in the plan but not the packs of `AlsoNeeds`: those protect what a
 third-party app sees, and the member reads the same data in the panel.
+
+**Partners, referrals and privacy requests.** Four reads in `insights`.
+get_partner_usage is the provider programme's usage report
+(`getPartnerUsage`, partner.read): what the sub-customers sent and spent,
+and each one's credit balance now. Its operation carries the `partner`
+feature, which only a provider's workspace has (admitted by application), so
+every other workspace neither lists nor calls it, in connected apps and in
+the assistant alike. It answers in JSON only (no `format`: the CSV is an
+export). Granting, adjusting or buying credits and the rest of the Partner
+API are never tools (`TestPartnerReferralAndPrivacyReads`,
+`TestCatalogueExcludesCriticalOperations`). get_referrals is the referral
+programme as Settings shows it (settings.read): the code and link, the
+invited companies (names masked), their status and the rewards. Its first
+read creates the workspace's referral code, as the panel's first view does
+(no approval: it changes nothing else).
+list_data_requests and get_data_request read the company's export,
+anonymization and deletion requests with their status and timeline
+(privacy.manage, the owner). The privacy module lets a member's AI client
+read them (`privacy.reader`); requesting, cancelling, the export's download
+and its ZIP password stay with the person in the panel (`privacy.member`
+refuses connected apps and the assistant there). The answer holds no member's e-mail: the requester is named only (the
+e-mail is empty), and an actor whose name is an e-mail (a member without a
+name) has none. A platform admin who decided the request reads as
+"Messora" (`privacy.forAIClient`). It never holds the file key, a link, the
+ZIP password or the requester's address
+(`TestMCPPartnerReferralAndPrivacyReads`). The panel and the platform keep
+the full view.
 
 **Tools that need more than their pack.** The insights of a tag, a segment
 and a group (get_tag_insights, get_segment_insights, get_group_insights) name

@@ -49,6 +49,8 @@ const search: Messages['search'] = {
         segment_create: 'Créer un segment',
         support_ticket_create: 'Contacter le support',
         market_open: 'Ouvrir le marché',
+        partner_open: 'Ouvrir mes clients',
+        partner_usage: 'Voir le rapport d’utilisation',
         theme: 'Basculer entre thème clair et sombre',
         language: 'Changer de langue',
         logout: 'Se déconnecter',
@@ -57,6 +59,12 @@ const search: Messages['search'] = {
         theme: 'thème sombre clair mode theme dark light',
         language: 'langue langage language locale',
         logout: 'déconnexion se déconnecter quitter logout sign out exit',
+        settingsPages: {
+            privacy:
+                'demande de données export exporter anonymiser supprimer effacer données personnelles rgpd gdpr kvkk télécharger confidentialité',
+            referrals:
+                'parrainage invitation code lien récompense recommander ami programme',
+        },
     },
     context: {
         title: 'Actions pour {name}',

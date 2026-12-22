@@ -289,3 +289,48 @@ func TestMobileAppGetsNewKindsOnlyWhenAsked(t *testing.T) {
 		t.Error("the assistant reads every kind in the app too")
 	}
 }
+
+// A provider's workspace finds its partner pages; any other workspace never
+// sees them, not even locked: the programme is admitted by application, not
+// bought with a plan.
+func TestPartnerQuickActions(t *testing.T) {
+	keys := func(as []QuickAction) []string {
+		var out []string
+		for _, a := range as {
+			out = append(out, a.Key)
+		}
+		return out
+	}
+	partner := entitlements.Plan{Features: map[entitlements.Feature]bool{entitlements.Partner: true}}
+	plain := entitlements.Plan{Features: map[entitlements.Feature]bool{}}
+	reader := user("partner.read")
+	got := quickActions(reader, partner, "")
+	if !slices.Equal(keys(got), []string{"partner.open", "partner.usage", "support.ticket_create"}) {
+		t.Fatal(keys(got))
+	}
+	urls := map[string]string{}
+	for _, a := range got {
+		urls[a.Key] = a.URL
+		if a.Locked {
+			t.Errorf("%s is locked for a provider", a.Key)
+		}
+	}
+	if urls["partner.open"] != "/partner/customers" || urls["partner.usage"] != "/partner/usage" {
+		t.Fatal(urls)
+	}
+	for _, q := range []string{"müşterilerim", "musterilerim", "kredi bakiyesi", "kullanım raporu", "usage report", "partner"} {
+		if len(quickActions(reader, partner, q)) == 0 {
+			t.Errorf("%q finds no partner action", q)
+		}
+	}
+	if got := keys(quickActions(reader, plain, "")); slices.Contains(got, "partner.open") || slices.Contains(got, "partner.usage") {
+		t.Fatal("a workspace that is not a provider sees the partner actions:", got)
+	}
+	// "bildirim" looks for notifications, not for the customers page.
+	if got := keys(quickActions(reader, partner, "bildirim")); slices.Contains(got, "partner.open") {
+		t.Fatal("bildirim finds the customers page:", got)
+	}
+	if got := keys(quickActions(user("contacts.read"), partner, "partner")); len(got) != 0 {
+		t.Fatal("the partner actions need partner.read:", got)
+	}
+}

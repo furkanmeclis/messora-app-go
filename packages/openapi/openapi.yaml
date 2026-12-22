@@ -11538,6 +11538,7 @@ paths:
   /partner/usage:
     get:
       operationId: getPartnerUsage
+      x-mobile: true
       tags: [partner-usage]
       summary: Get the usage report
       description: >-
@@ -11990,6 +11991,7 @@ paths:
   /referrals:
     get:
       operationId: getReferrals
+      x-mobile: true
       tags: [referrals]
       summary: The workspace's invitation code, its referrals and rewards
       description: >-
@@ -13489,6 +13491,7 @@ paths:
   /privacy/data-requests:
     get:
       operationId: listDataRequests
+      x-mobile: true
       tags: [privacy]
       summary: The company's data requests, newest first
       security: [{ session: [privacy.manage] }]
@@ -13527,6 +13530,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/DataRequestId" }]
     get:
       operationId: getDataRequest
+      x-mobile: true
       tags: [privacy]
       summary: A data request with its timeline
       security: [{ session: [privacy.manage] }]

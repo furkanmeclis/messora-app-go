@@ -90,7 +90,7 @@ Chat Completions `tool_calls`/`tool` messages).
 ## Tools: the MCP catalogue, the member's role
 
 There are no tool definitions of the assistant's own: the tools are the
-MCP catalogue's (`apps/backend/internal/modules/mcp/tools.go`, 90 tools in twelve packs).
+MCP catalogue's (`apps/backend/internal/modules/mcp/tools.go`, 94 tools in twelve packs).
 A tool is offered when the plan has the tool's **pack** (`mcp_contacts` …
 `mcp_support`), the operation's own feature and the tool's own (`toolDef.Needs`,
 `ai_agents` for the AI profile tools), and the member's role

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -22,8 +23,23 @@ import (
 // of ctx's workspace.
 
 // member is the signed-in person; support sessions, API keys and AI
-// clients acting for a member cannot make or open data requests.
+// clients acting for a member cannot make, cancel or open data requests.
 func member(ctx context.Context) (*principal.Principal, error) {
+	p, err := reader(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if aiClient(p) {
+		return nil, apperr.Forbidden("FORBIDDEN", "Data requests are made by a person in the panel")
+	}
+	return p, nil
+}
+
+// reader is a member who may read the requests' status and timeline: the
+// person, or an AI client acting for them (a connected app, the in-panel
+// assistant), whose answer holds no link and no password. Support
+// sessions and API keys may not.
+func reader(ctx context.Context) (*principal.Principal, error) {
 	p := principal.From(ctx)
 	if p == nil || p.Kind != principal.KindUser || p.Platform {
 		return nil, apperr.Unauthorized("UNAUTHORIZED", "Authentication required")
@@ -31,10 +47,39 @@ func member(ctx context.Context) (*principal.Principal, error) {
 	if p.Support != nil {
 		return nil, apperr.Forbidden("SUPPORT_SESSION", "Support sessions cannot make data requests")
 	}
-	if p.MCP != nil || p.Assistant != nil {
-		return nil, apperr.Forbidden("FORBIDDEN", "Data requests are made by a person in the panel")
-	}
 	return p, nil
+}
+
+// aiClient reports whether p is a member's AI client (a connected app or
+// the in-panel assistant).
+func aiClient(p *principal.Principal) bool { return p.MCP != nil || p.Assistant != nil }
+
+// forAIClient is v as a member's AI client reads it: a platform admin who
+// decided the request is "Messora", not named, and no member's e-mail is
+// in it (the requester's is empty; a name that is an e-mail, the fallback
+// for a member without a name, is left out). The panel and the platform
+// keep the full view.
+func forAIClient(v api.DataRequest) api.DataRequest {
+	if v.RequestedBy != nil {
+		by := *v.RequestedBy
+		by.Email = ""
+		if strings.Contains(by.Name, "@") {
+			by.Name = ""
+		}
+		v.RequestedBy = &by
+	}
+	events := make([]api.DataRequestEvent, len(v.Events))
+	for i, e := range v.Events {
+		switch {
+		case e.ActorKind == api.DataRequestEventActorKindAdmin && e.ActorName != nil:
+			e.ActorName = ptr("Messora")
+		case e.ActorName != nil && strings.Contains(*e.ActorName, "@"):
+			e.ActorName = nil
+		}
+		events[i] = e
+	}
+	v.Events = events
+	return v
 }
 
 // Options are the declarations and periods of the request form.
@@ -138,7 +183,8 @@ func (s *Service) Create(ctx context.Context, req api.CreateDataRequest) (api.Da
 
 // List returns the company's requests with their timelines.
 func (s *Service) List(ctx context.Context) ([]api.DataRequest, error) {
-	if _, err := member(ctx); err != nil {
+	p, err := reader(ctx)
+	if err != nil {
 		return nil, err
 	}
 	rows, err := s.q.ListDataRequests(ctx)
@@ -156,13 +202,17 @@ func (s *Service) List(ctx context.Context) ([]api.DataRequest, error) {
 	out := make([]api.DataRequest, len(rows))
 	for i, r := range rows {
 		out[i] = s.view(r, events, false, "", "")
+		if aiClient(p) {
+			out[i] = forAIClient(out[i])
+		}
 	}
 	return out, nil
 }
 
 // Get returns one request.
 func (s *Service) Get(ctx context.Context, id uuid.UUID) (api.DataRequest, error) {
-	if _, err := member(ctx); err != nil {
+	p, err := reader(ctx)
+	if err != nil {
 		return api.DataRequest{}, err
 	}
 	r, err := s.q.GetDataRequest(ctx, id)
@@ -176,7 +226,11 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (api.DataRequest, error
 	if err != nil {
 		return api.DataRequest{}, err
 	}
-	return s.view(r, events, false, "", ""), nil
+	v := s.view(r, events, false, "", "")
+	if aiClient(p) {
+		v = forAIClient(v)
+	}
+	return v, nil
 }
 
 // Cancel withdraws a request waiting for approval or in its cooling-off

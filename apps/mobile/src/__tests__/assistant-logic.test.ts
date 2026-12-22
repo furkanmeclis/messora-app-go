@@ -182,6 +182,26 @@ test('the market, AI profiles and support packs bring their suggestions and titl
     }
 });
 
+test('partner, referral and data request reads have their own titles', () => {
+    for (const name of [
+        'get_partner_usage',
+        'get_referrals',
+        'list_data_requests',
+        'get_data_request',
+    ]) {
+        expect(toolTitle(tr, { type: 'tool', name, title: 'API' })).not.toBe(
+            'API',
+        );
+    }
+    expect(
+        toolTitle(tr, {
+            type: 'tool',
+            name: 'list_data_requests',
+            title: 'API',
+        }),
+    ).toBe('Veri taleplerine bakma');
+});
+
 test('a tool call reads in the language of the app', () => {
     expect(
         toolTitle(tr, {

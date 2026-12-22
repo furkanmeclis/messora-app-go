@@ -36,7 +36,7 @@ const aiApps: Messages['aiApps'] = {
         },
         insights: {
             name: 'Ricerca e analisi',
-            desc: 'Panoramica e approfondimenti, ore di silenzio, prezzi di Meta; ricerca e le tue notifiche nelle aree consentite qui.',
+            desc: 'Panoramica e approfondimenti, ore di silenzio, prezzi di Meta, referral, lo stato delle richieste di dati e, per i fornitori, l’utilizzo dei loro clienti; ricerca e le tue notifiche nelle aree consentite qui.',
         },
         market: {
             name: 'Market',

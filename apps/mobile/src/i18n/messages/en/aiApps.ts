@@ -34,7 +34,7 @@ const aiApps = {
         },
         insights: {
             name: 'Search and analytics',
-            desc: 'Overview and insights, quiet hours, Meta prices; search and your notifications in the areas you allow here.',
+            desc: 'Overview and insights, quiet hours, Meta prices, referrals, the status of data requests and, for providers, the usage of their customers; search and your notifications in the areas you allow here.',
         },
         market: {
             name: 'Market',

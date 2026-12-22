@@ -552,12 +552,17 @@ var actions = []action{
 		words: "ayarlar ayarlara git yapılandırma settings preferences configuration"},
 	{key: "market.open", title: "Open the market", url: "/market", perm: "extensions.manage",
 		words: "market eklenti uzantı mağaza paket aç extension add-on store marketplace open"},
+	{key: "partner.open", title: "Open my customers", url: "/partner/customers", perm: "partner.read", feature: entitlements.Partner,
+		words: "müşterilerim alt müşteri iş ortağı partner sağlayıcı kredi bakiye bakiyesi my customers sub-customer provider credits balance open"},
+	{key: "partner.usage", title: "See the usage report", url: "/partner/usage", perm: "partner.read", feature: entitlements.Partner,
+		words: "kullanım raporu tüketim gönderim kredi bakiye bakiyesi harcama iş ortağı partner sağlayıcı usage report consumption sends credits balance spend provider"},
 	{key: "support.ticket_create", title: "Contact support", url: "/support/new", member: true,
 		words: "destek talebi yardım sorun bildir iletişim support ticket help problem contact"},
 }
 
 // quickActions are the actions p may take whose words match q (all of
-// them for an empty query); a feature outside the plan locks the action.
+// them for an empty query); a feature outside the plan locks the action,
+// or leaves it out when the feature is admitted by application only.
 func quickActions(p *principal.Principal, plan entitlements.Plan, q string) []QuickAction {
 	words := strings.Fields(Fold(q))
 	var out []QuickAction
@@ -578,6 +583,11 @@ func quickActions(p *principal.Principal, plan entitlements.Plan, q string) []Qu
 		}
 		qa := QuickAction{Key: a.key, Title: a.title, URL: a.url}
 		if a.feature != "" && !plan.Has(a.feature) {
+			// A feature admitted by application (partner) is not an
+			// upgrade to offer: the action is left out, not locked.
+			if entitlements.AdmissionOnly(a.feature) {
+				continue
+			}
 			qa.Locked, qa.Feature = true, string(a.feature)
 		}
 		out = append(out, qa)

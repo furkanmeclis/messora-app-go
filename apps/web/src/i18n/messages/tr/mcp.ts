@@ -36,7 +36,7 @@ const mcp: Messages['mcp'] = {
         },
         insights: {
             name: 'Arama ve analiz',
-            desc: 'Genel bakış, içgörüler, sessiz saatler, Meta fiyatları; arama ve bildirimleriniz burada izin verdiğiniz alanlarla sınırlıdır.',
+            desc: 'Genel bakış, içgörüler, sessiz saatler, Meta fiyatları, davetler, veri taleplerinin durumu ve sağlayıcılar için müşterilerinin kullanımı; arama ve bildirimleriniz burada izin verdiğiniz alanlarla sınırlıdır.',
         },
         market: {
             name: 'Market',
