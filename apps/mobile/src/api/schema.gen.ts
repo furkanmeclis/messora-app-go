@@ -6894,6 +6894,8 @@ export interface components {
             ret: number;
             /** @description The İYS extension is not installed and the audience has +90 recipients. */
             suggested: boolean;
+            /** @description With the extension, what the template seems to lack (hints, never a block). */
+            template_findings?: components["schemas"]["IysTemplateFinding"][];
             /** @description The version of the İYS dialog text; send it back with recordIysGateChoice. */
             text_version: string;
             /**
@@ -9223,6 +9225,8 @@ export interface components {
             data: components["schemas"]["IysStatus"];
             meta: components["schemas"]["Meta"];
         };
+        /** @enum {string} */
+        IysTemplateFinding: "missing_trade_name" | "missing_mersis" | "missing_opt_out" | "missing_contact";
         LibrarySettings: {
             /** @description New uploads are shared with the team unless the uploader says otherwise. */
             share_by_default: boolean;

@@ -367,7 +367,7 @@ const listIysEvidence = `-- name: ListIysEvidence :many
 SELECT c.id, c.phone_e164, c.name, c.marketing_consent, c.marketing_consent_source,
        c.marketing_consent_at, c.marketing_consent_reason,
        s.message_status AS iys_status, s.checked_at AS iys_checked_at,
-       r.status AS report_status, r.state AS report_state, r.sent_at AS report_sent_at,
+       coalesce(r.status, '')::text AS report_status, coalesce(r.state, '')::text AS report_state, r.sent_at AS report_sent_at,
        r.provider_ref AS report_ref
 FROM contacts c
 LEFT JOIN iys_statuses s ON s.phone_e164 = c.phone_e164
@@ -564,13 +564,13 @@ func (q *Queries) ListIysReportsDueSoon(ctx context.Context, dueBefore time.Time
 }
 
 const listMarketingTemplates = `-- name: ListMarketingTemplates :many
-SELECT id, account_id, meta_template_id, name, language, category, status, parameter_format, components, rejected_reason, quality_score, synced_at, created_at, updated_at, tenant_id FROM message_templates WHERE account_id = $1 ORDER BY name, language LIMIT 1000
+SELECT id, account_id, meta_template_id, name, language, category, status, parameter_format, components, rejected_reason, quality_score, synced_at, created_at, updated_at, tenant_id FROM message_templates WHERE category = 'MARKETING' AND status IN ('APPROVED', 'PENDING')
+ORDER BY name, language, id LIMIT 1000
 `
 
-// Approved and pending templates of an account; the service keeps the
-// marketing ones (consent.MessageCategory, unknown counts as marketing).
-func (q *Queries) ListMarketingTemplates(ctx context.Context, accountID uuid.UUID) ([]MessageTemplate, error) {
-	rows, err := q.db.Query(ctx, listMarketingTemplates, accountID)
+// The workspace's marketing templates (every account), for the İYS checks.
+func (q *Queries) ListMarketingTemplates(ctx context.Context) ([]MessageTemplate, error) {
+	rows, err := q.db.Query(ctx, listMarketingTemplates)
 	if err != nil {
 		return nil, err
 	}

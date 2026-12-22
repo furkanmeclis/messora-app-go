@@ -1059,6 +1059,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/iys/templates': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What İYS-related items the marketing templates seem to lack
+         * @description Hints only, never a block: whether each marketing template names the sender (trade name), the MERSİS number (companies), a way to opt out and a way to reach the sender. Needs the İYS extension.
+         */
+        get: operations['listIysTemplateChecks'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/iys/evidence': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consent evidence of Turkish numbers as CSV (audited)
+         * @description One row per +90 contact whose marketing consent, İYS status or İYS report changed in the period (at most 366 days): the consent and its source, time and wording, the channel, the latest İYS status and the latest report. Needs the İYS extension.
+         */
+        get: operations['exportIysEvidence'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/iys/gate-choices': {
         parameters: {
             query?: never;
@@ -17813,6 +17853,8 @@ export interface components {
             suggested: boolean;
             /** @description The version of the İYS dialog text; send it back with recordIysGateChoice. */
             text_version: string;
+            /** @description With the extension, what the template seems to lack (hints, never a block). */
+            template_findings?: components['schemas']['IysTemplateFinding'][];
         };
         CampaignPreflightResponse: {
             data: components['schemas']['CampaignPreflight'];
@@ -20835,6 +20877,26 @@ export interface components {
         };
         IysReportListResponse: {
             data: components['schemas']['IysReport'][];
+            meta: components['schemas']['Meta'];
+        };
+        /** @enum {string} */
+        IysTemplateFinding:
+            | 'missing_trade_name'
+            | 'missing_mersis'
+            | 'missing_opt_out'
+            | 'missing_contact';
+        IysTemplateCheck: {
+            template: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                language: string;
+                status: string;
+            };
+            findings: components['schemas']['IysTemplateFinding'][];
+        };
+        IysTemplateCheckListResponse: {
+            data: components['schemas']['IysTemplateCheck'][];
             meta: components['schemas']['Meta'];
         };
         IysGateChoiceRequest: {
@@ -28184,6 +28246,57 @@ export interface operations {
                 };
             };
             401: components['responses']['Unauthorized'];
+            default: components['responses']['Error'];
+        };
+    };
+    listIysTemplateChecks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Templates with their findings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['IysTemplateCheckListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            default: components['responses']['Error'];
+        };
+    };
+    exportIysEvidence: {
+        parameters: {
+            query: {
+                from: string;
+                /** @description Inclusive. */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV (UTF-8 with header row) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'text/csv': string;
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
             default: components['responses']['Error'];
         };
     };

@@ -1486,9 +1486,8 @@ type Querier interface {
 	// includes.
 	ListLiveExtensionVersions(ctx context.Context) ([]ExtensionVersion, error)
 	ListMarketCountries(ctx context.Context, market string) ([]string, error)
-	// Approved and pending templates of an account; the service keeps the
-	// marketing ones (consent.MessageCategory, unknown counts as marketing).
-	ListMarketingTemplates(ctx context.Context, accountID uuid.UUID) ([]MessageTemplate, error)
+	// The workspace's marketing templates (every account), for the İYS checks.
+	ListMarketingTemplates(ctx context.Context) ([]MessageTemplate, error)
 	ListMediaAssets(ctx context.Context, arg ListMediaAssetsParams) ([]MediaAsset, error)
 	// Files by id regardless of the viewer: the media of sent messages.
 	ListMediaAssetsAny(ctx context.Context, ids []uuid.UUID) ([]MediaAsset, error)

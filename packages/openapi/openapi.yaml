@@ -1507,6 +1507,49 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         default: { $ref: "#/components/responses/Error" }
 
+  /iys/templates:
+    get:
+      operationId: listIysTemplateChecks
+      tags: [iys]
+      summary: What İYS-related items the marketing templates seem to lack
+      description: >-
+        Hints only, never a block: whether each marketing template names the sender (trade name), the
+        MERSİS number (companies), a way to opt out and a way to reach the sender. Needs the İYS extension.
+      security: [{ session: [iys.read] }]
+      responses:
+        "200":
+          description: Templates with their findings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IysTemplateCheckListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /iys/evidence:
+    get:
+      operationId: exportIysEvidence
+      tags: [iys]
+      summary: Consent evidence of Turkish numbers as CSV (audited)
+      description: >-
+        One row per +90 contact whose marketing consent, İYS status or İYS report changed in the period
+        (at most 366 days): the consent and its source, time and wording, the channel, the latest İYS status
+        and the latest report. Needs the İYS extension.
+      security: [{ session: [iys.read] }]
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, description: Inclusive., schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: CSV (UTF-8 with header row)
+          content:
+            text/csv:
+              schema: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        default: { $ref: "#/components/responses/Error" }
+
   /iys/gate-choices:
     post:
       operationId: recordIysGateChoice
@@ -21674,6 +21717,10 @@ components:
         unavailable: { type: integer, format: int64, description: "With the extension, not looked up now; they are looked up when the campaign starts." }
         suggested: { type: boolean, description: The İYS extension is not installed and the audience has +90 recipients. }
         text_version: { type: string, description: "The version of the İYS dialog text; send it back with recordIysGateChoice." }
+        template_findings:
+          type: array
+          description: With the extension, what the template seems to lack (hints, never a block).
+          items: { $ref: "#/components/schemas/IysTemplateFinding" }
 
     CampaignPreflightResponse:
       type: object
@@ -24173,6 +24220,29 @@ components:
       required: [data, meta]
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/IysReport" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+
+    IysTemplateFinding:
+      type: string
+      enum: [missing_trade_name, missing_mersis, missing_opt_out, missing_contact]
+    IysTemplateCheck:
+      type: object
+      required: [template, findings]
+      properties:
+        template:
+          type: object
+          required: [id, name, language, status]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            language: { type: string }
+            status: { type: string }
+        findings: { type: array, items: { $ref: "#/components/schemas/IysTemplateFinding" } }
+    IysTemplateCheckListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/IysTemplateCheck" } }
         meta: { $ref: "#/components/schemas/Meta" }
 
     IysGateChoiceRequest:

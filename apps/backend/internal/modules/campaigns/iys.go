@@ -23,6 +23,12 @@ const PauseReasonIYSUnavailable = "iys_unavailable"
 // the app show; preflight returns it and the gate choice sends it back.
 const IYSGateTextVersion = "iys-gate-2026-12"
 
+// iysTemplates is optionally implemented by the marketing guard: what a
+// template seems to lack for İYS (hints).
+type iysTemplates interface {
+	TemplateFindings(ctx context.Context, q *db.Queries, t db.MessageTemplate) ([]string, error)
+}
+
 // iysInstalled is optionally implemented by the marketing guard: whether
 // the İYS extension is installed (for the suggestion).
 type iysInstalled interface {
@@ -76,6 +82,9 @@ func (s *Service) pauseIYSUnavailable(ctx context.Context, id uuid.UUID) error {
 type IYSPreflight struct {
 	Required, ExtensionActive, Suggested        bool
 	InScope, Unconsented, Ret, Unknown, Unavail int64
+	// TemplateFindings: with the extension, what the template seems to
+	// lack (hints).
+	TemplateFindings []string
 }
 
 // iysGroups counts the in-scope recipients of consent groups: +90 numbers
@@ -145,8 +154,8 @@ const preflightPhones = 50000
 
 // iysPreflight fills the İYS part of a marketing preflight and, with the
 // extension, moves İYS's refusals to blocked and its unknowns to warned.
-func (s *Service) iysPreflight(ctx context.Context, a Audience, rules sendRules, groups []contacts.ConsentGroup, out *Preflight,
-	blocked, warned map[string]*PreflightReason) error {
+func (s *Service) iysPreflight(ctx context.Context, a Audience, rules sendRules, groups []contacts.ConsentGroup, tpl db.MessageTemplate,
+	out *Preflight, blocked, warned map[string]*PreflightReason) error {
 	if rules.category != consent.Marketing {
 		return nil
 	}
@@ -160,6 +169,15 @@ func (s *Service) iysPreflight(ctx context.Context, a Audience, rules sendRules,
 				return err
 			}
 			p.Suggested = !installed
+		}
+	}
+	if rules.turkey.ExtensionActive {
+		if tc, ok := consent.Guard().(iysTemplates); ok {
+			f, err := tc.TemplateFindings(ctx, s.q, tpl)
+			if err != nil {
+				return err
+			}
+			p.TemplateFindings = f
 		}
 	}
 	if !rules.needsStatuses() || p.InScope == 0 {

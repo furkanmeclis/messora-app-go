@@ -116,9 +116,9 @@ UPDATE iys_reports SET failure_notified_at = now() WHERE id = @id;
 SELECT state, count(*)::bigint AS n FROM iys_reports GROUP BY state;
 
 -- name: ListMarketingTemplates :many
--- Approved and pending templates of an account; the service keeps the
--- marketing ones (consent.MessageCategory, unknown counts as marketing).
-SELECT * FROM message_templates WHERE account_id = @account_id ORDER BY name, language LIMIT 1000;
+-- The workspace's marketing templates (every account), for the İYS checks.
+SELECT * FROM message_templates WHERE category = 'MARKETING' AND status IN ('APPROVED', 'PENDING')
+ORDER BY name, language, id LIMIT 1000;
 
 -- name: HasTurkishContacts :one
 SELECT EXISTS (SELECT 1 FROM contacts WHERE phone_e164 LIKE '+90%');
@@ -135,7 +135,7 @@ LIMIT 1;
 SELECT c.id, c.phone_e164, c.name, c.marketing_consent, c.marketing_consent_source,
        c.marketing_consent_at, c.marketing_consent_reason,
        s.message_status AS iys_status, s.checked_at AS iys_checked_at,
-       r.status AS report_status, r.state AS report_state, r.sent_at AS report_sent_at,
+       coalesce(r.status, '')::text AS report_status, coalesce(r.state, '')::text AS report_state, r.sent_at AS report_sent_at,
        r.provider_ref AS report_ref
 FROM contacts c
 LEFT JOIN iys_statuses s ON s.phone_e164 = c.phone_e164

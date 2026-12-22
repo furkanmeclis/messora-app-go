@@ -193,7 +193,8 @@ func (s *Service) Preflight(ctx context.Context, a Audience, phoneNumberID *uuid
 	if err != nil {
 		return Preflight{}, err
 	}
-	if _, err := s.q.FindApprovedTemplate(ctx, db.FindApprovedTemplateParams{AccountID: pn.AccountID, Name: name, Language: language}); errors.Is(err, pgx.ErrNoRows) {
+	tpl, err := s.q.FindApprovedTemplate(ctx, db.FindApprovedTemplateParams{AccountID: pn.AccountID, Name: name, Language: language})
+	if errors.Is(err, pgx.ErrNoRows) {
 		return Preflight{}, apperr.Validation("template_name", "The template does not exist on the sender's account; sync templates first.")
 	} else if err != nil {
 		return Preflight{}, err
@@ -234,7 +235,7 @@ func (s *Service) Preflight(ctx context.Context, a Audience, phoneNumberID *uuid
 			out.Eligible += g.N
 		}
 	}
-	if err := s.iysPreflight(ctx, a, rules, groups, &out, blocked, warned); err != nil {
+	if err := s.iysPreflight(ctx, a, rules, groups, tpl, &out, blocked, warned); err != nil {
 		return out, err
 	}
 	out.BlockedReasons, out.WarnedReasons = sorted(blocked), sorted(warned)

@@ -592,3 +592,43 @@ func TestNetgsmWebhookUpdatesStatusOnly(t *testing.T) {
 		t.Fatalf("%s %s %s", st, src, consent)
 	}
 }
+
+func TestIysEvidenceAndTemplates(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.connect()
+	h.addMarketingTemplate()
+	h.iysFake()
+	h.iysConfigure(owner)
+	h.seedContacts(2, "+9050")
+	h.optOut(owner, h.contactID("+905000000001"))
+
+	today := time.Now().In(time.FixedZone("TRT", 3*3600)).Format(time.DateOnly)
+	code, raw, _ := h.raw("GET", "/api/v1/iys/evidence?from=2026-01-01&to="+today, owner, "", nil)
+	if code != 200 {
+		t.Fatalf("evidence %d: %s", code, raw)
+	}
+	lines := strings.Split(strings.TrimSpace(string(raw)), "\n")
+	if len(lines) != 2 || !strings.HasPrefix(lines[0], "phone,name,marketing_consent") || !strings.Contains(lines[1], "+905000000001") ||
+		!strings.Contains(lines[1], "whatsapp") || !strings.Contains(lines[1], "awaiting_approval") {
+		t.Fatalf("csv:\n%s", raw)
+	}
+	if strings.Contains(string(raw), iysfake.IletiKey) {
+		t.Fatal("credentials in the export")
+	}
+	h.expect(h.do(call{method: "GET", path: "/api/v1/iys/evidence?from=2025-01-01&to=2026-02-05", token: owner}), 422, "VALIDATION_ERROR")
+	if _, c := h.iysAudits("iys.evidence_export"); c != 1 {
+		t.Fatal("export not audited")
+	}
+
+	r := h.do(call{method: "GET", path: "/api/v1/iys/templates", token: owner})
+	h.expect(r, 200, "")
+	if len(r.list()) == 0 || len(r.list()[0].(map[string]any)["findings"].([]any)) == 0 {
+		t.Fatalf("templates: %s", r.raw)
+	}
+	r = h.do(call{method: "POST", path: "/api/v1/campaigns/preflight", token: owner, body: map[string]any{
+		"template_name": "spring_sale", "template_language": "en", "audience": map[string]any{"all": true}}})
+	h.expect(r, 200, "")
+	if f, _ := r.data()["iys"].(map[string]any)["template_findings"].([]any); len(f) == 0 {
+		t.Fatalf("preflight findings: %s", r.raw)
+	}
+}

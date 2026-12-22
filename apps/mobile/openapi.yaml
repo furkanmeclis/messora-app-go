@@ -4990,6 +4990,12 @@ components:
           description: The İYS extension is not installed and the audience has +90
             recipients.
           type: boolean
+        template_findings:
+          description: With the extension, what the template seems to lack (hints,
+            never a block).
+          items:
+            $ref: '#/components/schemas/IysTemplateFinding'
+          type: array
         text_version:
           description: The version of the İYS dialog text; send it back with recordIysGateChoice.
           type: string
@@ -9927,6 +9933,13 @@ components:
         - data
         - meta
       type: object
+    IysTemplateFinding:
+      enum:
+        - missing_trade_name
+        - missing_mersis
+        - missing_opt_out
+        - missing_contact
+      type: string
     LibrarySettings:
       additionalProperties: false
       properties:

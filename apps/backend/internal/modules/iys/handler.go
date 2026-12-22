@@ -106,3 +106,23 @@ func (h *Handler) CancelIysReport(w http.ResponseWriter, r *http.Request, id uui
 	v, err := h.svc.Decide(r.Context(), id, false, in.Reason)
 	h.respond(w, r, http.StatusOK, v, err)
 }
+
+// ListIysTemplateChecks implements api.ServerInterface.
+func (h *Handler) ListIysTemplateChecks(w http.ResponseWriter, r *http.Request) {
+	v, err := h.svc.TemplateChecks(r.Context())
+	h.respond(w, r, http.StatusOK, v, err)
+}
+
+// ExportIysEvidence implements api.ServerInterface.
+func (h *Handler) ExportIysEvidence(w http.ResponseWriter, r *http.Request, params api.ExportIysEvidenceParams) {
+	from, to, err := h.svc.CheckEvidence(r.Context(), params.From.String(), params.To.String())
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="messora-iys-evidence.csv"`)
+	if err := h.svc.WriteEvidence(r.Context(), w, from, to); err != nil {
+		h.log.ErrorContext(r.Context(), "iys evidence export", "err", err)
+	}
+}
