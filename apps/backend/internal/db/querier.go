@@ -479,6 +479,8 @@ type Querier interface {
 	// The platform's approval (status queued or cooling_off) or rejection.
 	DecideDataRequest(ctx context.Context, arg DecideDataRequestParams) (DataRequest, error)
 	DecidePartnerApplication(ctx context.Context, arg DecidePartnerApplicationParams) (PartnerApplication, error)
+	// Customer messages waiting for routing (migration 00137).
+	DeferInboundMessage(ctx context.Context, arg DeferInboundMessageParams) error
 	// Meta withheld the message for ecosystem health (131049): it waits outside
 	// any campaign window until next_attempt_at.
 	DeferMessage(ctx context.Context, arg DeferMessageParams) error
@@ -2486,6 +2488,9 @@ type Querier interface {
 	SupersedeAIDrafts(ctx context.Context, conversationID uuid.UUID) error
 	SuspendTenant(ctx context.Context, arg SuspendTenantParams) (Tenant, error)
 	TagsForContacts(ctx context.Context, contactIds []uuid.UUID) ([]TagsForContactsRow, error)
+	// The conversation's waiting messages, oldest first, removed as they are
+	// taken (a second call in another transaction waits and finds none).
+	TakeDeferredInbound(ctx context.Context, conversationID uuid.UUID) ([]TakeDeferredInboundRow, error)
 	TakeDirtyCampaigns(ctx context.Context) ([]Campaign, error)
 	// Counts one inspection of @day while the day's use is below @max (no row
 	// otherwise).

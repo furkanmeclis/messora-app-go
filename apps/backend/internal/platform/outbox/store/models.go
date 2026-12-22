@@ -1045,6 +1045,14 @@ type DataRequestEvent struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type DeferredInboundMessage struct {
+	TenantID       pgtype.UUID
+	MessageID      pgtype.UUID
+	ConversationID pgtype.UUID
+	NewContact     bool
+	CreatedAt      pgtype.Timestamptz
+}
+
 type Department struct {
 	ID             pgtype.UUID
 	TenantID       pgtype.UUID

@@ -76,6 +76,27 @@ type InboundHook func(ctx context.Context, tx pgx.Tx, q *db.Queries, conv db.Con
 // SetInboundHook registers the inbound hook.
 func (s *Service) SetInboundHook(h InboundHook) { s.inboundHook = h }
 
+// RoutingInput is what the routing hook learns about a customer message
+// besides the conversation and the message.
+type RoutingInput struct {
+	// Reopened: the message reopened a closed conversation, closed at
+	// PrevClosedAt.
+	Reopened     bool
+	PrevClosedAt *time.Time
+	// NewContact: the sender wrote for the first time.
+	NewContact bool
+}
+
+// RoutingHook is told, inside the webhook transaction and before the
+// message's automation triggers and the inbound hook, about every new
+// customer message (Departments routing). deferred holds those back until
+// ResumeInbound; consent, campaign replies and the message.received
+// webhook go on regardless.
+type RoutingHook func(ctx context.Context, tx pgx.Tx, q *db.Queries, conv db.Conversation, m db.Message, in RoutingInput) (deferred bool, err error)
+
+// SetRoutingHook registers the routing hook (nil removes it).
+func (s *Service) SetRoutingHook(h RoutingHook) { s.routingHook = h }
+
 // SetThrottle enables per-number pacing (nil disables it).
 func (s *Service) SetThrottle(t *Throttle) { s.throttle = t }
 
@@ -168,6 +189,7 @@ type Service struct {
 	campaignProgress CampaignProgress
 	campaignWithheld CampaignWithheld
 	inboundHook      InboundHook
+	routingHook      RoutingHook
 	phoneReplyHook   PhoneReplyHook
 	pool             *pgxpool.Pool
 	q                *db.Queries
@@ -503,7 +525,7 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 		} else if err := keepSentMedia(ctx, tx, q, out.ID, in); err != nil {
 			return err
 		}
-		_, err = recordNew(ctx, tx, q, out, pn.NotificationOnly)
+		_, _, err = recordNew(ctx, tx, q, out, pn.NotificationOnly)
 		return err
 	}()
 	if err == nil && s.assets != nil {

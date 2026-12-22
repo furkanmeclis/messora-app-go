@@ -1047,6 +1047,14 @@ type DataRequestEvent struct {
 	CreatedAt time.Time
 }
 
+type DeferredInboundMessage struct {
+	TenantID       uuid.UUID
+	MessageID      uuid.UUID
+	ConversationID uuid.UUID
+	NewContact     bool
+	CreatedAt      time.Time
+}
+
 type Department struct {
 	ID             uuid.UUID
 	TenantID       uuid.UUID
