@@ -2276,6 +2276,9 @@ type Querier interface {
 	RevokeUserSessionsEverywhere(ctx context.Context, arg RevokeUserSessionsEverywhereParams) (int64, error)
 	RolePermissionKeys(ctx context.Context, roleKey string) ([]string, error)
 	RotateMobileAccessToken(ctx context.Context, arg RotateMobileAccessTokenParams) (UserSession, error)
+	// The customer's messages of a conversation being routed (the AI and the
+	// external classifier read them), oldest first.
+	RoutingMessages(ctx context.Context, arg RoutingMessagesParams) ([]RoutingMessagesRow, error)
 	// Whether Messora asked for this sync of the onboarding's number before and
 	// the answer may have been lost; a history that was declined since is none
 	// (CopySMBSyncs). Asked before the next attempt is stored.

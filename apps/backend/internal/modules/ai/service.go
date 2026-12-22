@@ -696,7 +696,9 @@ type Call struct {
 	// DepartmentID is the department a routing call is about (purpose
 	// route; set when the answer names one).
 	DepartmentID *uuid.UUID
-	Request      Request
+	// Timeout bounds the provider call (0 = the default).
+	Timeout time.Duration
+	Request Request
 }
 
 // Result is a completed (or failed) request with its recorded cost.
@@ -748,7 +750,11 @@ func (s *Service) Generate(ctx context.Context, c Call) (Result, error) {
 			if client, err = NewClient(cfg); err == nil {
 				req := c.Request
 				req.Model = model
-				cctx, cancel := context.WithTimeout(ctx, requestTimeout)
+				timeout := requestTimeout
+				if c.Timeout > 0 {
+					timeout = c.Timeout
+				}
+				cctx, cancel := context.WithTimeout(ctx, timeout)
 				res.Response, err = client.Generate(cctx, req)
 				cancel()
 			}

@@ -402,6 +402,54 @@ func (q *Queries) LockConversationForRouting(ctx context.Context, id uuid.UUID) 
 	return i, err
 }
 
+const routingMessages = `-- name: RoutingMessages :many
+SELECT m.id, m.type, coalesce(m.body, '')::text AS body, m.created_at
+FROM messages m JOIN conversations c ON c.id = $1
+WHERE m.contact_id = c.contact_id AND m.phone_number_id = c.phone_number_id AND m.direction = 'inbound'
+  AND m.created_at >= coalesce(c.routing_started_at, c.last_message_at, now()) - interval '1 minute'
+ORDER BY m.created_at, m.id
+LIMIT $2::int
+`
+
+type RoutingMessagesParams struct {
+	ConversationID uuid.UUID
+	Lim            int32
+}
+
+type RoutingMessagesRow struct {
+	ID        uuid.UUID
+	Type      string
+	Body      string
+	CreatedAt time.Time
+}
+
+// The customer's messages of a conversation being routed (the AI and the
+// external classifier read them), oldest first.
+func (q *Queries) RoutingMessages(ctx context.Context, arg RoutingMessagesParams) ([]RoutingMessagesRow, error) {
+	rows, err := q.db.Query(ctx, routingMessages, arg.ConversationID, arg.Lim)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []RoutingMessagesRow{}
+	for rows.Next() {
+		var i RoutingMessagesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Type,
+			&i.Body,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const setCampaignReplyDepartment = `-- name: SetCampaignReplyDepartment :exec
 UPDATE campaigns SET reply_department_id = $1, reply_window_hours = $2::int
 WHERE id = $3

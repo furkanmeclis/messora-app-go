@@ -87,6 +87,10 @@ type RouteInput struct {
 	PrevClosedAt *time.Time
 	// Departments are the active departments.
 	Departments []db.Department
+	// Messages are the customer's messages since routing started, oldest
+	// first; AIThreshold the AI's confidence threshold.
+	Messages    []db.RoutingMessagesRow
+	AIThreshold float64
 }
 
 // Decision places a conversation. Reason defaults to the method's kind.
@@ -368,6 +372,9 @@ func (r *Router) HandleRoute(ctx context.Context, raw []byte) error {
 	})
 }
 
+// routingMessages is how many of the customer's messages routing reads.
+const routingMessages = 10
+
 // ErrBadPayload marks a task payload that cannot be read (not retried).
 var ErrBadPayload = errors.New("departments: bad task payload")
 
@@ -386,6 +393,14 @@ func (r *Router) input(ctx context.Context, q *db.Queries, c db.Conversation, me
 	if in.Departments, err = q.ActiveDepartments(ctx); err != nil {
 		return in, uuid.Nil, err
 	}
+	if in.Messages, err = q.RoutingMessages(ctx, db.RoutingMessagesParams{ConversationID: c.ID, Lim: routingMessages}); err != nil {
+		return in, uuid.Nil, err
+	}
+	st, err := r.s.settings(ctx, q)
+	if err != nil {
+		return in, uuid.Nil, err
+	}
+	in.AIThreshold = st.AIThreshold
 	def, err := q.GetDefaultDepartment(ctx)
 	if errors.Is(err, pgx.ErrNoRows) {
 		// No default (cannot happen in the mode): the first active one.

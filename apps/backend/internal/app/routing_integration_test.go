@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 )
 
@@ -291,5 +292,41 @@ func TestSetupCompleteEntersMode(t *testing.T) {
 	h.expect(r, 200, "")
 	if r.data()["placed"] != float64(0) {
 		t.Fatalf("again: %s", r.raw)
+	}
+}
+
+func TestRouteUsesCompanyDefault(t *testing.T) {
+	h := newHarness(t)
+	env := h.setupAI(nil)
+	owner := env.owner
+	h.createDepartment(owner, "Satış", "sales")
+	support := h.createDepartment(owner, "Destek", "support")
+	h.enterDepartmentsMode(owner)
+	h.expect(h.do(call{method: "PUT", path: "/api/v1/departments/routing", token: owner, body: map[string]any{
+		"methods": []map[string]any{{"method": "ai", "enabled": true}}, "number_rules": []any{}, "tag_rules": []any{}}}), 200, "")
+	var model string
+	reply := env.script.next
+	env.script.next = func(req ai.Request) (ai.Response, error) {
+		if req.Output != nil && req.Output.Name == ai.RouteSchemaName {
+			model = req.Model
+			return structured(map[string]any{"department": "support", "confidence": 0.92}), nil
+		}
+		return reply(req)
+	}
+	h.say("wamid.airoute1", "Kargom hâlâ gelmedi")
+	conv := h.conversationOf(testCustomer)
+	if n := h.count(`SELECT count(*) FROM conversations WHERE id = $1 AND routing_reason = 'ai' AND department_id = $2`, conv, support); n != 1 {
+		t.Fatal("not placed by AI")
+	}
+	if model != "fake-small" {
+		t.Fatalf("model %q", model)
+	}
+	if n := h.count(`SELECT count(*) FROM ai_usage WHERE purpose = 'route' AND route_outcome = 'matched' AND department_id = $1 AND conversation_id = $2`,
+		support, conv); n != 1 {
+		t.Fatal("usage row")
+	}
+	// The held AI turn answered after the placement.
+	if n := h.count(`SELECT count(*) FROM ai_usage WHERE purpose = 'reply' AND conversation_id = $1`, conv); n != 1 {
+		t.Fatalf("reply turns: %d", n)
 	}
 }

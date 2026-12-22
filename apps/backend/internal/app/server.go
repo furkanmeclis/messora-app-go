@@ -526,7 +526,8 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	realtime.SetAudience(out.departments.Audience)
 	// Routing of Departments mode: the inbound hook holds a new
 	// conversation's automations and AI turn until it has a department.
-	out.router = departments.NewRouter(out.departments, departments.NumberMethod{}, departments.TagMethod{})
+	out.router = departments.NewRouter(out.departments, departments.NumberMethod{}, departments.TagMethod{},
+		departments.AIMethod{AI: aiSvc})
 	out.router.SetResume(msg.ResumeInbound)
 	msg.SetRoutingHook(out.router.HandleInbound)
 	camp.SetReplyDepartmentCheck(out.departments.ReplyDepartmentCheck)
