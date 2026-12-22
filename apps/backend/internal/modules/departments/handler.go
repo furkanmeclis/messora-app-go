@@ -389,3 +389,33 @@ func (h *Handler) ListDepartmentClassifierCalls(w http.ResponseWriter, r *http.R
 	}
 	httpx.JSONPage(w, r, http.StatusOK, out, next)
 }
+
+// TestDepartmentClassifier implements api.ServerInterface.
+func (h *Handler) TestDepartmentClassifier(w http.ResponseWriter, r *http.Request) {
+	var req api.DepartmentClassifierTestInput
+	if err := httpx.Decode(r, &req); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	res, err := h.svc.TestClassifier(r.Context(), principal.From(r.Context()), req.Text, req.PhoneNumberId)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	out := api.DepartmentClassifierTestResult{Outcome: api.DepartmentClassifierTestResultOutcome(res.Outcome), LatencyMs: int(res.LatencyMs),
+		HttpStatus: res.HTTPStatus}
+	if res.Answer != nil {
+		a := api.ClassifierAnswer{Department: res.Answer.Department}
+		if res.Answer.Assignee != "" {
+			a.Assignee = &res.Answer.Assignee
+		}
+		if res.Answer.Note != "" {
+			a.Note = &res.Answer.Note
+		}
+		out.Answer = &a
+	}
+	if res.Department != nil {
+		out.Department = &api.DepartmentRef{Id: res.Department.ID, Code: res.Department.Code, Name: res.Department.Name}
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}

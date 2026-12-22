@@ -326,7 +326,7 @@ func membersOf(ctx context.Context, q *db.Queries) func(uuid.UUID) []ClassifierM
 // request builds the body of in for cfg.
 func (c *Classifier) request(ctx context.Context, q *db.Queries, cfg db.DepartmentClassifier, in RouteInput) (ClassifierRequest, error) {
 	var number string
-	if in.Conversation.ID != uuid.Nil {
+	if in.Conversation.PhoneNumberID != uuid.Nil {
 		if pn, err := q.GetPhoneNumber(ctx, in.Conversation.PhoneNumberID); err == nil {
 			number = pn.DisplayPhoneNumber
 		} else if !errors.Is(err, pgx.ErrNoRows) {

@@ -246,3 +246,37 @@ func TestWebhookModeNeedsWebhookExtension(t *testing.T) {
 		t.Fatal("not placed in the default department")
 	}
 }
+
+func TestClassifierTestDoesNotTripBreaker(t *testing.T) {
+	h, owner, _, _, number := routingMode(t)
+	stub := newClassifierStub(t, `oops`)
+	stub.status = http.StatusBadGateway
+	h.useClassifier(owner, stub, nil)
+	for range 6 {
+		r := h.do(call{method: "POST", path: "/api/v1/departments/classifier/test", token: owner, body: map[string]any{"text": "fatura", "phone_number_id": number}})
+		h.expect(r, 200, "")
+		if r.data()["outcome"] != "http_error" || r.data()["http_status"] != float64(502) || r.data()["department"] != nil {
+			t.Fatalf("test: %s", r.raw)
+		}
+	}
+	if n := stub.hits.Load(); n != 6 {
+		t.Fatalf("hits %d", n)
+	}
+	if n := h.count(`SELECT count(*) FROM department_classifier WHERE breaker_failures = 0 AND breaker_open_until IS NULL`); n != 1 {
+		t.Fatal("the test calls touched the breaker")
+	}
+	if n := h.count(`SELECT count(*) FROM department_classifier_calls WHERE test AND conversation_id IS NULL`); n != 6 {
+		t.Fatalf("test calls logged: %d", n)
+	}
+	stub.status, stub.answer = http.StatusOK, `{"department":"sales"}`
+	r := h.do(call{method: "POST", path: "/api/v1/departments/classifier/test", token: owner, body: map[string]any{"text": "fiyat"}})
+	h.expect(r, 200, "")
+	if d, _ := r.data()["department"].(map[string]any); d == nil || d["code"] != "sales" || r.data()["answer"].(map[string]any)["department"] != "sales" {
+		t.Fatalf("test: %s", r.raw)
+	}
+	var req map[string]any
+	_ = json.Unmarshal(stub.body.Load().([]byte), &req)
+	if req["contact"].(map[string]any)["name"] != "Test" {
+		t.Fatalf("request: %v", req)
+	}
+}

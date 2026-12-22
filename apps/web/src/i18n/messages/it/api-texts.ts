@@ -907,6 +907,10 @@ const apiTexts: ApiTexts = {
         'The limit is 1 to 100.': 'Il limite è da 1 a 100.',
         'The answer names no active department.':
             'La risposta non indica alcun reparto attivo.',
+        'The sample message is 1 to 1000 characters.':
+            'Il messaggio di esempio è da 1 a 1000 caratteri.',
+        "Set the classifier's address and secret first.":
+            'Imposta prima l’indirizzo e il segreto del classificatore.',
     },
     stored: {
         'The uploaded file is missing.':

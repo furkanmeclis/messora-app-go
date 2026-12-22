@@ -2,6 +2,7 @@ package departments
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -183,4 +184,69 @@ func (s *Service) ClassifierCalls(ctx context.Context, p *principal.Principal, b
 // ClassifierRetention removes call log rows older than 30 days.
 func (s *Service) ClassifierRetention(ctx context.Context) (int64, error) {
 	return db.New(s.pool).DeleteOldClassifierCalls(ctx)
+}
+
+// ClassifierTestResult is a test call's outcome.
+type ClassifierTestResult struct {
+	Outcome    string
+	LatencyMs  int64
+	HTTPStatus *int
+	Answer     *ClassifierAnswer
+	Department *db.Department
+}
+
+// TestClassifier sends a sample message from a synthetic contact ("Test")
+// to the classifier and reads the answer as direct mode does, whatever the
+// mode. The call is logged as a test; it never touches a conversation or
+// the breaker.
+func (s *Service) TestClassifier(ctx context.Context, p *principal.Principal, text string, phoneNumberID *uuid.UUID) (ClassifierTestResult, error) {
+	if err := s.manageOnly(ctx, p); err != nil {
+		return ClassifierTestResult{}, err
+	}
+	text = strings.TrimSpace(text)
+	if text == "" || len([]rune(text)) > 1000 {
+		return ClassifierTestResult{}, apperr.Validation("text", "The sample message is 1 to 1000 characters.")
+	}
+	if s.classifier == nil {
+		return ClassifierTestResult{}, ErrNotConfigured
+	}
+	q := db.New(s.pool)
+	cfg, err := s.classifier.config(ctx, q)
+	if errors.Is(err, ErrNotConfigured) {
+		return ClassifierTestResult{}, apperr.Validation("url", "Set the classifier's address and secret first.")
+	}
+	if err != nil {
+		return ClassifierTestResult{}, err
+	}
+	depts, err := q.ActiveDepartments(ctx)
+	if err != nil {
+		return ClassifierTestResult{}, err
+	}
+	in := RouteInput{Contact: db.Contact{Name: "Test", Attributes: []byte(`{}`)}, Departments: depts,
+		Messages: []db.RoutingMessagesRow{{ID: uuid.Nil, Type: "text", Body: text, CreatedAt: s.now()}}}
+	if phoneNumberID != nil {
+		if _, err := q.GetPhoneNumber(ctx, *phoneNumberID); errors.Is(err, pgx.ErrNoRows) {
+			return ClassifierTestResult{}, apperr.Validation("phone_number_id", "Unknown phone number")
+		} else if err != nil {
+			return ClassifierTestResult{}, err
+		}
+		in.Conversation.PhoneNumberID = *phoneNumberID
+	}
+	d, res, err := s.classifier.direct(ctx, q, cfg, in, true)
+	if err != nil {
+		return ClassifierTestResult{}, err
+	}
+	out := ClassifierTestResult{Outcome: res.outcome, LatencyMs: res.latency.Milliseconds(), HTTPStatus: res.status}
+	var a ClassifierAnswer
+	if res.body != nil && json.Unmarshal(res.body, &a) == nil {
+		out.Answer = &a
+	}
+	if res.outcome == OutcomeOK {
+		for i := range depts {
+			if depts[i].ID == d.DepartmentID {
+				out.Department = &depts[i]
+			}
+		}
+	}
+	return out, nil
 }

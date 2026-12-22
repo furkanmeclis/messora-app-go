@@ -1897,6 +1897,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/departments/classifier/test': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try the classifier with a sample message
+         * @description Sends a sample customer message from a synthetic contact named "Test" to the classifier, the same request and signature as direct mode (whatever the mode), and shows what came back: the outcome, the latency, the HTTP status, the answer and the department it names. The call is logged as a test; it never routes a conversation and never counts toward the breaker.
+         */
+        post: operations['testDepartmentClassifier'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/departments/classifier/calls': {
         parameters: {
             query?: never;
@@ -15337,6 +15357,51 @@ export interface components {
                 /** @enum {string} */
                 routing_reason: 'external';
             };
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "text": "Faturam yanlış geldi"
+         *     }
+         */
+        DepartmentClassifierTestInput: {
+            text: string;
+            /**
+             * Format: uuid
+             * @description The receiving number the request names.
+             */
+            phone_number_id?: string;
+        };
+        /**
+         * @example {
+         *       "outcome": "ok",
+         *       "latency_ms": 184,
+         *       "http_status": 200,
+         *       "answer": {
+         *         "department": "billing"
+         *       },
+         *       "department": {
+         *         "id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f",
+         *         "code": "billing",
+         *         "name": "Muhasebe"
+         *       }
+         *     }
+         */
+        DepartmentClassifierTestResult: {
+            /** @enum {string} */
+            outcome:
+                | 'ok'
+                | 'timeout'
+                | 'http_error'
+                | 'invalid_json'
+                | 'unknown_department';
+            latency_ms: number;
+            http_status: number | null;
+            answer: components['schemas']['ClassifierAnswer'] | null;
+            department: components['schemas']['DepartmentRef'] | null;
+        };
+        DepartmentClassifierTestResponse: {
+            data: components['schemas']['DepartmentClassifierTestResult'];
             meta: components['schemas']['Meta'];
         };
         /**
@@ -30568,6 +30633,35 @@ export interface operations {
             };
             401: components['responses']['Unauthorized'];
             403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    testDepartmentClassifier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['DepartmentClassifierTestInput'];
+            };
+        };
+        responses: {
+            /** @description The test call's outcome */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentClassifierTestResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
             429: components['responses']['RateLimited'];
             default: components['responses']['Error'];
         };

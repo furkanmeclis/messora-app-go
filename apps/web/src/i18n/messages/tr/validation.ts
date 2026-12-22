@@ -903,4 +903,8 @@ export const validationMessages: Record<string, string> = {
     'The limit is 1 to 100.': "Sınır 1–100'dür.",
     'The answer names no active department.':
         'Yanıt etkin bir departman göstermiyor.',
+    'The sample message is 1 to 1000 characters.':
+        'Örnek mesaj 1–1000 karakterdir.',
+    "Set the classifier's address and secret first.":
+        'Önce sınıflandırıcının adresini ve anahtarını ayarlayın.',
 };

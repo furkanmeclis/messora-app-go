@@ -2761,6 +2761,34 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /departments/classifier/test:
+    post:
+      operationId: testDepartmentClassifier
+      tags: [departments]
+      summary: Try the classifier with a sample message
+      description: >-
+        Sends a sample customer message from a synthetic contact named "Test" to the classifier, the same request
+        and signature as direct mode (whatever the mode), and shows what came back: the outcome, the latency,
+        the HTTP status, the answer and the department it names. The call is logged as a test; it never routes
+        a conversation and never counts toward the breaker.
+      security: [{ session: [departments.manage] }, { apiKey: [departments.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DepartmentClassifierTestInput" }
+      responses:
+        "200":
+          description: The test call's outcome
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentClassifierTestResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /departments/classifier/calls:
     get:
       operationId: listDepartmentClassifierCalls
@@ -19748,6 +19776,28 @@ components:
             conversation: { $ref: "#/components/schemas/Conversation" }
             routing_reason: { type: string, enum: [external] }
         meta: { $ref: "#/components/schemas/Meta" }
+    DepartmentClassifierTestInput:
+      type: object
+      required: [text]
+      example: { text: "Faturam yanlış geldi" }
+      properties:
+        text: { type: string, minLength: 1, maxLength: 1000 }
+        phone_number_id: { type: string, format: uuid, description: The receiving number the request names. }
+    DepartmentClassifierTestResult:
+      type: object
+      required: [outcome, latency_ms, http_status, answer, department]
+      example: { outcome: ok, latency_ms: 184, http_status: 200, answer: { department: billing },
+        department: { id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f, code: billing, name: Muhasebe } }
+      properties:
+        outcome: { type: string, enum: [ok, timeout, http_error, invalid_json, unknown_department] }
+        latency_ms: { type: integer }
+        http_status: { type: [integer, "null"] }
+        answer: { oneOf: [{ $ref: "#/components/schemas/ClassifierAnswer" }, { type: "null" }] }
+        department: { oneOf: [{ $ref: "#/components/schemas/DepartmentRef" }, { type: "null" }] }
+    DepartmentClassifierTestResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/DepartmentClassifierTestResult" }, meta: { $ref: "#/components/schemas/Meta" } }
     DepartmentClassifier:
       type: object
       required: [url, mode, timeout_ms, wait_seconds, send_phone, contact_fields, secret_set, secret_preview, breaker_open_until]
