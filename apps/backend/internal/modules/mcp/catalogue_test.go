@@ -87,10 +87,21 @@ func TestCatalogueExcludesCriticalOperations(t *testing.T) {
 			}
 		}
 		op := strings.ToLower(tool.Op)
-		for _, w := range []string{"export", "download", "delete", "rotate", "apikey", "role", "invitation", "billing", "plan"} {
+		for _, w := range []string{"export", "download", "delete", "rotate", "apikey", "role", "invitation", "billing", "plan", "checkout", "purchase"} {
 			if strings.Contains(op, w) {
 				t.Errorf("%s calls %s", tool.Name, tool.Op)
 			}
+		}
+		// Credits are bought, granted and adjusted by people only: a partner
+		// for its customers, the platform admin for a workspace.
+		if slices.Contains([]string{"grantPartnerCredits", "adjustPartnerCredits", "grantPlatformTenantAICredits", "uninstallExtension",
+			"createExtensionConnection", "restoreExtensionItems"}, tool.Op) {
+			t.Errorf("%s calls %s", tool.Name, tool.Op)
+		}
+		// Installing costs nothing, or it is not a tool's to do: paid
+		// extensions are installed by a member in the Market.
+		if tool.Op == "installExtension" && !tool.FreeOnly {
+			t.Errorf("%s installs paid extensions too", tool.Name)
 		}
 		if tool.Op == "bulkContacts" {
 			var s map[string]any
@@ -433,10 +444,91 @@ func TestRedirectRules(t *testing.T) {
 // granted ones the plan still includes, and no scope that is not a pack.
 func TestGrantedPacks(t *testing.T) {
 	plan := &entitlements.Plan{Features: map[entitlements.Feature]bool{entitlements.MCPContacts: true, entitlements.MCPInsights: true}}
-	if got := grantedPacks([]string{"contacts", "inbox", "insights", "support", "none"}, plan); !slices.Equal(got, []string{"contacts", "insights"}) {
+	if got := grantedPacks([]string{"contacts", "inbox", "insights", "billing", "none"}, plan); !slices.Equal(got, []string{"contacts", "insights"}) {
 		t.Errorf("with a plan: %v", got)
 	}
-	if got := grantedPacks([]string{"inbox", "support"}, nil); !slices.Equal(got, []string{"inbox"}) {
+	if got := grantedPacks([]string{"inbox", "billing"}, nil); !slices.Equal(got, []string{"inbox"}) {
 		t.Errorf("without plans: %v", got)
+	}
+}
+
+// Partners, referrals and privacy requests are read in the insights pack:
+// a provider's usage report (balances included), the workspace's referral
+// status and its data requests. Nothing that moves credits, starts,
+// cancels or downloads a data request is a tool.
+func TestPartnerReferralAndPrivacyReads(t *testing.T) {
+	c := catalogue(t)
+	for _, w := range []struct{ name, op, perm string }{
+		{"get_partner_usage", "getPartnerUsage", "partner.read"},
+		{"get_referrals", "getReferrals", "settings.read"},
+		{"list_data_requests", "listDataRequests", "privacy.manage"},
+		{"get_data_request", "getDataRequest", "privacy.manage"},
+	} {
+		tool, ok := c.Tool(w.name)
+		if !ok {
+			t.Errorf("no tool %s", w.name)
+			continue
+		}
+		if tool.Category != "insights" || tool.Op != w.op || !tool.ReadOnly() {
+			t.Errorf("%s: pack %s, operation %s, read only %v", w.name, tool.Category, tool.Op, tool.ReadOnly())
+		}
+		partner := entitlements.Default()
+		partner.Features[entitlements.Partner] = true
+		member := &principal.Principal{Kind: principal.KindUser, Permissions: []string{w.perm}}
+		if !tool.Allowed(member, &partner, CategoryKeys()) || !tool.Usable(member, &partner) {
+			t.Errorf("%s is missing with %s", w.name, w.perm)
+		}
+		if tool.Allowed(member, &partner, []string{"contacts", "inbox"}) {
+			t.Errorf("%s without the insights pack", w.name)
+		}
+		if tool.Usable(&principal.Principal{Kind: principal.KindUser, Permissions: []string{"contacts.read"}}, &partner) {
+			t.Errorf("%s without %s", w.name, w.perm)
+		}
+	}
+	// Only a provider's workspace has the usage report: for any other the
+	// tool is neither listed to apps nor offered by the assistant.
+	usage, ok := c.Tool("get_partner_usage")
+	if !ok {
+		t.Fatal("no tool get_partner_usage")
+	}
+	plain := entitlements.Default()
+	reader := &principal.Principal{Kind: principal.KindUser, Permissions: []string{"partner.read"}}
+	if usage.Allowed(reader, &plain, CategoryKeys()) || usage.Usable(reader, &plain) {
+		t.Error("get_partner_usage is offered to a workspace that is not a provider")
+	}
+	// The CSV is an export: the tool answers in JSON only.
+	var s struct {
+		Properties map[string]any `json:"properties"`
+	}
+	_ = json.Unmarshal(usage.Schema(), &s)
+	if _, ok := s.Properties["format"]; ok {
+		t.Error("get_partner_usage can ask for the CSV export")
+	}
+	for _, tool := range c.Tools() {
+		if strings.HasPrefix(tool.Path, "/partner") && tool.Op != "getPartnerUsage" {
+			t.Errorf("%s calls %s %s: only the usage report is a partner tool", tool.Name, tool.Method, tool.Path)
+		}
+		if strings.HasPrefix(tool.Path, "/privacy") && !slices.Contains([]string{"listDataRequests", "getDataRequest"}, tool.Op) {
+			t.Errorf("%s calls %s %s: a data request is started, cancelled and opened by a person", tool.Name, tool.Method, tool.Path)
+		}
+		if slices.Contains([]string{"downloadDataRequest", "revealDataRequestPassword", "getDataRequestOptions"}, tool.Op) {
+			t.Errorf("%s calls %s", tool.Name, tool.Op)
+		}
+	}
+	// A data request as the tools read it holds no secret: no password,
+	// link or file key. declared_ip is the platform panel's only.
+	spec, err := api.GetSpec()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name := range spec.Components.Schemas["DataRequest"].Value.Properties {
+		if name == "password_available" || name == "declared_ip" {
+			continue
+		}
+		for _, w := range []string{"password", "url", "link", "key", "ip"} {
+			if strings.Contains(name, w) {
+				t.Errorf("DataRequest.%s may carry a secret", name)
+			}
+		}
 	}
 }

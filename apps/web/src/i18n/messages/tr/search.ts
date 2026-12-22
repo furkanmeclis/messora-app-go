@@ -47,6 +47,8 @@ const search: Messages['search'] = {
         segment_create: 'Segment oluştur',
         support_ticket_create: 'Destek talebi aç',
         market_open: "Market'i aç",
+        partner_open: 'Müşterilerimi aç',
+        partner_usage: 'Kullanım raporuna bak',
         theme: 'Temayı değiştir (açık / koyu)',
         language: 'Dili değiştir',
         logout: 'Çıkış yap',
@@ -55,6 +57,12 @@ const search: Messages['search'] = {
         theme: 'tema karanlık koyu açık mod theme dark light',
         language: 'dil lisan language',
         logout: 'çıkış oturumu kapat logout sign out',
+        settingsPages: {
+            privacy:
+                'kvkk gdpr kişisel veri talebi dışa aktarım aktar indir anonimleştir anonimleştirme verilerimi sil silme gizlilik',
+            referrals:
+                'referans davet kodu bağlantısı tavsiye ödül arkadaş program',
+        },
     },
     context: {
         title: '{name} için işlemler',

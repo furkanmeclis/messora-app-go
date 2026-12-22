@@ -35,6 +35,7 @@ import {
     MoreHorizontal,
     Pencil,
     ShieldAlert,
+    ShieldCheck,
     Sparkles,
     Square,
     Trash2,
@@ -72,6 +73,7 @@ import {
     safeHref,
     suggestionsFor,
     threadTitle,
+    type AssistantExtensionNotice,
     type AssistantInfo,
     type AssistantMessage,
     type AssistantPart,
@@ -98,7 +100,13 @@ type ChatCtx = {
 };
 const Ctx = createContext<ChatCtx>({ decide: () => {}, running: false });
 
-type ToolArtifact = { state: string; title: string; write: boolean };
+type ToolArtifact = {
+    state: string;
+    title: string;
+    write: boolean;
+    /** The extension a call installs, with its privacy declaration. */
+    extension?: AssistantExtensionNotice;
+};
 
 // ── Conversion to assistant-ui's message shape ────────────────────────────
 
@@ -135,6 +143,7 @@ function convert(
                           state: p.state ?? 'running',
                           title: p.title ?? '',
                           write: !!p.write,
+                          extension: p.extension,
                       } satisfies ToolArtifact,
                   },
         );
@@ -326,6 +335,7 @@ function ToolCard(props: ToolCallMessagePartProps) {
                     <p className="text-xs text-muted-foreground">
                         {t('assistant.approval.body', { tool: title })}
                     </p>
+                    {a.extension && <PrivacyNotice ext={a.extension} />}
                     <div className="flex flex-wrap gap-2">
                         <Button
                             size="sm"
@@ -347,6 +357,87 @@ function ToolCard(props: ToolCallMessagePartProps) {
                     </div>
                 </div>
             )}
+        </div>
+    );
+}
+
+/**
+ * The privacy declaration of an extension a call installs: approving the
+ * call accepts it for the workspace, as the Market's install button does.
+ */
+function PrivacyNotice({ ext }: { ext: AssistantExtensionNotice }) {
+    const t = useT();
+    const p = ext.privacy;
+    return (
+        <div
+            className="grid gap-1.5 rounded-lg border bg-background p-2.5 text-xs"
+            data-testid="assistant-extension-privacy"
+        >
+            <p className="flex items-center gap-1.5 font-medium">
+                <ShieldCheck className="size-3.5 text-primary" />
+                {t('assistant.approval.privacy', {
+                    name: ext.name,
+                    version: p.version,
+                })}
+            </p>
+            <p>
+                <span className="font-medium">{t('market.privacy.role')}:</span>{' '}
+                {p.role}
+            </p>
+            <p>
+                <span className="font-medium">
+                    {t('market.privacy.flows')}:
+                </span>{' '}
+                {p.flows.length === 0
+                    ? t('market.privacy.noFlows')
+                    : p.flows
+                          .map(
+                              (f) =>
+                                  `${f.purpose} (${f.data.join(', ')}${f.destination ? ` → ${f.destination}` : ''})`,
+                          )
+                          .join('; ')}
+            </p>
+            {p.stored.length > 0 && (
+                <p>
+                    <span className="font-medium">
+                        {t('market.privacy.stored')}:
+                    </span>{' '}
+                    {p.stored
+                        .map(
+                            (s) =>
+                                `${s.purpose ?? s.data.join(', ')} (${t(`market.privacy.forms.${s.form}` as MessageKey)}, ${t(`market.privacy.retention.${s.retention}` as MessageKey)})`,
+                        )
+                        .join('; ')}
+                </p>
+            )}
+            {p.not_done.length > 0 && (
+                <p>
+                    <span className="font-medium">
+                        {t('market.privacy.notDone')}:
+                    </span>{' '}
+                    {p.not_done.join('; ')}
+                </p>
+            )}
+            <p>
+                <span className="font-medium">
+                    {t('market.privacy.responsibility')}:
+                </span>{' '}
+                {p.responsibility}
+            </p>
+            <p className="text-muted-foreground">
+                {p.subprocessor
+                    ? t('market.privacy.subprocessor')
+                    : t('market.privacy.noSubprocessor')}{' '}
+                {t('assistant.approval.privacyAccept')}
+            </p>
+            <Link
+                href={`/market/${encodeURIComponent(ext.key)}`}
+                target="_blank"
+                className="font-medium text-primary underline-offset-4 hover:underline"
+                data-testid="assistant-extension-privacy-link"
+            >
+                {t('assistant.approval.privacyFull')}
+            </Link>
         </div>
     );
 }

@@ -48,6 +48,30 @@ const assistant: Messages['assistant'] = {
             title: 'Kampanya sonuçları',
             prompt: 'Son kampanyalar nasıl sonuç verdi? Sonuçlarını karşılaştır.',
         },
+        extensions: {
+            title: 'Eklentiler',
+            prompt: 'Hangi eklentiler var?',
+        },
+        installedExtensions: {
+            title: 'Kurulu eklentiler',
+            prompt: 'Hangi eklentiler kurulu, bağlantıları çalışıyor mu?',
+        },
+        aiProfiles: {
+            title: 'AI profilleri',
+            prompt: 'Hangi AI profillerimiz var, hangi numaralara yanıt veriyorlar?',
+        },
+        aiProfileHandoff: {
+            title: 'Ekibe devir',
+            prompt: 'Yapay zekâ bir konuşmayı ne zaman ekibe devrediyor?',
+        },
+        supportTickets: {
+            title: 'Destek talepleri',
+            prompt: 'Açık destek taleplerimiz hangileri? Özetler misin?',
+        },
+        supportWaiting: {
+            title: 'Destek yanıtları',
+            prompt: 'Messora destek ekibi taleplerimizden birine yanıt verdi mi?',
+        },
     },
     tool: {
         running: 'Çalışıyor',
@@ -67,6 +91,10 @@ const assistant: Messages['assistant'] = {
         body: 'Asistan “{tool}” işlemini sizin adınıza çalıştırmak istiyor. İşlem denetim kaydına yazılır.',
         approve: 'Onayla ve çalıştır',
         deny: 'Reddet',
+        privacy: '“{name}” gizlilik beyanı (sürüm {version})',
+        privacyAccept:
+            'Onaylarsanız eklenti kurulur ve beyanın tamamı çalışma alanı adına kabul edilir.',
+        privacyFull: 'Beyanın tamamını okuyun',
     },
     status: {
         cancelled: 'Durduruldu.',

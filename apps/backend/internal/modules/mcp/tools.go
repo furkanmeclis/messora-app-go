@@ -22,6 +22,9 @@ var Categories = []Category{
 	{"webhooks", entitlements.MCPWebhooks},
 	{"library", entitlements.MCPLibrary},
 	{"insights", entitlements.MCPInsights},
+	{"market", entitlements.MCPMarket},
+	{"ai_profiles", entitlements.MCPAIProfiles},
+	{"support", entitlements.MCPSupport},
 }
 
 // CategoryKeys are the categories' keys (the OAuth scopes).
@@ -71,6 +74,18 @@ type toolDef struct {
 	// a preview). Its operation must carry x-messora-read-only, which alone
 	// says less: a read-only workspace may also close a conversation.
 	Dry bool
+	// Needs is a plan feature the tool needs besides its pack and its
+	// operation's own: the AI profile tools need AI agents, although the
+	// panel still lists the profiles of a plan without them (to remove them).
+	Needs entitlements.Feature
+	// FreeOnly marks the tool that installs the extension named by
+	// extensionKey: it runs only for a free one (Service.Prepare).
+	FreeOnly bool
+	// AssistantOnly keeps the tool from connected apps: only the in-panel
+	// assistant offers it. Installing an extension accepts its privacy
+	// declaration, which the assistant's approval card shows and a
+	// connected app's client cannot be made to show.
+	AssistantOnly bool
 }
 
 // audiencePacks are the packs of an audience's insights besides its own:
@@ -193,4 +208,63 @@ var toolDefs = []toolDef{
 	{Name: "get_quiet_hours", Category: "insights", Op: "getQuietHours", Title: "Get the workspace's quiet hours"},
 	{Name: "list_meta_rates", Category: "insights", Op: "listMetaRates", Title: "List Meta's message prices", Default: map[string]any{"current": true}, Required: []string{"country"},
 		Description: "Meta's price per message by market, category and currency, with the dates and volume tiers each price applies to. Meta charges these itself. Name the recipients' country (country: \"TR\", required) and, if you know it, the currency of the WhatsApp account: the whole card is longer than one answer. Only today's prices are listed; current: false adds past and announced ones."},
+	// A provider's usage report (docs/PARTNERS.md): what its sub-customers
+	// sent and spent, and each one's credit balance. Only a provider's
+	// workspace has it (the operation's partner feature). Granting,
+	// adjusting or buying credits, the CSV and the rest of the Partner API
+	// stay with people.
+	{Name: "get_partner_usage", Category: "insights", Op: "getPartnerUsage", Title: "Get the provider usage report",
+		Query: []string{"customer_id", "external_id", "from", "to", "group_by", "q", "status", "cursor", "limit"},
+		Description: "The provider programme's usage report: what the sub-customers sent and spent in a date range (the last 30 days by default), " +
+			"with totals, a series by period and a page of customers. Each customer's balance is its credit balance now; expiring_soon is what expires " +
+			"in the next 30 days. meta_cost is Messora's estimate of Meta's cost. Name one customer with customer_id or external_id. Read only: credits " +
+			"are granted and adjusted by a member in the panel."},
+	// The referral programme (docs/BILLING.md): the workspace's code, the
+	// companies that signed up with it (names masked) and the rewards.
+	{Name: "get_referrals", Category: "insights", Op: "getReferrals", Title: "Get the referral programme's status"},
+	// The company's own data requests (Settings, Data and privacy): their status and
+	// timeline. Requesting, cancelling, the ZIP and its password stay with
+	// the member in the panel.
+	{Name: "list_data_requests", Category: "insights", Op: "listDataRequests", Title: "List the company's data requests",
+		Description: "The company's export, anonymization and deletion requests, newest first, with their status and timeline. Read only: a member requests, cancels and downloads them in the panel (Settings, Data and privacy)."},
+	{Name: "get_data_request", Category: "insights", Op: "getDataRequest", Title: "Get a data request",
+		Description: "One export, anonymization or deletion request with its status, deadlines and timeline. Read only: a member cancels it or downloads an export in the panel."},
+
+	// Market (docs/EXTENSIONS.md). Removing an extension, restoring its
+	// items and connecting a store stay in the panel; a paid extension is
+	// installed by a member there.
+	{Name: "list_extensions", Category: "market", Op: "listExtensions", Title: "List the Market's extensions",
+		Description: "The extensions this workspace may install, featured first, with whether each is free and installed."},
+	{Name: "get_extension", Category: "market", Op: "getExtension", Title: "Get an extension",
+		Description: "An extension's guide, what it adds and its privacy declaration (the data it reads, sends and keeps). Show the declaration to the member before they install it (in the Market, or through the in-app assistant)."},
+	{Name: "list_installed_extensions", Category: "market", Op: "listExtensionInstallations", Title: "List the installed extensions",
+		Description: "The workspace's installed extensions with each item they added and its state (present, changed, submitted, missing; automations switched on)."},
+	{Name: "list_extension_connections", Category: "market", Op: "listExtensionConnections", Title: "List an extension's connections",
+		Description: "The accounts (stores) an installed extension is connected to, with their status and health: whether they work and what failed last."},
+	{Name: "install_extension", Category: "market", Op: "installExtension", Title: "Install a free extension", FreeOnly: true, AssistantOnly: true,
+		Description: "Installs a free extension. Read it with get_extension first and show the member its privacy declaration: installing accepts it " +
+			"(accept_privacy: true, privacy_version: the declaration's version). A content pack's items are created as drafts and disabled automations; " +
+			"nothing is sent to anyone. A paid extension is refused: give the member the Market link from the answer."},
+
+	// AI profiles (docs/AI.md): reading and changing a number's AI agent,
+	// and handing a conversation to it. Creating and deleting a profile
+	// stay in the panel.
+	{Name: "list_ai_profiles", Category: "ai_profiles", Op: "listAIProfiles", Title: "List AI profiles", Needs: entitlements.AIAgents},
+	{Name: "get_ai_profile", Category: "ai_profiles", Op: "getAIProfile", Title: "Get an AI profile", Needs: entitlements.AIAgents},
+	{Name: "update_ai_profile", Category: "ai_profiles", Op: "updateAIProfile", Title: "Change an AI profile", Needs: entitlements.AIAgents,
+		Description: "Replaces an AI profile's whole configuration: fields left out go back to their defaults. Read it with get_ai_profile and send every field, the changed ones changed."},
+	{Name: "set_conversation_ai_mode", Category: "ai_profiles", Op: "setConversationAIMode", Title: "Hand a conversation to the AI or take it back",
+		Needs: entitlements.AIAgents, AlsoNeeds: []string{"inbox"}},
+
+	// Support: the workspace's own tickets with Messora's support team, as
+	// every member sees them in the panel. Closing, reopening, rating and
+	// files stay in the panel; the support team's side is never a tool.
+	{Name: "get_support_options", Category: "support", Op: "getSupportOptions", Title: "Get the support form's categories"},
+	{Name: "list_support_tickets", Category: "support", Op: "listSupportTickets", Title: "List the workspace's support tickets"},
+	{Name: "get_support_ticket", Category: "support", Op: "getSupportTicket", Title: "Read a support ticket"},
+	{Name: "create_support_ticket", Category: "support", Op: "createSupportTicket", Title: "Open a support ticket",
+		Body:        []string{"category", "priority", "subject", "description"},
+		Description: "Opens a ticket with Messora's support team as the member. category: a key from get_support_options. The team answers by e-mail and in the panel."},
+	{Name: "reply_to_support_ticket", Category: "support", Op: "replySupportTicket", Title: "Reply to a support ticket", Body: []string{"body"},
+		Description: "Adds the member's reply to a ticket (its creator, or a member with support.manage). A reply reopens a resolved or closed ticket."},
 }

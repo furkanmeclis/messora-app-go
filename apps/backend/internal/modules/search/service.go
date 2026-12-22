@@ -139,7 +139,7 @@ var rules = map[Kind]kindRule{
 		url: func(_ map[string]any, id string) string { return "/automations/" + id }},
 	KindOffers: {pack: "templates", anyOf: []string{"templates.read"}, title: []string{"title"}, subtitle: []string{"product", "coupon_code", "description"},
 		crop: []string{"description"}, url: func(_ map[string]any, id string) string { return "/templates/offers?id=" + id }},
-	KindAIProfiles: {pack: noPack, anyOf: []string{"ai.read"}, session: true, feature: entitlements.AIAgents, title: []string{"name"}, subtitle: []string{"status"},
+	KindAIProfiles: {pack: "ai_profiles", anyOf: []string{"ai.read"}, session: true, feature: entitlements.AIAgents, title: []string{"name"}, subtitle: []string{"status"},
 		url: func(_ map[string]any, id string) string { return "/ai-profiles/" + id }},
 	KindWebhooks: {pack: "webhooks", anyOf: []string{"webhooks.manage"}, feature: entitlements.Webhooks, title: []string{"url"}, subtitle: []string{"description"},
 		url: func(_ map[string]any, id string) string { return "/settings/webhooks?id=" + id }},
@@ -161,10 +161,10 @@ var rules = map[Kind]kindRule{
 	KindQuickReplies: {pack: "inbox", anyOf: []string{"quick_replies.read"}, session: true, title: []string{"title"}, subtitle: []string{"shortcut", "body"},
 		crop: []string{"body"}, url: func(_ map[string]any, id string) string { return "/settings/quick-replies?id=" + id }},
 	// Every member sees the company's tickets (GET /support/tickets).
-	KindSupportTickets: {pack: noPack, session: true, member: true, title: []string{"subject"}, subtitle: []string{"number"},
+	KindSupportTickets: {pack: "support", session: true, member: true, title: []string{"subject"}, subtitle: []string{"number"},
 		url: func(_ map[string]any, id string) string { return "/support/" + id }},
 	KindPresets:    {pack: "automations", anyOf: []string{"automations.read"}, session: true},
-	KindExtensions: {pack: noPack, anyOf: []string{"extensions.manage"}, session: true},
+	KindExtensions: {pack: "market", anyOf: []string{"extensions.manage"}, session: true},
 	KindHelp:       {pack: "insights", session: true, member: true},
 }
 
@@ -201,7 +201,8 @@ func granted(c *principal.MCP, pack string) bool {
 }
 
 // notGranted are the kinds among kinds that the member behind a connected
-// app may search and the connection may not.
+// app may search and the connection may not. A kind no pack shows (the
+// team's members) is left out: no connection can be granted it.
 func notGranted(p *principal.Principal, plan entitlements.Plan, kinds []Kind) []Kind {
 	if p.MCP == nil {
 		return nil
@@ -210,7 +211,7 @@ func notGranted(p *principal.Principal, plan entitlements.Plan, kinds []Kind) []
 	member.MCP = nil
 	var out []Kind
 	for _, k := range AllKinds {
-		if containsKind(kinds, k) && allowed(&member, plan, k) && !allowed(p, plan, k) {
+		if containsKind(kinds, k) && rules[k].pack != noPack && allowed(&member, plan, k) && !allowed(p, plan, k) {
 			out = append(out, k)
 		}
 	}
@@ -551,12 +552,17 @@ var actions = []action{
 		words: "ayarlar ayarlara git yapılandırma settings preferences configuration"},
 	{key: "market.open", title: "Open the market", url: "/market", perm: "extensions.manage",
 		words: "market eklenti uzantı mağaza paket aç extension add-on store marketplace open"},
+	{key: "partner.open", title: "Open my customers", url: "/partner/customers", perm: "partner.read", feature: entitlements.Partner,
+		words: "müşterilerim alt müşteri iş ortağı partner sağlayıcı kredi bakiye bakiyesi my customers sub-customer provider credits balance open"},
+	{key: "partner.usage", title: "See the usage report", url: "/partner/usage", perm: "partner.read", feature: entitlements.Partner,
+		words: "kullanım raporu tüketim gönderim kredi bakiye bakiyesi harcama iş ortağı partner sağlayıcı usage report consumption sends credits balance spend provider"},
 	{key: "support.ticket_create", title: "Contact support", url: "/support/new", member: true,
 		words: "destek talebi yardım sorun bildir iletişim support ticket help problem contact"},
 }
 
 // quickActions are the actions p may take whose words match q (all of
-// them for an empty query); a feature outside the plan locks the action.
+// them for an empty query); a feature outside the plan locks the action,
+// or leaves it out when the feature is admitted by application only.
 func quickActions(p *principal.Principal, plan entitlements.Plan, q string) []QuickAction {
 	words := strings.Fields(Fold(q))
 	var out []QuickAction
@@ -577,6 +583,11 @@ func quickActions(p *principal.Principal, plan entitlements.Plan, q string) []Qu
 		}
 		qa := QuickAction{Key: a.key, Title: a.title, URL: a.url}
 		if a.feature != "" && !plan.Has(a.feature) {
+			// A feature admitted by application (partner) is not an
+			// upgrade to offer: the action is left out, not locked.
+			if entitlements.AdmissionOnly(a.feature) {
+				continue
+			}
 			qa.Locked, qa.Feature = true, string(a.feature)
 		}
 		out = append(out, qa)

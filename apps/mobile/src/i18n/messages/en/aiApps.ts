@@ -34,7 +34,19 @@ const aiApps = {
         },
         insights: {
             name: 'Search and analytics',
-            desc: 'Overview and insights, quiet hours, Meta prices; search and your notifications in the areas you allow here.',
+            desc: 'Overview and insights, quiet hours, Meta prices, referrals, the status of data requests and, for providers, the usage of their customers; search and your notifications in the areas you allow here.',
+        },
+        market: {
+            name: 'Market',
+            desc: 'Read the Market’s extensions, their connections and what they added (installing stays in the Market).',
+        },
+        ai_profiles: {
+            name: 'AI profiles',
+            desc: 'Read and change AI profiles; hand a conversation to the AI or take it back.',
+        },
+        support: {
+            name: 'Support',
+            desc: 'Your workspace’s support tickets with Messora: read, open and reply.',
         },
     },
     title: 'AI apps',

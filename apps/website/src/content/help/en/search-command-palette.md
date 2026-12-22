@@ -4,7 +4,7 @@ seoTitle: "Command palette, search and shortcuts | Messora"
 description: "Search contacts, conversations, messages, campaigns and more with the Messora command palette (⌘K / Ctrl+K); use quick actions and keyboard shortcuts."
 category: "workspace"
 order: 4
-updated: 2026-11-29
+updated: 2026-12-22
 howto:
   name: "How to search with the Messora command palette"
   steps:
@@ -38,14 +38,20 @@ Your text is searched in these groups:
 | **Contacts** | Name, WhatsApp profile name, phone, e-mail, tags, custom fields |
 | **Conversations** | Contact name, phone, the text of the last message |
 | **Messages** | Message text from the last 6 months |
+| **Groups**, **Segments** and **Tags** | Names and descriptions |
 | **Campaigns** | The campaign's name and the name of its template |
 | **Templates** | Template name and text |
-| **Automations** | Name and description |
+| **Quick replies** | Shortcut and text |
+| **Automations** and **Ready-made automations** | Name and description |
 | **Offers** | Title, product, coupon code, description |
 | **AI agents** | AI profile names |
+| **Phone numbers** | Number and display name |
 | **Webhooks** | Endpoint address, description, events |
 | **Team** | Members' names, e-mail addresses and roles |
 | **Library** | File name, folder, tags |
+| **Market** | Installed extensions and the extensions you can install |
+| **Support tickets** | Subject and ticket number |
+| **Help articles** | Title and description of the help center articles |
 | **Pages** and **Settings** | The panel's pages and settings pages |
 | **Quick actions** | The actions below |
 
@@ -73,6 +79,8 @@ Type the name of an action to start it directly:
 
 - **New campaign**, **Add a contact**, **Import contacts**, **Upload a file to the library**
 - **Create a template**, **Create an automation**, **Create an offer**, **Create an AI agent**
+- **Create a group**, **Create a segment**, **Contact support**, **Open the market**
+- **Open my customers**, **See the usage report** (partner plans only)
 - **Add a webhook**, **Invite a teammate**, **Go to settings**
 - **Switch light / dark theme**, **Change language**, **Sign out**
 
@@ -119,6 +127,8 @@ The letters after **G**:
 | P | Campaigns | W | Webhooks |
 | T | Templates | L | Audit log |
 | B | Library | F | Failed jobs |
+| E | Market | D | Support |
+| O | Notifications | | |
 | A | Automations | S | Settings |
 | J | AI assistant | M | Profile |
 | G | Security | | |

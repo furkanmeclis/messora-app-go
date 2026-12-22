@@ -178,12 +178,101 @@ read at every request, so a change applies immediately.
 | `automations` | `mcp_automations` | list_automations, get_automation, create_automation, update_automation, set_automation_active, list_automation_presets, install_automation_preset, list_automation_runs |
 | `webhooks` | `mcp_webhooks` | list_webhook_event_types, list_webhook_endpoints, get_webhook_endpoint, create_webhook_endpoint, update_webhook_endpoint, test_webhook_endpoint, list_webhook_deliveries |
 | `library` | `mcp_library` | list_media_assets, get_media_asset |
-| `insights` | `mcp_insights` | search (P5 `/search`), get_overview, get_tag_insights, get_segment_insights, get_group_insights, list_notifications, get_quiet_hours, list_meta_rates |
+| `insights` | `mcp_insights` | search (P5 `/search`), get_overview, get_tag_insights, get_segment_insights, get_group_insights, list_notifications, get_quiet_hours, list_meta_rates, get_referrals, list_data_requests, get_data_request; get_partner_usage for providers |
+| `market` | `mcp_market` | list_extensions, get_extension, list_installed_extensions, list_extension_connections; install_extension (free extensions only) in the in-panel assistant alone |
+| `ai_profiles` | `mcp_ai_profiles` (and `ai_agents`) | list_ai_profiles, get_ai_profile, update_ai_profile, set_conversation_ai_mode (also needs `inbox`) |
+| `support` | `mcp_support` | get_support_options, list_support_tickets, get_support_ticket, create_support_ticket, reply_to_support_ticket |
 
-76 tools in all. A pack may gain tools later: an app that was granted the pack
+94 tools in all, 93 for connected apps (install_extension is the assistant's only). A pack may gain tools later: an app that was granted the pack
 gets them without asking again, within the member's role. Each addition is in
 CHANGELOG.md, and the pack's text on the consent screen (`mcp.categories` in
 the panel, `aiApps.packs` in the mobile app) names what is new.
+
+**Market.** The extensions are read as the Market shows them to the member
+(extensions.manage). Installing accepts the extension's privacy declaration,
+which a connected app's client cannot be made to show, so install_extension
+is never listed or callable for a connected app (`toolDef.AssistantOnly`,
+checked by `Tool.Allowed`; `TestNewPacksFollowThePlanAndRole`,
+`TestMCPNewPacks`): the member installs from the Market, or asks the in-panel
+assistant. There it installs **free** extensions only: the operation itself
+does not check the price, so the tool does (`toolDef.FreeOnly`,
+`Service.Prepare`). It reads the extension as the member before the approval
+card; a paid one is refused with `PAID_EXTENSION` and the Market's link
+(`details.market_url`), so it never reaches the member as a card and the
+installation never runs. A free one's card shows its privacy declaration
+(`AssistantPart.extension`, with `market_url` to the full text), and
+approving accepts it, as the Market's install button does. A mobile app older
+than 1.0.2 cannot show it, so its approval is refused (`UPDATE_REQUIRED`,
+docs/ASSISTANT.md). Removing an extension, restoring its items and
+connecting a store (credentials) stay in the panel; the extensions' "status"
+is list_extension_connections (each connection's health). There is no
+enable or disable operation for an extension, so there is no tool for it.
+
+**Error codes of the tools.** Besides the API's own codes, a tool call can
+answer: `PAID_EXTENSION` (install_extension for a paid extension; details
+`market_url`), `EXTENSION_UNREADABLE` (the extension could not be read before
+installing), `UNKNOWN_TOOL` (a tool the member or the connection does not
+have) and, on the assistant's approval request, `UPDATE_REQUIRED` (a mobile
+app too old to show a privacy declaration, or a mobile session whose version
+is unknown; details `market_url`) and `PRIVACY_DECLARATION_CHANGED` (the
+call accepts another declaration than the card showed; the call does not
+run).
+
+**AI profiles.** The tools need the plan's `ai_agents` too (`toolDef.Needs`):
+the operations do not carry the feature, because the panel lists a
+downgraded workspace's profiles so they can be removed. update_ai_profile
+replaces the whole configuration (`PUT`): its description tells the model to
+read the profile first and send every field. set_conversation_ai_mode hands a
+conversation to the AI or takes it back; it answers with the conversation, so
+a connected app also needs `inbox`. Creating, deleting and testing a profile
+stay in the panel.
+
+**Support.** The workspace's own tickets with Messora's support team, as
+every member sees them in the panel (no permission; replying needs the
+ticket's creator or support.manage, as in the panel). Internal notes of the
+support team are never part of a ticket, and the support team's side
+(`/platform/support/*`) is never a tool. Closing, reopening, rating and files
+stay in the panel; tickets get no attachments through a tool. An AI client
+(a connected app or the assistant) reads no member's e-mail in a ticket (the
+creator's, and the one stored with the ticket's context), and the support
+team's replies are signed "Messora", without the agent's name or id, and
+system events (a status, priority or category change, a merge) name nobody;
+the panel keeps the full view (`TestTicketsForAIClients`, `TestMCPNewPacks`).
+Reading a ticket through a tool marks its replies read for its creator, as in
+the panel.
+
+The consent screen marks a pack "not in your plan" when the plan opens none
+of its tools: AI profiles on a plan without AI agents
+(`TestConsentPackNotInPlanWithoutItsTools`). The assistant checks a tool's
+own pack in the plan but not the packs of `AlsoNeeds`: those protect what a
+third-party app sees, and the member reads the same data in the panel.
+
+**Partners, referrals and privacy requests.** Four reads in `insights`.
+get_partner_usage is the provider programme's usage report
+(`getPartnerUsage`, partner.read): what the sub-customers sent and spent,
+and each one's credit balance now. Its operation carries the `partner`
+feature, which only a provider's workspace has (admitted by application), so
+every other workspace neither lists nor calls it, in connected apps and in
+the assistant alike. It answers in JSON only (no `format`: the CSV is an
+export). Granting, adjusting or buying credits and the rest of the Partner
+API are never tools (`TestPartnerReferralAndPrivacyReads`,
+`TestCatalogueExcludesCriticalOperations`). get_referrals is the referral
+programme as Settings shows it (settings.read): the code and link, the
+invited companies (names masked), their status and the rewards. Its first
+read creates the workspace's referral code, as the panel's first view does
+(no approval: it changes nothing else).
+list_data_requests and get_data_request read the company's export,
+anonymization and deletion requests with their status and timeline
+(privacy.manage, the owner). The privacy module lets a member's AI client
+read them (`privacy.reader`); requesting, cancelling, the export's download
+and its ZIP password stay with the person in the panel (`privacy.member`
+refuses connected apps and the assistant there). The answer holds no member's e-mail: the requester is named only (the
+e-mail is empty), and an actor whose name is an e-mail (a member without a
+name) has none. A platform admin who decided the request reads as
+"Messora" (`privacy.forAIClient`). It never holds the file key, a link, the
+ZIP password or the requester's address
+(`TestMCPPartnerReferralAndPrivacyReads`). The panel and the platform keep
+the full view.
 
 **Tools that need more than their pack.** The insights of a tag, a segment
 and a group (get_tag_insights, get_segment_insights, get_group_insights) name
@@ -232,6 +321,8 @@ The assistant also answers in the mobile app, whose sessions may call only
 `search` answers from several packs at once, so it follows them: a connection
 finds a type of record only when it was granted the pack whose tools show the
 same records. Help articles have no tool of their own and go with `insights`.
+Members are in no pack: no connection finds them, and `not_granted` never
+names them.
 
 | Pack | Types `search` may return |
 |---|---|
@@ -244,7 +335,10 @@ same records. Help articles have no tool of their own and go with `insights`.
 | `webhooks` | webhook endpoints |
 | `library` | media library files |
 | `insights` | help articles |
-| none | members, AI profiles, support tickets, extensions: never found |
+| `market` | extensions of the Market |
+| `ai_profiles` | AI profiles |
+| `support` | support tickets |
+| none | members: never found |
 
 The answer names the types left out in `not_granted`: nothing found does not
 mean that nothing exists. Until December 2026 `insights` alone searched
@@ -257,46 +351,22 @@ back. A new type of search result needs a pack, or `noPack`, in
 `list_notifications` follows the packs in the same way, because a
 notification quotes what it is about (the text of a message, a contact's
 name): inbox, contacts, campaigns and automations notifications need the pack
-of that name, WhatsApp account notifications `messaging`. Notifications about
-payments, the plan, sign-ins and support tickets never reach a connected app;
+of that name, WhatsApp account notifications `messaging`, support ticket
+notifications `support`. Notifications about payments, the plan and sign-ins
+never reach a connected app;
 the in-panel assistant reads an allow list that leaves out payments, the plan
 and sign-ins, so a new category stays hidden until it is placed.
 `unread_count` counts only what is listed. A new notification category needs
 a place in `categoryPack` (`internal/modules/notify/api.go`,
 `TestNotificationsAnAIHelperReads`).
 
-`search` answers from several packs at once, so it follows them: a connection
-finds a type of record only when it was granted the pack whose tools show the
-same records. Quick replies have no tool of their own yet and go with the inbox, help
-articles with `insights`.
-
-| Pack | Types `search` may return |
-|---|---|
-| `contacts` | contacts, groups, segments, tags |
-| `inbox` | conversations, messages, quick replies |
-| `messaging` | phone numbers |
-| `templates` | templates, offers |
-| `campaigns` | campaigns |
-| `automations` | automations, ready-made automations |
-| `webhooks` | webhook endpoints |
-| `library` | media library files |
-| `insights` | help articles |
-| none | members, AI profiles, support tickets, extensions: never found |
-
-The answer names the types left out in `not_granted`: nothing found does not
-mean that nothing exists. Until December 2026 `insights` alone searched
-everything the member could read. Existing connections find less since then;
-connecting the app again and allowing the missing packs brings the types
-back. A new type of search result needs a pack, or `noPack`, in
-`internal/modules/search/service.go`
-(`TestKindsFollowTheConnectionsPacks`).
-
 **Never tools** (critical operations, docs/PHASE-18.md §2): deleting
 anything (the workspace, contacts, campaigns …), ownership, members, roles
 and invitations, API keys and sessions, billing, payments and the plan,
 security and two-factor settings, workspace settings (except reading the quiet
 hours and Meta's prices, two exact paths), data exports and imports, rotating
-secrets. `TestCatalogueExcludesCriticalOperations` keeps
+secrets, buying, granting or adjusting credits (partners', the platform's),
+installing a paid extension. `TestCatalogueExcludesCriticalOperations` keeps
 the catalogue that way; bulk tools accept ids (≤ 1000), never a filter.
 
 Results are the operation's `data` (plus `next_cursor`/`total`) as JSON
@@ -343,11 +413,13 @@ characters.
 
 ## Plans
 
-`mcp_server` (Integrations) and the nine packs (group "MCP tool packs") are
+`mcp_server` (Integrations) and the twelve packs (group "MCP tool packs") are
 plan features like any other, edited in the platform panel's plan editor.
 Migration 00049 gives Growth `mcp_server` with contacts, inbox, messaging,
 templates, library and insights; Pro and Enterprise every pack; Starter
-none. The built-in default plan (self-hosted without plans) has everything.
+none. Migration 00125 adds `mcp_market` and `mcp_support` to every plan with
+`ai_assistant`, and `mcp_ai_profiles` to every plan with `ai_agents`. The
+built-in default plan (self-hosted without plans) has everything.
 
 ## Admin gate
 
@@ -403,6 +475,36 @@ panel's page). Design: docs/superpowers/specs/2026-12-13-admin-mcp-gate-design.m
   `GET /platform/admin-mcp/info`, `GET /platform/admin-mcp/connections`,
   `DELETE /platform/admin-mcp/connections/{id}`,
   `POST /platform/oauth/consent/preview`, `POST /platform/oauth/consent`.
+
+## Adding a module
+
+A new module (a page, an API tag) must reach the palette, the search and the
+assistant, or say why not. Go through this list:
+
+1. **Palette page:** add the page to `NAV` (`apps/web/src/lib/navigation.ts`)
+   or `SETTINGS_ITEMS` (`settings-nav.ts`). A page that should not be listed
+   goes into `PALETTE_EXCLUDED` in `apps/web/src/lib/palette-guard.test.ts`, with
+   the reason.
+2. **Search kind:** records people look for by name get a kind in the search
+   module (rules, loader, hit URL, a section label in all locales).
+3. **Quick action:** the one or two things people start from the palette
+   (create, open) go to the quick actions in
+   `apps/backend/internal/modules/search/service.go`, with the permission and
+   plan feature of the operation, and a `quick.*` label in every locale
+   (`apps/web/src/i18n/messages/*/search.ts`).
+4. **MCP pack:** add tools to a pack in `tools.go` for the operations the
+   assistant may use. Never tools: deletes, members and roles, API keys and
+   sessions, billing and payments, security, workspace settings writes,
+   exports. A tag with tenant operations and no tool goes into
+   `mcpExcludedTags` in `apps/backend/internal/modules/mcp/coverage_test.go`,
+   with the reason. The guard sees new tags only: a new operation in an
+   existing tag is not caught, so check the tag's pack yourself.
+5. **Docs:** this page's tool list, the help article about search, and
+   `docs/FEATURE_MATRIX.md`.
+
+Two tests keep the list honest: `TestEveryTenantTagHasAPackOrAReason` (Go)
+and `palette-guard.test.ts` (web). They fail when a tag or a page is neither
+covered nor excluded with a reason.
 
 ## Not (yet)
 

@@ -49,6 +49,12 @@ func partToAPI(p Part) api.AssistantPart {
 			args = map[string]any{}
 		}
 		out.Args = &args
+		if len(p.Extension) > 0 {
+			var ext api.AssistantExtensionNotice
+			if json.Unmarshal(p.Extension, &ext) == nil {
+				out.Extension = &ext
+			}
+		}
 		if p.Result != "" {
 			var v any
 			if json.Unmarshal([]byte(p.Result), &v) == nil {

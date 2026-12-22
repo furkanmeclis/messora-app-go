@@ -272,6 +272,15 @@ func (s *Service) Decide(ctx context.Context, p *principal.Principal, threadID u
 			return apperr.Conflict("ASSISTANT_NOT_PENDING", "This action was already decided")
 		}
 		if approve {
+			if tool := sess.byName[m.Parts[idx].Name]; tool != nil && tool.FreeOnly {
+				v, mobile, err := clientAppVersion(ctx, q, p)
+				if err != nil {
+					return err
+				}
+				if err := approvalNeedsUpdate(v, mobile, tool, &m.Parts[idx]); err != nil {
+					return err
+				}
+			}
 			m.Parts[idx].State = StateRunning
 		} else {
 			m.Parts[idx].State = StateDenied
@@ -290,6 +299,11 @@ func (s *Service) Decide(ctx context.Context, p *principal.Principal, threadID u
 	case tool == nil:
 		// The role or the plan changed since the call was proposed.
 		part.State, part.Result = StateError, errorJSON("FORBIDDEN", "This tool is no longer available to you")
+	case tool.FreeOnly && !cardMatchesCall(part):
+		// The member approved the declaration on the card; a call that
+		// accepts another version does not run.
+		part.State, part.Result = StateError, errorJSON("PRIVACY_DECLARATION_CHANGED",
+			"The privacy declaration shown is not the one this call accepts: read the extension again with get_extension and propose the install again")
 	default:
 		emit(Event{"tool", part})
 		s.execute(ctx, sess, tool, part)
@@ -461,6 +475,11 @@ func (s *Service) loop(ctx context.Context, sess *session, m *Msg, emit Emit) er
 				part.State = StateRunning
 				if !tool.ReadOnly() {
 					part.State = StatePending
+					prep := s.prepareCall(ctx, sess, tool, &part)
+					if prep.Refusal != nil {
+						part.State, part.Result = StateError, cut(prep.Refusal.Text, maxResultChars)
+					}
+					part.Extension = prep.Extension
 				}
 			}
 			m.Parts = append(m.Parts, part)
@@ -515,6 +534,19 @@ func (s *Service) execute(ctx context.Context, sess *session, tool *mcp.Tool, pa
 	if !tool.ReadOnly() && out.Status != 0 {
 		s.hooks.audit(cctx, sess, actionToolCall, part, tool, out.Status)
 	}
+}
+
+// prepareCall checks a call that changes data as the member before it waits
+// for approval (mcp.Service.Prepare).
+func (s *Service) prepareCall(ctx context.Context, sess *session, tool *mcp.Tool, part *Part) mcp.Preparation {
+	var args map[string]any
+	_ = json.Unmarshal(part.Args, &args)
+	if args == nil {
+		args = map[string]any{}
+	}
+	d := *sess.p
+	d.Assistant = &principal.Assistant{ThreadID: sess.thread.ID}
+	return s.o.Tools.Prepare(apiguard.WithDelegate(principal.With(ctx, &d), &d), tool, args)
 }
 
 // auditTool records an approved (or denied) write tool in the workspace's

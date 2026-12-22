@@ -35,7 +35,7 @@ There are four ways to reach the assistant:
 
 {{shot:assistant|The AI assistant side panel: a question, the tools the assistant used and an answer as a table.}}
 
-The first time, suggested questions appear based on the tools your role can use, such as **Waiting conversations**, **New contacts**, **Approved templates** and **Campaign results**.
+The first time, suggested questions appear based on the tools your role can use, such as **Waiting conversations**, **New contacts**, **Approved templates**, **Campaign results**, **Extensions**, **AI profiles** and **Support tickets**.
 
 ## Chats
 
@@ -57,7 +57,7 @@ The assistant uses the **same tools** as the MCP server that outside AI apps con
 | Automations | Creating and updating automations, switching them on and off, adding ready-made automations, listing runs |
 | Webhooks | Listing, creating, updating and testing endpoints, deliveries |
 | Library | Listing and viewing media files |
-| Insights | Searching the workspace, the overview, tag, segment and group insights, your notifications, quiet hours, Meta's message prices |
+| Insights | Searching the workspace, the overview, tag, segment and group insights, your notifications, quiet hours, Meta's message prices, the referral programme, the status of your data requests and, for providers, your customers' usage |
 
 The tools you get are limited by two things:
 
@@ -72,6 +72,8 @@ Tools that read (listing, searching, fetching details) run at once, and their re
 2. Check the parameters.
 3. **Approve and run** runs the action as you; **Decline** cancels it and tells the assistant you declined.
 
+When the assistant offers to install an extension, the card also shows the extension's privacy declaration: approving installs it and accepts the declaration for the workspace, as the Market's install button does. The card links to the full declaration in the Market. The assistant installs free extensions only; for a paid one it gives you the Market's link instead of a card. The mobile app approves installs from version 1.0.2; older versions ask you to update or to install in the Market.
+
 Every approved change is written to the audit log in your name, marked "via the AI assistant". If you write a new message while a card is waiting, the waiting action never runs. To change a parameter, decline and ask the assistant to correct it.
 
 > **Important:** The assistant can make mistakes; check important answers and never approve a card without reading it.
@@ -83,7 +85,7 @@ Critical actions are not available to the assistant at all, not even with approv
 - deleting anything (contacts, campaigns, the workspace…),
 - members, roles and invitations, and transferring ownership,
 - managing API keys and sessions,
-- payments, invoices and the plan,
+- payments, invoices and the plan, buying credits, installing paid extensions,
 - security and two-factor settings, changing workspace settings,
 - exporting and importing data.
 

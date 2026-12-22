@@ -49,6 +49,8 @@ const search: Messages['search'] = {
         segment_create: 'Segment erstellen',
         support_ticket_create: 'Support kontaktieren',
         market_open: 'Marktplatz öffnen',
+        partner_open: 'Meine Kunden öffnen',
+        partner_usage: 'Nutzungsbericht ansehen',
         theme: 'Helles / dunkles Design umschalten',
         language: 'Sprache ändern',
         logout: 'Abmelden',
@@ -57,6 +59,12 @@ const search: Messages['search'] = {
         theme: 'theme dark light mode design dunkel hell modus',
         language: 'language locale sprache',
         logout: 'logout sign out exit abmelden ausloggen',
+        settingsPages: {
+            privacy:
+                'datenanfrage export anonymisieren löschen personenbezogene daten dsgvo gdpr kvkk herunterladen datenschutz',
+            referrals:
+                'empfehlung einladung code link prämie belohnung weiterempfehlen freunde programm',
+        },
     },
     context: {
         title: 'Aktionen für {name}',

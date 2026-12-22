@@ -375,3 +375,39 @@ test('a help article always opens in a new tab, a panel page does not', () => {
         ['open', 'openNewTab'],
     );
 });
+
+test('data requests and referrals are found by the words people use', async () => {
+    for (const locale of ['tr', 'en', 'de', 'es', 'fr', 'it']) {
+        const search = (await import(`../i18n/messages/${locale}/search.ts`))
+            .default;
+        const nav = (await import(`../i18n/messages/${locale}/settings-nav.ts`))
+            .default;
+        for (const id of ['privacy', 'referrals'] as const) {
+            const words = search.keywords.settingsPages?.[id];
+            assert.ok(words, `${locale}: no words for ${id}`);
+            // A word of the list that the label lacks finds the page only
+            // through the list.
+            const label: string = nav.items[id];
+            const extra = (words as string)
+                .split(/\s+/)
+                .find((w) => !matchesQuery(w, label));
+            assert.ok(extra, `${locale}: every word of ${id} is in its label`);
+            assert.ok(matchesQuery(extra, label, words), `${locale}: ${extra}`);
+        }
+    }
+    const tr = (await import('../i18n/messages/tr/search.ts')).default;
+    const trNav = (await import('../i18n/messages/tr/settings-nav.ts')).default;
+    const finds = (q: string, id: 'privacy' | 'referrals') =>
+        matchesQuery(q, trNav.items[id], tr.keywords.settingsPages[id]);
+    for (const q of [
+        'kvkk',
+        'veri talebi',
+        'dışa aktar',
+        'anonimleştir',
+        'verilerimi sil',
+    ])
+        assert.ok(finds(q, 'privacy'), q);
+    for (const q of ['referans', 'davet kodu', 'tavsiye', 'odul'])
+        assert.ok(finds(q, 'referrals'), q);
+    assert.ok(!finds('kvkk', 'referrals'));
+});

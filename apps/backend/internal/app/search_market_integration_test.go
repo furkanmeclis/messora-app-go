@@ -207,11 +207,12 @@ func TestMCPSearchFollowsThePacks(t *testing.T) {
 	}
 	const redirect = "https://claude.ai/api/mcp/auth_callback"
 	for scope, want := range map[string]string{
-		"insights":             "help_articles",
-		"insights contacts":    "contacts groups segments tags help_articles",
-		"insights inbox":       "conversations messages quick_replies help_articles",
-		"insights messaging":   "phone_numbers help_articles",
-		"insights automations": "automation_presets help_articles",
+		"insights":                            "help_articles",
+		"insights contacts":                   "contacts groups segments tags help_articles",
+		"insights inbox":                      "conversations messages quick_replies help_articles",
+		"insights messaging":                  "phone_numbers help_articles",
+		"insights automations":                "automation_presets help_articles",
+		"insights market support ai_profiles": "extensions support_tickets help_articles",
 	} {
 		s := h.mcpSession(h.mcpConnect(owner, h.mcpClient("App "+scope, redirect), redirect, scope)["access_token"].(string))
 		var last map[string]any
@@ -234,10 +235,13 @@ func TestMCPSearchFollowsThePacks(t *testing.T) {
 			t.Errorf("%s, by name: %q, want %q", scope, got, want)
 		}
 		// The answer names what was left out, so that nothing found is not
-		// read as nothing there.
+		// read as nothing there. Members are in no pack, so never named.
 		out := strs(last["not_granted"])
-		for _, k := range []string{"users", "support_tickets", "extensions", "ai_profiles", "contacts"} {
-			if slices.Contains(out, k) == (k == "contacts" && strings.Contains(scope, "contacts")) {
+		if slices.Contains(out, "users") {
+			t.Errorf("%s: not granted names members: %v", scope, out)
+		}
+		for k, pack := range map[string]string{"contacts": "contacts", "support_tickets": "support", "extensions": "market", "ai_profiles": "ai_profiles"} {
+			if slices.Contains(out, k) == slices.Contains(strings.Fields(scope), pack) {
 				t.Errorf("%s: not granted: %v (%s)", scope, out, k)
 			}
 		}

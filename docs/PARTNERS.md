@@ -599,6 +599,13 @@ the panel's sidebar (hidden otherwise):
   notification mode, and links to API keys and Webhooks (the Partner API
   events are a group of the endpoint form).
 
+The command palette offers such a workspace "Open my customers" and "See the
+usage report" (quick actions `partner.open` and `partner.usage`, with
+partner.read); other workspaces never see them, not even locked. Connected
+apps (MCP) and the AI assistant read the usage report with
+`get_partner_usage` (docs/MCP.md, `insights` pack, JSON only); grants,
+adjustments and the rest of the Partner API are never tools.
+
 The platform admin's **Providers** area has the provider report: the
 overview (`/providers/report`) and one provider's (`/providers/report/{tenantId}`).
 

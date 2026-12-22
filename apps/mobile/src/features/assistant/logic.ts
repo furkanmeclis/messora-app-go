@@ -274,6 +274,12 @@ export const SUGGESTIONS = [
     'contacts',
     'templates',
     'campaigns',
+    'extensions',
+    'installedExtensions',
+    'aiProfiles',
+    'aiProfileHandoff',
+    'supportTickets',
+    'supportWaiting',
 ] as const;
 export type SuggestionKey = (typeof SUGGESTIONS)[number];
 
@@ -282,6 +288,12 @@ const SUGGESTION_CATEGORY: Record<SuggestionKey, string> = {
     contacts: 'contacts',
     templates: 'templates',
     campaigns: 'campaigns',
+    extensions: 'market',
+    installedExtensions: 'market',
+    aiProfiles: 'ai_profiles',
+    aiProfileHandoff: 'ai_profiles',
+    supportTickets: 'support',
+    supportWaiting: 'support',
 };
 
 /** The suggestions the member's tools can answer. */

@@ -53,6 +53,17 @@ const market: Messages['market'] = {
         subprocessor: 'Bir üçüncü taraf Messora adına veri işler.',
         noSubprocessor: 'Hiçbir üçüncü taraf veri işlemez.',
         optional: 'isteğe bağlı',
+        forms: {
+            encrypted: 'şifreli',
+            plain: 'olduğu gibi',
+            hashed: 'özetlenmiş (hash)',
+        },
+        retention: {
+            until_uninstalled: 'kaldırılana kadar',
+            '30_days': '30 gün',
+            '90_days': '90 gün',
+            '1_year': '1 yıl',
+        },
     },
     install: {
         button: 'Kur',

@@ -113,4 +113,5 @@
 | Yük testleri | 10 | Implemented (100k alıcılı kampanya: 0 duplicate/0 kayıp; 100k satır import; 10k konuşmalı inbox p95) |
 | Backup / restore dokümanı ve provası | 10 | Implemented (`scripts/backup.sh`, `restore.sh`, CI'da `backup-restore-test.sh`; docs/OPERATIONS.md) |
 | OpenTelemetry tracing | 10 | Implemented (OTLP ile isteğe bağlı: API istekleri, kuyruk görevleri, sorgular, Meta çağrıları; loglarda trace_id) |
+| Kapsam korumaları (palet, MCP) | 20 | Implemented (yeni sayfa palette, yeni OpenAPI etiketi MCP paketinde ya da gerekçeli dışlama listesinde değilse test düşer; `apps/web/src/lib/palette-guard.test.ts`, `apps/backend/internal/modules/mcp/coverage_test.go`; kontrol listesi docs/MCP.md "Adding a module") |
 | i18n (EN + TR) | v1.x | Missing |

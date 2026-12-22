@@ -70,11 +70,18 @@ const (
 	MCPWebhooks    Feature = "mcp_webhooks" //nolint:gosec // a feature key, not a credential
 	MCPLibrary     Feature = "mcp_library"
 	MCPInsights    Feature = "mcp_insights"
+	// MCPMarket is the Market: extensions read, free ones installed.
+	MCPMarket Feature = "mcp_market"
+	// MCPAIProfiles is the AI profiles and a conversation's AI mode; the
+	// tools also need AIAgents.
+	MCPAIProfiles Feature = "mcp_ai_profiles"
+	// MCPSupport is the workspace's own support tickets with Messora.
+	MCPSupport Feature = "mcp_support"
 )
 
 // MCPPacks lists the MCP tool pack features in the catalogue's order.
 var MCPPacks = []Feature{MCPContacts, MCPInbox, MCPMessaging, MCPTemplates, MCPCampaigns, MCPAutomations, MCPWebhooks,
-	MCPLibrary, MCPInsights}
+	MCPLibrary, MCPInsights, MCPMarket, MCPAIProfiles, MCPSupport}
 
 // AllFeatures lists every feature in a stable order.
 var AllFeatures = append(append([]Feature{CustomSMTP, BYOAIKeys, CustomDomain, PublicAPI, Webhooks, AIAgents, MCPServer, AIAssistant}, MCPPacks...),

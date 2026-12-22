@@ -374,7 +374,7 @@ export interface paths {
         put?: never;
         /**
          * Approve or deny a pending write tool (server-sent events)
-         * @description Approving runs the tool as the member (audited via assistant); denying tells the model the member declined. Once no call of the message is pending the assistant continues, with the same events as sendAssistantMessage.
+         * @description Approving runs the tool as the member (audited via assistant); denying tells the model the member declined. Once no call of the message is pending the assistant continues, with the same events as sendAssistantMessage. Approving install_extension from a mobile app older than 1.0.2 (X-App-Version, else the version the device last reported; unknown counts as older), whose card cannot show the privacy declaration, answers 409 UPDATE_REQUIRED with the Market link in `details` (field market_url); the call stays pending and can be approved in the panel or a newer app, or denied. A call whose privacy_version is not the declaration the card showed does not run (PRIVACY_DECLARATION_CHANGED in the tool's result).
          */
         post: operations["decideAssistantToolCall"];
         delete?: never;
@@ -3344,6 +3344,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/partner/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the usage report
+         * @description What the provider's sub-customers sent and spent in a date range (days of the workspace's time zone; the last 30 days by default), with totals, a series by `group_by` period and a page of customers (newest first, paged with `cursor`; customers without sends are listed with zeros). Messages count in the period they were created in, by their current status (`queued`, `sent`, `delivered`, `read`, `failed`, `unknown`; they add up to `total`). Credits are the ledger's entries in the range (`consumed`, `released`, `reserved`, `granted`, `expired` and the net of `adjusted`); a customer's `balance` is its balance now, with `expiring_soon` the available credits that expire in the next 30 days. `meta_cost` is Meta's cost of the sends as Messora estimates it per message (Meta's pricing category × the imported rate card), per currency, always `estimated: true`; `unpriced` counts sends Meta took without a known price. Filter one customer with `customer_id` or `external_id`, or several with `q` and `status`. With `format=csv` (or `Accept: text/csv`) the answer is one CSV row per customer of the filter (no paging, at most 10,000) followed by a totals row.
+         */
+        get: operations["getPartnerUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/privacy/data-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The company's data requests, newest first */
+        get: operations["listDataRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/privacy/data-requests/{dataRequestId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataRequestId: components["parameters"]["DataRequestId"];
+            };
+            cookie?: never;
+        };
+        /** A data request with its timeline */
+        get: operations["getDataRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/quick-replies": {
         parameters: {
             query?: never;
@@ -3450,6 +3506,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/referrals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The workspace's invitation code, its referrals and rewards
+         * @description The workspace's invitation code and sign-up link (created on first use), how the programme works (the invited company's advantage, the hold period, the reward tiers), the companies that signed up with the code (names masked) with their status, the rewards earned and the progress to the next tier. When the workspace itself was invited, what it got. A paused programme still shows the history.
+         */
+        get: operations["getReferrals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/roles": {
         parameters: {
             query?: never;
@@ -3476,7 +3552,7 @@ export interface paths {
         };
         /**
          * Search the workspace
-         * @description Searches every kind of record the caller may read at once and answers the best hits per type, best first, with the matched parts of the title and subtitle (`highlights`, offsets in UTF-16 code units, as JavaScript strings count). Typos are tolerated and Turkish letters match their plain forms (`oguz` finds "Oğuz", `isik` finds "Işık"). Each type needs its own read permission or scope (contacts.read, also for groups and tags, segments.read, conversations.read, campaigns.read, templates.read, automations.read, ai.read, webhooks.manage, users.manage; the company's own phone numbers need channels.read, or with an API key messages.send, templates.read or templates.manage); types the caller may not read are left out silently. An app connected over MCP also needs the tool pack of the type (contacts: contacts, groups, segments and tags; inbox: conversations, messages and quick replies; messaging: phone numbers; campaigns; templates: templates and offers; automations: automations and ready-made ones; webhooks; library; insights: help articles), and never finds members, AI profiles, support tickets or extensions: no result does not mean that no record exists. `not_granted` names the types left out for that reason. Only a signed-in member finds AI profiles, members, library files, quick replies (quick_replies.read), ready-made automations (`automation_presets`, automations.read), the extensions of the market (extensions.manage), the company's support tickets and Messora's help articles (the last two need no permission); an API key never does. Conversations and their messages follow the inbox visibility rules: without conversations.read_all only conversations assigned to the caller or to nobody are found. When the search engine is unavailable the answer comes from the database (`engine: database`), covering contacts by name, phone or e-mail, and the ready-made automations, extensions and help articles, which do not need the engine. A session also gets `quick_actions`: panel actions matching the query that its permissions allow, marked `locked` when the plan does not include them.
+         * @description Searches every kind of record the caller may read at once and answers the best hits per type, best first, with the matched parts of the title and subtitle (`highlights`, offsets in UTF-16 code units, as JavaScript strings count). Typos are tolerated and Turkish letters match their plain forms (`oguz` finds "Oğuz", `isik` finds "Işık"). Each type needs its own read permission or scope (contacts.read, also for groups and tags, segments.read, conversations.read, campaigns.read, templates.read, automations.read, ai.read, webhooks.manage, users.manage; the company's own phone numbers need channels.read, or with an API key messages.send, templates.read or templates.manage); types the caller may not read are left out silently. An app connected over MCP also needs the tool pack of the type (contacts: contacts, groups, segments and tags; inbox: conversations, messages and quick replies; messaging: phone numbers; campaigns; templates: templates and offers; automations: automations and ready-made ones; webhooks; library; insights: help articles; market: extensions; ai_profiles: AI profiles; support: support tickets), and never finds members: no result does not mean that no record exists. `not_granted` names the types left out because a pack was not granted (never members, which no pack shows). Only a signed-in member finds AI profiles, members, library files, quick replies (quick_replies.read), ready-made automations (`automation_presets`, automations.read), the extensions of the market (extensions.manage), the company's support tickets and Messora's help articles (the last two need no permission); an API key never does. Conversations and their messages follow the inbox visibility rules: without conversations.read_all only conversations assigned to the caller or to nobody are found. When the search engine is unavailable the answer comes from the database (`engine: database`), covering contacts by name, phone or e-mail, and the ready-made automations, extensions and help articles, which do not need the engine. A session also gets `quick_actions`: panel actions matching the query that its permissions allow, marked `locked` when the plan does not include them.
          */
         get: operations["search"];
         put?: never;
@@ -4931,6 +5007,8 @@ export interface components {
             sole_owner: boolean;
             tenant: components["schemas"]["TenantRef"];
         };
+        /** @description Money as a decimal string with two decimals, e.g. "69.00". US dollars unless the object names another `currency` (buyers in Türkiye are priced and invoiced in TL) or the field's name ends in `_try`. */
+        Amount: string;
         Appearance: {
             date_format: components["schemas"]["DateFormat"];
             default_locale: components["schemas"]["Locale"];
@@ -4955,6 +5033,15 @@ export interface components {
              * @description The user to assign; null unassigns.
              */
             assignee_id: string | null;
+        };
+        /** @description The extension a call waiting for approval installs (install_extension), with its privacy declaration in the call's language. Show it on the approval card: approving accepts it. */
+        AssistantExtensionNotice: {
+            key: string;
+            /** @description The extension's page in the Market, with the full declaration. */
+            market_url?: string;
+            name: string;
+            privacy: components["schemas"]["ExtensionPrivacy"];
+            version: string;
         };
         AssistantInfo: {
             available: boolean;
@@ -5024,6 +5111,7 @@ export interface components {
             args?: {
                 [key: string]: unknown;
             };
+            extension?: components["schemas"]["AssistantExtensionNotice"];
             /** @description The tool call's id (tool parts). */
             id?: string;
             name?: string;
@@ -5495,6 +5583,8 @@ export interface components {
         };
         /** @enum {string} */
         AutomationTriggerType: "message_received" | "new_contact" | "tag_added" | "message_status" | "conversation_closed" | "subscription_request" | "window_closing" | "no_reply" | "campaign_reply" | "reaction" | "ai_escalation" | "extension_event";
+        /** @enum {string} */
+        BillingCurrency: "TRY" | "USD";
         /**
          * @example {
          *       "audience": {
@@ -8221,6 +8311,98 @@ export interface components {
             /** @enum {string} */
             parameter_format?: "POSITIONAL" | "NAMED";
         };
+        DataRequest: {
+            auto_approved: boolean;
+            can_cancel: boolean;
+            /** Format: date-time */
+            completed_at?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            decided_at?: string | null;
+            decision_reason?: string | null;
+            declaration_version: string;
+            declarations: components["schemas"]["DataRequestAcceptedDeclaration"][];
+            /** Format: date-time */
+            declared_at: string;
+            /** @description The requester's address (platform panel only). */
+            declared_ip?: string | null;
+            download_count: number;
+            /**
+             * Format: date-time
+             * @description The legal deadline (30 days after the request).
+             */
+            due_at: string;
+            error?: string | null;
+            events: components["schemas"]["DataRequestEvent"][];
+            /**
+             * Format: date-time
+             * @description When an export's download link lapses.
+             */
+            expires_at?: string | null;
+            /** Format: int64 */
+            file_size?: number | null;
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["DataRequestKind"];
+            note?: string | null;
+            /** @description Open past the legal deadline. */
+            overdue?: boolean;
+            /** @description An export is ready and its password can be shown. */
+            password_available: boolean;
+            requested_by?: components["schemas"]["DataRequestPerson"] | null;
+            /**
+             * Format: date-time
+             * @description The end of the cooling-off period (anonymization and deletion).
+             */
+            run_after?: string | null;
+            /** Format: date-time */
+            started_at?: string | null;
+            status: components["schemas"]["DataRequestStatus"];
+            /** @description The company (platform panel only). */
+            tenant?: components["schemas"]["TenantRef"] | null;
+        };
+        DataRequestAcceptedDeclaration: {
+            key: string;
+            /** @description The text accepted, in the requester's language. */
+            text: string;
+        };
+        DataRequestEvent: {
+            /** @enum {string} */
+            actor_kind: "customer" | "admin" | "system";
+            actor_name?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** @enum {string} */
+            event: "requested" | "approved" | "auto_approved" | "rejected" | "started" | "export_ready" | "cooling_off_started" | "cancelled" | "completed" | "failed" | "expired" | "downloaded" | "password_viewed" | "retried";
+            /** Format: uuid */
+            id: string;
+            note?: string | null;
+        };
+        /**
+         * @description export: a ZIP of every record and file; anonymize: personal data masked for good, statistics kept; delete: the company's data removed. Invoices are always kept.
+         * @enum {string}
+         */
+        DataRequestKind: "export" | "anonymize" | "delete";
+        DataRequestListResponse: {
+            data: components["schemas"]["DataRequest"][];
+            meta: components["schemas"]["Meta"];
+        };
+        DataRequestPerson: {
+            email: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        DataRequestResponse: {
+            data: components["schemas"]["DataRequest"];
+            meta: components["schemas"]["Meta"];
+        };
+        /**
+         * @description pending_approval: waits for the platform; queued/running: the job; cooling_off: approved anonymization or deletion, cancellable until run_after; ready: an export to download; completed, rejected, cancelled, failed, expired (an export whose link lapsed).
+         * @enum {string}
+         */
+        DataRequestStatus: "pending_approval" | "queued" | "running" | "cooling_off" | "ready" | "completed" | "rejected" | "cancelled" | "failed" | "expired";
         /** @enum {string} */
         DateFormat: "dd.MM.yyyy" | "dd/MM/yyyy" | "MM/dd/yyyy" | "yyyy-MM-dd" | "d MMM yyyy";
         /** Format: email */
@@ -8985,10 +9167,10 @@ export interface components {
             version: string;
         };
         /**
-         * @description A pack of MCP tools; also the OAuth scope that grants it.
+         * @description A pack of MCP tools; also the OAuth scope that grants it. Clients show a value they do not know by its key.
          * @enum {string}
          */
-        MCPCategory: "contacts" | "inbox" | "messaging" | "templates" | "campaigns" | "automations" | "webhooks" | "library" | "insights";
+        MCPCategory: "contacts" | "inbox" | "messaging" | "templates" | "campaigns" | "automations" | "webhooks" | "library" | "insights" | "market" | "ai_profiles" | "support";
         MCPCategoryInfo: {
             in_plan: boolean;
             key: components["schemas"]["MCPCategory"];
@@ -10460,6 +10642,310 @@ export interface components {
              */
             waiting_since: string;
         };
+        /**
+         * @description The sub-customer a send, a reply or an event belongs to.
+         * @example {
+         *       "display_name": "Yıldız Muhasebe",
+         *       "external_id": "acc-1042",
+         *       "id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000001"
+         *     }
+         */
+        PartnerCustomerRef: {
+            display_name: string;
+            external_id: string;
+            /** Format: uuid */
+            id: string;
+        };
+        /**
+         * @description active: may send; suspended: kept with its credits, but may not send.
+         * @enum {string}
+         */
+        PartnerCustomerStatus: "active" | "suspended";
+        /** @description Meta's cost of the sends as Messora estimates it per message (Meta's pricing category × the imported rate card), one amount per currency. This is an estimate, not an invoice: Meta bills your WhatsApp Business Account directly, to the payment method you added in Meta, however the number is connected (your own Meta app or Messora's). */
+        PartnerMetaCost: {
+            amounts: {
+                /** @description Decimal, e.g. "12.345600". */
+                amount: string;
+                /** @description The WhatsApp account's billing currency. */
+                currency: string;
+            }[];
+            /** @description Always true. */
+            estimated: boolean;
+            /**
+             * Format: int64
+             * @description Sends with a cost (free ones count with 0).
+             */
+            priced: number;
+            /**
+             * Format: int64
+             * @description Sends Meta took without a known price.
+             */
+            unpriced: number;
+        };
+        /**
+         * @example {
+         *       "customers": [
+         *         {
+         *           "balance": {
+         *             "available": 260,
+         *             "expiring_soon": 0,
+         *             "next_expiry": "2027-01-31T21:00:00Z",
+         *             "next_expiry_amount": 260,
+         *             "reserved": 0
+         *           },
+         *           "credits": {
+         *             "adjusted": 0,
+         *             "consumed": 228,
+         *             "expired": 0,
+         *             "granted": 500,
+         *             "released": 12,
+         *             "reserved": 240,
+         *             "unlimited": 0
+         *           },
+         *           "customer": {
+         *             "display_name": "Yıldız Muhasebe",
+         *             "external_id": "acc-1042",
+         *             "id": "019a8c2e-4f1b-7a00-9c3d-5e7a10000001"
+         *           },
+         *           "last_sent_at": "2026-11-30T15:04:05Z",
+         *           "messages": {
+         *             "delivered": 70,
+         *             "failed": 6,
+         *             "queued": 0,
+         *             "read": 40,
+         *             "sent": 4,
+         *             "total": 120,
+         *             "unknown": 0
+         *           },
+         *           "meta_cost": {
+         *             "amounts": [
+         *               {
+         *                 "amount": "1.218000",
+         *                 "currency": "USD"
+         *               }
+         *             ],
+         *             "estimated": true,
+         *             "priced": 114,
+         *             "unpriced": 0
+         *           },
+         *           "name": "Yıldız Mali Müşavirlik",
+         *           "status": "active",
+         *           "unlimited_credits": false
+         *         }
+         *       ],
+         *       "customers_active": 1,
+         *       "customers_total": 1,
+         *       "from": "2026-11-01",
+         *       "group_by": "month",
+         *       "periods": [
+         *         {
+         *           "credits": {
+         *             "adjusted": 0,
+         *             "consumed": 228,
+         *             "expired": 0,
+         *             "granted": 500,
+         *             "released": 12,
+         *             "reserved": 240,
+         *             "unlimited": 0
+         *           },
+         *           "messages": {
+         *             "delivered": 70,
+         *             "failed": 6,
+         *             "queued": 0,
+         *             "read": 40,
+         *             "sent": 4,
+         *             "total": 120,
+         *             "unknown": 0
+         *           },
+         *           "meta_cost": {
+         *             "amounts": [
+         *               {
+         *                 "amount": "1.218000",
+         *                 "currency": "USD"
+         *               }
+         *             ],
+         *             "estimated": true,
+         *             "priced": 114,
+         *             "unpriced": 0
+         *           },
+         *           "period": "2026-11-01"
+         *         }
+         *       ],
+         *       "timezone": "Europe/Istanbul",
+         *       "to": "2026-11-30",
+         *       "totals": {
+         *         "credits": {
+         *           "adjusted": 0,
+         *           "consumed": 228,
+         *           "expired": 0,
+         *           "granted": 500,
+         *           "released": 12,
+         *           "reserved": 240,
+         *           "unlimited": 0
+         *         },
+         *         "messages": {
+         *           "delivered": 70,
+         *           "failed": 6,
+         *           "queued": 0,
+         *           "read": 40,
+         *           "sent": 4,
+         *           "total": 120,
+         *           "unknown": 0
+         *         },
+         *         "meta_cost": {
+         *           "amounts": [
+         *             {
+         *               "amount": "1.218000",
+         *               "currency": "USD"
+         *             }
+         *           ],
+         *           "estimated": true,
+         *           "priced": 114,
+         *           "unpriced": 0
+         *         }
+         *       }
+         *     }
+         */
+        PartnerUsage: {
+            /** @description A page of customers, newest first (meta.next_cursor). */
+            customers: components["schemas"]["PartnerUsageCustomer"][];
+            /**
+             * Format: int64
+             * @description Those of them with sends in the range.
+             */
+            customers_active: number;
+            /**
+             * Format: int64
+             * @description Customers the filter matches.
+             */
+            customers_total: number;
+            /** Format: date */
+            from: string;
+            group_by: components["schemas"]["PartnerUsageGroupBy"];
+            /** @description Every period of the range, oldest first (also empty ones). */
+            periods: components["schemas"]["PartnerUsagePeriod"][];
+            /** @description The days' time zone (IANA). */
+            timezone: string;
+            /** Format: date */
+            to: string;
+            totals: components["schemas"]["PartnerUsageFigures"];
+        };
+        PartnerUsageBalance: {
+            /** Format: int64 */
+            available: number;
+            /**
+             * Format: int64
+             * @description Available credits that expire in the next 30 days.
+             */
+            expiring_soon: number;
+            /** Format: date-time */
+            next_expiry: string | null;
+            /** Format: int64 */
+            next_expiry_amount: number;
+            /** Format: int64 */
+            reserved: number;
+        };
+        /** @description The ledger's entries written in the period. */
+        PartnerUsageCredits: {
+            /**
+             * Format: int64
+             * @description The net of the adjustments (signed).
+             */
+            adjusted: number;
+            /**
+             * Format: int64
+             * @description Charged for sends Meta reported sent.
+             */
+            consumed: number;
+            /** Format: int64 */
+            expired: number;
+            /** Format: int64 */
+            granted: number;
+            /**
+             * Format: int64
+             * @description Given back for failed sends and for sends whose outcome stayed unknown for 7 days.
+             */
+            released: number;
+            /**
+             * Format: int64
+             * @description Held for sends when they were made.
+             */
+            reserved: number;
+            /**
+             * Format: int64
+             * @description What the period's sends of customers with unlimited credits cost; not charged to a balance, not a ledger entry and not part of consumed.
+             */
+            unlimited: number;
+        };
+        PartnerUsageCustomer: {
+            balance: components["schemas"]["PartnerUsageBalance"];
+            /**
+             * Format: int64
+             * @description The customer's own low-credit threshold; null: your default applies.
+             */
+            credit_low_threshold?: number | null;
+            credits: components["schemas"]["PartnerUsageCredits"];
+            customer: components["schemas"]["PartnerCustomerRef"];
+            /**
+             * Format: date-time
+             * @description The customer's latest send (whenever it was).
+             */
+            last_sent_at: string | null;
+            messages: components["schemas"]["PartnerUsageMessages"];
+            meta_cost: components["schemas"]["PartnerMetaCost"];
+            name: string;
+            status: components["schemas"]["PartnerCustomerStatus"];
+            /** @description The customer is exempt from credits. */
+            unlimited_credits: boolean;
+        };
+        PartnerUsageFigures: {
+            credits: components["schemas"]["PartnerUsageCredits"];
+            messages: components["schemas"]["PartnerUsageMessages"];
+            meta_cost: components["schemas"]["PartnerMetaCost"];
+        };
+        /**
+         * @description The series' period: a day, a week (from Monday) or a calendar month.
+         * @default day
+         * @enum {string}
+         */
+        PartnerUsageGroupBy: "day" | "week" | "month";
+        /** @description Sends created in the period by their current status (they add up to total). */
+        PartnerUsageMessages: {
+            /** Format: int64 */
+            delivered: number;
+            /** Format: int64 */
+            failed: number;
+            /**
+             * Format: int64
+             * @description Not sent to Meta yet.
+             */
+            queued: number;
+            /** Format: int64 */
+            read: number;
+            /** Format: int64 */
+            sent: number;
+            /** Format: int64 */
+            total: number;
+            /**
+             * Format: int64
+             * @description Meta's answer to the request was lost; the status webhook settles it.
+             */
+            unknown: number;
+        };
+        PartnerUsagePeriod: {
+            credits: components["schemas"]["PartnerUsageCredits"];
+            messages: components["schemas"]["PartnerUsageMessages"];
+            meta_cost: components["schemas"]["PartnerMetaCost"];
+            /**
+             * Format: date
+             * @description The period's first day.
+             */
+            period: string;
+        };
+        PartnerUsageResponse: {
+            data: components["schemas"]["PartnerUsage"];
+            meta: components["schemas"]["Meta"];
+        };
         Passkey: {
             /** Format: date-time */
             created_at: string;
@@ -10548,7 +11034,7 @@ export interface components {
          * @description custom_smtp: the company's own SMTP server; byo_ai_keys: the company's own AI keys; custom_domain: its own domain; public_api: API keys; webhooks: outgoing webhooks; ai_agents: AI replies and AI steps; mcp_server: AI clients through the MCP endpoint; mcp_*: the MCP tool packs (docs/MCP.md); ai_assistant: the in-panel AI assistant (docs/ASSISTANT.md).
          * @enum {string}
          */
-        PlanFeature: "custom_smtp" | "byo_ai_keys" | "custom_domain" | "public_api" | "webhooks" | "ai_agents" | "mcp_server" | "mcp_contacts" | "mcp_inbox" | "mcp_messaging" | "mcp_templates" | "mcp_campaigns" | "mcp_automations" | "mcp_webhooks" | "mcp_library" | "mcp_insights" | "ai_assistant";
+        PlanFeature: "custom_smtp" | "byo_ai_keys" | "custom_domain" | "public_api" | "webhooks" | "ai_agents" | "mcp_server" | "mcp_contacts" | "mcp_inbox" | "mcp_messaging" | "mcp_templates" | "mcp_campaigns" | "mcp_automations" | "mcp_webhooks" | "mcp_library" | "mcp_insights" | "mcp_market" | "mcp_ai_profiles" | "mcp_support" | "ai_assistant";
         /**
          * @example {
          *       "frees_at": "2026-11-26T09:00:00Z",
@@ -10592,6 +11078,11 @@ export interface components {
              */
             reason: "opted_out" | "meta_marketing_stopped" | "undeliverable" | "opt_out_requested" | "consent_unknown" | "replied_after_opt_out" | "authentication_needs_phone" | "no_whatsapp_id";
         };
+        /**
+         * @description How many billing periods a discount applies to (repeating = duration_periods).
+         * @enum {string}
+         */
+        PromoDuration: "once" | "repeating" | "forever";
         /**
          * @example {
          *       "components": [
@@ -10957,6 +11448,118 @@ export interface components {
         RecoveryCodesResponse: {
             data: components["schemas"]["RecoveryCodes"];
             meta: components["schemas"]["Meta"];
+        };
+        /** @description The discount an invited company's first purchase gets. */
+        ReferralDiscount: {
+            amount: components["schemas"]["Amount"] | null;
+            duration: components["schemas"]["PromoDuration"];
+            duration_periods: number | null;
+            percent: string | null;
+        };
+        /** @description What a granted reward gave. */
+        ReferralGranted: {
+            balance?: components["schemas"]["Amount"];
+            balance_currency?: components["schemas"]["BillingCurrency"];
+            /** Format: int64 */
+            credits?: number;
+            /** Format: date-time */
+            credits_expire_at?: string;
+            feature?: string;
+            /** Format: date-time */
+            feature_expires_at?: string;
+            /** Format: date-time */
+            period_ends_at?: string;
+            /** Format: date-time */
+            trial_ends_at?: string;
+        };
+        ReferralItem: {
+            /** @description The invited company's name, masked. */
+            company: string;
+            /** Format: date-time */
+            hold_until: string | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            paid_at: string | null;
+            /** Format: date-time */
+            qualified_at: string | null;
+            /** Format: date-time */
+            signed_up_at: string;
+            status: components["schemas"]["ReferralStatus"];
+        };
+        ReferralOverview: {
+            code: string;
+            /** @description False when the platform switched this workspace's code off. */
+            code_active: boolean;
+            enabled: boolean;
+            hold_days: number;
+            /** @description This workspace signed up with an invitation; what it got. */
+            invited: {
+                discount: components["schemas"]["ReferralDiscount"] | null;
+                trial_days: number;
+            } | null;
+            /** @description The sign-up link with the code. */
+            link: string;
+            monthly_cap: number;
+            next_tier: {
+                referrals: number;
+                remaining: number;
+                reward: components["schemas"]["ReferralReward"];
+            } | null;
+            /** @description Referrals that count towards the tiers. */
+            qualified: number;
+            referee_discount: components["schemas"]["ReferralDiscount"] | null;
+            referee_trial_days: number;
+            referrals: components["schemas"]["ReferralItem"][];
+            rewards: components["schemas"]["ReferralRewardItem"][];
+            tiers: components["schemas"]["ReferralTier"][];
+        };
+        ReferralOverviewResponse: {
+            data: components["schemas"]["ReferralOverview"];
+            meta: components["schemas"]["Meta"];
+        };
+        /** @description A reward as the programme defines it (the fields of its kind). */
+        ReferralReward: {
+            balance?: components["schemas"]["Amount"] | null;
+            /** Format: int64 */
+            credits?: number | null;
+            days?: number | null;
+            feature?: string | null;
+            kind: components["schemas"]["ReferralRewardKind"];
+            /** @description period_extension: months instead of days. */
+            months?: number | null;
+        };
+        ReferralRewardItem: {
+            /** Format: date-time */
+            created_at: string;
+            granted: components["schemas"]["ReferralGranted"];
+            /** Format: date-time */
+            granted_at: string | null;
+            /** Format: uuid */
+            id: string;
+            reward: components["schemas"]["ReferralReward"];
+            status: components["schemas"]["ReferralRewardStatus"];
+            tier: number;
+        };
+        /**
+         * @description What a reward tier gives: AI credits, trial days, a plan feature for some days, or a free extension of the current paid period (days or months; the next renewal moves by as much). message_balance is retired: earlier programmes may still show it, new tiers are refused and it is not granted.
+         * @enum {string}
+         */
+        ReferralRewardKind: "ai_credits" | "message_balance" | "trial_days" | "feature" | "period_extension";
+        /**
+         * @description pending (granted when the company can get it, e.g. once a period runs), granted, revoked.
+         * @enum {string}
+         */
+        ReferralRewardStatus: "pending" | "granted" | "revoked";
+        /**
+         * @description signed_up (no payment yet), on_hold (paid; counts when the hold ends), review (a platform admin decides), qualified (counts towards the tiers), rejected, cancelled (refunded or closed during the hold), revoked.
+         * @enum {string}
+         */
+        ReferralStatus: "signed_up" | "on_hold" | "review" | "qualified" | "rejected" | "cancelled" | "revoked";
+        ReferralTier: {
+            /** @description The paying referrals that reach the tier. */
+            referrals: number;
+            reward: components["schemas"]["ReferralReward"];
         };
         /**
          * @example {
@@ -12389,6 +12992,33 @@ export interface components {
                 "application/json": components["schemas"]["ErrorEnvelope"];
             };
         };
+        /** @description The workspace is not a provider (`PARTNER_NOT_ENABLED`: its plan does not include the partner feature), or the credentials lack the scope (`FORBIDDEN`). */
+        PartnerForbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "PARTNER_NOT_ENABLED",
+                 *         "details": [
+                 *           {
+                 *             "code": "partner",
+                 *             "field": "feature",
+                 *             "message": "Not included in the workspace's plan"
+                 *           }
+                 *         ],
+                 *         "message": "The provider programme is not enabled for this workspace"
+                 *       },
+                 *       "meta": {
+                 *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
         /** @description Too many requests; the per-key budget is used up. Wait `Retry-After` seconds. */
         RateLimited: {
             headers: {
@@ -12475,6 +13105,7 @@ export interface components {
         ConversationId: string;
         /** @description Opaque cursor from `meta.next_cursor`. */
         Cursor: string;
+        DataRequestId: string;
         DeviceId: string;
         DraftId: string;
         ExtensionConnectionId: string;
@@ -18168,6 +18799,96 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getPartnerUsage: {
+        parameters: {
+            query?: {
+                /** @description One sub-customer, by its id. */
+                customer_id?: string;
+                /** @description One sub-customer, by your own key. */
+                external_id?: string;
+                /** @description First day (inclusive); defaults to 29 days before `to`. */
+                from?: string;
+                /** @description Last day (inclusive); defaults to today. At most 366 days after `from`. */
+                to?: string;
+                group_by?: components["schemas"]["PartnerUsageGroupBy"];
+                /** @description External id, name or display name contains */
+                q?: string;
+                /** @description Only active or only suspended sub-customers. */
+                status?: components["schemas"]["PartnerCustomerStatus"];
+                /** @description csv: the CSV export. Without it, `Accept: text/csv` asks for the CSV too. */
+                format?: "json" | "csv";
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The usage report, or its CSV */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerUsageResponse"];
+                    "text/csv": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PartnerForbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listDataRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Requests with their timelines */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataRequestListResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getDataRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataRequestId: components["parameters"]["DataRequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataRequestResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     listQuickReplies: {
         parameters: {
             query?: never;
@@ -18368,6 +19089,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RealtimeSyncResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getReferrals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The referral overview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferralOverviewResponse"];
                 };
             };
             default: components["responses"]["Error"];

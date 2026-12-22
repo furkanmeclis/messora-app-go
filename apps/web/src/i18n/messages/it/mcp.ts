@@ -37,7 +37,19 @@ const mcp: Messages['mcp'] = {
         },
         insights: {
             name: 'Ricerca e analisi',
-            desc: 'Panoramica e approfondimenti, ore di silenzio, prezzi di Meta; ricerca e le tue notifiche nelle aree consentite qui.',
+            desc: 'Panoramica e approfondimenti, ore di silenzio, prezzi di Meta, referral, lo stato delle richieste di dati e, per i fornitori, l’utilizzo dei loro clienti; ricerca e le tue notifiche nelle aree consentite qui.',
+        },
+        market: {
+            name: 'Market',
+            desc: 'Vedere le estensioni del Market, le loro connessioni e ciò che hanno aggiunto (l’installazione resta nel Market).',
+        },
+        ai_profiles: {
+            name: 'Profili IA',
+            desc: 'Leggere e modificare i profili IA; affidare una conversazione all’IA o riprenderla.',
+        },
+        support: {
+            name: 'Supporto',
+            desc: 'I ticket di supporto del tuo spazio di lavoro con Messora: leggere, aprire e rispondere.',
         },
     },
     consent: {
