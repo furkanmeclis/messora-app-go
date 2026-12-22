@@ -56,6 +56,12 @@ var keyRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,39}$`)
 type Extension struct {
 	Key, Version, Kind, Runtime string
 	Categories                  []string
+	// Requires are the extension keys that must be installed and active
+	// first (a sub-extension names its main one); Package is the main
+	// extension a sub-extension is shown with ("" for none; requires[0]
+	// when set).
+	Requires []string
+	Package  string
 	// Manifest, Privacy and Content are extension.yaml, privacy.yaml and
 	// content.yaml as JSON (Content is {} without one).
 	Manifest, Privacy, Content json.RawMessage
@@ -138,6 +144,7 @@ func Load(fsys fs.FS) ([]Extension, error) {
 		}
 		out = append(out, ext)
 	}
+	errs = append(errs, checkRequires(out)...)
 	if len(errs) > 0 {
 		return nil, errors.Join(errs...)
 	}
@@ -199,6 +206,15 @@ func loadOne(fsys fs.FS, dir string, sch schemas) (Extension, error) {
 	if !keyRe.MatchString(dir) {
 		fail(fmt.Errorf("the folder name is not a valid key"))
 	}
+	if m.Runtime == RuntimeBuiltin && m.Kind != "addon" {
+		fail(fmt.Errorf("extension.yaml: runtime builtin is for kind addon only, not %q", m.Kind))
+	}
+	if slices.Contains(m.Requires, m.Key) {
+		fail(fmt.Errorf("extension.yaml: requires names the extension itself"))
+	}
+	if m.Package != "" && (len(m.Requires) == 0 || m.Requires[0] != m.Package) {
+		fail(fmt.Errorf("extension.yaml: package %q must be the first key of requires", m.Package))
+	}
 
 	_, privacyJSON, err := readYAML(sub, "privacy.yaml")
 	if err != nil {
@@ -213,6 +229,7 @@ func loadOne(fsys fs.FS, dir string, sch schemas) (Extension, error) {
 	}
 
 	ext := Extension{Key: m.Key, Version: m.Version, Kind: m.Kind, Runtime: m.Runtime, Categories: m.Categories,
+		Requires: m.Requires, Package: m.Package,
 		Manifest: manifestJSON, Privacy: privacyJSON, Content: json.RawMessage("{}"), PrivacyVersion: p.Version,
 		Locales: map[string]map[string]string{}, Guides: map[string]string{}}
 
@@ -330,6 +347,118 @@ func loadOne(fsys fs.FS, dir string, sch schemas) (Extension, error) {
 	return ext, nil
 }
 
+// Runtimes of a manifest: code in the messora-extensions service, no code
+// (content packs), code in the main app (the modules sold as add-ons,
+// published by the main app).
+const (
+	RuntimeService = "service"
+	RuntimeNone    = "none"
+	RuntimeBuiltin = "builtin"
+)
+
+// checkRequires checks the requires of the loaded extensions against each
+// other: every key is in the registry and no chain of requires comes back
+// to where it started. (A key requiring itself was refused per folder.)
+func checkRequires(exts []Extension) []error {
+	req := map[string][]string{}
+	for _, e := range exts {
+		req[e.Key] = e.Requires
+	}
+	var errs []error
+	for _, e := range exts {
+		for _, k := range e.Requires {
+			if _, ok := req[k]; !ok {
+				errs = append(errs, fmt.Errorf("%s: requires %q, which is not in the registry", e.Key, k))
+			}
+		}
+	}
+	// Depth-first search; a key met again while still on the path closes a
+	// cycle. Each cycle is reported once, from its smallest key.
+	const (
+		unseen = iota
+		onPath
+		done
+	)
+	state := map[string]int{}
+	var path []string
+	var visit func(k string)
+	visit = func(k string) {
+		state[k] = onPath
+		path = append(path, k)
+		for _, next := range req[k] {
+			switch state[next] {
+			case onPath:
+				if next == k {
+					continue // refused per folder
+				}
+				i := slices.Index(path, next)
+				errs = append(errs, fmt.Errorf("%s: requires form a cycle: %s", next, strings.Join(append(slices.Clone(path[i:]), next), " → ")))
+			case unseen:
+				if _, ok := req[next]; ok {
+					visit(next)
+				}
+			}
+		}
+		path = path[:len(path)-1]
+		state[k] = done
+	}
+	keys := make([]string, 0, len(req))
+	for k := range req {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		if state[k] == unseen {
+			visit(k)
+		}
+	}
+	return errs
+}
+
+// ConfigField is one field a workspace fills in for an installed
+// extension: a connection field or a setting. Sensitive fields are never
+// read or edited by the assistant: every connection field, and a setting
+// that says sensitive: true.
+type ConfigField struct {
+	Key, Type, Label string
+	// Connection is true for a connection field, false for a setting.
+	Connection bool
+	Sensitive  bool
+}
+
+// ConfigFields lists a stored manifest's connection fields, then its
+// settings, in manifest order.
+func ConfigFields(manifestJSON json.RawMessage) ([]ConfigField, error) {
+	var m struct {
+		Connection *struct {
+			Fields []struct {
+				Key   string `json:"key"`
+				Type  string `json:"type"`
+				Label string `json:"label"`
+			} `json:"fields"`
+		} `json:"connection"`
+		Settings []struct {
+			Key       string `json:"key"`
+			Type      string `json:"type"`
+			Label     string `json:"label"`
+			Sensitive bool   `json:"sensitive"`
+		} `json:"settings"`
+	}
+	if err := json.Unmarshal(manifestJSON, &m); err != nil {
+		return nil, fmt.Errorf("registry: manifest: %w", err)
+	}
+	var out []ConfigField
+	if m.Connection != nil {
+		for _, f := range m.Connection.Fields {
+			out = append(out, ConfigField{Key: f.Key, Type: f.Type, Label: f.Label, Connection: true, Sensitive: true})
+		}
+	}
+	for _, f := range m.Settings {
+		out = append(out, ConfigField{Key: f.Key, Type: f.Type, Label: f.Label, Sensitive: f.Sensitive})
+	}
+	return out, nil
+}
+
 var svgUnsafe = regexp.MustCompile(`(?i)<script|<foreignobject|\son[a-z]+\s*=|javascript:|(?:xlink:)?href\s*=\s*["'](?:https?:|//)`)
 
 func unsafeSVG(raw []byte) bool { return svgUnsafe.Match(raw) }
@@ -415,6 +544,8 @@ type manifest struct {
 	Kind       string   `json:"kind"`
 	Runtime    string   `json:"runtime"`
 	Categories []string `json:"categories"`
+	Requires   []string `json:"requires"`
+	Package    string   `json:"package"`
 	Name       string   `json:"name"`
 	Summary    string   `json:"summary"`
 	Desc       string   `json:"description"`

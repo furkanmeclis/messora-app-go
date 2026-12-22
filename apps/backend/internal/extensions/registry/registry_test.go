@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"io/fs"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -168,5 +169,170 @@ func TestVariables(t *testing.T) {
 	}
 	if _, ok := Variables("a {{1}} b {{3}} c"); ok {
 		t.Error("a gap was accepted")
+	}
+}
+
+// addAddon writes a minimal add-on folder under key into m: the manifest
+// (runtime builtin unless extra says otherwise), an empty data
+// declaration, tr/en texts and guides. extra is appended to extension.yaml;
+// texts are added to both locales.
+func addAddon(m fstest.MapFS, key, extra string, texts ...string) {
+	manifest := "key: " + key + "\nversion: 1.0.0\nkind: addon\npublisher: messora\ncategories: [addon]\n" +
+		"name: name\nsummary: summary\ndescription: description\npermissions: []\n"
+	if !strings.Contains(extra, "runtime:") {
+		manifest += "runtime: builtin\n"
+	}
+	manifest += extra
+	m[key+"/extension.yaml"] = &fstest.MapFile{Data: []byte(manifest)}
+	m[key+"/privacy.yaml"] = &fstest.MapFile{Data: []byte("version: 1\nrole: privacy.role\nflows: []\nstored_by_messora: []\n" +
+		"not_done: []\nresponsibility: privacy.responsibility\nsubprocessor: false\n")}
+	locale := `{"name":"N","summary":"S","description":"D","privacy.role":"R","privacy.responsibility":"Q"`
+	for _, k := range texts {
+		locale += `,"` + k + `":"T"`
+	}
+	locale += "}"
+	for _, lang := range Required {
+		m[key+"/locales/"+lang+".json"] = &fstest.MapFile{Data: []byte(locale)}
+		m[key+"/docs/"+lang+"/guide.md"] = &fstest.MapFile{Data: []byte("# Guide\n")}
+	}
+}
+
+func findExt(exts []Extension, key string) (Extension, bool) {
+	for _, e := range exts {
+		if e.Key == key {
+			return e, true
+		}
+	}
+	return Extension{}, false
+}
+
+// A sub-extension names its main one in requires; a key the registry does
+// not have fails the load, naming both keys.
+func TestManifestRequiresUnknownKey(t *testing.T) {
+	m := copyRegistry(t)
+	addAddon(m, "mcp-contacts", "requires: [mcp]\npackage: mcp\n")
+	_, err := Load(m)
+	if err == nil || !strings.Contains(err.Error(), "mcp-contacts") || !strings.Contains(err.Error(), `"mcp"`) {
+		t.Fatalf("error %v, want one naming mcp-contacts and \"mcp\"", err)
+	}
+
+	addAddon(m, "mcp", "")
+	exts, err := Load(m)
+	if err != nil {
+		t.Fatalf("with mcp present: %v", err)
+	}
+	sub, _ := findExt(exts, "mcp-contacts")
+	if !slices.Equal(sub.Requires, []string{"mcp"}) || sub.Package != "mcp" {
+		t.Errorf("mcp-contacts: requires %v package %q", sub.Requires, sub.Package)
+	}
+	if main, _ := findExt(exts, "mcp"); len(main.Requires) != 0 || main.Package != "" {
+		t.Errorf("mcp: requires %v package %q", main.Requires, main.Package)
+	}
+}
+
+// requires may not name the extension itself or close a cycle, and
+// package, when set, is the first required key.
+func TestManifestRequiresCycle(t *testing.T) {
+	cases := map[string]struct {
+		folders map[string]string
+		want    string
+	}{
+		"itself":          {map[string]string{"solo": "requires: [solo]\n"}, "itself"},
+		"two-step cycle":  {map[string]string{"aa": "requires: [bb]\n", "bb": "requires: [aa]\n"}, "cycle"},
+		"three-step loop": {map[string]string{"aa": "requires: [bb]\n", "bb": "requires: [cc]\n", "cc": "requires: [aa]\n"}, "cycle"},
+		"package not first": {map[string]string{"main": "", "other": "", "sub": "requires: [other, main]\npackage: main\n"},
+			"package"},
+		"package without requires": {map[string]string{"main": "", "sub": "package: main\n"}, "package"},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			m := copyRegistry(t)
+			for key, extra := range tc.folders {
+				addAddon(m, key, extra)
+			}
+			_, err := Load(m)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("error %v, want %q", err, tc.want)
+			}
+		})
+	}
+	m := copyRegistry(t)
+	addAddon(m, "main", "")
+	addAddon(m, "other", "")
+	addAddon(m, "sub", "requires: [main, other]\npackage: main\n")
+	if _, err := Load(m); err != nil {
+		t.Fatalf("a chain without a cycle: %v", err)
+	}
+}
+
+// runtime: builtin (code in the main app) is accepted for add-ons only;
+// an unknown runtime is refused by the schema.
+func TestManifestBuiltinRuntime(t *testing.T) {
+	m := copyRegistry(t)
+	addAddon(m, "public-api", "")
+	exts, err := Load(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e, ok := findExt(exts, "public-api"); !ok || e.Runtime != "builtin" || e.Kind != "addon" {
+		t.Fatalf("public-api: %+v", e)
+	}
+
+	m = copyRegistry(t)
+	addAddon(m, "public-api", "runtime: other\n")
+	if _, err := Load(m); err == nil || !strings.Contains(err.Error(), "extension.yaml") {
+		t.Fatalf("runtime other: %v", err)
+	}
+
+	m = copyRegistry(t)
+	addAddon(m, "public-api", "")
+	m["public-api/extension.yaml"].Data = []byte(strings.Replace(string(m["public-api/extension.yaml"].Data), "kind: addon", "kind: service", 1))
+	if _, err := Load(m); err == nil || !strings.Contains(err.Error(), "builtin") {
+		t.Fatalf("builtin service: %v", err)
+	}
+}
+
+// Connection fields are always sensitive; a setting is sensitive only when
+// it says so.
+func TestSensitiveRules(t *testing.T) {
+	m := copyRegistry(t)
+	addAddon(m, "crm-sync", `runtime: none
+connection:
+  auth: api_key
+  fields:
+    - { key: url, type: url, label: conn.url }
+    - { key: token, type: secret, label: conn.token }
+settings:
+  - { key: plain, type: text, label: set.plain }
+  - { key: hook_secret, type: text, label: set.secret, sensitive: true }
+  - { key: shown, type: toggle, label: set.shown, sensitive: false }
+`, "conn.url", "conn.token", "set.plain", "set.secret", "set.shown")
+	exts, err := Load(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, _ := findExt(exts, "crm-sync")
+	fields, err := ConfigFields(e.Manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]ConfigField{}
+	for _, f := range fields {
+		got[f.Key] = f
+	}
+	want := map[string]struct{ connection, sensitive bool }{
+		"url": {true, true}, "token": {true, true},
+		"plain": {false, false}, "hook_secret": {false, true}, "shown": {false, false},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("fields %+v", fields)
+	}
+	for k, w := range want {
+		if f := got[k]; f.Connection != w.connection || f.Sensitive != w.sensitive {
+			t.Errorf("%s: %+v, want connection %v sensitive %v", k, f, w.connection, w.sensitive)
+		}
+	}
+	if got["token"].Type != "secret" {
+		t.Errorf("token type %q", got["token"].Type)
 	}
 }

@@ -116,7 +116,8 @@
               "until_uninstalled",
               "30_days",
               "90_days",
-              "1_year"
+              "1_year",
+              "until_deleted"
             ]
           },
           "purpose": {

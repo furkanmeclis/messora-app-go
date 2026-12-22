@@ -104,8 +104,24 @@
     "runtime": {
       "enum": [
         "service",
-        "none"
-      ]
+        "none",
+        "builtin"
+      ],
+      "description": "service: code in the messora-extensions service; none: no code (content packs); builtin: code in the main app (the modules sold as add-ons), published by the main app."
+    },
+    "requires": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{1,39}$"
+      },
+      "description": "Extension keys that must be installed and active first (a sub-extension names its main one). Every key must be in the registry; no cycles."
+    },
+    "package": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,39}$",
+      "description": "The main extension's key on a sub-extension: the package the Market shows it in. Equals requires[0]."
     },
     "name": {
       "type": "string",
@@ -378,6 +394,10 @@
           },
           "target": {
             "type": "string"
+          },
+          "sensitive": {
+            "type": "boolean",
+            "description": "The assistant never reads or edits it (secrets, credentials, anything that changes billing or data sharing). Default false; connection fields are always sensitive."
           }
         }
       }

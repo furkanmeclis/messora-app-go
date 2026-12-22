@@ -1154,6 +1154,10 @@ type Querier interface {
 	// ── Campaign reply classification ───────────────────────────────────────────
 	// The first reply of a contact to a campaign; later replies insert nothing.
 	InsertReplyClassification(ctx context.Context, arg InsertReplyClassificationParams) (uuid.UUID, error)
+	// A right for the context company (platform role: billing, codes, the admin
+	// panel). A second trial of the same extension violates
+	// tenant_extension_rights_one_trial.
+	InsertRight(ctx context.Context, arg InsertRightParams) (TenantExtensionRight, error)
 	InsertSegment(ctx context.Context, arg InsertSegmentParams) (Segment, error)
 	InsertSettingIfAbsent(ctx context.Context, arg InsertSettingIfAbsentParams) (int64, error)
 	// A taken code (or an existing row) inserts nothing; the caller retries
@@ -1287,6 +1291,8 @@ type Querier interface {
 	// Every connection of the workspace that is not being removed (the
 	// automation editor's store choices).
 	ListAllExtensionConnections(ctx context.Context) ([]ExtensionConnection, error)
+	// The whole matrix (cached by the entitlements provider for every company).
+	ListAllPlanRules(ctx context.Context) ([]ExtensionPlanRule, error)
 	ListApiKeys(ctx context.Context) ([]ListApiKeysRow, error)
 	// The app secrets the tenant's own webhook address accepts: those of its
 	// own-app accounts (Tech Provider accounts are signed by Messora's app).
@@ -1397,6 +1403,10 @@ type Querier interface {
 	// The same versions in the same order, without their texts: the search asks
 	// at every keystroke. visible_plans is the manifest's plans.visible.
 	ListLiveExtensionKeys(ctx context.Context) ([]ListLiveExtensionKeysRow, error)
+	// The newest live version of every extension with what the entitlements
+	// need of its manifest: requires, plans (included/visible) and pricing
+	// (each a JSON array or object, empty when absent).
+	ListLiveExtensionRequires(ctx context.Context) ([]ListLiveExtensionRequiresRow, error)
 	// The versions in the market; the workspace sees the newest one its rollout
 	// includes.
 	ListLiveExtensionVersions(ctx context.Context) ([]ExtensionVersion, error)
@@ -1498,6 +1508,10 @@ type Querier interface {
 	ListPhoneNumbers(ctx context.Context) ([]ListPhoneNumbersRow, error)
 	// Every tenant's requests (platform role), newest first.
 	ListPlanChangeRequests(ctx context.Context, arg ListPlanChangeRequestsParams) ([]ListPlanChangeRequestsRow, error)
+	// Modules as extensions (migration 00127): what one plan offers of each
+	// extension with a row in the matrix (a missing row means the manifest's
+	// default).
+	ListPlanRules(ctx context.Context, planKey string) ([]ExtensionPlanRule, error)
 	ListPlans(ctx context.Context) ([]ListPlansRow, error)
 	ListPlatformAIModels(ctx context.Context, includeDisabled bool) ([]ListPlatformAIModelsRow, error)
 	// ── The platform's AI keys ─────────────────────────────────────────────────
@@ -1534,6 +1548,9 @@ type Querier interface {
 	// Connections whose clean-up did not finish (the tick queues it again, and
 	// deletes them after two days whatever the third party answers).
 	ListRemovingExtensionConnections(ctx context.Context) ([]ExtensionConnection, error)
+	// The context company's extension rights valid at @at (the application
+	// role): started, and not ended or permanent.
+	ListRightsAt(ctx context.Context, at time.Time) ([]TenantExtensionRight, error)
 	ListRolePermissions(ctx context.Context) ([]ListRolePermissionsRow, error)
 	// ── Roles ───────────────────────────────────────────────────────────────────
 	ListRoles(ctx context.Context) ([]Role, error)
@@ -2350,6 +2367,9 @@ type Querier interface {
 	TouchPlatformSession(ctx context.Context, id uuid.UUID) error
 	TouchSession(ctx context.Context, id uuid.UUID) error
 	TouchSupportTicket(ctx context.Context, id uuid.UUID) error
+	// Whether the context company ever had a trial of the extension (one per
+	// company and extension, even after it ended).
+	TrialUsed(ctx context.Context, extensionKey string) (bool, error)
 	// Those of ids that do not count towards the plan's contacts yet.
 	UncountedContacts(ctx context.Context, ids []uuid.UUID) ([]UncountedContactsRow, error)
 	UnsentAPIMessagesOfAccount(ctx context.Context, accountID uuid.UUID) ([]uuid.UUID, error)
@@ -2456,6 +2476,8 @@ type Querier interface {
 	// sync); a throughput Meta did not report keeps the stored one, and so do
 	// is_on_biz_app and the messaging limit (Meta sometimes leaves it empty). coexistence and throughput_cap_mps are not Meta's to change.
 	UpsertPhoneNumber(ctx context.Context, arg UpsertPhoneNumberParams) (PhoneNumber, error)
+	// The platform admin sets one cell of the matrix (platform role).
+	UpsertPlanRule(ctx context.Context, arg UpsertPlanRuleParams) (ExtensionPlanRule, error)
 	UpsertPlatformAIModel(ctx context.Context, arg UpsertPlatformAIModelParams) error
 	// The admin MCP gate (docs/MCP.md "Admin gate"): platform role only.
 	UpsertPlatformOAuthGrant(ctx context.Context, arg UpsertPlatformOAuthGrantParams) (PlatformOauthGrant, error)
