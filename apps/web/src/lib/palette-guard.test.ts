@@ -13,11 +13,18 @@ import { SETTINGS_ITEMS, paletteSettings } from './settings-nav.ts';
 
 /** Panel routes the palette does not list, each with the reason. */
 const PALETTE_EXCLUDED: Record<string, string> = {
-    '/settings/billing/payment-failed': 'Return page of the card payment, not a destination.',
-    '/settings/billing/payment-success': 'Return page of the card payment, not a destination.',
+    '/settings/billing/payment-failed':
+        'Return page of the card payment, not a destination.',
+    '/settings/billing/payment-success':
+        'Return page of the card payment, not a destination.',
 };
 
-const PANEL = join(dirname(fileURLToPath(import.meta.url)), '..', 'app', '(panel)');
+const PANEL = join(
+    dirname(fileURLToPath(import.meta.url)),
+    '..',
+    'app',
+    '(panel)',
+);
 
 function routes(dir = PANEL, prefix = ''): string[] {
     const out: string[] = [];
@@ -39,27 +46,39 @@ function routes(dir = PANEL, prefix = ''): string[] {
 }
 
 const navHrefs = NAV.map((i) => i.href);
-const settingsHrefs = SETTINGS_ITEMS.filter((i) => !i.external).map((i) => i.href);
+const settingsHrefs = SETTINGS_ITEMS.filter((i) => !i.external).map(
+    (i) => i.href,
+);
 const allFeatures = [
-    ...new Set(NAV.map((i) => i.feature).filter((f): f is NonNullable<typeof f> => !!f)),
+    ...new Set(
+        NAV.map((i) => i.feature).filter(
+            (f): f is NonNullable<typeof f> => !!f,
+        ),
+    ),
 ];
 const allPerms = (xs: { permission?: string }[]) =>
     xs.map((i) => i.permission).filter((p): p is string => !!p);
 
 test('every NAV item is in the palette with its permission and feature, and not without', () => {
-    const shown = visibleNav(allPerms(NAV), false, allFeatures).map((i) => i.id);
+    const shown = visibleNav(allPerms(NAV), false, allFeatures).map(
+        (i) => i.id,
+    );
     for (const i of NAV) {
         assert.ok(shown.includes(i.id), `${i.id} is not reachable`);
         if (i.permission) {
             const others = allPerms(NAV).filter((p) => p !== i.permission);
             assert.ok(
-                !visibleNav(others, false, allFeatures).some((x) => x.id === i.id),
+                !visibleNav(others, false, allFeatures).some(
+                    (x) => x.id === i.id,
+                ),
                 `${i.id} shows without ${i.permission}`,
             );
         }
         if (i.feature)
             assert.ok(
-                !visibleNav(allPerms(NAV), false, []).some((x) => x.id === i.id),
+                !visibleNav(allPerms(NAV), false, []).some(
+                    (x) => x.id === i.id,
+                ),
                 `${i.id} shows without the ${i.feature} feature`,
             );
     }
@@ -67,7 +86,9 @@ test('every NAV item is in the palette with its permission and feature, and not 
 
 test('every settings page is in the palette with its permission, and not without', () => {
     const perms = allPerms(SETTINGS_ITEMS);
-    const hrefs = paletteSettings(perms).map((i) => i.href).sort();
+    const hrefs = paletteSettings(perms)
+        .map((i) => i.href)
+        .sort();
     assert.deepEqual(hrefs, settingsHrefs.slice().sort());
     for (const i of SETTINGS_ITEMS.filter((x) => !x.external && x.permission))
         assert.ok(
