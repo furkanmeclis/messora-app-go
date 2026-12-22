@@ -18,7 +18,7 @@ import { AdminAttention, AdminFigures, RecentCard } from './overview-client';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
-    return { title: t('platform.overview.title') };
+    return { title: t('platform.nav.sections.today') };
 }
 
 /**

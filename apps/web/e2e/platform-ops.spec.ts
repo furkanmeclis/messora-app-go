@@ -78,19 +78,21 @@ test('Today lists the tickets assigned to me and a calm system line', async ({
         });
         await expect(mine).toHaveCount(1);
         await expect(mine).toContainText('Open tickets assigned to you');
-        await expect(page.getByTestId('overview-system')).toBeVisible();
-        await expect(page.getByTestId('overview-system')).not.toHaveAttribute(
-            'data-state',
-            'down',
-        );
+        // The worker's and scheduler's checks may report a moment late.
+        await expect(async () => {
+            await page.reload();
+            const system = page.getByTestId('overview-system');
+            await expect(system).toBeVisible({ timeout: 2_000 });
+            await expect(system).not.toHaveAttribute('data-state', 'down', {
+                timeout: 1_000,
+            });
+        }).toPass({ timeout: 90_000, intervals: [2_000, 5_000, 10_000] });
         await shoot(page, 'admin-today');
 
         await mine.getByRole('link', { name: 'Open tickets' }).click();
         await expect(page).toHaveURL(/\/tickets\?assignee=me/);
     } finally {
-        sql(
-            `UPDATE support_tickets SET status = 'closed', closed_at = now() WHERE id = '${id}';`,
-        );
+        sql(`DELETE FROM support_tickets WHERE id = '${id}';`);
     }
 });
 
