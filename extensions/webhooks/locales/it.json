@@ -1,0 +1,15 @@
+{
+  "name": "Webhook",
+  "summary": "Notifiche di eventi firmate verso i Suoi sistemi.",
+  "description": "Messora invia gli eventi che sceglie (nuovi messaggi, stati di consegna e lettura, contatti, campagne, modelli e altro) ai Suoi indirizzi, firmati con un segreto che conosce solo il Suo sistema, con nuovi tentativi e registro delle consegne. Anche il passaggio di richiesta HTTP delle automazioni fa parte di questa estensione.",
+  "privacy.purpose.events_to_your_urls": "Messora invia gli eventi a cui si è iscritto, con i dettagli di messaggi, contatti e conversazioni che descrivono, agli indirizzi che imposta.",
+  "privacy.purpose.http_steps": "Un passaggio di richiesta HTTP di un’automazione invia ciò che vi inserisce all’indirizzo impostato nel passaggio.",
+  "privacy.location.your_urls": "Solo gli indirizzi che imposta",
+  "privacy.purpose.endpoints": "I Suoi endpoint e i loro segreti di firma (cifrati), conservati finché non li elimina, anche dopo la rimozione dell’estensione.",
+  "privacy.purpose.deliveries": "Gli eventi e il loro registro di consegna, per vedere e reinviare le consegne; conservati per 30 giorni.",
+  "privacy.not.other_urls": "Messora invia gli eventi solo agli indirizzi che imposta, mai altrove.",
+  "privacy.responsibility": "Usi indirizzi che controlla, verifichi la firma di ogni evento e custodisca i segreti di firma. Ciò che i Suoi sistemi fanno con gli eventi è sotto la Sua responsabilità.",
+  "privacy.role": "Lei è titolare dei dati del Suo spazio di lavoro; Messora li tratta per Suo conto, come il resto dello spazio di lavoro.",
+  "privacy.not.sell": "Messora non vende mai i Suoi dati né li condivide a fini pubblicitari.",
+  "privacy.not.train": "Messora non utilizza i Suoi dati per addestrare modelli di IA."
+}

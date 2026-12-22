@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -540,7 +539,11 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// workspace (docs/EXTENSIONS.md).
 	// Connections of integrations seal their credentials; the third party
 	// sends the member back to the host the request came to.
+	// Installing changes the extension states (the plan cache is dropped,
+	// preflight F-25: workers follow within their TTL); built-ins behind
+	// an off platform switch are not in the Market (F-18).
 	out.market = extensions.New(pool, extensions.Options{Plans: func() entitlements.Provider { return out.plans }, Logger: log,
+		Invalidate: planDB.Invalidate, Flag: rt.Flag,
 		Sealer: sealer, PublicURL: cfg.ExtensionsPublicURL,
 		Origin: func(ctx context.Context) string { return hosts.URL(tenant.RequestHostOf(ctx)) },
 		// Removing an extension may delete its templates at Meta.
@@ -560,14 +563,14 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 			}
 			return v.DefaultTimezone
 		},
-		PlanFeatures: func(ctx context.Context, key string) (map[string]bool, bool, error) {
-			p, err := q.GetPlan(tenant.Platform(ctx), key)
-			if err != nil {
-				return nil, false, err
-			}
-			f := map[string]bool{}
-			_ = json.Unmarshal(p.Features, &f)
-			return f, p.Active, nil
+		PlanFeatures: out.plansSvc.PlanFeatures,
+		InstallPublicAPI: func(ctx context.Context, id uuid.UUID) (bool, error) {
+			// The approval read the plan matrix fresh (PlanFeatures); the
+			// install decides on the cached plans, so drop them first: a
+			// matrix changed in the database within the cache TTL would
+			// otherwise refuse what the approval accepted.
+			planDB.InvalidateAll()
+			return out.market.InstallIncluded(ctx, id, "public-api")
 		}})
 	// Partner API sends settle their credits and reach the provider's
 	// webhooks in the transactions that record their states and replies.

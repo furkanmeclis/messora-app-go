@@ -40,6 +40,13 @@ UPDATE extension_versions SET state = @state, state_changed_at = now(), state_ch
 WHERE key = @key AND version = @version
 RETURNING *;
 
+-- name: PromoteExtensionVersion :execrows
+-- A built-in version stored as a draft that no admin ever touched goes
+-- live (messora migrate). An admin's draft or disabled stays: the guard
+-- is in the statement, so a concurrent admin change wins.
+UPDATE extension_versions SET state = 'live', state_changed_at = now()
+WHERE key = @key AND version = @version AND state = 'draft' AND state_changed_at IS NULL;
+
 -- name: UpdateExtensionSettings :one
 UPDATE extension_settings
 SET featured = @featured, rollout = @rollout, workspace_ids = @workspace_ids::uuid[], updated_at = now(), updated_by = sqlc.narg(updated_by)
@@ -56,6 +63,16 @@ SELECT id, name FROM tenants WHERE id = ANY (@ids::uuid[]) ORDER BY name;
 
 -- name: ListExtensionInstallations :many
 SELECT * FROM extension_installations ORDER BY installed_at DESC, id DESC;
+
+-- name: ListInstalledExtensionRequires :many
+-- What each installed extension's installed version requires (the
+-- manifest's requires, a JSON array; [] when absent): removing a main
+-- extension is refused while one of them names it.
+SELECT i.extension_key, i.version,
+       coalesce(nullif(v.manifest -> 'requires', 'null'::jsonb), '[]'::jsonb)::jsonb AS requires
+FROM extension_installations i
+JOIN extension_versions v ON v.key = i.extension_key AND v.version = i.version
+ORDER BY i.extension_key;
 
 -- name: GetExtensionInstallation :one
 SELECT * FROM extension_installations WHERE extension_key = @extension_key;

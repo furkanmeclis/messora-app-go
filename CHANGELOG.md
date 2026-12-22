@@ -234,6 +234,24 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **Modules became built-in extensions** (docs/EXTENSIONS.md §15). Public
+  API, Webhook, AI agents, the MCP server, the AI assistant and the nine MCP
+  tool packs are extensions in the Market, published by `messora migrate`.
+  A plan includes them, sells them or hides them (the plan matrix); a
+  company uses them once it installs them. Nothing is installed for existing
+  companies: until the owner installs from the Market, API keys answer 403
+  `EXTENSION_NOT_ACTIVE`, webhooks deliver nothing, AI replies hand over,
+  MCP connections are refused and the assistant is locked. HTTP request and
+  AI steps of automations fail with `extension_not_active` (the flow stays
+  on). `messora admin extensions-report` lists, read-only, what each
+  workspace would have to install to keep what it uses; with `--install`
+  it shows the installs the plans allow, and with `--install --yes` it
+  makes them (audited, no consent recorded for anyone).
+- **The assistant installs only ready content packs.** It never installs a
+  built-in or a non-content extension (`MARKET_ONLY`), refuses a content
+  pack while an extension it requires is not active (`REQUIRES_INACTIVE`)
+  and does not list such a pack. It no longer has the ready-made
+  automation tools; connected apps keep them.
 - **The workspace home ranks what waits** (web and mobile). "What waits"
   lists what needs the member's attention, most urgent first, and says so
   when nothing does. Figures are weekly and compare with the week before;

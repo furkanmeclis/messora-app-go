@@ -86,6 +86,10 @@ var platformTables = []string{
 	// admin's settings, shared by every company (installations and
 	// consents are tenant-scoped).
 	"extension_versions", "extension_settings",
+	// The plan × extension matrix: what each catalogue plan offers of
+	// an extension, the same for every company (a company's own rights
+	// are tenant_extension_rights, tenant-scoped).
+	"extension_plan_rules",
 	// Self-service account deletions: the account is global, like
 	// users; the record outlives it.
 	"account_deletions",

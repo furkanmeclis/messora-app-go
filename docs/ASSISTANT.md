@@ -54,8 +54,20 @@ assistant card of Platform settings → AI keys.
    message waits, the loop continues with the same events. A new message
    while a call waits cancels that call (it never runs).
    install_extension is checked before the card (`mcp.Service.Prepare`): a
-   paid extension is refused at once (`PAID_EXTENSION`, with the Market's
-   link) and no card appears; for a free one the call carries
+   built-in extension (Public API, Webhook, AI agents, MCP and its packs, the
+   assistant; docs/EXTENSIONS.md §15) is refused at once with `MARKET_ONLY`
+   (only a member installs it, in the Market; the Market's link comes with
+   it), a paid extension with `PAID_EXTENSION` (also with the link), any
+   other kind than a content pack with `MARKET_ONLY`, and a content pack
+   with `REQUIRES_INACTIVE` while an extension it `requires` is not
+   installed and active in the workspace (details `missing`, `state`,
+   `market_url`; owner's answer O-1, docs/EXTENSIONS.md §15.2); no
+   card appears. The assistant's own `list_extensions` and search leave
+   such a pack out, and its `get_extension` answers `REQUIRES_INACTIVE`
+   for it, so it neither suggests nor installs it. It has no
+   tools for the ready-made automations (`list_automation_presets`,
+   `install_automation_preset`) until they move to the Market. For a ready
+   content pack the call carries
    `extension` (name, version, privacy declaration), which the card shows.
    Approving accepts the declaration, as the Market's install button does.
    The store app 1.0.1 shows only the tool's name on its card, so approving

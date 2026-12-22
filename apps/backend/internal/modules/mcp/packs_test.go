@@ -169,7 +169,7 @@ func TestPaidExtensionInstallRefused(t *testing.T) {
 		case r.Method == http.MethodGet && r.URL.Path == "/api/v1/extensions/crm-sync":
 			_, _ = w.Write([]byte(`{"data":{"key":"crm-sync","name":"CRM Sync","version":"1.2.0","free":false,"privacy":{"version":3}}}`))
 		case r.Method == http.MethodGet && r.URL.Path == "/api/v1/extensions/welcome-pack":
-			_, _ = w.Write([]byte(`{"data":{"key":"welcome-pack","name":"Welcome pack","version":"1.0.0","free":true,` +
+			_, _ = w.Write([]byte(`{"data":{"key":"welcome-pack","name":"Welcome pack","version":"1.0.0","kind":"content","free":true,` +
 				`"privacy":{"version":2,"flows":[],"stored":[]}}}`))
 		case r.Method == http.MethodGet:
 			w.WriteHeader(http.StatusNotFound)
@@ -238,5 +238,39 @@ func TestConsentPackNotInPlanWithoutItsTools(t *testing.T) {
 	noAgents.Features[entitlements.AIAgents] = false
 	if inPlan(noAgents) {
 		t.Error("ai_profiles in a plan without AI agents")
+	}
+}
+
+// A built-in extension (Public API, MCP, the packs, the assistant) is
+// never installed through a tool, even when the Market would call it free:
+// the call is refused with MARKET_ONLY and the Market's link (preflight
+// F-07).
+func TestPrepareRefusesBuiltin(t *testing.T) {
+	tool, ok := catalogue(t).Tool("install_extension")
+	if !ok {
+		t.Fatal("no tool install_extension")
+	}
+	var posts []string
+	svc := &Service{}
+	svc.SetAPI(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet && r.URL.Path == "/api/v1/extensions/mcp-contacts" {
+			_, _ = w.Write([]byte(`{"data":{"key":"mcp-contacts","name":"Contacts pack","version":"1.0.0","free":true,"privacy":{"version":1}}}`))
+			return
+		}
+		posts = append(posts, r.Method+" "+r.URL.Path)
+		w.WriteHeader(http.StatusCreated)
+		_, _ = w.Write([]byte(`{"data":{"key":"mcp-contacts"}}`))
+	}))
+	args := map[string]any{"extensionKey": "mcp-contacts", "accept_privacy": true, "privacy_version": 1}
+	prep := svc.Prepare(t.Context(), tool, args)
+	if prep.Refusal == nil || prep.Refusal.Code != "MARKET_ONLY" || prep.Refusal.Status != 0 ||
+		!strings.Contains(prep.Refusal.Text, "/market/mcp-contacts") || prep.Extension != nil {
+		t.Fatalf("before approval: %+v", prep)
+	}
+	if out := svc.Invoke(t.Context(), tool, args); !out.IsError || out.Code != "MARKET_ONLY" {
+		t.Fatalf("invoke: %+v", out)
+	}
+	if len(posts) != 0 {
+		t.Fatalf("installed: %v", posts)
 	}
 }

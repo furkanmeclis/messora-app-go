@@ -12,6 +12,10 @@ type FeatureInfo struct {
 	// Planned features are shown in the editor as coming later and cannot
 	// be switched on yet (they are not in AllFeatures).
 	Planned bool
+	// Extension is the Market extension a moved feature became
+	// (ExtensionOf); the plan editor shows it instead of a switch, since
+	// the plan matrix decides it. "" for the other features.
+	Extension string
 }
 
 // LimitInfo describes a plan limit (a PlanLimits / Plan JSON field).
@@ -23,26 +27,26 @@ type LimitInfo struct {
 
 // FeatureCatalogue lists every feature, switchable ones first.
 var FeatureCatalogue = []FeatureInfo{
-	{Key: PublicAPI, Group: "integrations"},
-	{Key: Webhooks, Group: "integrations"},
-	{Key: AIAgents, Group: "ai"},
+	{Key: PublicAPI, Group: "integrations", Extension: "public-api"},
+	{Key: Webhooks, Group: "integrations", Extension: "webhooks"},
+	{Key: AIAgents, Group: "ai", Extension: "ai-agents"},
 	{Key: BYOAIKeys, Group: "ai"},
 	{Key: CustomSMTP, Group: "workspace"},
 	{Key: CustomDomain, Group: "workspace"},
-	{Key: MCPServer, Group: "integrations"},
-	{Key: MCPContacts, Group: "mcp"},
-	{Key: MCPInbox, Group: "mcp"},
-	{Key: MCPMessaging, Group: "mcp"},
-	{Key: MCPTemplates, Group: "mcp"},
-	{Key: MCPCampaigns, Group: "mcp"},
-	{Key: MCPAutomations, Group: "mcp"},
-	{Key: MCPWebhooks, Group: "mcp"},
-	{Key: MCPLibrary, Group: "mcp"},
-	{Key: MCPInsights, Group: "mcp"},
-	{Key: MCPMarket, Group: "mcp"},
-	{Key: MCPAIProfiles, Group: "mcp"},
-	{Key: MCPSupport, Group: "mcp"},
-	{Key: AIAssistant, Group: "ai"},
+	{Key: MCPServer, Group: "integrations", Extension: "mcp"},
+	{Key: MCPContacts, Group: "mcp", Extension: "mcp-contacts"},
+	{Key: MCPInbox, Group: "mcp", Extension: "mcp-inbox"},
+	{Key: MCPMessaging, Group: "mcp", Extension: "mcp-messaging"},
+	{Key: MCPTemplates, Group: "mcp", Extension: "mcp-templates"},
+	{Key: MCPCampaigns, Group: "mcp", Extension: "mcp-campaigns"},
+	{Key: MCPAutomations, Group: "mcp", Extension: "mcp-automations"},
+	{Key: MCPWebhooks, Group: "mcp", Extension: "mcp-webhooks"},
+	{Key: MCPLibrary, Group: "mcp", Extension: "mcp-library"},
+	{Key: MCPInsights, Group: "mcp", Extension: "mcp"},
+	{Key: MCPMarket, Group: "mcp", Extension: "mcp"},
+	{Key: MCPAIProfiles, Group: "mcp", Extension: "mcp-ai-profiles"},
+	{Key: MCPSupport, Group: "mcp", Extension: "mcp"},
+	{Key: AIAssistant, Group: "ai", Extension: "ai-assistant"},
 	{Key: Partner, Group: "integrations"},
 }
 

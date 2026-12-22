@@ -1,0 +1,16 @@
+{
+  "name": "Assistente IA",
+  "summary": "Un assistente nel pannello che lavora con i Suoi dati; le modifiche richiedono la Sua approvazione.",
+  "description": "Chieda nel pannello o nell’app mobile: l’assistente cerca, riassume e prepara il lavoro con gli strumenti di MCP e dei pacchetti installati nel Suo spazio di lavoro, entro il Suo ruolo. Ogni modifica che propone attende la Sua approvazione. Fa parte del pacchetto MCP: installi prima MCP. L’uso si paga con crediti IA o con la Sua chiave IA.",
+  "privacy.purpose.to_platform_provider": "Per rispondere, il fornitore di IA riceve i Suoi messaggi all’assistente, i risultati degli strumenti che usa (i dati dello spazio di lavoro letti da quegli strumenti), il Suo nome e ruolo, il nome dello spazio di lavoro e la pagina del pannello in cui si trova.",
+  "privacy.purpose.to_own_provider": "Con la Sua chiave IA, gli stessi dati vanno invece al fornitore di quella chiave.",
+  "privacy.purpose.threads": "Le Sue chat con l’assistente, per poterle rileggere; conservate finché non elimina una chat, anche dopo la rimozione dell’estensione.",
+  "privacy.not.approval": "L’assistente non modifica nulla senza la Sua approvazione di ogni modifica.",
+  "privacy.not.packs": "L’assistente usa solo gli strumenti propri di MCP e i pacchetti installati nel Suo spazio di lavoro, entro il Suo ruolo.",
+  "privacy.role": "Lei è titolare dei dati del Suo spazio di lavoro; Messora li tratta per Suo conto, come il resto dello spazio di lavoro.",
+  "privacy.not.sell": "Messora non vende mai i Suoi dati né li condivide a fini pubblicitari.",
+  "privacy.not.train": "Messora non utilizza i Suoi dati per addestrare modelli di IA.",
+  "privacy.location.platform_providers": "Con le chiavi IA di Messora: i fornitori di IA che Messora indica come sub-responsabili",
+  "privacy.location.own_provider": "Con la Sua chiave IA: il fornitore di IA che ha scelto",
+  "privacy.responsibility": "Informi i Suoi clienti che ai loro messaggi può rispondere l’IA e che possono essere trattati da un fornitore di IA (in Impostazioni → IA c’è un’informativa pronta). Con la Sua chiave IA si applica il Suo accordo con quel fornitore."
+}

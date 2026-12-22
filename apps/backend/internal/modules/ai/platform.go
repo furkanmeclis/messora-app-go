@@ -456,15 +456,29 @@ func (s *Service) plan(ctx context.Context) (entitlements.Plan, error) {
 	return entitlements.For(ctx, s.plans)
 }
 
+// AgentsRefusal is the refusal of AI work when the workspace's AI agents
+// extension is not active (ExtensionInactive reports it), nil otherwise.
+// A plan without the extension system answers nil: Generate refuses it as
+// before.
+func (s *Service) AgentsRefusal(ctx context.Context) error {
+	plan, err := s.plan(ctx)
+	if err != nil {
+		return err
+	}
+	if err := plan.Require(entitlements.AIAgents); err != nil {
+		if e := NotInPlan("AI is not included in the workspace's plan", err); ExtensionInactive(e) {
+			return e
+		}
+	}
+	return nil
+}
+
 // OwnKeysAllowed reports whether the context's company may use its own AI
 // keys (byo_ai_keys).
 func (s *Service) OwnKeysAllowed(ctx context.Context) bool {
 	p, err := s.plan(ctx)
 	return err == nil && p.Has(entitlements.BYOAIKeys)
 }
-
-// errNotInPlan is a call of a company whose plan has no AI.
-var errNotInPlan = &Error{Kind: KindNotInPlan, Message: "AI is not included in the workspace's plan"}
 
 // errCreditsExhausted is a call with the platform's keys without credits.
 var errCreditsExhausted = &Error{Kind: KindCreditsExhausted, Message: "the workspace's AI credits are used up"}
@@ -530,8 +544,8 @@ func (s *Service) resolve(ctx context.Context, c Call) (route, error) {
 	if err != nil {
 		return route{}, err
 	}
-	if !plan.Has(entitlements.AIAgents) {
-		return route{}, errNotInPlan
+	if err := plan.Require(entitlements.AIAgents); err != nil {
+		return route{}, NotInPlan("AI is not included in the workspace's plan", err)
 	}
 	if plan.Has(entitlements.BYOAIKeys) {
 		own, model, err := s.chosenOwn(ctx, c, st)

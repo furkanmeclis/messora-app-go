@@ -265,6 +265,26 @@ func (s *Service) HandleAIReply(ctx context.Context, convID, msgID uuid.UUID) er
 	if t.contact, err = s.q.GetContact(ctx, c.ContactID); err != nil {
 		return err
 	}
+	// An inactive AI agents extension decides first: before the profile,
+	// the rate cap and the budget (no budget notice), and without showing
+	// "thinking". The handoff summary is built from the messages.
+	if err := s.ai.AgentsRefusal(ctx); err != nil {
+		if !ai.ExtensionInactive(err) {
+			return err
+		}
+		st, serr := s.ai.Settings(ctx)
+		if serr != nil {
+			return serr
+		}
+		rows, lerr := s.q.ListThreadMessages(ctx, db.ListThreadMessagesParams{ContactID: c.ContactID, PhoneNumberID: c.PhoneNumberID,
+			Lim: int32(st.ContextSize())}) //nolint:gosec // bounded by MaxContextMessages
+		if lerr != nil {
+			return lerr
+		}
+		slices.Reverse(rows)
+		t.msgs = rows
+		return s.fail(ctx, t, ReasonExtensionInactive, ai.ExtensionState(err))
+	}
 	prof, ok, why := s.availability(ctx, c, t.contact)
 	t.profile = prof
 	if !ok {
@@ -325,7 +345,12 @@ func (s *Service) HandleAIReply(ctx context.Context, convID, msgID uuid.UUID) er
 			kind = "error"
 		}
 		s.log.WarnContext(ctx, "ai turn failed", "conversation_id", c.ID, "kind", kind)
-		if ai.KindOf(gerr) == ai.KindCreditsExhausted {
+		switch aiFailureReason(gerr) {
+		case ReasonExtensionInactive:
+			// The AI agents extension is not active: a person answers;
+			// the detail is the extension's state.
+			return s.fail(ctx, t, ReasonExtensionInactive, ai.ExtensionState(gerr))
+		case ReasonAICredits:
 			// AI with Messora's keys pauses until the monthly reset or a
 			// top-up; the conversation goes to a person, the people who
 			// manage AI are told once per month.
@@ -374,6 +399,18 @@ func customerBurst(msgs []db.Message) string {
 	return strings.Join(parts, "\n")
 }
 
+// aiFailureReason is the handoff reason of a failed AI call: an inactive
+// AI agents extension, used-up credits, or an AI error.
+func aiFailureReason(err error) Reason {
+	switch {
+	case ai.ExtensionInactive(err):
+		return ReasonExtensionInactive
+	case ai.KindOf(err) == ai.KindCreditsExhausted:
+		return ReasonAICredits
+	}
+	return ReasonAIError
+}
+
 // fail ends a turn the AI could not do: a conversation the AI owns goes to
 // a person (escalation with the reason), a suggestion turn shows the error.
 func (s *Service) fail(ctx context.Context, t *turn, reason Reason, detail string) error {
@@ -396,7 +433,8 @@ func (s *Service) fail(ctx context.Context, t *turn, reason Reason, detail strin
 // turn failed because of the AI), the summary is built from the messages.
 func (s *Service) summarize(ctx context.Context, t *turn, reason Reason) Summary {
 	fallback := FallbackSummary(t.msgs, reason, t.intent, t.lang)
-	if reason == ReasonAIError || t.profile == nil || len(t.request.Messages) == 0 {
+	// No AI call when the AI failed or its extension is not active.
+	if reason == ReasonAIError || reason == ReasonExtensionInactive || t.profile == nil || len(t.request.Messages) == 0 {
 		return fallback
 	}
 	res, err := s.ai.Generate(ctx, ai.Call{Purpose: ai.PurposeSummarize, ProfileID: &t.profile.ID, ConversationID: &t.conv.ID,

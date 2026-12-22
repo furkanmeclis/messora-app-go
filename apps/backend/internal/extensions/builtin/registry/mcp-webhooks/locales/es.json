@@ -1,0 +1,12 @@
+{
+  "name": "MCP: webhooks",
+  "summary": "Las aplicaciones de IA configuran endpoints de webhook.",
+  "description": "Las aplicaciones de IA configuran endpoints de webhook. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en el asistente de IA, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP.",
+  "privacy.purpose.to_app": "La aplicación de IA que conecta un miembro recibe los endpoints de webhook y sus entregas cuando llama a las herramientas de este paquete; lo que cambia, lo cambia como ese miembro.",
+  "privacy.role": "Usted es el responsable de los datos de su espacio de trabajo; Messora los trata por cuenta suya, como el resto de su espacio de trabajo.",
+  "privacy.not.sell": "Messora nunca vende sus datos ni los comparte con fines publicitarios.",
+  "privacy.not.train": "Messora no utiliza sus datos para entrenar modelos de IA.",
+  "privacy.not.mcp_role": "Una aplicación conectada solo puede hacer lo que permite el rol del miembro, y solo con los paquetes instalados en su espacio de trabajo.",
+  "privacy.location.ai_app": "La aplicación de IA que conecta un miembro de su espacio de trabajo (por ejemplo Claude, ChatGPT o Cursor) y su proveedor",
+  "privacy.responsibility": "Conecte solo aplicaciones de IA de confianza: el proveedor de la aplicación recibe lo que leen sus herramientas, según su propio acuerdo con ese proveedor. Los miembros conectan aplicaciones con su propia cuenta y rol, y usted puede desconectar cualquier aplicación en el panel."
+}

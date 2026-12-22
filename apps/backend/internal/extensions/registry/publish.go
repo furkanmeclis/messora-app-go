@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
@@ -35,8 +36,12 @@ const (
 	Published Outcome = "published"
 	// Unchanged: the version is stored with the same content.
 	Unchanged Outcome = "unchanged"
-	// Skipped: not publishable from this build (no runtime).
+	// Skipped: not publishable from this build (no runtime), or a
+	// built-in left to the main app.
 	Skipped Outcome = "skipped"
+	// Promoted: the version was stored as a draft with the same content
+	// and is now live (built-ins, PublishWith with Promote).
+	Promoted Outcome = "promoted"
 	// Conflict: the version is stored with other content; the folder
 	// changed without a new version.
 	Conflict Outcome = "conflict"
@@ -52,58 +57,58 @@ type Result struct {
 // ErrConflict is returned (joined) for every Conflict.
 var ErrConflict = errors.New("registry: a published version changed")
 
+// Options of PublishWith.
+type Options struct {
+	// State is the state a new version is stored in: draft or live.
+	State string
+	// SkipBuiltin leaves runtime: builtin folders to the main app, which
+	// publishes them itself (the messora-extensions service).
+	SkipBuiltin bool
+	// Promote makes a stored draft of the same content live when no admin
+	// ever changed its state (the main app's built-ins, which an older
+	// extensions service may have stored as drafts). A state an admin set
+	// (draft or disabled) stays.
+	Promote bool
+}
+
 // Publish stores every extension version that is not stored yet, in state
 // (draft unless configured otherwise), as the platform role. A stored
 // version is immutable: the same key and version with another hash is a
 // Conflict (reported, the stored one stays).
 func Publish(ctx context.Context, pool *pgxpool.Pool, exts []Extension, state string) ([]Result, error) {
-	if state != StateDraft && state != StateLive {
-		return nil, fmt.Errorf("registry: initial state %q is not draft or live", state)
+	return PublishWith(ctx, pool, exts, Options{State: state})
+}
+
+// PublishWith is Publish with options. A version another publisher stores
+// at the same moment is read again once: it is then Unchanged (or
+// Promoted).
+func PublishWith(ctx context.Context, pool *pgxpool.Pool, exts []Extension, o Options) ([]Result, error) {
+	if o.State != StateDraft && o.State != StateLive {
+		return nil, fmt.Errorf("registry: initial state %q is not draft or live", o.State)
 	}
 	pctx := tenant.Platform(ctx)
 	var out []Result
 	var errs []error
 	for _, e := range exts {
 		r := Result{Key: e.Key, Version: e.Version}
-		if e.Runtime == "service" && !Runtimes[e.Key] {
+		switch {
+		case e.Runtime == RuntimeBuiltin && o.SkipBuiltin:
+			r.Outcome, r.Reason = Skipped, "a built-in extension, published by the main app"
+			out = append(out, r)
+			continue
+		case e.Runtime == RuntimeService && !Runtimes[e.Key]:
 			r.Outcome, r.Reason = Skipped, "its runtime is not in this build"
 			out = append(out, r)
 			continue
 		}
-		err := database.InTx(pctx, pool, func(tx pgx.Tx) error {
-			q := db.New(tx)
-			got, err := q.GetExtensionVersion(pctx, db.GetExtensionVersionParams{Key: e.Key, Version: e.Version})
-			switch {
-			case err == nil && got.ContentHash == e.Hash:
-				r.Outcome = Unchanged
-				return nil
-			case err == nil:
-				r.Outcome, r.Reason = Conflict, "the folder changed after "+e.Version+" was published; raise the version"
-				return nil
-			case !errors.Is(err, pgx.ErrNoRows):
-				return err
+		var err error
+		for attempt := 0; attempt < 2; attempt++ {
+			r.Outcome, r.Reason = "", ""
+			err = database.InTx(pctx, pool, func(tx pgx.Tx) error { return publishOne(pctx, db.New(tx), e, o, &r) })
+			if !isUniqueViolation(err) {
+				break
 			}
-			locales, err := json.Marshal(e.Locales)
-			if err != nil {
-				return err
-			}
-			guides, err := json.Marshal(e.Guides)
-			if err != nil {
-				return err
-			}
-			categories := e.Categories
-			if categories == nil {
-				categories = []string{}
-			}
-			if err := q.InsertExtensionVersion(pctx, db.InsertExtensionVersionParams{Key: e.Key, Version: e.Version, Kind: e.Kind,
-				Runtime: e.Runtime, Categories: categories, ContentHash: e.Hash, Manifest: e.Manifest, Privacy: e.Privacy,
-				PrivacyVersion: e.PrivacyVersion, Content: e.Content, Locales: locales, Guides: guides, Icon: e.Icon,
-				State: state}); err != nil {
-				return err
-			}
-			r.Outcome = Published
-			return q.EnsureExtensionSettings(pctx, e.Key)
-		})
+		}
 		if err != nil {
 			return out, fmt.Errorf("registry: publish %s %s: %w", e.Key, e.Version, err)
 		}
@@ -113,4 +118,61 @@ func Publish(ctx context.Context, pool *pgxpool.Pool, exts []Extension, state st
 		out = append(out, r)
 	}
 	return out, errors.Join(errs...)
+}
+
+// publishOne stores one version (or finds it stored) inside a transaction.
+func publishOne(ctx context.Context, q *db.Queries, e Extension, o Options, r *Result) error {
+	got, err := q.GetExtensionVersion(ctx, db.GetExtensionVersionParams{Key: e.Key, Version: e.Version})
+	switch {
+	case err == nil && got.ContentHash != e.Hash:
+		r.Outcome, r.Reason = Conflict, "the folder changed after "+e.Version+" was published; raise the version"
+		return nil
+	case err == nil && o.Promote && got.State == StateDraft && got.StateChangedAt == nil:
+		// Guarded in the statement too: an admin's change that commits
+		// after the read wins (0 rows: Unchanged).
+		n, err := q.PromoteExtensionVersion(ctx, db.PromoteExtensionVersionParams{Key: e.Key, Version: e.Version})
+		if err != nil {
+			return err
+		}
+		r.Outcome = Unchanged
+		if n > 0 {
+			r.Outcome = Promoted
+		}
+		return nil
+	case err == nil:
+		r.Outcome = Unchanged
+		if got.State != StateLive && got.StateChangedAt != nil {
+			r.Reason = got.State + " by an admin"
+		}
+		return nil
+	case !errors.Is(err, pgx.ErrNoRows):
+		return err
+	}
+	locales, err := json.Marshal(e.Locales)
+	if err != nil {
+		return err
+	}
+	guides, err := json.Marshal(e.Guides)
+	if err != nil {
+		return err
+	}
+	categories := e.Categories
+	if categories == nil {
+		categories = []string{}
+	}
+	if err := q.InsertExtensionVersion(ctx, db.InsertExtensionVersionParams{Key: e.Key, Version: e.Version, Kind: e.Kind,
+		Runtime: e.Runtime, Categories: categories, ContentHash: e.Hash, Manifest: e.Manifest, Privacy: e.Privacy,
+		PrivacyVersion: e.PrivacyVersion, Content: e.Content, Locales: locales, Guides: guides, Icon: e.Icon,
+		State: o.State}); err != nil {
+		return err
+	}
+	r.Outcome = Published
+	return q.EnsureExtensionSettings(ctx, e.Key)
+}
+
+// isUniqueViolation reports a unique violation: another publisher stored
+// the version first.
+func isUniqueViolation(err error) bool {
+	var pg *pgconn.PgError
+	return errors.As(err, &pg) && pg.Code == "23505"
 }

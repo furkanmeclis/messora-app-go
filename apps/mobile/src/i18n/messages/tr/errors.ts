@@ -115,5 +115,19 @@ const errors: Messages['errors'] = {
     contactLimitShort: 'Çalışma alanı kişi sınırına ulaştı.',
     planLimit: 'Çalışma alanınız planının bir sınırına ulaştı.',
     featureLocked: 'Bu, çalışma alanınızın planında yok.',
+    EXTENSION_NOT_ACTIVE: 'Bu eklenti çalışma alanınızda etkin değil.',
+    EXTENSION_NOT_OFFERED: 'Bu eklenti çalışma alanınızın planına dahil değil.',
+    EXTENSION_REQUIRES: 'Önce bu eklentinin ihtiyaç duyduğu eklentileri kurun.',
+    EXTENSION_PURCHASE_REQUIRED:
+        'Bu eklenti çalışma alanınızın planına dahil değil.',
+    EXTENSION_HAS_DEPENDENTS:
+        'Kurulu başka eklentiler buna ihtiyaç duyuyor; önce onları kaldırın.',
+    extensionNotInstalled:
+        'Bu eklenti kurulu değil. Bir yönetici web panelindeki Market’ten kurabilir.',
+    extensionNotEntitled: 'Bu eklenti çalışma alanınızın planına dahil değil.',
+    extensionPaused:
+        'Bu eklenti duraklatılmış. Bir yönetici web panelinden devam ettirebilir.',
+    extensionRequiresInactive:
+        'Bu eklenti etkin olmayan başka bir eklentiye ihtiyaç duyuyor.',
 };
 export default errors;

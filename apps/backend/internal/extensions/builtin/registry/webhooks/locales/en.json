@@ -1,0 +1,15 @@
+{
+  "name": "Webhooks",
+  "summary": "Signed event notifications to your systems.",
+  "description": "Messora sends the events you choose (new messages, delivery and read status, contacts, campaigns, templates and more) to your own addresses, signed with a secret only your system knows, with retries and a delivery log. The HTTP request step of automations comes with this extension too.",
+  "privacy.purpose.events_to_your_urls": "Messora sends the events you subscribe to, with the message, contact and conversation details they describe, to the addresses you set.",
+  "privacy.purpose.http_steps": "An HTTP request step of an automation sends what you put in it to the address you set in the step.",
+  "privacy.location.your_urls": "Only the addresses you set",
+  "privacy.purpose.endpoints": "Your endpoints and their signing secrets (encrypted), kept until you delete them, also after removing the extension.",
+  "privacy.purpose.deliveries": "Events and their delivery log, so you can see and resend deliveries; kept for 30 days.",
+  "privacy.not.other_urls": "Messora sends events only to the addresses you set, never anywhere else.",
+  "privacy.responsibility": "Use addresses you control, check the signature of every event and keep the signing secrets safe. What your systems do with the events is your responsibility.",
+  "privacy.role": "You are the controller of your workspace’s data and Messora processes it on your behalf, as for the rest of your workspace.",
+  "privacy.not.sell": "Messora never sells your data or shares it for advertising.",
+  "privacy.not.train": "Messora does not use your data to train AI models."
+}

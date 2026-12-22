@@ -24,6 +24,22 @@ export function errorMessage(t: Translate, err: unknown): string {
         if (err.code === 'PLAN_LIMIT_REACHED') return t('errors.planLimit');
         if (err.code === 'FEATURE_NOT_IN_PLAN' || err.code === 'PLAN_FEATURE')
             return t('errors.featureLocked');
+        // A feature that became a Market extension: its state says why
+        // (installed and managed in the web panel, never sold here).
+        if (err.code === 'EXTENSION_NOT_ACTIVE') {
+            const state = err.detail('state')?.code;
+            const byState: Record<string, MessageKey> = {
+                not_installed: 'errors.extensionNotInstalled',
+                not_entitled: 'errors.extensionNotEntitled',
+                paused: 'errors.extensionPaused',
+                requires_inactive: 'errors.extensionRequiresInactive',
+            };
+            const key =
+                state && Object.hasOwn(byState, state)
+                    ? byState[state]
+                    : undefined;
+            return t(key ?? 'errors.EXTENSION_NOT_ACTIVE');
+        }
         const key = `errors.${err.code}` as MessageKey;
         const known = t(key);
         if (known !== key) return known;

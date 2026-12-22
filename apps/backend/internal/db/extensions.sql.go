@@ -626,6 +626,43 @@ func (q *Queries) ListExtensionVersions(ctx context.Context) ([]ExtensionVersion
 	return items, nil
 }
 
+const listInstalledExtensionRequires = `-- name: ListInstalledExtensionRequires :many
+SELECT i.extension_key, i.version,
+       coalesce(nullif(v.manifest -> 'requires', 'null'::jsonb), '[]'::jsonb)::jsonb AS requires
+FROM extension_installations i
+JOIN extension_versions v ON v.key = i.extension_key AND v.version = i.version
+ORDER BY i.extension_key
+`
+
+type ListInstalledExtensionRequiresRow struct {
+	ExtensionKey string
+	Version      string
+	Requires     []byte
+}
+
+// What each installed extension's installed version requires (the
+// manifest's requires, a JSON array; [] when absent): removing a main
+// extension is refused while one of them names it.
+func (q *Queries) ListInstalledExtensionRequires(ctx context.Context) ([]ListInstalledExtensionRequiresRow, error) {
+	rows, err := q.db.Query(ctx, listInstalledExtensionRequires)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListInstalledExtensionRequiresRow{}
+	for rows.Next() {
+		var i ListInstalledExtensionRequiresRow
+		if err := rows.Scan(&i.ExtensionKey, &i.Version, &i.Requires); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listLiveExtensionKeys = `-- name: ListLiveExtensionKeys :many
 SELECT key, version, content_hash, categories,
        coalesce(nullif(manifest #> '{plans,visible}', 'null'::jsonb), '[]'::jsonb)::jsonb AS visible_plans
@@ -759,6 +796,27 @@ func (q *Queries) ListPackMetaTemplates(ctx context.Context, arg ListPackMetaTem
 		return nil, err
 	}
 	return items, nil
+}
+
+const promoteExtensionVersion = `-- name: PromoteExtensionVersion :execrows
+UPDATE extension_versions SET state = 'live', state_changed_at = now()
+WHERE key = $1 AND version = $2 AND state = 'draft' AND state_changed_at IS NULL
+`
+
+type PromoteExtensionVersionParams struct {
+	Key     string
+	Version string
+}
+
+// A built-in version stored as a draft that no admin ever touched goes
+// live (messora migrate). An admin's draft or disabled stays: the guard
+// is in the statement, so a concurrent admin change wins.
+func (q *Queries) PromoteExtensionVersion(ctx context.Context, arg PromoteExtensionVersionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, promoteExtensionVersion, arg.Key, arg.Version)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const setExtensionVersionState = `-- name: SetExtensionVersionState :one

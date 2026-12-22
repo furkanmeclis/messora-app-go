@@ -41,6 +41,26 @@ export type PlanLike = {
 
 export const GIB = 1024 ** 3;
 
+type CatalogueFeature = {
+    key: string;
+    status: string;
+    /** The Market extension a moved feature became. */
+    extension?: string;
+};
+
+/**
+ * The features the editor switches: not the planned ones, and not those
+ * that became Market extensions (the plan matrix decides them; the API
+ * ignores them when a plan is saved).
+ */
+export function editableFeatures(
+    catalogue: readonly CatalogueFeature[],
+): string[] {
+    return catalogue
+        .filter((f) => f.status !== 'planned' && !f.extension)
+        .map((f) => f.key);
+}
+
 /** A new plan's draft, or an existing plan's. */
 export function draftOf(
     p: PlanLike | null,

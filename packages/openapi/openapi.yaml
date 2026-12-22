@@ -13125,8 +13125,11 @@ paths:
       summary: The market's extensions
       description: >-
         Every extension live for this workspace, featured first, with its texts in `lang`
-        (default the workspace language; languages an extension lacks fall back to English) and
-        whether it is installed.
+        (default the workspace language; languages an extension lacks fall back to English),
+        whether it is installed and what the workspace's plan offers of it (`offer`). Extensions
+        the plan does not offer are listed too (`offer.state` hidden, with the plans that include
+        them), to be shown locked. A built-in extension whose platform switch is off (the MCP
+        server, the assistant) is not listed.
       security: [{ session: [extensions.manage] }]
       parameters:
         - { $ref: "#/components/parameters/ExtensionLang" }
@@ -13176,6 +13179,11 @@ paths:
         become drafts (never submitted to Meta); automations are created disabled. Nothing is sent
         to anyone. Installing an installed extension answers 200 with the installation as it is.
         409 PRIVACY_DECLARATION_CHANGED when `privacy_version` is not the current declaration's.
+        The plan decides first (`offer`): 409 EXTENSION_NOT_OFFERED when the plan does not offer it
+        (`offer.state` hidden; details: `extension`, and `included_in` per plan that includes it),
+        409 EXTENSION_REQUIRES when an extension it requires is not installed (details: `missing`
+        per key; install those first), 409 EXTENSION_PURCHASE_REQUIRED when it is sold on the plan
+        and the workspace has no right to it (`offer.state` purchasable; details: `extension`).
       security: [{ session: [extensions.manage] }]
       requestBody:
         required: true
@@ -13207,7 +13215,10 @@ paths:
         `delete_meta_templates=true`: then every Meta template of the pack's drafts (the item's
         `meta_templates`, any status, approved ones too) is deleted at Meta and in Messora first;
         one Meta refuses is listed in `meta_failed` and the removal goes on. Deleting at Meta
-        cannot be undone, and Meta blocks the name for a while.
+        cannot be undone, and Meta blocks the name for a while. A built-in extension has no items:
+        removing it deletes only the installation; its data and the workspace's rights to it stay.
+        409 EXTENSION_HAS_DEPENDENTS while installed extensions require it (details: `dependents`
+        per key; remove those first).
       security: [{ session: [extensions.manage] }]
       parameters:
         - name: delete_meta_templates
@@ -14643,7 +14654,7 @@ components:
       enum: [tag, group, segment, template_draft, automation]
     Extension:
       type: object
-      required: [key, version, kind, categories, name, summary, icon_svg, featured, free, installed]
+      required: [key, version, kind, categories, name, summary, icon_svg, featured, free, installed, offer]
       properties:
         key: { type: string }
         version: { type: string }
@@ -14656,6 +14667,33 @@ components:
         free: { type: boolean, description: Installing costs nothing. }
         installed: { type: boolean }
         installed_version: { type: string, description: "The installed version, when installed." }
+        offer: { $ref: "#/components/schemas/ExtensionOffer" }
+    ExtensionOffer:
+      type: object
+      required: [state, included_in, requires, package]
+      description: >-
+        What the workspace's plan offers of the extension (the platform's plan × extension
+        matrix, else the manifest's default) and what it needs.
+      properties:
+        state:
+          type: string
+          enum: [included, purchasable, hidden, owned]
+          description: >-
+            included: the plan includes it (installing costs nothing); purchasable: sold on the
+            plan, the workspace has no right to it yet; hidden: not offered on the plan (show it
+            locked, with `included_in`); owned: the workspace has a right to it (bought, a trial,
+            a reward or the platform's grant). Only included and owned install.
+        included_in:
+          type: array
+          items: { type: string }
+          description: The public plans that include it, in the catalogue's order (an upgrade hint).
+        requires:
+          type: array
+          items: { type: string }
+          description: The extensions that must be installed first.
+        package:
+          type: [string, "null"]
+          description: The main extension this one belongs to (e.g. mcp for an MCP tool pack).
     ExtensionItem:
       type: object
       required: [kind, key, name]
@@ -14732,7 +14770,10 @@ components:
       properties:
         data: { type: array, items: { type: string } }
         form: { type: string, enum: [encrypted, plain, hashed] }
-        retention: { type: string, enum: [until_uninstalled, 30_days, 90_days, 1_year] }
+        retention:
+          type: string
+          enum: [until_uninstalled, 30_days, 90_days, 1_year, until_deleted]
+          description: "until_deleted: kept after removing the extension, until the company deletes it or the workspace is deleted."
         purpose: { type: string }
     ExtensionPrivacy:
       type: object
@@ -14749,7 +14790,7 @@ components:
         subprocessor: { type: boolean }
     ExtensionDetail:
       type: object
-      required: [key, version, kind, categories, name, summary, description, icon_svg, featured, free, installed, guide, privacy, items]
+      required: [key, version, kind, categories, name, summary, description, icon_svg, featured, free, installed, guide, privacy, items, offer]
       properties:
         key: { type: string }
         version: { type: string }
@@ -14769,6 +14810,7 @@ components:
         installation: { $ref: "#/components/schemas/InstalledExtension" }
         connection: { $ref: "#/components/schemas/ExtensionConnectionSpec" }
         workspace_language: { $ref: "#/components/schemas/Locale" }
+        offer: { $ref: "#/components/schemas/ExtensionOffer" }
     ExtensionMetaTemplate:
       type: object
       required: [id, name, language, status]
@@ -15081,7 +15123,7 @@ components:
         key: { type: string }
         name: { type: string, description: The newest version's name in English. }
         kind: { $ref: "#/components/schemas/ExtensionKind" }
-        runtime: { type: string, enum: [service, none] }
+        runtime: { type: string, enum: [service, none, builtin], description: "builtin: code in the main app, published by `messora migrate`." }
         icon_svg: { type: string }
         featured: { type: boolean }
         rollout: { type: string, enum: [all, workspaces] }
@@ -17489,8 +17531,8 @@ components:
           type: [string, "null"]
           description: >-
             Why a failed run failed (as AutomationRun.error_code): ai_disabled, ai_not_configured, ai_not_allowed,
-            ai_no_profile, ai_error, ai_credits_exhausted, ai_not_in_plan, retries_exhausted or step_failed; null for
-            runs in progress.
+            ai_no_profile, ai_error, ai_credits_exhausted, ai_not_in_plan, extension_not_active, retries_exhausted or
+            step_failed; null for runs in progress.
         attempt: { type: integer, description: "Retries of the failing step (0 = first attempt)." }
         steps_done: { type: integer }
         started_by: { type: string }
@@ -20469,8 +20511,8 @@ components:
     HandoffReason:
       type: string
       enum: [customer_request, no_answer, low_confidence, critical_intent, unauthorized_action, window_closed, ai_error, manual,
-             ai_budget, ai_credits, profile_complete, automation]
-      description: "ai_budget: the company's monthly AI budget (own keys) is used up; ai_credits: its AI credits (Messora's keys) are used up."
+             ai_budget, ai_credits, profile_complete, automation, extension_inactive]
+      description: "ai_budget: the company's monthly AI budget (own keys) is used up; ai_credits: its AI credits (Messora's keys) are used up; extension_inactive: the AI agents extension is not active (reason_detail: its state: not_installed, not_entitled, paused, requires_inactive)."
     ConversationHandoff:
       type: object
       required: [id, from_type, from_user, to_type, to_user, reason, reason_detail, summary, summary_source, detected_need,
@@ -22262,7 +22304,11 @@ components:
           type: [string, "null"]
           description: >-
             Why a failed run failed: ai_disabled, ai_not_configured, ai_not_allowed, ai_no_profile,
-            ai_error, retries_exhausted or step_failed.
+            ai_error, ai_credits_exhausted, ai_not_in_plan, extension_not_active, retries_exhausted or step_failed.
+            extension_not_active: the step needs a built-in extension that is not active in the workspace (an HTTP
+            request step needs webhooks, AI steps and handoff_to_ai need ai-agents); the failed step's detail names it (extension)
+            and its state (not_installed, not_entitled, paused or requires_inactive). The steps before it ran and
+            the flow stays active. ai_not_in_plan is only for plans without the extension system.
         attempt: { type: integer, description: "Retries of the current step so far (0 = first attempt)." }
         vars:
           type: object
@@ -23836,7 +23882,7 @@ components:
         ai_agents: { type: boolean }
     PlanFeaturesInput:
       type: object
-      description: Features to switch; keys outside the catalogue are refused.
+      description: Features to switch; keys outside the catalogue are refused. On an existing plan the features that became Market extensions (the catalogue names their extension) are ignored, since the plan matrix decides them; a new plan seeds its matrix rows from them (true = included, otherwise purchasable).
       additionalProperties: { type: boolean }
       properties:
         custom_smtp: { type: boolean }
@@ -24094,6 +24140,16 @@ components:
         read_only: { type: boolean, description: "The subscription is read-only: sending, AI, automations and creating answer 402." }
         trial_ends_at: { type: [string, "null"], format: date-time }
         grace_ends_at: { type: [string, "null"], format: date-time }
+        extensions:
+          type: object
+          description: >-
+            The state of each built-in Market extension in the workspace (the features that became extensions),
+            so a locked module can say what to do in the Market. active: usable; not_installed; not_entitled: the
+            plan does not include it and no purchase or grant gives it; paused; requires_inactive: an extension it
+            needs is not active. Absent while the workspace has no extension system.
+          additionalProperties:
+            type: string
+            enum: [active, not_installed, not_entitled, paused, requires_inactive]
 
     EmailSettings:
       type: object
@@ -24270,6 +24326,12 @@ components:
               key: { type: string }
               group: { type: string, enum: [messaging, ai, integrations, workspace, automation, mcp] }
               status: { type: string, enum: [available, planned], description: "planned: shown for later, not switchable yet." }
+              extension:
+                type: string
+                description: >-
+                  The Market extension a moved feature became (modules as extensions). The plan matrix decides
+                  it: the editor shows the extension instead of a switch, and the plan's own switch for it is
+                  ignored when a plan is saved. Absent for the other features.
         limits:
           type: array
           items:

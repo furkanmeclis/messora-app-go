@@ -34,8 +34,12 @@ func TestMCPNewPacks(t *testing.T) {
 		free := map[bool]string{}
 		for _, e := range call(t, "list_extensions", nil)["data"].([]any) {
 			e := e.(map[string]any)
+			if e["installed"] == true { // the harness installs the built-ins
+				continue
+			}
 			free[e["free"].(bool)] = e["key"].(string)
 		}
+		builtins := len(call(t, "list_installed_extensions", nil)["data"].([]any))
 		if free[true] == "" || free[false] == "" {
 			t.Fatalf("the market needs a free and a paid extension: %v", free)
 		}
@@ -52,7 +56,7 @@ func TestMCPNewPacks(t *testing.T) {
 				t.Fatalf("%s installed through a connected app: %v", key, res)
 			}
 		}
-		if n := len(call(t, "list_installed_extensions", nil)["data"].([]any)); n != 0 {
+		if n := len(call(t, "list_installed_extensions", nil)["data"].([]any)); n != builtins {
 			t.Fatalf("installed through a connected app: %d", n)
 		}
 	})

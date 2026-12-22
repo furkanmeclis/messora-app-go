@@ -83,7 +83,7 @@ func TestAssistantInstallFromAnOldApp(t *testing.T) {
 	var version float64
 	for _, x := range h.do(call{method: "GET", path: "/api/v1/extensions", token: owner}).list() {
 		e := x.(map[string]any)
-		if e["free"] == true {
+		if e["free"] == true && e["kind"] == "content" {
 			key = e["key"].(string)
 			break
 		}
@@ -104,7 +104,9 @@ func TestAssistantInstallFromAnOldApp(t *testing.T) {
 	})
 
 	phone := str(h.mobileSession(h.host, "owner@example.com", ownerPassword, "inst-assistant-0001", nil), "access_token")
-	installed := func() int { return h.count("SELECT count(*) FROM extension_installations") }
+	installed := func() int {
+		return h.count("SELECT count(*) FROM extension_installations i JOIN extension_versions v ON v.key = i.extension_key AND v.version = i.version WHERE v.runtime <> 'builtin'")
+	}
 	propose := func() (thread, callID string) {
 		t.Helper()
 		th := h.mobile(call{method: "POST", path: "/api/v1/assistant/threads", token: phone, body: map[string]any{}})

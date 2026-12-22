@@ -400,5 +400,14 @@ const errors: Messages['errors'] = {
         'Der Server hat eine unerwartete Antwort gesendet. Versuchen Sie es erneut.',
     WEB_PUSH_DISABLED: 'Web-Push ist nicht verfügbar.',
     WEB_PUSH_UNAVAILABLE: 'Web-Push kann hier nicht konfiguriert werden.',
+    EXTENSION_NOT_ACTIVE:
+        'Diese Erweiterung ist in Ihrem Workspace nicht aktiv.',
+    EXTENSION_NOT_OFFERED: 'Ihr Tarif bietet diese Erweiterung nicht an.',
+    EXTENSION_REQUIRES:
+        'Installieren Sie zuerst die Erweiterungen, die diese benötigt.',
+    EXTENSION_PURCHASE_REQUIRED:
+        'Diese Erweiterung ist in Ihrem Tarif kostenpflichtig; kaufen Sie sie zuerst im Market.',
+    EXTENSION_HAS_DEPENDENTS:
+        'Andere installierte Erweiterungen benötigen diese; entfernen Sie sie zuerst.',
 };
 export default errors;

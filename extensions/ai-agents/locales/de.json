@@ -1,0 +1,15 @@
+{
+  "name": "KI-Agenten",
+  "summary": "KI-Antworten, Entwürfe und KI-Automatisierungsschritte.",
+  "description": "KI-Profile antworten Ihren Kunden in den Unterhaltungen, die Sie ihnen übergeben, schreiben Antwortentwürfe für Ihr Team und führen die KI-Schritte von Automatisierungen aus (analysieren, klassifizieren, extrahieren, generieren, weiterleiten). Wenn nötig, übergeben sie eine Unterhaltung an eine Person. Die Zahl der KI-Profile kommt aus Ihrem Plan; die KI-Nutzung wird mit KI-Guthaben oder Ihrem eigenen KI-Schlüssel bezahlt.",
+  "privacy.purpose.to_platform_provider": "Um eine Antwort, einen Entwurf oder das Ergebnis eines KI-Schritts zu schreiben, erhält der KI-Anbieter die letzten Nachrichten der Unterhaltung und ihre Notizen für die KI, die Angaben des Kontakts (Name, WhatsApp-Name, Telefon, E-Mail, Variablen 1–5 und benutzerdefinierte Felder), die Anweisungen des KI-Profils und die Eingabe des KI-Schritts.",
+  "privacy.purpose.to_own_provider": "Mit Ihrem eigenen KI-Schlüssel gehen dieselben Daten stattdessen an den Anbieter dieses Schlüssels.",
+  "privacy.purpose.profiles": "KI-Profile, die Antworten der KI (als Nachrichten der Unterhaltung) und KI-Nutzungsdaten; aufbewahrt, bis Sie sie löschen, auch nach dem Entfernen der Erweiterung.",
+  "privacy.not.only_where_on": "Die KI antwortet nur dort, wo Sie sie eingeschaltet haben: in einer einem KI-Profil übergebenen Unterhaltung, in einem KI-Schritt einer Automatisierung oder bei einem Entwurf, den ein Mitglied anfordert.",
+  "privacy.role": "Sie sind Verantwortlicher für die Daten Ihres Workspace; Messora verarbeitet sie in Ihrem Auftrag, wie den Rest Ihres Workspace.",
+  "privacy.not.sell": "Messora verkauft Ihre Daten nie und gibt sie nicht zu Werbezwecken weiter.",
+  "privacy.not.train": "Messora verwendet Ihre Daten nicht zum Trainieren von KI-Modellen.",
+  "privacy.location.platform_providers": "Mit den KI-Schlüsseln von Messora: die KI-Anbieter, die Messora als Unterauftragsverarbeiter aufführt",
+  "privacy.location.own_provider": "Mit Ihrem eigenen KI-Schlüssel: der KI-Anbieter, den Sie gewählt haben",
+  "privacy.responsibility": "Informieren Sie Ihre Kunden, dass ihre Nachrichten mit KI beantwortet und von einem KI-Anbieter verarbeitet werden können (unter Einstellungen → KI gibt es einen fertigen Hinweis). Mit Ihrem eigenen KI-Schlüssel gilt Ihre Vereinbarung mit diesem Anbieter."
+}

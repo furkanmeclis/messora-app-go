@@ -114,6 +114,98 @@ export const MODULE_FEATURE: Record<string, GatedFeature> = {
     'ai-assistant': 'ai_assistant',
 };
 
+/**
+ * Features that became built-in Market extensions (modules as extensions),
+ * mirroring entitlements.ExtensionOf on the backend: on a catalogue plan
+ * the feature is on exactly when its extension is installed and active.
+ * The MCP packs insights, market and support come with mcp.
+ */
+export const EXTENSION_OF: Readonly<Record<string, string>> = {
+    public_api: 'public-api',
+    webhooks: 'webhooks',
+    ai_agents: 'ai-agents',
+    mcp_server: 'mcp',
+    mcp_insights: 'mcp',
+    mcp_market: 'mcp',
+    mcp_support: 'mcp',
+    ai_assistant: 'ai-assistant',
+    mcp_contacts: 'mcp-contacts',
+    mcp_inbox: 'mcp-inbox',
+    mcp_messaging: 'mcp-messaging',
+    mcp_templates: 'mcp-templates',
+    mcp_campaigns: 'mcp-campaigns',
+    mcp_automations: 'mcp-automations',
+    mcp_webhooks: 'mcp-webhooks',
+    mcp_library: 'mcp-library',
+    mcp_ai_profiles: 'mcp-ai-profiles',
+};
+
+/** The Market extension a feature became, or null. */
+export function extensionOf(feature: string | undefined): string | null {
+    if (!feature) return null;
+    return Object.hasOwn(EXTENSION_OF, feature)
+        ? (EXTENSION_OF[feature] ?? null)
+        : null;
+}
+
+/** The Market page of extension key. */
+export function marketHref(key: string): string {
+    return `/market/${key}`;
+}
+
+/** The Market page that installs feature's extension, or null. */
+export function marketHrefFor(feature: string | undefined): string | null {
+    const key = extensionOf(feature);
+    return key ? marketHref(key) : null;
+}
+
+/** What a locked module offers: the Market for a moved feature, else the
+ * plan page (the same path as lib/plan's PLAN_PAGE). */
+export type Lock = {
+    market: boolean;
+    href: string;
+    /** The button's message key. */
+    label: string;
+    /** The explanation's message key (the banner over existing data). */
+    text: string;
+};
+
+const LOCK_BY_STATE: Readonly<Record<string, string>> = {
+    not_installed: 'install',
+    not_entitled: 'get',
+    paused: 'resume',
+    requires_inactive: 'open',
+};
+
+/**
+ * The way out of a locked module. A feature that became a Market
+ * extension points to its Market page with a text for the extension's
+ * state in the workspace (states: /me tenant.plan.extensions; unknown
+ * means not installed, a locked but "active" one is not given by the
+ * plan). The other features keep "Upgrade plan".
+ */
+export function lockFor(
+    feature: string,
+    states?: Readonly<Record<string, string>> | null,
+): Lock {
+    const key = extensionOf(feature);
+    if (!key)
+        return {
+            market: false,
+            href: '/settings/plan',
+            label: 'gates.upgrade',
+            text: 'gates.existing',
+        };
+    const raw = states?.[key] ?? 'not_installed';
+    const state = Object.hasOwn(LOCK_BY_STATE, raw) ? raw : 'not_entitled';
+    return {
+        market: true,
+        href: marketHref(key),
+        label: `gates.market.${LOCK_BY_STATE[state]}`,
+        text: `gates.market.${state}`,
+    };
+}
+
 type MeLike = {
     tenant?: { plan?: { features: readonly string[] } | null } | null;
 };
@@ -155,9 +247,12 @@ type CatalogPlanLike = {
     /** The catalogue's feature switches (missing = not included). */
     features: Partial<Record<string, boolean>>;
     sort_order?: number;
+    /** The workspace's own plan. */
+    current?: boolean;
 };
 
-/** The plans of the catalogue that include feature, in order. */
+/** The plans of the catalogue that include feature, in order; never the
+ * workspace's own plan (a locked module it "includes" needs the Market). */
 export function plansWith(
     plans: readonly CatalogPlanLike[],
     feature: GatedFeature,
@@ -165,7 +260,7 @@ export function plansWith(
 ): { key: string; name: string }[] {
     return [...plans]
         .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
-        .filter((p) => p.features[feature] === true)
+        .filter((p) => p.features[feature] === true && !p.current)
         .map((p) => ({
             key: p.key,
             name: locale.startsWith('tr') ? p.name_tr : p.name_en,

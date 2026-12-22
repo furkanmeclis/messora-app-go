@@ -15,7 +15,10 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/config"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/extensions/builtin"
+	"github.com/furkanmeclis/messora-app-go/internal/extensions/registry"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/errtrack"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/identity"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/database"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/logger"
@@ -60,6 +63,23 @@ func RunMigrate(ctx context.Context) error {
 	if err := ai.EnsureSeed(ctx, pool); err != nil {
 		// Not fatal: prices can be imported or entered in the panel.
 		log.Error("could not store the seed AI prices", "err", err)
+	}
+	// The built-in extensions (Public API, Webhook, AI agents, MCP and its
+	// packs, the AI assistant) are published live from the embedded copy,
+	// whatever the extensions service does. Not fatal: the versions stored
+	// before stay in force.
+	results, err := builtin.PublishBuiltins(ctx, pool)
+	for _, r := range results {
+		if r.Outcome != registry.Unchanged {
+			log.Info("built-in extension", "key", r.Key, "version", r.Version, "outcome", string(r.Outcome), "reason", r.Reason)
+		}
+	}
+	if err != nil {
+		log.Error("could not publish the built-in extensions; the versions published before stay", "err", err)
+		// Also in the platform's error list (the admin's Errors page; no
+		// alert from here), so a failed first publish is seen.
+		errtrack.New(pool, Version, nil, log).Synchronous().Record(errtrack.Event{Source: errtrack.SourceWorker,
+			Kind: errtrack.KindError, Route: "messora migrate", Message: "publish built-in extensions: " + err.Error()})
 	}
 	// Without a platform admin, a one-time link creates the first one.
 	token, err := identity.IssueBootstrapToken(ctx, db.New(pool), time.Now())

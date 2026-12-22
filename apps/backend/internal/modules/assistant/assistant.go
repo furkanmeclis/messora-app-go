@@ -169,11 +169,12 @@ func member(p *principal.Principal) error {
 	return nil
 }
 
-// ToolSet is the catalogue's tools the member may use now.
+// ToolSet is the catalogue's tools the member may use now. Tools for
+// connected apps only (the ready-made automations) are left out.
 func (s *Service) ToolSet(p *principal.Principal, plan *entitlements.Plan) []*mcp.Tool {
 	var out []*mcp.Tool
 	for _, t := range s.o.Tools.Catalogue().Tools() {
-		if t.Usable(p, plan) {
+		if !t.NotForAssistant && t.Usable(p, plan) {
 			out = append(out, t)
 		}
 	}
@@ -394,6 +395,12 @@ func reasonOf(err error) (string, bool) {
 func refusal(err error) error {
 	switch ai.KindOf(err) {
 	case ai.KindNotInPlan:
+		// The plan's own refusal: EXTENSION_NOT_ACTIVE when the
+		// assistant's extension is not active (preflight F-09).
+		var ae *ai.Error
+		if errors.As(err, &ae) && ae.Plan != nil {
+			return ae.Plan
+		}
 		return entitlements.ErrFeature(entitlements.AIAssistant)
 	case ai.KindDisabled:
 		return apperr.Conflict("AI_DISABLED", "AI is turned off for the workspace (Settings → AI)")

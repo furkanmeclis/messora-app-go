@@ -666,6 +666,9 @@ func TestSearchLiveKinds(t *testing.T) {
 	for _, raw := range r.list() {
 		e := raw.(map[string]any)
 		names[e["key"].(string)] = e["name"].(string)
+		if e["installed"] == true { // the harness installs the built-ins
+			continue
+		}
 		free[e["free"].(bool)] = e["key"].(string)
 	}
 	if free[true] == "" || free[false] == "" {
@@ -691,7 +694,7 @@ func TestSearchLiveKinds(t *testing.T) {
 		t.Fatalf("installed: %v", hit)
 	}
 	// What the company may not see in the market is not found either: a
-	// rollout to others, a plan, a version taken out of the market.
+	// rollout to others, a version taken out of the market.
 	h.ownerExec(`INSERT INTO extension_settings (key, rollout, workspace_ids) VALUES ('twenty', 'workspaces', '{}')
 		ON CONFLICT (key) DO UPDATE SET rollout = 'workspaces', workspace_ids = '{}'`)
 	if got := keys(market(owner, "twenty")); len(got) != 0 {
@@ -701,8 +704,10 @@ func TestSearchLiveKinds(t *testing.T) {
 	if got := keys(market(owner, "twenty")); !slices.Contains(got, "twenty") {
 		t.Fatalf("rolled out to everybody: %v", got)
 	}
+	// An extension the plan does not offer is listed locked in the market,
+	// so the search finds it too.
 	h.ownerExec(`UPDATE extension_versions SET manifest = jsonb_set(manifest, '{plans,visible}', '["nobody"]') WHERE key = 'twenty'`)
-	if got := keys(market(owner, "twenty")); len(got) != 0 {
+	if got := keys(market(owner, "twenty")); !slices.Contains(got, "twenty") {
 		t.Fatalf("another plan's: %v", got)
 	}
 	h.ownerExec(`UPDATE extension_versions SET state = 'disabled' WHERE key = 'woocommerce'`)

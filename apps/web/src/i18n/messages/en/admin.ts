@@ -228,6 +228,7 @@ const admin = {
             mcp: 'MCP tool packs',
             automation: 'Automation',
         },
+        marketExtension: 'Market extension: {key}',
         featureNames: {
             mcp_server: 'MCP server',
             ai_assistant: 'AI assistant',

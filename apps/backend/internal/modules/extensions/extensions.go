@@ -25,6 +25,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/extensions/builtin"
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/connect"
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/registry"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
@@ -36,9 +37,18 @@ import (
 
 // Options configure the service.
 type Options struct {
-	// Plans answers the workspace's plan (an extension may be visible to
-	// some plans only); nil shows every extension to every plan.
-	Plans  func() entitlements.Provider
+	// Plans answers the workspace's plan: its offer of each extension
+	// (the plan × extension matrix, rights, grants, overrides) decides
+	// what installs; nil offers every extension to every plan.
+	Plans func() entitlements.Provider
+	// Invalidate drops cached plans of the tenants (entitlements
+	// DBProvider.Invalidate): installing, removing and restoring change
+	// the extension states. nil: nothing is cached.
+	Invalidate func(ids ...uuid.UUID)
+	// Flag reads a platform-wide switch (platformcfg); a built-in whose
+	// switch is off (the MCP server, the assistant) is not in the Market.
+	// nil: every switch is on.
+	Flag   func(ctx context.Context, key string) bool
 	Logger *slog.Logger
 	// Sealer seals connection credentials (APP_ENCRYPTION_KEY); nil
 	// refuses connections.
@@ -64,6 +74,8 @@ type Service struct {
 	publicURL      string
 	origin         func(ctx context.Context) string
 	deleteTemplate func(ctx context.Context, id uuid.UUID) error
+	invalidatePlan func(ids ...uuid.UUID)
+	flag           func(ctx context.Context, key string) bool
 	// texts keeps the names and summaries the search reads (search.go).
 	texts textCache
 }
@@ -77,7 +89,7 @@ func New(pool *pgxpool.Pool, o Options) *Service {
 		o.PublicURL = connect.DefaultPublicURL
 	}
 	return &Service{pool: pool, q: db.New(pool), plans: o.Plans, log: o.Logger, sealer: o.Sealer, publicURL: o.PublicURL, origin: o.Origin,
-		deleteTemplate: o.DeleteTemplate}
+		deleteTemplate: o.DeleteTemplate, invalidatePlan: o.Invalidate, flag: o.Flag}
 }
 
 // errNotFound hides an extension the workspace may not see.
@@ -89,11 +101,16 @@ type manifest struct {
 	Summary     string `json:"summary"`
 	Description string `json:"description"`
 	Plans       struct {
-		Visible []string `json:"visible"`
+		Visible  []string `json:"visible"`
+		Included []string `json:"included"`
 	} `json:"plans"`
 	Pricing []struct {
 		Model string `json:"model"`
 	} `json:"pricing"`
+	// Requires are the extensions that must be installed first; Package
+	// the main extension this one belongs to.
+	Requires []string `json:"requires"`
+	Package  string   `json:"package"`
 }
 
 // privacyDoc is privacy.yaml.
@@ -332,13 +349,12 @@ func (v version) previews(l string) (*api.ExtensionPreviews, error) {
 }
 
 // gate decides which versions of the market a workspace may see, for the
-// market and for the search: the rollout of the extension and the plans of
-// the version. The plan is read when a version asks for one.
+// market and for the search: the rollout of the extension and, for a
+// built-in, the platform switches it needs. What the plan offers does not
+// hide anything: an extension not offered is listed locked (its offer).
 type gate struct {
-	s         *Service
-	settings  map[string]db.ExtensionSetting
-	planKey   string
-	planKnown bool
+	s        *Service
+	settings map[string]db.ExtensionSetting
 }
 
 func (s *Service) gate(ctx context.Context, q *db.Queries) (*gate, error) {
@@ -353,26 +369,15 @@ func (s *Service) gate(ctx context.Context, q *db.Queries) (*gate, error) {
 	return g, nil
 }
 
-// rolledOut reports whether the extension's rollout includes the workspace.
-func (g *gate) rolledOut(ctx context.Context, key string) bool {
+// shows reports whether the extension's rollout includes the workspace and
+// the platform switches it needs are on.
+func (g *gate) shows(ctx context.Context, key string) bool {
 	st, ok := g.settings[key]
-	return !ok || st.Rollout != "workspaces" || slices.Contains(st.WorkspaceIds, tenant.ID(ctx))
+	return (!ok || st.Rollout != "workspaces" || slices.Contains(st.WorkspaceIds, tenant.ID(ctx))) && g.s.flagsOn(ctx, key)
 }
 
-// planSees reports whether the workspace's plan is one of plans (empty:
-// every plan).
-func (g *gate) planSees(ctx context.Context, plans []string) bool {
-	if len(plans) == 0 {
-		return true
-	}
-	if !g.planKnown && g.s.plans != nil {
-		if p, err := g.s.plans().Limits(ctx, tenant.ID(ctx)); err == nil {
-			g.planKey = p.Key
-		}
-		g.planKnown = true
-	}
-	return slices.Contains(plans, g.planKey)
-}
+// builtinFlags are the platform switches a built-in needs on.
+var builtinFlags = builtin.PlatformFlags
 
 // visible returns the newest live version of every extension the
 // workspace may see, by key, in key order.
@@ -390,15 +395,12 @@ func (s *Service) visible(ctx context.Context, q *db.Queries) ([]version, error)
 		if len(out) > 0 && out[len(out)-1].row.Key == row.Key {
 			continue // newest first per key
 		}
-		if !g.rolledOut(ctx, row.Key) {
+		if !g.shows(ctx, row.Key) {
 			continue
 		}
 		v, err := decode(row)
 		if err != nil {
 			s.log.ErrorContext(ctx, "extensions: a stored version does not decode", "key", row.Key, "version", row.Version, "err", err)
-			continue
-		}
-		if !g.planSees(ctx, v.manifest.Plans.Visible) {
 			continue
 		}
 		out = append(out, v)
@@ -443,7 +445,8 @@ func (s *Service) featured(ctx context.Context, q *db.Queries) map[string]bool {
 }
 
 // List is the market for the workspace in lang: featured first, then by
-// name.
+// name. The in-panel assistant does not see a content pack whose
+// requirements are not all active (owner's answer O-1).
 func (s *Service) List(ctx context.Context, l string) ([]api.Extension, error) {
 	l = lang(l)
 	vs, err := s.visible(ctx, s.q)
@@ -459,11 +462,16 @@ func (s *Service) List(ctx context.Context, l string) ([]api.Extension, error) {
 		installed[r.ExtensionKey] = r.Version
 	}
 	featured := s.featured(ctx, s.q)
+	ws := s.marketWorkspace(ctx)
+	assistant := forAssistant(ctx)
 	out := make([]api.Extension, 0, len(vs))
 	for _, v := range vs {
+		if assistant && ws.hidesFromAssistant(v.row.Kind, v.manifest.Requires) {
+			continue
+		}
 		e := api.Extension{Key: v.row.Key, Version: v.row.Version, Kind: api.ExtensionKind(v.row.Kind), Categories: v.row.Categories,
 			Name: v.text(l, v.manifest.Name), Summary: v.text(l, v.manifest.Summary), IconSvg: v.row.Icon,
-			Featured: featured[v.row.Key], Free: v.free()}
+			Featured: featured[v.row.Key], Free: v.free(), Offer: ws.offer(v)}
 		if e.Categories == nil {
 			e.Categories = []string{}
 		}
@@ -527,6 +535,7 @@ func (s *Service) Detail(ctx context.Context, key, l string) (api.ExtensionDetai
 	if out.Categories == nil {
 		out.Categories = []string{}
 	}
+	out.Offer = s.marketWorkspace(ctx).offer(v)
 	// The content language the install dialog offers first.
 	wl := api.Locale(lang(consent.WorkspaceLocale(ctx, s.q)))
 	out.WorkspaceLanguage = &wl

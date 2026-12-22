@@ -9216,7 +9216,7 @@ export interface paths {
         };
         /**
          * The market's extensions
-         * @description Every extension live for this workspace, featured first, with its texts in `lang` (default the workspace language; languages an extension lacks fall back to English) and whether it is installed.
+         * @description Every extension live for this workspace, featured first, with its texts in `lang` (default the workspace language; languages an extension lacks fall back to English), whether it is installed and what the workspace's plan offers of it (`offer`). Extensions the plan does not offer are listed too (`offer.state` hidden, with the plans that include them), to be shown locked. A built-in extension whose platform switch is off (the MCP server, the assistant) is not listed.
          */
         get: operations['listExtensions'];
         put?: never;
@@ -9262,12 +9262,12 @@ export interface paths {
         put?: never;
         /**
          * Install an extension
-         * @description Records the acceptance of the privacy declaration (its version, the text's hash, the member, the time and address) and installs the extension in one transaction. A content pack creates its items in `content_language` (default the workspace language): tags, groups and segments that already exist under the same name are used instead, and so are the pack's own template drafts and automations an earlier installation left in the workspace; WhatsApp templates become drafts (never submitted to Meta); automations are created disabled. Nothing is sent to anyone. Installing an installed extension answers 200 with the installation as it is. 409 PRIVACY_DECLARATION_CHANGED when `privacy_version` is not the current declaration's.
+         * @description Records the acceptance of the privacy declaration (its version, the text's hash, the member, the time and address) and installs the extension in one transaction. A content pack creates its items in `content_language` (default the workspace language): tags, groups and segments that already exist under the same name are used instead, and so are the pack's own template drafts and automations an earlier installation left in the workspace; WhatsApp templates become drafts (never submitted to Meta); automations are created disabled. Nothing is sent to anyone. Installing an installed extension answers 200 with the installation as it is. 409 PRIVACY_DECLARATION_CHANGED when `privacy_version` is not the current declaration's. The plan decides first (`offer`): 409 EXTENSION_NOT_OFFERED when the plan does not offer it (`offer.state` hidden; details: `extension`, and `included_in` per plan that includes it), 409 EXTENSION_REQUIRES when an extension it requires is not installed (details: `missing` per key; install those first), 409 EXTENSION_PURCHASE_REQUIRED when it is sold on the plan and the workspace has no right to it (`offer.state` purchasable; details: `extension`).
          */
         post: operations['installExtension'];
         /**
          * Remove an extension
-         * @description Removes the installation and the items it created that are unchanged and unused since: tags no contact carries, empty groups, segments not edited and used by no campaign, template drafts not submitted, automations still disabled and unchanged. Every other item is kept and listed with the reason. Templates submitted to Meta are touched only with `delete_meta_templates=true`: then every Meta template of the pack's drafts (the item's `meta_templates`, any status, approved ones too) is deleted at Meta and in Messora first; one Meta refuses is listed in `meta_failed` and the removal goes on. Deleting at Meta cannot be undone, and Meta blocks the name for a while.
+         * @description Removes the installation and the items it created that are unchanged and unused since: tags no contact carries, empty groups, segments not edited and used by no campaign, template drafts not submitted, automations still disabled and unchanged. Every other item is kept and listed with the reason. Templates submitted to Meta are touched only with `delete_meta_templates=true`: then every Meta template of the pack's drafts (the item's `meta_templates`, any status, approved ones too) is deleted at Meta and in Messora first; one Meta refuses is listed in `meta_failed` and the removal goes on. Deleting at Meta cannot be undone, and Meta blocks the name for a while. A built-in extension has no items: removing it deletes only the installation; its data and the workspace's rights to it stay. 409 EXTENSION_HAS_DEPENDENTS while installed extensions require it (details: `dependents` per key; remove those first).
          */
         delete: operations['uninstallExtension'];
         options?: never;
@@ -10140,6 +10140,21 @@ export interface components {
             installed: boolean;
             /** @description The installed version, when installed. */
             installed_version?: string;
+            offer: components['schemas']['ExtensionOffer'];
+        };
+        /** @description What the workspace's plan offers of the extension (the platform's plan × extension matrix, else the manifest's default) and what it needs. */
+        ExtensionOffer: {
+            /**
+             * @description included: the plan includes it (installing costs nothing); purchasable: sold on the plan, the workspace has no right to it yet; hidden: not offered on the plan (show it locked, with `included_in`); owned: the workspace has a right to it (bought, a trial, a reward or the platform's grant). Only included and owned install.
+             * @enum {string}
+             */
+            state: 'included' | 'purchasable' | 'hidden' | 'owned';
+            /** @description The public plans that include it, in the catalogue's order (an upgrade hint). */
+            included_in: string[];
+            /** @description The extensions that must be installed first. */
+            requires: string[];
+            /** @description The main extension this one belongs to (e.g. mcp for an MCP tool pack). */
+            package: string | null;
         };
         /** @description An item a content pack adds, in the requested language. */
         ExtensionItem: {
@@ -10207,8 +10222,16 @@ export interface components {
             data: string[];
             /** @enum {string} */
             form: 'encrypted' | 'plain' | 'hashed';
-            /** @enum {string} */
-            retention: 'until_uninstalled' | '30_days' | '90_days' | '1_year';
+            /**
+             * @description until_deleted: kept after removing the extension, until the company deletes it or the workspace is deleted.
+             * @enum {string}
+             */
+            retention:
+                | 'until_uninstalled'
+                | '30_days'
+                | '90_days'
+                | '1_year'
+                | 'until_deleted';
             purpose?: string;
         };
         /** @description The privacy declaration in the requested language; installing accepts this version. */
@@ -10244,6 +10267,7 @@ export interface components {
             installation?: components['schemas']['InstalledExtension'];
             connection?: components['schemas']['ExtensionConnectionSpec'];
             workspace_language?: components['schemas']['Locale'];
+            offer: components['schemas']['ExtensionOffer'];
         };
         /** @description A Meta template with the name of an installed template draft (it was submitted). */
         ExtensionMetaTemplate: {
@@ -10514,8 +10538,11 @@ export interface components {
             /** @description The newest version's name in English. */
             name: string;
             kind: components['schemas']['ExtensionKind'];
-            /** @enum {string} */
-            runtime: 'service' | 'none';
+            /**
+             * @description builtin: code in the main app, published by `messora migrate`.
+             * @enum {string}
+             */
+            runtime: 'service' | 'none' | 'builtin';
             icon_svg?: string;
             featured: boolean;
             /** @enum {string} */
@@ -13318,7 +13345,7 @@ export interface components {
             status: 'queued' | 'running' | 'waiting' | 'failed';
             /** @description Why it failed. */
             error?: string;
-            /** @description Why a failed run failed (as AutomationRun.error_code): ai_disabled, ai_not_configured, ai_not_allowed, ai_no_profile, ai_error, ai_credits_exhausted, ai_not_in_plan, retries_exhausted or step_failed; null for runs in progress. */
+            /** @description Why a failed run failed (as AutomationRun.error_code): ai_disabled, ai_not_configured, ai_not_allowed, ai_no_profile, ai_error, ai_credits_exhausted, ai_not_in_plan, extension_not_active, retries_exhausted or step_failed; null for runs in progress. */
             error_code?: string | null;
             /** @description Retries of the failing step (0 = first attempt). */
             attempt?: number;
@@ -16590,7 +16617,7 @@ export interface components {
             note?: string;
         };
         /**
-         * @description ai_budget: the company's monthly AI budget (own keys) is used up; ai_credits: its AI credits (Messora's keys) are used up.
+         * @description ai_budget: the company's monthly AI budget (own keys) is used up; ai_credits: its AI credits (Messora's keys) are used up; extension_inactive: the AI agents extension is not active (reason_detail: its state: not_installed, not_entitled, paused, requires_inactive).
          * @enum {string}
          */
         HandoffReason:
@@ -16605,7 +16632,8 @@ export interface components {
             | 'ai_budget'
             | 'ai_credits'
             | 'profile_complete'
-            | 'automation';
+            | 'automation'
+            | 'extension_inactive';
         /**
          * @example {
          *       "id": "0195f0c2-6b1e-7c4a-9d3e-2f1a4b5c6d7e",
@@ -19112,7 +19140,7 @@ export interface components {
                 [key: string]: unknown;
             };
             error?: string | null;
-            /** @description Why a failed run failed: ai_disabled, ai_not_configured, ai_not_allowed, ai_no_profile, ai_error, retries_exhausted or step_failed. */
+            /** @description Why a failed run failed: ai_disabled, ai_not_configured, ai_not_allowed, ai_no_profile, ai_error, ai_credits_exhausted, ai_not_in_plan, extension_not_active, retries_exhausted or step_failed. extension_not_active: the step needs a built-in extension that is not active in the workspace (an HTTP request step needs webhooks, AI steps and handoff_to_ai need ai-agents); the failed step's detail names it (extension) and its state (not_installed, not_entitled, paused or requires_inactive). The steps before it ran and the flow stays active. ai_not_in_plan is only for plans without the extension system. */
             error_code?: string | null;
             /** @description Retries of the current step so far (0 = first attempt). */
             attempt?: number;
@@ -20616,7 +20644,7 @@ export interface components {
         } & {
             [key: string]: boolean;
         };
-        /** @description Features to switch; keys outside the catalogue are refused. */
+        /** @description Features to switch; keys outside the catalogue are refused. On an existing plan the features that became Market extensions (the catalogue names their extension) are ignored, since the plan matrix decides them; a new plan seeds its matrix rows from them (true = included, otherwise purchasable). */
         PlanFeaturesInput: {
             custom_smtp?: boolean;
             byo_ai_keys?: boolean;
@@ -21055,6 +21083,15 @@ export interface components {
             trial_ends_at: string | null;
             /** Format: date-time */
             grace_ends_at: string | null;
+            /** @description The state of each built-in Market extension in the workspace (the features that became extensions), so a locked module can say what to do in the Market. active: usable; not_installed; not_entitled: the plan does not include it and no purchase or grant gives it; paused; requires_inactive: an extension it needs is not active. Absent while the workspace has no extension system. */
+            extensions?: {
+                [key: string]:
+                    | 'active'
+                    | 'not_installed'
+                    | 'not_entitled'
+                    | 'paused'
+                    | 'requires_inactive';
+            };
         };
         EmailSettings: {
             /**
@@ -21221,6 +21258,8 @@ export interface components {
                  * @enum {string}
                  */
                 status: 'available' | 'planned';
+                /** @description The Market extension a moved feature became (modules as extensions). The plan matrix decides it: the editor shows the extension instead of a switch, and the plan's own switch for it is ignored when a plan is saved. Absent for the other features. */
+                extension?: string;
             }[];
             limits: {
                 /** @description A PlanLimits field. */

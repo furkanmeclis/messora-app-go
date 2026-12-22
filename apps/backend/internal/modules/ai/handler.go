@@ -63,6 +63,11 @@ func apiError(e *Error) *apperr.Error {
 	case KindCreditsExhausted:
 		return apperr.Conflict("AI_CREDITS_EXHAUSTED", "The workspace's AI credits for this month are used up.")
 	case KindNotInPlan:
+		// The plan's own refusal: EXTENSION_NOT_ACTIVE when the ai-agents
+		// extension is not active (preflight F-09).
+		if e.Plan != nil {
+			return e.Plan
+		}
 		return entitlements.ErrFeature(entitlements.AIAgents)
 	case KindRateLimited:
 		return apperr.RateLimited("AI_RATE_LIMITED", "The AI provider is rate limiting requests: "+msg, e.RetryAfter)

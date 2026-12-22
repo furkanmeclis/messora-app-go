@@ -59,7 +59,8 @@ func TestSearchReadsTheCatalogueOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	src := extensionEntries(extensions.New(pool, extensions.Options{Plans: func() entitlements.Provider { return h.svc.plans }}))
+	src := extensionEntries(extensions.New(pool, extensions.Options{Plans: func() entitlements.Provider { return h.svc.plans },
+		Flag: h.svc.runtime.Flag}))
 	find := func(key, lang string) *search.Entry {
 		t.Helper()
 		list, err := src(h.ctx(), &principal.Principal{}, lang)
@@ -100,9 +101,10 @@ func TestSearchReadsTheCatalogueOnce(t *testing.T) {
 	if find("twenty", "tr") == nil {
 		t.Fatal("rolled out to everybody")
 	}
+	// Not offered on the plan: the market lists it locked, so it stays.
 	h.ownerExec(`UPDATE extension_versions SET manifest = jsonb_set(manifest, '{plans,visible}', '["nobody"]') WHERE key = 'twenty'`)
-	if e := find("twenty", "tr"); e != nil {
-		t.Fatalf("for another plan: %+v", e)
+	if find("twenty", "tr") == nil {
+		t.Fatal("for another plan: not listed")
 	}
 	h.ownerExec(`UPDATE extension_versions SET state = 'disabled' WHERE key = 'woocommerce'`)
 	if e := find("woocommerce", "tr"); e != nil {

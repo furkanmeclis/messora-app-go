@@ -27,6 +27,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/config"
+	"github.com/furkanmeclis/messora-app-go/internal/extensions/builtin"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/centrifugo"
@@ -124,6 +125,11 @@ func newHarness(t *testing.T) *harness {
 	if _, err := tenant.BootstrapDomains(context.Background(), tdb.Owner, cfg.PublicAppURL, ""); err != nil {
 		t.Fatal(err)
 	}
+	// `messora migrate` publishes the built-in extensions live.
+	if _, err := builtin.PublishBuiltins(context.Background(), tdb.Owner); err != nil {
+		t.Fatal(err)
+	}
+	installBuiltins(t, tdb.Owner, tenant.DefaultID)
 	// Requests that do not go through h.do (Meta's webhooks, raw
 	// downloads) reach the test server at 127.0.0.1: tenant A too.
 	if _, err := tdb.Owner.Exec(context.Background(), `INSERT INTO tenant_domains (tenant_id, hostname, kind, verified_at)
@@ -211,6 +217,7 @@ func (h *harness) tenant(slug string) *harness {
 		VALUES ($1, $2, 'subdomain', now(), true)`, id, host); err != nil {
 		h.t.Fatal(err)
 	}
+	installBuiltins(h.t, h.owner, id)
 	other := *h
 	other.tenantID, other.host = id, host
 	return &other

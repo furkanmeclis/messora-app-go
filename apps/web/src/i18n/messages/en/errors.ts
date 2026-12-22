@@ -342,5 +342,12 @@ const errors = {
     UNEXPECTED_RESPONSE: 'The server sent an unexpected answer. Try again.',
     WEB_PUSH_DISABLED: 'Web push is not available.',
     WEB_PUSH_UNAVAILABLE: 'Web push cannot be configured here.',
+    EXTENSION_NOT_ACTIVE: 'This extension is not active in your workspace.',
+    EXTENSION_NOT_OFFERED: 'Your plan does not offer this extension.',
+    EXTENSION_REQUIRES: 'Install the extensions this one needs first.',
+    EXTENSION_PURCHASE_REQUIRED:
+        'This extension is sold on your plan; buy it in the Market first.',
+    EXTENSION_HAS_DEPENDENTS:
+        'Other installed extensions need this one; remove them first.',
 };
 export default errors;

@@ -30,6 +30,10 @@ const (
 	// ReasonProfileComplete: the AI collected every required field of a
 	// new contact and the profile hands such conversations to the team.
 	ReasonProfileComplete Reason = "profile_complete"
+	// ReasonExtensionInactive: the AI agents extension is not active
+	// (not installed, not entitled, paused or a requirement inactive), so
+	// AI replies pause and a person answers (modules as extensions).
+	ReasonExtensionInactive Reason = "extension_inactive"
 )
 
 // IntentHumanRequest is the intent the model uses for "I want a person".

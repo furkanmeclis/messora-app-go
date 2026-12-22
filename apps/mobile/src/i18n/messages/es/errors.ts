@@ -130,5 +130,22 @@ const errors: Messages['errors'] = {
         'El espacio de trabajo ha alcanzado su límite de contactos.',
     planLimit: 'Su espacio de trabajo ha alcanzado un límite de su plan.',
     featureLocked: 'Esto no está incluido en el plan de su espacio de trabajo.',
+    EXTENSION_NOT_ACTIVE:
+        'Esta extensión no está activa en su espacio de trabajo.',
+    EXTENSION_NOT_OFFERED:
+        'Esta extensión no está incluida en el plan de su espacio de trabajo.',
+    EXTENSION_REQUIRES: 'Instale primero las extensiones que esta necesita.',
+    EXTENSION_PURCHASE_REQUIRED:
+        'Esta extensión no está incluida en el plan de su espacio de trabajo.',
+    EXTENSION_HAS_DEPENDENTS:
+        'Otras extensiones instaladas necesitan esta; quítelas primero.',
+    extensionNotInstalled:
+        'Esta extensión no está instalada. Un administrador puede instalarla en el Market del panel web.',
+    extensionNotEntitled:
+        'Esta extensión no está incluida en el plan de su espacio de trabajo.',
+    extensionPaused:
+        'Esta extensión está en pausa. Un administrador puede reanudarla en el panel web.',
+    extensionRequiresInactive:
+        'Esta extensión necesita otra extensión que no está activa.',
 };
 export default errors;

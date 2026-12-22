@@ -1,0 +1,15 @@
+{
+  "name": "Webhooks",
+  "summary": "Notificaciones de eventos firmadas a sus sistemas.",
+  "description": "Messora envía los eventos que usted elija (mensajes nuevos, estados de entrega y lectura, contactos, campañas, plantillas y más) a sus propias direcciones, firmados con un secreto que solo conoce su sistema, con reintentos y registro de entregas. El paso de solicitud HTTP de las automatizaciones también viene con esta extensión.",
+  "privacy.purpose.events_to_your_urls": "Messora envía los eventos a los que se suscribe, con los detalles de mensajes, contactos y conversaciones que describen, a las direcciones que usted define.",
+  "privacy.purpose.http_steps": "Un paso de solicitud HTTP de una automatización envía lo que usted pone en él a la dirección definida en el paso.",
+  "privacy.location.your_urls": "Solo las direcciones que usted define",
+  "privacy.purpose.endpoints": "Sus endpoints y sus secretos de firma (cifrados), conservados hasta que los borre, también después de quitar la extensión.",
+  "privacy.purpose.deliveries": "Los eventos y su registro de entregas, para ver y reenviar las entregas; se conservan 30 días.",
+  "privacy.not.other_urls": "Messora envía los eventos solo a las direcciones que usted define, nunca a otro sitio.",
+  "privacy.responsibility": "Use direcciones que usted controle, verifique la firma de cada evento y guarde los secretos de firma de forma segura. Lo que sus sistemas hagan con los eventos es responsabilidad suya.",
+  "privacy.role": "Usted es el responsable de los datos de su espacio de trabajo; Messora los trata por cuenta suya, como el resto de su espacio de trabajo.",
+  "privacy.not.sell": "Messora nunca vende sus datos ni los comparte con fines publicitarios.",
+  "privacy.not.train": "Messora no utiliza sus datos para entrenar modelos de IA."
+}

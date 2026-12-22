@@ -115,5 +115,21 @@ const errors = {
     contactLimitShort: 'The workspace has reached its contact limit.',
     planLimit: 'Your workspace has reached a limit of its plan.',
     featureLocked: 'This is not part of your workspace’s plan.',
+    EXTENSION_NOT_ACTIVE: 'This extension is not active in your workspace.',
+    EXTENSION_NOT_OFFERED:
+        'This extension is not part of your workspace’s plan.',
+    EXTENSION_REQUIRES: 'Install the extensions this one needs first.',
+    EXTENSION_PURCHASE_REQUIRED:
+        'This extension is not part of your workspace’s plan.',
+    EXTENSION_HAS_DEPENDENTS:
+        'Other installed extensions need this one; remove them first.',
+    extensionNotInstalled:
+        'This extension is not installed. An admin can install it in the web panel’s Market.',
+    extensionNotEntitled:
+        'This extension is not part of your workspace’s plan.',
+    extensionPaused:
+        'This extension is paused. An admin can resume it in the web panel.',
+    extensionRequiresInactive:
+        'This extension needs another extension that is not active.',
 };
 export default errors;

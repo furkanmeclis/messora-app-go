@@ -190,6 +190,18 @@ const plans: Messages['plans'] = {
         limit: 'Votre forfait autorise {limit} {resource} ; vous en avez {current}.',
         limitAdded: 'Nouveaux contacts dans cette campagne : {added}.',
         limitShort: 'La limite de votre forfait pour {resource} est atteinte.',
+        market: 'Installer depuis le Market',
+        marketTitle: 'Une extension du Market',
+        extension: {
+            not_installed:
+                '{feature} est une extension du Market : installez-la pour l’utiliser.',
+            not_entitled:
+                '{feature} n’est pas inclus dans votre forfait ; obtenez-le dans le Market.',
+            paused: '{feature} est en pause : reprenez-le dans le Market.',
+            requires_inactive:
+                '{feature} a besoin d’une autre extension qui n’est pas active.',
+            inactive: '{feature} n’est pas actif dans votre espace de travail.',
+        },
     },
     banner: {
         credits:

@@ -189,6 +189,50 @@ what:
   the panel hides what the plan lacks; the backend checks stay
   authoritative.
 
+## Moved features: modules as extensions
+
+Seventeen features moved to built-in extensions (docs/EXTENSIONS.md §15;
+`entitlements.ExtensionOf`): `public_api` → `public-api`, `webhooks` →
+`webhooks`, `ai_agents` → `ai-agents`, `mcp_server` → `mcp`,
+`ai_assistant` → `ai-assistant`, each `mcp_<pack>` → `mcp-<pack>`
+(contacts, inbox, messaging, templates, campaigns, automations, webhooks,
+library, ai_profiles). `mcp_insights`, `mcp_market` and `mcp_support`
+**ride on `mcp`**: they are on with an active `mcp`, and only the company's
+override `false` turns one off (`Plan.RidersBlocked`); they have no matrix
+row of their own.
+
+- **Which plans.** Only a tenant on a catalogue plan has the extension
+  system (`Plan.Extensions != nil`). Tenants without a plan, `Default` and
+  `Static` plans keep `Extensions == nil`, and features decide as before.
+- **Has / Require.** On a plan with extensions, `Has(f)` for a moved
+  feature is "its extension is active"; `Require(f)` answers 403
+  `EXTENSION_NOT_ACTIVE` (`CodeExtensionNotActive`) with the details
+  `feature` (first, for store app 1.0.1), `extension` and `state`, built by
+  `ErrExtension`. `FEATURE_NOT_IN_PLAN` stays for the other features and
+  for plans without extensions. Automation steps answer the run code
+  `extension_not_active`; the AI reply loop hands over with
+  `extension_inactive`.
+- **States.** `active`, `not_installed`, `not_entitled`, `paused`,
+  `requires_inactive` (`ExtState`). Entitled = the plan matrix cell is
+  `included` (or the manifest's default without a row) ∨ a right valid now
+  (`tenant_extension_rights`) ∨ an active `tenant_feature_grants` row of
+  the moved feature ∨ `plan_overrides.features[f] = true`; an override
+  `false` makes it `not_entitled` whatever else gives it.
+- **The plans' features stay**, frozen: `plans.features` keeps the moved
+  keys (the public pricing, the platform plan list and partner approval
+  overlay the matrix, `plans.Service.PlanFeatures`), but no gate reads them
+  for moved features. The plan editor no longer edits them; `PATCH /plans`
+  ignores them. The hand-install report reads them as "what the workspace
+  had" (docs/EXTENSIONS.md §15.4).
+- **Cache.** Plans are cached 30 s per tenant and the matrix with the live
+  manifests' `requires` 30 s for every tenant; the cache also ends at the
+  first grant or right that ends or starts. Install, uninstall and restore
+  call `Invalidate(tenant)` in the API process; workers follow within 30 s.
+  An SQL edit of `extension_plan_rules` is seen within 30 s until Stage 3's
+  matrix editor calls `InvalidateAll`.
+- `/me`: `tenant.plan.features` is still `Has`-based (store app 1.0.1 locks
+  modules from it) and `tenant.plan.extensions` gives each built-in's state.
+
 ## The entitlement catalogue (Phase 18 P2)
 
 `entitlements.FeatureCatalogue` and `LimitCatalogue` list every feature

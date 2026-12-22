@@ -1,0 +1,12 @@
+{
+  "name": "MCP: Vorlagen und Angebote",
+  "summary": "KI-Apps erstellen Vorlagenentwürfe und Angebote.",
+  "description": "KI-Apps erstellen Vorlagenentwürfe und Angebote. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie im KI-Assistenten, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP.",
+  "privacy.purpose.to_app": "Die KI-App, die ein Mitglied verbindet, erhält Vorlagen, Vorlagenentwürfe und Angebote, wenn sie die Werkzeuge dieses Pakets aufruft; Änderungen nimmt sie als dieses Mitglied vor.",
+  "privacy.role": "Sie sind Verantwortlicher für die Daten Ihres Workspace; Messora verarbeitet sie in Ihrem Auftrag, wie den Rest Ihres Workspace.",
+  "privacy.not.sell": "Messora verkauft Ihre Daten nie und gibt sie nicht zu Werbezwecken weiter.",
+  "privacy.not.train": "Messora verwendet Ihre Daten nicht zum Trainieren von KI-Modellen.",
+  "privacy.not.mcp_role": "Eine verbundene App kann nur tun, was die Rolle des Mitglieds erlaubt, und nur mit den Paketen, die Ihr Workspace installiert hat.",
+  "privacy.location.ai_app": "Die KI-App, die ein Mitglied Ihres Workspace verbindet (zum Beispiel Claude, ChatGPT oder Cursor), und ihr Anbieter",
+  "privacy.responsibility": "Verbinden Sie nur KI-Apps, denen Sie vertrauen: Der Anbieter der App erhält, was ihre Werkzeuge lesen, im Rahmen Ihrer eigenen Vereinbarung mit diesem Anbieter. Mitglieder verbinden Apps mit ihrem eigenen Konto und ihrer Rolle; Sie können jede App im Panel trennen."
+}

@@ -1,0 +1,15 @@
+{
+  "name": "Agentes de IA",
+  "summary": "Respuestas de IA, borradores y pasos de automatización con IA.",
+  "description": "Los perfiles de IA responden a sus clientes en las conversaciones que usted les confía, escriben borradores de respuesta para su equipo y ejecutan los pasos de IA de las automatizaciones (analizar, clasificar, extraer, generar, derivar). Cuando conviene, pasan la conversación a una persona. El número de perfiles de IA depende de su plan; el uso de la IA se paga con créditos de IA o con su propia clave de IA.",
+  "privacy.purpose.to_platform_provider": "Para escribir una respuesta, un borrador o el resultado de un paso de IA, el proveedor de IA recibe los últimos mensajes de la conversación y sus notas para la IA, los datos del contacto (nombre, nombre de WhatsApp, teléfono, correo electrónico, variables 1–5 y campos personalizados), las instrucciones del perfil de IA y la entrada del paso de IA.",
+  "privacy.purpose.to_own_provider": "Con su propia clave de IA, los mismos datos van en su lugar al proveedor de esa clave.",
+  "privacy.purpose.profiles": "Los perfiles de IA, las respuestas de la IA (como mensajes de la conversación) y los registros de uso de la IA; se conservan hasta que los borre, también después de quitar la extensión.",
+  "privacy.not.only_where_on": "La IA solo responde donde usted la activó: una conversación confiada a un perfil de IA, un paso de IA de una automatización o un borrador que pide un miembro.",
+  "privacy.role": "Usted es el responsable de los datos de su espacio de trabajo; Messora los trata por cuenta suya, como el resto de su espacio de trabajo.",
+  "privacy.not.sell": "Messora nunca vende sus datos ni los comparte con fines publicitarios.",
+  "privacy.not.train": "Messora no utiliza sus datos para entrenar modelos de IA.",
+  "privacy.location.platform_providers": "Con las claves de IA de Messora: los proveedores de IA que Messora indica como subencargados",
+  "privacy.location.own_provider": "Con su propia clave de IA: el proveedor de IA que usted eligió",
+  "privacy.responsibility": "Informe a sus clientes de que sus mensajes pueden responderse con IA y ser tratados por un proveedor de IA (en Ajustes → IA hay un aviso listo). Con su propia clave de IA se aplica su acuerdo con ese proveedor."
+}

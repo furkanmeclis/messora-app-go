@@ -97,7 +97,8 @@ const market: Messages['market'] = {
         notDone: 'Asla yapmadıkları',
         responsibility: 'Sizin sorumluluğunuz',
         subprocessor: 'Bir üçüncü taraf Messora adına veri işler.',
-        noSubprocessor: 'Hiçbir üçüncü taraf veri işlemez.',
+        noSubprocessor:
+            'Messora adına çalışan bir alt işleyici yoktur; veriler yalnızca yukarıdaki akışların belirttiği yere gider.',
         optional: 'isteğe bağlı',
         forms: {
             encrypted: 'şifreli',
@@ -109,6 +110,7 @@ const market: Messages['market'] = {
             '30_days': '30 gün',
             '90_days': '90 gün',
             '1_year': '1 yıl',
+            until_deleted: 'siz silene kadar',
         },
     },
     install: {
@@ -260,6 +262,7 @@ const market: Messages['market'] = {
         runtime: {
             none: 'Kodsuz',
             service: 'Hizmet',
+            builtin: 'Yerleşik (ana uygulama)',
         },
     },
 };

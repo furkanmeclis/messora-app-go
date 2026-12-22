@@ -249,6 +249,20 @@ limits: { requests_per_minute: 100 }
 # previews: [automations, templates, tags, segments]
 ```
 
+Fields added for the built-in extensions (modules as extensions, §15):
+
+| Field | Meaning |
+|---|---|
+| `runtime: builtin` | The code is in the main app (the modules sold as add-ons). The main app publishes the version itself (`messora migrate`); the `messora-extensions` service skips it. A built-in may require only built-ins. |
+| `requires: [key, …]` | Extensions that must be **installed** first: installing refuses with 409 `EXTENSION_REQUIRES` (`missing`), and removing one that an installed extension requires refuses with 409 `EXTENSION_HAS_DEPENDENTS` (`dependents`). Activity follows: an extension whose requirement is not active is `requires_inactive`. No cycles. |
+| `package: key` | On a sub-extension (the MCP packs, the assistant): the main extension the Market shows it under. Equals `requires[0]`. |
+| `settings[].sensitive` | The assistant never reads or edits the setting (secrets, credentials, anything that changes billing or data sharing). Default `false`; every `connection.fields` entry counts as sensitive. |
+| `plans.visible` | No longer hides an extension: what a workspace sees is the rollout and, for the built-ins, the plan matrix's `hidden` cell (§15). `plans.included` only seeds the offer of an extension without a matrix row. |
+
+Privacy declarations gained the retention `until_deleted` (kept until the
+company deletes it or the workspace is deleted), for built-ins whose data
+stays after removal.
+
 Rules checked by CI: every locale key exists in `en.json` and `tr.json`
 (the other four may fall back to English, marked in the admin); every
 `permissions` entry is a known Messora scope; every `contributes` entry
@@ -723,3 +737,289 @@ Known limits: orders placed before connecting start status automations only
 from their next change; "shipped" and "delivered" need a plugin status; the
 payment check waits a fixed hour; an action's result is logged and the run
 does not wait for it.
+
+## 15. Built-in extensions and rights
+
+Spec: `docs/superpowers/specs/2026-12-13-modules-as-extensions-design.md`.
+Public API, Webhook, AI agents, the MCP server, the AI assistant and the
+nine MCP tool packs are **built-in extensions** (14 keys: `public-api`,
+`webhooks`, `ai-agents`, `mcp`, `ai-assistant`, `mcp-contacts`,
+`mcp-inbox`, `mcp-messaging`, `mcp-templates`, `mcp-campaigns`,
+`mcp-automations`, `mcp-webhooks`, `mcp-library`, `mcp-ai-profiles`). Their
+code is the main app's; the extension decides whether it runs in a
+workspace.
+
+### 15.1 Shipping and publishing
+
+- The folders live in `extensions/<key>/` like any extension (six locales
+  and six guides are required for a built-in), with `runtime: builtin`.
+- `make builtins` copies `extensions/schema/` and every built-in folder into
+  `apps/backend/internal/extensions/builtin/registry/` (committed; the
+  backend image cannot see `extensions/`). The backend embeds that copy.
+  `TestBuiltinCopyIsCurrent` fails when the copy is behind: run
+  `make builtins` after every edit.
+- **Any change to a built-in folder needs a version bump.** The golden
+  `apps/backend/internal/extensions/builtin/versions.json` pins the hash of
+  every published version; `TestBuiltinVersionsArePinned` fails on a
+  changed folder with the same version (`-update` adds a new version). A
+  published version is immutable: the same version with other content would
+  be a publish conflict, which `messora migrate` only logs.
+- `messora migrate` publishes the embedded copy **live**
+  (`builtin.PublishBuiltins`): new versions are published, an untouched
+  draft is promoted, a version an admin set to draft or disabled stays as
+  it is. A failure is not fatal (the versions published before stay) and is
+  recorded on the admin's Errors page.
+- The platform switches hide built-ins in the Market (list, detail,
+  install) while they are off: `mcp_server` hides `mcp`, the `mcp-*` packs
+  and `ai-assistant`; `ai_assistant` also hides `ai-assistant`
+  (`builtin.PlatformFlags`). Uninstall and the installed list still work.
+
+### 15.2 Offer: the plan matrix and rights
+
+Each catalogue plan has a cell per built-in in `extension_plan_rules`
+(migration 00127, seeded from the plans' features): `included`,
+`purchasable` or `hidden`. A workspace's offer (`offer` on `Extension` /
+`ExtensionDetail`, `Plan.Offers`) is that cell, or `owned` when a right valid
+now (`tenant_extension_rights`), a granted feature (`tenant_feature_grants`)
+or the company's override (`plan_overrides.features[f] = true`) gives it
+although the plan does not include it. An extension without a matrix row
+falls back to its manifest (`plans.included`, free or paid). A cell is
+never better than the cells of what the extension requires (included >
+purchasable > hidden; `entitlements.ClampRequires`): the 00127 seed and a
+new plan's rows (`POST /platform/plans`) make a pack or the assistant
+purchasable where mcp is not included.
+
+Install refusals (409): `EXTENSION_NOT_OFFERED` (`extension`,
+`included_in`[]), `EXTENSION_PURCHASE_REQUIRED` (`extension`),
+`EXTENSION_REQUIRES` (`missing`[]); removal: `EXTENSION_HAS_DEPENDENTS`
+(`dependents`[]). Installs and removals of one workspace are serialised
+(`extensions.LockInstallations`). The assistant and connected apps never
+install a built-in: `install_extension` refuses it with `MARKET_ONLY`
+(docs/ASSISTANT.md).
+
+What the assistant may install (owner's answer O-1, 2026-12-22):
+
+- **Never a built-in**, whichever one, even when the Market calls it free
+  (`MARKET_ONLY`).
+- **Only content packs** (`kind: content`). A free integration, add-on or
+  service is refused with `MARKET_ONLY`: a member installs it in the
+  Market.
+- **Only a ready pack.** Every extension the pack `requires` must be
+  installed and active in the workspace (entitlements state `active`).
+  Otherwise `mcp.Service.Prepare` refuses the call with
+  `REQUIRES_INACTIVE`, before the approval card and again when an approved
+  call runs. The details are `missing` (the keys), `state` (key → state:
+  `not_installed`, `not_entitled`, `paused`, `requires_inactive`) and
+  `market_url` (the first missing one's Market page).
+- **Only after the member approves it** on the approval card, as before.
+- **The assistant does not see a pack that is not ready.** `GET /extensions`
+  and the search's Market hits leave such a pack out when the in-panel
+  assistant asks (`principal.Assistant`). Leaving it out, rather than
+  marking it unavailable, means the model can neither install nor suggest
+  it, and the API keeps its shape. Members see the Market unchanged. If
+  the assistant reads such a pack by key (`get_extension`, e.g. when the
+  member names it), the tool answers `REQUIRES_INACTIVE` with the same
+  details instead of the extension. A workspace whose plan cannot be read hides every pack that requires
+  anything from the assistant. A plan without the extension system (the
+  default plan, self-host) has no states and hides nothing.
+- **No ready-made automations.** `list_automation_presets` and
+  `install_automation_preset` are not in the assistant's tool set
+  (`mcp.Tool.NotForAssistant`). Connected apps and the HTTP endpoints keep
+  them until the presets move to the Market as content packs (Task 3.4).
+
+### 15.3 Activity
+
+For a workspace on a catalogue plan, a moved feature is on exactly when its
+extension is **active** (`entitlements.Plan.Extension`):
+
+| State | Meaning |
+|---|---|
+| `active` | Installed, entitled, not paused, everything it requires active. |
+| `not_installed` | The company has not installed it. |
+| `not_entitled` | Installed, but neither the plan, a right, a grant nor an override gives it, or the company's override `false` takes it away. |
+| `paused` | Installed and entitled, but the installation is paused (nothing pauses one yet; billing does in Stage 2). |
+| `requires_inactive` | An extension it requires is not active. |
+
+Without a catalogue plan (self-host, the default plan) there is no
+extension system and the features decide as before. What an inactive
+extension does: Public API keys and the gates answer 403
+`EXTENSION_NOT_ACTIVE` (details: the feature, `extension`, `state`);
+webhooks queue no deliveries and HTTP request steps fail; AI replies hand
+over with the reason `extension_inactive`, and AI steps and "hand over to
+the AI" steps fail; MCP refuses
+connected apps; a pack's tools are withheld; the assistant's threads stay
+readable but take no new message. Automation steps fail with
+`extension_not_active` (the step's detail: `extension`, `state`): the steps
+before ran, the run fails at the step without retries, the flow stays
+active. Flows with such steps can still be saved. `GET /me` carries each
+built-in's state in `tenant.plan.extensions`, and the panel's locks point to
+the Market.
+
+**Cache.** Plans with their extension states are cached 30 s per tenant
+(`entitlements.DBProvider`). Install, uninstall and restore invalidate the
+tenant in the API process only; worker processes (webhook fan-out, AI
+replies, automation runs) follow within 30 s. The matrix is cached for every
+tenant for the same 30 s: an SQL edit of `extension_plan_rules` shows within
+30 s (Stage 3's matrix editor calls `InvalidateAll`).
+
+### 15.4 Existing workspaces: the hand-install report
+
+Nothing installs a built-in on a company's behalf (spec §5.2): there is no
+backfill and no consent written for anyone. After the release a workspace
+on a catalogue plan has the moved features only once its owner installs
+the extensions from the Market. The operator sees who needs what with
+
+```sh
+messora admin extensions-report [--tenant <id or slug>] [--json]
+```
+
+Without `--install` it runs on a read-only pool (every transaction read-only), changes nothing
+and exits 0. Per workspace that is not deleted: the plan, whether it is a
+partner (notification provider), and each built-in it has **not installed**
+but uses, with the offer (`included`/`owned` install from the Market;
+`purchasable`/`hidden` need a purchase or a right) and why:
+
+| Because | Meaning |
+|---|---|
+| `plan_feature` | The feature was on before: the plan's frozen features, the company's overrides and its granted features, when it was usable then: the assistant on its own, a pack's flag with `mcp_server` or `ai_assistant` (a pack with neither was never usable), `mcp` with `mcp_server`. |
+| `partner` | A notification provider; the Partner API needs `public-api`. |
+| `http_flows`, `ai_flows` | Active flows with HTTP request steps, or with AI steps or a hand-over to the AI. |
+| `ai_conversations` | Conversations in an AI mode. |
+| `mcp_grants` | Connected MCP apps (live grants); `mcp` and the packs of their scopes. |
+| `api_keys` | API keys used in the last 30 days. |
+| `required_by:<key>` | Another listed extension cannot be installed without it. |
+
+Usage counts are printed for every workspace. The report needs this
+release's migrations, so it runs after `messora migrate`. To deploy the
+release to an environment with real companies, follow the runbook at the
+end of this section.
+
+#### One-shot hand install (owner's answer O-2, 2026-12-22)
+
+```sh
+messora admin extensions-report --install [--tenant <id or slug>] [--json]        # dry run
+messora admin extensions-report --install --yes [--tenant <id or slug>] [--json]  # installs
+```
+
+`--install` takes, per workspace, the built-ins the report lists:
+
+- **Order:** each extension comes after the ones it `requires` (mcp before
+  its packs and the assistant).
+- **What installs:** the plan's offer must be `included` or `owned`.
+- **What is left to the owner:** `purchasable` and `hidden` extensions,
+  and anything that requires one of them, are printed as "needs the owner".
+  They are never installed.
+- **What waits for a platform switch:** while `mcp_server` is off, `mcp`,
+  the `mcp-*` packs and `ai-assistant` are printed as "needs a platform
+  switch" (`needs_platform_switch`, with `switch` in the JSON). While
+  `ai_assistant` is off, so is `ai-assistant`. Anything that requires one
+  of them waits too. The dry run reads the switches the way the install
+  does (`builtin.PlatformFlags`), so it never promises an install that
+  `--yes` refuses. While a switch is off the feature does not exist on the
+  platform, so nothing is lost. These steps are not failures. The footer
+  names the switch that is off. Turn it on in the platform admin (Feature
+  flags) and run the command again.
+
+Without `--yes` it is a dry run: it reads on the read-only pool, prints the
+plan and changes nothing. `--yes` alone, without `--install`, is a usage
+error.
+
+With `--yes` the command opens a second, writable pool. The report itself
+is still read on the read-only one. Each install:
+
+- goes through `extensions.Service.InstallIncluded`: the installations
+  lock, the offer check and the platform switches, the same as the
+  partner approval;
+- writes **no consent row**: nobody accepted a privacy declaration;
+- gets one platform audit entry: `extension.install`, the workspace as
+  `tenant_id`, and `changes` = `extension`, `source: extensions-report`,
+  `offer`, `because` (the report's reasons) and `operator` (the OS user
+  and host that ran the command, `user@host`).
+
+An extension whose requirement failed fails without being tried. After the
+run the command drops its plan cache (`InvalidateAll`). Other processes
+follow within their 30 s cache (§15.3).
+
+The command prints a summary (installed, already installed, needs the
+owner, needs a platform switch, failed). It exits non-zero only when an
+install, an audit entry or a workspace read failed. It exits 0 when
+the only items left need the owner or a platform switch. A second run
+installs nothing more.
+
+The installs and their audit entries are separate transactions (the
+install is tenant work, the entry platform work). If only the audit entry
+fails, the extension stays installed and what requires it still
+installs. The step is flagged `audit_failed`, counts as a failure (non-zero
+exit), and its note holds the whole entry as JSON so it can be written by
+hand. A second run does not write it: the extension is installed by then.
+
+#### Deploy runbook for this release
+
+From the moment the new API and workers start until the hand install is
+done, every workspace on a catalogue plan has the moved features locked.
+The report and the install need this release's migrations, so they can
+only run after `messora migrate`. In `docker-compose.yml` the API and the
+workers start as soon as `messora-migrate` exits, so a normal deploy
+always has a gap. Keep it short:
+
+1. **Before the deploy,** open the platform admin (Feature flags). Turn
+   on `mcp_server` and `ai_assistant` wherever MCP or assistant installs
+   are wanted. While a switch is off, the install skips those built-ins
+   (see above).
+2. **Deploy at a quiet hour,** when few messages arrive.
+3. **Right after migrate,** in the worker container
+   (`docker compose exec messora-worker messora …`, with
+   `-f docker-compose.dokploy.yml` on Dokploy), run the dry run, read it,
+   then install:
+
+   ```sh
+   messora admin extensions-report --install         # dry run
+   messora admin extensions-report --install --yes   # installs
+   ```
+
+   Other processes see the installs within 30 s (§15.3).
+4. **Run the report again** (`messora admin extensions-report --install`).
+   Only "needs the owner" items, and "needs a platform switch" items you
+   chose to leave off, should remain. Send the owners what they must buy
+   or ask for.
+
+**What the gap loses, for good.** Installing the extensions afterwards
+does not undo any of this:
+
+- Webhook events in the gap are not sent. Nothing replays them later.
+  Deliveries that were already queued keep going out.
+- Automation runs that reach an HTTP request step or an AI step fail,
+  without a retry. The failure notice is sent at most once per automation
+  per hour.
+- AI conversations that get a message are handed to people (reason
+  `extension_inactive`). They stay with people after the install: hand
+  them back to the AI by hand.
+- API key and Partner API calls are refused with 403
+  `EXTENSION_NOT_ACTIVE`. Notification providers cannot send in the gap.
+
+Nothing is deleted, nothing retries in a loop, and no queue grows.
+
+**The alternative: no gap.** Old code ignores the new tables and still
+reads `plans.features`, which this release does not change. So the
+migrations and the install can run while the old API and workers still
+serve. Dokploy's Deploy button cannot do this, because it recreates
+everything at once. It works by hand in a shell on the host, in the
+compose project's directory, once that directory has the new release:
+
+```sh
+F="-f docker-compose.dokploy.yml"
+# The new image. Built locally:
+docker compose $F build messora-init
+# or, with published images: set MESSORA_VERSION to the new tag in .env, then
+docker compose $F pull messora-migrate
+# Migrate and install with the new image; the running containers keep the old one.
+docker compose $F run --rm --no-deps messora-migrate
+docker compose $F run --rm --no-deps messora-migrate admin extensions-report --install
+docker compose $F run --rm --no-deps messora-migrate admin extensions-report --install --yes
+```
+
+Then deploy as usual. `messora-migrate` finds nothing to apply, and the new
+API and workers start with the extensions already installed. Step 1 (the
+switches) still comes first. Without real companies (only test
+companies), accepting the gap is fine too.
+

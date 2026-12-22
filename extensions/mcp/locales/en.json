@@ -1,0 +1,14 @@
+{
+  "name": "MCP server",
+  "summary": "Claude, ChatGPT, Cursor and other AI apps work in the workspace through MCP.",
+  "description": "Members connect the AI apps they use to the workspace with their own account, and the app works as that member, within their role. MCP itself brings search, reports, the Market and your support tickets; the tool packs of the MCP package (contacts, inbox, messages, templates, campaigns, automations, webhooks, media library, AI profiles) and the AI assistant are installed next to it, one by one.",
+  "privacy.purpose.results_to_app": "The AI app a member connects receives the results of MCP’s own tools: search results, reports, the Market’s catalogue and your support tickets.",
+  "privacy.purpose.connections": "The connected apps and their access, stored only as hashes of their tokens; kept until a member or an admin disconnects the app.",
+  "privacy.not.install": "A connected app cannot install extensions or accept a privacy declaration for you.",
+  "privacy.role": "You are the controller of your workspace’s data and Messora processes it on your behalf, as for the rest of your workspace.",
+  "privacy.not.sell": "Messora never sells your data or shares it for advertising.",
+  "privacy.not.train": "Messora does not use your data to train AI models.",
+  "privacy.not.mcp_role": "A connected app can do only what the member’s role allows, and only with the packs your workspace installed.",
+  "privacy.location.ai_app": "The AI app a member of your workspace connects (for example Claude, ChatGPT or Cursor) and its provider",
+  "privacy.responsibility": "Connect only AI apps you trust: the app’s provider receives what its tools read, under your own agreement with that provider. Members connect apps with their own account and role, and you can disconnect any app in the panel."
+}

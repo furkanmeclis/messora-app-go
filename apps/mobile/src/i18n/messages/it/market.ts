@@ -51,7 +51,8 @@ const market: Messages['market'] = {
         notDone: 'Cosa non fa mai',
         responsibility: 'La tua responsabilità',
         subprocessor: 'Una terza parte tratta dati per conto di Messora.',
-        noSubprocessor: 'Nessuna terza parte tratta dati.',
+        noSubprocessor:
+            'Nessun sub-responsabile opera per conto di Messora; i dati vanno solo dove indicano i flussi sopra.',
         optional: 'facoltativo',
         forms: {
             encrypted: 'cifrato',
@@ -63,6 +64,7 @@ const market: Messages['market'] = {
             '30_days': '30 giorni',
             '90_days': '90 giorni',
             '1_year': '1 anno',
+            until_deleted: 'finché non lo elimina',
         },
     },
     install: {

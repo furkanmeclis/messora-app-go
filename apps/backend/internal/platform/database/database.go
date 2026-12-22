@@ -35,6 +35,10 @@ type PoolOptions struct {
 	// that acquires it (see TenantHooks). Required for the application
 	// pool (messora_app); the owner and system pools leave it off.
 	TenantScoped bool
+	// ReadOnly makes every transaction of the pool read-only
+	// (default_transaction_read_only): the database refuses any write.
+	// For reports that must not change anything.
+	ReadOnly bool
 }
 
 // Open creates a pgx pool and verifies connectivity, retrying for up to
@@ -57,6 +61,9 @@ func Open(ctx context.Context, o PoolOptions, connectTimeout time.Duration, log 
 	}
 	// Store and compare all timestamps in UTC regardless of server defaults.
 	cfg.ConnConfig.RuntimeParams["timezone"] = "UTC"
+	if o.ReadOnly {
+		cfg.ConnConfig.RuntimeParams["default_transaction_read_only"] = "on"
+	}
 	if o.Traced {
 		cfg.ConnConfig.Tracer = tracing.PgxTracer{}
 	}

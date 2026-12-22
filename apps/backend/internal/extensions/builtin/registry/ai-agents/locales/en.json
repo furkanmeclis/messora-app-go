@@ -1,0 +1,15 @@
+{
+  "name": "AI agents",
+  "summary": "AI replies, drafts and AI automation steps.",
+  "description": "AI profiles answer your customers in the conversations you hand to them, write reply drafts for your team and run the AI steps of automations (analyse, classify, extract, generate, route). They hand a conversation to a person when they should. The number of AI profiles comes from your plan; AI usage is paid with AI credits or your own AI key.",
+  "privacy.purpose.to_platform_provider": "To write a reply, a draft or an AI step’s result, the AI provider receives the conversation’s recent messages and its notes for the AI, the contact’s details (name, WhatsApp name, phone, e-mail, variables 1–5 and custom fields), the AI profile’s instructions and the input of the AI step.",
+  "privacy.purpose.to_own_provider": "With your own AI key, the same data goes to the provider of that key instead.",
+  "privacy.purpose.profiles": "AI profiles, the AI’s replies (as messages of the conversation) and AI usage records; kept until you delete them, also after removing the extension.",
+  "privacy.not.only_where_on": "The AI answers only where you switched it on: a conversation handed to an AI profile, an AI step of an automation or a draft a member asks for.",
+  "privacy.role": "You are the controller of your workspace’s data and Messora processes it on your behalf, as for the rest of your workspace.",
+  "privacy.not.sell": "Messora never sells your data or shares it for advertising.",
+  "privacy.not.train": "Messora does not use your data to train AI models.",
+  "privacy.location.platform_providers": "With Messora’s AI keys: the AI providers Messora lists as its sub-processors",
+  "privacy.location.own_provider": "With your own AI key: the AI provider you chose",
+  "privacy.responsibility": "Tell your customers that their messages may be answered with AI and processed by an AI provider (Settings → AI has a ready notice). With your own AI key, your agreement with that provider applies."
+}

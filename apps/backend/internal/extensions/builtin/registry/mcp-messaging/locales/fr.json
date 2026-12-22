@@ -1,0 +1,12 @@
+{
+  "name": "MCP : messages",
+  "summary": "Les applications IA envoient des messages et des modèles.",
+  "description": "Les applications IA envoient des messages et des modèles. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans l’assistant IA, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP.",
+  "privacy.purpose.to_app": "L’application IA qu’un membre connecte reçoit les messages et modèles qu’elle envoie et leur statut de remise lorsqu’elle appelle les outils de ce pack ; ce qu’elle modifie, elle le modifie en tant que ce membre.",
+  "privacy.role": "Vous êtes responsable du traitement des données de votre espace de travail ; Messora les traite pour votre compte, comme le reste de votre espace de travail.",
+  "privacy.not.sell": "Messora ne vend jamais vos données et ne les partage pas à des fins publicitaires.",
+  "privacy.not.train": "Messora n’utilise pas vos données pour entraîner des modèles d’IA.",
+  "privacy.not.mcp_role": "Une application connectée ne peut faire que ce que le rôle du membre permet, et seulement avec les packs installés dans votre espace de travail.",
+  "privacy.location.ai_app": "L’application IA qu’un membre de votre espace de travail connecte (par exemple Claude, ChatGPT ou Cursor) et son fournisseur",
+  "privacy.responsibility": "Ne connectez que des applications IA de confiance : le fournisseur de l’application reçoit ce que ses outils lisent, dans le cadre de votre propre accord avec ce fournisseur. Les membres connectent les applications avec leur propre compte et leur rôle, et vous pouvez déconnecter toute application dans le panneau."
+}

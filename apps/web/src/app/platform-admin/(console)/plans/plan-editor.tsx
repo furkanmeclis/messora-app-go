@@ -27,6 +27,7 @@ import { formatBytes, formatPrice } from '@/lib/plan';
 import {
     createBody,
     draftOf,
+    editableFeatures,
     fromGiB,
     isDirty,
     patchOf,
@@ -282,12 +283,10 @@ export function PlanEditor({
         [catalogue],
     );
     // Planned features are shown locked and never sent: the API takes only
-    // the switchable ones.
+    // the switchable ones. Features that became Market extensions are
+    // decided by the plan matrix: shown with their extension, never sent.
     const featureKeys = useMemo(
-        () =>
-            catalogue.features
-                .filter((f) => f.status !== 'planned')
-                .map((f) => f.key),
+        () => editableFeatures(catalogue.features),
         [catalogue],
     );
     const [base, setBase] = useState(() =>
@@ -654,7 +653,11 @@ export function PlanEditor({
                                                             d.features[f.key] ??
                                                             false
                                                         }
-                                                        disabled={planned}
+                                                        hidden={!!f.extension}
+                                                        disabled={
+                                                            planned ||
+                                                            !!f.extension
+                                                        }
                                                         data-testid={`plan-feature-${f.key}`}
                                                         onCheckedChange={(v) =>
                                                             set('features', {
@@ -672,6 +675,20 @@ export function PlanEditor({
                                                                       `admin.plans.featureNames.${f.key}` as MessageKey,
                                                                   )
                                                                 : n}
+                                                            {f.extension && (
+                                                                <Badge
+                                                                    variant="outline"
+                                                                    className="text-[10px]"
+                                                                    data-testid={`plan-feature-extension-${f.key}`}
+                                                                >
+                                                                    {t(
+                                                                        'admin.plans.marketExtension',
+                                                                        {
+                                                                            key: f.extension,
+                                                                        },
+                                                                    )}
+                                                                </Badge>
+                                                            )}
                                                             {planned && (
                                                                 <Badge
                                                                     variant="outline"

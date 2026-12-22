@@ -1092,6 +1092,14 @@ type ExtensionInstalledItem struct {
 	CreatedAt      pgtype.Timestamptz
 }
 
+type ExtensionPlanRule struct {
+	PlanKey      string
+	ExtensionKey string
+	State        string
+	UpdatedAt    pgtype.Timestamptz
+	UpdatedBy    pgtype.UUID
+}
+
 type ExtensionRecord struct {
 	TenantID     pgtype.UUID
 	ConnectionID pgtype.UUID
@@ -2731,6 +2739,22 @@ type TenantDomain struct {
 	VerificationToken *string
 	LastCheckedAt     pgtype.Timestamptz
 	LastCheckError    *string
+}
+
+type TenantExtensionRight struct {
+	ID                pgtype.UUID
+	TenantID          pgtype.UUID
+	ExtensionKey      string
+	Source            string
+	StartsAt          pgtype.Timestamptz
+	EndsAt            pgtype.Timestamptz
+	CancelAtPeriodEnd bool
+	Model             *string
+	ProformaID        pgtype.UUID
+	Discount          []byte
+	Note              string
+	CreatedBy         pgtype.UUID
+	CreatedAt         pgtype.Timestamptz
 }
 
 type TenantFeatureGrant struct {

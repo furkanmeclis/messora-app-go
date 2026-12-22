@@ -33,6 +33,7 @@ export default async function AIProfilesPage() {
             <FeatureLockedPage
                 feature="ai_agents"
                 plans={await planCatalog()}
+                states={me.tenant?.plan?.extensions}
             />
         );
     }

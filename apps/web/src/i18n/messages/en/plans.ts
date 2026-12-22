@@ -187,6 +187,18 @@ const plans = {
         limit: 'Your plan allows {limit} {resource}; you have {current}.',
         limitAdded: 'New contacts in this campaign: {added}.',
         limitShort: 'Your plan’s limit for {resource} is reached.',
+        market: 'Install from the Market',
+        marketTitle: 'A Market extension',
+        extension: {
+            not_installed:
+                '{feature} is a Market extension: install it to use it.',
+            not_entitled:
+                '{feature} is not part of your plan; get it in the Market.',
+            paused: '{feature} is paused: resume it in the Market.',
+            requires_inactive:
+                '{feature} needs another extension that is not active.',
+            inactive: '{feature} is not active in your workspace.',
+        },
     },
     banner: {
         credits: 'This month’s AI credits are used up; AI replies are paused.',

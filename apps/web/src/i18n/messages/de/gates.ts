@@ -6,6 +6,20 @@ const gates: Messages['gates'] = {
     includedIn: 'Enthalten in',
     notSoldYet: 'Bald als Zusatzpaket erhältlich.',
     upgrade: 'Tarif upgraden',
+    market: {
+        badge: 'Market-Erweiterung',
+        install: 'Im Market installieren',
+        get: 'Im Market erhalten',
+        resume: 'Im Market fortsetzen',
+        open: 'Im Market öffnen',
+        not_installed:
+            'Dieses Modul ist eine Market-Erweiterung. Ihr Tarif kann sie nutzen: Installieren Sie sie im Market.',
+        not_entitled:
+            'Dieses Modul ist eine Market-Erweiterung, die Ihr Tarif nicht enthält. Sie erhalten sie im Market.',
+        paused: 'Die Market-Erweiterung dieses Moduls ist pausiert. Setzen Sie sie im Market fort, um sie wieder zu nutzen.',
+        requires_inactive:
+            'Die Market-Erweiterung dieses Moduls benötigt eine andere Erweiterung, die nicht aktiv ist. Prüfen Sie sie im Market.',
+    },
     learnMore: 'Mehr erfahren',
     close: 'Nicht jetzt',
     existing:

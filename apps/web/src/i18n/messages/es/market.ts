@@ -97,7 +97,8 @@ const market: Messages['market'] = {
         notDone: 'Lo que nunca hace',
         responsibility: 'Tu responsabilidad',
         subprocessor: 'Un tercero trata datos en nombre de Messora.',
-        noSubprocessor: 'Ningún tercero trata datos.',
+        noSubprocessor:
+            'Ningún subencargado trabaja en nombre de Messora; los datos van solo adonde indican los flujos de arriba.',
         optional: 'opcional',
         forms: {
             encrypted: 'cifrado',
@@ -109,6 +110,7 @@ const market: Messages['market'] = {
             '30_days': '30 días',
             '90_days': '90 días',
             '1_year': '1 año',
+            until_deleted: 'hasta que usted lo borre',
         },
     },
     install: {
@@ -262,6 +264,7 @@ const market: Messages['market'] = {
         runtime: {
             none: 'Sin código',
             service: 'Servicio',
+            builtin: 'Integrada (aplicación principal)',
         },
     },
 };

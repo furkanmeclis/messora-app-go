@@ -33,6 +33,20 @@ pack's tags by id. `previews: [automations, templates, tags, segments]` in
 full before installing. Details, previews, install and uninstall rules:
 [docs/EXTENSIONS.md §12](../docs/EXTENSIONS.md#12-content-packs).
 
+## Built-in extensions
+
+`kind: addon` with `runtime: builtin`: modules whose code is the main app's
+own (Public API, Webhook, AI agents, MCP with its tool packs and the AI
+assistant). The main image is built from `apps/backend` only, so
+`make builtins` copies `schema/` and every `runtime: builtin` folder into
+`apps/backend/internal/extensions/builtin/registry/` (committed, embedded);
+`messora migrate` publishes them live and the `messora-extensions` service
+skips them. Run `make builtins` after changing such a folder:
+`TestBuiltinCopyIsCurrent` fails on a stale copy. A built-in may `requires`
+only other built-ins, and ships all six languages (texts and guide).
+Sub-extensions name their main one in `requires` and `package`
+(`requires: [mcp]`, `package: mcp`).
+
 ## Checks
 
 `make extensions-check` (or `messora-extensions validate <dir>`) validates
@@ -45,3 +59,5 @@ image build validates the registry it copies.
 | [ecommerce-starter](ecommerce-starter/) | content pack (e-commerce) | 1.1.0, free |
 | [woocommerce](woocommerce/) | integration (e-commerce) with its own automation pack | 1.0.0, free (not published yet) |
 | [twenty](twenty/) | integration (CRM) | design (not published: no runtime yet) |
+| [public-api](public-api/), [webhooks](webhooks/), [ai-agents](ai-agents/) | built-in add-ons | 1.0.0 |
+| [mcp](mcp/) and its packs (`mcp-*`), [ai-assistant](ai-assistant/) | built-in add-ons, the MCP package | 1.0.0 |

@@ -389,5 +389,13 @@ const errors: Messages['errors'] = {
     WEB_PUSH_DISABLED: 'Las notificaciones push web no están disponibles.',
     WEB_PUSH_UNAVAILABLE:
         'Las notificaciones push web no se pueden configurar aquí.',
+    EXTENSION_NOT_ACTIVE:
+        'Esta extensión no está activa en su espacio de trabajo.',
+    EXTENSION_NOT_OFFERED: 'Su plan no ofrece esta extensión.',
+    EXTENSION_REQUIRES: 'Instale primero las extensiones que esta necesita.',
+    EXTENSION_PURCHASE_REQUIRED:
+        'Esta extensión es de pago en su plan; cómprela primero en el Market.',
+    EXTENSION_HAS_DEPENDENTS:
+        'Otras extensiones instaladas necesitan esta; quítelas primero.',
 };
 export default errors;

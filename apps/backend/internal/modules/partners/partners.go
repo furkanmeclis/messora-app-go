@@ -93,9 +93,14 @@ type Options struct {
 	CreateWorkspace func(ctx context.Context, admin *principal.Principal, req api.CreatePlatformTenantRequest) (api.PlatformTenantCreated, error)
 	// SetPlan assigns a plan to a workspace (plans.Service.SetTenantPlan).
 	SetPlan func(ctx context.Context, id uuid.UUID, req api.SetTenantPlanRequest) (api.PlatformTenantPlan, error)
-	// PlanFeatures returns the features of a plan of the catalogue and
-	// whether it may be assigned (active).
+	// PlanFeatures returns the features of a plan of the catalogue (the
+	// moved ones from the plan × extension matrix) and whether it may be
+	// assigned (active).
 	PlanFeatures func(ctx context.Context, key string) (features map[string]bool, active bool, err error)
+	// InstallPublicAPI installs the public-api extension in a provider's
+	// workspace on approval (providers work through API keys); created is
+	// false when it was installed already. Nil: approvals install nothing.
+	InstallPublicAPI func(ctx context.Context, tenantID uuid.UUID) (created bool, err error)
 	// Limiter limits the public application form (optional).
 	Limiter *ratelimit.Limiter
 	// DocsURL is the API reference an approved applicant is pointed to

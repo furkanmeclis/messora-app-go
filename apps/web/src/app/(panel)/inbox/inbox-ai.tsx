@@ -32,6 +32,7 @@ import {
     useDisplayPrefs,
     useFormatDateTime,
 } from '@/components/display-preferences';
+import { aiExtensionText, collapseExtensionErrors } from '@/lib/ai-extension';
 import { formatTime } from '@/lib/format';
 import { useT } from '@/i18n/client';
 import type { MessageKey, Translate } from '@/i18n/translate';
@@ -128,7 +129,9 @@ export function OwnerControls({
                     data-status="error"
                 >
                     <AlertCircle className="size-3" />
-                    {t('inbox.ai.error', { detail: c.ai_status_detail ?? '—' })}
+                    {t('inbox.ai.error', {
+                        detail: aiDetail(t, c.ai_status_detail) || '—',
+                    })}
                 </span>
             )}
             {canReply && (
@@ -227,8 +230,11 @@ export function EscalationBanner({
             </AlertTitle>
             <AlertDescription className="space-y-1 text-sm">
                 {handoff.reason_detail && (
-                    <p className="text-xs text-muted-foreground">
-                        {handoff.reason_detail}
+                    <p
+                        className="text-xs text-muted-foreground"
+                        data-testid="escalation-detail"
+                    >
+                        {aiDetail(t, handoff.reason_detail)}
                     </p>
                 )}
                 {handoff.summary && (
@@ -555,6 +561,13 @@ function str(v: unknown): string {
     return typeof v === 'string' || typeof v === 'number' ? String(v) : '';
 }
 
+/** An AI failure's detail: the AI extension's state as text, else the
+ * detail as the API gives it. */
+function aiDetail(t: Translate, detail: string | null | undefined): string {
+    const ext = aiExtensionText(detail);
+    return ext ? t(ext) : (detail ?? '');
+}
+
 /** A readable line for one timeline item. */
 export function activityText(t: Translate, a: ConversationActivity): string {
     const d = a.data ?? {};
@@ -630,10 +643,14 @@ export function activityText(t: Translate, a: ConversationActivity): string {
             );
         case 'ai_draft_decided':
             return tr(t, `${k}draft_${str(d.status)}`);
-        case 'ai_error':
+        case 'ai_error': {
+            // The AI extension is not active: its state's own sentence.
+            const ext = aiExtensionText(str(d.detail));
+            if (ext) return t(ext);
             return t('inbox.ai.activity.ai_error', {
                 detail: str(d.detail) || '—',
             });
+        }
         case 'escalation':
             return t('inbox.ai.activity.escalation', {
                 reason: tr(
@@ -709,7 +726,11 @@ export function ActivityTimeline({
     const [loaded, setLoaded] = useState(false);
     const [pending, start] = useTransition();
     const ids = new Set(items.map((a) => a.id));
-    const all = [...older.filter((a) => !ids.has(a.id)), ...items];
+    // One "AI extension not active" line, not one per inbound message.
+    const all = collapseExtensionErrors([
+        ...older.filter((a) => !ids.has(a.id)),
+        ...items,
+    ]);
     const more = loaded ? next : cursor;
     return (
         <section className="space-y-2" data-testid="activity">

@@ -1,0 +1,15 @@
+{
+  "name": "AI ajanları",
+  "summary": "AI yanıtları, taslaklar ve otomasyonlardaki AI adımları.",
+  "description": "AI profilleri, onlara bıraktığınız konuşmalarda müşterilerinize yanıt verir, ekibiniz için yanıt taslakları yazar ve otomasyonlardaki AI adımlarını (analiz, sınıflandırma, bilgi çıkarma, metin üretme, yönlendirme) çalıştırır. Gerektiğinde konuşmayı bir kişiye devreder. AI profili sayısı planınızdan gelir; AI kullanımı AI kredileriyle veya kendi AI anahtarınızla ödenir.",
+  "privacy.purpose.to_platform_provider": "Bir yanıt, taslak ya da AI adımı sonucu yazmak için AI sağlayıcısına konuşmanın son mesajları ve yapay zekâ için bırakılan notları, kişinin bilgileri (ad, WhatsApp adı, telefon, e-posta, 1–5 değişkenleri ve özel alanlar), AI profilinin talimatları ve AI adımının girdisi gider.",
+  "privacy.purpose.to_own_provider": "Kendi AI anahtarınızla aynı veriler bunun yerine o anahtarın sağlayıcısına gider.",
+  "privacy.purpose.profiles": "AI profilleri, yapay zekânın yanıtları (konuşmanın mesajları olarak) ve AI kullanım kayıtları; eklentiyi kaldırdıktan sonra da siz silene kadar tutulur.",
+  "privacy.not.only_where_on": "Yapay zekâ yalnızca açtığınız yerlerde yanıt verir: bir AI profiline bırakılan konuşmada, bir otomasyonun AI adımında veya bir üyenin istediği taslakta.",
+  "privacy.role": "Çalışma alanınızdaki verilerin sorumlusu sizsiniz; Messora, çalışma alanınızın geri kalanında olduğu gibi bu verileri sizin adınıza işler.",
+  "privacy.not.sell": "Messora verilerinizi asla satmaz ve reklam amacıyla paylaşmaz.",
+  "privacy.not.train": "Messora verilerinizi yapay zekâ modellerini eğitmek için kullanmaz.",
+  "privacy.location.platform_providers": "Messora'nın AI anahtarlarıyla: Messora'nın alt işleyen olarak listelediği AI sağlayıcıları",
+  "privacy.location.own_provider": "Kendi AI anahtarınızla: seçtiğiniz AI sağlayıcısı",
+  "privacy.responsibility": "Müşterilerinize mesajlarının yapay zekâ ile yanıtlanabileceğini ve bir AI sağlayıcısı tarafından işlenebileceğini bildirin (Ayarlar → AI'da hazır bir bilgilendirme metni vardır). Kendi AI anahtarınızla o sağlayıcıyla yaptığınız sözleşme geçerlidir."
+}

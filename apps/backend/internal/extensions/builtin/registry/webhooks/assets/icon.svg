@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Webhooks">
+  <rect width="64" height="64" rx="14" fill="#0D9488"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="32" cy="20" r="6"/><path d="M29 25l-8 13M21 44a6 6 0 1 1 1-6M35 25l8 13a6 6 0 1 1-5 9H26"/>
+  </g>
+</svg>

@@ -165,6 +165,22 @@ ON CONFLICT (hostname) DO NOTHING;
 SQL
 echo "second company opened at beta.$TENANT_BASE_DOMAIN"
 
+# The built-in Market extensions (public API, webhooks, AI agents, MCP and
+# its packs, the AI assistant), installed in the test companies as an owner
+# would install them in the Market: the features that became extensions
+# need an installation besides the plan (docs/superpowers/specs/
+# 2026-12-13-modules-as-extensions-design.md). Only this throw-away stack
+# gets them; a real company installs its extensions itself.
+# shellcheck disable=SC2016 # expanded inside the container
+compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -q -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<SQL
+INSERT INTO extension_installations (tenant_id, extension_key, version, language)
+SELECT t.id, v.key, v.version, 'en'
+FROM tenants t CROSS JOIN extension_versions v
+WHERE (t.id = '00000000-0000-0000-0000-000000000001' OR t.slug = 'beta') AND v.runtime = 'builtin' AND v.state = 'live'
+ON CONFLICT DO NOTHING;
+SQL
+echo "built-in extensions installed in the test companies"
+
 cd apps/web
 export E2E_BASE_URL="http://localhost:$PORT" E2E_PROJECT="$PROJECT" E2E_BASE_DOMAIN="$TENANT_BASE_DOMAIN" \
   E2E_ADMIN_URL="http://admin.$TENANT_BASE_DOMAIN:$PORT" E2E_PLATFORM_URL="http://app.$TENANT_BASE_DOMAIN:$PORT" \

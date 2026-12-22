@@ -214,6 +214,15 @@ const inbox: Messages['inbox'] = {
         takeOver: 'Tomar el control',
         thinking: 'La IA está pensando…',
         error: 'Error de la IA: {detail}',
+        extension: {
+            not_installed:
+                'La extensión de IA no está instalada. Instálela desde el Market.',
+            not_entitled:
+                'Su plan no incluye la extensión de IA. Puede obtenerla en el Market.',
+            paused: 'La extensión de IA está en pausa. Reanúdela en el Market.',
+            requires_inactive:
+                'La extensión de IA necesita otra extensión que no está activa. Revísela en el Market.',
+        },
         aiLabel: 'IA',
         filters: {
             label: 'IA',
@@ -243,6 +252,7 @@ const inbox: Messages['inbox'] = {
             ai_budget: 'Se ha agotado el presupuesto mensual de IA',
             ai_credits: 'Créditos de IA agotados',
             profile_complete: 'Se han recopilado los datos del nuevo cliente',
+            extension_inactive: 'La extensión de IA no está activa',
             automation: 'Transferida por una automatización',
         },
         draft: {

@@ -62,11 +62,15 @@ test('a plan is created, validated and previewed in the editor', async ({
     await page.getByLabel('Users', { exact: true }).fill('3');
     await expect(page.getByTestId('limit-storage_bytes')).toContainText('GiB');
 
-    // Features come from the catalogue (no planned features are left: the
-    // MCP server and the AI assistant have shipped).
+    // Features come from the catalogue (no planned features are left).
+    // Those that became Market extensions show their extension instead
+    // of a switch: the plan matrix decides them.
     await page.getByTestId('plan-tab-features').click();
-    await page.getByTestId('plan-feature-webhooks').click();
-    await expect(page.getByTestId('plan-feature-ai_assistant')).toBeEnabled();
+    await page.getByTestId('plan-feature-custom_smtp').click();
+    await expect(
+        page.getByTestId('plan-feature-extension-ai_assistant'),
+    ).toContainText('ai-assistant');
+    await expect(page.getByTestId('plan-feature-webhooks')).toBeHidden();
 
     // Contact tiers are edited in their own tab.
     await page.getByTestId('plan-tab-tiers').click();

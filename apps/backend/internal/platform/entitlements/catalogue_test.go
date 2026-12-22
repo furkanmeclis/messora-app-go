@@ -2,6 +2,7 @@ package entitlements
 
 import (
 	"encoding/json"
+	"slices"
 	"testing"
 )
 
@@ -38,6 +39,22 @@ func TestCatalogueCoversThePlan(t *testing.T) {
 	for k := range fields {
 		if !seen[k] {
 			t.Errorf("plan field %s missing from the limit catalogue", k)
+		}
+	}
+}
+
+// A moved feature names its extension in the catalogue, so the plan editor
+// shows "Market extension: <key>" instead of a switch (preflight F-10);
+// the other features name none.
+func TestCatalogueNamesExtensions(t *testing.T) {
+	matrix := MatrixKeys()
+	for _, f := range FeatureCatalogue {
+		want := ExtensionOf[f.Key]
+		if f.Extension != want {
+			t.Errorf("feature %s: extension %q, want %q", f.Key, f.Extension, want)
+		}
+		if f.Extension != "" && !slices.Contains(matrix, f.Extension) {
+			t.Errorf("feature %s: %q is not a matrix key", f.Key, f.Extension)
 		}
 	}
 }

@@ -7,7 +7,13 @@ import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useT } from '@/i18n/client';
 import type { MessageKey, Translate } from '@/i18n/translate';
-import { PLAN_PAGE, planError, type PlanFeature } from '@/lib/plan';
+import {
+    extensionTextKey,
+    PLAN_PAGE,
+    planError,
+    type PlanFeature,
+} from '@/lib/plan';
+import { lockFor, marketHref } from '@/lib/feature-gates';
 import { BILLING_PAGE, isBillingError } from '@/lib/billing';
 
 type ApiErrorLike = {
@@ -35,6 +41,17 @@ export function planErrorText(
 ): string | null {
     const p = planError(e?.code, e?.details);
     if (!p) return null;
+    if (p.kind === 'extension') {
+        // The extension's state says what to do: install it, get it with
+        // the plan, resume it, or activate what it needs.
+        const feature = p.feature
+            ? label(t, `plans.features.${p.feature}.name`, p.feature)
+            : p.extension;
+        return t(extensionTextKey(p.state) as MessageKey, {
+            feature,
+            extension: p.extension,
+        });
+    }
     if (p.kind === 'feature') {
         return t('plans.upgrade.hint', {
             feature: label(t, `plans.features.${p.feature}.name`, p.feature),
@@ -67,10 +84,19 @@ export function toastApiError(
 ) {
     const text = planErrorText(t, e);
     if (text) {
+        // An inactive extension is installed in the Market; the rest is a
+        // plan matter.
+        const p = planError(e?.code, e?.details);
+        const market =
+            p?.kind === 'extension' && p.extension
+                ? marketHref(p.extension)
+                : null;
         toast.error(text, {
             action: {
-                label: t('plans.upgrade.link'),
-                onClick: () => window.location.assign(PLAN_PAGE),
+                label: market
+                    ? t('plans.upgrade.market')
+                    : t('plans.upgrade.link'),
+                onClick: () => window.location.assign(market ?? PLAN_PAGE),
             },
         });
         return;
@@ -90,14 +116,39 @@ export function toastApiError(
 /** An inline note that a feature is not part of the plan. */
 export function UpgradeHint({
     feature,
+    states,
     children,
     testId,
 }: {
     feature?: PlanFeature;
+    /** The built-in extensions' states (/me tenant.plan.extensions). */
+    states?: Record<string, string> | null;
     children?: React.ReactNode;
     testId?: string;
 }) {
     const t = useT();
+    // A feature that became a Market extension is installed (bought,
+    // resumed) there, with a text for its state; the plan's own text
+    // (children) is for the features that stay in plans.
+    const lock = feature ? lockFor(feature, states) : null;
+    if (lock?.market) {
+        return (
+            <Alert data-testid={testId ?? 'upgrade-hint'}>
+                <Sparkles />
+                <AlertTitle>{t('plans.upgrade.marketTitle')}</AlertTitle>
+                <AlertDescription>
+                    <p>{t(lock.text as MessageKey)}</p>
+                    <Link
+                        href={lock.href}
+                        data-testid="upgrade-hint-market"
+                        className="font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                        {t(lock.label as MessageKey)}
+                    </Link>
+                </AlertDescription>
+            </Alert>
+        );
+    }
     return (
         <Alert data-testid={testId ?? 'upgrade-hint'}>
             <Sparkles />

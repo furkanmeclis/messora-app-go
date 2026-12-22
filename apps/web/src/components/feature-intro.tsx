@@ -25,13 +25,14 @@ import {
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useLocale, useT } from '@/i18n/client';
+import type { MessageKey } from '@/i18n/translate';
 import {
     FEATURE_INTROS,
     learnMoreUrl,
+    lockFor,
     plansWith,
     type GatedFeature,
 } from '@/lib/feature-gates';
-import { PLAN_PAGE } from '@/lib/plan';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { loadPlanCatalogAction } from '@/app/(panel)/gate-actions';
@@ -48,15 +49,19 @@ const ICONS = {
 } as const;
 
 type Plans = Schemas['CatalogPlan'][];
+/** The built-in extensions' states (/me tenant.plan.extensions). */
+type States = Record<string, string> | null | undefined;
 
 /** What a feature does, which plans have it and how to get it. */
 function IntroBody({
     feature,
     plans,
+    states,
     headingLevel = 'h2',
     onNavigate,
 }: {
     feature: GatedFeature;
+    states?: States;
     /** null while loading. */
     plans: Plans | null;
     headingLevel?: 'h1' | 'h2';
@@ -66,6 +71,9 @@ function IntroBody({
     const locale = useLocale();
     const Icon = ICONS[FEATURE_INTROS[feature].icon];
     const including = plans ? plansWith(plans, feature, locale) : null;
+    // A feature that became a Market extension is installed (or bought,
+    // resumed) there; the rest is a plan matter.
+    const lock = lockFor(feature, states);
     const Title = headingLevel === 'h1' ? 'h1' : DialogTitle;
     const Desc = headingLevel === 'h1' ? 'p' : DialogDescription;
     return (
@@ -82,7 +90,8 @@ function IntroBody({
                     </span>
                 </span>
                 <Badge variant="secondary" className="relative mt-4 gap-1">
-                    <Lock className="size-3" /> {t('gates.locked')}
+                    <Lock className="size-3" />{' '}
+                    {lock.market ? t('gates.market.badge') : t('gates.locked')}
                 </Badge>
                 <Title className="relative mt-2 text-2xl font-semibold tracking-tight">
                     {t(`gates.${feature}.title`)}
@@ -90,6 +99,14 @@ function IntroBody({
                 <Desc className="relative mt-1 text-sm text-muted-foreground">
                     {t(`gates.${feature}.body`)}
                 </Desc>
+                {lock.market && (
+                    <p
+                        className="relative mt-3 text-sm font-medium"
+                        data-testid="feature-intro-market"
+                    >
+                        {t(lock.text as MessageKey)}
+                    </p>
+                )}
             </div>
             <ul className="space-y-2.5">
                 {(['b1', 'b2', 'b3'] as const).map((b) => (
@@ -101,32 +118,35 @@ function IntroBody({
                     </li>
                 ))}
             </ul>
-            <div className="space-y-2">
-                <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                    {t('gates.includedIn')}
-                </p>
-                {including === null ? (
-                    <div className="flex gap-2">
-                        <Skeleton className="h-6 w-20" />
-                        <Skeleton className="h-6 w-24" />
-                    </div>
-                ) : including.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                        {t('gates.notSoldYet')}
+            {/* A Market extension the plan includes needs no other plan. */}
+            {!(lock.market && including?.length === 0) && (
+                <div className="space-y-2">
+                    <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                        {t('gates.includedIn')}
                     </p>
-                ) : (
-                    <div
-                        className="flex flex-wrap gap-2"
-                        data-testid="feature-intro-plans"
-                    >
-                        {including.map((p) => (
-                            <Badge key={p.key} variant="outline">
-                                {p.name}
-                            </Badge>
-                        ))}
-                    </div>
-                )}
-            </div>
+                    {including === null ? (
+                        <div className="flex gap-2">
+                            <Skeleton className="h-6 w-20" />
+                            <Skeleton className="h-6 w-24" />
+                        </div>
+                    ) : including.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">
+                            {t('gates.notSoldYet')}
+                        </p>
+                    ) : (
+                        <div
+                            className="flex flex-wrap gap-2"
+                            data-testid="feature-intro-plans"
+                        >
+                            {including.map((p) => (
+                                <Badge key={p.key} variant="outline">
+                                    {p.name}
+                                </Badge>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            )}
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <Button asChild variant="outline">
                     <a
@@ -138,8 +158,12 @@ function IntroBody({
                     </a>
                 </Button>
                 <Button asChild>
-                    <Link href={PLAN_PAGE} onClick={onNavigate}>
-                        <Sparkles /> {t('gates.upgrade')}
+                    <Link
+                        href={lock.href}
+                        onClick={onNavigate}
+                        data-testid="feature-intro-action"
+                    >
+                        <Sparkles /> {t(lock.label as MessageKey)}
                     </Link>
                 </Button>
             </div>
@@ -166,10 +190,12 @@ function usePlans(active: boolean, initial?: Plans): Plans | null {
 /** The intro of a locked module, opened from the sidebar or a rail. */
 export function FeatureIntroDialog({
     feature,
+    states,
     open,
     onOpenChange,
 }: {
     feature: GatedFeature | null;
+    states?: States;
     open: boolean;
     onOpenChange: (o: boolean) => void;
 }) {
@@ -181,6 +207,7 @@ export function FeatureIntroDialog({
                     <IntroBody
                         feature={feature}
                         plans={plans}
+                        states={states}
                         onNavigate={() => onOpenChange(false)}
                     />
                 )}
@@ -197,13 +224,16 @@ export function FeatureIntroDialog({
 export function FeatureLockedPage({
     feature,
     plans,
+    states,
     children,
 }: {
     feature: GatedFeature;
     plans: Plans;
+    states?: States;
     children?: React.ReactNode;
 }) {
     const t = useT();
+    const lock = lockFor(feature, states);
     if (children) {
         return (
             <div className="space-y-6">
@@ -213,10 +243,12 @@ export function FeatureLockedPage({
                 >
                     <Lock className="size-4 text-primary" />
                     <span className="min-w-0 flex-1">
-                        {t('gates.existing')}
+                        {t(lock.text as MessageKey)}
                     </span>
                     <Button asChild size="sm">
-                        <Link href={PLAN_PAGE}>{t('gates.upgrade')}</Link>
+                        <Link href={lock.href}>
+                            {t(lock.label as MessageKey)}
+                        </Link>
                     </Button>
                 </div>
                 {children}
@@ -229,7 +261,12 @@ export function FeatureLockedPage({
                 'mx-auto max-w-xl rounded-3xl border bg-card p-6 shadow-sm sm:p-8',
             )}
         >
-            <IntroBody feature={feature} plans={plans} headingLevel="h1" />
+            <IntroBody
+                feature={feature}
+                plans={plans}
+                states={states}
+                headingLevel="h1"
+            />
         </div>
     );
 }
