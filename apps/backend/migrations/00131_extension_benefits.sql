@@ -110,8 +110,10 @@ ALTER TABLE promo_codes DROP CONSTRAINT promo_codes_kind_check;
 ALTER TABLE promo_codes ADD CONSTRAINT promo_codes_kind_check
     CHECK (kind IN ('percent', 'fixed', 'ai_credits', 'message_balance', 'trial_days', 'feature')) NOT VALID;
 -- squawk-ignore ban-drop-column
-ALTER TABLE promo_codes
-    DROP COLUMN IF EXISTS extension_key,
-    DROP COLUMN IF EXISTS extension_benefit,
-    DROP COLUMN IF EXISTS extension_value,
-    DROP COLUMN IF EXISTS extension_months;
+ALTER TABLE promo_codes DROP COLUMN IF EXISTS extension_key;
+-- squawk-ignore ban-drop-column
+ALTER TABLE promo_codes DROP COLUMN IF EXISTS extension_benefit;
+-- squawk-ignore ban-drop-column
+ALTER TABLE promo_codes DROP COLUMN IF EXISTS extension_value;
+-- squawk-ignore ban-drop-column
+ALTER TABLE promo_codes DROP COLUMN IF EXISTS extension_months;

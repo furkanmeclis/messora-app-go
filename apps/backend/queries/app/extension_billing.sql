@@ -53,6 +53,15 @@ UPDATE tenant_extension_rights SET ends_at = @to_at
 WHERE tenant_id = app_tenant_id() AND source = 'purchase' AND model = 'subscription' AND NOT cancel_at_period_end
   AND ends_at = @from_at AND ends_at < @to_at;
 
+-- name: MoveRenewingRights :execrows
+-- The period's end moved forward (a period_extension reward, the admin's
+-- extend_days or comp_months): the bought subscriptions not cancelled
+-- that end at one of @ends (the old period end, the grace's end) move to
+-- @to_at with the period.
+UPDATE tenant_extension_rights SET ends_at = @to_at
+WHERE tenant_id = app_tenant_id() AND source = 'purchase' AND model = 'subscription' AND NOT cancel_at_period_end
+  AND ends_at = ANY(@ends::timestamptz[]) AND ends_at < @to_at;
+
 -- name: SetBoughtRightCancel :execrows
 -- The company cancels (or keeps) the renewal of a bought subscription
 -- valid at @at.

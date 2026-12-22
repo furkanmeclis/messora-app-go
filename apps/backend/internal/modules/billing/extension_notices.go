@@ -339,14 +339,14 @@ var pauseSummary = map[string]func(list, when, plan string) string{
 	},
 	"it": func(list, when, plan string) string {
 		if plan != "" {
-			return fmt.Sprintf("Il %s passa al piano %s; queste estensioni saranno sospese: %s. I loro dati restano; le acquisti per continuare a usarle.", when, plan, list)
+			return fmt.Sprintf("Il %s passa al piano %s; queste estensioni saranno sospese: %s. I loro dati restano; le acquisti per continuare a usarle.", when, plan, list) //nolint:misspell // Italian "continuare" (to go on)
 		}
-		return fmt.Sprintf("Il Suo piano non include più queste estensioni; saranno sospese il %s: %s. I loro dati restano; le acquisti per continuare a usarle.", when, list)
+		return fmt.Sprintf("Il Suo piano non include più queste estensioni; saranno sospese il %s: %s. I loro dati restano; le acquisti per continuare a usarle.", when, list) //nolint:misspell // Italian "continuare" (to go on)
 	},
 	"es": func(list, when, plan string) string {
 		if plan != "" {
-			return fmt.Sprintf("El %s pasa al plan %s; estas extensiones se pausarán: %s. Sus datos se conservan; cómprelas para seguir usándolas.", when, plan, list)
+			return fmt.Sprintf("El %s pasa al plan %s; estas extensiones se pausarán: %s. Sus datos se conservan; cómprelas para seguir usándolas.", when, plan, list) //nolint:misspell // Spanish "extensiones" (extensions)
 		}
-		return fmt.Sprintf("Su plan ya no incluye estas extensiones; se pausarán el %s: %s. Sus datos se conservan; cómprelas para seguir usándolas.", when, list)
+		return fmt.Sprintf("Su plan ya no incluye estas extensiones; se pausarán el %s: %s. Sus datos se conservan; cómprelas para seguir usándolas.", when, list) //nolint:misspell // Spanish "extensiones" (extensions)
 	},
 }

@@ -441,6 +441,29 @@ func (q *Queries) ListRenewingRights(ctx context.Context, periodEnd time.Time) (
 	return items, nil
 }
 
+const moveRenewingRights = `-- name: MoveRenewingRights :execrows
+UPDATE tenant_extension_rights SET ends_at = $1
+WHERE tenant_id = app_tenant_id() AND source = 'purchase' AND model = 'subscription' AND NOT cancel_at_period_end
+  AND ends_at = ANY($2::timestamptz[]) AND ends_at < $1
+`
+
+type MoveRenewingRightsParams struct {
+	ToAt *time.Time
+	Ends []time.Time
+}
+
+// The period's end moved forward (a period_extension reward, the admin's
+// extend_days or comp_months): the bought subscriptions not cancelled
+// that end at one of @ends (the old period end, the grace's end) move to
+// @to_at with the period.
+func (q *Queries) MoveRenewingRights(ctx context.Context, arg MoveRenewingRightsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, moveRenewingRights, arg.ToAt, arg.Ends)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const setBoughtRightCancel = `-- name: SetBoughtRightCancel :execrows
 UPDATE tenant_extension_rights SET cancel_at_period_end = $1
 WHERE tenant_id = app_tenant_id() AND source = 'purchase' AND model = 'subscription' AND extension_key = $2

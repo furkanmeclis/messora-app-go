@@ -473,24 +473,38 @@ included or owned (`409 EXTENSION_NOT_PURCHASABLE`, `EXTENSION_NOT_PRICED`,
   right (`ends_at` NULL) that no plan change, downgrade or matrix edit
   pauses.
 - An unpaid `extension` proforma lapses at its due date, like an upgrade;
-  buying again replaces an unpaid one.
+  buying again replaces an unpaid one. A subscription's `extension`
+  proforma paid once its period has ended (the rest of a part payment, a
+  transfer landing late) gives no right and is not invoiced: everything
+  paid for it becomes account credit (`extension.late_payment_credit`).
 - **Renewal**: each bought subscription that runs to the period's end and
   is not cancelled is a line of the renewal (kind `subscription`) unless the
   company's offer on the next plan includes it (nothing to pay) or hides it,
   or an extension it requires is no longer included or owned (it pauses). Paying the
   renewal extends those rights to the new period's end; going past due
-  extends them to `grace_ends_at`; read-only lets them end.
+  extends them to `grace_ends_at`; read-only lets them end. When the
+  period's end moves forward (a `period_extension` reward, the admin's
+  `extend_days` or `comp_months`) the bought subscriptions that end with
+  the period (or its grace) move with it and renew with it.
 - **Cancel**: `POST /extensions/{key}/cancel` keeps the right to the
   period's end and drops the line from the renewal (an open, unpaid renewal
-  is re-issued); `DELETE` undoes it. A pending key is simply dropped.
+  is re-issued); `DELETE` undoes it. While the renewal that bills it has
+  money on it, cancelling (and so uninstalling) is refused with
+  `409 PROFORMA_OPEN`: pay the renewal first. A pending key is dropped; an
+  open plan proforma that bills it is re-issued without its line (same
+  plan, cycle, contact tier and code), or, with money on it, the drop is
+  refused (`409 PROFORMA_OPEN`).
 - **Codes and custom prices**: a plan's percent or amount code applies to
   the plan's lines only (the extension lines are neither discounted nor
   counted toward its minimum); a company's own price (enterprise) covers the
   plan, extensions are billed on top.
 - **Upgrade to a plan that includes a bought extension**: when the upgrade
-  is paid the right ends and its unused days (`price × days left ÷ period
-  days` at today's price) become account credit, applied to the next
-  proforma.
+  is paid the right ends and its unused days become account credit,
+  applied to the next proforma: the unused share of what its line actually
+  cost (net of discounts and codes, from the paid renewal of the current
+  period, else the right's own proforma), never more than today's list
+  price for those days. Changing the price model, the matrix or an
+  override mid-period credits nothing and sends no notice.
 
 A line of an extension carries `extension` and its text in the six panel
 languages (`descriptions`, from the extension's locales); `description_tr`
@@ -551,7 +565,11 @@ and `description_en` are two of them.
     newest running discount counts; the plan's lines are never discounted.
   A free right (code, referral or admin) that covers the whole next period
   drops a bought subscription's renewal line: the bought right lapses at
-  the period's end and the free one carries on, never paid twice.
+  the period's end and the free one carries on, never paid twice. A
+  benefit granted while the renewal is open and unpaid re-issues it, so a
+  free right drops the line and a discount applies at once. When a free
+  right ends, the extension pauses: buy it again to keep it (nothing
+  renews by itself).
   An extension that does not exist is refused when the code is made or the
   referral settings are saved.
 

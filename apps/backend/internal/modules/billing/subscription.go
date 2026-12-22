@@ -260,35 +260,14 @@ func (s *Service) ChangePlanWithCode(ctx context.Context, actor *principal.Princ
 		if err != nil {
 			return err
 		}
-		planPrice, tierPrice, ok := TermsPriceIn(pr, want, wantTier, cycle, nil)
-		price := planPrice + tierPrice
+		planPrice, _, ok := TermsPriceIn(pr, want, wantTier, cycle, nil)
 		if !ok || planPrice <= 0 {
 			return apperr.Conflict("PLAN_NOT_SELF_SERVE", "This plan has no list price; ask Messora for an offer.")
 		}
 		now := s.now()
 		paid := sub.PeriodEnd != nil && now.Before(*sub.PeriodEnd) && (t.SubscriptionStatus == StatusActive || t.SubscriptionStatus == StatusPastDue)
 		if !paid {
-			if err := s.replaceOpenPlanProforma(ctx, q, "replaced by a new plan choice"); err != nil {
-				return err
-			}
-			var promo *codeUse
-			if code != "" {
-				if promo, err = s.reserveDiscount(ctx, q, actor, code, want.Key, cycle, price, pr); err != nil {
-					return err
-				}
-			} else if promo, err = s.autoDiscount(ctx, q, id, want.Key, cycle, price, pr); err != nil {
-				// A referred company's first purchase: the programme's code.
-				return err
-			}
-			// Extensions bought meanwhile are lines of the period proforma
-			// (the code's discount is the plan's only).
-			extLines, extNet, err := s.pendingLines(ctx, q, sub, want.Key, cycle, pr)
-			if err != nil {
-				return err
-			}
-			f, err := s.issue(ctx, q, &sub, fx, draft{kind: KindSubscription, planKey: &want.Key, cycle: &cycle, contactTier: tierKey(wantTier),
-				lines: append(termsLines(want, wantTier, cycle, planPrice, tierPrice, nil, nil), extLines...), net: price + extNet, extensions: extNet,
-				createdBy: actorID(actor), promo: promo, prices: pr})
+			f, err := s.issuePlanProforma(ctx, q, fx, &sub, actor, actorID(actor), want, wantTier, cycle, code, pr, "replaced by a new plan choice")
 			if err != nil {
 				return err
 			}
@@ -372,6 +351,41 @@ func (s *Service) ChangePlanWithCode(ctx context.Context, actor *principal.Princ
 			"pending_contact_tier": sub.PendingContactTier})
 	})
 	return out, err
+}
+
+// issuePlanProforma issues the period proforma of plan want (contact
+// tier, cycle) for a company without a paid period, replacing the open
+// plan proforma (voided with reason): code is reserved for it ("" = the
+// referral programme's first-purchase code, if any), and the extensions
+// bought meanwhile (pending) are its lines (the code's discount is the
+// plan's only).
+func (s *Service) issuePlanProforma(ctx context.Context, q *db.Queries, fx *effects, sub *db.Subscription, actor *principal.Principal,
+	createdBy *uuid.UUID, want db.Plan, wantTier *entitlements.ContactTier, cycle, code string, pr Prices, reason string) (db.Proforma, error) {
+	planPrice, tierPrice, ok := TermsPriceIn(pr, want, wantTier, cycle, nil)
+	price := planPrice + tierPrice
+	if !ok || planPrice <= 0 {
+		return db.Proforma{}, apperr.Conflict("PLAN_NOT_SELF_SERVE", "This plan has no list price; ask Messora for an offer.")
+	}
+	if err := s.replaceOpenPlanProforma(ctx, q, reason); err != nil {
+		return db.Proforma{}, err
+	}
+	var promo *codeUse
+	var err error
+	if code != "" {
+		if promo, err = s.reserveDiscount(ctx, q, actor, code, want.Key, cycle, price, pr); err != nil {
+			return db.Proforma{}, err
+		}
+	} else if promo, err = s.autoDiscount(ctx, q, sub.TenantID, want.Key, cycle, price, pr); err != nil {
+		// A referred company's first purchase: the programme's code.
+		return db.Proforma{}, err
+	}
+	extLines, extNet, err := s.pendingLines(ctx, q, *sub, want.Key, cycle, pr)
+	if err != nil {
+		return db.Proforma{}, err
+	}
+	return s.issue(ctx, q, sub, fx, draft{kind: KindSubscription, planKey: &want.Key, cycle: &cycle, contactTier: tierKey(wantTier),
+		lines: append(termsLines(want, wantTier, cycle, planPrice, tierPrice, nil, nil), extLines...), net: price + extNet, extensions: extNet,
+		createdBy: createdBy, promo: promo, prices: pr})
 }
 
 func (s *Service) auditChange(ctx context.Context, q *db.Queries, id uuid.UUID, action string, ch map[string]any) error {
@@ -605,7 +619,8 @@ func (s *Service) fulfil(ctx context.Context, q *db.Queries, sub *db.Subscriptio
 			fx.invalidate = append(fx.invalidate, id)
 		}
 	case KindExtension:
-		if err := s.fulfilExtension(ctx, q, sub, f, fx); err != nil {
+		var err error
+		if invoiced, err = s.fulfilExtension(ctx, q, sub, f, fx); err != nil {
 			return err
 		}
 	case KindAICredits:
@@ -742,8 +757,12 @@ func (s *Service) Tick(ctx context.Context) (TickResult, error) {
 		}
 		// Extensions about to pause are announced first (a downgrade at
 		// the period's end, a matrix edit's kept time that ends).
-		if err := s.pauseNotices(ctx, q, id, sub, t, now, pricing.API.RenewalLeadDays, fx); err != nil {
-			return err
+		// A notice that fails never stops the renewal: rolled back alone and
+		// logged.
+		if err := s.savepoint(ctx, q, fx, func(q *db.Queries) error {
+			return s.pauseNotices(ctx, q, id, sub, t, now, pricing.API.RenewalLeadDays, fx)
+		}); err != nil {
+			s.o.Logger.ErrorContext(ctx, "billing: extension pause notices failed", "tenant_id", id, "err", err)
 		}
 		if sub.PeriodEnd == nil {
 			return nil // a company without a period is not renewed automatically

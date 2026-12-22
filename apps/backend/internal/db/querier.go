@@ -1836,6 +1836,11 @@ type Querier interface {
 	// messages and campaigns stay with it. A row of another workspace is never
 	// moved: the account must belong to the number's workspace.
 	MovePhoneNumber(ctx context.Context, arg MovePhoneNumberParams) (int64, error)
+	// The period's end moved forward (a period_extension reward, the admin's
+	// extend_days or comp_months): the bought subscriptions not cancelled
+	// that end at one of @ends (the old period end, the grace's end) move to
+	// @to_at with the period.
+	MoveRenewingRights(ctx context.Context, arg MoveRenewingRightsParams) (int64, error)
 	// Usernames can be given up and taken by someone else: it belongs to the
 	// person who writes with it now.
 	MoveUsernameIdentity(ctx context.Context, arg MoveUsernameIdentityParams) error

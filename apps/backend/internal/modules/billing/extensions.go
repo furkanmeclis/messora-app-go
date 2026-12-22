@@ -631,8 +631,10 @@ func (s *Service) replaceExtensionProformas(ctx context.Context, q *db.Queries, 
 
 // SetExtensionCancel cancels (cancel) or resumes the renewal of a bought
 // extension of the context company. Cancelling one that waits for the
-// first plan proforma drops it. An open, unpaid renewal is re-issued with
-// the new terms.
+// first plan proforma drops it (an open plan proforma is re-issued
+// without its line). An open, unpaid renewal is re-issued with the new
+// terms; cancelling while the renewal that bills it has money on it is
+// refused (PROFORMA_OPEN): pay it first.
 func (s *Service) SetExtensionCancel(ctx context.Context, key string, cancel bool) error {
 	id := tenant.ID(ctx)
 	return s.tenantTx(ctx, id, func(ctx context.Context, q *db.Queries, fx *effects) error {
@@ -645,7 +647,25 @@ func (s *Service) SetExtensionCancel(ctx context.Context, key string, cancel boo
 			if err := q.SetPendingExtensions(ctx, keys); err != nil {
 				return err
 			}
-			return s.auditChange(ctx, q, id, "billing.extension_cancel", map[string]any{"extension": key, "pending": true})
+			sub.PendingExtensions = keys
+			reissued, err := s.dropPendingLine(ctx, q, fx, &sub, key)
+			if err != nil {
+				return err
+			}
+			ch := map[string]any{"extension": key, "pending": true}
+			if reissued != nil {
+				ch["proforma"] = reissued.Number
+			}
+			return s.auditChange(ctx, q, id, "billing.extension_cancel", ch)
+		}
+		if cancel && sub.PeriodEnd != nil {
+			r, err := q.GetRenewalProforma(ctx, sub.PeriodEnd)
+			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+			if _, billed := lineKeys(r.Lines)[key]; err == nil && billed && r.PaidKurus > 0 && (r.Status == "open" || r.Status == "partially_paid") {
+				return apperr.Conflict("PROFORMA_OPEN", fmt.Sprintf("Renewal %s bills this extension and has a payment on it; pay it in full first, then cancel.", r.Number))
+			}
 		}
 		n, err := q.SetBoughtRightCancel(ctx, db.SetBoughtRightCancelParams{Cancel: cancel, ExtensionKey: key, At: s.now()})
 		if err != nil {
@@ -687,6 +707,63 @@ func (s *Service) reissueOpenRenewal(ctx context.Context, q *db.Queries, sub *db
 		return err
 	}
 	return s.reissueRenewal(ctx, q, sub, t, r, fx)
+}
+
+// dropPendingLine re-issues the open first plan proforma without key's
+// line once the pending purchase of key is dropped (sub.PendingExtensions
+// no longer has it): same plan, cycle, contact tier and code, so nothing
+// is charged for it. One with money on it stops the drop (PROFORMA_OPEN).
+// nil: no open plan proforma bills key.
+func (s *Service) dropPendingLine(ctx context.Context, q *db.Queries, fx *effects, sub *db.Subscription, key string) (*db.Proforma, error) {
+	f, err := q.GetOpenPlanProforma(ctx)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if _, billed := lineKeys(f.Lines)[key]; !billed || f.Kind != KindSubscription || f.Renewal || f.PlanKey == nil || f.BillingCycle == nil {
+		return nil, nil
+	}
+	if f.PaidKurus > 0 {
+		return nil, apperr.Conflict("PROFORMA_OPEN", fmt.Sprintf("Proforma %s bills this extension and has a payment on it; pay it in full first.", f.Number))
+	}
+	want, err := q.GetPlan(ctx, *f.PlanKey)
+	if err != nil {
+		return nil, err
+	}
+	tier, err := tierOf(&want, f.ContactTier)
+	if err != nil {
+		return nil, err
+	}
+	code := ""
+	if f.PromoRedemptionID != nil {
+		red, err := q.GetPromoRedemptionForUpdate(ctx, *f.PromoRedemptionID)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return nil, err
+		}
+		if err == nil {
+			c, err := q.GetPromoCode(ctx, red.CodeID)
+			if err != nil {
+				return nil, err
+			}
+			code = c.Code
+		}
+	}
+	pr, err := s.buyerPrices(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	reason := "replaced: extension " + key + " was dropped"
+	nf, err := s.issuePlanProforma(ctx, q, fx, sub, nil, f.CreatedBy, want, tier, *f.BillingCycle, code, pr, reason)
+	if _, ok := apperr.As(err); ok && code != "" {
+		// The code no longer applies (expired meanwhile): without it.
+		nf, err = s.issuePlanProforma(ctx, q, fx, sub, nil, f.CreatedBy, want, tier, *f.BillingCycle, "", pr, reason)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &nf, nil
 }
 
 // ExtensionSubscription is the context company's state of a bought
@@ -861,28 +938,128 @@ func (s *Service) grantBought(ctx context.Context, q *db.Queries, keys []string,
 
 // fulfilExtension delivers a paid extension proforma: a one-time
 // extension's permanent right, or a subscription's right to the period's
-// end (an open, unpaid renewal is re-issued with its line).
-func (s *Service) fulfilExtension(ctx context.Context, q *db.Queries, sub *db.Subscription, f db.Proforma, fx *effects) error {
+// end (an open, unpaid renewal is re-issued with its line). A
+// subscription's proforma paid once its period has ended gives nothing:
+// what was paid for it is account credit and it is not invoiced (false).
+func (s *Service) fulfilExtension(ctx context.Context, q *db.Queries, sub *db.Subscription, f db.Proforma, fx *effects) (bool, error) {
 	now := s.now()
-	for key, model := range lineKeys(f.Lines) {
+	keys := lineKeys(f.Lines)
+	for key, model := range keys {
+		if model != ModelOneTime && (f.PeriodEnd == nil || !f.PeriodEnd.After(now)) {
+			// Paid after the period it was for (or after it lapsed):
+			// nothing left to give, so no money is kept for nothing.
+			note := truncate(fmt.Sprintf("Extension proforma %s (%s) paid after its period ended: kept as account credit", f.Number, key), 500)
+			if err := s.addCredit(ctx, q, sub, f.PaidKurus, f.Currency, "adjustment", nil, &f.ID, note, nil); err != nil {
+				return false, err
+			}
+			return false, audit.RecordInTenant(ctx, q, audit.Entry{Action: "extension.late_payment_credit", EntityType: "proforma", EntityID: &f.ID,
+				Changes: map[string]any{"extension": key, "proforma": f.Number, "credit": FormatKurus(f.PaidKurus), "currency": f.Currency}})
+		}
+	}
+	for key, model := range keys {
 		p := db.InsertRightParams{ExtensionKey: key, Source: "purchase", StartsAt: now, Model: &model, ProformaID: &f.ID,
 			Discount: []byte(`{}`), Note: "proforma " + f.Number}
 		if model != ModelOneTime {
-			if f.PeriodEnd == nil || !f.PeriodEnd.After(now) {
-				continue // paid after the period it was for: nothing left to give
-			}
 			p.EndsAt = f.PeriodEnd
 		}
 		if _, err := q.InsertRight(ctx, p); err != nil {
-			return err
+			return false, err
 		}
 		if err := audit.RecordInTenant(ctx, q, audit.Entry{Action: "extension.purchase", EntityType: "extension_right",
 			Changes: map[string]any{"extension": key, "model": model, "proforma": f.Number, "ends_at": p.EndsAt}}); err != nil {
-			return err
+			return false, err
 		}
 	}
 	fx.invalidate = append(fx.invalidate, f.TenantID)
-	return s.reissueOpenRenewal(ctx, q, sub, f.TenantID, fx)
+	// The extension is paid either way: a renewal that cannot be issued
+	// again now keeps its old lines.
+	s.reissueRenewalOrLog(ctx, q, sub, f.TenantID, fx, "extension "+f.Number+" paid")
+	return true, nil
+}
+
+// reissueRenewalOrLog re-issues the open, unpaid renewal in a savepoint:
+// a failure leaves the renewal as it was and is logged at Error, never
+// failing the caller (a payment, a granted reward).
+func (s *Service) reissueRenewalOrLog(ctx context.Context, q *db.Queries, sub *db.Subscription, id uuid.UUID, fx *effects, after string) {
+	cur := *sub
+	err := s.savepoint(ctx, q, fx, func(q *db.Queries) error {
+		return s.reissueOpenRenewal(ctx, q, &cur, id, fx)
+	})
+	if err != nil {
+		s.o.Logger.ErrorContext(ctx, "billing: the open renewal was not re-issued", "tenant_id", id, "after", after, "err", err)
+		return
+	}
+	*sub = cur
+}
+
+// moveRenewingRights moves the bought subscriptions that end with the
+// period (at old, its end, or at grace, the past due's end; nil: none) to
+// the period's new end to, so they renew with it.
+func moveRenewingRights(ctx context.Context, q *db.Queries, old, grace *time.Time, to time.Time) (int64, error) {
+	var ends []time.Time
+	for _, t := range []*time.Time{old, grace} {
+		if t != nil {
+			ends = append(ends, *t)
+		}
+	}
+	if len(ends) == 0 {
+		return 0, nil
+	}
+	return q.MoveRenewingRights(ctx, db.MoveRenewingRightsParams{ToAt: &to, Ends: ends})
+}
+
+// paidLine is what the company paid for right r's current period: the net
+// of its line on the paid renewal of the current period, else on the
+// right's own proforma, with the span that line was for. false: none.
+func paidLine(ctx context.Context, q *db.Queries, sub *db.Subscription, r db.TenantExtensionRight) (int64, time.Time, time.Time, bool, error) {
+	none := func(err error) (int64, time.Time, time.Time, bool, error) {
+		return 0, time.Time{}, time.Time{}, false, err
+	}
+	find := func(f db.Proforma) (int64, bool) {
+		var lines []line
+		_ = json.Unmarshal(f.Lines, &lines)
+		for _, l := range lines {
+			if l.Extension == r.ExtensionKey {
+				return l.NetKurus, true
+			}
+		}
+		return 0, false
+	}
+	if sub.PeriodStart != nil {
+		rn, err := q.GetRenewalProforma(ctx, sub.PeriodStart)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return none(err)
+		}
+		if err == nil && rn.Status == "paid" && rn.PeriodStart != nil && rn.PeriodEnd != nil {
+			if net, ok := find(rn); ok {
+				return net, *rn.PeriodStart, *rn.PeriodEnd, true, nil
+			}
+		}
+	}
+	if r.ProformaID == nil {
+		return none(nil)
+	}
+	f, err := q.GetProforma(ctx, *r.ProformaID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return none(nil)
+	}
+	if err != nil {
+		return none(err)
+	}
+	net, ok := find(f)
+	if !ok || f.Status != "paid" {
+		return none(nil)
+	}
+	// The first plan proforma's line ran from the right's start; an
+	// extension bought mid-period, its proforma's span.
+	start, end := r.StartsAt, sub.PeriodEnd
+	if f.PeriodStart != nil && f.PeriodEnd != nil {
+		start, end = *f.PeriodStart, f.PeriodEnd
+	}
+	if end == nil {
+		return none(nil)
+	}
+	return net, start, *end, true, nil
 }
 
 // creditIncluded ends the bought subscriptions the new plan includes
@@ -918,10 +1095,16 @@ func (s *Service) creditIncluded(ctx context.Context, q *db.Queries, sub *db.Sub
 		if err := q.EndRightAt(ctx, db.EndRightAtParams{At: now, ID: r.ID}); err != nil {
 			return err
 		}
-		price, ok := e.price(sub.BillingCycle, pr)
+		// The unused share of what the right's line cost (net of its
+		// discounts and codes), never more than the list price's.
 		credit := int64(0)
-		if ok {
-			credit = prorate(price, *sub.PeriodStart, *sub.PeriodEnd, now)
+		if net, from, to, ok, err := paidLine(ctx, q, sub, r); err != nil {
+			return err
+		} else if ok {
+			credit = Prorate(net, now, from, to)
+			if price, ok := e.price(sub.BillingCycle, pr); ok {
+				credit = min(credit, prorate(price, *sub.PeriodStart, *sub.PeriodEnd, now))
+			}
 		}
 		if credit > 0 {
 			note := truncate(fmt.Sprintf("Unused days of the %s extension: the plan %s includes it (proforma %s)", r.ExtensionKey, planKey, f.Number), 500)

@@ -513,7 +513,10 @@ func (s *Service) rewardsFor(fx *effects) *rewards.Service {
 func (s *Service) GrantReward(ctx context.Context, id uuid.UUID, r rewards.Reward, src rewards.Source) (rewards.Granted, error) {
 	var out rewards.Granted
 	err := s.tenantTx(ctx, id, func(ctx context.Context, q *db.Queries, fx *effects) error {
-		var err error
+		sub, err := s.lockForReward(ctx, q, r)
+		if err != nil {
+			return err
+		}
 		out, err = s.rewardsFor(fx).Grant(ctx, q, id, r, src)
 		if err != nil {
 			return err
@@ -521,6 +524,7 @@ func (s *Service) GrantReward(ctx context.Context, id uuid.UUID, r rewards.Rewar
 		if out.PlanChanged {
 			fx.invalidate = append(fx.invalidate, id)
 		}
+		s.afterReward(ctx, q, sub, id, fx, src.Label)
 		ch := map[string]any{"kind": r.Kind, "source": src.Kind, "label": src.Label}
 		if err := audit.RecordInTenant(ctx, q, audit.Entry{Action: "billing.reward", EntityType: "tenant", EntityID: &id, Changes: ch}); err != nil {
 			return err
@@ -528,6 +532,29 @@ func (s *Service) GrantReward(ctx context.Context, id uuid.UUID, r rewards.Rewar
 		return audit.Record(ctx, q, audit.Entry{Action: "tenant.reward", EntityType: "tenant", EntityID: &id, Tenant: &id, Changes: ch})
 	})
 	return out, err
+}
+
+// lockForReward takes the subscription's lock before an extension reward
+// is granted, so the billing job cannot issue the renewal meanwhile (nil:
+// another kind, nothing to lock).
+func (s *Service) lockForReward(ctx context.Context, q *db.Queries, r rewards.Reward) (*db.Subscription, error) {
+	if r.Kind != rewards.Extension {
+		return nil, nil
+	}
+	sub, err := s.ensure(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	return &sub, nil
+}
+
+// afterReward re-issues the open, unpaid renewal once an extension reward
+// is granted (sub from lockForReward; nil: nothing to do): a free right
+// takes the extension's line off, a discount applies to it at once.
+func (s *Service) afterReward(ctx context.Context, q *db.Queries, sub *db.Subscription, id uuid.UUID, fx *effects, label string) {
+	if sub != nil {
+		s.reissueRenewalOrLog(ctx, q, sub, id, fx, "extension reward "+label)
+	}
 }
 
 type trialAdapter struct {
@@ -761,6 +788,10 @@ func (s *Service) Redeem(ctx context.Context, actor *principal.Principal, raw st
 		}
 		rw := s.rewardsFor(fx)
 		r := rewardOf(c)
+		sub, err := s.lockForReward(ctx, q, r)
+		if err != nil {
+			return err
+		}
 		if err := rewardErr(rw.Check(ctx, q, id, r)); err != nil {
 			return err
 		}
@@ -774,6 +805,7 @@ func (s *Service) Redeem(ctx context.Context, actor *principal.Principal, raw st
 		if g.PlanChanged {
 			fx.invalidate = append(fx.invalidate, id)
 		}
+		s.afterReward(ctx, q, sub, id, fx, "code "+c.Code)
 		if red, err = q.UpdatePromoRedemption(ctx, db.UpdatePromoRedemptionParams{ID: red.ID, Status: red.Status, PeriodsUsed: red.PeriodsUsed,
 			DiscountKurus: red.DiscountKurus, DiscountCents: red.DiscountCents, Reward: g.JSON(), ReleasedAt: red.ReleasedAt, ReleaseReason: red.ReleaseReason}); err != nil {
 			return err

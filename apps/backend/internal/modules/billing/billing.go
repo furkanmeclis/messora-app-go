@@ -182,9 +182,31 @@ type effects struct {
 	// cardPayment the card payment it belongs to.
 	method      string
 	cardPayment *uuid.UUID
+	// tx is the transaction (savepoint opens a savepoint in it).
+	tx pgx.Tx
 }
 
 func (e *effects) later(fn func(ctx context.Context)) { e.after = append(e.after, fn) }
+
+// savepoint runs fn in a savepoint of fx's transaction: when fn fails, only
+// what it did is rolled back (its effects too) and its error is returned,
+// so the caller can log it and go on with the transaction.
+func (s *Service) savepoint(ctx context.Context, q *db.Queries, fx *effects, fn func(q *db.Queries) error) error {
+	if fx.tx == nil {
+		return fn(q)
+	}
+	sp, err := fx.tx.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	after, invalidate := len(fx.after), len(fx.invalidate)
+	if err := fn(s.q.WithTx(sp)); err != nil {
+		_ = sp.Rollback(ctx)
+		fx.after, fx.invalidate = fx.after[:after], fx.invalidate[:invalidate]
+		return err
+	}
+	return sp.Commit(ctx)
+}
 
 // tenantTx runs fn in a platform transaction scoped to tenant id: billing
 // rows are written by the platform role (the application role only reads
@@ -207,7 +229,7 @@ func (s *Service) platformTx(ctx context.Context, fn func(ctx context.Context, q
 		return err
 	}
 	defer func() { _ = tx.Rollback(pctx) }()
-	fx := &effects{}
+	fx := &effects{tx: tx}
 	if err := fn(pctx, s.q.WithTx(tx), fx); err != nil {
 		return err
 	}

@@ -65,13 +65,17 @@ func (s *Service) GrantRewardTx(ctx context.Context, id uuid.UUID, r rewards.Rew
 	record func(ctx context.Context, q *db.Queries, g rewards.Granted) error) (rewards.Granted, error) {
 	var out rewards.Granted
 	err := s.tenantTx(ctx, id, func(ctx context.Context, q *db.Queries, fx *effects) error {
-		var err error
+		sub, err := s.lockForReward(ctx, q, r)
+		if err != nil {
+			return err
+		}
 		if out, err = s.rewardsFor(fx).Grant(ctx, q, id, r, src); err != nil {
 			return err
 		}
 		if out.PlanChanged {
 			fx.invalidate = append(fx.invalidate, id)
 		}
+		s.afterReward(ctx, q, sub, id, fx, src.Label)
 		ch := map[string]any{"kind": r.Kind, "source": src.Kind, "label": src.Label}
 		if err := audit.RecordInTenant(ctx, q, audit.Entry{Action: "billing.reward", EntityType: "tenant", EntityID: &id, Changes: ch}); err != nil {
 			return err
@@ -193,7 +197,12 @@ func (a periodAdapter) ExtendPeriod(ctx context.Context, q *db.Queries, id uuid.
 		if err := a.s.save(ctx, q, e.sub); err != nil {
 			return time.Time{}, err
 		}
-		ch := map[string]any{"period_end": []time.Time{old, end}, "reason": reason}
+		// Bought extensions run with the period, so they renew with it.
+		moved, err := moveRenewingRights(ctx, q, &old, e.sub.GraceEndsAt, end)
+		if err != nil {
+			return time.Time{}, err
+		}
+		ch := map[string]any{"period_end": []time.Time{old, end}, "reason": reason, "extension_rights_moved": moved}
 		if e.renewal != nil {
 			ch["voided_renewal"] = e.renewal.Number
 		}

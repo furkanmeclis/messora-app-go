@@ -282,6 +282,13 @@ func pinDefaultIncluded(ctx context.Context, q *db.Queries, key, oldModel, newMo
 	if err != nil {
 		return nil, err
 	}
+	// Each plan's matrix lock (as a matrix edit takes it), so an edit
+	// running meanwhile is neither read stale nor overwritten.
+	for _, pl := range plans {
+		if err := q.LockPlanMatrix(ctx, pl.Key); err != nil {
+			return nil, err
+		}
+	}
 	rows, err := q.ListAllPlanRules(ctx)
 	if err != nil {
 		return nil, err
