@@ -5793,6 +5793,44 @@ paths:
               schema: { $ref: "#/components/schemas/AutomationPresetListResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /automations/presets/{presetKey}/install:
+    post:
+      operationId: installAutomationPreset
+      x-mobile: true
+      deprecated: true
+      tags: [automations]
+      summary: The former install of a ready-made automation (always 410)
+      description: >-
+        Always answers 410 with the code `PRESETS_MOVED`: the ready automations are content packs
+        of the Market now (`GET /extensions`, category `automation-recipes`), installed with
+        `POST /extensions/{extensionKey}/install`. Kept for store app 1.0.1, which may still offer
+        a preset from a cached list; the message (in the language of Accept-Language) tells the
+        user where the ready automations went. A body is accepted and ignored.
+      security: [{ session: [automations.manage] }]
+      parameters:
+        - name: presetKey
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-z0-9_]{1,64}$" }
+        - name: lang
+          in: query
+          required: false
+          description: Ignored (sent by store app 1.0.1).
+          schema: { type: string, enum: [tr, en] }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, description: Ignored. }
+      responses:
+        "410":
+          description: The ready automations moved to the Market (`PRESETS_MOVED`).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+              example: {"error": {"code": "PRESETS_MOVED", "message": "Ready automations have moved to the Market. Install them from Market › Ready automations.", "details": []}, "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
+        default: { $ref: "#/components/responses/Error" }
+
   # ── Outgoing webhooks ───────────────────────────────────────────────────────
   # Receivers integrators register. Payloads, signatures and the retry policy
   # are documented in docs/WEBHOOKS.md.
