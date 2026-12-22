@@ -1757,6 +1757,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/departments': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The workspace's departments
+         * @description The departments of the Departmanlar extension, the default first, then by name, with their member counts and, for a member, `my_role`. Archived departments only with `include_archived=true`. Answers 403 EXTENSION_NOT_ACTIVE (`extension: departments`) while the extension is not active.
+         */
+        get: operations['listDepartments'];
+        put?: never;
+        /**
+         * Create a department
+         * @description Owners and admins (`departments.manage`) create a department. `code` is the department's stable machine name (lowercase letters, digits, `_` and `-`, 2–32 characters, unique in the workspace: 409 DEPARTMENT_CODE_TAKEN). The first department becomes the default. Sends `department.created`.
+         */
+        post: operations['createDepartment'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/departments/settings': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Departmanlar settings
+         * @description Workspace-wide settings of the Departmanlar extension: who keeps read access after a transfer, the AI routing threshold, and whether the setup is finished (`mode` is true while Departments mode runs: the extension is active and the setup finished).
+         */
+        get: operations['getDepartmentSettings'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change the Departmanlar settings
+         * @description Owners and admins change the settings; fields left out keep their value. `setup_completed: true` finishes the setup and starts Departments mode (it needs an active default department: 409 DEPARTMENT_DEFAULT_REQUIRED); `false` stops it.
+         */
+        patch: operations['updateDepartmentSettings'];
+        trace?: never;
+    };
+    '/departments/{departmentId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One department with its members
+         * @description A department, with its members and their department roles (lead or member).
+         */
+        get: operations['getDepartment'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a department
+         * @description Owners and admins change any field; a lead of the department changes its name, description, assignment mode, member cap, business hours and reopen rule (anything else answers 403 DEPARTMENT_LEAD_NOT_ALLOWED). Fields left out keep their value; `clear_*` empties a field. `status: archived` archives the department: never the default one (409 DEPARTMENT_IS_DEFAULT) and only without open conversations (409 DEPARTMENT_HAS_OPEN_CONVERSATIONS). Sends `department.updated` or `department.archived`.
+         */
+        patch: operations['updateDepartment'];
+        trace?: never;
+    };
+    '/departments/{departmentId}/members': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a department's members
+         * @description The department's members become exactly the list: members not listed leave, listed ones join or get the given role. Owners and admins set any list; a lead's list must keep at least one lead (409 DEPARTMENT_LAST_LEAD). Every user must be an active member of the workspace.
+         */
+        put: operations['setDepartmentMembers'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/departments/{departmentId}/default': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a department the default
+         * @description Conversations no routing rule places go to the default department; the change applies to new routing only. Owners and admins only; an archived department cannot be the default (409 DEPARTMENT_ARCHIVED). Sends `department.updated`.
+         */
+        post: operations['setDefaultDepartment'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/templates/{templateId}': {
         parameters: {
             query?: never;
@@ -14510,6 +14622,215 @@ export interface components {
             data: components['schemas']['ApprovalPolicy'][];
             meta: components['schemas']['Meta'];
         };
+        /**
+         * @description pool: members take conversations themselves; round_robin: in turn; least_busy: to the member with the fewest open ones.
+         * @enum {string}
+         */
+        DepartmentAssignmentMode: 'pool' | 'round_robin' | 'least_busy';
+        /**
+         * @description window: back to the last department within reopen_days, else routed again; same: always back; reroute: always routed again.
+         * @enum {string}
+         */
+        DepartmentReopenRule: 'window' | 'same' | 'reroute';
+        /** @enum {string} */
+        DepartmentStatus: 'active' | 'archived';
+        /**
+         * @description A member's role in the department.
+         * @enum {string}
+         */
+        DepartmentRole: 'lead' | 'member';
+        DepartmentRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            code: string;
+        };
+        DepartmentMember: {
+            user: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
+            role: components['schemas']['DepartmentRole'];
+        };
+        /**
+         * @example {
+         *       "id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d",
+         *       "name": "Satış",
+         *       "code": "sales",
+         *       "description": "Orders, prices and stock questions.",
+         *       "is_default": true,
+         *       "assignment_mode": "round_robin",
+         *       "member_cap": 8,
+         *       "business_hours": null,
+         *       "reopen_rule": "window",
+         *       "reopen_days": 7,
+         *       "ai_profile_id": null,
+         *       "status": "active",
+         *       "member_count": 3,
+         *       "my_role": "lead",
+         *       "created_at": "2026-12-14T09:00:00Z",
+         *       "updated_at": "2026-12-14T09:00:00Z"
+         *     }
+         */
+        Department: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description The department's stable machine name. */
+            code: string;
+            /** @description What the department handles (AI routing reads it). */
+            description: string;
+            /** @description Conversations no rule places go here. */
+            is_default: boolean;
+            assignment_mode: components['schemas']['DepartmentAssignmentMode'];
+            /** @description At most this many open conversations per member (automatic modes); null: no cap. */
+            member_cap: number | null;
+            /** @description Weekly schedule; null: around the clock. */
+            business_hours: {
+                [key: string]: unknown;
+            } | null;
+            reopen_rule: components['schemas']['DepartmentReopenRule'];
+            reopen_days: number;
+            /**
+             * Format: uuid
+             * @description The AI profile answering in this department.
+             */
+            ai_profile_id: string | null;
+            status: components['schemas']['DepartmentStatus'];
+            member_count: number;
+            my_role?: components['schemas']['DepartmentRole'];
+            /** @description The members (on a single department only). */
+            members?: components['schemas']['DepartmentMember'][];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /**
+         * @example {
+         *       "name": "Satış",
+         *       "code": "sales",
+         *       "description": "Orders, prices and stock questions.",
+         *       "assignment_mode": "round_robin",
+         *       "member_cap": 8
+         *     }
+         */
+        DepartmentInput: {
+            name: string;
+            code: string;
+            description?: string;
+            assignment_mode?: components['schemas']['DepartmentAssignmentMode'];
+            member_cap?: number;
+            business_hours?: {
+                [key: string]: unknown;
+            };
+            reopen_rule?: components['schemas']['DepartmentReopenRule'];
+            reopen_days?: number;
+            /** Format: uuid */
+            ai_profile_id?: string;
+        };
+        /**
+         * @example {
+         *       "assignment_mode": "least_busy",
+         *       "clear_member_cap": true
+         *     }
+         */
+        DepartmentUpdate: {
+            name?: string;
+            code?: string;
+            description?: string;
+            assignment_mode?: components['schemas']['DepartmentAssignmentMode'];
+            member_cap?: number;
+            /** @description Removes the cap. */
+            clear_member_cap?: boolean;
+            business_hours?: {
+                [key: string]: unknown;
+            };
+            /** @description Around the clock. */
+            clear_business_hours?: boolean;
+            reopen_rule?: components['schemas']['DepartmentReopenRule'];
+            reopen_days?: number;
+            /** Format: uuid */
+            ai_profile_id?: string;
+            /** @description No AI profile of its own. */
+            clear_ai_profile?: boolean;
+            status?: components['schemas']['DepartmentStatus'];
+        };
+        /**
+         * @example {
+         *       "members": [
+         *         {
+         *           "user_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d",
+         *           "role": "lead"
+         *         }
+         *       ]
+         *     }
+         */
+        DepartmentMembersInput: {
+            members: {
+                /** Format: uuid */
+                user_id: string;
+                role: components['schemas']['DepartmentRole'];
+            }[];
+        };
+        DepartmentResponse: {
+            data: components['schemas']['Department'];
+            meta: components['schemas']['Meta'];
+        };
+        DepartmentListResponse: {
+            data: components['schemas']['Department'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @description Who keeps read-only access to a conversation after it is transferred: nobody, the person who transferred it, or the whole old department (until it closes).
+         * @enum {string}
+         */
+        DepartmentTransferVisibility:
+            'nobody' | 'transferrer' | 'old_department';
+        /**
+         * @example {
+         *       "transfer_visibility": "transferrer",
+         *       "ai_threshold": 0.7,
+         *       "setup_completed_at": "2026-12-14T09:10:00Z",
+         *       "ai_reply_choice": "on",
+         *       "mode": true,
+         *       "default_department_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d"
+         *     }
+         */
+        DepartmentSettings: {
+            transfer_visibility: components['schemas']['DepartmentTransferVisibility'];
+            /** @description The confidence AI routing needs; below it the default department takes the conversation. */
+            ai_threshold: number;
+            /** Format: date-time */
+            setup_completed_at: string | null;
+            /**
+             * @description The setup wizard's answer: AI auto-reply on or off.
+             * @enum {string|null}
+             */
+            ai_reply_choice: 'on' | 'off' | null;
+            /** @description Departments mode runs (the extension is active and the setup finished). */
+            mode: boolean;
+            /** Format: uuid */
+            default_department_id: string | null;
+        };
+        /**
+         * @example {
+         *       "transfer_visibility": "old_department",
+         *       "setup_completed": true
+         *     }
+         */
+        DepartmentSettingsUpdate: {
+            transfer_visibility?: components['schemas']['DepartmentTransferVisibility'];
+            ai_threshold?: number;
+            /** @enum {string} */
+            ai_reply_choice?: 'on' | 'off';
+            setup_completed?: boolean;
+        };
+        DepartmentSettingsResponse: {
+            data: components['schemas']['DepartmentSettings'];
+            meta: components['schemas']['Meta'];
+        };
         QuickReplyResponse: {
             data: components['schemas']['QuickReply'];
             meta: components['schemas']['Meta'];
@@ -19530,7 +19851,10 @@ export interface components {
             | 'contact.opted_in'
             | 'template.status'
             | 'approval.requested'
-            | 'approval.decided';
+            | 'approval.decided'
+            | 'department.created'
+            | 'department.updated'
+            | 'department.archived';
         /**
          * @example {
          *       "type": "message.received",
@@ -26246,6 +26570,7 @@ export interface components {
         OfferId: string;
         ApprovalId: string;
         ApprovalPolicyId: string;
+        DepartmentId: string;
         QuickReplyId: string;
         MessageId: string;
         ConversationId: string;
@@ -29063,6 +29388,240 @@ export interface operations {
             401: components['responses']['Unauthorized'];
             403: components['responses']['Forbidden'];
             404: components['responses']['NotFound'];
+            default: components['responses']['Error'];
+        };
+    };
+    listDepartments: {
+        parameters: {
+            query?: {
+                include_archived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Departments */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    createDepartment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['DepartmentInput'];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getDepartmentSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentSettingsResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    updateDepartmentSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['DepartmentSettingsUpdate'];
+            };
+        };
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentSettingsResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getDepartment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                departmentId: components['parameters']['DepartmentId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The department */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    updateDepartment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                departmentId: components['parameters']['DepartmentId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['DepartmentUpdate'];
+            };
+        };
+        responses: {
+            /** @description The department */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setDepartmentMembers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                departmentId: components['parameters']['DepartmentId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['DepartmentMembersInput'];
+            };
+        };
+        responses: {
+            /** @description The department with its members */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setDefaultDepartment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                departmentId: components['parameters']['DepartmentId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The new default department */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
             default: components['responses']['Error'];
         };
     };

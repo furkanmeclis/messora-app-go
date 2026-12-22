@@ -128,6 +128,14 @@ const webhooks = {
         recipient_opted_out: 'A recipient opted out (a stop word or the API).',
         reply_received:
             'A recipient answered; the reply names the sub-customer it belongs to.',
+        approval_requested:
+            'A member asked for the company’s approval (creating a template).',
+        approval_decided:
+            'An approval request was approved, rejected, or approved but its action failed.',
+        department_created: 'A department was created.',
+        department_updated:
+            'A department’s fields, members or default flag changed.',
+        department_archived: 'A department was archived.',
     },
     form: {
         steps: {

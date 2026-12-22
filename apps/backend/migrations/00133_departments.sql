@@ -47,12 +47,15 @@ CREATE POLICY tenant_isolation ON departments USING (tenant_id = app_tenant_id()
 CREATE TABLE department_members (
     tenant_id     uuid NOT NULL DEFAULT app_tenant_id() REFERENCES tenants (id) ON DELETE CASCADE,
     department_id uuid NOT NULL,
-    user_id       uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    user_id       uuid NOT NULL,
     role          text NOT NULL DEFAULT 'member' CHECK (role IN ('lead', 'member')),
     created_at    timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (department_id, user_id),
     CONSTRAINT department_members_department_id_fkey FOREIGN KEY (tenant_id, department_id)
-        REFERENCES departments (tenant_id, id) ON DELETE CASCADE
+        REFERENCES departments (tenant_id, id) ON DELETE CASCADE,
+    -- A member of the workspace; leaving the workspace leaves its departments.
+    CONSTRAINT department_members_user_id_fkey FOREIGN KEY (tenant_id, user_id)
+        REFERENCES tenant_memberships (tenant_id, user_id) ON DELETE CASCADE
 );
 -- squawk-ignore require-concurrent-index-creation
 CREATE INDEX department_members_user_idx ON department_members (tenant_id, user_id);
@@ -158,7 +161,7 @@ CREATE TABLE conversation_access_grants (
     id              uuid PRIMARY KEY DEFAULT uuidv7(),
     tenant_id       uuid NOT NULL DEFAULT app_tenant_id() REFERENCES tenants (id) ON DELETE CASCADE,
     conversation_id uuid NOT NULL,
-    user_id         uuid REFERENCES users (id) ON DELETE CASCADE,
+    user_id         uuid,
     department_id   uuid,
     transfer_id     uuid NOT NULL,
     created_at      timestamptz NOT NULL DEFAULT now(),
@@ -166,6 +169,8 @@ CREATE TABLE conversation_access_grants (
     CONSTRAINT conversation_access_grants_one_subject CHECK ((user_id IS NULL) <> (department_id IS NULL)),
     CONSTRAINT conversation_access_grants_conversation_id_fkey FOREIGN KEY (tenant_id, conversation_id)
         REFERENCES conversations (tenant_id, id) ON DELETE CASCADE,
+    CONSTRAINT conversation_access_grants_user_id_fkey FOREIGN KEY (tenant_id, user_id)
+        REFERENCES tenant_memberships (tenant_id, user_id) ON DELETE CASCADE,
     CONSTRAINT conversation_access_grants_department_id_fkey FOREIGN KEY (tenant_id, department_id)
         REFERENCES departments (tenant_id, id),
     CONSTRAINT conversation_access_grants_transfer_id_fkey FOREIGN KEY (tenant_id, transfer_id)

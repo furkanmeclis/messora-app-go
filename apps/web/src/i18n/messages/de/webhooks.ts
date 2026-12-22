@@ -137,6 +137,14 @@ const webhooks: Messages['webhooks'] = {
             'Ein Empfänger hat sich abgemeldet (Stoppwort oder API).',
         reply_received:
             'Ein Empfänger hat geantwortet; die Antwort nennt den zugehörigen Unterkunden.',
+        approval_requested:
+            'Ein Mitglied hat um die Freigabe des Unternehmens gebeten (Vorlage erstellen).',
+        approval_decided:
+            'Eine Freigabeanfrage wurde genehmigt, abgelehnt oder genehmigt, aber ihre Aktion schlug fehl.',
+        department_created: 'Eine Abteilung wurde erstellt.',
+        department_updated:
+            'Felder, Mitglieder oder Standardkennzeichen einer Abteilung haben sich geändert.',
+        department_archived: 'Eine Abteilung wurde archiviert.',
     },
     form: {
         steps: {

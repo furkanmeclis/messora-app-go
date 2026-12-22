@@ -32,6 +32,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/credits"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/departments"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/errtrack"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/extensions"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/google"
@@ -114,6 +115,7 @@ type (
 	marketHandler       = extensions.Handler
 	mobileHandler       = mobileapp.Handler
 	approvalsHandler    = approvals.Handler
+	departmentsHandler  = departments.Handler
 )
 
 // apiServer composes every module handler into api.ServerInterface; the
@@ -156,6 +158,7 @@ type apiServer struct {
 	*marketHandler
 	*mobileHandler
 	*approvalsHandler
+	*departmentsHandler
 }
 
 var _ api.ServerInterface = apiServer{}
@@ -246,6 +249,9 @@ type services struct {
 	// approvals is the company's approval mechanism (template creation
 	// by members who may not submit on their own).
 	approvals *approvals.Service
+	// departments is the Departmanlar extension package (departments,
+	// members and leads, the package's settings).
+	departments *departments.Service
 }
 
 // planOf is the services' plan provider as it is at call time.
@@ -502,6 +508,10 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		planDB: planDB, credits: credit, library: lib, limits: limits, quiet: quiet}
 	out.approvals = approvals.New(pool, log)
 	out.approvals.SetMemberPrincipal(idsvc.MemberPrincipal)
+	out.departments = departments.New(pool, departments.NewPlanGate(planOf, pool), log)
+	// Department leads create templates (through approval) while
+	// Departments mode runs.
+	idsvc.AddPermissionExtender(out.departments.LeadPermissions)
 	out.mobile = mobileapp.New(pool, mobileapp.Options{Store: stores.Private, TempDir: stores.Scratch, Limiter: ratelimit.New(rdb, "messora:rl"), Alerts: alertSvc,
 		Logger: log})
 	// Support tickets: attachments in the private store,
@@ -667,23 +677,24 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		platformHandler:     platform.NewHandler(svc.platform, ch.AllMetaRates, aih.ListAllPrices, sys.FailedJobs(), log),
 		opsHandler: ops.NewHandler(ops.New(pool, ops.Deps{Campaigns: svc.campaigns, FailedJobs: sys.FailedJobsTotal,
 			Budget: svc.ai.BudgetStatus, AIEnabled: svc.ai.Enabled}), log),
-		plansHandler:     plans.NewHandler(svc.plansSvc, svc.mail, log),
-		billingHandler:   billing.NewHandler(svc.billing, log),
-		libraryHandler:   library.NewHandler(svc.library, svc.channels, log),
-		supportHandler:   support.NewHandler(svc.support, log),
-		notifyHandler:    nh,
-		statusHandler:    status.NewHandler(svc.status, log),
-		alertsHandler:    alerts.NewHandler(svc.alerts, func() alerts.Monitor { return svc.monitorDefaults() }, log),
-		errorsHandler:    errtrack.NewHandler(svc.errors, log),
-		searchHandler:    search.NewHandler(svc.search, ratelimit.New(rdb, "messora:rl"), log),
-		quietHandler:     quiethours.NewHandler(svc.quiet, log),
-		privacyHandler:   privacy.NewHandler(svc.privacy, log),
-		referralsHandler: referrals.NewHandler(svc.referrals, log),
-		partnersHandler:  partners.NewHandler(svc.partners, log),
-		googleHandler:    google.NewHandler(svc.google, log),
-		marketHandler:    extensions.NewHandler(svc.market, log),
-		mobileHandler:    mobileapp.NewHandler(svc.mobile, log),
-		approvalsHandler: approvals.NewHandler(svc.approvals, log),
+		plansHandler:       plans.NewHandler(svc.plansSvc, svc.mail, log),
+		billingHandler:     billing.NewHandler(svc.billing, log),
+		libraryHandler:     library.NewHandler(svc.library, svc.channels, log),
+		supportHandler:     support.NewHandler(svc.support, log),
+		notifyHandler:      nh,
+		statusHandler:      status.NewHandler(svc.status, log),
+		alertsHandler:      alerts.NewHandler(svc.alerts, func() alerts.Monitor { return svc.monitorDefaults() }, log),
+		errorsHandler:      errtrack.NewHandler(svc.errors, log),
+		searchHandler:      search.NewHandler(svc.search, ratelimit.New(rdb, "messora:rl"), log),
+		quietHandler:       quiethours.NewHandler(svc.quiet, log),
+		privacyHandler:     privacy.NewHandler(svc.privacy, log),
+		referralsHandler:   referrals.NewHandler(svc.referrals, log),
+		partnersHandler:    partners.NewHandler(svc.partners, log),
+		googleHandler:      google.NewHandler(svc.google, log),
+		marketHandler:      extensions.NewHandler(svc.market, log),
+		mobileHandler:      mobileapp.NewHandler(svc.mobile, log),
+		approvalsHandler:   approvals.NewHandler(svc.approvals, log),
+		departmentsHandler: departments.NewHandler(svc.departments, log),
 	}
 	// Templates of members without templates.manage wait for the
 	// company's approval; an approved one is submitted as its requester.

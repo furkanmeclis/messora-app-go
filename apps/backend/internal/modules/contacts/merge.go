@@ -78,6 +78,7 @@ var mergeRepoints = []struct{ table, sql string }{
 	{"contact_referrals", `UPDATE contact_referrals SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
 	{"messages", `UPDATE messages SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
 	{"contact_merge_snapshots", `UPDATE contact_merge_snapshots SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
+	{"conversation_transfers", `UPDATE conversation_transfers SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
 }
 
 // mergeOwnHandling are the tables that refer to contacts and are merged by
@@ -93,6 +94,7 @@ var conversationRepoints = []struct{ table, id string }{
 	{"contact_field_sources", ""}, // no id: one row per contact and field
 	{"conversation_activity", "id"}, {"conversation_ai_drafts", "id"}, {"conversation_events", "id"},
 	{"conversation_handoffs", "id"}, {"conversation_notes", "id"},
+	{"conversation_transfers", "id"}, {"conversation_access_grants", "id"},
 }
 
 // MergeHandledTables lists the tables a merge moves off the dropped

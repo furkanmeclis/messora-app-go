@@ -138,6 +138,14 @@ const webhooks: Messages['webhooks'] = {
             'Un destinataire s’est désinscrit (mot d’arrêt ou API).',
         reply_received:
             'Un destinataire a répondu ; la réponse indique le sous-client auquel elle appartient.',
+        approval_requested:
+            'Un membre a demandé l’approbation de l’entreprise (créer un modèle).',
+        approval_decided:
+            'Une demande d’approbation a été approuvée, refusée, ou approuvée mais son action a échoué.',
+        department_created: 'Un département a été créé.',
+        department_updated:
+            'Les champs, les membres ou l’indicateur par défaut d’un département ont changé.',
+        department_archived: 'Un département a été archivé.',
     },
     form: {
         steps: {

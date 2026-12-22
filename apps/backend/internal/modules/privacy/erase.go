@@ -77,6 +77,9 @@ var personalTables = []string{
 	"contact_identities",
 	// Contacts as they were before a merge or a number change.
 	"contact_merge_snapshots",
+	// Department routing and transfers of a conversation, with the
+	// transferrer's free-text note.
+	"conversation_transfers",
 	// Last: the search queue the statements above filled (the company's
 	// documents are purged instead).
 	"search_outbox",

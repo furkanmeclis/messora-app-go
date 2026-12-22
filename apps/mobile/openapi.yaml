@@ -105,6 +105,13 @@ components:
       schema:
         format: uuid
         type: string
+    DepartmentId:
+      in: path
+      name: departmentId
+      required: true
+      schema:
+        format: uuid
+        type: string
     DeviceId:
       in: path
       name: deviceId
@@ -8202,6 +8209,232 @@ components:
         - MM/dd/yyyy
         - yyyy-MM-dd
         - d MMM yyyy
+      type: string
+    Department:
+      example:
+        ai_profile_id: null
+        assignment_mode: round_robin
+        business_hours: null
+        code: sales
+        created_at: "2026-12-14T09:00:00Z"
+        description: Orders, prices and stock questions.
+        id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d
+        is_default: true
+        member_cap: 8
+        member_count: 3
+        my_role: lead
+        name: Satış
+        reopen_days: 7
+        reopen_rule: window
+        status: active
+        updated_at: "2026-12-14T09:00:00Z"
+      properties:
+        ai_profile_id:
+          description: The AI profile answering in this department.
+          format: uuid
+          type:
+            - string
+            - "null"
+        assignment_mode:
+          $ref: '#/components/schemas/DepartmentAssignmentMode'
+        business_hours:
+          additionalProperties: true
+          description: 'Weekly schedule; null: around the clock.'
+          type:
+            - object
+            - "null"
+        code:
+          description: The department's stable machine name.
+          type: string
+        created_at:
+          format: date-time
+          type: string
+        description:
+          description: What the department handles (AI routing reads it).
+          type: string
+        id:
+          format: uuid
+          type: string
+        is_default:
+          description: Conversations no rule places go here.
+          type: boolean
+        member_cap:
+          description: 'At most this many open conversations per member (automatic
+            modes); null: no cap.'
+          type:
+            - integer
+            - "null"
+        member_count:
+          type: integer
+        members:
+          description: The members (on a single department only).
+          items:
+            $ref: '#/components/schemas/DepartmentMember'
+          type: array
+        my_role:
+          $ref: '#/components/schemas/DepartmentRole'
+        name:
+          type: string
+        reopen_days:
+          type: integer
+        reopen_rule:
+          $ref: '#/components/schemas/DepartmentReopenRule'
+        status:
+          $ref: '#/components/schemas/DepartmentStatus'
+        updated_at:
+          format: date-time
+          type: string
+      required:
+        - id
+        - name
+        - code
+        - description
+        - is_default
+        - assignment_mode
+        - member_cap
+        - business_hours
+        - reopen_rule
+        - reopen_days
+        - ai_profile_id
+        - status
+        - member_count
+        - created_at
+        - updated_at
+      type: object
+    DepartmentAssignmentMode:
+      description: 'pool: members take conversations themselves; round_robin: in turn;
+        least_busy: to the member with the fewest open ones.'
+      enum:
+        - pool
+        - round_robin
+        - least_busy
+      type: string
+    DepartmentListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/Department'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    DepartmentMember:
+      properties:
+        role:
+          $ref: '#/components/schemas/DepartmentRole'
+        user:
+          properties:
+            id:
+              format: uuid
+              type: string
+            name:
+              type: string
+          required:
+            - id
+            - name
+          type: object
+      required:
+        - user
+        - role
+      type: object
+    DepartmentReopenRule:
+      description: 'window: back to the last department within reopen_days, else routed
+        again; same: always back; reroute: always routed again.'
+      enum:
+        - window
+        - same
+        - reroute
+      type: string
+    DepartmentResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/Department'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    DepartmentRole:
+      description: A member's role in the department.
+      enum:
+        - lead
+        - member
+      type: string
+    DepartmentSettings:
+      example:
+        ai_reply_choice: "on"
+        ai_threshold: 0.7
+        default_department_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d
+        mode: true
+        setup_completed_at: "2026-12-14T09:10:00Z"
+        transfer_visibility: transferrer
+      properties:
+        ai_reply_choice:
+          description: 'The setup wizard''s answer: AI auto-reply on or off.'
+          enum:
+            - "on"
+            - "off"
+            - null
+          type:
+            - string
+            - "null"
+        ai_threshold:
+          description: The confidence AI routing needs; below it the default department
+            takes the conversation.
+          maximum: 1
+          minimum: 0
+          type: number
+        default_department_id:
+          format: uuid
+          type:
+            - string
+            - "null"
+        mode:
+          description: Departments mode runs (the extension is active and the setup
+            finished).
+          type: boolean
+        setup_completed_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        transfer_visibility:
+          $ref: '#/components/schemas/DepartmentTransferVisibility'
+      required:
+        - transfer_visibility
+        - ai_threshold
+        - setup_completed_at
+        - ai_reply_choice
+        - mode
+        - default_department_id
+      type: object
+    DepartmentSettingsResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/DepartmentSettings'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    DepartmentStatus:
+      enum:
+        - active
+        - archived
+      type: string
+    DepartmentTransferVisibility:
+      description: 'Who keeps read-only access to a conversation after it is transferred:
+        nobody, the person who transferred it, or the whole old department (until
+        it closes).'
+      enum:
+        - nobody
+        - transferrer
+        - old_department
       type: string
     Email:
       format: email
@@ -22693,6 +22926,111 @@ paths:
       tags:
         - conversations
       x-mobile: true
+  /departments:
+    get:
+      description: 'The departments of the Departmanlar extension, the default first,
+        then by name, with their member counts and, for a member, `my_role`. Archived
+        departments only with `include_archived=true`. Answers 403 EXTENSION_NOT_ACTIVE
+        (`extension: departments`) while the extension is not active.'
+      operationId: listDepartments
+      parameters:
+        - in: query
+          name: include_archived
+          schema:
+            default: false
+            type: boolean
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepartmentListResponse'
+          description: Departments
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - departments.read
+        - apiKey:
+            - departments.read
+      summary: The workspace's departments
+      tags:
+        - departments
+      x-mobile: true
+  /departments/{departmentId}:
+    get:
+      description: A department, with its members and their department roles (lead
+        or member).
+      operationId: getDepartment
+      parameters:
+        - $ref: '#/components/parameters/DepartmentId'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepartmentResponse'
+          description: The department
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - departments.read
+        - apiKey:
+            - departments.read
+      summary: One department with its members
+      tags:
+        - departments
+      x-mobile: true
+  /departments/settings:
+    get:
+      description: 'Workspace-wide settings of the Departmanlar extension: who keeps
+        read access after a transfer, the AI routing threshold, and whether the setup
+        is finished (`mode` is true while Departments mode runs: the extension is
+        active and the setup finished).'
+      operationId: getDepartmentSettings
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepartmentSettingsResponse'
+          description: Settings
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - departments.read
+        - apiKey:
+            - departments.read
+      summary: The Departmanlar settings
+      tags:
+        - departments
+      x-mobile: true
   /extension-automation-points:
     get:
       description: 'What the automation editor offers under "extension event" and
@@ -27346,6 +27684,10 @@ tags:
       or admin to approve (template creation first).'
     name: approvals
     x-displayName: Approvals
+  - description: 'The Departmanlar extension: departments with members and leads,
+      and the package''s settings.'
+    name: departments
+    x-displayName: Departments
   - description: Send WhatsApp messages and media, and follow their delivery.
     name: messages
     x-displayName: Messages

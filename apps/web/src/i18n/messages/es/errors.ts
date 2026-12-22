@@ -410,5 +410,19 @@ const errors: Messages['errors'] = {
         'Esta extensión es de pago en su plan; cómprela primero en el Market.',
     EXTENSION_HAS_DEPENDENTS:
         'Otras extensiones instaladas necesitan esta; quítelas primero.',
+    REQUESTER_GONE:
+        'El miembro que lo pidió ya no puede actuar en el espacio de trabajo.',
+    DEPARTMENT_LEAD_NOT_ALLOWED:
+        'Los responsables de departamento no pueden cambiar esto; un propietario o administrador sí.',
+    DEPARTMENT_LAST_LEAD: 'Un departamento conserva al menos un responsable.',
+    DEPARTMENT_CODE_TAKEN: 'Otro departamento ya usa este código.',
+    DEPARTMENT_IS_DEFAULT:
+        'El departamento predeterminado no se puede archivar; primero haga predeterminado a otro.',
+    DEPARTMENT_HAS_OPEN_CONVERSATIONS:
+        'El departamento aún tiene conversaciones abiertas; transfiéralas o ciérrelas primero.',
+    DEPARTMENT_ARCHIVED:
+        'Este departamento está archivado; restáurelo primero.',
+    DEPARTMENT_DEFAULT_REQUIRED:
+        'Elija un departamento predeterminado antes de terminar la configuración.',
 };
 export default errors;

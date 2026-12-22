@@ -138,6 +138,14 @@ const webhooks: Messages['webhooks'] = {
             'Un destinatario si è disiscritto (con una parola di stop o tramite l’API).',
         reply_received:
             'Un destinatario ha risposto; la risposta indica il sottocliente a cui appartiene.',
+        approval_requested:
+            'Un membro ha chiesto l’approvazione dell’azienda (creare un modello).',
+        approval_decided:
+            'Una richiesta di approvazione è stata approvata, rifiutata, o approvata ma la sua azione è fallita.',
+        department_created: 'È stato creato un reparto.',
+        department_updated:
+            'Sono cambiati i campi, i membri o l’indicatore predefinito di un reparto.',
+        department_archived: 'Un reparto è stato archiviato.',
     },
     form: {
         steps: {

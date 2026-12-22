@@ -364,6 +364,7 @@ type Querier interface {
 	CountLiveTechProviderAccounts(ctx context.Context) (int64, error)
 	CountMessagesForAccount(ctx context.Context, accountID uuid.UUID) (int64, error)
 	CountOAuthGrantToolCall(ctx context.Context, id uuid.UUID) error
+	CountOpenDepartmentConversations(ctx context.Context, departmentID *uuid.UUID) (int32, error)
 	CountOpenSupportTickets(ctx context.Context) (int64, error)
 	CountPartnerApplicationsByStatus(ctx context.Context) ([]CountPartnerApplicationsByStatusRow, error)
 	// A customer's sends since the start of its day; released ones (failed)
@@ -1360,6 +1361,8 @@ type Querier interface {
 	// The features granted to the context tenant at @now and when each ends
 	// (the entitlements provider; the application role).
 	ListActiveFeatureGrants(ctx context.Context, now time.Time) ([]ListActiveFeatureGrantsRow, error)
+	// The users of user_ids that are active members of the workspace.
+	ListActiveMemberIDs(ctx context.Context, userIds []uuid.UUID) ([]uuid.UUID, error)
 	ListActiveWhatsAppAccounts(ctx context.Context) ([]WhatsappAccount, error)
 	// Every connection of the workspace that is not being removed (the
 	// automation editor's store choices).

@@ -27,7 +27,7 @@ var policyRoles = map[string]bool{"manager": true, "agent": true}
 
 func needManage(p *principal.Principal) error {
 	if p == nil || !p.Has(PermManage) {
-		return apperr.Forbidden("PERMISSION_DENIED", "Always-allow rules need the approvals.manage permission")
+		return apperr.Forbidden("FORBIDDEN", "Always-allow rules need the approvals.manage permission")
 	}
 	return nil
 }

@@ -414,5 +414,18 @@ const errors: Messages['errors'] = {
         'Cette extension est payante avec votre forfait ; achetez-la d’abord dans le Market.',
     EXTENSION_HAS_DEPENDENTS:
         'D’autres extensions installées ont besoin de celle-ci ; retirez-les d’abord.',
+    REQUESTER_GONE:
+        'Le membre qui a fait la demande ne peut plus agir dans l’espace de travail.',
+    DEPARTMENT_LEAD_NOT_ALLOWED:
+        'Les responsables de département ne peuvent pas modifier cela ; un propriétaire ou un administrateur le peut.',
+    DEPARTMENT_LAST_LEAD: 'Un département garde au moins un responsable.',
+    DEPARTMENT_CODE_TAKEN: 'Un autre département utilise déjà ce code.',
+    DEPARTMENT_IS_DEFAULT:
+        'Le département par défaut ne peut pas être archivé ; définissez d’abord un autre département par défaut.',
+    DEPARTMENT_HAS_OPEN_CONVERSATIONS:
+        'Le département a encore des conversations ouvertes ; transférez-les ou fermez-les d’abord.',
+    DEPARTMENT_ARCHIVED: 'Ce département est archivé ; restaurez-le d’abord.',
+    DEPARTMENT_DEFAULT_REQUIRED:
+        'Choisissez un département par défaut avant de terminer la configuration.',
 };
 export default errors;

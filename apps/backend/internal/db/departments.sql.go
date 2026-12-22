@@ -89,6 +89,17 @@ func (q *Queries) CountDepartmentMembers(ctx context.Context, departmentID uuid.
 	return column_1, err
 }
 
+const countOpenDepartmentConversations = `-- name: CountOpenDepartmentConversations :one
+SELECT count(*)::int FROM conversations WHERE department_id = $1 AND status = 'open'
+`
+
+func (q *Queries) CountOpenDepartmentConversations(ctx context.Context, departmentID *uuid.UUID) (int32, error) {
+	row := q.db.QueryRow(ctx, countOpenDepartmentConversations, departmentID)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const createDepartment = `-- name: CreateDepartment :one
 
 INSERT INTO departments (name, code, description, assignment_mode, member_cap, business_hours, reopen_rule, reopen_days, ai_profile_id)
@@ -452,6 +463,31 @@ func (q *Queries) IsDepartmentMember(ctx context.Context, arg IsDepartmentMember
 	var column_1 bool
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const listActiveMemberIDs = `-- name: ListActiveMemberIDs :many
+SELECT user_id FROM tenant_memberships WHERE user_id = ANY ($1::uuid[]) AND status = 'active'
+`
+
+// The users of user_ids that are active members of the workspace.
+func (q *Queries) ListActiveMemberIDs(ctx context.Context, userIds []uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listActiveMemberIDs, userIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var user_id uuid.UUID
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listContactDepartmentHistory = `-- name: ListContactDepartmentHistory :many

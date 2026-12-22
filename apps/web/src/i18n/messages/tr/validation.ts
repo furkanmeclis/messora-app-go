@@ -836,4 +836,40 @@ export const validationMessages: Record<string, string> = {
         'Dolar faturası için 1 doların kaç TL olduğunu girin, örneğin 42.38.',
     'The credit is less than a cent at this rate.':
         'Bu kurla alacak bir sentin altında kalıyor.',
+    "A member's role is lead or member.":
+        'Üyenin rolü lead ya da member olmalıdır.',
+    'Choose the manager or agent role (owners and admins never need approval).':
+        'Yönetici ya da temsilci rolünü seçin (sahipler ve yöneticiler hiç onay gerektirmez).',
+    'Each member is listed once.': 'Her üye bir kez listelenir.',
+    'Every member must be an active member of the workspace.':
+        'Her üye çalışma alanının etkin bir üyesi olmalıdır.',
+    'Name either a member or a role.': 'Ya bir üye ya da bir rol belirtin.',
+    'No such member in this workspace.':
+        'Bu çalışma alanında böyle bir üye yok.',
+    'The AI reply choice is on or off.':
+        'AI yanıt seçimi on ya da off olmalıdır.',
+    'The AI threshold is between 0 and 1.':
+        'AI eşiği 0 ile 1 arasında olmalıdır.',
+    'The assignment mode is pool, round_robin or least_busy.':
+        'Atama yöntemi pool, round_robin ya da least_busy olmalıdır.',
+    'The business hours are a JSON object of at most 8 KB.':
+        "Çalışma saatleri en fazla 8 KB'lık bir JSON nesnesidir.",
+    'The code is 2 to 32 lowercase letters, digits, _ or -, starting with a letter or digit.':
+        'Kod, harf ya da rakamla başlayan 2–32 küçük harf, rakam, _ ya da - karakterinden oluşur.',
+    'The description is at most 500 characters.':
+        'Açıklama en fazla 500 karakter olabilir.',
+    'The member cap is at least 1.': 'Üye sınırı en az 1 olmalıdır.',
+    'The name is 1 to 80 characters.': 'Ad 1–80 karakter olmalıdır.',
+    'The reason is at most 1000 characters.':
+        'Gerekçe en fazla 1000 karakter olabilir.',
+    'The reopen rule is window, same or reroute.':
+        'Yeniden açılma kuralı window, same ya da reroute olmalıdır.',
+    'The reopen window is 1 to 365 days.':
+        'Yeniden açılma süresi 1–365 gündür.',
+    'The status is active or archived.':
+        'Durum active ya da archived olmalıdır.',
+    'Transfer visibility is nobody, transferrer or old_department.':
+        'Aktarım görünürlüğü nobody, transferrer ya da old_department olmalıdır.',
+    'Unknown AI profile.': 'Bilinmeyen AI profili.',
+    'Unknown action type.': 'Bilinmeyen işlem türü.',
 };

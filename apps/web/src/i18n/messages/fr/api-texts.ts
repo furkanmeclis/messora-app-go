@@ -851,6 +851,44 @@ const apiTexts: ApiTexts = {
             'Pour une facture en dollars, saisissez le taux en livres turques par dollar, p. ex. 42.38.',
         'The credit is less than a cent at this rate.':
             'À ce taux, l’avoir représente moins d’un centime.',
+        "A member's role is lead or member.":
+            'Le rôle d’un membre est lead ou member.',
+        'Choose the manager or agent role (owners and admins never need approval).':
+            'Choisissez le rôle manager ou agent (les propriétaires et administrateurs n’ont jamais besoin d’approbation).',
+        'Each member is listed once.': 'Chaque membre n’apparaît qu’une fois.',
+        'Every member must be an active member of the workspace.':
+            'Chaque membre doit être un membre actif de l’espace de travail.',
+        'Name either a member or a role.':
+            'Indiquez soit un membre, soit un rôle.',
+        'No such member in this workspace.':
+            'Ce membre n’existe pas dans cet espace de travail.',
+        'The AI reply choice is on or off.':
+            'Le choix de réponse IA est on ou off.',
+        'The AI threshold is between 0 and 1.':
+            'Le seuil IA est compris entre 0 et 1.',
+        'The assignment mode is pool, round_robin or least_busy.':
+            'Le mode d’attribution est pool, round_robin ou least_busy.',
+        'The business hours are a JSON object of at most 8 KB.':
+            'Les horaires sont un objet JSON de 8 Ko au plus.',
+        'The code is 2 to 32 lowercase letters, digits, _ or -, starting with a letter or digit.':
+            'Le code compte 2 à 32 lettres minuscules, chiffres, _ ou -, et commence par une lettre ou un chiffre.',
+        'The description is at most 500 characters.':
+            'La description compte au plus 500 caractères.',
+        'The member cap is at least 1.':
+            'Le plafond par membre est d’au moins 1.',
+        'The name is 1 to 80 characters.': 'Le nom compte 1 à 80 caractères.',
+        'The reason is at most 1000 characters.':
+            'Le motif compte au plus 1000 caractères.',
+        'The reopen rule is window, same or reroute.':
+            'La règle de réouverture est window, same ou reroute.',
+        'The reopen window is 1 to 365 days.':
+            'La fenêtre de réouverture est de 1 à 365 jours.',
+        'The status is active or archived.':
+            'Le statut est active ou archived.',
+        'Transfer visibility is nobody, transferrer or old_department.':
+            'La visibilité après transfert est nobody, transferrer ou old_department.',
+        'Unknown AI profile.': 'Profil IA inconnu.',
+        'Unknown action type.': 'Type d’action inconnu.',
     },
     stored: {
         'The uploaded file is missing.': 'Le fichier importé est introuvable.',
@@ -1249,6 +1287,17 @@ const apiTexts: ApiTexts = {
             'Taux des prix en TL programmé supprimé',
         'tenant.billing_convert_account_credit':
             'Avoir en livres turques d’une entreprise converti',
+        'approval.request': 'Approbation demandée',
+        'approval.decide': 'Demande d’approbation tranchée',
+        'approval.cancel': 'Demande d’approbation annulée',
+        'approval_policy.create': 'Règle « toujours autoriser » ajoutée',
+        'approval_policy.delete': 'Règle « toujours autoriser » supprimée',
+        'department.create': 'Département créé',
+        'department.update': 'Département modifié',
+        'department.archive': 'Département archivé',
+        'department.default': 'Département par défaut modifié',
+        'department.members': 'Membres du département modifiés',
+        'department.settings': 'Réglages des départements modifiés',
     },
     schema: {
         'minimum string length is 1': 'Ce champ est obligatoire.',

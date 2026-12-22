@@ -205,3 +205,10 @@ UPDATE messages m SET department_id = c.department_id
 FROM conversations c
 WHERE c.id = @conversation_id AND m.contact_id = c.contact_id AND m.phone_number_id = c.phone_number_id
   AND m.created_at >= @since AND m.department_id IS DISTINCT FROM c.department_id;
+
+-- name: ListActiveMemberIDs :many
+-- The users of user_ids that are active members of the workspace.
+SELECT user_id FROM tenant_memberships WHERE user_id = ANY (@user_ids::uuid[]) AND status = 'active';
+
+-- name: CountOpenDepartmentConversations :one
+SELECT count(*)::int FROM conversations WHERE department_id = @department_id AND status = 'open';

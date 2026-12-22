@@ -1280,6 +1280,45 @@ const ACTIONS: [string, string, string][] = [
         'Webhook gizli anahtarı yenilendi',
     ],
     ['webhook.update', 'Webhook changed', 'Webhook değiştirildi'],
+    ['approval.request', 'Approval requested', 'Onay istendi'],
+    [
+        'approval.decide',
+        'Approval request decided',
+        'Onay isteği sonuçlandırıldı',
+    ],
+    [
+        'approval.cancel',
+        'Approval request cancelled',
+        'Onay isteği iptal edildi',
+    ],
+    [
+        'approval_policy.create',
+        'Always-allow rule added',
+        'Her zaman izin ver kuralı eklendi',
+    ],
+    [
+        'approval_policy.delete',
+        'Always-allow rule removed',
+        'Her zaman izin ver kuralı kaldırıldı',
+    ],
+    ['department.create', 'Department created', 'Departman oluşturuldu'],
+    ['department.update', 'Department changed', 'Departman değiştirildi'],
+    ['department.archive', 'Department archived', 'Departman arşivlendi'],
+    [
+        'department.default',
+        'Default department changed',
+        'Varsayılan departman değiştirildi',
+    ],
+    [
+        'department.members',
+        'Department members changed',
+        'Departman üyeleri değiştirildi',
+    ],
+    [
+        'department.settings',
+        'Department settings changed',
+        'Departman ayarları değiştirildi',
+    ],
 ];
 
 const BY_CODE = new Map(ACTIONS.map(([code, en, tr]) => [code, { en, tr }]));

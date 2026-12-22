@@ -33,6 +33,9 @@ const (
 	TypeTemplateStatus       = "template.status"
 	TypeApprovalRequested    = "approval.requested"
 	TypeApprovalDecided      = "approval.decided"
+	TypeDepartmentCreated    = "department.created"
+	TypeDepartmentUpdated    = "department.updated"
+	TypeDepartmentArchived   = "department.archived"
 	// TypeTest is sent by "send test event" to one endpoint; it cannot be
 	// subscribed to.
 	TypeTest = "webhook.test"
@@ -61,6 +64,9 @@ var Catalogue = []EventType{
 	{TypeTemplateStatus, "A message template's review status changed: Meta approved, rejected, paused or disabled it."},
 	{TypeApprovalRequested, "A member asked the company's approval for an action (creating a template)."},
 	{TypeApprovalDecided, "An approval request was approved, rejected, or approved but its action failed."},
+	{TypeDepartmentCreated, "A department was created (Departmanlar extension)."},
+	{TypeDepartmentUpdated, "A department's fields, members or default flag changed (Departmanlar extension)."},
+	{TypeDepartmentArchived, "A department was archived (Departmanlar extension)."},
 }
 
 // The Partner API's events (docs/PARTNERS.md "Webhook events"): only a
@@ -446,5 +452,29 @@ type ApprovalData struct {
 
 // Approval emits typ (TypeApprovalRequested or TypeApprovalDecided) with d.
 func Approval(ctx context.Context, tx outbox.DBTX, typ string, d ApprovalData) error {
+	return emit(ctx, tx, typ, func(*db.Queries) (any, error) { return d, nil })
+}
+
+// DepartmentData is the payload of department.created, department.updated
+// and department.archived.
+type DepartmentData struct {
+	DepartmentID   uuid.UUID  `json:"department_id"`
+	Name           string     `json:"name"`
+	Code           string     `json:"code"`
+	IsDefault      bool       `json:"is_default"`
+	Status         string     `json:"status"`
+	AssignmentMode string     `json:"assignment_mode"`
+	MemberCount    int        `json:"member_count"`
+	Changed        []string   `json:"changed"`
+	ArchivedAt     *time.Time `json:"archived_at"`
+	OccurredAt     time.Time  `json:"occurred_at"`
+}
+
+// Department emits typ (TypeDepartmentCreated, TypeDepartmentUpdated or
+// TypeDepartmentArchived) with d.
+func Department(ctx context.Context, tx outbox.DBTX, typ string, d DepartmentData) error {
+	if d.Changed == nil {
+		d.Changed = []string{}
+	}
 	return emit(ctx, tx, typ, func(*db.Queries) (any, error) { return d, nil })
 }

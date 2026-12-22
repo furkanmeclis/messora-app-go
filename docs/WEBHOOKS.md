@@ -360,6 +360,22 @@ submitted a template that waits for approval. `status` is `pending` in
 decider's note when they gave one. `requester.id` is `null` once the member's
 account is gone.
 
+### `department.created`, `department.updated`, `department.archived`
+
+A department of the Departmanlar extension was created, changed (its fields,
+its members or which department is the default) or archived. Sent only while
+the extension is active. `changed` names the fields that changed
+(`members`, `is_default`, `status`, or a field name such as `name`); it is
+empty in `department.created`.
+
+```json
+{
+  "department_id": "01a2…", "name": "Satış", "code": "sales", "is_default": true,
+  "status": "active", "assignment_mode": "round_robin", "member_count": 3,
+  "changed": ["members"], "archived_at": null, "occurred_at": "2026-12-22T09:30:04Z"
+}
+```
+
 ### `webhook.test`
 
 Sent by "send test event"; cannot be subscribed to.

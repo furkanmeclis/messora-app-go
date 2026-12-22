@@ -422,5 +422,20 @@ const errors: Messages['errors'] = {
         'Diese Erweiterung ist in Ihrem Tarif kostenpflichtig; kaufen Sie sie zuerst im Market.',
     EXTENSION_HAS_DEPENDENTS:
         'Andere installierte Erweiterungen benötigen diese; entfernen Sie sie zuerst.',
+    REQUESTER_GONE:
+        'Das anfragende Mitglied kann im Workspace nicht mehr handeln.',
+    DEPARTMENT_LEAD_NOT_ALLOWED:
+        'Abteilungsleitungen können das nicht ändern; Inhaber oder Admins schon.',
+    DEPARTMENT_LAST_LEAD: 'Eine Abteilung behält mindestens eine Leitung.',
+    DEPARTMENT_CODE_TAKEN:
+        'Eine andere Abteilung verwendet diesen Code bereits.',
+    DEPARTMENT_IS_DEFAULT:
+        'Die Standardabteilung kann nicht archiviert werden; machen Sie zuerst eine andere zum Standard.',
+    DEPARTMENT_HAS_OPEN_CONVERSATIONS:
+        'Die Abteilung hat noch offene Gespräche; übergeben oder schließen Sie sie zuerst.',
+    DEPARTMENT_ARCHIVED:
+        'Diese Abteilung ist archiviert; stellen Sie sie zuerst wieder her.',
+    DEPARTMENT_DEFAULT_REQUIRED:
+        'Wählen Sie eine Standardabteilung, bevor Sie die Einrichtung abschließen.',
 };
 export default errors;

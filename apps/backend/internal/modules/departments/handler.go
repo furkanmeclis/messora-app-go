@@ -1,0 +1,211 @@
+package departments
+
+import (
+	"encoding/json"
+	"log/slog"
+	"net/http"
+
+	"github.com/furkanmeclis/messora-app-go/internal/api"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
+)
+
+// Handler serves the departments endpoints.
+type Handler struct {
+	svc *Service
+	log *slog.Logger
+}
+
+// NewHandler returns the handler.
+func NewHandler(svc *Service, log *slog.Logger) *Handler { return &Handler{svc: svc, log: log} }
+
+// ToAPI is the API form of a department.
+func ToAPI(d Department) api.Department {
+	out := api.Department{Id: d.ID, Name: d.Name, Code: d.Code, Description: d.Description, IsDefault: d.IsDefault,
+		AssignmentMode: api.DepartmentAssignmentMode(d.AssignmentMode), ReopenRule: api.DepartmentReopenRule(d.ReopenRule),
+		ReopenDays: int(d.ReopenDays), AiProfileId: d.AiProfileID, Status: api.DepartmentStatus(d.Status),
+		MemberCount: int(d.MemberCount), CreatedAt: d.CreatedAt, UpdatedAt: d.UpdatedAt}
+	if d.MemberCap != nil {
+		v := int(*d.MemberCap)
+		out.MemberCap = &v
+	}
+	if len(d.BusinessHours) > 0 {
+		var hours map[string]any
+		if json.Unmarshal(d.BusinessHours, &hours) == nil {
+			out.BusinessHours = &hours
+		}
+	}
+	if d.MyRole != "" {
+		r := api.DepartmentRole(d.MyRole)
+		out.MyRole = &r
+	}
+	if d.Members != nil {
+		members := make([]api.DepartmentMember, len(d.Members))
+		for i, m := range d.Members {
+			members[i].Role = api.DepartmentRole(m.Role)
+			members[i].User.Id = m.UserID
+			members[i].User.Name = m.Name
+		}
+		out.Members = &members
+	}
+	return out
+}
+
+func settingsToAPI(s Settings) api.DepartmentSettings {
+	out := api.DepartmentSettings{TransferVisibility: api.DepartmentTransferVisibility(s.TransferVisibility),
+		AiThreshold: float32(s.AIThreshold), SetupCompletedAt: s.SetupCompletedAt, Mode: s.Mode, DefaultDepartmentId: s.DefaultDepartmentID}
+	if s.AIReplyChoice != nil {
+		c := api.DepartmentSettingsAiReplyChoice(*s.AIReplyChoice)
+		out.AiReplyChoice = &c
+	}
+	return out
+}
+
+func (h *Handler) write(w http.ResponseWriter, r *http.Request, status int, d Department, err error) {
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, status, ToAPI(d))
+}
+
+func int32Ptr(v *int) *int32 {
+	if v == nil {
+		return nil
+	}
+	n := int32(*v) //nolint:gosec // G115: the schema bounds it
+	return &n
+}
+
+// ListDepartments implements api.ServerInterface.
+func (h *Handler) ListDepartments(w http.ResponseWriter, r *http.Request, params api.ListDepartmentsParams) {
+	rows, err := h.svc.List(r.Context(), principal.From(r.Context()), params.IncludeArchived != nil && *params.IncludeArchived)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	out := make([]api.Department, len(rows))
+	for i, d := range rows {
+		out[i] = ToAPI(d)
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// CreateDepartment implements api.ServerInterface.
+func (h *Handler) CreateDepartment(w http.ResponseWriter, r *http.Request) {
+	var req api.DepartmentInput
+	if err := httpx.Decode(r, &req); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	in := Input{Name: &req.Name, Code: &req.Code, Description: req.Description, MemberCap: int32Ptr(req.MemberCap),
+		ReopenDays: int32Ptr(req.ReopenDays), AIProfileID: req.AiProfileId}
+	if req.AssignmentMode != nil {
+		v := string(*req.AssignmentMode)
+		in.AssignmentMode = &v
+	}
+	if req.ReopenRule != nil {
+		v := string(*req.ReopenRule)
+		in.ReopenRule = &v
+	}
+	if req.BusinessHours != nil {
+		in.BusinessHours = *req.BusinessHours
+	}
+	d, err := h.svc.Create(r.Context(), principal.From(r.Context()), in)
+	h.write(w, r, http.StatusCreated, d, err)
+}
+
+// GetDepartment implements api.ServerInterface.
+func (h *Handler) GetDepartment(w http.ResponseWriter, r *http.Request, id api.DepartmentId) {
+	d, err := h.svc.Get(r.Context(), principal.From(r.Context()), id)
+	h.write(w, r, http.StatusOK, d, err)
+}
+
+// UpdateDepartment implements api.ServerInterface.
+func (h *Handler) UpdateDepartment(w http.ResponseWriter, r *http.Request, id api.DepartmentId) {
+	var req api.DepartmentUpdate
+	if err := httpx.Decode(r, &req); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	in := Input{Name: req.Name, Code: req.Code, Description: req.Description, MemberCap: int32Ptr(req.MemberCap),
+		ClearMemberCap: req.ClearMemberCap != nil && *req.ClearMemberCap, ReopenDays: int32Ptr(req.ReopenDays),
+		AIProfileID: req.AiProfileId, ClearAIProfile: req.ClearAiProfile != nil && *req.ClearAiProfile,
+		ClearBusinessHours: req.ClearBusinessHours != nil && *req.ClearBusinessHours}
+	if req.AssignmentMode != nil {
+		v := string(*req.AssignmentMode)
+		in.AssignmentMode = &v
+	}
+	if req.ReopenRule != nil {
+		v := string(*req.ReopenRule)
+		in.ReopenRule = &v
+	}
+	if req.Status != nil {
+		v := string(*req.Status)
+		in.Status = &v
+	}
+	if req.BusinessHours != nil {
+		in.BusinessHours = *req.BusinessHours
+	}
+	d, err := h.svc.Update(r.Context(), principal.From(r.Context()), id, in)
+	h.write(w, r, http.StatusOK, d, err)
+}
+
+// SetDepartmentMembers implements api.ServerInterface.
+func (h *Handler) SetDepartmentMembers(w http.ResponseWriter, r *http.Request, id api.DepartmentId) {
+	var req api.DepartmentMembersInput
+	if err := httpx.Decode(r, &req); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	members := make([]Member, len(req.Members))
+	for i, m := range req.Members {
+		members[i] = Member{UserID: m.UserId, Role: string(m.Role)}
+	}
+	d, err := h.svc.SetMembers(r.Context(), principal.From(r.Context()), id, members)
+	h.write(w, r, http.StatusOK, d, err)
+}
+
+// SetDefaultDepartment implements api.ServerInterface.
+func (h *Handler) SetDefaultDepartment(w http.ResponseWriter, r *http.Request, id api.DepartmentId) {
+	d, err := h.svc.SetDefault(r.Context(), principal.From(r.Context()), id)
+	h.write(w, r, http.StatusOK, d, err)
+}
+
+// GetDepartmentSettings implements api.ServerInterface.
+func (h *Handler) GetDepartmentSettings(w http.ResponseWriter, r *http.Request) {
+	s, err := h.svc.Settings(r.Context())
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, settingsToAPI(s))
+}
+
+// UpdateDepartmentSettings implements api.ServerInterface.
+func (h *Handler) UpdateDepartmentSettings(w http.ResponseWriter, r *http.Request) {
+	var req api.DepartmentSettingsUpdate
+	if err := httpx.Decode(r, &req); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	in := SettingsInput{SetupCompleted: req.SetupCompleted}
+	if req.TransferVisibility != nil {
+		v := string(*req.TransferVisibility)
+		in.TransferVisibility = &v
+	}
+	if req.AiThreshold != nil {
+		v := float64(*req.AiThreshold)
+		in.AIThreshold = &v
+	}
+	if req.AiReplyChoice != nil {
+		v := string(*req.AiReplyChoice)
+		in.AIReplyChoice = &v
+	}
+	s, err := h.svc.UpdateSettings(r.Context(), principal.From(r.Context()), in)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, settingsToAPI(s))
+}

@@ -130,6 +130,13 @@ const webhooks: Messages['webhooks'] = {
             'Bir alıcı iznini iptal etti (durdurma kelimesi ya da API).',
         reply_received:
             'Bir alıcı cevap verdi; cevap ait olduğu alt müşteriyi taşır.',
+        approval_requested: 'Bir üye şirket onayı istedi (şablon oluşturma).',
+        approval_decided:
+            'Bir onay isteği onaylandı, reddedildi ya da onaylandı ama işlemi başarısız oldu.',
+        department_created: 'Bir departman oluşturuldu.',
+        department_updated:
+            'Bir departmanın alanları, üyeleri ya da varsayılan işareti değişti.',
+        department_archived: 'Bir departman arşivlendi.',
     },
     form: {
         steps: {

@@ -849,6 +849,42 @@ const apiTexts: ApiTexts = {
             'Para una factura en dólares, introduzca el tipo en liras por dólar, p. ej. 42.38.',
         'The credit is less than a cent at this rate.':
             'A este tipo, el saldo es inferior a un centavo.',
+        "A member's role is lead or member.":
+            'El rol de un miembro es lead o member.',
+        'Choose the manager or agent role (owners and admins never need approval).':
+            'Elija el rol de gerente o de agente (los propietarios y administradores nunca necesitan aprobación).',
+        'Each member is listed once.': 'Cada miembro aparece una sola vez.',
+        'Every member must be an active member of the workspace.':
+            'Cada miembro debe ser un miembro activo del espacio de trabajo.',
+        'Name either a member or a role.': 'Indique un miembro o un rol.',
+        'No such member in this workspace.':
+            'No existe ese miembro en este espacio de trabajo.',
+        'The AI reply choice is on or off.':
+            'La opción de respuesta con IA es on u off.',
+        'The AI threshold is between 0 and 1.':
+            'El umbral de IA está entre 0 y 1.',
+        'The assignment mode is pool, round_robin or least_busy.':
+            'El modo de asignación es pool, round_robin o least_busy.',
+        'The business hours are a JSON object of at most 8 KB.':
+            'El horario es un objeto JSON de 8 KB como máximo.',
+        'The code is 2 to 32 lowercase letters, digits, _ or -, starting with a letter or digit.':
+            'El código tiene de 2 a 32 letras minúsculas, dígitos, _ o -, y empieza por una letra o un dígito.',
+        'The description is at most 500 characters.':
+            'La descripción tiene como máximo 500 caracteres.',
+        'The member cap is at least 1.': 'El límite por miembro es al menos 1.',
+        'The name is 1 to 80 characters.':
+            'El nombre tiene de 1 a 80 caracteres.',
+        'The reason is at most 1000 characters.':
+            'El motivo tiene como máximo 1000 caracteres.',
+        'The reopen rule is window, same or reroute.':
+            'La regla de reapertura es window, same o reroute.',
+        'The reopen window is 1 to 365 days.':
+            'El plazo de reapertura es de 1 a 365 días.',
+        'The status is active or archived.': 'El estado es active o archived.',
+        'Transfer visibility is nobody, transferrer or old_department.':
+            'La visibilidad tras transferir es nobody, transferrer u old_department.',
+        'Unknown AI profile.': 'Perfil de IA desconocido.',
+        'Unknown action type.': 'Tipo de acción desconocido.',
     },
     stored: {
         'The uploaded file is missing.': 'Falta el archivo subido.',
@@ -1257,6 +1293,17 @@ const apiTexts: ApiTexts = {
             'Tipo de precios en TL programado eliminado',
         'tenant.billing_convert_account_credit':
             'Saldo en liras de una empresa convertido',
+        'approval.request': 'Aprobación solicitada',
+        'approval.decide': 'Solicitud de aprobación resuelta',
+        'approval.cancel': 'Solicitud de aprobación cancelada',
+        'approval_policy.create': 'Regla de permitir siempre añadida',
+        'approval_policy.delete': 'Regla de permitir siempre eliminada',
+        'department.create': 'Departamento creado',
+        'department.update': 'Departamento modificado',
+        'department.archive': 'Departamento archivado',
+        'department.default': 'Departamento predeterminado cambiado',
+        'department.members': 'Miembros del departamento cambiados',
+        'department.settings': 'Ajustes de departamentos cambiados',
     },
     schema: {
         'minimum string length is 1': 'Este campo es obligatorio.',

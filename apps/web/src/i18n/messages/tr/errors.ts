@@ -353,5 +353,17 @@ const errors: Messages['errors'] = {
         'Bu eklenti planınızda ücretli; önce Market’ten satın alın.',
     EXTENSION_HAS_DEPENDENTS:
         'Kurulu başka eklentiler buna ihtiyaç duyuyor; önce onları kaldırın.',
+    REQUESTER_GONE: 'İsteyen üye artık çalışma alanında işlem yapamıyor.',
+    DEPARTMENT_LEAD_NOT_ALLOWED:
+        'Departman liderleri bunu değiştiremez; bir sahip ya da yönetici değiştirebilir.',
+    DEPARTMENT_LAST_LEAD: 'Bir departmanın en az bir lideri kalmalıdır.',
+    DEPARTMENT_CODE_TAKEN: 'Bu kodu başka bir departman kullanıyor.',
+    DEPARTMENT_IS_DEFAULT:
+        'Varsayılan departman arşivlenemez; önce başka birini varsayılan yapın.',
+    DEPARTMENT_HAS_OPEN_CONVERSATIONS:
+        'Departmanın hâlâ açık konuşmaları var; önce onları aktarın ya da kapatın.',
+    DEPARTMENT_ARCHIVED: 'Bu departman arşivlenmiş; önce geri yükleyin.',
+    DEPARTMENT_DEFAULT_REQUIRED:
+        'Kurulumu bitirmeden önce bir varsayılan departman seçin.',
 };
 export default errors;

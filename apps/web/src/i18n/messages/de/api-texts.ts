@@ -852,6 +852,44 @@ const apiTexts: ApiTexts = {
             'Geben Sie für eine Dollarrechnung den Kurs in Lira pro Dollar ein, z. B. 42.38.',
         'The credit is less than a cent at this rate.':
             'Das Guthaben beträgt zu diesem Kurs weniger als einen Cent.',
+        "A member's role is lead or member.":
+            'Die Rolle eines Mitglieds ist lead oder member.',
+        'Choose the manager or agent role (owners and admins never need approval).':
+            'Wählen Sie die Rolle Manager oder Agent (Inhaber und Admins brauchen nie eine Freigabe).',
+        'Each member is listed once.': 'Jedes Mitglied wird einmal aufgeführt.',
+        'Every member must be an active member of the workspace.':
+            'Jedes Mitglied muss ein aktives Mitglied des Workspace sein.',
+        'Name either a member or a role.':
+            'Nennen Sie entweder ein Mitglied oder eine Rolle.',
+        'No such member in this workspace.':
+            'Dieses Mitglied gibt es in diesem Workspace nicht.',
+        'The AI reply choice is on or off.':
+            'Die KI-Antwort-Wahl ist on oder off.',
+        'The AI threshold is between 0 and 1.':
+            'Der KI-Schwellenwert liegt zwischen 0 und 1.',
+        'The assignment mode is pool, round_robin or least_busy.':
+            'Die Zuweisungsart ist pool, round_robin oder least_busy.',
+        'The business hours are a JSON object of at most 8 KB.':
+            'Die Geschäftszeiten sind ein JSON-Objekt von höchstens 8 KB.',
+        'The code is 2 to 32 lowercase letters, digits, _ or -, starting with a letter or digit.':
+            'Der Code besteht aus 2 bis 32 Kleinbuchstaben, Ziffern, _ oder - und beginnt mit einem Buchstaben oder einer Ziffer.',
+        'The description is at most 500 characters.':
+            'Die Beschreibung hat höchstens 500 Zeichen.',
+        'The member cap is at least 1.':
+            'Die Obergrenze pro Mitglied ist mindestens 1.',
+        'The name is 1 to 80 characters.': 'Der Name hat 1 bis 80 Zeichen.',
+        'The reason is at most 1000 characters.':
+            'Die Begründung hat höchstens 1000 Zeichen.',
+        'The reopen rule is window, same or reroute.':
+            'Die Wiedereröffnungsregel ist window, same oder reroute.',
+        'The reopen window is 1 to 365 days.':
+            'Das Wiedereröffnungsfenster beträgt 1 bis 365 Tage.',
+        'The status is active or archived.':
+            'Der Status ist active oder archived.',
+        'Transfer visibility is nobody, transferrer or old_department.':
+            'Die Sichtbarkeit nach Übergabe ist nobody, transferrer oder old_department.',
+        'Unknown AI profile.': 'Unbekanntes KI-Profil.',
+        'Unknown action type.': 'Unbekannte Aktionsart.',
     },
     stored: {
         'The uploaded file is missing.': 'Die hochgeladene Datei fehlt.',
@@ -1242,6 +1280,17 @@ const apiTexts: ApiTexts = {
         'platform.try_price_rate_delete': 'Geplanter TL-Preiskurs gelöscht',
         'tenant.billing_convert_account_credit':
             'Lira-Guthaben eines Unternehmens umgerechnet',
+        'approval.request': 'Freigabe angefragt',
+        'approval.decide': 'Über Freigabeanfrage entschieden',
+        'approval.cancel': 'Freigabeanfrage zurückgezogen',
+        'approval_policy.create': 'Immer-erlauben-Regel hinzugefügt',
+        'approval_policy.delete': 'Immer-erlauben-Regel entfernt',
+        'department.create': 'Abteilung erstellt',
+        'department.update': 'Abteilung geändert',
+        'department.archive': 'Abteilung archiviert',
+        'department.default': 'Standardabteilung geändert',
+        'department.members': 'Abteilungsmitglieder geändert',
+        'department.settings': 'Abteilungseinstellungen geändert',
     },
     schema: {
         'minimum string length is 1': 'Dieses Feld ist erforderlich.',

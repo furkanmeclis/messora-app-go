@@ -202,7 +202,7 @@ type ListFilter struct {
 // own with Mine.
 func (s *Service) List(ctx context.Context, p *principal.Principal, f ListFilter) ([]db.ApprovalRequest, error) {
 	if p == nil || (!f.Mine && !p.Has(PermManage)) {
-		return nil, apperr.Forbidden("PERMISSION_DENIED", "Deciding approval requests needs the approvals.manage permission")
+		return nil, apperr.Forbidden("FORBIDDEN", "Deciding approval requests needs the approvals.manage permission")
 	}
 	params := db.ListApprovalRequestsParams{Lim: int32(min(max(f.Limit, 1), 200))} //nolint:gosec // bounded above
 	if f.Limit == 0 {
@@ -232,7 +232,7 @@ func (s *Service) CountPending(ctx context.Context) (int64, error) {
 // to the decider: never a silent success.
 func (s *Service) Decide(ctx context.Context, p *principal.Principal, id uuid.UUID, approve bool, reason string) (db.ApprovalRequest, error) {
 	if p == nil || !p.Has(PermManage) {
-		return db.ApprovalRequest{}, apperr.Forbidden("PERMISSION_DENIED", "Deciding approval requests needs the approvals.manage permission")
+		return db.ApprovalRequest{}, apperr.Forbidden("FORBIDDEN", "Deciding approval requests needs the approvals.manage permission")
 	}
 	reason = strings.TrimSpace(reason)
 	if utf8.RuneCountInString(reason) > maxReason {

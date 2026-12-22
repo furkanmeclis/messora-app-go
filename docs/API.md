@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-84 operations.
+92 operations.
 
 ## Messaging
 
@@ -167,6 +167,19 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | GET | `/status/history` | Uptime of the last 90 days and past incidents | none (no authentication) | 60/min per client address |
 
 ## More
+
+### Departments
+
+| Method | Path | Summary | Scope | Rate limit |
+|---|---|---|---|---|
+| GET | `/departments` | The workspace's departments | `departments.read` | 300/min per key |
+| POST | `/departments` | Create a department | `departments.manage` | 300/min per key |
+| GET | `/departments/settings` | The Departmanlar settings | `departments.read` | 300/min per key |
+| PATCH | `/departments/settings` | Change the Departmanlar settings | `departments.manage` | 300/min per key |
+| GET | `/departments/{departmentId}` | One department with its members | `departments.read` | 300/min per key |
+| PATCH | `/departments/{departmentId}` | Change a department | `departments.manage` | 300/min per key |
+| POST | `/departments/{departmentId}/default` | Make a department the default | `departments.manage` | 300/min per key |
+| PUT | `/departments/{departmentId}/members` | Set a department's members | `departments.manage` | 300/min per key |
 
 ### Search
 

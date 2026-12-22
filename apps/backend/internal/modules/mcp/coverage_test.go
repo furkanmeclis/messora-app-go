@@ -19,6 +19,7 @@ var mcpExcludedTags = map[string]string{
 	"audit":             "Audit log and security reads stay with the owner in the panel.",
 	"auth":              "Sign-in, sessions and two-factor: security, never a tool.",
 	"billing":           "Plan, payments and checkout stay with people.",
+	"departments":       "Its tools come with the mcp-departments pack (Departmanlar package).",
 	"mcp":               "Managing connected apps and their consent is a person's decision.",
 	"mobile":            "Mobile app sign-in, devices and widgets; app-only endpoints.",
 	"partner-credits":   "Partner API; credit grants and adjustments are never a tool (partner ruling).",

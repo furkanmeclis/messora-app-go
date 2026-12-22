@@ -360,5 +360,17 @@ const errors = {
         'This extension is sold on your plan; buy it in the Market first.',
     EXTENSION_HAS_DEPENDENTS:
         'Other installed extensions need this one; remove them first.',
+    REQUESTER_GONE: 'The member who asked can no longer act in the workspace.',
+    DEPARTMENT_LEAD_NOT_ALLOWED:
+        'Department leads cannot change this; an owner or admin can.',
+    DEPARTMENT_LAST_LEAD: 'A department keeps at least one lead.',
+    DEPARTMENT_CODE_TAKEN: 'Another department already uses this code.',
+    DEPARTMENT_IS_DEFAULT:
+        'The default department cannot be archived; make another one the default first.',
+    DEPARTMENT_HAS_OPEN_CONVERSATIONS:
+        'The department still has open conversations; transfer or close them first.',
+    DEPARTMENT_ARCHIVED: 'This department is archived; restore it first.',
+    DEPARTMENT_DEFAULT_REQUIRED:
+        'Choose a default department before finishing the setup.',
 };
 export default errors;

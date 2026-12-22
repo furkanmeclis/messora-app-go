@@ -2138,6 +2138,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/departments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The workspace's departments
+         * @description The departments of the Departmanlar extension, the default first, then by name, with their member counts and, for a member, `my_role`. Archived departments only with `include_archived=true`. Answers 403 EXTENSION_NOT_ACTIVE (`extension: departments`) while the extension is not active.
+         */
+        get: operations["listDepartments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/departments/{departmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One department with its members
+         * @description A department, with its members and their department roles (lead or member).
+         */
+        get: operations["getDepartment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/departments/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Departmanlar settings
+         * @description Workspace-wide settings of the Departmanlar extension: who keeps read access after a transfer, the AI routing threshold, and whether the setup is finished (`mode` is true while Departments mode runs: the extension is active and the setup finished).
+         */
+        get: operations["getDepartmentSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/extension-automation-points": {
         parameters: {
             query?: never;
@@ -8504,6 +8564,128 @@ export interface components {
         DataRequestStatus: "pending_approval" | "queued" | "running" | "cooling_off" | "ready" | "completed" | "rejected" | "cancelled" | "failed" | "expired";
         /** @enum {string} */
         DateFormat: "dd.MM.yyyy" | "dd/MM/yyyy" | "MM/dd/yyyy" | "yyyy-MM-dd" | "d MMM yyyy";
+        /**
+         * @example {
+         *       "ai_profile_id": null,
+         *       "assignment_mode": "round_robin",
+         *       "business_hours": null,
+         *       "code": "sales",
+         *       "created_at": "2026-12-14T09:00:00Z",
+         *       "description": "Orders, prices and stock questions.",
+         *       "id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d",
+         *       "is_default": true,
+         *       "member_cap": 8,
+         *       "member_count": 3,
+         *       "my_role": "lead",
+         *       "name": "Satış",
+         *       "reopen_days": 7,
+         *       "reopen_rule": "window",
+         *       "status": "active",
+         *       "updated_at": "2026-12-14T09:00:00Z"
+         *     }
+         */
+        Department: {
+            /**
+             * Format: uuid
+             * @description The AI profile answering in this department.
+             */
+            ai_profile_id: string | null;
+            assignment_mode: components["schemas"]["DepartmentAssignmentMode"];
+            /** @description Weekly schedule; null: around the clock. */
+            business_hours: {
+                [key: string]: unknown;
+            } | null;
+            /** @description The department's stable machine name. */
+            code: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @description What the department handles (AI routing reads it). */
+            description: string;
+            /** Format: uuid */
+            id: string;
+            /** @description Conversations no rule places go here. */
+            is_default: boolean;
+            /** @description At most this many open conversations per member (automatic modes); null: no cap. */
+            member_cap: number | null;
+            member_count: number;
+            /** @description The members (on a single department only). */
+            members?: components["schemas"]["DepartmentMember"][];
+            my_role?: components["schemas"]["DepartmentRole"];
+            name: string;
+            reopen_days: number;
+            reopen_rule: components["schemas"]["DepartmentReopenRule"];
+            status: components["schemas"]["DepartmentStatus"];
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /**
+         * @description pool: members take conversations themselves; round_robin: in turn; least_busy: to the member with the fewest open ones.
+         * @enum {string}
+         */
+        DepartmentAssignmentMode: "pool" | "round_robin" | "least_busy";
+        DepartmentListResponse: {
+            data: components["schemas"]["Department"][];
+            meta: components["schemas"]["Meta"];
+        };
+        DepartmentMember: {
+            role: components["schemas"]["DepartmentRole"];
+            user: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
+        };
+        /**
+         * @description window: back to the last department within reopen_days, else routed again; same: always back; reroute: always routed again.
+         * @enum {string}
+         */
+        DepartmentReopenRule: "window" | "same" | "reroute";
+        DepartmentResponse: {
+            data: components["schemas"]["Department"];
+            meta: components["schemas"]["Meta"];
+        };
+        /**
+         * @description A member's role in the department.
+         * @enum {string}
+         */
+        DepartmentRole: "lead" | "member";
+        /**
+         * @example {
+         *       "ai_reply_choice": "on",
+         *       "ai_threshold": 0.7,
+         *       "default_department_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d",
+         *       "mode": true,
+         *       "setup_completed_at": "2026-12-14T09:10:00Z",
+         *       "transfer_visibility": "transferrer"
+         *     }
+         */
+        DepartmentSettings: {
+            /**
+             * @description The setup wizard's answer: AI auto-reply on or off.
+             * @enum {string|null}
+             */
+            ai_reply_choice: "on" | "off" | null;
+            /** @description The confidence AI routing needs; below it the default department takes the conversation. */
+            ai_threshold: number;
+            /** Format: uuid */
+            default_department_id: string | null;
+            /** @description Departments mode runs (the extension is active and the setup finished). */
+            mode: boolean;
+            /** Format: date-time */
+            setup_completed_at: string | null;
+            transfer_visibility: components["schemas"]["DepartmentTransferVisibility"];
+        };
+        DepartmentSettingsResponse: {
+            data: components["schemas"]["DepartmentSettings"];
+            meta: components["schemas"]["Meta"];
+        };
+        /** @enum {string} */
+        DepartmentStatus: "active" | "archived";
+        /**
+         * @description Who keeps read-only access to a conversation after it is transferred: nobody, the person who transferred it, or the whole old department (until it closes).
+         * @enum {string}
+         */
+        DepartmentTransferVisibility: "nobody" | "transferrer" | "old_department";
         /** Format: email */
         Email: string;
         EmailChangeRequest: {
@@ -13250,6 +13432,7 @@ export interface components {
         /** @description Opaque cursor from `meta.next_cursor`. */
         Cursor: string;
         DataRequestId: string;
+        DepartmentId: string;
         DeviceId: string;
         DraftId: string;
         ExtensionConnectionId: string;
@@ -16933,6 +17116,85 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listDepartments: {
+        parameters: {
+            query?: {
+                include_archived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Departments */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepartmentListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getDepartment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                departmentId: components["parameters"]["DepartmentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The department */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepartmentResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getDepartmentSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepartmentSettingsResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             429: components["responses"]["RateLimited"];
             default: components["responses"]["Error"];
         };
