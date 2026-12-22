@@ -50,6 +50,10 @@ const aiApps: Messages['aiApps'] = {
             name: 'Support',
             desc: 'Die Support-Tickets Ihres Workspace bei Messora: lesen, eröffnen und beantworten.',
         },
+        departments: {
+            name: 'Abteilungen',
+            desc: 'Abteilungen, Mitglieder und Routing; Gespräche übergeben oder übernehmen und den eigenen Status setzen (Klassifizierer und firmenweite Einstellungen bleiben im Panel).',
+        },
     },
     title: 'KI-Apps',
     heroTitle: 'Mit Messora aus Ihrer KI-App arbeiten',

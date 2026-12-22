@@ -56,7 +56,7 @@ func TestCatalogueBuildsFromTheSpec(t *testing.T) {
 		if !slices.ContainsFunc(c.Tools(), func(t *Tool) bool { return t.Category == cat.Key }) {
 			t.Errorf("category %s has no tools", cat.Key)
 		}
-		if !slices.Contains(entitlements.AllFeatures, cat.Feature) {
+		if cat.Extension == "" && !slices.Contains(entitlements.AllFeatures, cat.Feature) {
 			t.Errorf("category %s: feature %s is not a plan feature", cat.Key, cat.Feature)
 		}
 	}
@@ -74,12 +74,15 @@ func TestCatalogueExcludesCriticalOperations(t *testing.T) {
 	// nothing private. They may be read, by their exact path; changing them
 	// stays in the panel, and any other settings path stays forbidden.
 	readable := []string{"/settings/quiet-hours", "/settings/meta-rates"}
+	// A member's own presence in Departments mode (available, on a break)
+	// is theirs to read and set, like in the panel's header.
+	own := "/me/status"
 	for _, tool := range catalogue(t).Tools() {
 		if tool.Method == http.MethodDelete {
 			t.Errorf("%s deletes (%s %s)", tool.Name, tool.Method, tool.Path)
 		}
 		for _, f := range forbidden {
-			if tool.Method == http.MethodGet && slices.Contains(readable, tool.Path) {
+			if tool.Method == http.MethodGet && slices.Contains(readable, tool.Path) || tool.Path == own {
 				continue
 			}
 			if tool.Path == f || strings.HasPrefix(tool.Path, f+"/") {

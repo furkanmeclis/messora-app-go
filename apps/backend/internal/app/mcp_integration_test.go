@@ -205,7 +205,7 @@ func TestMCPServer(t *testing.T) {
 		if client["brand"] != "claude" || client["verified"] != true || d["resource"] != "https://messora.test/mcp" || d["mcp_in_plan"] != true {
 			t.Fatalf("preview: %s", r.raw)
 		}
-		if len(d["categories"].([]any)) != 12 {
+		if len(d["categories"].([]any)) != 13 {
 			t.Fatalf("categories: %v", d["categories"])
 		}
 		r = h.do(call{method: "POST", path: "/api/v1/oauth/consent/preview", token: owner, body: authz(map[string]any{"redirect_uri": "https://evil.example/cb"})})

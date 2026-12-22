@@ -8,23 +8,41 @@ import "github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 type Category struct {
 	Key     string
 	Feature entitlements.Feature
+	// Extension is the pack's own extension when it has no plan feature
+	// (mcp-departments, mcp-tickets): the pack is in the plan while it is
+	// active.
+	Extension string
+}
+
+// InPlan reports whether plan includes the pack.
+func (c Category) InPlan(plan *entitlements.Plan) bool {
+	if plan == nil {
+		return true
+	}
+	if c.Extension != "" {
+		st := plan.Extension(c.Extension)
+		return st == "" || st == entitlements.ExtActive
+	}
+	return plan.Has(c.Feature)
 }
 
 // Categories lists the tool packs in the consent screen's order. Their
 // keys are the OAuth scopes the authorization server offers.
 var Categories = []Category{
-	{"contacts", entitlements.MCPContacts},
-	{"inbox", entitlements.MCPInbox},
-	{"messaging", entitlements.MCPMessaging},
-	{"templates", entitlements.MCPTemplates},
-	{"campaigns", entitlements.MCPCampaigns},
-	{"automations", entitlements.MCPAutomations},
-	{"webhooks", entitlements.MCPWebhooks},
-	{"library", entitlements.MCPLibrary},
-	{"insights", entitlements.MCPInsights},
-	{"market", entitlements.MCPMarket},
-	{"ai_profiles", entitlements.MCPAIProfiles},
-	{"support", entitlements.MCPSupport},
+	{Key: "contacts", Feature: entitlements.MCPContacts},
+	{Key: "inbox", Feature: entitlements.MCPInbox},
+	{Key: "messaging", Feature: entitlements.MCPMessaging},
+	{Key: "templates", Feature: entitlements.MCPTemplates},
+	{Key: "campaigns", Feature: entitlements.MCPCampaigns},
+	{Key: "automations", Feature: entitlements.MCPAutomations},
+	{Key: "webhooks", Feature: entitlements.MCPWebhooks},
+	{Key: "library", Feature: entitlements.MCPLibrary},
+	{Key: "insights", Feature: entitlements.MCPInsights},
+	{Key: "market", Feature: entitlements.MCPMarket},
+	{Key: "ai_profiles", Feature: entitlements.MCPAIProfiles},
+	{Key: "support", Feature: entitlements.MCPSupport},
+	// Departments mode's packs come with their own extensions.
+	{Key: "departments", Extension: "mcp-departments"},
 }
 
 // CategoryKeys are the categories' keys (the OAuth scopes).
@@ -263,6 +281,28 @@ var toolDefs = []toolDef{
 		Description: "Replaces an AI profile's whole configuration: fields left out go back to their defaults. Read it with get_ai_profile and send every field, the changed ones changed."},
 	{Name: "set_conversation_ai_mode", Category: "ai_profiles", Op: "setConversationAIMode", Title: "Hand a conversation to the AI or take it back",
 		Needs: entitlements.AIAgents, AlsoNeeds: []string{"inbox"}},
+
+	// Departments (Departmanlar, docs/DEPARTMENTS.md): reading departments
+	// and routing, members, transfers, taking a conversation and the
+	// member's own status. The classifier, the routing rules, the setup,
+	// archiving and company-wide settings stay in the panel.
+	{Name: "list_departments", Category: "departments", Op: "listDepartments", Title: "List departments"},
+	{Name: "get_department", Category: "departments", Op: "getDepartment", Title: "Get a department with its members"},
+	{Name: "create_department", Category: "departments", Op: "createDepartment", Title: "Create a department"},
+	{Name: "update_department", Category: "departments", Op: "updateDepartment", Title: "Change a department",
+		Body: []string{"name", "description", "assignment_mode", "member_cap", "business_hours", "reopen_rule", "reopen_days"}},
+	{Name: "set_department_members", Category: "departments", Op: "setDepartmentMembers", Title: "Set a department's members and leads",
+		Description: "Replaces the department's whole member list: read it with get_department and send every member, leads included."},
+	{Name: "get_department_routing", Category: "departments", Op: "getDepartmentRouting", Title: "Get the routing methods and rules"},
+	{Name: "transfer_conversation", Category: "departments", Op: "transferConversation", Title: "Transfer a conversation to another department",
+		AlsoNeeds: []string{"inbox"}},
+	{Name: "take_conversation", Category: "departments", Op: "takeConversation", Title: "Take a waiting conversation of my department",
+		AlsoNeeds: []string{"inbox"}},
+	{Name: "list_conversation_transfers", Category: "departments", Op: "listConversationTransfers", Title: "List a conversation's department history",
+		AlsoNeeds: []string{"inbox"}},
+	{Name: "get_my_status", Category: "departments", Op: "getMyStatus", Title: "Get my status"},
+	{Name: "set_my_status", Category: "departments", Op: "setMyStatus", Title: "Set my status (available, busy, break, offline)"},
+	{Name: "list_department_presence", Category: "departments", Op: "listDepartmentPresence", Title: "List a department's members and their status"},
 
 	// Support: the workspace's own tickets with Messora's support team, as
 	// every member sees them in the panel. Closing, reopening, rating and

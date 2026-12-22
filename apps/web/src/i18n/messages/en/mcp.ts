@@ -49,6 +49,10 @@ const mcp = {
             name: 'Support',
             desc: 'Your workspace’s support tickets with Messora: read, open and reply.',
         },
+        departments: {
+            name: 'Departments',
+            desc: 'Departments, members and routing; transfer or take conversations and set your status (the classifier and company-wide settings stay in the panel).',
+        },
     },
     consent: {
         metaTitle: 'Connect an app',

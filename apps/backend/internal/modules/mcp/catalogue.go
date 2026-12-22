@@ -456,7 +456,7 @@ func (t *Tool) Allowed(p *principal.Principal, plan *entitlements.Plan, scopes [
 		return false
 	}
 	for _, c := range t.others {
-		if !slices.Contains(scopes, c.Key) || (plan != nil && !plan.Has(c.Feature)) {
+		if !slices.Contains(scopes, c.Key) || !c.InPlan(plan) {
 			return false
 		}
 	}
@@ -484,7 +484,7 @@ func (t *Tool) Usable(p *principal.Principal, plan *entitlements.Plan) bool {
 // inPlan reports whether plan includes the tool's pack, the operation's
 // own feature and the tool's (Needs), whatever the role.
 func (t *Tool) inPlan(plan *entitlements.Plan) bool {
-	return plan == nil || plan.Has(t.category.Feature) && (t.feature == "" || plan.Has(t.feature)) && (t.Needs == "" || plan.Has(t.Needs))
+	return plan == nil || t.category.InPlan(plan) && (t.feature == "" || plan.Has(t.feature)) && (t.Needs == "" || plan.Has(t.Needs))
 }
 
 // Permissions lists the permission alternatives of t (for the docs and

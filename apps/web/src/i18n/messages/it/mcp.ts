@@ -51,6 +51,10 @@ const mcp: Messages['mcp'] = {
             name: 'Supporto',
             desc: 'I ticket di supporto del tuo spazio di lavoro con Messora: leggere, aprire e rispondere.',
         },
+        departments: {
+            name: 'Reparti',
+            desc: 'Reparti, membri e instradamento; trasferire o prendere conversazioni e impostare il tuo stato (il classificatore e le impostazioni aziendali restano nel pannello).',
+        },
     },
     consent: {
         metaTitle: 'Collega un’app',

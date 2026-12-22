@@ -50,6 +50,10 @@ const aiApps: Messages['aiApps'] = {
             name: 'Destek',
             desc: 'Çalışma alanınızın Messora’ya açtığı destek talepleri: okuma, açma ve yanıtlama.',
         },
+        departments: {
+            name: 'Departmanlar',
+            desc: 'Departmanlar, üyeler ve yönlendirme; görüşmeleri aktarma ya da alma ve durumunu ayarlama (sınıflandırıcı ve şirket geneli ayarlar panelde kalır).',
+        },
     },
     title: 'Yapay zekâ uygulamaları',
     heroTitle: 'Messora ile yapay zekâ uygulamanızdan çalışın',

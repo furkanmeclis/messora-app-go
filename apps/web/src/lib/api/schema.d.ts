@@ -13382,7 +13382,8 @@ export interface components {
             | 'insights'
             | 'market'
             | 'ai_profiles'
-            | 'support';
+            | 'support'
+            | 'departments';
         /** @description The query parameters of the authorization request (RFC 6749 §4.1.1, PKCE, RFC 8707). */
         OAuthAuthorizationRequest: {
             response_type?: string;

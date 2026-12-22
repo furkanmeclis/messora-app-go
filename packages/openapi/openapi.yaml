@@ -2579,6 +2579,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createDepartment
+      x-mobile: true
       tags: [departments]
       summary: Create a department
       description: >-
@@ -2655,6 +2656,7 @@ paths:
   /departments/routing:
     get:
       operationId: getDepartmentRouting
+      x-mobile: true
       tags: [departments]
       summary: The routing chain of Departments mode
       description: >-
@@ -3002,6 +3004,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     patch:
       operationId: updateDepartment
+      x-mobile: true
       tags: [departments]
       summary: Change a department
       description: >-
@@ -3036,6 +3039,7 @@ paths:
   /departments/{departmentId}/members:
     put:
       operationId: setDepartmentMembers
+      x-mobile: true
       tags: [departments]
       summary: Set a department's members
       description: >-
@@ -18099,7 +18103,8 @@ components:
     # ── MCP server and connected apps ────────────────────────────────────
     MCPCategory:
       type: string
-      enum: [contacts, inbox, messaging, templates, campaigns, automations, webhooks, library, insights, market, ai_profiles, support]
+      enum: [contacts, inbox, messaging, templates, campaigns, automations, webhooks, library, insights, market, ai_profiles, support,
+             departments]
       description: A pack of MCP tools; also the OAuth scope that grants it. Clients show a value they do not know by its key.
     OAuthAuthorizationRequest:
       type: object

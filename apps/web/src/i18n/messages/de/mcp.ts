@@ -51,6 +51,10 @@ const mcp: Messages['mcp'] = {
             name: 'Support',
             desc: 'Die Support-Tickets Ihres Workspace bei Messora: lesen, eröffnen und beantworten.',
         },
+        departments: {
+            name: 'Abteilungen',
+            desc: 'Abteilungen, Mitglieder und Routing; Gespräche übergeben oder übernehmen und den eigenen Status setzen (Klassifizierer und firmenweite Einstellungen bleiben im Panel).',
+        },
     },
     consent: {
         metaTitle: 'App verbinden',

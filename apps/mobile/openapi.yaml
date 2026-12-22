@@ -8482,6 +8482,45 @@ components:
         - round_robin
         - least_busy
       type: string
+    DepartmentInput:
+      example:
+        assignment_mode: round_robin
+        code: sales
+        description: Orders, prices and stock questions.
+        member_cap: 8
+        name: Satış
+      properties:
+        ai_profile_id:
+          format: uuid
+          type: string
+        assignment_mode:
+          $ref: '#/components/schemas/DepartmentAssignmentMode'
+        business_hours:
+          additionalProperties: true
+          type: object
+        code:
+          pattern: ^[a-z0-9][a-z0-9_-]{1,31}$
+          type: string
+        description:
+          maxLength: 500
+          type: string
+        member_cap:
+          minimum: 1
+          type: integer
+        name:
+          maxLength: 80
+          minLength: 1
+          type: string
+        reopen_days:
+          maximum: 365
+          minimum: 1
+          type: integer
+        reopen_rule:
+          $ref: '#/components/schemas/DepartmentReopenRule'
+      required:
+        - name
+        - code
+      type: object
     DepartmentListResponse:
       properties:
         data:
@@ -8512,6 +8551,29 @@ components:
       required:
         - user
         - role
+      type: object
+    DepartmentMembersInput:
+      example:
+        members:
+          - role: lead
+            user_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d
+      properties:
+        members:
+          items:
+            properties:
+              role:
+                $ref: '#/components/schemas/DepartmentRole'
+              user_id:
+                format: uuid
+                type: string
+            required:
+              - user_id
+              - role
+            type: object
+          maxItems: 500
+          type: array
+      required:
+        - members
       type: object
     DepartmentPresence:
       example:
@@ -8615,6 +8677,95 @@ components:
         - lead
         - member
       type: string
+    DepartmentRouting:
+      example:
+        ai_threshold: 0.7
+        methods:
+          - enabled: true
+            method: number
+          - enabled: true
+            method: tag
+          - enabled: false
+            method: ai
+          - enabled: false
+            method: external
+        number_rules:
+          - department_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6e
+            phone_number_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d
+        tag_rules:
+          - department_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f
+            tag_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c70
+      properties:
+        ai_threshold:
+          maximum: 1
+          minimum: 0
+          type: number
+        methods:
+          description: Every method, in the order they run.
+          items:
+            properties:
+              enabled:
+                type: boolean
+              method:
+                $ref: '#/components/schemas/DepartmentRoutingMethod'
+            required:
+              - method
+              - enabled
+            type: object
+          type: array
+        number_rules:
+          items:
+            properties:
+              department_id:
+                format: uuid
+                type: string
+              phone_number_id:
+                format: uuid
+                type: string
+            required:
+              - phone_number_id
+              - department_id
+            type: object
+          type: array
+        tag_rules:
+          description: In order; a contact with several of these tags goes by the
+            first.
+          items:
+            properties:
+              department_id:
+                format: uuid
+                type: string
+              tag_id:
+                format: uuid
+                type: string
+            required:
+              - tag_id
+              - department_id
+            type: object
+          type: array
+      required:
+        - methods
+        - number_rules
+        - tag_rules
+        - ai_threshold
+      type: object
+    DepartmentRoutingMethod:
+      enum:
+        - number
+        - tag
+        - ai
+        - external
+      type: string
+    DepartmentRoutingResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/DepartmentRouting'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     DepartmentSettings:
       example:
         ai_reply_choice: "on"
@@ -8687,6 +8838,50 @@ components:
         - transferrer
         - old_department
       type: string
+    DepartmentUpdate:
+      example:
+        assignment_mode: least_busy
+        clear_member_cap: true
+      properties:
+        ai_profile_id:
+          format: uuid
+          type: string
+        assignment_mode:
+          $ref: '#/components/schemas/DepartmentAssignmentMode'
+        business_hours:
+          additionalProperties: true
+          type: object
+        clear_ai_profile:
+          description: No AI profile of its own.
+          type: boolean
+        clear_business_hours:
+          description: Around the clock.
+          type: boolean
+        clear_member_cap:
+          description: Removes the cap.
+          type: boolean
+        code:
+          pattern: ^[a-z0-9][a-z0-9_-]{1,31}$
+          type: string
+        description:
+          maxLength: 500
+          type: string
+        member_cap:
+          minimum: 1
+          type: integer
+        name:
+          maxLength: 80
+          minLength: 1
+          type: string
+        reopen_days:
+          maximum: 365
+          minimum: 1
+          type: integer
+        reopen_rule:
+          $ref: '#/components/schemas/DepartmentReopenRule'
+        status:
+          $ref: '#/components/schemas/DepartmentStatus'
+      type: object
     Email:
       format: email
       maxLength: 254
@@ -10635,6 +10830,7 @@ components:
         - market
         - ai_profiles
         - support
+        - departments
       type: string
     MCPCategoryInfo:
       properties:
@@ -23725,6 +23921,46 @@ paths:
       tags:
         - departments
       x-mobile: true
+    post:
+      description: 'Owners and admins (`departments.manage`) create a department.
+        `code` is the department''s stable machine name (lowercase letters, digits,
+        `_` and `-`, 2–32 characters, unique in the workspace: 409 DEPARTMENT_CODE_TAKEN).
+        The first department becomes the default. Sends `department.created`.'
+      operationId: createDepartment
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepartmentInput'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepartmentResponse'
+          description: Created
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - departments.manage
+        - apiKey:
+            - departments.manage
+      summary: Create a department
+      tags:
+        - departments
+      x-mobile: true
   /departments/{departmentId}:
     get:
       description: A department, with its members and their department roles (lead
@@ -23757,6 +23993,102 @@ paths:
         - apiKey:
             - departments.read
       summary: One department with its members
+      tags:
+        - departments
+      x-mobile: true
+    patch:
+      description: 'Owners and admins change any field; a lead of the department changes
+        its name, description, assignment mode, member cap, business hours and reopen
+        rule (anything else answers 403 DEPARTMENT_LEAD_NOT_ALLOWED). Fields left
+        out keep their value; `clear_*` empties a field. `status: archived` archives
+        the department: never the default one (409 DEPARTMENT_IS_DEFAULT) and only
+        without open conversations (409 DEPARTMENT_HAS_OPEN_CONVERSATIONS). Sends
+        `department.updated` or `department.archived`.'
+      operationId: updateDepartment
+      parameters:
+        - $ref: '#/components/parameters/DepartmentId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepartmentUpdate'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepartmentResponse'
+          description: The department
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - departments.manage
+        - session:
+            - departments.read
+        - apiKey:
+            - departments.manage
+      summary: Change a department
+      tags:
+        - departments
+      x-mobile: true
+  /departments/{departmentId}/members:
+    put:
+      description: 'The department''s members become exactly the list: members not
+        listed leave, listed ones join or get the given role. Owners and admins set
+        any list; a lead''s list must keep at least one lead (409 DEPARTMENT_LAST_LEAD).
+        Every user must be an active member of the workspace.'
+      operationId: setDepartmentMembers
+      parameters:
+        - $ref: '#/components/parameters/DepartmentId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepartmentMembersInput'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepartmentResponse'
+          description: The department with its members
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - departments.manage
+        - session:
+            - departments.read
+        - apiKey:
+            - departments.manage
+      summary: Set a department's members
       tags:
         - departments
       x-mobile: true
@@ -23796,6 +24128,39 @@ paths:
         - apiKey:
             - departments.read
       summary: The department's members and their status
+      tags:
+        - departments
+      x-mobile: true
+  /departments/routing:
+    get:
+      description: 'How a new customer conversation finds its department: the methods
+        in their order (number, tag, ai, external) with whether each is on, the number
+        and tag rules, and the AI confidence threshold. A conversation goes through
+        the enabled methods in order; the first match places it, otherwise the default
+        department takes it. A reply to a campaign with a reply department, and a
+        conversation reopened within its department''s reopen window, skip the chain.'
+      operationId: getDepartmentRouting
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepartmentRoutingResponse'
+          description: The routing settings
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - departments.read
+        - apiKey:
+            - departments.read
+      summary: The routing chain of Departments mode
       tags:
         - departments
       x-mobile: true
