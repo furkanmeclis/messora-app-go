@@ -67,6 +67,7 @@ const notifications: Messages['notifications'] = {
         contacts: 'Kontakte',
         support: 'Support',
         security: 'Sicherheit',
+        approvals: 'Freigaben',
         other: 'Sonstige',
     },
     kinds: {
@@ -87,6 +88,8 @@ const notifications: Messages['notifications'] = {
             'WhatsApp-Daten vom Telefon wurden nicht übertragen',
         support_reply: 'Der Support hat auf meine Anfrage geantwortet',
         security_new_login: 'Anmeldung von einem neuen Gerät',
+        approval_requested: 'Jemand bittet um meine Freigabe',
+        approval_decided: 'Über meine Freigabeanfrage wurde entschieden',
     },
     channelsTitle: 'Wo Sie das erreicht',
 };

@@ -37,6 +37,7 @@ const notifications: Messages['notifications'] = {
         billing: 'Forfait et facturation',
         support: 'Support',
         security: 'Sécurité',
+        approvals: 'Approbations',
     },
     kinds: {
         'conversation.assigned': 'Une conversation m’est attribuée',
@@ -61,6 +62,8 @@ const notifications: Messages['notifications'] = {
         'billing.extension_pause': 'Des extensions vont être suspendues',
         'support.reply': 'Le support répond à ma demande',
         'security.new_login': 'Une nouvelle connexion à mon compte',
+        'approval.requested': 'Quelqu’un demande mon approbation',
+        'approval.decided': 'Ma demande d’approbation est décidée',
     },
     channels: {
         in_app: 'Dans le panneau',

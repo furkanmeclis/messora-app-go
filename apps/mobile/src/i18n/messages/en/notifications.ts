@@ -64,6 +64,7 @@ const notifications = {
         contacts: 'Contacts',
         support: 'Support',
         security: 'Security',
+        approvals: 'Approvals',
         other: 'Other',
     },
     kinds: {
@@ -83,6 +84,8 @@ const notifications = {
         channel_sync_failed: 'WhatsApp data from the phone was not transferred',
         support_reply: 'Support replied to my ticket',
         security_new_login: 'Sign-in from a new device',
+        approval_requested: 'Someone asks for my approval',
+        approval_decided: 'My approval request is decided',
     },
     channelsTitle: 'Where this reaches you',
 };

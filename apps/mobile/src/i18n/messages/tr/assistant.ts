@@ -177,6 +177,8 @@ const assistant: Messages['assistant'] = {
         get_template_draft: 'Şablon taslağına bakma',
         create_template_draft: 'Şablon taslağı hazırlama',
         update_template_draft: 'Şablon taslağını değiştirme',
+        list_approval_requests: 'Onay isteklerine bakma',
+        get_approval_request: 'Bir onay isteğine bakma',
         list_offers: 'Tekliflere bakma',
         get_offer: 'Teklife bakma',
         create_offer: 'Teklif oluşturma',

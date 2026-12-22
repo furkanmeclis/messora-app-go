@@ -182,6 +182,8 @@ const assistant: Messages['assistant'] = {
         get_template_draft: 'Consulter un brouillon de modèle',
         create_template_draft: 'Préparer un brouillon de modèle',
         update_template_draft: 'Modifier un brouillon de modèle',
+        list_approval_requests: 'Consulter les demandes d’approbation',
+        get_approval_request: 'Consulter une demande d’approbation',
         list_offers: 'Consulter les offres',
         get_offer: 'Consulter une offre',
         create_offer: 'Créer une offre',

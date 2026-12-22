@@ -54,6 +54,14 @@ func TestAdminApprovesThenSubmitted(t *testing.T) {
 	r := h.do(call{method: "POST", path: "/api/v1/templates", token: manager, body: templateBody(h, owner, "order_update")})
 	h.expect(r, 202, "")
 	id := r.data()["id"].(string)
+	// Owners and admins hear of it; the requester does not.
+	h.notifyPump()
+	if n := len(h.notificationsOf(owner, "approval.requested")); n != 1 {
+		t.Fatalf("owner's approval.requested: %d", n)
+	}
+	if n := len(h.notificationsOf(manager, "approval.requested")); n != 0 {
+		t.Fatalf("requester's approval.requested: %d", n)
+	}
 	d := h.do(call{method: "POST", path: "/api/v1/approvals/" + id + "/decision", token: owner, body: map[string]any{"approve": true}})
 	h.expect(d, 200, "")
 	if d.data()["status"] != "approved" || d.data()["result"] == nil {
@@ -66,6 +74,10 @@ func TestAdminApprovesThenSubmitted(t *testing.T) {
 	h.expect(g, 200, "")
 	if g.data()["status"] != "approved" || g.data()["requester"].(map[string]any)["id"] != managerID {
 		t.Fatalf("requester sees: %s", g.raw)
+	}
+	h.notifyPump()
+	if got := h.notificationsOf(manager, "approval.decided"); len(got) != 1 || got[0]["title"] != "Approval request: approved" {
+		t.Fatalf("requester's approval.decided: %v", got)
 	}
 	// The audit log names the requester as the one who created it.
 	if n := h.count(`SELECT count(*) FROM audit_logs WHERE action = 'template.create' AND actor_id = $1`, managerID); n != 1 {
@@ -121,4 +133,26 @@ func TestAgentCannotCreateTemplates(t *testing.T) {
 	h.expect(h.do(call{method: "POST", path: "/api/v1/templates", token: agent, body: templateBody(h, owner, "order_update")}), 403, "")
 	h.expect(h.do(call{method: "POST", path: "/api/v1/approval-policies", token: agent,
 		body: map[string]any{"action_type": "template.create", "role_key": "agent"}}), 403, "")
+}
+
+// approval.requested and approval.decided reach a subscribed endpoint.
+func TestApprovalWebhooks(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.connect()
+	manager, _ := h.invite(owner, "manager@example.com", "manager")
+	h.allowLocalReceivers()
+	rc := newHookReceiver(t)
+	h.createEndpoint(owner, rc, "approval.requested", "approval.decided")
+	r := h.do(call{method: "POST", path: "/api/v1/templates", token: manager, body: templateBody(h, owner, "order_update")})
+	h.expect(r, 202, "")
+	h.expect(h.do(call{method: "POST", path: "/api/v1/approvals/" + r.data()["id"].(string) + "/decision", token: owner,
+		body: map[string]any{"approve": false, "reason": "Wrong category"}}), 200, "")
+	h.pumpWebhooks()
+	if n := len(rc.requests()); n != 2 {
+		t.Fatalf("%d deliveries", n)
+	}
+	if n := h.count(`SELECT count(*) FROM outgoing_webhook_events WHERE type = 'approval.decided'
+		AND payload -> 'data' ->> 'status' = 'rejected' AND payload -> 'data' ->> 'reason' = 'Wrong category'`); n != 1 {
+		t.Fatalf("approval.decided events: %d", n)
+	}
 }

@@ -84,7 +84,8 @@ func New(pool *pgxpool.Pool, log *slog.Logger) *Service {
 	if log == nil {
 		log = slog.Default()
 	}
-	return &Service{pool: pool, log: log, actions: map[string]Action{}}
+	return &Service{pool: pool, log: log, actions: map[string]Action{},
+		onRequested: []Hook{notifyRequested}, onDecided: []Hook{notifyDecided}}
 }
 
 // Register makes a an action that can be requested.

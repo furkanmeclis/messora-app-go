@@ -37,6 +37,7 @@ const notifications: Messages['notifications'] = {
         billing: 'Piano e fatturazione',
         support: 'Supporto',
         security: 'Sicurezza',
+        approvals: 'Approvazioni',
     },
     kinds: {
         'conversation.assigned': 'Mi viene assegnata una conversazione',
@@ -62,6 +63,8 @@ const notifications: Messages['notifications'] = {
             'Alcune estensioni stanno per essere sospese',
         'support.reply': 'Il supporto risponde alla mia richiesta',
         'security.new_login': 'Nuovo accesso al mio account',
+        'approval.requested': 'Qualcuno chiede la mia approvazione',
+        'approval.decided': 'La mia richiesta di approvazione è decisa',
     },
     channels: {
         in_app: 'Nel pannello',

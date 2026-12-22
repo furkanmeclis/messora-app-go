@@ -22817,11 +22817,11 @@ components:
       description: See docs/WEBHOOKS.md for each payload.
       enum: [message.received, message.status, conversation.assigned, conversation.closed, conversation.reopened,
              campaign.completed, campaign.failed, campaign.cancelled, contact.created, contact.updated,
-             contact.opted_out, contact.opted_in, template.status]
+             contact.opted_out, contact.opted_in, template.status, approval.requested, approval.decided]
       x-enum-varnames: [WebhookMessageReceived, WebhookMessageStatus, WebhookConversationAssigned, WebhookConversationClosed,
                         WebhookConversationReopened, WebhookCampaignCompleted, WebhookCampaignFailed, WebhookCampaignCancelled,
                         WebhookContactCreated, WebhookContactUpdated, WebhookContactOptedOut, WebhookContactOptedIn,
-                        WebhookTemplateStatus]
+                        WebhookTemplateStatus, WebhookApprovalRequested, WebhookApprovalDecided]
 
     WebhookEventTypeInfo:
       example:

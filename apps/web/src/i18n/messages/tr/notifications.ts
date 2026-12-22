@@ -37,6 +37,7 @@ const notifications: Messages['notifications'] = {
         billing: 'Plan ve ödeme',
         support: 'Destek',
         security: 'Güvenlik',
+        approvals: 'Onaylar',
     },
     kinds: {
         'conversation.assigned': 'Bana bir konuşma atandığında',
@@ -61,6 +62,8 @@ const notifications: Messages['notifications'] = {
         'billing.extension_pause': 'Eklentiler duraklatılacağında',
         'support.reply': 'Destek talebime yanıt geldiğinde',
         'security.new_login': 'Hesabıma yeni bir giriş yapıldığında',
+        'approval.requested': 'Biri onayımı istiyor',
+        'approval.decided': 'Onay isteğim sonuçlandı',
     },
     channels: {
         in_app: 'Panelde',

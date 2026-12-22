@@ -182,6 +182,8 @@ const assistant: Messages['assistant'] = {
         get_template_draft: 'Consulta una bozza di modello',
         create_template_draft: 'Prepara una bozza di modello',
         update_template_draft: 'Modifica una bozza di modello',
+        list_approval_requests: 'Consulta le richieste di approvazione',
+        get_approval_request: 'Consulta una richiesta di approvazione',
         list_offers: 'Consulta le offerte',
         get_offer: 'Consulta un’offerta',
         create_offer: 'Crea un’offerta',

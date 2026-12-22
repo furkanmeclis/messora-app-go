@@ -31,7 +31,15 @@ const (
 	ExtensionPause       Kind = "billing.extension_pause"
 	SupportReply         Kind = "support.reply"
 	SecurityNewLogin     Kind = "security.new_login"
+	ApprovalRequested    Kind = "approval.requested"
+	ApprovalDecided      Kind = "approval.decided"
 )
+
+// SixLanguageKinds are the kinds whose words exist in all six languages
+// of the panel and the app (tr, en, de, es, fr, it). Every kind added
+// from the departments release on is listed here; the older kinds speak
+// Turkish and English, other languages read English.
+var SixLanguageKinds = []Kind{ApprovalRequested, ApprovalDecided}
 
 // Channel is a way a notification reaches a person.
 type Channel string
@@ -106,10 +114,12 @@ type Def struct {
 	// Urgency of the push message (RFC 8030).
 	Urgency string
 	TR, EN  Words
+	// DE, ES, FR and IT are empty for the older kinds: English is used.
+	DE, ES, FR, IT Words
 }
 
 // Categories in display order.
-var Categories = []string{"inbox", "campaigns", "contacts", "automations", "channels", "billing", "support", "security"}
+var Categories = []string{"inbox", "campaigns", "contacts", "automations", "channels", "billing", "support", "security", "approvals"}
 
 var defs = []Def{
 	{Kind: ConversationAssigned, Category: "inbox", Defaults: Channels{true, true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
@@ -176,6 +186,22 @@ var defs = []Def{
 	{Kind: SecurityNewLogin, Category: "security", Defaults: Channels{true, false, false, false}, Locked: []Channel{InApp},
 		TR: Words{Title: "Yeni bir cihazdan giriş yapıldı", Body: "{device} · {ip}"},
 		EN: Words{Title: "New sign-in from another device", Body: "{device} · {ip}"}},
+	// The company's approval mechanism: a request waits for owners and
+	// admins; its requester hears the decision.
+	{Kind: ApprovalRequested, Category: "approvals", Defaults: Channels{true, false, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
+		TR: Words{Title: "{actor} onayınızı bekliyor", TitleMany: "{count} istek onayınızı bekliyor", Body: "{summary}"},
+		EN: Words{Title: "{actor} is waiting for your approval", TitleMany: "{count} requests are waiting for your approval", Body: "{summary}"},
+		DE: Words{Title: "{actor} wartet auf Ihre Freigabe", TitleMany: "{count} Anfragen warten auf Ihre Freigabe", Body: "{summary}"},
+		ES: Words{Title: "{actor} espera tu aprobación", TitleMany: "{count} solicitudes esperan tu aprobación", Body: "{summary}"},
+		FR: Words{Title: "{actor} attend votre approbation", TitleMany: "{count} demandes attendent votre approbation", Body: "{summary}"},
+		IT: Words{Title: "{actor} attende la tua approvazione", TitleMany: "{count} richieste attendono la tua approvazione", Body: "{summary}"}},
+	{Kind: ApprovalDecided, Category: "approvals", Defaults: Channels{true, false, true, true}, Urgency: "normal",
+		TR: Words{Title: "Onay isteği: {decision}", Body: "{summary} · {reason}"},
+		EN: Words{Title: "Approval request: {decision}", Body: "{summary} · {reason}"},
+		DE: Words{Title: "Freigabeanfrage: {decision}", Body: "{summary} · {reason}"},
+		ES: Words{Title: "Solicitud de aprobación: {decision}", Body: "{summary} · {reason}"},
+		FR: Words{Title: "Demande d’approbation : {decision}", Body: "{summary} · {reason}"},
+		IT: Words{Title: "Richiesta di approvazione: {decision}", Body: "{summary} · {reason}"}},
 }
 
 var byKind = func() map[Kind]Def {
@@ -209,10 +235,7 @@ func (d Def) IsLocked(ch Channel) bool {
 // params and count. Unknown placeholders become empty; text is cut to
 // what the table holds.
 func (d Def) Render(locale string, params map[string]string, count int) (title, body string) {
-	w, lang := d.EN, "en"
-	if strings.HasPrefix(strings.ToLower(locale), "tr") {
-		w, lang = d.TR, "tr"
-	}
+	w, lang := d.words(locale)
 	tpl := w.Title
 	if count > 1 && w.TitleMany != "" {
 		tpl = w.TitleMany
@@ -223,6 +246,20 @@ func (d Def) Render(locale string, params map[string]string, count int) (title, 
 		title = string(d.Kind)
 	}
 	return title, strings.Trim(body, " ·")
+}
+
+// words picks the words of locale's language by its prefix; a language
+// the kind has no words in reads English.
+func (d Def) words(locale string) (Words, string) {
+	l := strings.ToLower(locale)
+	if len(l) > 2 {
+		l = l[:2]
+	}
+	byLang := map[string]Words{"tr": d.TR, "de": d.DE, "es": d.ES, "fr": d.FR, "it": d.IT}
+	if w, ok := byLang[l]; ok && w.Title != "" {
+		return w, l
+	}
+	return d.EN, "en"
 }
 
 // fill replaces the placeholders of tpl; a parameter "name.<lang>" (e.g.

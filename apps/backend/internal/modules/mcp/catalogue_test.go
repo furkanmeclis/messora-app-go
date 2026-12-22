@@ -532,3 +532,19 @@ func TestPartnerReferralAndPrivacyReads(t *testing.T) {
 		}
 	}
 }
+
+// The approval tools only read; deciding stays with a person.
+func TestApprovalToolsReadOnly(t *testing.T) {
+	c := catalogue(t)
+	for _, name := range []string{"list_approval_requests", "get_approval_request"} {
+		tool, ok := c.Tool(name)
+		if !ok || !tool.ReadOnly() {
+			t.Fatalf("%s: bound %v", name, ok)
+		}
+	}
+	for _, tool := range c.Tools() {
+		if tool.Op == "decideApprovalRequest" || tool.Op == "createApprovalPolicy" || tool.Op == "deleteApprovalPolicy" {
+			t.Fatalf("%s binds %s", tool.Name, tool.Op)
+		}
+	}
+}

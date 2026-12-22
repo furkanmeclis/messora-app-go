@@ -229,3 +229,9 @@ func TestTemplateData(t *testing.T) {
 		t.Fatal("template.status must be a standard event")
 	}
 }
+
+func TestApprovalWebhookTypesKnown(t *testing.T) {
+	if !Known(TypeApprovalRequested) || !Known(TypeApprovalDecided) {
+		t.Fatal("approval event types unknown")
+	}
+}

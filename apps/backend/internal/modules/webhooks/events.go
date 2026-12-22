@@ -31,6 +31,8 @@ const (
 	TypeContactOptedOut      = "contact.opted_out"
 	TypeContactOptedIn       = "contact.opted_in"
 	TypeTemplateStatus       = "template.status"
+	TypeApprovalRequested    = "approval.requested"
+	TypeApprovalDecided      = "approval.decided"
 	// TypeTest is sent by "send test event" to one endpoint; it cannot be
 	// subscribed to.
 	TypeTest = "webhook.test"
@@ -57,6 +59,8 @@ var Catalogue = []EventType{
 	{TypeContactOptedOut, "A contact opted out of messages."},
 	{TypeContactOptedIn, "A contact opted back in."},
 	{TypeTemplateStatus, "A message template's review status changed: Meta approved, rejected, paused or disabled it."},
+	{TypeApprovalRequested, "A member asked the company's approval for an action (creating a template)."},
+	{TypeApprovalDecided, "An approval request was approved, rejected, or approved but its action failed."},
 }
 
 // The Partner API's events (docs/PARTNERS.md "Webhook events"): only a
@@ -420,4 +424,27 @@ func TemplateStatus(ctx context.Context, tx outbox.DBTX, c TemplateChange) error
 		}
 		return templateData(c, acc.WabaID, time.Now()), nil
 	})
+}
+
+// ApprovalPerson names a member in an approval payload.
+type ApprovalPerson struct {
+	ID   *uuid.UUID `json:"id"`
+	Name string     `json:"name"`
+}
+
+// ApprovalData is the payload of approval.requested and approval.decided.
+type ApprovalData struct {
+	ApprovalID uuid.UUID       `json:"approval_id"`
+	ActionType string          `json:"action_type"`
+	Status     string          `json:"status"`
+	Summary    string          `json:"summary"`
+	Requester  ApprovalPerson  `json:"requester"`
+	DecidedBy  *ApprovalPerson `json:"decided_by"`
+	Reason     *string         `json:"reason"`
+	OccurredAt time.Time       `json:"occurred_at"`
+}
+
+// Approval emits typ (TypeApprovalRequested or TypeApprovalDecided) with d.
+func Approval(ctx context.Context, tx outbox.DBTX, typ string, d ApprovalData) error {
+	return emit(ctx, tx, typ, func(*db.Queries) (any, error) { return d, nil })
 }

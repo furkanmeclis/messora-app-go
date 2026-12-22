@@ -7,6 +7,7 @@ import {
     CheckCheck,
     CircleCheck,
     CircleX,
+    ClipboardCheck,
     ExternalLink,
     FileDown,
     Hand,
@@ -77,6 +78,8 @@ const KINDS: Record<string, Look> = {
     'channel.sync_failed': { icon: Unplug, tone: 'warning' },
     'support.reply': { icon: LifeBuoy, tone: 'primary' },
     'security.new_login': { icon: ShieldAlert, tone: 'warning' },
+    'approval.requested': { icon: ClipboardCheck, tone: 'warning' },
+    'approval.decided': { icon: ClipboardCheck, tone: 'primary' },
 };
 
 /** A kind this version does not know, by its area. */
@@ -88,6 +91,7 @@ const CATEGORIES: Record<string, Look> = {
     contacts: { icon: Users, tone: 'primary' },
     support: { icon: LifeBuoy, tone: 'primary' },
     security: { icon: ShieldAlert, tone: 'warning' },
+    approvals: { icon: ClipboardCheck, tone: 'primary' },
 };
 
 export function notificationLook(kind: string, category: string): Look {

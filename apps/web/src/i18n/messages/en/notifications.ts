@@ -35,6 +35,7 @@ const notifications = {
         billing: 'Plan and billing',
         support: 'Support',
         security: 'Security',
+        approvals: 'Approvals',
     },
     kinds: {
         'conversation.assigned': 'A conversation is assigned to me',
@@ -59,6 +60,8 @@ const notifications = {
         'billing.extension_pause': 'Extensions are about to be paused',
         'support.reply': 'Support replies to my request',
         'security.new_login': 'A new sign-in to my account',
+        'approval.requested': 'Someone asks for my approval',
+        'approval.decided': 'My approval request is decided',
     },
     channels: {
         in_app: 'In the panel',

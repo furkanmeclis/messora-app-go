@@ -15,7 +15,6 @@ import (
 // "Adding a module") or an entry here.
 var mcpExcludedTags = map[string]string{
 	"api-keys":          "API keys are credentials; never a tool.",
-	"approvals":         "Read tools come with the approval notifications.",
 	"assistant":         "The in-panel assistant's own threads and approvals.",
 	"audit":             "Audit log and security reads stay with the owner in the panel.",
 	"auth":              "Sign-in, sessions and two-factor: security, never a tool.",

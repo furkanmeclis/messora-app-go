@@ -66,6 +66,7 @@ const notifications: Messages['notifications'] = {
         contacts: 'Kişiler',
         support: 'Destek',
         security: 'Güvenlik',
+        approvals: 'Onaylar',
         other: 'Diğer',
     },
     kinds: {
@@ -85,6 +86,8 @@ const notifications: Messages['notifications'] = {
         channel_sync_failed: 'Telefondaki WhatsApp verileri aktarılamadığında',
         support_reply: 'Destek talebime yanıt geldiğinde',
         security_new_login: 'Yeni bir cihazdan giriş yapıldığında',
+        approval_requested: 'Biri onayımı istiyor',
+        approval_decided: 'Onay isteğim sonuçlandı',
     },
     channelsTitle: 'Bu bildirim size nereden ulaşsın',
 };

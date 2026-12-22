@@ -37,6 +37,7 @@ const notifications: Messages['notifications'] = {
         billing: 'Tarif und Abrechnung',
         support: 'Support',
         security: 'Sicherheit',
+        approvals: 'Freigaben',
     },
     kinds: {
         'conversation.assigned': 'Mir wird eine Unterhaltung zugewiesen',
@@ -61,6 +62,8 @@ const notifications: Messages['notifications'] = {
         'billing.extension_pause': 'Erweiterungen werden bald pausiert',
         'support.reply': 'Der Support antwortet auf meine Anfrage',
         'security.new_login': 'Neue Anmeldung bei meinem Konto',
+        'approval.requested': 'Jemand bittet um meine Freigabe',
+        'approval.decided': 'Über meine Freigabeanfrage wurde entschieden',
     },
     channels: {
         in_app: 'Im Panel',

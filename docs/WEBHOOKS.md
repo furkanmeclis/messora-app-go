@@ -337,6 +337,29 @@ one; both are `null` otherwise. `source` is `meta` for Meta's webhook and
 new status. Only actual changes are sent; the status a new template gets
 when it is submitted is in the `POST /templates` response, not an event.
 
+### `approval.requested`, `approval.decided`
+
+A member asked the company's approval for an action, and an owner or admin
+decided it (docs: "Approvals"). `action_type` is `template.create` today: a
+member with the "create templates" permission (managers, department leads)
+submitted a template that waits for approval. `status` is `pending` in
+`approval.requested`; in `approval.decided` it is `approved`, `rejected`, or
+`failed` when the approved action itself failed (the template was refused).
+
+```json
+{
+  "approval_id": "01a2…", "action_type": "template.create", "status": "approved",
+  "summary": "order_update (tr)",
+  "requester": { "id": "01a2…", "name": "Ayşe Yılmaz" },
+  "decided_by": { "id": "01a2…", "name": "Mehmet Demir" },
+  "reason": null, "occurred_at": "2026-12-22T09:30:04Z"
+}
+```
+
+`decided_by` and `reason` are `null` in `approval.requested`; `reason` is the
+decider's note when they gave one. `requester.id` is `null` once the member's
+account is gone.
+
 ### `webhook.test`
 
 Sent by "send test event"; cannot be subscribed to.

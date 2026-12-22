@@ -19528,7 +19528,9 @@ export interface components {
             | 'contact.updated'
             | 'contact.opted_out'
             | 'contact.opted_in'
-            | 'template.status';
+            | 'template.status'
+            | 'approval.requested'
+            | 'approval.decided';
         /**
          * @example {
          *       "type": "message.received",

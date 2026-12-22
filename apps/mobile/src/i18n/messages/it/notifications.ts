@@ -67,6 +67,7 @@ const notifications: Messages['notifications'] = {
         contacts: 'Contatti',
         support: 'Assistenza',
         security: 'Sicurezza',
+        approvals: 'Approvazioni',
         other: 'Altro',
     },
     kinds: {
@@ -87,6 +88,8 @@ const notifications: Messages['notifications'] = {
             'I dati WhatsApp del telefono non sono stati trasferiti',
         support_reply: 'L’assistenza ha risposto alla mia richiesta',
         security_new_login: 'Accesso da un nuovo dispositivo',
+        approval_requested: 'Qualcuno chiede la mia approvazione',
+        approval_decided: 'La mia richiesta di approvazione è decisa',
     },
     channelsTitle: 'Dove La raggiunge',
 };

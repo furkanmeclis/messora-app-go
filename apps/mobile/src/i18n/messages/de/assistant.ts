@@ -183,6 +183,8 @@ const assistant: Messages['assistant'] = {
         get_template_draft: 'Vorlagenentwurf ansehen',
         create_template_draft: 'Vorlagenentwurf vorbereiten',
         update_template_draft: 'Vorlagenentwurf ändern',
+        list_approval_requests: 'Freigabeanfragen ansehen',
+        get_approval_request: 'Eine Freigabeanfrage ansehen',
         list_offers: 'Angebote ansehen',
         get_offer: 'Angebot ansehen',
         create_offer: 'Angebot erstellen',
