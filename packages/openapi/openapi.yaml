@@ -13567,6 +13567,106 @@ paths:
               schema: { $ref: "#/components/schemas/InstalledExtensionListResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  # What the in-panel assistant and MCP apps read and change of the Market
+  # (docs/EXTENSIONS.md "The assistant and the Market"): the extensions with
+  # the workspace's state of each, a recommendation with the Market's link,
+  # and an installed extension's settings except the sensitive ones. None of
+  # these installs, removes, buys, tries or cancels anything.
+  /extension-states:
+    get:
+      operationId: listExtensionsForAssistant
+      x-mobile: true
+      tags: [extensions]
+      summary: The extensions with the workspace's state of each
+      description: >-
+        Every extension live for this workspace, as the Market lists it, with whether it is
+        installed, its state in the workspace (`state`: active, paused, not_installed,
+        not_entitled, requires_inactive) and what the plan offers of it (`offer`, with the price,
+        the trial and the company's current right: `offer.right.source` trial while it is tried).
+        `url` is the extension's Market page in the panel. Reads only.
+      security: [{ session: [extensions.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/ExtensionLang" }
+      responses:
+        "200":
+          description: Extensions with their states
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtensionStateListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /extensions/{extensionKey}/suggestion:
+    parameters: [{ $ref: "#/components/parameters/ExtensionKey" }]
+    get:
+      operationId: suggestExtension
+      x-mobile: true
+      tags: [extensions]
+      summary: Recommend an extension with its Market link
+      description: >-
+        The extension's name and summary in `lang`, what the plan offers of it and the Market page
+        (`url`, `/market/<key>`) where a member installs, buys or tries it. Changes nothing: a
+        recommendation is never an installation.
+      security: [{ session: [extensions.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/ExtensionLang" }
+      responses:
+        "200":
+          description: The recommendation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtensionSuggestionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /extensions/{extensionKey}/settings:
+    parameters: [{ $ref: "#/components/parameters/ExtensionKey" }]
+    get:
+      operationId: getExtensionSettings
+      x-mobile: true
+      tags: [extensions]
+      summary: An installed extension's settings
+      description: >-
+        The installed extension's settings (extension.yaml `settings`) with their current values
+        (the manifest's default until one is set), texts in `lang`. Sensitive settings and the
+        connection's fields are never listed. 409 EXTENSION_NOT_INSTALLED when the extension is not
+        installed.
+      security: [{ session: [extensions.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/ExtensionLang" }
+      responses:
+        "200":
+          description: The settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtensionSettingsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateExtensionSettings
+      x-mobile: true
+      tags: [extensions]
+      summary: Change an installed extension's settings
+      description: >-
+        Sets the named settings (`values`: key → value; null goes back to the default); the others
+        keep theirs. 403 EXTENSION_SETTING_SENSITIVE when a key is a sensitive setting or a
+        connection field (details: `values.<key>`), 422 VALIDATION_ERROR for an unknown key or a
+        value of the wrong type or outside the setting's options, 409 EXTENSION_NOT_INSTALLED when
+        the extension is not installed. Only the settings change: never the installation's state,
+        the price, a trial or the company's rights. Audited as `extension.settings_updated`.
+      security: [{ session: [extensions.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/ExtensionLang" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateExtensionSettingsRequest" }
+      responses:
+        "200":
+          description: The settings after the change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtensionSettingsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   # Connections of an installed integration (docs/EXTENSIONS.md §13): one
   # generic flow for every extension. api_key stores the fields (sealed) and
   # messora-extensions tests them; oauth2 answers the address where the
@@ -15275,6 +15375,90 @@ components:
       properties:
         template: { $ref: "#/components/schemas/ExtensionMetaTemplate" }
         message: { type: string, description: Why Meta refused. }
+    ExtensionUseState:
+      type: string
+      enum: [active, paused, not_installed, not_entitled, requires_inactive]
+      description: >-
+        The extension's state in the workspace. active: installed, entitled, not paused, and
+        everything it requires active; paused: installed and entitled but paused; not_installed;
+        not_entitled: installed without a right to it (the plan does not include it and nothing
+        else gives it); requires_inactive: an extension it requires is not active.
+    ExtensionStateItem:
+      type: object
+      required: [key, kind, name, summary, installed, state, offer, url]
+      properties:
+        key: { type: string }
+        kind: { $ref: "#/components/schemas/ExtensionKind" }
+        name: { type: string }
+        summary: { type: string }
+        installed: { type: boolean }
+        state: { $ref: "#/components/schemas/ExtensionUseState" }
+        offer: { $ref: "#/components/schemas/ExtensionOffer" }
+        url: { type: string, description: "The extension's Market page in the panel: /market/<key>." }
+    ExtensionStateListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/ExtensionStateItem" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    ExtensionSuggestion:
+      type: object
+      required: [key, name, summary, offer, url]
+      properties:
+        key: { type: string }
+        name: { type: string }
+        summary: { type: string }
+        offer: { $ref: "#/components/schemas/ExtensionOffer" }
+        url: { type: string, description: "The extension's Market page in the panel: /market/<key>." }
+    ExtensionSuggestionResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/ExtensionSuggestion" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    ExtensionSettingField:
+      type: object
+      required: [key, type, label]
+      properties:
+        key: { type: string }
+        type:
+          type: string
+          enum: [text, select, toggle, number, field_mapping]
+        label: { type: string }
+        options:
+          type: array
+          items: { type: string }
+          description: "select: the allowed values."
+        default:
+          description: The manifest's default (absent without one).
+        value:
+          description: The current value (the default until one is set; absent without either).
+    ExtensionSettings:
+      type: object
+      required: [key, fields]
+      properties:
+        key: { type: string }
+        fields:
+          type: array
+          items: { $ref: "#/components/schemas/ExtensionSettingField" }
+          description: The settings in manifest order, sensitive ones left out.
+    ExtensionSettingsResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/ExtensionSettings" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    UpdateExtensionSettingsRequest:
+      type: object
+      additionalProperties: false
+      required: [values]
+      properties:
+        values:
+          type: object
+          minProperties: 1
+          maxProperties: 50
+          additionalProperties: true
+          description: "Setting key → new value (null: back to the default)."
     ExtensionListResponse:
       type: object
       required: [data, meta]

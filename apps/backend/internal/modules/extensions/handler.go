@@ -201,3 +201,52 @@ func (h *Handler) ListExtensionAutomationPoints(w http.ResponseWriter, r *http.R
 	}
 	httpx.JSON(w, r, http.StatusOK, out)
 }
+
+// ListExtensionsForAssistant implements api.ServerInterface.
+func (h *Handler) ListExtensionsForAssistant(w http.ResponseWriter, r *http.Request, p api.ListExtensionsForAssistantParams) {
+	out, err := h.svc.States(r.Context(), h.langOf(r, p.Lang))
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// SuggestExtension implements api.ServerInterface.
+func (h *Handler) SuggestExtension(w http.ResponseWriter, r *http.Request, key api.ExtensionKey, p api.SuggestExtensionParams) {
+	out, err := h.svc.Suggest(r.Context(), key, h.langOf(r, p.Lang))
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// GetExtensionSettings implements api.ServerInterface.
+func (h *Handler) GetExtensionSettings(w http.ResponseWriter, r *http.Request, key api.ExtensionKey, p api.GetExtensionSettingsParams) {
+	out, err := h.svc.InstalledSettings(r.Context(), key, h.langOf(r, p.Lang))
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// UpdateExtensionSettings implements api.ServerInterface.
+func (h *Handler) UpdateExtensionSettings(w http.ResponseWriter, r *http.Request, key api.ExtensionKey, p api.UpdateExtensionSettingsParams) {
+	var req api.UpdateExtensionSettingsRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	if len(req.Values) == 0 {
+		httpx.WriteError(w, r, apperr.Validation("values", "Name at least one setting."), h.log)
+		return
+	}
+	out, err := h.svc.UpdateInstalledSettings(r.Context(), key, req.Values, h.langOf(r, p.Lang))
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}

@@ -85,6 +85,15 @@ assistant card of Platform settings → AI keys.
    (`privacy_version`): otherwise the call does not run and answers
    `PRIVACY_DECLARATION_CHANGED`, so the model shows the extension again.
    Connected apps (MCP) never get install_extension.
+   The system prompt tells the model to **recommend, never install**: for a
+   need an extension covers it calls suggest_extension and links the Market
+   page (`/market/<key>`); installing, buying, trying, cancelling and
+   removing stay with a member, except the ready content pack above. It
+   reads the pool's states (list_extension_states) and an installed
+   extension's settings, and changes non-sensitive ones with
+   update_extension_settings (a write tool: an approval card first; audited
+   `extension.settings_updated` with `via: assistant`; a sensitive setting
+   answers `EXTENSION_SETTING_SENSITIVE`; docs/EXTENSIONS.md §15.2.1).
 4. Budgets: **8 model calls** per run (`MAX_STEPS`: the answer says it
    stopped), **600,000 tokens** per run (`TOKEN_BUDGET`), **4 minutes**
    per run (`TIME_BUDGET`), 2 minutes and 2,048 output tokens per model
@@ -102,7 +111,7 @@ Chat Completions `tool_calls`/`tool` messages).
 ## Tools: the MCP catalogue, the member's role
 
 There are no tool definitions of the assistant's own: the tools are the
-MCP catalogue's (`apps/backend/internal/modules/mcp/tools.go`, 94 tools in twelve packs).
+MCP catalogue's (`apps/backend/internal/modules/mcp/tools.go`, 96 tools in twelve packs).
 A tool is offered when the plan has the tool's **pack** (`mcp_contacts` …
 `mcp_support`), the operation's own feature and the tool's own (`toolDef.Needs`,
 `ai_agents` for the AI profile tools), and the member's role

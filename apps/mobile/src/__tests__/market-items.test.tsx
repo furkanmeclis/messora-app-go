@@ -182,6 +182,8 @@ const detail = (installed: boolean, state: OfferState = 'included') => ({
 });
 
 let installed = true;
+// Package members listed with offer.package = 'orders' (none by default).
+let members: string[] = [];
 let offerState: OfferState = 'included';
 let calls: { method: string; path: string; search: string; body: string }[] =
     [];
@@ -200,20 +202,52 @@ function mockApi() {
         });
         const m = { request_id: 'r' };
         const base = '/api/v1/extensions/orders';
+        const member = members.find(
+            (k) => url.pathname === `/api/v1/extensions/${k}`,
+        );
+        if (req.method === 'GET' && member)
+            return json({
+                data: {
+                    ...detail(false),
+                    key: member,
+                    name: `Member ${member}`,
+                    offer: { ...offer('included'), package: 'orders' },
+                    privacy: {
+                        ...privacy,
+                        version: 7,
+                        role: `Role of ${member}`,
+                        not_done: [`Never for ${member}`],
+                    },
+                },
+                meta: m,
+            });
         switch (`${req.method} ${url.pathname}`) {
             case `GET ${base}`:
                 return json({ data: detail(installed, offerState), meta: m });
             case 'GET /api/v1/extensions': {
                 const { installation: _i, ...row } = detail(false);
                 return json({
-                    data: (
-                        ['included', 'purchasable', 'hidden', 'owned'] as const
-                    ).map((st) => ({
-                        ...row,
-                        key: `ext-${st}`,
-                        name: `Pack ${st}`,
-                        offer: offer(st),
-                    })),
+                    data: [
+                        ...(
+                            [
+                                'included',
+                                'purchasable',
+                                'hidden',
+                                'owned',
+                            ] as const
+                        ).map((st) => ({
+                            ...row,
+                            key: `ext-${st}`,
+                            name: `Pack ${st}`,
+                            offer: offer(st),
+                        })),
+                        ...members.map((k) => ({
+                            ...row,
+                            key: k,
+                            name: `Member ${k}`,
+                            offer: { ...offer('included'), package: 'orders' },
+                        })),
+                    ],
                     meta: m,
                 });
             }
@@ -295,6 +329,7 @@ function answerAlerts(
 
 beforeEach(async () => {
     installed = true;
+    members = [];
     offerState = 'included';
     await writeSession(WS, {
         origin: 'https://app.messora.tech',
@@ -538,6 +573,49 @@ test.each(['included', 'owned'] as const)(
         ).toBeTruthy();
     },
 );
+
+// Spec §3.4: a package shows every member's privacy declaration; installing
+// one accepts that one's (the main's here: version 3, not the members' 7).
+test('a package shows each member’s declaration; installing accepts its own', async () => {
+    installed = false;
+    members = ['orders-a', 'orders-b'];
+    await render(wrap(<ExtensionDetailScreen extensionKey="orders" />));
+    for (const k of members) {
+        expect(await screen.findByTestId(`member-privacy-${k}`)).toBeTruthy();
+        expect(
+            calls.some(
+                (c) =>
+                    c.method === 'GET' && c.path === `/api/v1/extensions/${k}`,
+            ),
+        ).toBe(true);
+    }
+    // Each member's declaration has its own section, after the page's own.
+    const tree = JSON.stringify(screen.toJSON());
+    expect(tree.indexOf('"Privacy declaration"')).toBeGreaterThan(-1);
+    expect(tree.indexOf('"Privacy: Member orders-a"')).toBeGreaterThan(
+        tree.indexOf('"Privacy declaration"'),
+    );
+    expect(tree).toContain('"Privacy: Member orders-b"');
+    await fireEvent(
+        screen.getByTestId('extension-accept-privacy'),
+        'valueChange',
+        true,
+    );
+    await fireEvent(screen.getByTestId('extension-install'), 'buttonPress');
+    await waitFor(() =>
+        expect(calls.some((c) => c.method === 'POST')).toBe(true),
+    );
+    const post = calls.find((c) => c.method === 'POST')!;
+    expect(post.path).toBe('/api/v1/extensions/orders/installation');
+    expect(JSON.parse(post.body).privacy_version).toBe(3);
+});
+
+test('an extension outside a package shows no member declarations', async () => {
+    installed = false;
+    await render(wrap(<ExtensionDetailScreen extensionKey="orders" />));
+    expect(await screen.findByTestId('extension-install')).toBeTruthy();
+    expect(screen.queryByTestId(/^member-privacy-/)).toBeNull();
+});
 
 test('the market list shows every extension, whatever its offer', async () => {
     await render(wrap(<MarketScreen />));

@@ -35,6 +35,8 @@ const market: Messages['market'] = {
             'In der Sprache angelegt, die Sie beim Installieren wählen. Vorhandene Tags, Gruppen und Segmente mit demselben Namen werden stattdessen verwendet.',
         privacy: 'Datenschutzerklärung',
         privacyVersion: 'Version {version} der Erklärung',
+        privacyAccept: 'Wer {name} installiert, akzeptiert diese Erklärung.',
+        memberPrivacy: 'Datenschutz: {name}',
     },
     preview: {
         title: 'Vorschau',

@@ -1284,6 +1284,7 @@ const apiTexts: ApiTexts = {
             'Pago tardío de una extensión convertido en saldo a favor',
         'extension.restore': 'Elementos de la extensión restaurados',
         'extension.purchase': 'Extensión pagada',
+        'extension.settings_updated': 'Ajustes de la extensión cambiados',
         'extension.uninstall': 'Extensión eliminada',
         'mobile_error.update': 'Error de la aplicación móvil cambiado',
         'platform.admin_mcp_connection_create':

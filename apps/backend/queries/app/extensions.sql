@@ -92,6 +92,12 @@ INSERT INTO extension_installations (extension_key, version, language, installed
 VALUES (@extension_key, @version, @language, sqlc.narg(installed_by))
 RETURNING *;
 
+-- name: UpdateExtensionInstallationSettings :one
+-- An installation's settings (the manifest's settings, values only); its
+-- state, version and everything else stay.
+UPDATE extension_installations SET settings = @settings, updated_at = now() WHERE id = @id
+RETURNING *;
+
 -- name: DeleteExtensionInstallation :execrows
 DELETE FROM extension_installations WHERE id = @id;
 

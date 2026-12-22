@@ -80,10 +80,12 @@ settings:
     type: toggle
     label: setting.timeline_summary
     default: false                      # privacy flow conversation_summary is optional
+    sensitive: true                     # shares conversations with Twenty: a member decides
   - key: timeline_full
     type: toggle
     label: setting.timeline_full
     default: false
+    sensitive: true
 
 contributes:
   audience_sources:
