@@ -449,7 +449,7 @@ export type FigureView = {
  * with its change in points. Green when it moved the good way.
  */
 export function figureView(
-    f: Figure,
+    f: Figure<string>,
     t: Translate,
     n: Numbers,
     duration: (seconds: number) => string,

@@ -15,6 +15,7 @@ export function TrendFigure({
     tone,
     direction,
     id,
+    note,
 }: {
     label: string;
     value: string;
@@ -25,6 +26,8 @@ export function TrendFigure({
     direction?: 'up' | 'down' | 'flat';
     /** Names the figure for tests (data-figure). */
     id?: string;
+    /** A second, quieter line under the value (another currency). */
+    note?: string;
 }) {
     const way =
         direction ??
@@ -44,6 +47,11 @@ export function TrendFigure({
             <span className="text-2xl leading-tight font-semibold tracking-tight break-words tabular-nums">
                 {value}
             </span>
+            {note && (
+                <span className="truncate text-xs text-muted-foreground tabular-nums">
+                    {note}
+                </span>
+            )}
             {change && (
                 <span
                     className={cn(

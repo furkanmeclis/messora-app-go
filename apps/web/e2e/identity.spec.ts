@@ -80,7 +80,7 @@ test('the platform admin enrols two-factor authentication and invites the first 
         { mode: 0o600 }, // the second factor: owner-only
     );
     await page.getByRole('link', { name: 'Continue to the panel' }).click();
-    await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+    await expect(page.getByTestId('admin-breadcrumbs')).toBeVisible();
 
     // The installation's first workspace has no people yet.
     await page.goto(PLATFORM.adminUrl + '/tenants');

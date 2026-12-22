@@ -1,14 +1,8 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import {
-    AlertTriangle,
     Building2,
-    CheckCircle2,
-    ChevronRight,
-    CircleAlert,
-    Clock,
     CreditCard,
     Gem,
     Handshake,
@@ -18,352 +12,80 @@ import {
     ShieldCheck,
     Wallet,
 } from 'lucide-react';
+import { AttentionList } from '@/components/attention-list';
 import { useMoney } from '@/components/billing';
 import { useFormatDateTime } from '@/components/display-preferences';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { useT } from '@/i18n/client';
+import { TrendFigure } from '@/components/trend-figure';
+import { useNumbers, useT } from '@/i18n/client';
+import { adminFigures, adminRows } from '@/lib/admin-home';
+import { figureView } from '@/lib/home';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { DailyChart } from './daily-chart';
-import { Metrics, useNum, type Metric } from './google/google-ui';
 
 type Overview = Schemas['PlatformOverview'];
-type Attention = Schemas['PlatformAttention'];
 type Event = Schemas['PlatformRecentEvent'];
 
-/** The list in the panel that shows what is counted. */
-const LISTS: Record<Attention['kind'], string> = {
-    failed_cards: '/card-payments',
-    overdue_tickets: '/tickets?status=open',
-    errors: '/errors?status=open',
-    failed_data_requests: '/data-requests?status=failed',
-    read_only: '/subscriptions?status=read_only',
-    past_due: '/subscriptions?status=past_due',
-    overdue_proformas: '/proformas?status=open',
-    data_requests: '/data-requests?status=pending_approval',
-    unmatched_transfers: '/payments?status=unmatched',
-    failed_onboardings: '/onboardings?status=failed',
-    open_tickets: '/tickets?status=open',
-    plan_requests: '/plan-requests?status=open',
-    provider_applications: '/providers?status=pending',
-    pending_invoices: '/invoices?status=pending',
-    trials_ending: '/subscriptions?status=trial',
-    feedback: '/feedback?status=new',
-    my_tickets: '/tickets?assignee=me&status=open',
-    mobile_errors: '/mobile/errors?status=open',
-};
-
-const LEVELS = {
-    critical: {
-        icon: CircleAlert,
-        text: 'text-destructive',
-        bg: 'bg-destructive/10',
-    },
-    warning: { icon: AlertTriangle, text: 'text-warning', bg: 'bg-warning/10' },
-    info: { icon: Clock, text: 'text-muted-foreground', bg: 'bg-muted' },
-} as const;
-
-/** What waits for the team, by urgency; each row opens its list. */
-export function AttentionCard({ items }: { items: Attention[] }) {
+/** What waits for the team, ranked by the API; each row opens its list. */
+export function AdminAttention({ overview }: { overview: Overview }) {
     const t = useT();
     const money = useMoney();
     const when = useFormatDateTime();
     return (
-        <Card data-testid="attention">
-            <CardHeader>
-                <CardTitle className="text-base">
-                    {t('adminHome.attention.title')}
-                </CardTitle>
-            </CardHeader>
-            <CardContent>
-                {items.length === 0 ? (
-                    <div className="flex items-center gap-4 rounded-lg bg-success/5 p-4 ring-1 ring-success/20">
-                        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-success/10 text-success">
-                            <CheckCircle2 className="size-5" aria-hidden />
-                        </span>
-                        <div>
-                            <p className="font-medium">
-                                {t('adminHome.attention.empty')}
-                            </p>
-                            <p className="text-sm text-muted-foreground">
-                                {t('adminHome.attention.emptyHint')}
-                            </p>
-                        </div>
-                    </div>
-                ) : (
-                    <div className="grid gap-5">
-                        {(['critical', 'warning', 'info'] as const).map(
-                            (level) => {
-                                const rows = items.filter(
-                                    (i) => i.level === level,
-                                );
-                                if (rows.length === 0) return null;
-                                const l = LEVELS[level];
-                                return (
-                                    <section key={level} data-level={level}>
-                                        <h3
-                                            className={cn(
-                                                'mb-1.5 flex items-center gap-1.5 text-xs font-semibold',
-                                                l.text,
-                                            )}
-                                        >
-                                            <l.icon
-                                                className="size-3.5"
-                                                aria-hidden
-                                            />
-                                            {t(
-                                                `adminHome.attention.level.${level}`,
-                                            )}
-                                        </h3>
-                                        <ul className="grid gap-x-6 md:grid-cols-2">
-                                            {rows.map((i) => (
-                                                <li
-                                                    key={i.kind}
-                                                    className="min-w-0"
-                                                >
-                                                    <Link
-                                                        href={LISTS[i.kind]}
-                                                        className="group -mx-2 flex items-center gap-3 rounded-lg p-2 transition-colors outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50"
-                                                        data-testid={`attention-${i.kind}`}
-                                                    >
-                                                        <span
-                                                            className={cn(
-                                                                'flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-sm font-semibold text-foreground tabular-nums',
-                                                                l.bg,
-                                                            )}
-                                                        >
-                                                            {i.count}
-                                                        </span>
-                                                        <span className="min-w-0 flex-1 text-sm">
-                                                            <span className="block font-medium">
-                                                                {t(
-                                                                    `adminHome.attention.kind.${i.kind}`,
-                                                                )}
-                                                            </span>
-                                                            {(i.amount ||
-                                                                i.amount_try ||
-                                                                i.at) && (
-                                                                <span
-                                                                    className="block text-xs text-muted-foreground"
-                                                                    suppressHydrationWarning
-                                                                >
-                                                                    {i.amount ||
-                                                                    i.amount_try
-                                                                        ? [
-                                                                              i.amount &&
-                                                                                  money(
-                                                                                      i.amount,
-                                                                                      'USD',
-                                                                                  ),
-                                                                              i.amount_try &&
-                                                                                  money(
-                                                                                      i.amount_try,
-                                                                                      'TRY',
-                                                                                  ),
-                                                                          ]
-                                                                              .filter(
-                                                                                  Boolean,
-                                                                              )
-                                                                              .join(
-                                                                                  ' + ',
-                                                                              )
-                                                                        : t(
-                                                                              i.kind ===
-                                                                                  'errors' ||
-                                                                                  i.kind ===
-                                                                                      'mobile_errors'
-                                                                                  ? 'adminHome.attention.lastSeen'
-                                                                                  : 'adminHome.attention.nextDue',
-                                                                              {
-                                                                                  time: when(
-                                                                                      i.at!,
-                                                                                  ),
-                                                                              },
-                                                                          )}
-                                                                </span>
-                                                            )}
-                                                        </span>
-                                                        <ChevronRight
-                                                            className="size-4 shrink-0 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5"
-                                                            aria-hidden
-                                                        />
-                                                    </Link>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </section>
-                                );
-                            },
-                        )}
-                    </div>
-                )}
-            </CardContent>
-        </Card>
+        <AttentionList
+            rows={adminRows(overview, t, { money, time: when })}
+            title={t('adminHome.attention.title')}
+            emptyTitle={t('adminHome.attention.empty')}
+            emptyBody={t('adminHome.attention.emptyHint')}
+        />
     );
 }
 
-type Series = 'revenue' | 'messages' | 'signups';
-const CHARTS = ['revenue', 'messages', 'signups'] as const;
-
-/** The period's figures against the one before, and one of them by day. */
-export function BusinessSection({ overview: o }: { overview: Overview }) {
+/** The period's four figures against the one before; zeros left out. */
+export function AdminFigures({ overview: o }: { overview: Overview }) {
     const t = useT();
-    const num = useNum();
+    const numbers = useNumbers();
     const money = useMoney();
-    const m = o.metrics;
-    // Dollars, and beside them what still came in for lira documents. Only
-    // lira until the first dollar payment.
-    const lira = Number(m.revenue) === 0 && Number(m.revenue_try) > 0;
-    const [main, other] = lira
-        ? (['TRY', 'USD'] as const)
-        : (['USD', 'TRY'] as const);
-    const [now, before] = lira
-        ? [m.revenue_try, m.previous_revenue_try]
-        : [m.revenue, m.previous_revenue];
-    // The figure that has something to show first.
-    const [shown, setShown] = useState<Series>(() =>
-        Number(now) > 0
-            ? 'revenue'
-            : m.messages.value > 0
-              ? 'messages'
-              : m.signups.value > 0
-                ? 'signups'
-                : 'revenue',
-    );
-    const items: Metric<Series | 'companies'>[] = [
-        {
-            id: 'revenue',
-            label: t('adminHome.business.revenue'),
-            value: money(now, main),
-            now: Number(now),
-            before: Number(before),
-            beforeText: money(before, main),
-            note:
-                !lira && Number(m.revenue_try) > 0
-                    ? `+ ${money(m.revenue_try, 'TRY')}`
-                    : undefined,
-        },
-        {
-            id: 'messages',
-            label: t('adminHome.business.messages'),
-            value: num(m.messages.value),
-            now: m.messages.value,
-            before: m.messages.previous,
-            beforeText: num(m.messages.previous),
-            note:
-                m.failed_messages.value > 0
-                    ? t('adminHome.business.failedNote', {
-                          count: num(m.failed_messages.value),
-                      })
-                    : undefined,
-        },
-        {
-            id: 'signups',
-            label: t('adminHome.business.signups'),
-            value: num(m.signups.value),
-            now: m.signups.value,
-            before: m.signups.previous,
-            beforeText: num(m.signups.previous),
-        },
-        {
-            id: 'companies',
-            label: t('adminHome.business.companies'),
-            value: num(m.companies_with_messages.value),
-            now: m.companies_with_messages.value,
-            before: m.companies_with_messages.previous,
-            beforeText: num(m.companies_with_messages.previous),
-            note: t('adminHome.business.of', { count: num(o.tenants) }),
-        },
-    ];
+    const figures = adminFigures(o);
+    if (figures.length === 0) return null;
     return (
-        <section className="grid gap-3" data-testid="business">
-            <h2 className="text-base font-semibold">
-                {t('adminHome.business.title', { count: o.days })}
-            </h2>
-            <Metrics
-                items={items}
-                days={o.days}
-                selected={shown}
-                selectable={CHARTS}
-                onSelect={(id) => id !== 'companies' && setShown(id)}
-            />
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-sm">
-                        {t(`adminHome.business.perDay.${shown}`)}
-                    </CardTitle>
-                </CardHeader>
-                <CardContent className="grid gap-3">
-                    <DailyChart
-                        testId="overview-chart"
-                        series={
-                            shown === 'messages'
-                                ? [
-                                      {
-                                          id: 'outbound',
-                                          label: t(
-                                              'adminHome.business.outbound',
-                                          ),
-                                      },
-                                      {
-                                          id: 'inbound',
-                                          label: t(
-                                              'adminHome.business.inbound',
-                                          ),
-                                      },
-                                  ]
-                                : [
-                                      {
-                                          id: shown,
-                                          label: t(
-                                              `adminHome.business.${shown}`,
-                                          ),
-                                      },
-                                  ]
-                        }
-                        extra={
-                            shown === 'messages'
-                                ? {
-                                      id: 'failed',
-                                      label: t('adminHome.business.failed'),
-                                  }
-                                : shown === 'revenue' &&
-                                    !lira &&
-                                    Number(m.revenue_try) > 0
-                                  ? {
-                                        id: 'revenue_other',
-                                        label: `${t('adminHome.business.revenue')} (${other})`,
-                                        format: (v) =>
-                                            money(v.toFixed(2), other),
-                                    }
-                                  : undefined
-                        }
-                        points={o.series.map((d) => ({
-                            ...d,
-                            revenue: Number(lira ? d.revenue_try : d.revenue),
-                            revenue_other: Number(
-                                lira ? d.revenue : d.revenue_try,
-                            ),
-                        }))}
-                        format={
-                            // useMoney reads a number as minor units.
-                            shown === 'revenue'
-                                ? (v) => money(v.toFixed(2), main)
-                                : num
-                        }
-                        empty={t(`adminHome.business.empty.${shown}`)}
-                        emptyHint={t('adminHome.business.emptyHint')}
-                    />
-                    {shown === 'messages' && (
-                        <p className="text-xs text-muted-foreground">
-                            {t('adminHome.business.counted')}
-                        </p>
-                    )}
-                </CardContent>
-            </Card>
+        <section aria-labelledby="admin-figures" className="space-y-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <h2 id="admin-figures" className="font-medium">
+                    {t('adminHome.figures.title', { count: o.days })}
+                </h2>
+                <span className="text-xs text-muted-foreground">
+                    {t('adminHome.figures.compare', { count: o.days })}
+                </span>
+            </div>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                {figures.map((f) => {
+                    const view = figureView(f, t, numbers, String);
+                    return (
+                        <TrendFigure
+                            key={f.key}
+                            id={f.key}
+                            label={t(`adminHome.figures.${f.key}`)}
+                            {...view}
+                            value={
+                                f.money
+                                    ? money(f.money.amount, f.money.currency)
+                                    : view.value
+                            }
+                            note={
+                                f.other
+                                    ? `+ ${money(f.other.amount, f.other.currency)}`
+                                    : undefined
+                            }
+                        />
+                    );
+                })}
+            </div>
         </section>
     );
 }
+
+/** How many events the home lists. */
+const RECENT = 6;
 
 const EVENTS: Record<
     Event['kind'],
@@ -391,27 +113,29 @@ const EVENTS: Record<
     number_connected: { icon: Phone, href: (e) => `/onboardings/${e.ref_id}` },
 };
 
-/** The latest events, each with a link to its record. */
+/** The latest events in one line each, with a link to its record. */
 export function RecentCard({ events }: { events: Event[] }) {
     const t = useT();
     const money = useMoney();
     const when = useFormatDateTime();
     return (
-        <Card data-testid="recent">
-            <CardHeader>
-                <CardTitle className="text-base">
-                    {t('adminHome.recent.title')}
-                </CardTitle>
-            </CardHeader>
-            <CardContent>
+        <section
+            aria-labelledby="admin-recent"
+            className="space-y-3"
+            data-testid="recent"
+        >
+            <h2 id="admin-recent" className="font-medium">
+                {t('adminHome.recent.title')}
+            </h2>
+            <div className="rounded-xl bg-card px-2 py-1 ring-1 ring-foreground/10">
                 {events.length === 0 ? (
-                    <p className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
+                    <p className="flex items-center gap-2 px-2 py-3 text-sm text-muted-foreground">
                         <Inbox className="size-4" aria-hidden />
                         {t('adminHome.recent.empty')}
                     </p>
                 ) : (
                     <ol className="grid">
-                        {events.map((e) => {
+                        {events.slice(0, RECENT).map((e) => {
                             const { icon: Icon, href } = EVENTS[e.kind];
                             // Free text only where it says more than the kind.
                             const what =
@@ -428,48 +152,45 @@ export function RecentCard({ events }: { events: Event[] }) {
                                 >
                                     <Link
                                         href={href(e)}
-                                        className="-mx-2 flex gap-3 rounded-lg p-2 transition-colors outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50"
+                                        className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition-colors outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50"
                                     >
-                                        <span
+                                        <Icon
                                             className={cn(
-                                                'mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground',
+                                                'size-3.5 shrink-0 text-muted-foreground',
                                                 e.kind === 'card_failed' &&
-                                                    'bg-destructive/10 text-destructive',
+                                                    'text-destructive',
                                             )}
-                                        >
-                                            <Icon
-                                                className="size-3.5"
-                                                aria-hidden
-                                            />
-                                        </span>
-                                        <span className="min-w-0 flex-1 text-sm">
-                                            <span className="flex items-baseline justify-between gap-3">
-                                                <span className="truncate font-medium">
-                                                    {t(
-                                                        `adminHome.recent.kind.${e.kind}`,
-                                                    )}
+                                            aria-hidden
+                                        />
+                                        <span className="min-w-0 flex-1 truncate">
+                                            <span className="font-medium">
+                                                {t(
+                                                    `adminHome.recent.kind.${e.kind}`,
+                                                )}
+                                            </span>
+                                            {(e.tenant?.name || what) && (
+                                                <span className="text-muted-foreground">
+                                                    {' · '}
+                                                    {[e.tenant?.name, what]
+                                                        .filter(Boolean)
+                                                        .join(' · ')}
                                                 </span>
-                                                <time
-                                                    dateTime={e.at}
-                                                    className="shrink-0 text-xs text-muted-foreground tabular-nums"
-                                                    suppressHydrationWarning
-                                                >
-                                                    {when(e.at)}
-                                                </time>
-                                            </span>
-                                            <span className="block truncate text-muted-foreground">
-                                                {[e.tenant?.name, what]
-                                                    .filter(Boolean)
-                                                    .join(' · ')}
-                                            </span>
+                                            )}
                                         </span>
+                                        <time
+                                            dateTime={e.at}
+                                            className="shrink-0 text-xs text-muted-foreground tabular-nums"
+                                            suppressHydrationWarning
+                                        >
+                                            {when(e.at)}
+                                        </time>
                                     </Link>
                                 </li>
                             );
                         })}
                     </ol>
                 )}
-            </CardContent>
-        </Card>
+            </div>
+        </section>
     );
 }

@@ -169,7 +169,7 @@ test('the platform admin adds a passkey after TOTP and signs in with it', async 
     // Codes of steps no other sign-in of the run used (each works once).
     await page.getByLabel('Digit 1 of 6').fill(await platformCode(page));
     await page.getByRole('button', { name: 'Verify' }).click();
-    await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+    await expect(page.getByTestId('admin-breadcrumbs')).toBeVisible();
 
     await page.goto(PLATFORM.adminUrl + '/sign-in');
     await expect(page.getByTestId('provider-github')).toBeVisible();
@@ -189,6 +189,6 @@ test('the platform admin adds a passkey after TOTP and signs in with it', async 
     await page.goto(PLATFORM.adminUrl + '/login');
     await shot(page, '06-admin-login-passkey');
     await passkeySignIn(page);
-    await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+    await expect(page.getByTestId('admin-breadcrumbs')).toBeVisible();
     await ctx.close();
 });

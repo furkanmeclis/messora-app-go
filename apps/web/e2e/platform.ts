@@ -18,8 +18,9 @@ export async function signInAdmin(page: Page): Promise<void> {
     for (let attempt = 0; ; attempt++) {
         await page.getByLabel('Digit 1 of 6').fill(await platformCode(page));
         await page.getByRole('button', { name: 'Verify' }).click();
+        // The breadcrumbs are on every page of the panel, whatever its title.
         const ok = await page
-            .getByRole('heading', { name: 'Overview' })
+            .getByTestId('admin-breadcrumbs')
             .waitFor({ timeout: 5_000 })
             .then(() => true)
             .catch(() => false);

@@ -26,7 +26,7 @@ test('the shell: logo, breadcrumbs, shortcuts and language', async ({
     );
 
     // G then T opens Companies; the breadcrumbs follow.
-    await page.getByRole('heading', { name: 'Overview', level: 1 }).click();
+    await page.getByTestId('admin-home-heading').click();
     await page.keyboard.press('g');
     await page.keyboard.press('t');
     await expect(page).toHaveURL(/\/tenants$/);
