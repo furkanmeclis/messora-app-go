@@ -21,6 +21,13 @@ import {
     type UninstallResult,
 } from '@/features/market/api';
 import { ExtensionDetailScreen } from '@/features/market/extension-detail';
+import {
+    OfferPill,
+    canInstall,
+    offerPrice,
+    offerTrial,
+} from '@/features/market/parts';
+import { MarketScreen } from '@/features/market/market-screen';
 import { uninstallSummary } from '@/features/market/installed';
 import { I18nProvider } from '@/i18n/i18n';
 import { dictionaries } from '@/i18n/messages';
@@ -44,6 +51,11 @@ jest.mock('expo-audio', () => ({
 jest.mock('expo-video', () => ({
     useVideoPlayer: () => ({}),
     VideoView: () => null,
+}));
+
+jest.mock('expo-router', () => ({
+    useRouter: () => ({ push: jest.fn() }),
+    Stack: { Screen: () => null },
 }));
 
 const WS = 'app.messora.tech~t1';
@@ -116,7 +128,27 @@ const privacy = {
     version: 3,
 };
 
-const detail = (installed: boolean) => ({
+type OfferState = 'included' | 'purchasable' | 'hidden' | 'owned';
+const offer = (state: OfferState) => ({
+    state,
+    included_in: ['pro'],
+    requires: [],
+    package: null,
+    ...(state === 'purchasable'
+        ? {
+              price: {
+                  model: 'subscription',
+                  currency: 'TRY',
+                  month: '100.00',
+                  year: '1000.00',
+              },
+              trial_available: true,
+              trial_days: 14,
+          }
+        : {}),
+});
+
+const detail = (installed: boolean, state: OfferState = 'included') => ({
     key: 'orders',
     name: 'Order pack',
     kind: 'content',
@@ -129,6 +161,7 @@ const detail = (installed: boolean) => ({
     guide: 'Use it.',
     icon_svg: '',
     installed,
+    offer: offer(state),
     workspace_language: 'tr',
     items: [
         { kind: 'tag', key: 'vip', name: 'VIP' },
@@ -149,6 +182,7 @@ const detail = (installed: boolean) => ({
 });
 
 let installed = true;
+let offerState: OfferState = 'included';
 let calls: { method: string; path: string; search: string; body: string }[] =
     [];
 
@@ -168,7 +202,21 @@ function mockApi() {
         const base = '/api/v1/extensions/orders';
         switch (`${req.method} ${url.pathname}`) {
             case `GET ${base}`:
-                return json({ data: detail(installed), meta: m });
+                return json({ data: detail(installed, offerState), meta: m });
+            case 'GET /api/v1/extensions': {
+                const { installation: _i, ...row } = detail(false);
+                return json({
+                    data: (
+                        ['included', 'purchasable', 'hidden', 'owned'] as const
+                    ).map((st) => ({
+                        ...row,
+                        key: `ext-${st}`,
+                        name: `Pack ${st}`,
+                        offer: offer(st),
+                    })),
+                    meta: m,
+                });
+            }
             case `POST ${base}/installation`:
             case `POST ${base}/installation/restore`:
                 return json({ data: detail(true).installation, meta: m });
@@ -247,6 +295,7 @@ function answerAlerts(
 
 beforeEach(async () => {
     installed = true;
+    offerState = 'included';
     await writeSession(WS, {
         origin: 'https://app.messora.tech',
         accessToken: 'tok',
@@ -442,5 +491,133 @@ test('installs in the workspace language by default', async () => {
         privacy_version: 3,
         lang: 'en',
         content_language: 'tr',
+    });
+});
+
+test('a purchasable extension has no buy or install control, no link', async () => {
+    installed = false;
+    offerState = 'purchasable';
+    await render(wrap(<ExtensionDetailScreen extensionKey="orders" />));
+    expect(await screen.findByTestId('extension-web-only')).toBeTruthy();
+    expect(screen.getByText('Use the web panel to buy')).toBeTruthy();
+    expect(screen.getByText('Available to buy')).toBeTruthy();
+    expect(screen.getByTestId('extension-price')).toBeTruthy();
+    expect(screen.getByText('Try: 14 days')).toBeTruthy();
+    expect(screen.queryByTestId('extension-install')).toBeNull();
+    expect(screen.queryByTestId('extension-accept-privacy')).toBeNull();
+    // Nothing on the screen is a link or carries a URL.
+    expect(JSON.stringify(screen.toJSON())).not.toMatch(
+        /https?:(?!\/\/www\.w3\.org)|href|Linking|purchase|\/buy/i,
+    );
+    expect(calls.some((c) => /purchase|trial/.test(c.path))).toBe(false);
+});
+
+test('a hidden extension says it is on a higher plan and cannot install', async () => {
+    installed = false;
+    offerState = 'hidden';
+    await render(wrap(<ExtensionDetailScreen extensionKey="orders" />));
+    expect(await screen.findByTestId('extension-web-only')).toBeTruthy();
+    expect(screen.getAllByText('On a higher plan').length).toBeGreaterThan(0);
+    expect(screen.queryByTestId('extension-install')).toBeNull();
+});
+
+test.each(['included', 'owned'] as const)(
+    'an %s extension installs',
+    async (state) => {
+        installed = false;
+        offerState = state;
+        await render(wrap(<ExtensionDetailScreen extensionKey="orders" />));
+        expect(await screen.findByTestId('extension-install')).toBeTruthy();
+        expect(screen.queryByTestId('extension-web-only')).toBeNull();
+        expect(
+            screen.getByText(
+                state === 'included'
+                    ? 'Included in your plan — free'
+                    : 'You have access',
+            ),
+        ).toBeTruthy();
+    },
+);
+
+test('the market list shows every extension, whatever its offer', async () => {
+    await render(wrap(<MarketScreen />));
+    for (const st of ['included', 'purchasable', 'hidden', 'owned'])
+        expect(await screen.findByTestId(`extension-ext-${st}`)).toBeTruthy();
+});
+
+test.each([
+    ['included', 'Included in your plan — free'],
+    ['purchasable', 'Available to buy'],
+    ['hidden', 'On a higher plan'],
+    ['owned', 'You have access'],
+] as const)('the %s badge reads %s', async (state, text) => {
+    await render(wrap(<OfferPill state={state} />));
+    expect(screen.getByText(text)).toBeTruthy();
+    expect(canInstall(state)).toBe(state === 'included' || state === 'owned');
+});
+
+describe('price and trial badges', () => {
+    const t = createTranslator(dictionaries.en, 'en');
+    const base = {
+        state: 'purchasable' as const,
+        included_in: [],
+        requires: [],
+        package: null,
+    };
+
+    test('a subscription shows its monthly price', () => {
+        expect(
+            offerPrice(
+                {
+                    ...base,
+                    price: {
+                        model: 'subscription',
+                        currency: 'USD',
+                        month: '20.00',
+                    },
+                },
+                t,
+                'en',
+            ),
+        ).toBe('$20.00 / month');
+    });
+
+    test('a one-time price says so', () => {
+        expect(
+            offerPrice(
+                {
+                    ...base,
+                    price: {
+                        model: 'one_time',
+                        currency: 'USD',
+                        once: '50.00',
+                    },
+                },
+                t,
+                'en',
+            ),
+        ).toBe('$50.00 one-time');
+    });
+
+    test('no price once the workspace has the right, or without a price', () => {
+        const price = {
+            model: 'subscription',
+            currency: 'USD',
+            month: '20.00',
+        } as const;
+        expect(
+            offerPrice({ ...base, state: 'owned', price }, t, 'en'),
+        ).toBeNull();
+        expect(offerPrice(base, t, 'en')).toBeNull();
+    });
+
+    test('the trial badge needs an available trial with days', () => {
+        expect(
+            offerTrial({ ...base, trial_available: true, trial_days: 7 }, t),
+        ).toBe('Try: 7 days');
+        expect(
+            offerTrial({ ...base, trial_available: false, trial_days: 7 }, t),
+        ).toBeNull();
+        expect(offerTrial(base, t)).toBeNull();
     });
 });

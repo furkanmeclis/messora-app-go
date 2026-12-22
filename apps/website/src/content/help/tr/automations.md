@@ -30,7 +30,7 @@ Otomasyonlar, bir şey olduğunda sizin yerinize harekete geçer: gelen bir mesa
 Kenar çubuğundan **Otomasyonlar** sayfasını açın. Listede her otomasyonun adı, tetikleyicisi, **Etkin** anahtarı, çalışma sayısı ve son çalışma zamanı görünür. Sayfanın üstünde iki başlangıç noktası vardır:
 
 - **Yeni otomasyon**: boş bir tuvalle başlar.
-- **Hazır otomasyonlar**: denenmiş bir akışı tek tıkla ekler (aşağıda).
+- **Hazır otomasyonlar**: denenmiş akışların bulunduğu Market rafını açar (aşağıda).
 
 > **Not:** Otomasyonları görmek ve düzenlemek rolünüzün izinlerine bağlıdır. Yalnızca görüntüleme izniniz varsa editörde "Bu otomasyonu görüntüleyebilirsiniz ancak değiştiremezsiniz." uyarısını görürsünüz. Ayrıntılar için [Roller ve izinler](/help/roles-and-permissions).
 
@@ -91,9 +91,9 @@ AI adımları için çalışma alanında yapay zekânın açık olması gerekir;
 
 ## Hazır otomasyonlar ve sektör önerileri
 
-**Hazır otomasyonlar** sayfasında karşılama, abonelikten çıkma talebi, temsilciye devir, 24 saatlik pencere hatırlatması, cevapsız müşteriyi takip, kampanya sonrası takip, olumlu ve olumsuz müşteri dönüşü gibi akışlar bulunur. **Ekle** ile eklenen otomasyon kapalı başlar ve tamamen düzenlenebilir. Bazı akışlarda sizin seçmeniz gereken değerler (örneğin hangi şablon) vardır; bu düğümler **Kurulum gerekli** olarak işaretlenir ve doldurulana kadar otomasyon açılamaz. **AI gerekli** etiketli olanlar yapay zekâ ister.
+Hazır otomasyonlar, **Market**'te **Hazır otomasyonlar** kategorisindeki ücretsiz içerik paketleridir: yeni müşteri karşılama, abonelikten çıkma talebi, temsilciye devir, 24 saatlik pencere hatırlatması, cevapsız müşteriyi takip, kampanya sonrası takip, olumlu ve olumsuz müşteri dönüşü ve dahası. Otomasyonlar sayfasındaki **Hazır otomasyonlar** düğmesi bu rafı açar. Birini açın, neler eklediğine bakın ve gizlilik beyanını onaylayarak istediğiniz dilde kurun (sahip ve yöneticiler). Otomasyon kapalı başlar ve tamamen düzenlenebilir. Bazı akışlarda sizin seçmeniz gereken değerler (örneğin hangi şablon) vardır; bu düğümler **Kurulum gerekli** olarak işaretlenir ve doldurulana kadar otomasyon açılamaz. Yapay zekâyla yanıt veren ya da bilgi okuyanlar için AI ajanları eklentisinin kurulu ve etkin olması gerekir.
 
-Kurulum sihirbazında ya da genel bakış sayfasındaki **Sektörünüz için öneriler** kartında sektörünüzü seçtiyseniz, **Önerilen otomasyonlar** bölümünden sektörünüze göre metni hazırlanmış otomasyonları da toplu olarak oluşturabilirsiniz. Bunlar da kapalı kurulur.
+Kurulum sihirbazında ya da genel bakış sayfasındaki **Sektörünüz için öneriler** kartında sektörünüzü seçtiyseniz, **Önerilen otomasyonlar** sektörünüze uyan hazır otomasyonları listeler; her biri Market sayfasını açar.
 
 ## Açma, kapatma ve kaydetme
 

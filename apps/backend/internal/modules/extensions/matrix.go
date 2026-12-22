@@ -52,6 +52,23 @@ func checkMatrix(rules map[string]string, requires map[string][]string) error {
 	return nil
 }
 
+// effectiveCell is the cell of key a company on planKey sees: the row
+// (a purchasable row on a free extension reads as included,
+// entitlements.CellOffer), else the manifest's default ("" for an
+// extension without a manifest).
+func effectiveCell(planKey string, rules map[string]string, key string, manifests map[string]version) string {
+	if st, ok := rules[key]; ok {
+		if v, ok := manifests[key]; ok {
+			return entitlements.CellOffer(st, v.offerManifest())
+		}
+		return st
+	}
+	if v, ok := manifests[key]; ok {
+		return entitlements.DefaultOffer(planKey, v.offerManifest())
+	}
+	return ""
+}
+
 // downgraded reports whether a cell change takes an extension out of the
 // plan: the companies on it lose what they had for free.
 func downgraded(old, next string) bool {
@@ -212,15 +229,8 @@ func (s *Service) UpdatePlanExtensions(ctx context.Context, planKey string, req 
 		for _, r := range rows {
 			stored[r.ExtensionKey] = r.State
 		}
-		// The cell a company sees: the row, else the manifest's default.
 		effective := func(rules map[string]string, key string) string {
-			if st, ok := rules[key]; ok {
-				return st
-			}
-			if v, ok := manifests[key]; ok {
-				return entitlements.DefaultOffer(planKey, v.offerManifest())
-			}
-			return ""
+			return effectiveCell(planKey, rules, key, manifests)
 		}
 		next := make(map[string]string, len(stored)+len(keys))
 		for k, st := range stored {
@@ -293,10 +303,7 @@ func (s *Service) UpdatePlanExtensions(ctx context.Context, planKey string, req 
 		if err != nil {
 			return err
 		}
-		out.Rules = map[string]api.PlanExtensionState{}
-		for _, r := range rows {
-			out.Rules[r.ExtensionKey] = api.PlanExtensionState(r.State)
-		}
+		out.Rules = planRow(planKey, manifests, rows).Rules
 		return nil
 	})
 	if err != nil {

@@ -1,9 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+    AUTOMATION_RECIPES,
+    categoryKey,
     facetsOf,
     filterCatalogue,
     foldText,
+    initialFacet,
+    marketShelfHref,
     itemStatus,
     metaTemplatesOf,
     needsRestore,
@@ -119,4 +123,34 @@ test('metaTemplatesOf lists each Meta template once', () => {
         metaTemplatesOf([{ meta_templates: [t] }, { meta_templates: [t] }, {}]),
         [t],
     );
+});
+
+test('the automations picker opens the Market shelf of the ready automations', () => {
+    const href = marketShelfHref(AUTOMATION_RECIPES);
+    assert.equal(href, '/market?category=automation-recipes');
+    const category = new URL(href, 'https://x.test').searchParams.get(
+        'category',
+    );
+    const facet = initialFacet(category ?? undefined);
+    assert.equal(facet, 'cat:automation-recipes');
+    const shelf = [
+        ...list,
+        ext('Welcome new customers', 'content', [AUTOMATION_RECIPES]),
+        ext('Answer with AI', 'content', [AUTOMATION_RECIPES]),
+    ];
+    assert.deepEqual(
+        filterCatalogue(shelf, '', facet).map((e) => e.name),
+        ['Welcome new customers', 'Answer with AI'],
+    );
+    assert.equal(
+        categoryKey(AUTOMATION_RECIPES),
+        'market.categories.automation-recipes',
+    );
+});
+
+test('initialFacet ignores a missing or malformed category', () => {
+    assert.equal(initialFacet(undefined), 'all');
+    assert.equal(initialFacet(''), 'all');
+    assert.equal(initialFacet('../x'), 'all');
+    assert.equal(initialFacet('ecommerce'), 'cat:ecommerce');
 });

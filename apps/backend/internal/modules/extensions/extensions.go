@@ -76,6 +76,10 @@ type Options struct {
 	// removal; undo (nil: nothing to undo) runs when the removal fails
 	// after it.
 	OnRemoving func(ctx context.Context, key string) (undo func(context.Context), err error)
+	// DecorateOffers adds billing's view of the Market's offers (key →
+	// offer): price, trial and the company's current right. Its error is
+	// logged; the Market answers without them. nil: offers stay bare.
+	DecorateOffers func(ctx context.Context, offers map[string]*api.ExtensionOffer) error
 }
 
 // Service reads the market and installs extensions.
@@ -93,6 +97,7 @@ type Service struct {
 	flag           func(ctx context.Context, key string) bool
 	onInstalled    func(ctx context.Context, key string)
 	onRemoving     func(ctx context.Context, key string) (func(context.Context), error)
+	decorateOffers func(ctx context.Context, offers map[string]*api.ExtensionOffer) error
 	// texts keeps the names and summaries the search reads (search.go).
 	texts textCache
 }
@@ -106,7 +111,8 @@ func New(pool *pgxpool.Pool, o Options) *Service {
 		o.PublicURL = connect.DefaultPublicURL
 	}
 	return &Service{pool: pool, q: db.New(pool), plans: o.Plans, log: o.Logger, sealer: o.Sealer, publicURL: o.PublicURL, origin: o.Origin,
-		deleteTemplate: o.DeleteTemplate, invalidatePlan: o.Invalidate, invalidateAll: o.InvalidateAll, flag: o.Flag, onInstalled: o.OnInstalled, onRemoving: o.OnRemoving}
+		deleteTemplate: o.DeleteTemplate, invalidatePlan: o.Invalidate, invalidateAll: o.InvalidateAll, flag: o.Flag, onInstalled: o.OnInstalled, onRemoving: o.OnRemoving,
+		decorateOffers: o.DecorateOffers}
 }
 
 // errNotFound hides an extension the workspace may not see.
@@ -211,6 +217,20 @@ func (v version) guide(lang string) string {
 func (v version) free() bool {
 	if v.priceModel != "" {
 		return v.priceModel == "free"
+	}
+	for _, p := range v.manifest.Pricing {
+		if p.Model != "free" {
+			return false
+		}
+	}
+	return true
+}
+
+// manifestFree is whether v's manifest itself lists only free prices (at
+// least one): a sold extension whose admin price is not set yet is not.
+func (v version) manifestFree() bool {
+	if len(v.manifest.Pricing) == 0 {
+		return false
 	}
 	for _, p := range v.manifest.Pricing {
 		if p.Model != "free" {
@@ -508,6 +528,11 @@ func (s *Service) List(ctx context.Context, l string) ([]api.Extension, error) {
 		}
 		out = append(out, e)
 	}
+	offers := make(map[string]*api.ExtensionOffer, len(out))
+	for i := range out {
+		offers[out[i].Key] = &out[i].Offer
+	}
+	s.decorate(ctx, offers)
 	slices.SortStableFunc(out, func(a, b api.Extension) int { return marketOrder(a.Featured, b.Featured, a.Name, b.Name) })
 	return out, nil
 }
@@ -564,6 +589,7 @@ func (s *Service) Detail(ctx context.Context, key, l string) (api.ExtensionDetai
 		out.Categories = []string{}
 	}
 	out.Offer = s.marketWorkspace(ctx).offer(v)
+	s.decorate(ctx, map[string]*api.ExtensionOffer{v.row.Key: &out.Offer})
 	// The content language the install dialog offers first.
 	wl := api.Locale(lang(consent.WorkspaceLocale(ctx, s.q)))
 	out.WorkspaceLanguage = &wl
@@ -719,3 +745,14 @@ const (
 	kindTemplateDraft = "template_draft"
 	kindAutomation    = "automation"
 )
+
+// decorate adds billing's view to offers (Options.DecorateOffers); a
+// failure is logged and leaves them bare.
+func (s *Service) decorate(ctx context.Context, offers map[string]*api.ExtensionOffer) {
+	if s.decorateOffers == nil {
+		return
+	}
+	if err := s.decorateOffers(ctx, offers); err != nil {
+		s.log.ErrorContext(ctx, "extensions: prices and rights could not be read; the Market shows the offers without them", "err", err)
+	}
+}

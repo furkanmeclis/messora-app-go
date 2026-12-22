@@ -1,0 +1,12 @@
+{
+  "name": "Erinnerung an das 24-Stunden-Fenster",
+  "summary": "Übergibt unbeantwortete Gespräche 60 Minuten vor Fensterschluss an Ihr Team.",
+  "description": "Ist die Nachricht eines Kunden 60 Minuten vor Schließen des 24-Stunden-Kundenservicefensters noch unbeantwortet, übergibt sie das Gespräch mit einer internen Notiz an das Team, damit eine echte Antwort rausgeht, solange das Fenster offen ist. Metas Regel: Nur eine Nachricht des Kunden öffnet das Fenster wieder; senden Sie keine Füllnachrichten, um es „offen zu halten“. Die Automation wird ausgeschaltet hinzugefügt: Prüfen Sie sie und schalten Sie sie unter Automationen ein.",
+  "privacy.role": "Dieses Paket fügt Ihrem Messora-Arbeitsbereich nur eine Automation (und ihre Tags) hinzu. Es verbindet sich mit keinem anderen Dienst und hat nach der Installation keinen Zugriff auf Ihre Daten.",
+  "privacy.purpose.items": "Die Elemente, die das Paket hinzufügt, damit Sie sie nutzen und die unveränderten durch Deinstallieren des Pakets wieder entfernen können.",
+  "privacy.not.share": "Keine Daten verlassen Messora: Das Paket sendet nichts an Messoras Dienstleister oder an Dritte.",
+  "privacy.not.send": "Die Installation des Pakets sendet keinem Kontakt eine Nachricht.",
+  "privacy.not.enable": "Die Automation wird nicht eingeschaltet; Sie prüfen und aktivieren sie selbst.",
+  "privacy.not.contacts": "Die Installation liest und ändert keine Kontakte oder Gespräche; sobald Sie die Automation einschalten, arbeitet sie mit den Schritten, die Sie im Editor sehen.",
+  "privacy.responsibility": "Sobald Sie die Automation bearbeiten oder einschalten, gehört sie Ihnen wie alles, was Sie in Messora erstellen. Achten Sie darauf, dass ihre Nachrichten zu Ihrem Unternehmen und zur Einwilligung Ihrer Kunden passen."
+}

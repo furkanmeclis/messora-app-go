@@ -139,15 +139,9 @@ const automations: Messages['automations'] = {
         failedOnly: 'Yalnızca başarısız',
     },
     presets: {
-        title: 'Otomasyon kütüphanesi',
-        open: 'Kütüphane',
-        body: 'Hazır otomasyonlar. Kurduğunuz otomasyon kapalı eklenir, önce kontrol edebilirsiniz.',
-        install: 'Kur',
-        installed: '{name} kuruldu. Siz açana kadar kapalı kalır.',
-        installedShort: 'Kuruldu',
-        needsAi: 'AI gerekir',
-        needsSetup: 'Web panelinde kurulum gerekir',
-        empty: 'Kütüphane boş.',
+        title: 'Hazır otomasyonlar',
+        body: "Pazar'daki hazır otomasyonlar. Birini açıp neler eklediğini görün ve kurun; otomasyon kapalı eklenir, önce kontrol edebilirsiniz.",
+        empty: "Pazar'da henüz hazır otomasyon yok.",
     },
     conditionFields: {
         message_body: 'Mesaj metni',

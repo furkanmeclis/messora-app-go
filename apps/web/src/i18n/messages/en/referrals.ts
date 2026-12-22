@@ -223,6 +223,7 @@ const referrals = {
                 trial_days: 'Trial days',
                 feature: 'Feature for some days',
                 period_extension: 'Free period (extension)',
+                extension: 'Extension free or at a discount',
             },
             saved: 'Referral settings saved.',
         },

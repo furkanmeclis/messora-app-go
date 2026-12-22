@@ -42,6 +42,7 @@ import { cn } from '@/lib/utils';
 import { createPlanAction, updatePlanAction } from '../../plan-actions';
 import { AuditList } from '../audit/audit-list';
 import { useUnsavedGuard } from '../unsaved';
+import { ExtensionMatrixEditor } from './extension-matrix-editor';
 import {
     ContactTiersEditor,
     tierDrafts,
@@ -59,6 +60,7 @@ const TAB_KEYS = [
     'pricing',
     'limits',
     'features',
+    'extensions',
     'tiers',
     'preview',
     'history',
@@ -271,10 +273,16 @@ export function PlanEditor({
     plan,
     catalogue,
     history,
+    extensions,
+    matrix,
 }: {
     plan: Plan | null;
     catalogue: Catalogue;
     history: { rows: Schemas['PlatformAuditLog'][]; total: number } | null;
+    /** The published extensions (the matrix rows). */
+    extensions: Schemas['PlatformExtension'][];
+    /** The plan's matrix row; null for a new plan. */
+    matrix: Record<string, Schemas['PlanExtensionState']> | null;
 }) {
     const t = useT();
     const router = useRouter();
@@ -346,7 +354,9 @@ export function PlanEditor({
     };
 
     const groups = ['workspace', 'messaging', 'ai', 'api'] as const;
-    const featureGroups = [...new Set(catalogue.features.map((f) => f.group))];
+    // Features that became Market extensions are set in the matrix.
+    const planFeatures = catalogue.features.filter((f) => !f.extension);
+    const featureGroups = [...new Set(planFeatures.map((f) => f.group))];
     const trigger = (v: (typeof TAB_KEYS)[number], hasError = false) => (
         <TabsTrigger
             value={v}
@@ -391,6 +401,7 @@ export function PlanEditor({
                         )}
                         {trigger('limits', tabErrors(['limits']))}
                         {trigger('features')}
+                        {trigger('extensions')}
                         {trigger('tiers')}
                         {trigger('preview')}
                         {!isNew && trigger('history')}
@@ -629,7 +640,7 @@ export function PlanEditor({
                             )}
                         >
                             <ul className="grid gap-3 sm:grid-cols-2">
-                                {catalogue.features
+                                {planFeatures
                                     .filter((f) => f.group === g)
                                     .map((f: Feature) => {
                                         const planned = f.status === 'planned';
@@ -653,11 +664,7 @@ export function PlanEditor({
                                                             d.features[f.key] ??
                                                             false
                                                         }
-                                                        hidden={!!f.extension}
-                                                        disabled={
-                                                            planned ||
-                                                            !!f.extension
-                                                        }
+                                                        disabled={planned}
                                                         data-testid={`plan-feature-${f.key}`}
                                                         onCheckedChange={(v) =>
                                                             set('features', {
@@ -675,20 +682,6 @@ export function PlanEditor({
                                                                       `admin.plans.featureNames.${f.key}` as MessageKey,
                                                                   )
                                                                 : n}
-                                                            {f.extension && (
-                                                                <Badge
-                                                                    variant="outline"
-                                                                    className="text-[10px]"
-                                                                    data-testid={`plan-feature-extension-${f.key}`}
-                                                                >
-                                                                    {t(
-                                                                        'admin.plans.marketExtension',
-                                                                        {
-                                                                            key: f.extension,
-                                                                        },
-                                                                    )}
-                                                                </Badge>
-                                                            )}
                                                             {planned && (
                                                                 <Badge
                                                                     variant="outline"
@@ -718,6 +711,25 @@ export function PlanEditor({
                             </ul>
                         </Panel>
                     ))}
+                </TabsContent>
+
+                <TabsContent value="extensions" className="mt-4">
+                    <Panel
+                        title={t('market.admin.matrix.title')}
+                        hint={t('market.admin.matrix.hint')}
+                    >
+                        {plan && matrix ? (
+                            <ExtensionMatrixEditor
+                                planKey={plan.key}
+                                extensions={extensions}
+                                rules={matrix}
+                            />
+                        ) : (
+                            <p className="text-sm text-muted-foreground">
+                                {t('market.admin.matrix.newPlan')}
+                            </p>
+                        )}
+                    </Panel>
                 </TabsContent>
 
                 <TabsContent value="tiers" className="mt-4">

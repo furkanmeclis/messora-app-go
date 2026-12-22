@@ -1,0 +1,109 @@
+# The ready automation "Unsubscribe request". Schema: ../schema/content.schema.json,
+# rules: ../README.md "Content packs". Texts are {tr, en, de, fr, it, es};
+# "$tag:<id>" stands for the name of this pack's tag <id> in the install language.
+# Written as JSON, which is YAML.
+{
+  "tags": [
+    {
+      "id": "unsubscribe_request",
+      "color": "amber",
+      "name": {
+        "tr": "Abonelik talebi",
+        "en": "Unsubscribe request",
+        "de": "Abmeldewunsch",
+        "fr": "Demande de désabonnement",
+        "it": "Richiesta di disiscrizione",
+        "es": "Solicitud de baja"
+      }
+    }
+  ],
+  "automations": [
+    {
+      "id": "unsubscribe_request",
+      "name": {
+        "tr": "Abonelikten çıkma talebi",
+        "en": "Unsubscribe request",
+        "de": "Abmeldewunsch",
+        "fr": "Demande de désabonnement",
+        "it": "Richiesta di disiscrizione",
+        "es": "Solicitud de baja"
+      },
+      "description": {
+        "tr": "Müşteri \"mesaj istemiyorum\" gibi bir talep yazdığında onay ister; DUR yazıp çıktığında teşekkür eder. Her durumda kişiyi etiketler ve ekibe iç not bırakır. İzin değişikliğinin kendisi otomatik uygulanır (bkz. İzin ayarları).",
+        "en": "When a customer asks to stop messages, asks them to confirm; when they opt out with STOP, thanks them. Either way the contact is tagged and the team gets an internal note. The consent change itself is applied automatically (see Consent settings).",
+        "de": "Bittet der Kunde darum, keine Nachrichten mehr zu erhalten, fragt sie nach einer Bestätigung; meldet er sich mit STOP ab, bedankt sie sich. In beiden Fällen wird der Kontakt markiert und das Team erhält eine interne Notiz. Die Einwilligung selbst wird automatisch geändert (siehe Einwilligungseinstellungen).",
+        "fr": "Quand un client demande à ne plus recevoir de messages, lui demande de confirmer ; quand il se désabonne avec STOP, le remercie. Dans les deux cas, le contact reçoit un tag et l'équipe une note interne. Le changement de consentement lui-même est appliqué automatiquement (voir les paramètres de consentement).",
+        "it": "Quando un cliente chiede di non ricevere più messaggi, gli chiede di confermare; quando si disiscrive con STOP, lo ringrazia. In ogni caso il contatto viene etichettato e il team riceve una nota interna. La modifica del consenso viene applicata automaticamente (vedi le impostazioni del consenso).",
+        "es": "Cuando un cliente pide dejar de recibir mensajes, le pide que lo confirme; cuando se da de baja con STOP, le da las gracias. En ambos casos el contacto recibe una etiqueta y el equipo una nota interna. El cambio de consentimiento se aplica automáticamente (ver los ajustes de consentimiento)."
+      },
+      "trigger_type": "subscription_request",
+      "steps": [
+        {
+          "id": "unsub_kind",
+          "type": "condition",
+          "if": {
+            "field": "event.subscription",
+            "operator": "equals",
+            "value": "request"
+          },
+          "then": [
+            {
+              "id": "unsub_confirm",
+              "type": "reply",
+              "text": {
+                "tr": "Pazarlama mesajlarımızı almak istemediğinizi anladık. Onaylamak için DUR yazmanız yeterli; sipariş ve destek mesajlarınız etkilenmez.",
+                "en": "We understand you no longer want our marketing messages. To confirm, just reply STOP; your order and support messages are not affected.",
+                "de": "Wir haben verstanden, dass Sie keine Werbenachrichten mehr von uns möchten. Antworten Sie zur Bestätigung einfach mit STOP; Bestell- und Support-Nachrichten sind davon nicht betroffen.",
+                "fr": "Nous avons compris que vous ne souhaitez plus recevoir nos messages marketing. Pour confirmer, répondez simplement STOP ; vos messages de commande et d'assistance ne sont pas concernés.",
+                "it": "Abbiamo capito che non vuoi più ricevere i nostri messaggi promozionali. Per confermare, rispondi semplicemente STOP; i messaggi su ordini e assistenza non cambiano.",
+                "es": "Entendemos que ya no quieres recibir nuestros mensajes de marketing. Para confirmarlo, responde STOP; tus mensajes de pedidos y soporte no se ven afectados."
+              }
+            }
+          ],
+          "else": [
+            {
+              "id": "unsub_stopped",
+              "type": "condition",
+              "if": {
+                "field": "event.subscription",
+                "operator": "equals",
+                "value": "stop"
+              },
+              "then": [
+                {
+                  "id": "unsub_thanks",
+                  "type": "reply",
+                  "text": {
+                    "tr": "Talebiniz alındı, artık pazarlama mesajı göndermeyeceğiz. Fikrinizi değiştirirseniz BAŞLAT yazabilirsiniz. Teşekkürler!",
+                    "en": "Done: we will not send you marketing messages any more. If you change your mind, reply START. Thank you!",
+                    "de": "Erledigt: Wir senden Ihnen keine Werbenachrichten mehr. Wenn Sie es sich anders überlegen, antworten Sie mit START. Vielen Dank!",
+                    "fr": "C'est fait : nous ne vous enverrons plus de messages marketing. Si vous changez d'avis, répondez START. Merci !",
+                    "it": "Fatto: non ti invieremo più messaggi promozionali. Se cambi idea, rispondi START. Grazie!",
+                    "es": "Hecho: ya no te enviaremos mensajes de marketing. Si cambias de opinión, responde START. ¡Gracias!"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "unsub_tag",
+          "type": "add_tag",
+          "tag": "$tag:unsubscribe_request"
+        },
+        {
+          "id": "unsub_note",
+          "type": "add_internal_note",
+          "text": {
+            "tr": "Müşteri abonelikle ilgili yazdı: \"{{message}}\". İzin durumu otomatik güncellendi; gerekirse kişiyle ilgilenin.",
+            "en": "The customer wrote about their subscription: \"{{message}}\". The consent status was updated automatically; follow up if needed.",
+            "de": "Der Kunde hat zu seinem Abonnement geschrieben: „{{message}}“. Die Einwilligung wurde automatisch aktualisiert; kümmern Sie sich bei Bedarf darum.",
+            "fr": "Le client a écrit au sujet de son abonnement : « {{message}} ». Le consentement a été mis à jour automatiquement ; recontactez-le si besoin.",
+            "it": "Il cliente ha scritto riguardo alla sua iscrizione: \"{{message}}\". Il consenso è stato aggiornato automaticamente; contattalo se serve.",
+            "es": "El cliente escribió sobre su suscripción: \"{{message}}\". El consentimiento se actualizó automáticamente; atiéndelo si hace falta."
+          }
+        }
+      ]
+    }
+  ]
+}

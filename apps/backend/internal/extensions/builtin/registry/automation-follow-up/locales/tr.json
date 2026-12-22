@@ -1,0 +1,12 @@
+{
+  "name": "Cevapsız müşteriyi takip etme",
+  "summary": "Mesajınız 24 saat cevapsız kalırsa onaylı bir şablonla takip eder.",
+  "description": "Mesajınıza müşteri 24 saat içinde cevap vermezse seçtiğiniz onaylı şablonla bir takip mesajı gönderir ve kişiyi etiketler. Pencere kapanmış olabileceği için takip bir şablonla yapılır. Otomasyon kapalı eklenir: inceleyip Otomasyonlar'dan açın.",
+  "privacy.role": "Bu paket Messora çalışma alanınıza yalnızca bir otomasyon (ve etiketlerini) ekler. Başka hiçbir servise bağlanmaz ve kurulduktan sonra verilerinize erişmez.",
+  "privacy.purpose.items": "Paketin eklediği öğeler: kullanabilmeniz ve değiştirmedikleriniz paketi kaldırınca silinebilsin diye.",
+  "privacy.not.share": "Hiçbir veri Messora'dan çıkmaz: paket, Messora'nın tedarikçilerine veya üçüncü taraflara hiçbir şey göndermez.",
+  "privacy.not.send": "Paketi kurmak hiçbir kişiye mesaj göndermez.",
+  "privacy.not.enable": "Otomasyon açılmaz; inceleyip kendiniz açarsınız.",
+  "privacy.not.contacts": "Kurulum kişilerinizi ve konuşmalarınızı okumaz, değiştirmez; otomasyonu açtığınızda düzenleyicide gördüğünüz adımlarla çalışır.",
+  "privacy.responsibility": "Otomasyonu düzenlediğiniz veya açtığınız andan itibaren Messora'da oluşturduğunuz her şey gibi sizindir. Gönderdiği mesajların işinize ve müşterilerinizin iznine uygun olduğundan emin olun."
+}

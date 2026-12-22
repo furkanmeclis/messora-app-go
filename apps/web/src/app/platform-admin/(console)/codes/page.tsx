@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** Discount and bonus codes: codes, batches, redemptions and totals. */
 export default async function CodesPage() {
-    const [stats, codes, batches, redemptions, plans, catalogue] =
+    const [stats, codes, batches, redemptions, plans, catalogue, extensions] =
         await Promise.all([
             papi<Schemas['PromoStats']>('/platform/billing/codes/stats').then(
                 (r) => r.data,
@@ -31,6 +31,9 @@ export default async function CodesPage() {
             papi<Schemas['PlatformEntitlementCatalogue']>(
                 '/platform/entitlements/catalogue',
             ).then((r) => r.data),
+            papi<Schemas['PlatformExtension'][]>('/platform/extensions').then(
+                (r) => r.data,
+            ),
         ]);
     return (
         <CodesClient
@@ -46,6 +49,7 @@ export default async function CodesPage() {
             features={catalogue.features
                 .filter((f) => f.status === 'available')
                 .map((f) => f.key)}
+            extensions={extensions.map((e) => ({ key: e.key, name: e.name }))}
         />
     );
 }

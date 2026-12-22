@@ -64,9 +64,9 @@ assistant card of Platform settings → AI keys.
    `market_url`; owner's answer O-1, docs/EXTENSIONS.md §15.2); no
    card appears. The assistant's own `list_extensions` and search leave
    such a pack out, and its `get_extension` answers `REQUIRES_INACTIVE`
-   for it, so it neither suggests nor installs it. It has no
-   tools for the ready-made automations (`list_automation_presets`,
-   `install_automation_preset`) until they move to the Market. For a ready
+   for it, so it neither suggests nor installs it. The ready-made
+   automations are such content packs (category `automation-recipes`;
+   the former preset tools are gone). For a ready
    content pack the call carries
    `extension` (name, version, privacy declaration), which the card shows.
    Approving accepts the declaration, as the Market's install button does.

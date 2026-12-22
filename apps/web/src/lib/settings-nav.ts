@@ -3,7 +3,12 @@
  * who sees each (permission, plan feature), and the old addresses that
  * now live under /settings. Pure: unit-tested. Texts: settingsNav.*.
  */
-import { MODULE_FEATURE, planHas, type GatedFeature } from './feature-gates.ts';
+import {
+    extensionShown,
+    MODULE_FEATURE,
+    planHas,
+    type GatedFeature,
+} from './feature-gates.ts';
 
 export type SettingsGroup =
     | 'workspace'
@@ -30,6 +35,8 @@ export type SettingsItem = {
     hideWhenLocked?: boolean;
     /** Only the exact path is this page (not its sub-paths). */
     exact?: boolean;
+    /** Shown only while this built-in Market extension is installed. */
+    extension?: string;
 };
 
 export const SETTINGS_GROUPS: SettingsGroup[] = [
@@ -147,6 +154,7 @@ export const SETTINGS_ITEMS: SettingsItem[] = [
         group: 'ai',
         href: '/ai-profiles',
         permission: 'ai.read',
+        extension: 'ai-agents',
     },
     {
         id: 'ai-providers',
@@ -172,15 +180,22 @@ export const SETTINGS_ITEMS: SettingsItem[] = [
         group: 'developer',
         href: '/settings/api-keys',
         permission: 'api_keys.manage',
+        extension: 'public-api',
     },
     {
         id: 'webhooks',
         group: 'developer',
         href: '/settings/webhooks',
         permission: 'webhooks.manage',
+        extension: 'webhooks',
     },
     // Connected AI clients (MCP): every member sees their own.
-    { id: 'mcp', group: 'developer', href: '/settings/connected-apps' },
+    {
+        id: 'mcp',
+        group: 'developer',
+        href: '/settings/connected-apps',
+        extension: 'mcp',
+    },
     { id: 'api-docs', group: 'developer', href: '/docs/api', external: true },
     {
         id: 'email',
@@ -216,7 +231,14 @@ export const SETTINGS_ITEMS: SettingsItem[] = [
 
 type MeLike = {
     permissions: readonly string[];
-    tenant?: { plan?: { features: readonly string[] } | null } | null;
+    tenant?: {
+        plan?: {
+            features: readonly string[];
+            /** The built-in extensions' states (absent: no extension
+             * system, every page shows). */
+            extensions?: Readonly<Record<string, string>>;
+        } | null;
+    } | null;
 };
 
 export type VisibleSettingsItem = SettingsItem & { locked?: GatedFeature };
@@ -229,6 +251,7 @@ export function settingsNavFor(me: MeLike): {
     const items: VisibleSettingsItem[] = [];
     for (const i of SETTINGS_ITEMS) {
         if (i.permission && !me.permissions.includes(i.permission)) continue;
+        if (!extensionShown(i.extension, me.tenant?.plan?.extensions)) continue;
         const f = MODULE_FEATURE[i.id];
         const locked = f && !planHas(me, f) ? f : undefined;
         if (locked && i.hideWhenLocked) continue;
@@ -273,13 +296,16 @@ export function legacySettingsRedirect(pathname: string): string | null {
 }
 
 /** Settings pages the command palette lists for these permissions. A page
- * without a permission (Connected apps) is open to every member. */
+ * without a permission (Connected apps) is open to every member; a page
+ * of an extension only while it is installed. */
 export function paletteSettings(
     permissions: readonly string[],
+    extensions?: Readonly<Record<string, string>> | null,
 ): SettingsItem[] {
     return SETTINGS_ITEMS.filter(
         (i) =>
             !i.external &&
-            (!i.permission || permissions.includes(i.permission)),
+            (!i.permission || permissions.includes(i.permission)) &&
+            extensionShown(i.extension, extensions),
     );
 }

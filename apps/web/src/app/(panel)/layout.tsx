@@ -131,12 +131,14 @@ export default async function PanelLayout({
                                 permissions={me.permissions}
                                 restricted={me.mfa_required}
                                 features={features}
+                                extensions={me.tenant?.plan?.extensions}
                             />
                             <Topbar
                                 userId={me.user.id}
                                 permissions={me.permissions}
                                 restricted={me.mfa_required}
                                 features={features}
+                                extensions={me.tenant?.plan?.extensions}
                                 initialUnread={unread}
                                 initialRunning={running}
                             />

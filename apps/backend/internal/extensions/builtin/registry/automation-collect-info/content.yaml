@@ -1,0 +1,95 @@
+# The ready automation "Collect customer details". Schema: ../schema/content.schema.json,
+# rules: ../README.md "Content packs". Texts are {tr, en, de, fr, it, es};
+# "$tag:<id>" stands for the name of this pack's tag <id> in the install language.
+# Written as JSON, which is YAML.
+{
+  "tags": [
+    {
+      "id": "details_collected",
+      "color": "violet",
+      "name": {
+        "tr": "Bilgi toplandı",
+        "en": "Details collected",
+        "de": "Daten erfasst",
+        "fr": "Infos recueillies",
+        "it": "Dati raccolti",
+        "es": "Datos recogidos"
+      }
+    }
+  ],
+  "automations": [
+    {
+      "id": "collect_customer_info",
+      "name": {
+        "tr": "Müşteri bilgisi toplama",
+        "en": "Collect customer details",
+        "de": "Kundendaten erfassen",
+        "fr": "Recueillir les coordonnées des clients",
+        "it": "Raccogliere i dati dei clienti",
+        "es": "Recoger los datos del cliente"
+      },
+      "description": {
+        "tr": "Müşterinin mesajlarında geçen ad ve e-posta gibi bilgileri AI ile çıkarır ve kişi kartına \"AI, doğrulanmamış\" kaynağıyla yazar. Günde en fazla bir kez çalışır.",
+        "en": "Uses the AI to pick up details such as name and e-mail from the customer's messages and writes them to the contact, marked \"AI, unverified\". Runs at most once a day per contact.",
+        "de": "Liest mit KI Angaben wie Name und E-Mail aus den Nachrichten des Kunden und schreibt sie mit der Quelle „KI, nicht geprüft“ in den Kontakt. Läuft höchstens einmal am Tag pro Kontakt.",
+        "fr": "Repère avec l'IA des informations comme le nom et l'e-mail dans les messages du client et les inscrit sur sa fiche avec la source « IA, non vérifié ». S'exécute au plus une fois par jour et par contact.",
+        "it": "Con l'IA ricava dai messaggi del cliente dati come nome ed e-mail e li scrive nel contatto con la fonte \"IA, non verificato\". Si attiva al massimo una volta al giorno per contatto.",
+        "es": "Con IA extrae de los mensajes del cliente datos como el nombre y el correo y los guarda en el contacto con la fuente \"IA, sin verificar\". Se ejecuta como mucho una vez al día por contacto."
+      },
+      "trigger_type": "message_received",
+      "trigger": {
+        "cooldown_seconds": 86400
+      },
+      "steps": [
+        {
+          "id": "collect_extract",
+          "type": "ai_extract_fields",
+          "fields": [
+            {
+              "key": "name",
+              "label": {
+                "tr": "Ad soyad",
+                "en": "Full name",
+                "de": "Vollständiger Name",
+                "fr": "Nom complet",
+                "it": "Nome e cognome",
+                "es": "Nombre completo"
+              }
+            },
+            {
+              "key": "email",
+              "label": {
+                "tr": "E-posta",
+                "en": "E-mail",
+                "de": "E-Mail",
+                "fr": "E-mail",
+                "it": "E-mail",
+                "es": "Correo electrónico"
+              }
+            },
+            {
+              "key": "attr:city",
+              "label": {
+                "tr": "Şehir",
+                "en": "City",
+                "de": "Stadt",
+                "fr": "Ville",
+                "it": "Città",
+                "es": "Ciudad"
+              }
+            }
+          ],
+          "retry": {
+            "max": 2,
+            "backoff": 30
+          }
+        },
+        {
+          "id": "collect_tag",
+          "type": "add_tag",
+          "tag": "$tag:details_collected"
+        }
+      ]
+    }
+  ]
+}

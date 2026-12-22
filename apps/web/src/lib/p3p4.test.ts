@@ -18,7 +18,6 @@ import {
     defaultSelection,
     INDUSTRIES,
     isIndustry,
-    presetInstall,
     sectorGuide,
     solutionPath,
     templateDraft,
@@ -200,8 +199,9 @@ test('sector suggestions', () => {
     assert.ok(isIndustry('health') && !isIndustry('farming'));
     for (const i of INDUSTRIES) {
         const g = sectorGuide(i, 'tr');
-        assert.ok(g.presets.length >= 3, `${i}: presets`);
-        assert.equal(g.presets[0]!.key, 'welcome');
+        assert.ok(g.packs.length >= 3, `${i}: packs`);
+        assert.equal(g.packs[0], 'automation-welcome');
+        assert.ok(g.packs.every((k) => k.startsWith('automation-')));
         if (i !== 'other') {
             assert.ok(g.templates.length >= 2, `${i}: templates`);
             assert.ok(g.tips.length >= 1, `${i}: tips`);
@@ -217,9 +217,11 @@ test('sector suggestions', () => {
         sectorGuide('health', 'tr').templates[0]!.name,
         'randevu_hatirlatma',
     );
+    // The ready automations are installed in the Market, never queued.
+    assert.deepEqual(defaultSelection(health).automations, []);
     assert.deepEqual(
-        defaultSelection(health).automations,
-        health.presets.map((p) => p.key),
+        defaultSelection(health).templates,
+        health.templates.map((t) => t.key),
     );
     assert.equal(
         solutionPath('health', 'en'),
@@ -238,11 +240,4 @@ test('a guide template becomes a draft with examples and buttons', () => {
     assert.equal(body.example.body_text[0]!.length, 4);
     const buttons = d.components[1] as { buttons: { type: string }[] };
     assert.ok(buttons.buttons.every((b) => b.type === 'QUICK_REPLY'));
-    const welcome = presetInstall(
-        sectorGuide('health', 'en').presets[0]!,
-        'en',
-    );
-    assert.equal(welcome.values?.[0]?.step_id, 'welcome_reply');
-    assert.match(welcome.values![0]!.value, /clinic/);
-    assert.deepEqual(presetInstall({ key: 'handoff_to_agent' }, 'tr'), {});
 });

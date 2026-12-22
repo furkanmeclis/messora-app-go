@@ -1,0 +1,12 @@
+{
+  "name": "Temsilciye devir",
+  "summary": "Müşteri bir insan istediğinde konuşmayı ekibe devreder ve müşteriye bilgi verir.",
+  "description": "Müşteri \"temsilci\", \"yetkili\", \"canlı destek\" gibi bir ifadeyle insan istediğinde konuşmayı ekibe devreder, müşteriye bilgi verir ve iç not bırakır. Otomasyon kapalı eklenir: inceleyip Otomasyonlar'dan açın.",
+  "privacy.role": "Bu paket Messora çalışma alanınıza yalnızca bir otomasyon (ve etiketlerini) ekler. Başka hiçbir servise bağlanmaz ve kurulduktan sonra verilerinize erişmez.",
+  "privacy.purpose.items": "Paketin eklediği öğeler: kullanabilmeniz ve değiştirmedikleriniz paketi kaldırınca silinebilsin diye.",
+  "privacy.not.share": "Hiçbir veri Messora'dan çıkmaz: paket, Messora'nın tedarikçilerine veya üçüncü taraflara hiçbir şey göndermez.",
+  "privacy.not.send": "Paketi kurmak hiçbir kişiye mesaj göndermez.",
+  "privacy.not.enable": "Otomasyon açılmaz; inceleyip kendiniz açarsınız.",
+  "privacy.not.contacts": "Kurulum kişilerinizi ve konuşmalarınızı okumaz, değiştirmez; otomasyonu açtığınızda düzenleyicide gördüğünüz adımlarla çalışır.",
+  "privacy.responsibility": "Otomasyonu düzenlediğiniz veya açtığınız andan itibaren Messora'da oluşturduğunuz her şey gibi sizindir. Gönderdiği mesajların işinize ve müşterilerinizin iznine uygun olduğundan emin olun."
+}

@@ -50,7 +50,6 @@ import {
     Upload,
     UserPlus,
     Users,
-    WandSparkles,
     Webhook,
     Workflow,
     X,
@@ -115,7 +114,6 @@ const TYPE_ICONS: Record<SearchType, LucideIcon> = {
     templates: FileText,
     quick_replies: Zap,
     automations: Workflow,
-    automation_presets: WandSparkles,
     offers: BadgePercent,
     ai_profiles: Bot,
     phone_numbers: Phone,
@@ -209,6 +207,7 @@ export function CommandPalette({
     permissions,
     restricted,
     features = [],
+    extensions,
     userId = '',
 }: {
     open: boolean;
@@ -217,6 +216,9 @@ export function CommandPalette({
     restricted: boolean;
     /** Plan/programme features that show their own pages (partner). */
     features?: string[];
+    /** The built-in extensions' states (/me tenant.plan.extensions):
+     * pages of an extension that is not installed are left out. */
+    extensions?: Readonly<Record<string, string>>;
     userId?: string;
 }) {
     const t = useT();
@@ -434,7 +436,7 @@ export function CommandPalette({
 
         add(
             'pages',
-            visibleNav(permissions, restricted, features)
+            visibleNav(permissions, restricted, features, extensions)
                 .map((n) => ({ n, label: t(n.label) }))
                 .filter(({ n, label }) => matchesQuery(q, label, n.href))
                 .map(({ n, label }) => ({
@@ -450,7 +452,7 @@ export function CommandPalette({
         if (q && !restricted)
             add(
                 'settings',
-                paletteSettings(permissions)
+                paletteSettings(permissions, extensions)
                     .map((x) => ({
                         x,
                         label: t(`settingsNav.items.${x.id}` as MessageKey),
@@ -486,6 +488,7 @@ export function CommandPalette({
         resolvedTheme,
         permissions,
         features,
+        extensions,
     ]);
 
     const active = Math.min(s.active, Math.max(0, rows.length - 1));

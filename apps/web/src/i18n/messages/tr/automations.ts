@@ -76,6 +76,8 @@ const automations: Messages['automations'] = {
         hint: 'Tuvale sürükleyin ya da seçili düğümün ardına eklemek için tıklayın.',
         add: '{step} ekle',
         addStep: 'Adım ekle',
+        locked: '{extension} eklentisi gerekir',
+        openMarket: 'Market’te aç',
     },
     inspector: {
         title: 'Özellikler',
@@ -683,23 +685,6 @@ const automations: Messages['automations'] = {
     },
     presets: {
         title: 'Hazır otomasyonlar',
-        description:
-            'Denenmiş bir otomasyonu tek tıkla ekleyin; kapalı başlar ve her şeyini değiştirebilirsiniz.',
-        install: 'Ekle',
-        installed: 'Otomasyon eklendi. Kurulumu tamamlayıp açın.',
-        requiresAI: 'AI gerekli',
-        setup: 'Sizin seçecekleriniz',
-        aiOff: 'Firma için AI kapalı; bu otomasyonu açmadan önce AI’ı açın.',
-        categories: {
-            engagement: 'Etkileşim',
-            consent: 'İzin',
-            ai: 'AI',
-            handoff: 'Devir',
-            window: '24 saatlik pencere',
-            follow_up: 'Takip',
-            campaign: 'Kampanyalar',
-            feedback: 'Geri bildirim',
-        },
     },
     runs: {
         metaTitle: 'Otomasyon çalışmaları',

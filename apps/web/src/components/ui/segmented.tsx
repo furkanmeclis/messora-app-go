@@ -10,6 +10,9 @@ export type SegmentedOption<T extends string> = {
     icon?: React.ReactNode;
     /** Accessible name (and tooltip) of an icon-only option. */
     title?: string;
+    /** This option alone cannot be chosen. */
+    disabled?: boolean;
+    testId?: string;
 };
 
 /** A compact single choice (a row of joined buttons). */
@@ -54,6 +57,8 @@ function Segmented<T extends string>({
                 <RadioGroupPrimitive.Item
                     key={o.value}
                     value={o.value}
+                    disabled={o.disabled}
+                    data-testid={o.testId}
                     aria-label={o.title}
                     title={o.title}
                     className={cn(

@@ -103,16 +103,14 @@ export function SectorPicker({
     );
 }
 
-type Preset = Schemas['AutomationPreset'];
-
 /**
- * The sector guide: example templates, recommended automations and tips,
- * each selectable; "Create these" makes template drafts and switched-off
- * automations. Without WhatsApp the selection is saved (queued) instead.
+ * The sector guide: example templates (selectable; "Create these" makes
+ * template drafts, queued without WhatsApp), the recommended ready
+ * automations (Market packs, opened in the Market to install) and tips.
  */
 export function SectorGuidePanel({
     industry,
-    presets,
+    packs,
     initial,
     hasWhatsApp,
     canCreate,
@@ -120,12 +118,12 @@ export function SectorGuidePanel({
     compact,
 }: {
     industry: Industry;
-    /** The preset library (titles, AI flag); missing presets are skipped. */
-    presets: Preset[];
+    /** The Market's ready automations (names, AI need); missing ones are skipped. */
+    packs: Schemas['Extension'][];
     /** A queued selection; everything when null. */
     initial?: Selection | null;
     hasWhatsApp: boolean;
-    /** templates.manage and automations.manage. */
+    /** templates.manage. */
     canCreate: boolean;
     onSelectionChange?: (s: Selection) => void;
     compact?: boolean;
@@ -136,19 +134,14 @@ export function SectorGuidePanel({
         () => sectorGuide(industry, locale),
         [industry, locale],
     );
-    const available = guide.presets.filter((p) =>
-        presets.some((x) => x.key === p.key),
-    );
+    const available = guide.packs
+        .map((key) => packs.find((x) => x.key === key))
+        .filter((x): x is Schemas['Extension'] => x !== undefined);
     const [sel, setSel] = useState<Selection>(() => {
         const all = defaultSelection(guide);
         if (!initial) return all;
         const tq = initial.templates.filter((k) => all.templates.includes(k));
-        const aq = initial.automations.filter((k) =>
-            all.automations.includes(k),
-        );
-        return tq.length + aq.length > 0
-            ? { templates: tq, automations: aq }
-            : all;
+        return tq.length > 0 ? { templates: tq, automations: [] } : all;
     });
     const [busy, start] = useTransition();
     const [done, setDone] = useState(false);
@@ -163,7 +156,7 @@ export function SectorGuidePanel({
                 ? sel[kind].filter((k) => k !== key)
                 : [...sel[kind], key],
         });
-    const count = sel.templates.length + sel.automations.length;
+    const count = sel.templates.length;
 
     const create = () =>
         start(async () => {
@@ -172,13 +165,13 @@ export function SectorGuidePanel({
                 toast.error(r.message);
                 return;
             }
-            const { templates, automations, errors } = r.data;
+            const { templates, errors } = r.data;
             if (errors.length) {
                 toast.warning(
                     t('guide.partial', { errors: errors.join('; ') }),
                 );
             }
-            toast.success(t('guide.created', { templates, automations }));
+            toast.success(t('guide.created', { templates }));
             setDone(true);
         });
     const queue = () =>
@@ -187,17 +180,6 @@ export function SectorGuidePanel({
             if (r.ok) toast.success(t('guide.queued'));
             else toast.error(r.message);
         });
-
-    const titleOf = (key: string) => {
-        const p = presets.find((x) => x.key === key);
-        if (!p) return key;
-        return locale === 'tr' ? p.title.tr : p.title.en;
-    };
-    const descOf = (key: string) => {
-        const p = presets.find((x) => x.key === key);
-        if (!p) return '';
-        return locale === 'tr' ? p.description.tr : p.description.en;
-    };
 
     return (
         <div className="space-y-5" data-testid="sector-guide">
@@ -256,31 +238,44 @@ export function SectorGuidePanel({
                         ))}
                     </GuideSection>
                 )}
-                <GuideSection
-                    icon={Workflow}
-                    title={t('guide.automations')}
-                    hint={t('guide.automationsHint')}
-                >
-                    {available.map((p) => (
-                        <Choice
-                            key={p.key}
-                            id={`auto-${p.key}`}
-                            checked={sel.automations.includes(p.key)}
-                            onChange={() => toggle('automations', p.key)}
-                            title={titleOf(p.key)}
-                            badge={
-                                presets.find((x) => x.key === p.key)
-                                    ?.requires_ai
-                                    ? t('guide.requiresAi')
-                                    : undefined
-                            }
-                        >
-                            {p.values?.[0]?.value[
-                                locale === 'tr' ? 'tr' : 'en'
-                            ] ?? descOf(p.key)}
-                        </Choice>
-                    ))}
-                </GuideSection>
+                {available.length > 0 && (
+                    <GuideSection
+                        icon={Workflow}
+                        title={t('guide.automations')}
+                        hint={t('guide.automationsHint')}
+                    >
+                        {available.map((p) => (
+                            <Link
+                                key={p.key}
+                                href={`/market/${p.key}`}
+                                data-testid={`guide-pack-${p.key}`}
+                                className="flex items-start gap-3 rounded-xl border bg-background/60 p-3 text-sm transition-colors hover:border-primary/40"
+                            >
+                                <span className="min-w-0 flex-1">
+                                    <span className="flex flex-wrap items-center gap-1.5 font-medium">
+                                        {p.name}
+                                        {p.offer.requires.includes(
+                                            'ai-agents',
+                                        ) && (
+                                            <Badge variant="secondary">
+                                                {t('guide.requiresAi')}
+                                            </Badge>
+                                        )}
+                                        {p.installed && (
+                                            <Badge variant="outline">
+                                                {t('market.installedBadge')}
+                                            </Badge>
+                                        )}
+                                    </span>
+                                    <span className="mt-1 block text-xs text-muted-foreground">
+                                        {p.summary}
+                                    </span>
+                                </span>
+                                <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" />
+                            </Link>
+                        ))}
+                    </GuideSection>
+                )}
             </div>
             {guide.tips.length > 0 && (
                 <GuideSection icon={Lightbulb} title={t('guide.tips')}>
@@ -312,11 +307,6 @@ export function SectorGuidePanel({
                         <Button asChild variant="outline" size="sm">
                             <Link href="/templates">
                                 {t('guide.openTemplates')}
-                            </Link>
-                        </Button>
-                        <Button asChild variant="outline" size="sm">
-                            <Link href="/automations">
-                                {t('guide.openAutomations')}
                             </Link>
                         </Button>
                     </div>

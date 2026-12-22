@@ -1,0 +1,13 @@
+# The data declaration of the ready automation "Unsubscribe request". Texts are locale keys
+# (locales/*.json). The pack has no data flows: it only adds items to the workspace.
+version: 1
+role: privacy.role
+flows: []
+stored_by_messora:
+  - data: [workspace.automations, workspace.tags]
+    form: plain
+    retention: until_uninstalled
+    purpose: privacy.purpose.items
+not_done: [privacy.not.share, privacy.not.send, privacy.not.enable, privacy.not.contacts]
+responsibility: privacy.responsibility
+subprocessor: false

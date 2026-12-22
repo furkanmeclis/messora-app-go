@@ -27,10 +27,19 @@ test('pages of the palette: presets, notification feed, recommendations, market,
         visibleNav(['automations.read', 'extensions.manage'], false),
     );
     assert.ok(manager.includes('automation-presets'));
+    assert.ok(
+        !ids(visibleNav(['automations.read'], false)).includes(
+            'automation-presets',
+        ),
+    );
     assert.ok(manager.includes('market'));
     const by = (id: string) => NAV.find((i) => i.id === id)!;
     assert.equal(by('notification-feed').href, '/notifications');
-    assert.equal(by('automation-presets').href, '/automations/presets');
+    // The ready automations are the Market's shelf (content packs).
+    assert.equal(
+        by('automation-presets').href,
+        '/market?category=automation-recipes',
+    );
     assert.equal(by('market').goKey, 'e');
     assert.equal(by('support').goKey, 'd');
 });
@@ -63,4 +72,29 @@ test('palette-only pages are not in the sidebar', () => {
 
 test('while two-factor is pending only the security page is listed', () => {
     assert.deepEqual(ids(visibleNav([], true)), ['security']);
+});
+
+test('pages of an extension show only while it is installed', () => {
+    const perms = ['webhooks.manage', 'api_keys.manage', 'ai.read'];
+    const all = ids(visibleNav(perms, false));
+    assert.ok(all.includes('webhooks'));
+    const states = {
+        webhooks: 'not_installed',
+        'public-api': 'active',
+        'ai-agents': 'paused',
+        'ai-assistant': 'not_entitled',
+    };
+    const shown = ids(visibleNav(perms, false, [], states));
+    assert.ok(!shown.includes('webhooks'));
+    assert.ok(shown.includes('api-keys'));
+    assert.ok(shown.includes('ai-profiles'));
+    // Installed but not given by the plan: shown, locked.
+    assert.ok(shown.includes('ai-assistant'));
+    assert.ok(shown.includes('overview'));
+    const by = (id: string) => NAV.find((i) => i.id === id)!;
+    assert.equal(by('webhooks').href, '/settings/webhooks');
+    assert.equal(by('webhooks').extension, 'webhooks');
+    assert.equal(by('api-keys').extension, 'public-api');
+    assert.equal(by('ai-profiles').extension, 'ai-agents');
+    assert.equal(by('ai-assistant').extension, 'ai-assistant');
 });

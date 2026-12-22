@@ -22,7 +22,7 @@ const guide: Messages['guide'] = {
         'Se guardan como borradores: revíselos en el editor de plantillas y después envíelos a Meta para su aprobación.',
     automations: 'Automatizaciones recomendadas',
     automationsHint:
-        'Se instalan desactivadas, con el texto inicial de su sector. Revíselas y actívelas cuando estén listas.',
+        'Automatizaciones listas del Market: abra una e instálela allí aceptando su declaración de privacidad. Se instalan desactivadas; revíselas y actívelas cuando estén listas.',
     tips: 'Consejos rápidos',
     selectAll: 'Seleccionar todo',
     selected: '{count} seleccionados',
@@ -33,8 +33,7 @@ const guide: Messages['guide'] = {
     requiresAi: 'Requiere IA',
     create: 'Crear estos',
     creating: 'Creando…',
-    created:
-        'Se han creado {templates} borradores de plantilla y {automations} automatizaciones.',
+    created: 'Se han creado {templates} borradores de plantilla.',
     partial: 'No se han podido crear algunos elementos: {errors}',
     needsWhatsApp:
         'Conecte primero WhatsApp: la selección se guarda y podrá crearse cuando haya un número conectado.',
@@ -43,8 +42,7 @@ const guide: Messages['guide'] = {
     connectWhatsApp: 'Conectar WhatsApp',
     learnMore: 'Más sobre este sector',
     openTemplates: 'Abrir borradores de plantilla',
-    openAutomations: 'Abrir automatizaciones',
-    noPermission: 'Su rol no puede crear plantillas ni automatizaciones.',
+    noPermission: 'Su rol no puede crear plantillas.',
     pickSector: 'Cambiar sector',
     none: 'Todavía no hay sugerencias para este sector.',
     drafts: {

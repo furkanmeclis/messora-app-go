@@ -132,6 +132,7 @@ export function Topbar({
     permissions,
     restricted,
     features,
+    extensions,
     initialUnread,
     initialRunning,
 }: {
@@ -139,6 +140,9 @@ export function Topbar({
     permissions: string[];
     restricted: boolean;
     features: string[];
+    /** The built-in extensions' states (/me tenant.plan.extensions):
+     * pages of an extension that is not installed are left out. */
+    extensions?: Readonly<Record<string, string>>;
     initialUnread: string[];
     initialRunning: RunningCampaign[];
 }) {
@@ -623,6 +627,7 @@ export function Topbar({
                 permissions={permissions}
                 restricted={restricted}
                 features={features}
+                extensions={extensions}
                 userId={userId}
             />
         </header>

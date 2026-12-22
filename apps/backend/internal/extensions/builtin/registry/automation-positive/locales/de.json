@@ -1,0 +1,12 @@
+{
+  "name": "Positive Kundenreaktion",
+  "summary": "Markiert Kunden mit positiver Reaktion und weist sie Ihrem Vertrieb zu.",
+  "description": "Reagiert ein Kunde positiv auf eine Nachricht oder Kampagne (👍, ❤️ …, eine positive Schnellantwort-Schaltfläche oder eine Antwort, die die KI als positiv einstuft), erhält er den Tag „Positive Rückmeldung“ und das Gespräch geht an den Vertriebsmitarbeiter Ihrer Wahl. Die Automation wird ausgeschaltet hinzugefügt: Prüfen Sie sie und schalten Sie sie unter Automationen ein.",
+  "privacy.role": "Dieses Paket fügt Ihrem Messora-Arbeitsbereich nur eine Automation (und ihre Tags) hinzu. Es verbindet sich mit keinem anderen Dienst und hat nach der Installation keinen Zugriff auf Ihre Daten.",
+  "privacy.purpose.items": "Die Elemente, die das Paket hinzufügt, damit Sie sie nutzen und die unveränderten durch Deinstallieren des Pakets wieder entfernen können.",
+  "privacy.not.share": "Keine Daten verlassen Messora: Das Paket sendet nichts an Messoras Dienstleister oder an Dritte.",
+  "privacy.not.send": "Die Installation des Pakets sendet keinem Kontakt eine Nachricht.",
+  "privacy.not.enable": "Die Automation wird nicht eingeschaltet; Sie prüfen und aktivieren sie selbst.",
+  "privacy.not.contacts": "Die Installation liest und ändert keine Kontakte oder Gespräche; sobald Sie die Automation einschalten, arbeitet sie mit den Schritten, die Sie im Editor sehen.",
+  "privacy.responsibility": "Sobald Sie die Automation bearbeiten oder einschalten, gehört sie Ihnen wie alles, was Sie in Messora erstellen. Achten Sie darauf, dass ihre Nachrichten zu Ihrem Unternehmen und zur Einwilligung Ihrer Kunden passen."
+}

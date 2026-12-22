@@ -206,10 +206,10 @@ test('a tool call reads in the language of the app', () => {
     expect(
         toolTitle(tr, {
             type: 'tool',
-            name: 'list_automation_presets',
-            title: 'List ready-made automations',
+            name: 'list_automations',
+            title: 'List automations',
         }),
-    ).toBe('Hazır otomasyonlara bakma');
+    ).toBe('Otomasyonlara bakma');
     // A tool of a newer API keeps the API's title.
     expect(toolTitle(tr, { type: 'tool', name: 'x_new', title: 'New' })).toBe(
         'New',

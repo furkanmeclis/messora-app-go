@@ -175,7 +175,7 @@ read at every request, so a change applies immediately.
 | `messaging` | `mcp_messaging` | list_phone_numbers, send_message, get_message |
 | `templates` | `mcp_templates` | list_templates, list_template_drafts, get_template_draft, create_template_draft, update_template_draft, list_offers, get_offer, create_offer, update_offer |
 | `campaigns` | `mcp_campaigns` | list_campaigns, get_campaign, create_campaign_draft, update_campaign_draft, preflight_campaign, schedule_campaign, pause_campaign, resume_campaign, get_campaign_stats |
-| `automations` | `mcp_automations` | list_automations, get_automation, create_automation, update_automation, set_automation_active, list_automation_presets, install_automation_preset, list_automation_runs |
+| `automations` | `mcp_automations` | list_automations, get_automation, create_automation, update_automation, set_automation_active, list_automation_runs |
 | `webhooks` | `mcp_webhooks` | list_webhook_event_types, list_webhook_endpoints, get_webhook_endpoint, create_webhook_endpoint, update_webhook_endpoint, test_webhook_endpoint, list_webhook_deliveries |
 | `library` | `mcp_library` | list_media_assets, get_media_asset |
 | `insights` | `mcp_insights` | search (P5 `/search`), get_overview, get_tag_insights, get_segment_insights, get_group_insights, list_notifications, get_quiet_hours, list_meta_rates, get_referrals, list_data_requests, get_data_request; get_partner_usage for providers |
@@ -331,7 +331,7 @@ names them.
 | `messaging` | phone numbers |
 | `templates` | templates, offers |
 | `campaigns` | campaigns |
-| `automations` | automations, ready-made automations |
+| `automations` | automations |
 | `webhooks` | webhook endpoints |
 | `library` | media library files |
 | `insights` | help articles |

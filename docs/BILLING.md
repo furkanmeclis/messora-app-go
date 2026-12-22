@@ -573,6 +573,21 @@ and `description_en` are two of them.
   An extension that does not exist is refused when the code is made or the
   referral settings are saved.
 
+### What the Market shows
+
+`GET /extensions` and `GET /extensions/{key}` add billing's view to each
+`offer` (all optional): `price` (`model`, `currency`, `month`/`year` or
+`once`) for a purchasable or owned extension with a price, in the
+workspace's currency converted like the plan catalogue's prices (no code
+discount; absent for TL without a rate); `trial_days` and
+`trial_available` (the trial can be started now: purchasable and never
+tried, `tenant_extension_rights` source `trial`); and `right`, the
+company's current right (`source` purchase, trial, admin, promo, referral
+or grace; `state` active, or pending for a purchase waiting for the first
+plan proforma; `ends_at`, `cancel_at_period_end`, and for a bought right
+its renewal `price` and `currency`). A failure to read them leaves the
+offers bare; the Market still answers.
+
 ## Card payments (PayTR)
 
 Settings live in the platform panel (**Card payments (PayTR)**,
