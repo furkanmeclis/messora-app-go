@@ -63,6 +63,10 @@ push or e-mail) but the notification center does not list it.
 | `billing.payment_due`, `billing.payment_failed` | billing | on / off·on / off | 24 h | billing job and card payments, below (billing e-mails go out already) |
 | `support.reply` | support | on / on / off | 10 min | P8 (the branded `support_reply` e-mail goes out from the support module, so the notification's own e-mail is off) |
 | `security.new_login` | security | **always** / off / off | — | identity, with the `login_alert` e-mail |
+| `iys.opt_out` | compliance | on / off / on | 1 h | a +90 contact stopped marketing; a report is queued or awaits approval ([IYS.md](IYS.md)) |
+| `iys.report_due` | compliance | on / on / on | 24 h | reports awaiting approval one business day before their deadline, once per report |
+| `iys.report_failed` | compliance | on / on / on | — | a report failed three times |
+| `iys.connection_failed` | compliance | on / on / on | 24 h | the integrator refused the credentials; the connection is unverified |
 
 Adding a kind: a `Def` in `catalog.go` (category, defaults, window, TR/EN
 words with `{param}` placeholders and `{count}`), its label in the panel's

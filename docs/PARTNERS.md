@@ -459,6 +459,15 @@ global) or from one. Sends check both.
   `DELETE` with the phone removes both. Partner sends themselves always name
   a phone.
 
+### İYS
+
+Partner sends are queued through `messaging.QueueTx`, so the İYS rule
+([IYS.md](IYS.md)) applies to them like to every other send: a marketing
+template to a `+90` number is refused with 409 `IYS_EXTENSION_REQUIRED`
+when the platform requires İYS and the provider's company has neither the
+İYS extension nor the recipient's recorded marketing consent, and 422
+`IYS_REFUSED` when İYS records a refusal.
+
 ## Low credit
 
 `credit.low` fires once when a customer's available credits fall **below**

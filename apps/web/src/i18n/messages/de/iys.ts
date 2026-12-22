@@ -78,7 +78,7 @@ const iys: Messages['iys'] = {
         copied: 'Kopiert',
         keywords: 'Widerspruchswörter',
         keywordsBody:
-            'Kunden beenden Marketing mit Ihren Stoppwörtern (Einstellungen › Einwilligung). Fügen Sie türkische Ausdrücke wie „istemiyorum“ hinzu, damit türkische Kunden verstanden werden.',
+            'Kunden beenden Marketing mit Ihren Stoppwörtern (Einstellungen › Einwilligung und Abmeldung). Fügen Sie türkische Ausdrücke wie „istemiyorum“ hinzu, damit türkische Kunden verstanden werden.',
         addPhrases: 'Vorgeschlagene türkische Ausdrücke hinzufügen',
         phrasesAdded: 'Ausdrücke zu Ihren Stoppwörtern hinzugefügt',
         openConsent: 'Einwilligungseinstellungen öffnen',

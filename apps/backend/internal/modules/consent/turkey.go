@@ -48,7 +48,7 @@ func InTurkeyScope(c db.Contact, category string) bool {
 	return category == Marketing && c.PhoneE164 != nil && IsTurkishPhone(*c.PhoneE164)
 }
 
-// HasRecordedMarketingConsent: the contact's own marketing consent is
+// HasRecordedMarketingConsent reports whether the contact's own marketing consent is
 // opted in or resubscribed. An İYS ONAY does not count.
 func HasRecordedMarketingConsent(s State) bool {
 	return s.Marketing.Status == OptedIn || s.Marketing.Status == Resubscribed

@@ -15,7 +15,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
-// PauseReasonIYSUnavailable: İYS could not be asked while collecting the
+// PauseReasonIYSUnavailable means İYS could not be asked while collecting the
 // recipients; resuming asks again.
 const PauseReasonIYSUnavailable = "iys_unavailable"
 
@@ -255,8 +255,8 @@ func (s *Service) iysPreflight(ctx context.Context, a Audience, rules sendRules,
 			continue
 		}
 		d := consent.DecideTurkey(e.state, st, rules.turkey)
-		switch {
-		case d.Verdict == consent.Block:
+		switch d.Verdict {
+		case consent.Block:
 			p.Ret++
 			out.Eligible--
 			out.Blocked++
@@ -267,7 +267,7 @@ func (s *Service) iysPreflight(ctx context.Context, a Audience, rules sendRules,
 				out.Warned--
 			}
 			add(blocked, d, 1)
-		case d.Verdict == consent.Warn:
+		case consent.Warn:
 			p.Unknown++
 			if e.base.Verdict != consent.Warn {
 				out.Warned++

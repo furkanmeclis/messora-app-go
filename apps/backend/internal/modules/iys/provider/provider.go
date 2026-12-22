@@ -106,7 +106,7 @@ var (
 	ErrInvalid = errors.New("iys provider: request refused")
 )
 
-// RateLimitedError: the integrator asked to slow down.
+// RateLimitedError means the integrator asked to slow down.
 type RateLimitedError struct{ RetryAfter time.Duration }
 
 func (e *RateLimitedError) Error() string {
@@ -199,7 +199,7 @@ func PostJSON(ctx context.Context, c *http.Client, url string, body any, headers
 	}
 	res, err := c.Do(req)
 	if err != nil {
-		return 0, nil, fmt.Errorf("%w: %v", ErrUnavailable, err)
+		return 0, nil, fmt.Errorf("%w: %w", ErrUnavailable, err)
 	}
 	defer res.Body.Close()
 	raw, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))

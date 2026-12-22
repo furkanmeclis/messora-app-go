@@ -74,7 +74,7 @@ const iys = {
         copied: 'Copied',
         keywords: 'Opt-out words',
         keywordsBody:
-            'Customers stop marketing with your stop words (Settings › Consent). Add Turkish phrases such as “istemiyorum” so that Turkish customers are understood.',
+            'Customers stop marketing with your stop words (Settings › Consent and opt-out). Add Turkish phrases such as “istemiyorum” so that Turkish customers are understood.',
         addPhrases: 'Add the suggested Turkish phrases',
         phrasesAdded: 'Phrases added to your stop words',
         openConsent: 'Open consent settings',

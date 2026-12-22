@@ -1444,5 +1444,8 @@ export default {
  "Inbox, assignments and notes": "Bandeja de entrada, asignaciones y notas",
  "Campaign results and notifications": "Resultados de campañas y notificaciones",
  "The same account and data as the panel": "La misma cuenta y los mismos datos que el panel",
- "The Android version is coming soon.": "La versión para Android llegará pronto."
+ "The Android version is coming soon.": "La versión para Android llegará pronto.",
+ "İYS checks for the +90 numbers of customers in Türkiye, with the free İYS extension": "Comprobación de İYS para los números +90 de clientes en Turquía, con la extensión İYS gratuita",
+ "Does Messora check İYS?": "¿Messora comprueba İYS?",
+ "Yes, with the free İYS extension in the Market, for the +90 numbers of customers in Türkiye only. Before a marketing template goes to a Turkish number, Messora asks İYS through your integrator (İleti Merkezi or NetGSM); numbers that refused are skipped, and WhatsApp opt-outs are reported to İYS within three business days. Numbers in other countries are not affected. Collecting consent remains your responsibility.": "Sí, con la extensión İYS gratuita del Mercado y solo para los números +90 de clientes en Turquía. Antes de que una plantilla de marketing vaya a un número turco, Messora consulta İYS a través de tu integrador (İleti Merkezi o NetGSM); los números que la rechazaron se omiten y las bajas de WhatsApp se comunican a İYS en un plazo de tres días hábiles. Los números de otros países no se ven afectados. Obtener el consentimiento sigue siendo tu responsabilidad.",
 };

@@ -188,11 +188,54 @@ returned by the API, never in audit `Changes`, never logged.
 A WhatsApp opt-out of a +90 contact is queued with `due_at` three business
 days later (Monday–Friday, `Europe/Istanbul`, minus `iys.Holidays`).
 Automatic mode sends it; approval mode waits for a member and escalates one
-business day before `due_at`. Failures retry (5 min, 30 min, 2 h, then every
-6 h) and notify after three failures. `iys.Holidays` must be extended every
+business day before `due_at` (one `iys.report_due` per report). A failed
+send is retried after 5 and 30 minutes; after the third failure the report
+is `failed` and `iys.report_failed` goes out once. Approving a failed report
+queues it again; cancelling needs a reason. Report mode "off" stores no
+report, but the `iys.opt_out` notification still goes out. `iys.Holidays` must be extended every
 year; a test fails from 1 December when the next year is missing.
 
-## 7. What is not done
+## 7. API, panel and app
+
+Tenant API (`iys.read` / `iys.manage`; excluded from MCP and the assistant):
+
+| Endpoint | What |
+|---|---|
+| `GET /iys/status` | extension state, requirement, exemption, verified, report counts, `suggested` (the company has +90 contacts and no extension) |
+| `GET/PUT /iys/settings`, `POST /iys/settings/test` | settings without secrets (credential hint only), connection test |
+| `GET /iys/reports`, `POST /iys/reports/{id}/approve`, `…/cancel` | opt-out reports, keyset paging |
+| `GET /iys/templates` | hints on MARKETING templates (APPROVED and PENDING): `missing_trade_name`, `missing_mersis`, `missing_opt_out`, `missing_contact`; nothing is blocked |
+| `GET /iys/evidence?from&to` | CSV of consent evidence for at most 366 days, never credentials; audited `iys.evidence_export` |
+| `POST /iys/gate-choices` | the choice made in the campaign dialog with its text version (`consented_only`, `install`, `dismissed`), audited |
+
+Platform API (platform admins): `GET/PUT /platform/iys` (the switch, with a
+reason), `GET /platform/iys/exemptions`, `PUT/DELETE
+/platform/tenants/{id}/iys-exemption` (reason required; DELETE takes
+`?reason=`).
+
+NetGSM pushes status changes to `POST /webhooks/netgsm/iys/<tenant>.<token>`;
+an unknown or wrong token answers 404. A change updates `iys_statuses` only
+(source `webhook`).
+
+- Panel: Settings › İYS (connection, report mode, reports, template checks,
+  evidence; shown only when the extension is installed), the campaign
+  preflight block with "Send only to people who consented"
+  (`audience.consented_only`), the gate dialog with exactly two choices,
+  the Market detail's "Open İYS settings", a recommendation when
+  `suggested`. Platform admin: Settings › İYS (switch and exemptions) and
+  the company page's İYS card.
+- Phone app: the campaign review shows the İYS counts and the
+  consented-only choice; a start refused with `IYS_EXTENSION_REQUIRED`
+  opens the same two choices ("Open İYS in the Market" goes to
+  `/market/iys`). Store app 1.0.1 shows the 409 as a readable error and
+  the new pause reason as "other".
+- Notifications (category `compliance`): `iys.opt_out`, `iys.report_due`,
+  `iys.report_failed`, `iys.connection_failed`; all link to
+  `/settings/iys` or `/settings/iys#reports`.
+- Partner API sends go through `messaging.QueueTx`, so the same rule
+  applies to them (409 `IYS_EXTENSION_REQUIRED`).
+
+## 8. What is not done
 
 - Messora does not obtain consent for a company and does not make a company
   compliant on its own.

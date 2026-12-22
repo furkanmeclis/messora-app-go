@@ -79,7 +79,7 @@ const iys: Messages['iys'] = {
         copied: 'Copié',
         keywords: 'Mots d’opposition',
         keywordsBody:
-            'Les clients arrêtent le marketing avec vos mots d’arrêt (Réglages › Consentement). Ajoutez des expressions turques comme « istemiyorum » pour que les clients turcs soient compris.',
+            'Les clients arrêtent le marketing avec vos mots d’arrêt (Réglages › Consentement et désinscription). Ajoutez des expressions turques comme « istemiyorum » pour que les clients turcs soient compris.',
         addPhrases: 'Ajouter les expressions turques suggérées',
         phrasesAdded: 'Expressions ajoutées à vos mots d’arrêt',
         openConsent: 'Ouvrir les réglages de consentement',

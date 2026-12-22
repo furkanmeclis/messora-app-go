@@ -189,7 +189,7 @@ func (s *Service) sendBatch(ctx context.Context, p provider.Provider, cfg provid
 	var authErr error
 	err = s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		now := s.o.Now()
-		due, err := q.ListDueIysReports(ctx, db.ListDueIysReportsParams{Now: &now, Lim: int32(limit)})
+		due, err := q.ListDueIysReports(ctx, db.ListDueIysReportsParams{Now: &now, Lim: int32(limit)}) //nolint:gosec // bounded above
 		if err != nil || len(due) == 0 {
 			return err
 		}
@@ -227,7 +227,7 @@ func (s *Service) sendBatch(ctx context.Context, p provider.Provider, cfg provid
 				msg = clipText(msg, 1000)
 				attempts := r.Attempts + 1
 				state, next := "queued", now.Add(backoff(attempts))
-				var nextPtr *time.Time = &next
+				nextPtr := &next
 				if attempts >= maxAttempts {
 					state, nextPtr = "failed", nil
 					failedIDs = append(failedIDs, r)

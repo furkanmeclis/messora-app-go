@@ -16,7 +16,7 @@ const (
 	IletiKey    = "im-key"
 	IletiHash   = "im-hash"
 	NetgsmUser  = "8501234567"
-	NetgsmPass  = "netgsm-pass"
+	NetgsmPass  = "netgsm-pass" //nolint:gosec // test fixture, not a credential
 	DirectUser  = "iys-user"
 	DirectPass  = "iys-pass"
 	DirectToken = "fake-access-token"

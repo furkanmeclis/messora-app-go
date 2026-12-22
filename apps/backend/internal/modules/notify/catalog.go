@@ -199,7 +199,7 @@ var defs = []Def{
 		EN: Words{Title: "İYS reports are waiting for approval", Body: "{count} opt-out reports are due within one business day (the first at {due})."},
 		More: map[string]Words{
 			"de": {Title: "İYS-Meldungen warten auf Freigabe", Body: "{count} Widerspruchsmeldungen sind innerhalb eines Werktags fällig (die erste am {due})."},
-			"fr": {Title: "Des déclarations İYS attendent votre accord", Body: "{count} déclarations d'opposition arrivent à échéance sous un jour ouvré (la première le {due})."},
+			"fr": {Title: "Des déclarations İYS sont en attente de votre accord", Body: "{count} déclarations d'opposition arrivent à échéance sous un jour ouvré (la première le {due})."},
 			"it": {Title: "Comunicazioni İYS in attesa di approvazione", Body: "{count} comunicazioni di opposizione scadono entro un giorno lavorativo (la prima il {due})."},
 			"es": {Title: "Comunicaciones a İYS pendientes de aprobación", Body: "{count} comunicaciones de baja vencen en un día hábil (la primera el {due})."},
 		}},
@@ -218,7 +218,7 @@ var defs = []Def{
 		More: map[string]Words{
 			"de": {Title: "Die İYS-Verbindung funktioniert nicht mehr", Body: "Ihr Integrator hat Ihre Zugangsdaten abgelehnt. Bis die Verbindung erneut getestet ist, kann İYS zu Marketingvorlagen an +90-Nummern nicht befragt werden."},
 			"fr": {Title: "La connexion İYS ne fonctionne plus", Body: "Votre intégrateur a refusé vos identifiants. Tant que la connexion n'est pas testée à nouveau, l'İYS ne peut pas être consulté pour les modèles marketing vers les numéros +90."},
-			"it": {Title: "La connessione İYS non funziona più", Body: "Il tuo integratore ha rifiutato le credenziali. Finché la connessione non viene testata di nuovo, İYS non può essere consultato per i modelli di marketing verso numeri +90."},
+			"it": {Title: "La connessione İYS non funziona più", Body: "Il tuo integratore ha rifiutato le credenziali. Finché la connessione non viene testata di nuovo, i numeri +90 non vengono verificati in İYS per i modelli di marketing."},
 			"es": {Title: "La conexión con İYS dejó de funcionar", Body: "Tu integrador rechazó tus credenciales. Hasta que vuelvas a probar la conexión, no se puede consultar İYS para plantillas de marketing a números +90."},
 		}},
 }

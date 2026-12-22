@@ -11,7 +11,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/iys/provider"
 )
 
-// ErrBadToken: the webhook address's token is not the company's.
+// ErrBadToken means the webhook address's token is not the company's.
 var ErrBadToken = errors.New("netgsm webhook: bad token")
 
 type change struct {

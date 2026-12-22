@@ -77,7 +77,7 @@ const iys: Messages['iys'] = {
         copied: 'Copiato',
         keywords: 'Parole di opposizione',
         keywordsBody:
-            'I clienti interrompono il marketing con le tue parole di stop (Impostazioni › Consenso). Aggiungi frasi turche come «istemiyorum» perché i clienti turchi siano capiti.',
+            'I clienti interrompono il marketing con le tue parole di stop (Impostazioni › Consenso e disiscrizione). Aggiungi frasi turche come «istemiyorum» perché i clienti turchi siano capiti.',
         addPhrases: 'Aggiungi le frasi turche suggerite',
         phrasesAdded: 'Frasi aggiunte alle parole di stop',
         openConsent: 'Apri le impostazioni del consenso',

@@ -30,9 +30,9 @@ import (
 
 // Associated data of the sealed values.
 const (
-	adCredentials  = "iys.credentials"
+	adCredentials  = "iys.credentials" //nolint:gosec // associated data label, not a credential
 	adSoleTraderID = "iys.sole_trader_id"
-	adWebhookToken = "iys.webhook_token"
+	adWebhookToken = "iys.webhook_token" //nolint:gosec // associated data label, not a credential
 )
 
 // NetgsmWebhookPath is NetGSM's consent-change address on the hooks host;

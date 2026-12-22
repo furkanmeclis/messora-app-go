@@ -80,6 +80,19 @@ Blocked sends answer `422` with a code per reason: `CONTACT_OPTED_OUT`,
 `CONSENT_UNKNOWN`. Automation steps that are refused are recorded as
 `skipped` with that code.
 
+### The Turkish rule (İYS)
+
+After `Decide` allowed a marketing message to a `+90` number,
+`consent.DecideTurkey` applies the İYS rule through the `MarketingGuard`
+the İYS module installs: RET in İYS is a hard block (`iys_ret`, 422
+`IYS_REFUSED`), no İYS record is a warning (`iys_unknown`), a failed lookup
+blocks (`iys_unavailable`, 503; campaigns pause) and, when the platform
+requires İYS and the company has no extension, only contacts with recorded
+marketing consent are sent to (`iys_required`, 409
+`IYS_EXTENSION_REQUIRED`; campaigns skip them as `iys_no_consent`). Other
+numbers and non-marketing messages are never affected. See
+[IYS.md](IYS.md).
+
 ### Where the rules run
 
 1. **Queueing** (`messaging.QueueTx`): API, inbox and automation messages.

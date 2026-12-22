@@ -77,7 +77,7 @@ const iys: Messages['iys'] = {
         copied: 'Copiado',
         keywords: 'Palabras de baja',
         keywordsBody:
-            'Los clientes detienen el marketing con tus palabras de baja (Ajustes › Consentimiento). Añade frases turcas como «istemiyorum» para que se entienda a los clientes turcos.',
+            'Los clientes detienen el marketing con tus palabras de baja (Ajustes › Consentimiento y baja). Añade frases turcas como «istemiyorum» para que se entienda a los clientes turcos.',
         addPhrases: 'Añadir las frases turcas sugeridas',
         phrasesAdded: 'Frases añadidas a tus palabras de baja',
         openConsent: 'Abrir los ajustes de consentimiento',

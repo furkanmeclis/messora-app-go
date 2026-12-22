@@ -76,7 +76,7 @@ const iys: Messages['iys'] = {
         copied: 'Kopyalandı',
         keywords: 'Ret kelimeleri',
         keywordsBody:
-            'Müşteriler durdurma kelimelerinizle pazarlamayı durdurur (Ayarlar › İzin). Türk müşterilerin anlaşılması için “istemiyorum” gibi ifadeler ekleyin.',
+            'Müşteriler durdurma kelimelerinizle pazarlamayı durdurur (Ayarlar › İzin ve abonelikten çıkma). Türk müşterilerin anlaşılması için “istemiyorum” gibi ifadeler ekleyin.',
         addPhrases: 'Önerilen Türkçe ifadeleri ekle',
         phrasesAdded: 'İfadeler durdurma kelimelerinize eklendi',
         openConsent: 'İzin ayarlarını aç',
