@@ -449,7 +449,7 @@ connection, no third party. `extension.yaml` names its items file
 | `groups` | empty contact groups | same-name reuse |
 | `segments` | segments; `definition` is the segment editor's JSON | `"$tag:<id>"` becomes the pack's tag name; same-name reuse |
 | `templates` | WhatsApp **template drafts** (`template_drafts`, source `extension:<key>`) | never submitted to Meta; Meta's rules are checked (variables 1…n with examples, no variable at the start or end, body ≤ 1024, header/footer ≤ 60, buttons ≤ 25 characters) |
-| `automations` | automations, **disabled** | the editor's trigger and steps; texts per language, `"$tag:<id>"` |
+| `automations` | automations, **disabled** | the editor's trigger and steps; texts per language, `"$tag:<id>"`; optional `setup` (`[{step_id, field, label}]`): values the member chooses after installing, the step's field stays empty and the automation cannot be enabled until it is set |
 
 Texts are `{tr, en}` at least; de, fr, it and es fall back to English. Any
 object whose keys are only languages (with `en`) is a text per language, so
@@ -459,6 +459,20 @@ in the **content language** the member picks in the install dialog
 language, Settings → Workspace), English when the pack lacks it. The
 installation keeps it (`language`); restoring uses it too. Workspace quick replies do not exist yet, so packs have no
 `quick_replies` section; it comes when the feature does.
+
+**Bundled packs.** `bundled: true` (content packs only) puts a pack in the
+main app's embedded copy with the built-ins (`make builtins`): `messora
+migrate` publishes it live and the extensions service skips it. The ready
+automations (category `automation-recipes`, docs/AUTOMATIONS.md) are
+bundled, so they never depend on the extensions service. A bundled pack may
+require only built-ins and other bundled packs; its versions are pinned in
+`builtin/versions.json` like the built-ins'.
+
+**Requirements.** A content pack installs only while every extension it
+`requires` is installed **and active** (owner's rule): one that is paused,
+not entitled or itself waiting for a requirement counts as missing (409
+`EXTENSION_REQUIRES`, `missing`). A plan without the extension system has
+no states; installed is enough there.
 
 **Previews.** A pack may let the Market show its items in full before
 installing with `previews` in `extension.yaml` (any of `automations`,
@@ -828,10 +842,10 @@ What the assistant may install (owner's answer O-1, 2026-12-22):
   details instead of the extension. A workspace whose plan cannot be read hides every pack that requires
   anything from the assistant. A plan without the extension system (the
   default plan, self-host) has no states and hides nothing.
-- **No ready-made automations.** `list_automation_presets` and
-  `install_automation_preset` are not in the assistant's tool set
-  (`mcp.Tool.NotForAssistant`). Connected apps and the HTTP endpoints keep
-  them until the presets move to the Market as content packs (Task 3.4).
+- **No preset tools.** `list_automation_presets` and
+  `install_automation_preset` are gone: the ready automations are content
+  packs of the Market (category `automation-recipes`, Task 3.4) and follow
+  the rules above.
 
 ### 15.3 Activity
 

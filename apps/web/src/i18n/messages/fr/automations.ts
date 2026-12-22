@@ -697,24 +697,6 @@ const automations: Messages['automations'] = {
     },
     presets: {
         title: 'Automatisations prêtes à l’emploi',
-        description:
-            'Ajoutez une automatisation éprouvée en un clic ; elle démarre désactivée et vous pouvez tout modifier.',
-        install: 'Ajouter',
-        installed:
-            'Automatisation ajoutée. Terminez la configuration et activez-la.',
-        requiresAI: 'Nécessite l’IA',
-        setup: 'Vous choisirez',
-        aiOff: 'L’IA est désactivée pour l’entreprise ; activez-la avant d’activer cette automatisation.',
-        categories: {
-            engagement: 'Engagement',
-            consent: 'Consentement',
-            ai: 'IA',
-            handoff: 'Transfert',
-            window: 'Fenêtre de 24 heures',
-            follow_up: 'Relance',
-            campaign: 'Campagnes',
-            feedback: 'Retours',
-        },
     },
     runs: {
         metaTitle: 'Exécutions de l’automatisation',

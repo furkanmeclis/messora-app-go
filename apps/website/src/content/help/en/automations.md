@@ -30,7 +30,7 @@ Automations act for you when something happens: they answer an incoming message,
 Open **Automations** in the sidebar. The list shows each automation's name, trigger, **Active** switch, number of runs and last run. At the top there are two starting points:
 
 - **New automation**: starts with an empty canvas.
-- **Ready-made automations**: adds a proven flow with one click (see below).
+- **Ready-made automations**: opens the Market's shelf of proven flows (see below).
 
 > **Note:** Seeing and editing automations depends on your role's permissions. If you may only view them, the editor says "You can view this automation but not change it." See [Roles and permissions](/en/help/roles-and-permissions).
 
@@ -91,9 +91,9 @@ AI steps need AI to be switched on for the workspace; while it is off, the canva
 
 ## Ready-made automations and sector suggestions
 
-**Ready-made automations** offers flows such as welcoming new customers, an unsubscribe request, handing over to an agent, a 24-hour window reminder, following up when the customer goes quiet, campaign follow-up, and positive and negative customer responses. A flow added with **Add** starts switched off and is fully editable. Some flows have values only you can choose (for example which template); those nodes are marked **Setup needed** and the automation cannot be switched on until they are filled in. Those labelled **Needs AI** require AI.
+Ready-made automations are free content packs in the **Market**, under **Ready automations**: welcoming new customers, an unsubscribe request, handing over to an agent, a 24-hour window reminder, following up when the customer goes quiet, campaign follow-up, positive and negative customer responses and more. **Ready-made automations** on the Automations page opens that shelf. Open one, check what it adds and install it in the language of your choice, accepting its privacy declaration (owners and admins). The automation starts switched off and is fully editable. Some flows have values only you can choose (for example which template); those nodes are marked **Setup needed** and the automation cannot be switched on until they are filled in. Those that answer or read with AI need the AI agents extension installed and active.
 
-If you chose your sector in the setup wizard or in the **Suggestions for your sector** card on the overview page, you can also create automations with your sector's starting text from **Recommended automations** in one go. They are installed switched off too.
+If you chose your sector in the setup wizard or in the **Suggestions for your sector** card on the overview page, **Recommended automations** lists the ready automations that suit it; each opens its Market page.
 
 ## Switching on, off and saving
 

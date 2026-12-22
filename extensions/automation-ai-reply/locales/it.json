@@ -1,0 +1,13 @@
+{
+  "name": "Rispondere con l'IA",
+  "summary": "Risponde una volta a ogni messaggio in arrivo con il profilo IA del numero.",
+  "description": "Risponde una volta a ogni messaggio in arrivo con il profilo IA del numero. Valgono le regole di passaggio del profilo: se l'IA non è sicura o il cliente chiede una persona, la conversazione passa al team. L'automazione viene aggiunta disattivata: controllala e attivala in Automazioni. Richiede l'estensione Agenti IA installata e attiva.",
+  "privacy.role": "Questo pacchetto aggiunge solo un'automazione (e i suoi tag) al tuo spazio di lavoro Messora. Non si collega ad altri servizi e, una volta installato, non accede ai tuoi dati.",
+  "privacy.purpose.items": "Gli elementi che il pacchetto aggiunge, perché tu possa usarli e rimuovere quelli non modificati disinstallando il pacchetto.",
+  "privacy.not.share": "Nessun dato esce da Messora: il pacchetto non invia nulla ai fornitori di Messora né a terzi.",
+  "privacy.not.send": "Installare il pacchetto non invia alcun messaggio ai contatti.",
+  "privacy.not.enable": "L'automazione non viene attivata; la controlli e la attivi tu.",
+  "privacy.not.contacts": "L'installazione non legge né modifica contatti o conversazioni; una volta attivata, l'automazione segue i passaggi che vedi nell'editor.",
+  "privacy.responsibility": "Quando modifichi o attivi l'automazione, è tua come tutto ciò che crei in Messora. Assicurati che i suoi messaggi siano adatti alla tua attività e al consenso dei tuoi clienti.",
+  "privacy.not.ai": "Il passaggio IA del pacchetto funziona solo con l'estensione Agenti IA attiva; cosa arriva al fornitore di IA è indicato nella dichiarazione sulla privacy di quell'estensione. Il pacchetto da solo non invia nulla."
+}

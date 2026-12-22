@@ -67,6 +67,85 @@ func TestRepositoryRegistryIsValid(t *testing.T) {
 			}
 		}
 	}
+	// Bundled packs are embedded with the built-ins: they require only
+	// built-ins or other bundled packs.
+	for _, e := range exts {
+		if !e.Bundled {
+			continue
+		}
+		for _, r := range e.Requires {
+			if keys[r].Runtime != RuntimeBuiltin && !keys[r].Bundled {
+				t.Errorf("%s: requires %s, which is neither a built-in nor bundled", e.Key, r)
+			}
+		}
+	}
+}
+
+// The ready automations of the former library (11 presets) are bundled
+// content packs of category automation-recipes: one disabled automation
+// each, free, six languages, texts and guide; the ones with an AI step
+// require ai-agents and nothing else does.
+func TestPresetPacksLoad(t *testing.T) {
+	exts, err := LoadDir(repoDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]bool{"automation-welcome": false, "automation-follow-up": false, "automation-campaign-follow-up": false,
+		"automation-collect-info": true, "automation-handoff": false, "automation-ai-reply": true, "automation-positive": false,
+		"automation-negative": false, "automation-silent": false, "automation-unsubscribe": false, "automation-window-reminder": false}
+	got := map[string]Extension{}
+	for _, e := range exts {
+		if slices.Contains(e.Categories, "automation-recipes") {
+			got[e.Key] = e
+		}
+	}
+	if len(got) != len(want) {
+		t.Fatalf("automation-recipes packs %d, want %d", len(got), len(want))
+	}
+	for key, ai := range want {
+		e, ok := got[key]
+		if !ok {
+			t.Errorf("%s missing", key)
+			continue
+		}
+		if e.Kind != "content" || e.Runtime != RuntimeNone || !e.Bundled || e.Version == "" || e.Icon == "" {
+			t.Errorf("%s: kind %q runtime %q bundled %v version %q", key, e.Kind, e.Runtime, e.Bundled, e.Version)
+		}
+		if wantReq := map[bool][]string{true: {"ai-agents"}}[ai]; !slices.Equal(e.Requires, wantReq) || e.Package != "" {
+			t.Errorf("%s: requires %v package %q, want %v", key, e.Requires, e.Package, wantReq)
+		}
+		var m struct {
+			Pricing []struct {
+				Model string `json:"model"`
+			} `json:"pricing"`
+		}
+		if err := json.Unmarshal(e.Manifest, &m); err != nil || len(m.Pricing) != 1 || m.Pricing[0].Model != "free" {
+			t.Errorf("%s: pricing %+v %v (free: every plan includes it)", key, m.Pricing, err)
+		}
+		c, err := ParseContent(e.Content)
+		if err != nil || len(c.Automations) != 1 || len(c.Templates)+len(c.Segments)+len(c.Groups) != 0 {
+			t.Fatalf("%s: content %v %+v", key, err, c)
+		}
+		for _, lang := range Languages {
+			if len(e.Locales[lang]) != len(e.Locales[Fallback]) || e.Guides[lang] == "" {
+				t.Errorf("%s: %s has %d texts (en %d) and guide %v", key, lang, len(e.Locales[lang]), len(e.Locales[Fallback]), e.Guides[lang] != "")
+			}
+			a := c.Automations[0]
+			if a.Name[lang] == "" || a.Description[lang] == "" {
+				t.Errorf("%s: automation text missing in %s", key, lang)
+			}
+			for _, s := range a.Setup {
+				if s.Label[lang] == "" {
+					t.Errorf("%s: setup label missing in %s", key, lang)
+				}
+			}
+			for _, tg := range c.Tags {
+				if tg.Name[lang] == "" {
+					t.Errorf("%s: tag %s missing in %s", key, tg.ID, lang)
+				}
+			}
+		}
+	}
 }
 
 // copyRegistry returns the repository's registry as a map file system.

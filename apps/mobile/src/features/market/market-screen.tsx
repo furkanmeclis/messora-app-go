@@ -12,7 +12,12 @@ import {
     hasLargeTitle,
 } from '@/ui/kit';
 
-import { useExtensions, useInstalledExtensions } from './api';
+import {
+    shelfOf,
+    useExtensions,
+    useInstalledExtensions,
+    type Extension,
+} from './api';
 import { languageName } from './installed';
 import { ExtensionIcon, OfferPill, offerPrice, offerTrial } from './parts';
 
@@ -21,7 +26,7 @@ import { ExtensionIcon, OfferPill, offerPrice, offerTrial } from './parts';
  * then the installed ones. A tap opens the extension.
  */
 export function MarketScreen() {
-    const { t, intl } = useI18n();
+    const { t } = useI18n();
     const router = useRouter();
     const list = useExtensions();
     const installed = useInstalledExtensions();
@@ -49,37 +54,9 @@ export function MarketScreen() {
                         <FormItem title={t('market.empty')} />
                     ) : (
                         list.data.map((e) => (
-                            <FormItem
+                            <CatalogueItem
                                 key={e.key}
-                                testID={`extension-${e.key}`}
-                                title={e.name}
-                                subtitle={[
-                                    t(`market.kinds.${e.kind}` as MessageKey),
-                                    ...(e.installed
-                                        ? []
-                                        : [
-                                              offerPrice(e.offer, t, intl),
-                                              offerTrial(e.offer, t),
-                                          ]),
-                                    e.summary,
-                                ]
-                                    .filter(Boolean)
-                                    .join(' · ')}
-                                leading={<ExtensionIcon svg={e.icon_svg} />}
-                                trailing={
-                                    e.installed ? (
-                                        <Pill
-                                            label={t('market.installedBadge')}
-                                            tone="success"
-                                        />
-                                    ) : (
-                                        <OfferPill
-                                            testID={`offer-${e.key}`}
-                                            state={e.offer.state}
-                                        />
-                                    )
-                                }
-                                chevron
+                                e={e}
                                 onPress={() => open(e.key)}
                             />
                         ))
@@ -121,5 +98,91 @@ export function MarketScreen() {
             />
             {body}
         </>
+    );
+}
+
+/** One extension of the catalogue: name, kind, offer and summary. */
+function CatalogueItem({ e, onPress }: { e: Extension; onPress: () => void }) {
+    const { t, intl } = useI18n();
+    return (
+        <FormItem
+            testID={`extension-${e.key}`}
+            title={e.name}
+            subtitle={[
+                t(`market.kinds.${e.kind}` as MessageKey),
+                ...(e.installed
+                    ? []
+                    : [offerPrice(e.offer, t, intl), offerTrial(e.offer, t)]),
+                e.summary,
+            ]
+                .filter(Boolean)
+                .join(' · ')}
+            leading={<ExtensionIcon svg={e.icon_svg} />}
+            trailing={
+                e.installed ? (
+                    <Pill label={t('market.installedBadge')} tone="success" />
+                ) : (
+                    <OfferPill
+                        testID={`offer-${e.key}`}
+                        state={e.offer.state}
+                    />
+                )
+            }
+            chevron
+            onPress={onPress}
+        />
+    );
+}
+
+/**
+ * A shelf of the Market: the extensions of one category (e.g. the ready
+ * automations), each opening its Market page, where it is installed as in
+ * the Market (privacy declaration, content language).
+ */
+export function MarketShelf({
+    category,
+    footer,
+    empty,
+    testID,
+}: {
+    category: string;
+    footer?: string;
+    empty: string;
+    testID?: string;
+}) {
+    const { t } = useI18n();
+    const router = useRouter();
+    const list = useExtensions();
+    if (list.isPending) return <StateView kind="loading" />;
+    if (!list.data)
+        return (
+            <StateView
+                kind="error"
+                body={errorMessage(t, list.error)}
+                onRetry={() => void list.refetch()}
+            />
+        );
+    const shelf = shelfOf(list.data, category);
+    return (
+        <Form testID={testID}>
+            <FormSection footer={footer}>
+                {shelf.length === 0 ? (
+                    <FormItem testID="shelf-empty" title={empty} />
+                ) : (
+                    shelf.map((e) => (
+                        <CatalogueItem
+                            key={e.key}
+                            e={e}
+                            onPress={() =>
+                                router.push({
+                                    pathname: '/market/[key]',
+                                    params: { key: e.key },
+                                } as never)
+                            }
+                        />
+                    ))
+                )}
+            </FormSection>
+        </Form>
     );
 }

@@ -20,7 +20,7 @@ const guide = {
         'Saved as drafts: review them in the template builder, then send them to Meta for approval.',
     automations: 'Recommended automations',
     automationsHint:
-        'Installed switched off, with your sector’s starting text. Check them and switch them on when ready.',
+        'Ready automations from the Market: open one and install it there, accepting its privacy declaration. They install switched off; check them and switch them on when ready.',
     tips: 'Quick tips',
     selectAll: 'Select all',
     selected: '{count} selected',
@@ -31,8 +31,7 @@ const guide = {
     requiresAi: 'Needs AI',
     create: 'Create these',
     creating: 'Creating…',
-    created:
-        '{templates} template drafts and {automations} automations created.',
+    created: '{templates} template drafts created.',
     partial: 'Some items could not be created: {errors}',
     needsWhatsApp:
         'Connect WhatsApp first: the selection is saved and can be created once a number is connected.',
@@ -41,8 +40,7 @@ const guide = {
     connectWhatsApp: 'Connect WhatsApp',
     learnMore: 'More about this sector',
     openTemplates: 'Open template drafts',
-    openAutomations: 'Open automations',
-    noPermission: 'Your role cannot create templates or automations.',
+    noPermission: 'Your role cannot create templates.',
     pickSector: 'Change sector',
     none: 'No suggestions for this sector yet.',
     drafts: {

@@ -111,23 +111,12 @@ func TestSetupIndustryAndSuggestions(t *testing.T) {
 		t.Fatalf("each change is audited once: %s", r.raw)
 	}
 
-	// Presets with a sector's starting values.
-	r = h.do(call{method: "POST", path: "/api/v1/automations/presets/welcome/install?lang=tr", token: owner, body: map[string]any{
-		"name": "Hasta karşılama", "values": []any{
-			map[string]any{"step_id": "welcome_reply", "field": "text", "value": "Kliniğimize hoş geldiniz {{first_name}}!"},
-			map[string]any{"step_id": "welcome_tag", "field": "tag", "value": "yeni-hasta"},
-		}}})
-	h.expect(r, 201, "")
-	if r.data()["name"] != "Hasta karşılama" || r.data()["active"] != false || !strings.Contains(string(r.raw), "yeni-hasta") ||
-		!strings.Contains(string(r.raw), "Kliniğimize") {
-		t.Fatalf("installed with values: %s", r.raw)
+	// The ready automations are Market packs now: the former install
+	// endpoint is gone and the list answers empty (store app 1.0.1).
+	h.expect(h.do(call{method: "POST", path: "/api/v1/automations/presets/welcome/install", token: owner}), 404, "")
+	if r = h.do(call{method: "GET", path: "/api/v1/automations/presets", token: owner}); r.status != 200 || len(r.list()) != 0 {
+		t.Fatalf("presets: %s", r.raw)
 	}
-	h.expect(h.do(call{method: "POST", path: "/api/v1/automations/presets/welcome/install", token: owner, body: map[string]any{
-		"values": []any{map[string]any{"step_id": "welcome_tag", "field": "text", "value": "x"}}}}), 422, "")
-	h.expect(h.do(call{method: "POST", path: "/api/v1/automations/presets/welcome/install", token: owner, body: map[string]any{
-		"values": []any{map[string]any{"step_id": "nope", "field": "text", "value": "x"}}}}), 422, "")
-	// Without a body the preset installs as before.
-	h.expect(h.do(call{method: "POST", path: "/api/v1/automations/presets/welcome/install", token: owner}), 201, "")
 
 	// Another company sees neither the sector nor the drafts.
 	hb := h.tenant("beta")

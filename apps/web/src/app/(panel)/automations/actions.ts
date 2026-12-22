@@ -10,7 +10,6 @@ import type {
     AutomationRun,
     Schemas,
 } from '@/lib/types';
-import { contentLocale, type Locale } from '@/i18n/config';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -91,32 +90,6 @@ export async function deleteAutomationAction(
                 () => undefined,
             ),
         t('automations.toast.deleted'),
-    );
-    revalidatePath('/automations');
-    return res;
-}
-
-const PRESET_KEY = /^[a-z0-9_]{1,64}$/;
-
-/**
- * Installs a preset of the library as a new, disabled automation (names and
- * setup labels in the given language) and returns it.
- */
-export async function installPresetAction(
-    key: string,
-    lang: Locale,
-): Promise<ActionResult<Automation>> {
-    if (!PRESET_KEY.test(key)) throw new Error('invalid preset');
-    const t = await getT();
-    const res = await runAction(
-        async () =>
-            (
-                await api<Automation>(
-                    `/automations/presets/${key}/install?lang=${contentLocale(lang)}`,
-                    { method: 'POST' },
-                )
-            ).data,
-        t('automations.presets.installed'),
     );
     revalidatePath('/automations');
     return res;

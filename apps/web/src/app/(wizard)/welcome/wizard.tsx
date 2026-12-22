@@ -106,7 +106,7 @@ export function Wizard({
     ownerEmail,
     customSmtp = true,
     techProvider = null,
-    presets = [],
+    packs = [],
 }: {
     settings: Settings;
     smtp: SmtpSettings | null;
@@ -116,8 +116,8 @@ export function Wizard({
     customSmtp?: boolean;
     /** Set while the platform offers "Connect with Meta" (Tech Provider). */
     techProvider?: TechProvider | null;
-    /** The automation preset library (the sector guide). */
-    presets?: Schemas['AutomationPreset'][];
+    /** The Market's ready automations (the sector guide links them). */
+    packs?: Schemas['Extension'][];
 }) {
     const t = useT();
     const router = useRouter();
@@ -337,7 +337,7 @@ export function Wizard({
                                 {step.key === 'industry' && (
                                     <IndustryStep
                                         settings={settings}
-                                        presets={presets}
+                                        packs={packs}
                                         hasWhatsApp={accounts.length > 0}
                                         busy={busy}
                                         onBack={() => go(index - 1)}
@@ -732,14 +732,14 @@ function RegionStep({
 
 function IndustryStep({
     settings,
-    presets,
+    packs,
     hasWhatsApp,
     busy,
     onBack,
     onNext,
 }: StepProps & {
     settings: Settings;
-    presets: Schemas['AutomationPreset'][];
+    packs: Schemas['Extension'][];
     hasWhatsApp: boolean;
     onNext: (i: Industry | null, s: Selection) => void;
 }) {
@@ -763,7 +763,7 @@ function IndustryStep({
                     <SectorGuidePanel
                         key={industry}
                         industry={industry}
-                        presets={presets}
+                        packs={packs}
                         initial={
                             industry === settings.industry
                                 ? settings.setup.suggestions

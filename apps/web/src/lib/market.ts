@@ -44,7 +44,16 @@ const CATEGORIES = new Set([
     'content',
     'addon',
     'service',
+    'automation-recipes',
 ]);
+
+/** The Market category of the ready automations (content packs). */
+export const AUTOMATION_RECIPES = 'automation-recipes';
+
+/** The Market filtered to one category (a shelf), e.g. the ready automations. */
+export function marketShelfHref(category: string): string {
+    return `/market?category=${encodeURIComponent(category)}`;
+}
 
 /** The label key of a category (null for one the panel does not know). */
 export function categoryKey(category: string): MessageKey | null {
@@ -90,6 +99,13 @@ type Listed = Pick<
  */
 export type Facet =
     'all' | 'installed' | 'free' | `kind:${string}` | `cat:${string}`;
+
+/** The catalogue's first filter from the page's `category` (a shelf link). */
+export function initialFacet(category: string | undefined): Facet {
+    return category && /^[a-z0-9][a-z0-9-]{0,39}$/.test(category)
+        ? `cat:${category}`
+        : 'all';
+}
 
 /** The kinds and categories the catalogue has, with their counts. */
 export function facetsOf(list: Listed[]): { facet: Facet; count: number }[] {

@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 
-	"github.com/furkanmeclis/messora-app-go/internal/modules/automation"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/extensions"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/search"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/platformcfg"
@@ -13,27 +12,12 @@ import (
 // wireSearch connects the kinds the search matches live (no index) to the
 // modules that list them.
 func wireSearch(s *search.Service, market *extensions.Service, rt *platformcfg.Source) {
-	s.SetSource(search.KindPresets, presetEntries)
+	// The ready automations are Market content packs now, found as
+	// extensions; the kind stays (store app 1.0.1 names it) and finds
+	// nothing.
+	s.SetSource(search.KindPresets, func(context.Context, *principal.Principal, string) ([]search.Entry, error) { return nil, nil })
 	s.SetSource(search.KindExtensions, extensionEntries(market))
 	s.SetSource(search.KindHelp, search.HelpArticles(func(ctx context.Context) string { return rt.Get(ctx).Branding.HelpURL }))
-}
-
-// presetEntries are the ready-made automations, found by their Turkish and
-// English texts. The page scrolls to the preset of the fragment.
-func presetEntries(_ context.Context, _ *principal.Principal, lang string) ([]search.Entry, error) {
-	ps, err := automation.Presets()
-	if err != nil {
-		return nil, err
-	}
-	if lang != "tr" {
-		lang = "en"
-	}
-	out := make([]search.Entry, 0, len(ps))
-	for _, p := range ps {
-		out = append(out, search.Entry{Key: p.Key, URL: "/automations/presets#" + p.Key, Title: p.Title.For(lang), Subtitle: p.Description.For(lang),
-			Also: []string{p.Title.TR, p.Title.EN, p.Description.TR, p.Description.EN}})
-	}
-	return out, nil
 }
 
 // extensionEntries is the market as the company sees it, found by the
@@ -81,4 +65,6 @@ var categoryWords = map[string]string{
 	"content":    "İçerik Content Inhalte Contenu Contenuti Contenido",
 	"addon":      "Eklenti Add-on addon Module Componente aggiuntivo Complemento",
 	"service":    "Hizmet Service Dienst Servizio Servicio",
+	"automation-recipes": "Hazır otomasyonlar hazir otomasyon Ready automations ready-made automation presets Fertige Automationen " +
+		"Automatisations prêtes Automazioni pronte Automatizaciones listas",
 }

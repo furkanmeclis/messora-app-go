@@ -35,7 +35,6 @@ const search: Messages['search'] = {
         templates: 'Şablonlar',
         quick_replies: 'Hazır yanıtlar',
         automations: 'Otomasyonlar',
-        automation_presets: 'Hazır otomasyonlar',
         offers: 'Teklifler',
         ai_profiles: 'AI ajanları',
         phone_numbers: 'Telefon numaraları',

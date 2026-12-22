@@ -18,7 +18,8 @@ import (
 const (
 	// CodeNotOffered: the workspace's plan does not offer the extension.
 	CodeNotOffered = "EXTENSION_NOT_OFFERED"
-	// CodeRequires: an extension it requires is not installed.
+	// CodeRequires: an extension it requires is not installed (for a
+	// content pack: not installed and active).
 	CodeRequires = "EXTENSION_REQUIRES"
 	// CodePurchaseRequired: sold on the plan; the workspace has no right.
 	CodePurchaseRequired = "EXTENSION_PURCHASE_REQUIRED"
@@ -180,7 +181,7 @@ func installRefusal(key string, o api.ExtensionOffer, installed map[string]bool)
 		}
 	}
 	if len(missing) > 0 {
-		e := apperr.Conflict(CodeRequires, "Install "+strings.Join(missing, ", ")+" first: this extension needs it.")
+		e := apperr.Conflict(CodeRequires, "Install and activate "+strings.Join(missing, ", ")+" first: this extension needs it.")
 		for _, m := range missing {
 			e.Details = append(e.Details, apperr.Detail{Field: "missing", Code: m, Message: "Install this extension first"})
 		}

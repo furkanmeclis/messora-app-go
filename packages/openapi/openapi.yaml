@@ -2984,18 +2984,18 @@ paths:
         read are left out silently. An app connected over MCP also needs the tool pack of the type
         (contacts: contacts, groups, segments and tags; inbox: conversations, messages and quick
         replies; messaging: phone numbers; campaigns; templates: templates and offers; automations:
-        automations and ready-made ones; webhooks; library; insights: help articles; market:
+        automations; webhooks; library; insights: help articles; market:
         extensions; ai_profiles: AI profiles; support: support tickets), and never finds members:
         no result does not mean that no record exists. `not_granted` names the types left out
         because a pack was not granted (never members, which no pack shows). Only a signed-in
         member finds AI profiles, members, library files, quick replies (quick_replies.read),
-        ready-made automations (`automation_presets`, automations.read), the extensions of the
-        market (extensions.manage), the company's support tickets and Messora's help articles (the
+        the extensions of the market (extensions.manage; the ready automations are content packs
+        there; `automation_presets` is kept for store app 1.0.1 and finds nothing), the company's support tickets and Messora's help articles (the
         last two need no permission); an API key never does. Conversations and their messages follow
         the inbox visibility rules: without conversations.read_all only conversations assigned to the caller
         or to nobody are found. When the search engine is unavailable the answer comes from the
-        database (`engine: database`), covering contacts by name, phone or e-mail, and the ready-made
-        automations, extensions and help articles, which do not need the engine. A session
+        database (`engine: database`), covering contacts by name, phone or e-mail, and the
+        extensions and help articles, which do not need the engine. A session
         also gets `quick_actions`: panel actions matching the query that its permissions allow,
         marked `locked` when the plan does not include them.
       security: [{ session: [search.read] }, { apiKey: [search.read] }]
@@ -5776,11 +5776,14 @@ paths:
     get:
       operationId: listAutomationPresets
       x-mobile: true
+      deprecated: true
       tags: [automations]
-      summary: The library of ready-made automations
+      summary: The former library of ready-made automations (always empty)
       description: >-
-        Built-in presets (versioned definitions shipped with Messora): title, description,
-        trigger, steps and the values the user must choose after installing (setup).
+        Always an empty list. The ready automations are content packs of the Market now
+        (`GET /extensions`, category `automation-recipes`), installed with
+        `POST /extensions/{extensionKey}/install`. Kept for store app 1.0.1, which shows its
+        empty state.
       security: [{ session: [automations.read] }]
       responses:
         "200":
@@ -5788,40 +5791,6 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AutomationPresetListResponse" }
-        default: { $ref: "#/components/responses/Error" }
-
-  /automations/presets/{presetKey}/install:
-    post:
-      operationId: installAutomationPreset
-      x-mobile: true
-      tags: [automations]
-      summary: Install a preset as a new, disabled automation
-      description: >-
-        Creates a normal, freely editable automation from the preset (inactive). Values the
-        preset cannot know (which template, which agent) are listed in the automation's setup;
-        it cannot be enabled until they are filled.
-      security: [{ session: [automations.manage] }]
-      parameters:
-        - name: presetKey
-          in: path
-          required: true
-          schema: { type: string, pattern: "^[a-z0-9_]{1,64}$" }
-        - name: lang
-          in: query
-          required: false
-          description: Language of the name and setup labels (tr or en; default the workspace language).
-          schema: { type: string, enum: [tr, en] }
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/InstallAutomationPresetRequest" }
-      responses:
-        "201":
-          description: Installed
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/AutomationResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   # ── Outgoing webhooks ───────────────────────────────────────────────────────
@@ -22621,27 +22590,6 @@ components:
       properties:
         key: { type: string }
         version: { type: integer }
-
-    InstallAutomationPresetRequest:
-      type: object
-      additionalProperties: false
-      properties:
-        name: { type: string, minLength: 1, maxLength: 120, description: Replaces the preset's title as the automation's name. }
-        values:
-          type: array
-          maxItems: 10
-          description: >-
-            Starting values for the preset's own steps (for example a sector's welcome text): `text`
-            of a reply step or `tag` of an add_tag step. Other fields are refused.
-          items: { $ref: "#/components/schemas/AutomationPresetValue" }
-    AutomationPresetValue:
-      type: object
-      additionalProperties: false
-      required: [step_id, field, value]
-      properties:
-        step_id: { type: string, minLength: 1, maxLength: 64 }
-        field: { type: string, enum: [text, tag] }
-        value: { type: string, minLength: 1, maxLength: 1024 }
 
     AutomationPresetSetup:
       type: object

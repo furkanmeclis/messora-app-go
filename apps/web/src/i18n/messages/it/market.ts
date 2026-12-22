@@ -116,6 +116,7 @@ const market: Messages['market'] = {
         content: 'Contenuti',
         addon: 'Componente aggiuntivo',
         service: 'Servizio',
+        'automation-recipes': 'Automazioni pronte',
     },
     detail: {
         guide: 'Guida',

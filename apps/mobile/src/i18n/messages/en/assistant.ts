@@ -195,8 +195,6 @@ const assistant = {
         create_automation: 'Create an automation',
         update_automation: 'Change an automation',
         set_automation_active: 'Turn an automation on or off',
-        list_automation_presets: 'Look at ready-made automations',
-        install_automation_preset: 'Install a ready-made automation',
         list_automation_runs: 'Look at an automation’s runs',
         list_webhook_event_types: 'Look at webhook event types',
         list_webhook_endpoints: 'Look at the webhooks',

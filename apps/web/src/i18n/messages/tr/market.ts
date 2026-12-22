@@ -117,6 +117,7 @@ const market: Messages['market'] = {
         content: 'İçerik',
         addon: 'Eklenti',
         service: 'Hizmet',
+        'automation-recipes': 'Hazır otomasyonlar',
     },
     detail: {
         guide: 'Kılavuz',

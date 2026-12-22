@@ -27,10 +27,19 @@ test('pages of the palette: presets, notification feed, recommendations, market,
         visibleNav(['automations.read', 'extensions.manage'], false),
     );
     assert.ok(manager.includes('automation-presets'));
+    assert.ok(
+        !ids(visibleNav(['automations.read'], false)).includes(
+            'automation-presets',
+        ),
+    );
     assert.ok(manager.includes('market'));
     const by = (id: string) => NAV.find((i) => i.id === id)!;
     assert.equal(by('notification-feed').href, '/notifications');
-    assert.equal(by('automation-presets').href, '/automations/presets');
+    // The ready automations are the Market's shelf (content packs).
+    assert.equal(
+        by('automation-presets').href,
+        '/market?category=automation-recipes',
+    );
     assert.equal(by('market').goKey, 'e');
     assert.equal(by('support').goKey, 'd');
 });

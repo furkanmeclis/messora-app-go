@@ -698,24 +698,6 @@ const automations: Messages['automations'] = {
     },
     presets: {
         title: 'Automazioni pronte',
-        description:
-            'Aggiunga un’automazione collaudata con un clic; parte disattivata e può modificare tutto.',
-        install: 'Aggiungi',
-        installed:
-            'Automazione aggiunta. Completi la configurazione e la attivi.',
-        requiresAI: 'Richiede IA',
-        setup: 'Da scegliere',
-        aiOff: 'L’IA è disattivata per l’azienda; la attivi prima di abilitare questa automazione.',
-        categories: {
-            engagement: 'Coinvolgimento',
-            consent: 'Consenso',
-            ai: 'IA',
-            handoff: 'Passaggio',
-            window: 'Finestra di 24 ore',
-            follow_up: 'Follow-up',
-            campaign: 'Campagne',
-            feedback: 'Feedback',
-        },
     },
     runs: {
         metaTitle: 'Esecuzioni dell’automazione',

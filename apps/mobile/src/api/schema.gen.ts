@@ -525,32 +525,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The library of ready-made automations
-         * @description Built-in presets (versioned definitions shipped with Messora): title, description, trigger, steps and the values the user must choose after installing (setup).
+         * The former library of ready-made automations (always empty)
+         * @deprecated
+         * @description Always an empty list. The ready automations are content packs of the Market now (`GET /extensions`, category `automation-recipes`), installed with `POST /extensions/{extensionKey}/install`. Kept for store app 1.0.1, which shows its empty state.
          */
         get: operations["listAutomationPresets"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/automations/presets/{presetKey}/install": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Install a preset as a new, disabled automation
-         * @description Creates a normal, freely editable automation from the preset (inactive). Values the preset cannot know (which template, which agent) are listed in the automation's setup; it cannot be enabled until they are filled.
-         */
-        post: operations["installAutomationPreset"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3552,7 +3533,7 @@ export interface paths {
         };
         /**
          * Search the workspace
-         * @description Searches every kind of record the caller may read at once and answers the best hits per type, best first, with the matched parts of the title and subtitle (`highlights`, offsets in UTF-16 code units, as JavaScript strings count). Typos are tolerated and Turkish letters match their plain forms (`oguz` finds "Oğuz", `isik` finds "Işık"). Each type needs its own read permission or scope (contacts.read, also for groups and tags, segments.read, conversations.read, campaigns.read, templates.read, automations.read, ai.read, webhooks.manage, users.manage; the company's own phone numbers need channels.read, or with an API key messages.send, templates.read or templates.manage); types the caller may not read are left out silently. An app connected over MCP also needs the tool pack of the type (contacts: contacts, groups, segments and tags; inbox: conversations, messages and quick replies; messaging: phone numbers; campaigns; templates: templates and offers; automations: automations and ready-made ones; webhooks; library; insights: help articles; market: extensions; ai_profiles: AI profiles; support: support tickets), and never finds members: no result does not mean that no record exists. `not_granted` names the types left out because a pack was not granted (never members, which no pack shows). Only a signed-in member finds AI profiles, members, library files, quick replies (quick_replies.read), ready-made automations (`automation_presets`, automations.read), the extensions of the market (extensions.manage), the company's support tickets and Messora's help articles (the last two need no permission); an API key never does. Conversations and their messages follow the inbox visibility rules: without conversations.read_all only conversations assigned to the caller or to nobody are found. When the search engine is unavailable the answer comes from the database (`engine: database`), covering contacts by name, phone or e-mail, and the ready-made automations, extensions and help articles, which do not need the engine. A session also gets `quick_actions`: panel actions matching the query that its permissions allow, marked `locked` when the plan does not include them.
+         * @description Searches every kind of record the caller may read at once and answers the best hits per type, best first, with the matched parts of the title and subtitle (`highlights`, offsets in UTF-16 code units, as JavaScript strings count). Typos are tolerated and Turkish letters match their plain forms (`oguz` finds "Oğuz", `isik` finds "Işık"). Each type needs its own read permission or scope (contacts.read, also for groups and tags, segments.read, conversations.read, campaigns.read, templates.read, automations.read, ai.read, webhooks.manage, users.manage; the company's own phone numbers need channels.read, or with an API key messages.send, templates.read or templates.manage); types the caller may not read are left out silently. An app connected over MCP also needs the tool pack of the type (contacts: contacts, groups, segments and tags; inbox: conversations, messages and quick replies; messaging: phone numbers; campaigns; templates: templates and offers; automations: automations; webhooks; library; insights: help articles; market: extensions; ai_profiles: AI profiles; support: support tickets), and never finds members: no result does not mean that no record exists. `not_granted` names the types left out because a pack was not granted (never members, which no pack shows). Only a signed-in member finds AI profiles, members, library files, quick replies (quick_replies.read), the extensions of the market (extensions.manage; the ready automations are content packs there; `automation_presets` is kept for store app 1.0.1 and finds nothing), the company's support tickets and Messora's help articles (the last two need no permission); an API key never does. Conversations and their messages follow the inbox visibility rules: without conversations.read_all only conversations assigned to the caller or to nobody are found. When the search engine is unavailable the answer comes from the database (`engine: database`), covering contacts by name, phone or e-mail, and the extensions and help articles, which do not need the engine. A session also gets `quick_actions`: panel actions matching the query that its permissions allow, marked `locked` when the plan does not include them.
          */
         get: operations["search"];
         put?: never;
@@ -5440,12 +5421,6 @@ export interface components {
             field: string;
             label: components["schemas"]["LocalizedText"];
             step_id: string;
-        };
-        AutomationPresetValue: {
-            /** @enum {string} */
-            field: "text" | "tag";
-            step_id: string;
-            value: string;
         };
         AutomationResponse: {
             data: components["schemas"]["Automation"];
@@ -9072,12 +9047,6 @@ export interface components {
          * @enum {string}
          */
         Industry: "ecommerce" | "retail" | "health" | "education" | "travel" | "realestate" | "services" | "other";
-        InstallAutomationPresetRequest: {
-            /** @description Replaces the preset's title as the automation's name. */
-            name?: string;
-            /** @description Starting values for the preset's own steps (for example a sector's welcome text): `text` of a reply step or `tag` of an add_tag step. Other fields are refused. */
-            values?: components["schemas"]["AutomationPresetValue"][];
-        };
         /** @description lang is the language the privacy declaration was shown in (the hash of that text is stored with the acceptance); the items are created in content_language, default the workspace language (a pack's texts missing in it are English). */
         InstallExtensionRequest: {
             /** @description Must be true: the member accepts the privacy declaration shown. */
@@ -14162,36 +14131,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AutomationPresetListResponse"];
-                };
-            };
-            default: components["responses"]["Error"];
-        };
-    };
-    installAutomationPreset: {
-        parameters: {
-            query?: {
-                /** @description Language of the name and setup labels (tr or en; default the workspace language). */
-                lang?: "tr" | "en";
-            };
-            header?: never;
-            path: {
-                presetKey: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["InstallAutomationPresetRequest"];
-            };
-        };
-        responses: {
-            /** @description Installed */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AutomationResponse"];
                 };
             };
             default: components["responses"]["Error"];

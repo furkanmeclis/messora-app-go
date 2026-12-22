@@ -61,8 +61,9 @@ var ErrConflict = errors.New("registry: a published version changed")
 type Options struct {
 	// State is the state a new version is stored in: draft or live.
 	State string
-	// SkipBuiltin leaves runtime: builtin folders to the main app, which
-	// publishes them itself (the messora-extensions service).
+	// SkipBuiltin leaves runtime: builtin folders and bundled content
+	// packs to the main app, which publishes them itself (the
+	// messora-extensions service).
 	SkipBuiltin bool
 	// Promote makes a stored draft of the same content live when no admin
 	// ever changed its state (the main app's built-ins, which an older
@@ -92,8 +93,8 @@ func PublishWith(ctx context.Context, pool *pgxpool.Pool, exts []Extension, o Op
 	for _, e := range exts {
 		r := Result{Key: e.Key, Version: e.Version}
 		switch {
-		case e.Runtime == RuntimeBuiltin && o.SkipBuiltin:
-			r.Outcome, r.Reason = Skipped, "a built-in extension, published by the main app"
+		case (e.Runtime == RuntimeBuiltin || e.Bundled) && o.SkipBuiltin:
+			r.Outcome, r.Reason = Skipped, "a built-in extension or bundled pack, published by the main app"
 			out = append(out, r)
 			continue
 		case e.Runtime == RuntimeService && !Runtimes[e.Key]:

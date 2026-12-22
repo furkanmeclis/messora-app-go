@@ -114,6 +114,7 @@ const market = {
         content: 'Content',
         addon: 'Add-on',
         service: 'Service',
+        'automation-recipes': 'Ready automations',
     },
     detail: {
         guide: 'Guide',

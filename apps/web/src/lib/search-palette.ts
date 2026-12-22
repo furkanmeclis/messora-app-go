@@ -19,7 +19,6 @@ export const SEARCH_TYPES = [
     'templates',
     'quick_replies',
     'automations',
-    'automation_presets',
     'offers',
     'ai_profiles',
     'phone_numbers',
@@ -143,11 +142,7 @@ export type SectionKey =
  * match many words, and typing a command or a page and pressing Enter must
  * open that: they come last.
  */
-const OFFERED: readonly SearchType[] = [
-    'automation_presets',
-    'extensions',
-    'help_articles',
-];
+const OFFERED: readonly SearchType[] = ['extensions', 'help_articles'];
 
 /** Sections in display order; the palette renders only non-empty ones. */
 export const SECTION_ORDER: readonly SectionKey[] = [

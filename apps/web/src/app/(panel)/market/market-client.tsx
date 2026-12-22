@@ -35,6 +35,7 @@ import {
     categoryKey,
     facetsOf,
     filterCatalogue,
+    initialFacet,
     type Facet,
 } from '@/lib/market';
 import type { Schemas } from '@/lib/types';
@@ -214,12 +215,21 @@ function ExtensionCard({ e }: { e: Extension }) {
     );
 }
 
-/** The catalogue: hero with search, filter chips and the cards. */
-function Catalogue({ catalogue }: { catalogue: Extension[] }) {
+/**
+ * The catalogue: hero with search, filter chips and the cards. A shelf
+ * link (`?category=automation-recipes`) opens it filtered to that category.
+ */
+function Catalogue({
+    catalogue,
+    category,
+}: {
+    catalogue: Extension[];
+    category?: string;
+}) {
     const t = useT();
     const label = useFacetLabel();
     const [query, setQuery] = useState('');
-    const [facet, setFacet] = useState<Facet>('all');
+    const [facet, setFacet] = useState<Facet>(() => initialFacet(category));
     const facets = useMemo(() => {
         const out: { facet: Facet; count: number }[] = [
             { facet: 'all', count: catalogue.length },
@@ -311,10 +321,13 @@ export function Market({
     catalogue,
     installed,
     tab,
+    category,
 }: {
     catalogue: Extension[];
     installed: Schemas['InstalledExtension'][];
     tab: 'catalogue' | 'installed';
+    /** The category the catalogue opens filtered to (a shelf link). */
+    category?: string;
 }) {
     const t = useT();
     const formatDate = useFormatDate();
@@ -332,7 +345,7 @@ export function Market({
                 </TabsTrigger>
             </TabsList>
             <TabsContent value="catalogue" className="mt-4">
-                <Catalogue catalogue={catalogue} />
+                <Catalogue catalogue={catalogue} category={category} />
             </TabsContent>
             <TabsContent value="installed" className="mt-4">
                 {installed.length === 0 ? (

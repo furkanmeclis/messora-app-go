@@ -200,8 +200,6 @@ const assistant: Messages['assistant'] = {
         create_automation: 'Crea un’automazione',
         update_automation: 'Modifica un’automazione',
         set_automation_active: 'Attiva o disattiva un’automazione',
-        list_automation_presets: 'Consulta le automazioni pronte',
-        install_automation_preset: 'Installa un’automazione pronta',
         list_automation_runs: 'Consulta le esecuzioni di un’automazione',
         list_webhook_event_types: 'Consulta i tipi di evento webhook',
         list_webhook_endpoints: 'Consulta i webhook',

@@ -195,8 +195,6 @@ const assistant: Messages['assistant'] = {
         create_automation: 'Otomasyon oluşturma',
         update_automation: 'Otomasyonu değiştirme',
         set_automation_active: 'Otomasyonu açma ya da kapatma',
-        list_automation_presets: 'Hazır otomasyonlara bakma',
-        install_automation_preset: 'Hazır otomasyonu kurma',
         list_automation_runs: 'Otomasyonun çalışmalarına bakma',
         list_webhook_event_types: 'Webhook olay türlerine bakma',
         list_webhook_endpoints: 'Webhook’lara bakma',

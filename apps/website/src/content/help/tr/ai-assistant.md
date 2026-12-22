@@ -54,7 +54,7 @@ Asistan, dış yapay zekâ uygulamalarının bağlandığı MCP sunucusuyla **ay
 | Mesajlaşma | Numaraları listeleme, mesaj gönderme |
 | Şablonlar ve teklifler | Şablonları listeleme, şablon taslağı oluşturma ve değiştirme, teklifleri listeleme, oluşturma ve güncelleme |
 | Kampanyalar | Kampanya taslağı oluşturma, ön kontrol, planlama, duraklatma, devam ettirme, istatistikler |
-| Otomasyonlar | Otomasyon oluşturma ve güncelleme, açma/kapatma, hazır otomasyon ekleme, çalışmaları listeleme |
+| Otomasyonlar | Otomasyon oluşturma ve güncelleme, açma/kapatma, çalışmaları listeleme |
 | Webhook'lar | Uç noktaları listeleme, oluşturma, güncelleme, test etme, teslimatlar |
 | Kütüphane | Medya dosyalarını listeleme ve görüntüleme |
 | İçgörüler | Çalışma alanında arama, genel bakış, etiket, segment ve grup içgörüleri, bildirimleriniz, sessiz saatler, Meta'nın mesaj fiyatları, davet programı, veri taleplerinizin durumu ve sağlayıcılar için müşterilerinizin kullanımı |

@@ -157,11 +157,12 @@ export const NAV: NavItem[] = [
         feature: 'partner',
     },
     {
+        // The ready automations: the Market's shelf (content packs).
         id: 'automation-presets',
-        href: '/automations/presets',
+        href: '/market?category=automation-recipes',
         label: 'nav.automationPresets',
         icon: WandSparkles,
-        permission: 'automations.read',
+        permission: 'extensions.manage',
         group: 'workspace',
         paletteOnly: true,
     },

@@ -113,7 +113,22 @@
           "description": { "$ref": "#/$defs/text" },
           "trigger_type": { "type": "string", "pattern": "^[a-z_]+$" },
           "trigger": { "type": "object", "description": "The automation editor's trigger; any value may be a text per language." },
-          "steps": { "type": "array", "minItems": 1, "description": "The automation editor's steps; any value may be a text per language." }
+          "steps": { "type": "array", "minItems": 1, "description": "The automation editor's steps; any value may be a text per language." },
+          "setup": {
+            "type": "array",
+            "maxItems": 10,
+            "description": "Values the member chooses after installing (a template, an agent …): the step's field stays empty and the automation cannot be switched on until it is set.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["step_id", "field", "label"],
+              "properties": {
+                "step_id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+                "field": { "type": "string", "pattern": "^[a-z_]+$" },
+                "label": { "$ref": "#/$defs/text" }
+              }
+            }
+          }
         }
       }
     }
