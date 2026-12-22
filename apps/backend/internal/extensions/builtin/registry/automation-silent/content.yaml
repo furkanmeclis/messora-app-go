@@ -1,0 +1,53 @@
+# The ready automation "Detect customers who went silent". Schema: ../schema/content.schema.json,
+# rules: ../README.md "Content packs". Texts are {tr, en, de, fr, it, es};
+# "$tag:<id>" stands for the name of this pack's tag <id> in the install language.
+# Written as JSON, which is YAML.
+{
+  "tags": [
+    {
+      "id": "silent",
+      "color": "gray",
+      "name": {
+        "tr": "Sessiz",
+        "en": "Silent",
+        "de": "Ohne Antwort",
+        "fr": "Silencieux",
+        "it": "Silenzioso",
+        "es": "Sin respuesta"
+      }
+    }
+  ],
+  "automations": [
+    {
+      "id": "detect_silent_customers",
+      "name": {
+        "tr": "Sessizleşen müşterileri tespit etme",
+        "en": "Detect customers who went silent",
+        "de": "Verstummte Kunden erkennen",
+        "fr": "Repérer les clients silencieux",
+        "it": "Individuare i clienti silenziosi",
+        "es": "Detectar clientes sin respuesta"
+      },
+      "description": {
+        "tr": "Mesajınıza 3 gün boyunca cevap vermeyen müşterileri \"Sessiz\" etiketiyle işaretler; bu etiketle segment ya da kampanya kitlesi oluşturabilirsiniz. Süreyi tetikleyiciden değiştirebilirsiniz.",
+        "en": "Tags customers who have not answered your message for 3 days as \"Silent\", so you can build a segment or campaign audience from them. Change the time on the trigger.",
+        "de": "Markiert Kunden, die 3 Tage lang nicht auf Ihre Nachricht geantwortet haben, mit dem Tag „Ohne Antwort“, damit Sie daraus ein Segment oder eine Kampagnenzielgruppe bilden können. Die Zeit ändern Sie im Auslöser.",
+        "fr": "Ajoute le tag « Silencieux » aux clients qui n'ont pas répondu à votre message depuis 3 jours, pour en faire un segment ou une audience de campagne. Modifiez la durée dans le déclencheur.",
+        "it": "Assegna il tag \"Silenzioso\" ai clienti che non rispondono al tuo messaggio da 3 giorni, così puoi creare un segmento o un pubblico per le campagne. Cambia la durata nel trigger.",
+        "es": "Añade la etiqueta \"Sin respuesta\" a los clientes que llevan 3 días sin responder a tu mensaje, para crear con ellos un segmento o una audiencia de campaña. Cambia el tiempo en el disparador."
+      },
+      "trigger_type": "no_reply",
+      "trigger": {
+        "no_reply_from": "customer",
+        "minutes": 4320
+      },
+      "steps": [
+        {
+          "id": "silent_tag",
+          "type": "add_tag",
+          "tag": "$tag:silent"
+        }
+      ]
+    }
+  ]
+}

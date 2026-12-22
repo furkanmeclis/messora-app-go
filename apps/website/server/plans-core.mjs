@@ -9,9 +9,12 @@
 //              monthly_try, yearly_try, tax_rate_try, tax_name_try },
 //     limits:{ phone_numbers, users, ai_agents, automation_flows, ai_credits_per_month,
 //              api_calls_per_month, webhook_endpoints, storage_bytes, campaign_messages_per_second },
-//     features:{ custom_smtp, byo_ai_keys, custom_domain, public_api, webhooks, ai_agents } }] }
+//     features:{ custom_smtp, byo_ai_keys, custom_domain, public_api, webhooks, ai_agents },
+//     extensions:[{ key, name:{tr,en,de,fr,it,es}, package, state: included|purchasable|hidden }] }] }
 // A null limit means unlimited (or custom on plans with custom pricing).
-// Unknown limit and feature keys are ignored.
+// Unknown limit and feature keys are ignored; so are malformed extension
+// entries (an older response without extensions shows no extension block).
+// Extensions never carry a price: the Market shows them.
 //
 // Two currencies: dollars are the list, shown in every language but Turkish.
 // The Turkish pages show the TL prices (buyers in Türkiye are priced, billed
@@ -25,9 +28,25 @@ const POPULAR = 'growth';
 const LIMIT_KEYS = ['phone_numbers', 'users', 'ai_agents', 'automation_flows', 'ai_credits_per_month', 'api_calls_per_month', 'webhook_endpoints', 'storage_bytes', 'campaign_messages_per_second'];
 const LIMIT_ALIASES = { active_flows: 'automation_flows', monthly_ai_credits: 'ai_credits_per_month', api_calls_month: 'api_calls_per_month', campaign_msgs_per_sec: 'campaign_messages_per_second' };
 const FEATURE_KEYS = ['custom_smtp', 'byo_ai_keys', 'custom_domain', 'public_api', 'webhooks', 'ai_agents'];
+const EXT_STATES = ['included', 'purchasable', 'hidden'];
 
 const str = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : (typeof v === 'string' && /^\d+(\.\d+)?$/.test(v) ? Number(v) : undefined));
+
+/** A plan's extensions: well-formed entries only, a name in every language (English, else the key, for a missing one). */
+function normalizeExtensions(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const e of list) {
+    const key = str(e?.key);
+    if (!key || !/^[a-z0-9][a-z0-9-]{1,39}$/.test(key) || !EXT_STATES.includes(e?.state) || out.some((x) => x.key === key)) continue;
+    const en = str(e?.name?.en) ?? key;
+    const name = Object.fromEntries(LANGS.map((l) => [l, str(e?.name?.[l]) ?? en]));
+    const pkg = str(e?.package);
+    out.push({ key, name, package: pkg && /^[a-z0-9][a-z0-9-]{1,39}$/.test(pkg) ? pkg : null, state: e.state });
+  }
+  return out;
+}
 
 /** Validates an API response; returns normalised plans or null when the shape is unexpected. */
 export function normalize(json) {
@@ -68,6 +87,7 @@ export function normalize(json) {
       monthly: monthly ?? null,
       yearly: num(pr.yearly_usd) ?? null,
       lira, limits, features,
+      extensions: normalizeExtensions(p?.extensions),
     });
   }
   if (new Set(out.map((p) => p.key)).size !== out.length) return null;
@@ -84,7 +104,7 @@ export function toApiShape(plans, updatedAt = new Date().toISOString()) {
         currency: 'USD', monthly_usd: p.monthly, yearly_usd: p.yearly, tax_rate: p.tax, tax_name: p.taxName, tax_included: p.included, custom_pricing: p.custom,
         ...(p.lira ? { monthly_try: p.lira.monthly, yearly_try: p.lira.yearly, tax_rate_try: p.lira.tax, tax_name_try: p.lira.taxName } : {}),
       },
-      limits: p.limits, features: p.features,
+      limits: p.limits, features: p.features, extensions: p.extensions ?? [],
     })),
   };
 }
@@ -286,7 +306,7 @@ const ICON = (d, cls = 'ic') => `<svg class="${cls}" width="24" height="24" view
 const CHECK = '<path d="m5 12.5 4.5 4.5L19 7.5"/>';
 const ARROW = '<path d="M5 12h14M13.5 6.5 19 12l-5.5 5.5"/>';
 export const slot = (name, html) => `<i hidden data-ps="${name}"></i>${html}<i hidden data-pe="${name}"></i>`;
-export const SLOT_RE = /<i hidden data-ps="([a-z]+):(tr|en|de|fr|it|es)"><\/i>[\s\S]*?<i hidden data-pe="\1:\2"><\/i>/g;
+export const SLOT_RE = /<i hidden data-ps="([a-z]+(?:\.[a-z0-9-]+)*):(tr|en|de|fr|it|es)"><\/i>[\s\S]*?<i hidden data-pe="\1:\2"><\/i>/g;
 
 export function pricingCards(plans, lang, contactHref) {
   plans = inCurrency(plans, lang);
@@ -342,6 +362,56 @@ export function compareTable(plans, lang) {
   return `<table class="tbl"><caption class="sr-only">${T('Paket karşılaştırması', 'Plan comparison')}</caption><thead><tr><th scope="col">${T('Özellik', 'Feature')}</th>${plans.map((p) => `<th scope="col"${p.key === POPULAR ? ' class="pop"' : ''}>${esc(planName(p, lang))}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
 }
 
+// ── Extensions ─────────────────────────────────────────────
+/** An extension's page in the Market (the panel). */
+export const marketUrl = (key, lang) => panelUrl(`/market/${key}`, lang);
+/** The extensions any plan offers, in the order of the first plan that lists them (main extension before its packs). */
+function offeredExtensions(plans) {
+  const seen = new Map();
+  for (const p of plans) for (const e of p.extensions ?? []) if (!seen.has(e.key)) seen.set(e.key, e);
+  const offered = [...seen.values()].filter((e) => plans.some((p) => (p.extensions ?? []).some((x) => x.key === e.key && x.state !== 'hidden')));
+  const mains = offered.filter((e) => !e.package || !offered.some((m) => m.key === e.package));
+  return mains.flatMap((m) => [m, ...offered.filter((e) => e.package === m.key)]);
+}
+const stateOf = (p, key) => (p.extensions ?? []).find((e) => e.key === key)?.state ?? 'hidden';
+
+/** The "included extensions" table: ✓ included, "available to buy", — not offered; '' when no plan offers any. */
+export function extensionsTable(plans, lang) {
+  const T = L(lang);
+  const list = offeredExtensions(plans);
+  if (!list.length) return '';
+  const tick = `${ICON(CHECK)}<span class="sr-only">${T('Dahil', 'Included')}</span>`;
+  const buy = `<span class="buy">${T('Satın alınabilir', 'Available to buy')}</span>`;
+  const no = `<span class="no"><span aria-hidden="true">—</span><span class="sr-only">${T('Sunulmuyor', 'Not offered')}</span></span>`;
+  const rows = list.map((e) => {
+    const cells = plans.map((p) => ({ included: tick, purchasable: buy }[stateOf(p, e.key)] ?? no));
+    return `<tr${e.package ? ' class="sub"' : ''}><th scope="row"><a href="${esc(marketUrl(e.key, lang))}">${esc(e.name[lang] ?? e.name.en)}</a></th>${cells.map((c) => `<td>${c}</td>`).join('')}</tr>`;
+  });
+  return `<table class="tbl ext"><caption class="sr-only">${T('Paketlere dahil eklentiler', 'Extensions included in each plan')}</caption><thead><tr><th scope="col">${T('Eklenti', 'Extension')}</th>${plans.map((p) => `<th scope="col"${p.key === POPULAR ? ' class="pop"' : ''}>${esc(planName(p, lang))}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
+}
+
+/** Which plans include extension key, as a sentence for its page ('' when the data does not know it). */
+export function includedIn(plans, key, lang) {
+  const T = L(lang);
+  const known = plans.some((p) => (p.extensions ?? []).some((e) => e.key === key));
+  if (!known) return '';
+  const inc = plans.filter((p) => stateOf(p, key) === 'included').map((p) => planName(p, lang));
+  if (inc.length === plans.length) return T('Her pakete dahil.', 'Included in every plan.');
+  if (inc.length) return T('{0} paketlerine dahil.', 'Included in {0}.', new Intl.ListFormat(intl(lang), { type: 'conjunction' }).format(inc));
+  if (plans.some((p) => stateOf(p, key) === 'purchasable')) return T('Market’te ayrıca satın alınabilir.', 'Available to buy separately in the Market.');
+  return '';
+}
+
+/** The extension lines of a page about keys: name, then which plans include it. */
+export function extensionLines(plans, keys, lang) {
+  const items = keys.map((k) => {
+    const e = plans.flatMap((p) => p.extensions ?? []).find((x) => x.key === k);
+    const line = includedIn(plans, k, lang);
+    return e && line ? `<li><a href="${esc(marketUrl(k, lang))}">${esc(e.name[lang] ?? e.name.en)}</a>${lang === 'fr' ? '\u00a0' : ''}: ${esc(line)}</li>` : '';
+  }).filter(Boolean);
+  return items.length ? `<ul class="ext-lines">${items.join('')}</ul>` : '';
+}
+
 export function teaser(plans, lang) {
   plans = inCurrency(plans, lang);
   const T = L(lang);
@@ -388,7 +458,9 @@ export const LD_RE = /<script type="application\/ld\+json" data-plans-ld="(home|
 /** Re-renders every plan block in a built page for new plan data. */
 export function rerender(html, oldPlans, newPlans, contactHref) {
   let out = html.replace(SLOT_RE, (_m, name, lang) => {
-    const f = { cards: () => pricingCards(newPlans, lang, contactHref(lang)), tax: () => taxNote(newPlans, lang), table: () => compareTable(newPlans, lang), teaser: () => teaser(newPlans, lang) }[name];
+    const [kind, ...keys] = name.split('.');
+    const f = { cards: () => pricingCards(newPlans, lang, contactHref(lang)), tax: () => taxNote(newPlans, lang), table: () => compareTable(newPlans, lang), teaser: () => teaser(newPlans, lang),
+      exts: () => extensionsTable(newPlans, lang), inc: () => extensionLines(newPlans, keys, lang) }[kind];
     return f ? slot(`${name}:${lang}`, f()) : _m;
   });
   out = out.replace(LD_RE, (_m, kind, lang) => `<script type="application/ld+json" data-plans-ld="${kind}:${lang}">${plansLdJson(newPlans, kind, lang)}</script>`);

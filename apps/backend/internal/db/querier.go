@@ -578,6 +578,9 @@ type Querier interface {
 	// Edited on the phone. An older edit never replaces a newer one, and a
 	// deleted message stays deleted.
 	EditPhoneMessage(ctx context.Context, arg EditPhoneMessageParams) (Message, error)
+	// Ends a running right the platform admin gave the context company (the
+	// platform role scoped to it); the row stays as history.
+	EndAdminRight(ctx context.Context, arg EndAdminRightParams) (TenantExtensionRight, error)
 	// The number left the WhatsApp Business app and is an ordinary one.
 	EndCoexistenceOfNumber(ctx context.Context, phoneNumberID string) (int64, error)
 	// 38 days: 8 in which a part of the import can still come, 30 in which one
@@ -1589,6 +1592,13 @@ type Querier interface {
 	// panel), newest first.
 	ListPromoCodes(ctx context.Context, arg ListPromoCodesParams) ([]ListPromoCodesRow, error)
 	ListPromoCodesForExport(ctx context.Context, batchID *uuid.UUID) ([]ListPromoCodesForExportRow, error)
+	// The public plan catalogue (GET /plans): the newest live version of every
+	// extension rolled out to every workspace, with its name per language
+	// (language → text; the manifest's name key looked up in its locales),
+	// main extension, and what decides its offer without a matrix row (as
+	// ListLiveExtensionRequires). Add-ons only: content packs (kind content,
+	// the ready automations) are left out of the website's table.
+	ListPublicExtensions(ctx context.Context) ([]ListPublicExtensionsRow, error)
 	ListPublicPlans(ctx context.Context) ([]Plan, error)
 	ListPushSubscriptions(ctx context.Context, userID uuid.UUID) ([]PushSubscription, error)
 	// Team quick replies (docs/WHATSAPP.md, "Quick replies").
@@ -1658,6 +1668,9 @@ type Querier interface {
 	ListTenantPromoRedemptions(ctx context.Context, lim int32) ([]ListTenantPromoRedemptionsRow, error)
 	ListTenantReferralRewards(ctx context.Context, tenantID uuid.UUID) ([]ReferralReward, error)
 	ListTenantReferrals(ctx context.Context, arg ListTenantReferralsParams) ([]ListTenantReferralsRow, error)
+	// Every right of one company, newest first (platform role: the admin
+	// panel's company page).
+	ListTenantRightsPlatform(ctx context.Context, tenantID uuid.UUID) ([]TenantExtensionRight, error)
 	ListTenants(ctx context.Context, arg ListTenantsParams) ([]ListTenantsRow, error)
 	// The expiry job (platform role): companies with lots past their expiry
 	// that still have credits left.
@@ -1667,6 +1680,9 @@ type Querier interface {
 	ListTenantsWithStalePartnerSends(ctx context.Context, arg ListTenantsWithStalePartnerSendsParams) ([]uuid.UUID, error)
 	// A conversation's messages, newest first, before the cursor message.
 	ListThreadMessages(ctx context.Context, arg ListThreadMessagesParams) ([]Message, error)
+	// The extensions the context company ever had a trial of (the Market's
+	// trial_available).
+	ListTriedExtensions(ctx context.Context) ([]string, error)
 	// ── The TL price rate ───────────────────────────────────────────────────────
 	// Every rate, newest first (about two a month: read whole).
 	ListTryPriceRates(ctx context.Context) ([]ListTryPriceRatesRow, error)

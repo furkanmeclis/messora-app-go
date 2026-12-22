@@ -42,7 +42,7 @@ Yazdığınız metin şu gruplarda aranır:
 | **Kampanyalar** | Kampanya adı ve kullandığı şablonun adı |
 | **Şablonlar** | Şablon adı ve metni |
 | **Hazır yanıtlar** | Kısayol ve metin |
-| **Otomasyonlar** ve **Hazır otomasyonlar** | Ad ve açıklama |
+| **Otomasyonlar** | Ad ve açıklama |
 | **Teklifler** | Başlık, ürün, kupon kodu, açıklama |
 | **AI ajanları** | AI profillerinin adı |
 | **Telefon numaraları** | Numara ve görünen ad |

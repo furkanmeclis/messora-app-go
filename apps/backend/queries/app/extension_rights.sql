@@ -41,6 +41,13 @@ SELECT EXISTS (
     WHERE tenant_id = app_tenant_id() AND extension_key = @extension_key AND source = 'trial'
 )::boolean AS used;
 
+-- name: ListTriedExtensions :many
+-- The extensions the context company ever had a trial of (the Market's
+-- trial_available).
+SELECT DISTINCT extension_key FROM tenant_extension_rights
+WHERE tenant_id = app_tenant_id() AND source = 'trial'
+ORDER BY extension_key;
+
 -- name: ListLiveExtensionRequires :many
 -- The newest live version of every extension with what the entitlements
 -- need of its manifest: requires, plans (included/visible) and pricing
@@ -95,3 +102,39 @@ ORDER BY tenant_id, id;
 -- the requirement check and the grace rights see the cells the other
 -- edit committed.
 SELECT pg_advisory_xact_lock(hashtextextended(concat('messora.plan_matrix:', @plan_key::text), 0));
+
+-- name: ListPublicExtensions :many
+-- The public plan catalogue (GET /plans): the newest live version of every
+-- extension rolled out to every workspace, with its name per language
+-- (language → text; the manifest's name key looked up in its locales),
+-- main extension, and what decides its offer without a matrix row (as
+-- ListLiveExtensionRequires). Add-ons only: content packs (kind content,
+-- the ready automations) are left out of the website's table.
+SELECT DISTINCT ON (v.key) v.key,
+       coalesce((SELECT jsonb_object_agg(l.key, l.value -> (v.manifest ->> 'name'))
+                 FROM jsonb_each(v.locales) l
+                 WHERE jsonb_typeof(l.value -> (v.manifest ->> 'name')) = 'string'), '{}'::jsonb)::jsonb AS names,
+       coalesce(v.manifest ->> 'package', '')::text AS package,
+       coalesce(nullif(v.manifest -> 'plans', 'null'::jsonb), '{}'::jsonb)::jsonb    AS plans,
+       coalesce(nullif(v.manifest -> 'pricing', 'null'::jsonb), '[]'::jsonb)::jsonb  AS pricing,
+       coalesce(s.price_model, '')::text AS price_model
+FROM extension_versions v
+LEFT JOIN extension_settings s ON s.key = v.key
+WHERE v.state = 'live' AND v.kind <> 'content' AND coalesce(s.rollout, 'all') = 'all'
+ORDER BY v.key, v.published_at DESC, v.version DESC;
+
+-- name: ListTenantRightsPlatform :many
+-- Every right of one company, newest first (platform role: the admin
+-- panel's company page).
+SELECT * FROM tenant_extension_rights
+WHERE tenant_id = @tenant_id
+ORDER BY created_at DESC, id DESC
+LIMIT 200;
+
+-- name: EndAdminRight :one
+-- Ends a running right the platform admin gave the context company (the
+-- platform role scoped to it); the row stays as history.
+UPDATE tenant_extension_rights
+SET ends_at = greatest(@at::timestamptz, starts_at + interval '1 millisecond')
+WHERE id = @id AND tenant_id = app_tenant_id() AND source = 'admin' AND (ends_at IS NULL OR ends_at > @at::timestamptz)
+RETURNING *;

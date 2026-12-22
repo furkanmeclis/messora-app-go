@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { apiTexts } from './api-texts.ts';
-import { auditAction } from './audit-actions.ts';
+import { AUDIT_ACTION_CODES, auditAction } from './audit-actions.ts';
 import { locales } from './config.ts';
 import { validationMessages } from './messages/tr/validation.ts';
 import { storedError, storedErrors } from './stored-errors.ts';
@@ -32,6 +32,13 @@ for (const locale of locales.filter((l) => l !== 'en' && l !== 'tr')) {
                         placeholders(tr) !== placeholders(texts.validation[k]!),
                 )
                 .map(([k]) => k),
+            [],
+        );
+    });
+
+    test(`${locale}: every audit action is translated`, () => {
+        assert.deepEqual(
+            AUDIT_ACTION_CODES.filter((c) => !texts.audit[c]?.trim()),
             [],
         );
     });

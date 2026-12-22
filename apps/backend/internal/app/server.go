@@ -531,7 +531,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	bill.SetReferrals(out.referrals)
 	idsvc.SetReferral(out.referrals.Signup)
 	out.plansSvc = plans.New(pool, plans.Options{Plans: func() entitlements.Provider { return out.plans },
-		Invalidate: planDB.Invalidate, InvalidateAll: planDB.InvalidateAll, Credits: credit, AI: aiSvc, Identity: idsvc, Redis: rdb, Logger: log})
+		Invalidate: planDB.Invalidate, InvalidateAll: planDB.InvalidateAll, Credits: credit, AI: aiSvc, Identity: idsvc, Redis: rdb, Logger: log, Flag: rt.Flag})
 	// The website's Google accounts (the admin panel): the settings page's
 	// values, else GOOGLE_* of the environment.
 	out.google = google.New(pool, google.Options{Sealer: sealer, Env: cfg.Google, Logger: log})
@@ -550,7 +550,8 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		DeleteTemplate: ch.DeleteTemplate,
 		// Removing a bought extension stops its renewal; a reinstall
 		// within the paid period resumes it (docs/BILLING.md "Extensions").
-		OnInstalled: bill.ExtensionInstalled, OnRemoving: bill.ExtensionRemoving})
+		OnInstalled: bill.ExtensionInstalled, OnRemoving: bill.ExtensionRemoving,
+		DecorateOffers: bill.DecorateOffers})
 	wireSearch(out.search, out.market, rt)
 	// The automation editor's extension triggers and actions are checked
 	// against the installed extensions.

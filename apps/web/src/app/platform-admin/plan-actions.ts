@@ -50,6 +50,19 @@ export async function updatePlanAction(
     );
 }
 
+/** Sets cells of the plan × extension matrix (the changed ones). */
+export async function updatePlanExtensionsAction(
+    key: string,
+    rules: Record<string, Schemas['PlanExtensionState']>,
+): Promise<ActionResult<Schemas['PlatformPlanExtensions']>> {
+    return call(
+        `/platform/plans/${encodeURIComponent(key)}/extensions`,
+        'PATCH',
+        { rules },
+        'market.admin.matrix.saved',
+    );
+}
+
 // ── A company's plan and credits ───────────────────────────────────────
 
 export async function setTenantPlanAction(

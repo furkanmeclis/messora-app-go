@@ -1,0 +1,12 @@
+{
+  "name": "Welcome new customers",
+  "summary": "Greets people who write to you for the first time and tags them as new customers.",
+  "description": "Sends a short welcome to someone who writes to you for the first time and tags them as a new customer. The automation is added switched off: review it and switch it on in Automations.",
+  "privacy.role": "This pack only adds an automation (and its tags) to your Messora workspace. It connects to no other service and has no access to your data after it is installed.",
+  "privacy.purpose.items": "The items the pack adds, so that you can use them and remove the unchanged ones by uninstalling the pack.",
+  "privacy.not.share": "No data leaves Messora: the pack sends nothing to Messora's suppliers or to any third party.",
+  "privacy.not.send": "Installing the pack sends no message to any contact.",
+  "privacy.not.enable": "The automation is not switched on; you review and enable it yourself.",
+  "privacy.not.contacts": "Installing reads and changes none of your contacts or conversations; once you switch the automation on, it works with the steps you see in the editor.",
+  "privacy.responsibility": "Once you edit or enable the automation, it is yours like anything you create in Messora. Make sure its messages fit your business and the consent of your customers."
+}

@@ -223,6 +223,7 @@ const referrals: Messages['referrals'] = {
                 trial_days: 'Deneme günü',
                 feature: 'Süreli özellik',
                 period_extension: 'Ücretsiz dönem (uzatma)',
+                extension: 'Eklenti (ücretsiz veya indirimli)',
             },
             saved: 'Davet ayarları kaydedildi.',
         },

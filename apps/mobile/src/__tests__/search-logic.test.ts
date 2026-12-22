@@ -177,12 +177,14 @@ describe('where hits lead', () => {
         expect(hitActions(hit({ type: 'groups' }))).toEqual([]);
     });
 
-    it('opens presets, extensions and tickets natively, quick replies in the panel', () => {
+    it('opens extensions and tickets natively, quick replies in the panel', () => {
         const at = (type: SearchHit['type'], url: string) =>
             targetForHit(hit({ type, url }));
-        expect(
-            at('automation_presets', '/automations/presets#welcome'),
-        ).toEqual({ kind: 'native', href: '/automations/presets' });
+        // The ready automations are Market packs, found as extensions.
+        expect(at('extensions', '/market/automation-welcome')).toEqual({
+            kind: 'native',
+            href: '/market/automation-welcome',
+        });
         expect(at('extensions', '/market/twenty')).toEqual({
             kind: 'native',
             href: '/market/twenty',
@@ -227,13 +229,13 @@ describe('where hits lead', () => {
                 'tags',
                 'phone_numbers',
                 'quick_replies',
-                'automation_presets',
                 'extensions',
                 'support_tickets',
                 'help_articles',
             ]),
         );
         expect(APP_TYPES).not.toContain('webhooks');
+        expect(APP_TYPES).not.toContain('automation_presets');
         expect(Object.keys(en.groups).sort()).toEqual([...APP_TYPES].sort());
     });
 

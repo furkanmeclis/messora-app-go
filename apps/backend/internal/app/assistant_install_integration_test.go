@@ -83,7 +83,7 @@ func TestAssistantInstallFromAnOldApp(t *testing.T) {
 	var version float64
 	for _, x := range h.do(call{method: "GET", path: "/api/v1/extensions", token: owner}).list() {
 		e := x.(map[string]any)
-		if e["free"] == true && e["kind"] == "content" {
+		if e["free"] == true && e["kind"] == "content" && len(e["offer"].(map[string]any)["requires"].([]any)) == 0 {
 			key = e["key"].(string)
 			break
 		}

@@ -55,3 +55,50 @@ export async function setExtensionStateAction(
     done();
     return res;
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Gives one company an extension (a right of source admin). */
+export async function grantExtensionRightAction(
+    tenantId: string,
+    body: Schemas['GrantExtensionRightRequest'],
+): Promise<ActionResult<Schemas['PlatformExtensionRight']>> {
+    if (!UUID.test(tenantId)) throw new Error('invalid company id');
+    const t = await getT();
+    const res = await runAction(
+        async () =>
+            (
+                await papi<Schemas['PlatformExtensionRight']>(
+                    `/platform/tenants/${tenantId}/extension-rights`,
+                    { method: 'POST', body },
+                )
+            ).data,
+        t('market.admin.grants.granted'),
+    );
+    revalidatePath(`/platform-admin/tenants/${tenantId}`);
+    return res;
+}
+
+/** Ends a right the admin gave a company. */
+export async function revokeExtensionRightAction(
+    tenantId: string,
+    rightId: string,
+    reason: string,
+): Promise<ActionResult<Schemas['PlatformExtensionRight']>> {
+    if (!UUID.test(tenantId) || !UUID.test(rightId)) {
+        throw new Error('invalid id');
+    }
+    const t = await getT();
+    const res = await runAction(
+        async () =>
+            (
+                await papi<Schemas['PlatformExtensionRight']>(
+                    `/platform/tenants/${tenantId}/extension-rights/${rightId}`,
+                    { method: 'DELETE', body: { reason } },
+                )
+            ).data,
+        t('market.admin.grants.revoked'),
+    );
+    revalidatePath(`/platform-admin/tenants/${tenantId}`);
+    return res;
+}

@@ -12,6 +12,41 @@ import (
 	"github.com/google/uuid"
 )
 
+const endAdminRight = `-- name: EndAdminRight :one
+UPDATE tenant_extension_rights
+SET ends_at = greatest($1::timestamptz, starts_at + interval '1 millisecond')
+WHERE id = $2 AND tenant_id = app_tenant_id() AND source = 'admin' AND (ends_at IS NULL OR ends_at > $1::timestamptz)
+RETURNING id, tenant_id, extension_key, source, starts_at, ends_at, cancel_at_period_end, model, proforma_id, discount, note, created_by, created_at
+`
+
+type EndAdminRightParams struct {
+	At time.Time
+	ID uuid.UUID
+}
+
+// Ends a running right the platform admin gave the context company (the
+// platform role scoped to it); the row stays as history.
+func (q *Queries) EndAdminRight(ctx context.Context, arg EndAdminRightParams) (TenantExtensionRight, error) {
+	row := q.db.QueryRow(ctx, endAdminRight, arg.At, arg.ID)
+	var i TenantExtensionRight
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.ExtensionKey,
+		&i.Source,
+		&i.StartsAt,
+		&i.EndsAt,
+		&i.CancelAtPeriodEnd,
+		&i.Model,
+		&i.ProformaID,
+		&i.Discount,
+		&i.Note,
+		&i.CreatedBy,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const insertRight = `-- name: InsertRight :one
 INSERT INTO tenant_extension_rights (extension_key, source, starts_at, ends_at, cancel_at_period_end, model, proforma_id,
                                      discount, note, created_by)
@@ -239,6 +274,63 @@ func (q *Queries) ListPlanRules(ctx context.Context, planKey string) ([]Extensio
 	return items, nil
 }
 
+const listPublicExtensions = `-- name: ListPublicExtensions :many
+SELECT DISTINCT ON (v.key) v.key,
+       coalesce((SELECT jsonb_object_agg(l.key, l.value -> (v.manifest ->> 'name'))
+                 FROM jsonb_each(v.locales) l
+                 WHERE jsonb_typeof(l.value -> (v.manifest ->> 'name')) = 'string'), '{}'::jsonb)::jsonb AS names,
+       coalesce(v.manifest ->> 'package', '')::text AS package,
+       coalesce(nullif(v.manifest -> 'plans', 'null'::jsonb), '{}'::jsonb)::jsonb    AS plans,
+       coalesce(nullif(v.manifest -> 'pricing', 'null'::jsonb), '[]'::jsonb)::jsonb  AS pricing,
+       coalesce(s.price_model, '')::text AS price_model
+FROM extension_versions v
+LEFT JOIN extension_settings s ON s.key = v.key
+WHERE v.state = 'live' AND v.kind <> 'content' AND coalesce(s.rollout, 'all') = 'all'
+ORDER BY v.key, v.published_at DESC, v.version DESC
+`
+
+type ListPublicExtensionsRow struct {
+	Key        string
+	Names      []byte
+	Package    string
+	Plans      []byte
+	Pricing    []byte
+	PriceModel string
+}
+
+// The public plan catalogue (GET /plans): the newest live version of every
+// extension rolled out to every workspace, with its name per language
+// (language → text; the manifest's name key looked up in its locales),
+// main extension, and what decides its offer without a matrix row (as
+// ListLiveExtensionRequires). Add-ons only: content packs (kind content,
+// the ready automations) are left out of the website's table.
+func (q *Queries) ListPublicExtensions(ctx context.Context) ([]ListPublicExtensionsRow, error) {
+	rows, err := q.db.Query(ctx, listPublicExtensions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPublicExtensionsRow{}
+	for rows.Next() {
+		var i ListPublicExtensionsRow
+		if err := rows.Scan(
+			&i.Key,
+			&i.Names,
+			&i.Package,
+			&i.Plans,
+			&i.Pricing,
+			&i.PriceModel,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRightsAt = `-- name: ListRightsAt :many
 SELECT id, tenant_id, extension_key, source, starts_at, ends_at, cancel_at_period_end, model, proforma_id, discount, note, created_by, created_at FROM tenant_extension_rights
 WHERE tenant_id = app_tenant_id() AND starts_at <= $1 AND (ends_at IS NULL OR ends_at > $1)
@@ -387,6 +479,77 @@ func (q *Queries) ListTenantExtensionStatuses(ctx context.Context) ([]ListTenant
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTenantRightsPlatform = `-- name: ListTenantRightsPlatform :many
+SELECT id, tenant_id, extension_key, source, starts_at, ends_at, cancel_at_period_end, model, proforma_id, discount, note, created_by, created_at FROM tenant_extension_rights
+WHERE tenant_id = $1
+ORDER BY created_at DESC, id DESC
+LIMIT 200
+`
+
+// Every right of one company, newest first (platform role: the admin
+// panel's company page).
+func (q *Queries) ListTenantRightsPlatform(ctx context.Context, tenantID uuid.UUID) ([]TenantExtensionRight, error) {
+	rows, err := q.db.Query(ctx, listTenantRightsPlatform, tenantID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TenantExtensionRight{}
+	for rows.Next() {
+		var i TenantExtensionRight
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.ExtensionKey,
+			&i.Source,
+			&i.StartsAt,
+			&i.EndsAt,
+			&i.CancelAtPeriodEnd,
+			&i.Model,
+			&i.ProformaID,
+			&i.Discount,
+			&i.Note,
+			&i.CreatedBy,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTriedExtensions = `-- name: ListTriedExtensions :many
+SELECT DISTINCT extension_key FROM tenant_extension_rights
+WHERE tenant_id = app_tenant_id() AND source = 'trial'
+ORDER BY extension_key
+`
+
+// The extensions the context company ever had a trial of (the Market's
+// trial_available).
+func (q *Queries) ListTriedExtensions(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, listTriedExtensions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var extension_key string
+		if err := rows.Scan(&extension_key); err != nil {
+			return nil, err
+		}
+		items = append(items, extension_key)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

@@ -1,0 +1,12 @@
+{
+  "name": "Solicitud de baja",
+  "summary": "Pide confirmación a quien no quiere más mensajes, le da las gracias y avisa al equipo.",
+  "description": "Cuando un cliente pide dejar de recibir mensajes, le pide que lo confirme; cuando se da de baja con STOP, le da las gracias. En ambos casos el contacto recibe una etiqueta y el equipo una nota interna. El cambio de consentimiento se aplica automáticamente (ver los ajustes de consentimiento). La automatización se añade desactivada: revísala y actívala en Automatizaciones.",
+  "privacy.role": "Este paquete solo añade una automatización (y sus etiquetas) a tu espacio de trabajo de Messora. No se conecta a ningún otro servicio y, una vez instalado, no accede a tus datos.",
+  "privacy.purpose.items": "Los elementos que añade el paquete, para que puedas usarlos y quitar los que no hayas cambiado al desinstalarlo.",
+  "privacy.not.share": "Ningún dato sale de Messora: el paquete no envía nada a los proveedores de Messora ni a terceros.",
+  "privacy.not.send": "Instalar el paquete no envía ningún mensaje a ningún contacto.",
+  "privacy.not.enable": "La automatización no se activa; la revisas y la activas tú.",
+  "privacy.not.contacts": "La instalación no lee ni cambia tus contactos o conversaciones; cuando actives la automatización, funcionará con los pasos que ves en el editor.",
+  "privacy.responsibility": "En cuanto editas o activas la automatización, es tuya como todo lo que creas en Messora. Asegúrate de que sus mensajes encajan con tu negocio y con el consentimiento de tus clientes."
+}

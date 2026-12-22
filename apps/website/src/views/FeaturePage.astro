@@ -11,6 +11,7 @@ import { featurePaths, appUrls } from '../data/routes';
 import { t } from '../i18n/ui';
 import { feature, fPath, r } from '../lib/site';
 import { faqLd } from '../lib/schema';
+import { plans, P } from '../lib/plans';
 interface Props { lang: Lang; k: FeatureKey }
 const { lang, k } = Astro.props;
 const tr = lang === 'tr';
@@ -19,6 +20,9 @@ const u = t(lang);
 const f = feature(lang, k);
 const path = fPath(lang, k);
 const crumbs = [{ name: u.nav.features, path: r(lang, 'features') }, { name: f.nav, path }];
+// The Market extensions a feature page is about, with the plans that include them.
+const extKeys = ({ ai: ['ai-agents'], api: ['public-api', 'webhooks'] } as Partial<Record<FeatureKey, string[]>>)[k] ?? [];
+const extLines = extKeys.length ? P.extensionLines(plans, extKeys, lang) : '';
 ---
 <Base lang={lang} title={f.seoTitle} description={f.seoDescription} path={path} alt={featurePaths[k]} crumbs={crumbs} jsonLd={[faqLd(f.faq)]}>
   <PageHero lang={lang} eyebrow={f.eyebrow} title={f.h1} lead={f.lead} crumbs={crumbs} split ai={k === 'ai'}>
@@ -49,7 +53,7 @@ const crumbs = [{ name: u.nav.features, path: r(lang, 'features') }, { name: f.n
     <div class="wrap">
       <div class="sec-head"><p class="eyebrow">{T('Nasıl çalışır', 'How it works')}</p><h2>{T('Adım adım', 'Step by step')}</h2></div>
       <ol class="steps">{f.steps.map((s) => <li class="rv"><h3>{s.title}</h3><p>{s.body}</p></li>)}</ol>
-      <div class="tl-note rv" style="margin-top:40px"><Icon name="info" /><div><strong>{T('Paketler', 'Plans')}{colon(lang)}</strong> {f.plans} <a href={r(lang, 'pricing')}>{T('Paketleri karşılaştırın', 'Compare plans')}</a></div></div>
+      <div class="tl-note rv" style="margin-top:40px"><Icon name="info" /><div><strong>{T('Paketler', 'Plans')}{colon(lang)}</strong> {f.plans} <a href={r(lang, 'pricing')}>{T('Paketleri karşılaştırın', 'Compare plans')}</a>{extLines && <Fragment set:html={P.slot(`inc.${extKeys.join('.')}:${lang}`, extLines)} />}</div></div>
     </div>
   </section>
 

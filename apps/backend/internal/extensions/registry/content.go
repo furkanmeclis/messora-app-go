@@ -75,6 +75,17 @@ type ContentAutomation struct {
 	TriggerType string          `json:"trigger_type"`
 	Trigger     json.RawMessage `json:"trigger"`
 	Steps       json.RawMessage `json:"steps"`
+	// Setup are the values the member chooses after installing; their
+	// step fields stay empty until then.
+	Setup []ContentSetup `json:"setup"`
+}
+
+// ContentSetup is a value of an automation the member chooses after
+// installing: the step's field, with its label per language.
+type ContentSetup struct {
+	StepID string `json:"step_id"`
+	Field  string `json:"field"`
+	Label  Text   `json:"label"`
 }
 
 // ParseContent decodes a version's content.

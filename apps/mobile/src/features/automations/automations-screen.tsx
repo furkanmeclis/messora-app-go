@@ -42,7 +42,9 @@ export function AutomationsScreen({ initialId }: { initialId?: string }) {
                 options={{
                     title: t('automations.title'),
                     headerLargeTitle: hasLargeTitle(t('automations.title')),
-                    headerRight: can('automations.manage')
+                    // The ready automations are Market packs: installing
+                    // them needs extensions.manage.
+                    headerRight: can('extensions.manage')
                         ? () => (
                               <HeaderButton
                                   testID="automations-presets"

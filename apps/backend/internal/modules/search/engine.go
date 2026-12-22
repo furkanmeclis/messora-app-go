@@ -48,7 +48,8 @@ const (
 	KindQuickReplies Kind = "quick_replies"
 	// KindSupportTickets are the company's tickets to Messora's support.
 	KindSupportTickets Kind = "support_tickets"
-	// KindPresets are the ready-made automations.
+	// KindPresets were the ready-made automations, Market content packs now
+	// (found as extensions): kept for store app 1.0.1, it finds nothing.
 	KindPresets Kind = "automation_presets"
 	// KindExtensions is the market, with the installed extensions marked.
 	KindExtensions Kind = "extensions"

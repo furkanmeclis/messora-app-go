@@ -1,14 +1,18 @@
 'use client';
 
-import { GripVertical } from 'lucide-react';
+import Link from 'next/link';
+import { GripVertical, Lock } from 'lucide-react';
 import { ExtensionIcon } from '@/components/extension-icon';
 import { useT } from '@/i18n/client';
+import type { MessageKey } from '@/i18n/translate';
+import { marketHref } from '@/lib/feature-gates';
 import { cn } from '@/lib/utils';
 import {
     availableStepTypes,
     CATEGORIES,
     extensionActions,
     type ExtensionPoints,
+    lockedStep,
     mk,
     pointTitle,
     type StepType,
@@ -25,19 +29,29 @@ export const DND_TYPE = 'application/x-messora-step';
 const ITEM =
     'group flex w-full cursor-grab items-center gap-2 rounded-lg px-1.5 py-1.5 text-left text-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50';
 
+/** The name of an extension a step needs (the plan feature's name). */
+const EXTENSION_NAME: Readonly<Record<string, MessageKey>> = {
+    'ai-agents': 'plans.features.ai_agents.name',
+    webhooks: 'plans.features.webhooks.name',
+};
+
 /**
  * The node palette: every step type by category. Drag an item onto the
  * canvas, or click it to add it after the selected node. Installed
  * extensions' actions are offered one by one, with the extension's logo.
+ * AI and HTTP steps are locked, with a Market link, while their extension
+ * is not active (states: /me tenant.plan.extensions).
  */
 export function Palette({
     onAdd,
     disabled,
     extensions,
+    states,
 }: {
     onAdd: (type: StepType, action?: string) => void;
     disabled?: boolean;
     extensions?: readonly ExtensionPoints[];
+    states?: Readonly<Record<string, string>>;
 }) {
     const t = useT();
     const types = availableStepTypes(extensions).filter(
@@ -75,54 +89,71 @@ export function Palette({
                         <ul className="space-y-0.5">
                             {types
                                 .filter((s) => s.category === c)
-                                .map((s) => (
-                                    <li key={s.type}>
-                                        <button
-                                            type="button"
-                                            draggable={!disabled}
-                                            disabled={disabled}
-                                            data-testid="palette-item"
-                                            data-step-type={s.type}
-                                            title={t(
-                                                mk(
-                                                    `automations.steps.${s.type}.hint`,
-                                                ),
-                                            )}
-                                            aria-label={t(
-                                                'automations.palette.add',
-                                                {
-                                                    step: stepLabel(s.type, t),
-                                                },
-                                            )}
-                                            onClick={() => onAdd(s.type)}
-                                            onDragStart={(e) => {
-                                                e.dataTransfer.setData(
-                                                    DND_TYPE,
-                                                    s.type,
-                                                );
-                                                e.dataTransfer.effectAllowed =
-                                                    'copy';
-                                            }}
-                                            className={ITEM}
-                                        >
-                                            <span
-                                                className={cn(
-                                                    'flex size-7 shrink-0 items-center justify-center rounded-md',
-                                                    CATEGORY_STYLE[c].chip,
-                                                )}
-                                            >
-                                                <StepIcon
+                                .map((s) => {
+                                    const lock = lockedStep(s.type, states);
+                                    if (lock)
+                                        return (
+                                            <li key={s.type}>
+                                                <LockedItem
                                                     type={s.type}
-                                                    className="size-3.5"
+                                                    category={c}
+                                                    extension={lock}
+                                                    label={stepLabel(s.type, t)}
                                                 />
-                                            </span>
-                                            <span className="min-w-0 flex-1 truncate">
-                                                {stepLabel(s.type, t)}
-                                            </span>
-                                            <GripVertical className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-                                        </button>
-                                    </li>
-                                ))}
+                                            </li>
+                                        );
+                                    return (
+                                        <li key={s.type}>
+                                            <button
+                                                type="button"
+                                                draggable={!disabled}
+                                                disabled={disabled}
+                                                data-testid="palette-item"
+                                                data-step-type={s.type}
+                                                title={t(
+                                                    mk(
+                                                        `automations.steps.${s.type}.hint`,
+                                                    ),
+                                                )}
+                                                aria-label={t(
+                                                    'automations.palette.add',
+                                                    {
+                                                        step: stepLabel(
+                                                            s.type,
+                                                            t,
+                                                        ),
+                                                    },
+                                                )}
+                                                onClick={() => onAdd(s.type)}
+                                                onDragStart={(e) => {
+                                                    e.dataTransfer.setData(
+                                                        DND_TYPE,
+                                                        s.type,
+                                                    );
+                                                    e.dataTransfer.effectAllowed =
+                                                        'copy';
+                                                }}
+                                                className={ITEM}
+                                            >
+                                                <span
+                                                    className={cn(
+                                                        'flex size-7 shrink-0 items-center justify-center rounded-md',
+                                                        CATEGORY_STYLE[c].chip,
+                                                    )}
+                                                >
+                                                    <StepIcon
+                                                        type={s.type}
+                                                        className="size-3.5"
+                                                    />
+                                                </span>
+                                                <span className="min-w-0 flex-1 truncate">
+                                                    {stepLabel(s.type, t)}
+                                                </span>
+                                                <GripVertical className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+                                            </button>
+                                        </li>
+                                    );
+                                })}
                             {c === 'integration' &&
                                 actions.map((a) => {
                                     const title = pointTitle(a.ext, a.point);
@@ -175,5 +206,51 @@ export function Palette({
                 ))}
             </div>
         </nav>
+    );
+}
+
+/** A step whose extension is not active: not draggable, with a link to
+ * the extension's Market page. */
+function LockedItem({
+    type,
+    category,
+    extension,
+    label,
+}: {
+    type: StepType;
+    category: (typeof CATEGORIES)[number];
+    extension: string;
+    label: string;
+}) {
+    const t = useT();
+    const nameKey = EXTENSION_NAME[extension];
+    const hint = t('automations.palette.locked', {
+        extension: nameKey ? t(nameKey) : extension,
+    });
+    return (
+        <div
+            className="flex w-full items-center gap-2 rounded-lg px-1.5 py-1.5 text-sm text-muted-foreground"
+            data-testid="palette-item-locked"
+            data-step-type={type}
+            title={hint}
+        >
+            <span
+                className={cn(
+                    'flex size-7 shrink-0 items-center justify-center rounded-md opacity-50',
+                    CATEGORY_STYLE[category].chip,
+                )}
+            >
+                <StepIcon type={type} className="size-3.5" />
+            </span>
+            <span className="min-w-0 flex-1 truncate">{label}</span>
+            <Link
+                href={marketHref(extension)}
+                className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary hover:underline"
+                aria-label={`${hint}: ${t('automations.palette.openMarket')}`}
+            >
+                <Lock className="size-3" />
+                {t('automations.palette.openMarket')}
+            </Link>
+        </div>
     );
 }

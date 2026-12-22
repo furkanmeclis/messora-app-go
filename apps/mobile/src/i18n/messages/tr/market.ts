@@ -10,6 +10,18 @@ const market: Messages['market'] = {
     free: 'Ücretsiz',
     version: 'Sürüm {version}',
     installedOn: '{date} tarihinde kuruldu',
+    price: {
+        month: '{amount} / ay',
+        once: '{amount} tek sefer',
+        trial: 'Dene: {days} gün',
+    },
+    offer: {
+        included: 'Planınıza dahil — ücretsiz',
+        purchasable: 'Satın alınabilir',
+        hidden: 'Üst planda',
+        owned: 'Kullanım hakkınız var',
+        webOnly: 'Satın almak için web panelini kullanın',
+    },
     kinds: {
         content: 'İçerik paketi',
         integration: 'Entegrasyon',

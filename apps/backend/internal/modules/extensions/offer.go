@@ -18,7 +18,8 @@ import (
 const (
 	// CodeNotOffered: the workspace's plan does not offer the extension.
 	CodeNotOffered = "EXTENSION_NOT_OFFERED"
-	// CodeRequires: an extension it requires is not installed.
+	// CodeRequires: an extension it requires is not installed (for a
+	// content pack: not installed and active).
 	CodeRequires = "EXTENSION_REQUIRES"
 	// CodePurchaseRequired: sold on the plan; the workspace has no right.
 	CodePurchaseRequired = "EXTENSION_PURCHASE_REQUIRED"
@@ -111,7 +112,7 @@ func (w workspace) state(key string, m entitlements.OfferManifest) string {
 	}
 	if w.plan.Offers != nil {
 		if st := w.plan.Offer(key); st != "" {
-			return st
+			return entitlements.CellOffer(st, m)
 		}
 		return entitlements.DefaultOffer(w.plan.Key, m)
 	}
@@ -124,13 +125,16 @@ func (w workspace) state(key string, m entitlements.OfferManifest) string {
 	return entitlements.DefaultOffer(w.plan.Key, m)
 }
 
-// includedIn are the public plans that include key: the matrix row, else
-// the manifest's default.
+// includedIn are the public plans that include key: the matrix row (a
+// purchasable row on a free extension reads as included), else the
+// manifest's default.
 func (w workspace) includedIn(key string, m entitlements.OfferManifest) []string {
 	out := []string{}
 	for _, p := range w.public {
 		st, ok := w.rules[p][key]
-		if !ok {
+		if ok {
+			st = entitlements.CellOffer(st, m)
+		} else {
 			st = entitlements.DefaultOffer(p, m)
 		}
 		if st == entitlements.OfferIncluded {
@@ -142,7 +146,8 @@ func (w workspace) includedIn(key string, m entitlements.OfferManifest) []string
 
 // offerManifest is what the manifest says about who is offered v.
 func (v version) offerManifest() entitlements.OfferManifest {
-	return entitlements.OfferManifest{Included: v.manifest.Plans.Included, Visible: v.manifest.Plans.Visible, Free: v.free()}
+	return entitlements.OfferManifest{Included: v.manifest.Plans.Included, Visible: v.manifest.Plans.Visible, Free: v.free(),
+		ManifestFree: v.manifestFree()}
 }
 
 // offer is v's offer to the workspace (the API's ExtensionOffer).
@@ -180,7 +185,7 @@ func installRefusal(key string, o api.ExtensionOffer, installed map[string]bool)
 		}
 	}
 	if len(missing) > 0 {
-		e := apperr.Conflict(CodeRequires, "Install "+strings.Join(missing, ", ")+" first: this extension needs it.")
+		e := apperr.Conflict(CodeRequires, "Install and activate "+strings.Join(missing, ", ")+" first: this extension needs it.")
 		for _, m := range missing {
 			e.Details = append(e.Details, apperr.Detail{Field: "missing", Code: m, Message: "Install this extension first"})
 		}

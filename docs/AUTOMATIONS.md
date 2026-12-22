@@ -192,36 +192,48 @@ recovered step never sends twice — the log shows `deduplicated`. Model calls
 and HTTP/e-mail steps happen at least once; their effects (messages, tags,
 fields, handoffs) commit exactly once, together with the run's progress.
 
-## Preset library
+## Ready automations (Market content packs)
 
-`GET /api/v1/automations/presets` lists the built-in presets
-(`apps/backend/internal/modules/automation/presets/*.json`, embedded and versioned);
-`POST /api/v1/automations/presets/{key}/install?lang=tr|en` creates a normal,
-freely editable automation from one — **disabled**, named in the chosen
-language, remembering `preset: {key, version}`. Both are panel-only
-(session). Values a preset cannot know are its `setup` items
-(`[{step_id, field, label}]`, e.g. which template): the automation saves
-with them empty (those steps compile leniently), the editor marks the nodes,
-and it cannot be enabled until they are filled (422 on `active`); the list
-empties as the steps are filled. Editing a preset in the library never
-changes installed copies.
+The ready automations are content packs of the Market (docs/EXTENSIONS.md
+§12), category `automation-recipes`, one folder each in `extensions/`:
+`automation-welcome`, `-follow-up`, `-campaign-follow-up`, `-collect-info`,
+`-handoff`, `-ai-reply`, `-positive`, `-negative`, `-silent`,
+`-unsubscribe` and `-window-reminder`. They are free (every plan includes
+them), bundled (`bundled: true`: the main app embeds and publishes them
+live with the built-ins, so they never depend on the extensions service)
+and written in six languages: names, texts, tag names and a trigger's
+keywords follow the content language picked when installing. Installing
+one creates a normal, freely editable automation, **disabled**, and its
+tags. The two with an AI step (`automation-ai-reply`,
+`automation-collect-info`) require `ai-agents`: installing them while it is
+not installed and active is a 409 `EXTENSION_REQUIRES` (a content pack
+installs only while its module is active). Values a pack cannot know are
+its automation's `setup` items (`[{step_id, field, label}]`, e.g. which
+template): the automation saves with them empty (those steps compile
+leniently), the editor marks the nodes, and it cannot be enabled until they
+are filled (422 on `active`); the list empties as the steps are filled.
 
-| Key | Title | Trigger → steps | Setup |
-|---|---|---|---|
-| `welcome` | Yeni müşteri karşılama | new_contact → reply, tag `yeni-musteri` | — |
-| `unsubscribe_request` | Abonelikten çıkma talebi | subscription_request → request: ask to confirm with DUR / stop: thank → tag `abonelik-talebi` → internal note | — |
-| `collect_customer_info` | Müşteri bilgisi toplama | message_received (daily cooldown) → ai_extract_fields (name, email, city) → tag | — (needs AI) |
-| `handoff_to_agent` | Temsilciye devir | message_received with "temsilci", "yetkili", "canlı destek" … → handoff_to_human → reply → note | — |
-| `ai_auto_reply` | AI ile otomatik cevap | message_received → ai_auto_reply | — (needs AI) |
-| `window_reminder` | 24 saatlik pencere hatırlatması | window_closing 60 min → internal note → handoff_to_human → tag (no message to the customer) | — |
-| `follow_up_unanswered` | Cevapsız müşteriyi takip etme | no_reply (customer, 24 h) → send_template → tag | the template |
-| `campaign_follow_up` | Kampanya sonrası takip | campaign_reply → tag → note → handoff_to_human | — |
-| `positive_feedback` | Olumlu müşteri dönüşü | reaction positive → tag `olumlu-donus` → assign | the sales agent |
-| `negative_feedback` | Olumsuz müşteri dönüşü | reaction negative → tag `olumsuz-donus` → note → handoff_to_human | — |
-| `detect_silent_customers` | Belirli süre cevap vermeyen müşterileri tespit etme | no_reply (customer, 3 days) → tag `sessiz` | — |
+| Pack | Trigger → steps | Setup |
+|---|---|---|
+| `automation-welcome` | new_contact → reply, tag "Yeni müşteri" | — |
+| `automation-unsubscribe` | subscription_request → request: ask to confirm with DUR/STOP / stop: thank → tag → internal note | — |
+| `automation-collect-info` | message_received (daily cooldown) → ai_extract_fields (name, email, city) → tag | — (requires ai-agents) |
+| `automation-handoff` | message_received with "temsilci", "canlı destek" … (per language) → handoff_to_human → reply → note | — |
+| `automation-ai-reply` | message_received → ai_auto_reply | — (requires ai-agents) |
+| `automation-window-reminder` | window_closing 60 min → internal note → handoff_to_human → tag (no message to the customer) | — |
+| `automation-follow-up` | no_reply (customer, 24 h) → send_template → tag | the template |
+| `automation-campaign-follow-up` | campaign_reply → tag → note → handoff_to_human | — |
+| `automation-positive` | reaction positive → tag → assign | the sales agent |
+| `automation-negative` | reaction negative → tag → note → handoff_to_human | — |
+| `automation-silent` | no_reply (customer, 3 days) → tag | — |
 
-The panel shows them under Automations → "Hazır otomasyonlar"; installing
-opens the new automation on the canvas.
+The panel's "Hazır otomasyonlar" button and the app's ready automations
+screen open the Market filtered to `automation-recipes`. The former
+endpoints are gone: `POST /automations/presets/{key}/install` and the MCP
+tools `list_automation_presets`/`install_automation_preset` were removed;
+`GET /automations/presets` stays for store app 1.0.1 and always answers an
+empty list (the app shows its empty state). Automations installed from the
+former library keep their `preset: {key, version}`.
 
 ## The canvas editor
 

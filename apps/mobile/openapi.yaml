@@ -2747,27 +2747,6 @@ components:
         - field
         - label
       type: object
-    AutomationPresetValue:
-      additionalProperties: false
-      properties:
-        field:
-          enum:
-            - text
-            - tag
-          type: string
-        step_id:
-          maxLength: 64
-          minLength: 1
-          type: string
-        value:
-          maxLength: 1024
-          minLength: 1
-          type: string
-      required:
-        - step_id
-        - field
-        - value
-      type: object
     AutomationResponse:
       properties:
         data:
@@ -8767,11 +8746,15 @@ components:
           type:
             - string
             - "null"
+        price:
+          $ref: '#/components/schemas/ExtensionPrice'
         requires:
           description: The extensions that must be installed first.
           items:
             type: string
           type: array
+        right:
+          $ref: '#/components/schemas/ExtensionRight'
         state:
           description: 'included: the plan includes it (installing costs nothing);
             purchasable: sold on the plan, the workspace has no right to it yet; hidden:
@@ -8784,6 +8767,15 @@ components:
             - hidden
             - owned
           type: string
+        trial_available:
+          description: 'The workspace can start the trial now: the extension has trial
+            days, is purchasable on the plan and the company never tried it. Present
+            with `trial_days`.'
+          type: boolean
+        trial_days:
+          description: The platform admin's trial length in days, once per company
+            and extension. Absent without a trial, and when `price` is.
+          type: integer
       required:
         - state
         - included_in
@@ -8871,6 +8863,34 @@ components:
           items:
             $ref: '#/components/schemas/ExtensionTemplatePreview'
           type: array
+      type: object
+    ExtensionPrice:
+      description: The extension's list price in the workspace's billing currency,
+        converted like a plan's (TL at the TL price rate for a workspace whose invoice
+        details are in Türkiye, else US dollars). Present only on a purchasable or
+        owned extension that has a price; absent for a free, included or hidden one,
+        and for TL without a rate. A code or reward discount is not applied.
+      properties:
+        currency:
+          $ref: '#/components/schemas/BillingCurrency'
+        model:
+          enum:
+            - one_time
+            - subscription
+          type: string
+        month:
+          $ref: '#/components/schemas/Amount'
+          description: 'subscription: the monthly price.'
+        once:
+          $ref: '#/components/schemas/Amount'
+          description: 'one_time: the price.'
+        year:
+          $ref: '#/components/schemas/Amount'
+          description: 'subscription: the yearly price (ten monthly prices without
+            an own yearly price).'
+      required:
+        - model
+        - currency
       type: object
     ExtensionPrivacy:
       description: The privacy declaration in the requested language; installing accepts
@@ -8965,6 +8985,62 @@ components:
         - data
         - form
         - retention
+      type: object
+    ExtensionRight:
+      description: 'The company''s current right to the extension. active: a right
+        valid now (a bought one first, a permanent one over one that ends, else the
+        one that ends last); pending: bought during Messora''s trial, a line of the
+        next plan proforma. Absent without either.'
+      properties:
+        cancel_at_period_end:
+          description: A bought subscription that will not renew.
+          type: boolean
+        currency:
+          $ref: '#/components/schemas/BillingCurrency'
+        ends_at:
+          description: 'When the right ends (a renewing subscription renews then with
+            the plan); null: permanent, or pending.'
+          format: date-time
+          type:
+            - string
+            - "null"
+        model:
+          description: A bought right's model (null for the other sources).
+          enum:
+            - subscription
+            - one_time
+            - null
+          type:
+            - string
+            - "null"
+        price:
+          $ref: '#/components/schemas/Amount'
+          description: 'A bought right''s list price per renewal (the plan''s cycle;
+            one_time: what it cost), in `currency`. Absent for the other sources and
+            for TL without a rate.'
+        source:
+          description: 'purchase: bought; trial: the extension''s free trial; admin:
+            given by Messora; promo: a code''s benefit; referral: a referral reward;
+            grace: kept until the period''s end after the plan stopped including it.'
+          enum:
+            - purchase
+            - trial
+            - admin
+            - promo
+            - referral
+            - grace
+          type: string
+        state:
+          enum:
+            - active
+            - pending
+          type: string
+      required:
+        - source
+        - state
+        - model
+        - ends_at
+        - cancel_at_period_end
       type: object
     ExtensionSegmentPreview:
       properties:
@@ -9610,23 +9686,6 @@ components:
         - services
         - other
       type: string
-    InstallAutomationPresetRequest:
-      additionalProperties: false
-      properties:
-        name:
-          description: Replaces the preset's title as the automation's name.
-          maxLength: 120
-          minLength: 1
-          type: string
-        values:
-          description: 'Starting values for the preset''s own steps (for example a
-            sector''s welcome text): `text` of a reply step or `tag` of an add_tag
-            step. Other fields are refused.'
-          items:
-            $ref: '#/components/schemas/AutomationPresetValue'
-          maxItems: 10
-          type: array
-      type: object
     InstallExtensionRequest:
       additionalProperties: false
       description: lang is the language the privacy declaration was shown in (the
@@ -19119,9 +19178,11 @@ paths:
       x-mobile: true
   /automations/presets:
     get:
-      description: 'Built-in presets (versioned definitions shipped with Messora):
-        title, description, trigger, steps and the values the user must choose after
-        installing (setup).'
+      deprecated: true
+      description: Always an empty list. The ready automations are content packs of
+        the Market now (`GET /extensions`, category `automation-recipes`), installed
+        with `POST /extensions/{extensionKey}/install`. Kept for store app 1.0.1,
+        which shows its empty state.
       operationId: listAutomationPresets
       responses:
         "200":
@@ -19135,15 +19196,20 @@ paths:
       security:
         - session:
             - automations.read
-      summary: The library of ready-made automations
+      summary: The former library of ready-made automations (always empty)
       tags:
         - automations
       x-mobile: true
   /automations/presets/{presetKey}/install:
     post:
-      description: Creates a normal, freely editable automation from the preset (inactive).
-        Values the preset cannot know (which template, which agent) are listed in
-        the automation's setup; it cannot be enabled until they are filled.
+      deprecated: true
+      description: 'Always answers 409 with the code `PRESETS_MOVED` (409 because
+        store app 1.0.1 shows the server''s text only for 409 and 422): the ready
+        automations are content packs of the Market now (`GET /extensions`, category
+        `automation-recipes`), installed with `POST /extensions/{extensionKey}/install`.
+        Kept for store app 1.0.1, which may still offer a preset from a cached list;
+        the message (in the language of Accept-Language) tells the user where the
+        ready automations went. A body is accepted and ignored.'
       operationId: installAutomationPreset
       parameters:
         - in: path
@@ -19152,8 +19218,7 @@ paths:
           schema:
             pattern: ^[a-z0-9_]{1,64}$
             type: string
-        - description: Language of the name and setup labels (tr or en; default the
-            workspace language).
+        - description: Ignored (sent by store app 1.0.1).
           in: query
           name: lang
           required: false
@@ -19166,21 +19231,30 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/InstallAutomationPresetRequest'
+              description: Ignored.
+              type: object
         required: false
       responses:
-        "201":
+        "409":
           content:
             application/json:
+              example:
+                error:
+                  code: PRESETS_MOVED
+                  details: []
+                  message: Ready automations have moved to the Market. Install them
+                    from Market › Ready automations.
+                meta:
+                  request_id: 019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff
               schema:
-                $ref: '#/components/schemas/AutomationResponse'
-          description: Installed
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: The ready automations moved to the Market (`PRESETS_MOVED`).
         default:
           $ref: '#/components/responses/Error'
       security:
         - session:
             - automations.manage
-      summary: Install a preset as a new, disabled automation
+      summary: The former install of a ready-made automation (always 409)
       tags:
         - automations
       x-mobile: true
@@ -25392,23 +25466,23 @@ paths:
         the caller may not read are left out silently. An app connected over MCP also
         needs the tool pack of the type (contacts: contacts, groups, segments and
         tags; inbox: conversations, messages and quick replies; messaging: phone numbers;
-        campaigns; templates: templates and offers; automations: automations and ready-made
-        ones; webhooks; library; insights: help articles; market: extensions; ai_profiles:
-        AI profiles; support: support tickets), and never finds members: no result
-        does not mean that no record exists. `not_granted` names the types left out
-        because a pack was not granted (never members, which no pack shows). Only
-        a signed-in member finds AI profiles, members, library files, quick replies
-        (quick_replies.read), ready-made automations (`automation_presets`, automations.read),
-        the extensions of the market (extensions.manage), the company''s support tickets
-        and Messora''s help articles (the last two need no permission); an API key
-        never does. Conversations and their messages follow the inbox visibility rules:
-        without conversations.read_all only conversations assigned to the caller or
-        to nobody are found. When the search engine is unavailable the answer comes
-        from the database (`engine: database`), covering contacts by name, phone or
-        e-mail, and the ready-made automations, extensions and help articles, which
-        do not need the engine. A session also gets `quick_actions`: panel actions
-        matching the query that its permissions allow, marked `locked` when the plan
-        does not include them.'
+        campaigns; templates: templates and offers; automations: automations; webhooks;
+        library; insights: help articles; market: extensions; ai_profiles: AI profiles;
+        support: support tickets), and never finds members: no result does not mean
+        that no record exists. `not_granted` names the types left out because a pack
+        was not granted (never members, which no pack shows). Only a signed-in member
+        finds AI profiles, members, library files, quick replies (quick_replies.read),
+        the extensions of the market (extensions.manage; the ready automations are
+        content packs there; `automation_presets` is kept for store app 1.0.1 and
+        finds nothing), the company''s support tickets and Messora''s help articles
+        (the last two need no permission); an API key never does. Conversations and
+        their messages follow the inbox visibility rules: without conversations.read_all
+        only conversations assigned to the caller or to nobody are found. When the
+        search engine is unavailable the answer comes from the database (`engine:
+        database`), covering contacts by name, phone or e-mail, and the extensions
+        and help articles, which do not need the engine. A session also gets `quick_actions`:
+        panel actions matching the query that its permissions allow, marked `locked`
+        when the plan does not include them.'
       operationId: search
       parameters:
         - description: The search text. Empty returns no hits (and, for a session,

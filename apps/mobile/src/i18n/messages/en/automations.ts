@@ -139,15 +139,9 @@ const automations = {
         failedOnly: 'Failed only',
     },
     presets: {
-        title: 'Automation library',
-        open: 'Library',
-        body: 'Ready-made automations. Installing one adds it turned off, so you can check it first.',
-        install: 'Install',
-        installed: '{name} installed. It is off until you turn it on.',
-        installedShort: 'Installed',
-        needsAi: 'Needs AI',
-        needsSetup: 'Needs setup in the web panel',
-        empty: 'The library is empty.',
+        title: 'Ready automations',
+        body: 'Ready automations from the Market. Open one to see what it adds and install it; the automation starts turned off, so you can check it first.',
+        empty: 'No ready automations in the Market yet.',
     },
     conditionFields: {
         message_body: 'Message text',

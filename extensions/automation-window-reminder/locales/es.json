@@ -1,0 +1,12 @@
+{
+  "name": "Aviso de la ventana de 24 horas",
+  "summary": "Pasa a tu equipo las conversaciones sin respuesta 60 minutos antes de que se cierre la ventana.",
+  "description": "Cuando el mensaje de un cliente sigue sin respuesta 60 minutos antes de que se cierre la ventana de atención al cliente de 24 horas, pasa la conversación al equipo con una nota interna, para que salga una respuesta real mientras la ventana está abierta. Regla de Meta: solo un mensaje del cliente vuelve a abrir la ventana; no envíes mensajes de relleno para \"mantenerla abierta\". La automatización se añade desactivada: revísala y actívala en Automatizaciones.",
+  "privacy.role": "Este paquete solo añade una automatización (y sus etiquetas) a tu espacio de trabajo de Messora. No se conecta a ningún otro servicio y, una vez instalado, no accede a tus datos.",
+  "privacy.purpose.items": "Los elementos que añade el paquete, para que puedas usarlos y quitar los que no hayas cambiado al desinstalarlo.",
+  "privacy.not.share": "Ningún dato sale de Messora: el paquete no envía nada a los proveedores de Messora ni a terceros.",
+  "privacy.not.send": "Instalar el paquete no envía ningún mensaje a ningún contacto.",
+  "privacy.not.enable": "La automatización no se activa; la revisas y la activas tú.",
+  "privacy.not.contacts": "La instalación no lee ni cambia tus contactos o conversaciones; cuando actives la automatización, funcionará con los pasos que ves en el editor.",
+  "privacy.responsibility": "En cuanto editas o activas la automatización, es tuya como todo lo que creas en Messora. Asegúrate de que sus mensajes encajan con tu negocio y con el consentimiento de tus clientes."
+}

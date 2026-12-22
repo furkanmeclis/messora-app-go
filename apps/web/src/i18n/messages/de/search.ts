@@ -18,7 +18,6 @@ const search: Messages['search'] = {
         templates: 'Vorlagen',
         quick_replies: 'Schnellantworten',
         automations: 'Automatisierungen',
-        automation_presets: 'Fertige Automatisierungen',
         offers: 'Angebote',
         ai_profiles: 'KI-Profile',
         phone_numbers: 'Telefonnummern',

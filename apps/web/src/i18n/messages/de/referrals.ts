@@ -228,6 +228,7 @@ const referrals: Messages['referrals'] = {
                 trial_days: 'Testtage',
                 feature: 'Funktion für einige Tage',
                 period_extension: 'Kostenloser Zeitraum (Verlängerung)',
+                extension: 'Erweiterung kostenlos oder mit Rabatt',
             },
             saved: 'Empfehlungseinstellungen gespeichert.',
         },

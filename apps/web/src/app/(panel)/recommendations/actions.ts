@@ -6,7 +6,6 @@ import { api } from '@/lib/server/api';
 import { runAction } from '@/lib/server/actions';
 import {
     isIndustry,
-    presetInstall,
     sectorGuide,
     templateDraft,
     type Industry,
@@ -38,14 +37,13 @@ export async function saveIndustryAction(
 
 export type CreatedSuggestions = {
     templates: number;
-    automations: number;
     errors: string[];
 };
 
 /**
  * Creates the selected suggestions: template drafts (the template builder
- * opens them) and automations from presets with the sector's values,
- * switched off. Clears the queued selection afterwards.
+ * opens them). The ready automations are Market packs the member installs
+ * there. Clears the queued selection afterwards.
  */
 export async function createSuggestionsAction(
     industry: string,
@@ -60,11 +58,7 @@ export async function createSuggestionsAction(
         };
     }
     const guide = sectorGuide(industry, locale);
-    const out: CreatedSuggestions = {
-        templates: 0,
-        automations: 0,
-        errors: [],
-    };
+    const out: CreatedSuggestions = { templates: 0, errors: [] };
     for (const t of guide.templates) {
         if (!selection.templates.includes(t.key)) continue;
         const r = await runAction(() =>
@@ -76,18 +70,6 @@ export async function createSuggestionsAction(
         if (r.ok) out.templates++;
         else out.errors.push(`${t.name}: ${r.message}`);
     }
-    const lang = locale.startsWith('tr') ? 'tr' : 'en';
-    for (const p of guide.presets) {
-        if (!selection.automations.includes(p.key)) continue;
-        const r = await runAction(() =>
-            api(
-                `/automations/presets/${encodeURIComponent(p.key)}/install?lang=${lang}`,
-                { method: 'POST', body: presetInstall(p, locale) },
-            ),
-        );
-        if (r.ok) out.automations++;
-        else out.errors.push(`${p.key}: ${r.message}`);
-    }
     // The queue is done with (what failed can be retried by hand).
     await runAction(() =>
         api('/settings', {
@@ -96,7 +78,6 @@ export async function createSuggestionsAction(
         }),
     );
     revalidatePath('/templates');
-    revalidatePath('/automations');
     revalidatePath('/recommendations');
     return { ok: true, data: out };
 }

@@ -213,7 +213,7 @@ func TestMCPSearchFollowsThePacks(t *testing.T) {
 		"insights contacts":                   "contacts groups segments tags help_articles",
 		"insights inbox":                      "conversations messages quick_replies help_articles",
 		"insights messaging":                  "phone_numbers help_articles",
-		"insights automations":                "automation_presets help_articles",
+		"insights automations":                "help_articles",
 		"insights market support ai_profiles": "extensions support_tickets help_articles",
 	} {
 		s := h.mcpSession(h.mcpConnect(owner, h.mcpClient("App "+scope, redirect), redirect, scope)["access_token"].(string))
@@ -256,7 +256,7 @@ func TestMCPSearchFollowsThePacks(t *testing.T) {
 	if got := kinds(nil, func(args map[string]any) map[string]any {
 		member = h.search(owner, args["q"].(string))
 		return member
-	}); got != "contacts conversations messages groups segments tags quick_replies automation_presets phone_numbers users extensions support_tickets help_articles" {
+	}); got != "contacts conversations messages groups segments tags quick_replies phone_numbers users extensions support_tickets help_articles" {
 		t.Errorf("the member: %q", got)
 	}
 	if member["not_granted"] != nil {

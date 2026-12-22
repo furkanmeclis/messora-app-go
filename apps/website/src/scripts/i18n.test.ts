@@ -43,7 +43,13 @@ test('every server-side string has a translation in de, fr, it and es', () => {
       P.taxNote(plans, lang);
       P.phrases(plans, lang);
       P.plansLdJson(plans, 'pricing', lang);
+      P.extensionsTable(plans, lang);
+      P.extensionLines(plans, ['ai-agents', 'public-api', 'webhooks', 'mcp'], lang);
     }
+    // Every sentence of an extension's page: included everywhere, in some plans, only to buy.
+    const base = P.normalize(fallback);
+    const all = (state: string) => base.map((p: any) => ({ ...p, extensions: p.extensions.map((e: any) => ({ ...e, state })) }));
+    for (const plans of [all('included'), all('purchasable'), base]) P.extensionLines(plans, ['mcp'], lang);
     for (const [type, spec] of Object.entries(forms) as [string, any][]) {
       if (spec.api) continue;
       const data = Object.fromEntries(spec.fields.map((f: any) => [f.name, f.type === 'checkbox' ? true : f.type === 'select' ? f.options[0].value : 'x']));
@@ -109,6 +115,39 @@ test('the tax is added to the price or contained in it', () => {
   assert.equal(P.phrases(incl, 'en').from, 'start at $29 per month including VAT');
   assert.doesNotMatch(P.taxNote(incl, 'en'), /Monthly with/);
   assert.match(P.pricingCards(incl, 'en', '/contact'), /\/ month, VAT included/);
+});
+
+test('the extensions block: included, available to buy or not offered, never a price', () => {
+  const plans = P.normalize(fallback);
+  const html = P.extensionsTable(plans, 'tr');
+  assert.match(html, /<caption class="sr-only">Paketlere dahil eklentiler<\/caption>/);
+  assert.match(html, /Satın alınabilir/);
+  assert.match(html, /href="https:\/\/app\.messora\.tech\/market\/public-api\?lang=tr">Public API<\/a>/);
+  assert.doesNotMatch(html, /\$|TL|USD/);
+  // The MCP packs follow MCP, indented.
+  const keys = [...html.matchAll(/market\/([a-z-]+)\?/g)].map((m) => m[1]);
+  assert.equal(keys.indexOf('mcp') + 1, keys.indexOf('ai-assistant'));
+  assert.match(P.extensionsTable(plans, 'de'), /<tr class="sub"><th scope="row"><a [^>]+>MCP: Kontakte<\/a>/);
+  // Which plans include it, in the page's language.
+  assert.equal(P.includedIn(plans, 'mcp', 'tr'), 'Büyüme, Pro ve Kurumsal paketlerine dahil.');
+  assert.equal(P.includedIn(plans, 'mcp', 'en'), 'Included in Growth, Pro and Enterprise.');
+  assert.equal(P.includedIn(plans, 'webhooks', 'en'), 'Included in every plan.');
+  assert.equal(P.includedIn(plans, 'unknown', 'en'), '');
+  // Hidden on every plan: no row; no extensions at all (an older API): no block.
+  const hidden = plans.map((p: any) => ({ ...p, extensions: p.extensions.map((e: any) => (e.key === 'mcp-webhooks' ? { ...e, state: 'hidden' } : e)) }));
+  assert.doesNotMatch(P.extensionsTable(hidden, 'en'), /mcp-webhooks/);
+  assert.equal(P.extensionsTable(plans.map((p: any) => ({ ...p, extensions: [] })), 'en'), '');
+  // Malformed entries are dropped; a missing translation is the English name.
+  const [plan] = fallback.plans as any[];
+  const odd = P.normalize({ plans: [{ ...plan, extensions: [{ key: 'X!', state: 'included' }, { key: 'twenty', name: { en: 'Twenty' }, state: 'purchasable' }, { key: 'zap', state: 'free' }] }] });
+  assert.deepEqual(odd[0].extensions, [{ key: 'twenty', name: { tr: 'Twenty', en: 'Twenty', de: 'Twenty', fr: 'Twenty', it: 'Twenty', es: 'Twenty' }, package: null, state: 'purchasable' }]);
+  assert.deepEqual(P.normalize({ plans: [{ ...plan, extensions: undefined }] })[0].extensions, []);
+  // The server re-renders both blocks from live data.
+  const page = P.slot('exts:en', P.extensionsTable(plans, 'en')) + P.slot('inc.mcp:fr', P.extensionLines(plans, ['mcp'], 'fr'));
+  const live = plans.map((p: any) => ({ ...p, extensions: p.extensions.map((e: any) => ({ ...e, state: 'included' })) }));
+  const out = P.rerender(page, plans, live, () => '/contact');
+  assert.doesNotMatch(out, /Available to buy/);
+  assert.match(out, /Incluse dans toutes les offres\./);
 });
 
 test('form labels exist in every language', () => {

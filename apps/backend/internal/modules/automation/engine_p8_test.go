@@ -1,7 +1,6 @@
 package automation
 
 import (
-	"strings"
 	"testing"
 	"time"
 
@@ -224,72 +223,5 @@ func TestPolarity(t *testing.T) {
 		if got := trigger.Polarity(e); got != want {
 			t.Errorf("%q: %q, want %q", e, got, want)
 		}
-	}
-}
-
-func TestPresetLibrary(t *testing.T) {
-	list, err := Presets()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(list) != 11 {
-		t.Fatalf("%d presets, want 11", len(list))
-	}
-	seen := map[string]bool{}
-	for i, p := range list {
-		if seen[p.Key] {
-			t.Fatalf("duplicate %s", p.Key)
-		}
-		seen[p.Key] = true
-		if p.Key != presetOrder[i] {
-			t.Fatalf("order: %s at %d", p.Key, i)
-		}
-		tr, steps := p.Clone()
-		if err := ValidateTrigger(p.TriggerType, tr); err != nil {
-			t.Fatalf("%s trigger: %v", p.Key, err)
-		}
-		pending := PendingSetup(steps, p.SetupItems("tr"))
-		if len(pending) != len(p.Setup) {
-			t.Fatalf("%s setup: %v", p.Key, pending)
-		}
-		if _, err := CompileDraft(steps, SetupStepIDs(pending)); err != nil {
-			t.Fatalf("%s: %v", p.Key, err)
-		}
-		if len(p.Setup) == 0 {
-			if _, err := Compile(steps); err != nil {
-				t.Fatalf("%s compiles only as a draft: %v", p.Key, err)
-			}
-		}
-		ai := false
-		for _, id := range stepIDList(steps) {
-			if IsAIStep(findStep(steps, id).Type) {
-				ai = true
-			}
-		}
-		if ai != p.RequiresAI {
-			t.Fatalf("%s: requires_ai %v but AI steps %v", p.Key, p.RequiresAI, ai)
-		}
-		// Meta's window rule: no preset sends filler to keep the window open.
-		if p.TriggerType == trigger.WindowClosing {
-			for _, id := range stepIDList(steps) {
-				if s := findStep(steps, id); s.Type == "reply" || s.Type == "ai_generate_message" {
-					t.Fatalf("%s sends a message on window_closing", p.Key)
-				}
-			}
-			if p.Guidance == nil || !strings.Contains(p.Guidance.TR, "müşterinin mesajı") {
-				t.Fatalf("%s needs the window guidance", p.Key)
-			}
-		}
-	}
-	// Clones never share the library's values.
-	p, _ := PresetByKey("follow_up_unanswered")
-	_, a := p.Clone()
-	a[0].Template.Name = "changed"
-	_, b := p.Clone()
-	if b[0].Template.Name != "" {
-		t.Fatal("clone shares the preset")
-	}
-	if _, ok := PresetByKey("nope"); ok {
-		t.Fatal("unknown preset found")
 	}
 }

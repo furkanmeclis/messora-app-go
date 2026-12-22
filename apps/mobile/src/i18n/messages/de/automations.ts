@@ -144,16 +144,9 @@ const automations: Messages['automations'] = {
         failedOnly: 'Nur fehlgeschlagene',
     },
     presets: {
-        title: 'Automatisierungsbibliothek',
-        open: 'Bibliothek',
-        body: 'Fertige Automatisierungen. Sie werden ausgeschaltet installiert, damit Sie sie zuerst prüfen können.',
-        install: 'Installieren',
-        installed:
-            '{name} installiert. Sie bleibt aus, bis Sie sie einschalten.',
-        installedShort: 'Installiert',
-        needsAi: 'Benötigt KI',
-        needsSetup: 'Einrichtung im Web-Panel nötig',
-        empty: 'Die Bibliothek ist leer.',
+        title: 'Fertige Automationen',
+        body: 'Fertige Automationen aus dem Markt. Öffnen Sie eine, um zu sehen, was sie hinzufügt, und installieren Sie sie; die Automation startet ausgeschaltet, damit Sie sie zuerst prüfen können.',
+        empty: 'Im Markt gibt es noch keine fertigen Automationen.',
     },
     conditionFields: {
         message_body: 'Nachrichtentext',

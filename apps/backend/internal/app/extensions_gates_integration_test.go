@@ -216,6 +216,43 @@ func TestPublicPlansKeepMovedFeatures(t *testing.T) {
 	if feature(pub, "growth", "webhooks") != false || feature(pub, "growth", "public_api") != true {
 		t.Fatalf("public: %s", pub.raw)
 	}
+	// The same cells in the plan's extensions list (no prices).
+	for _, p := range pub.list() {
+		m := p.(map[string]any)
+		if m["key"] != "growth" {
+			continue
+		}
+		cells := map[string]any{}
+		for _, e := range m["extensions"].([]any) {
+			cells[e.(map[string]any)["key"].(string)] = e.(map[string]any)["state"]
+		}
+		if cells["webhooks"] != "purchasable" || cells["public-api"] != "included" {
+			t.Fatalf("public extensions: %v", cells)
+		}
+		// Add-ons only: the content packs (the ready automations) are
+		// not in the website's "included extensions" table.
+		var packs []string
+		rows, err := h.owner.Query(context.Background(), `SELECT DISTINCT key FROM extension_versions WHERE kind = 'content' AND state = 'live'`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for rows.Next() {
+			var k string
+			if err := rows.Scan(&k); err != nil {
+				t.Fatal(err)
+			}
+			packs = append(packs, k)
+		}
+		rows.Close()
+		if len(packs) == 0 {
+			t.Fatal("no live content pack to leave out")
+		}
+		for _, k := range packs {
+			if _, ok := cells[k]; ok {
+				t.Fatalf("content pack %s in the public extensions: %v", k, cells)
+			}
+		}
+	}
 	plat := h.adminDo(call{method: "GET", path: "/plans"})
 	h.expect(plat, 200, "")
 	if feature(plat, "growth", "webhooks") != false || feature(plat, "growth", "public_api") != true {

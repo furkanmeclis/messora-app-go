@@ -1,0 +1,120 @@
+# The ready automation "Hand over to an agent". Schema: ../schema/content.schema.json,
+# rules: ../README.md "Content packs". Texts are {tr, en, de, fr, it, es};
+# "$tag:<id>" stands for the name of this pack's tag <id> in the install language.
+# Written as JSON, which is YAML.
+{
+  "automations": [
+    {
+      "id": "handoff_to_agent",
+      "name": {
+        "tr": "Temsilciye devir",
+        "en": "Hand over to an agent",
+        "de": "An einen Mitarbeiter übergeben",
+        "fr": "Transférer à un conseiller",
+        "it": "Passare a un operatore",
+        "es": "Pasar a un agente"
+      },
+      "description": {
+        "tr": "Müşteri \"temsilci\", \"yetkili\", \"canlı destek\" gibi bir ifadeyle insan istediğinde konuşmayı ekibe devreder, müşteriye bilgi verir ve iç not bırakır.",
+        "en": "When the customer asks for a person (\"agent\", \"live support\", \"real person\" …), hands the conversation to the team, tells the customer and leaves an internal note.",
+        "de": "Wenn der Kunde einen Menschen verlangt („Mitarbeiter“, „Kundenservice“, „echte Person“ …), übergibt sie das Gespräch an das Team, informiert den Kunden und hinterlässt eine interne Notiz.",
+        "fr": "Quand le client demande à parler à quelqu'un (« conseiller », « service client », « une vraie personne »…), transmet la conversation à l'équipe, prévient le client et laisse une note interne.",
+        "it": "Quando il cliente chiede di una persona (\"operatore\", \"servizio clienti\", \"persona reale\" …), passa la conversazione al team, avvisa il cliente e lascia una nota interna.",
+        "es": "Cuando el cliente pide hablar con una persona (\"agente\", \"atención al cliente\", \"persona real\"…), pasa la conversación al equipo, avisa al cliente y deja una nota interna."
+      },
+      "trigger_type": "message_received",
+      "trigger": {
+        "match": "contains",
+        "keywords": {
+          "tr": [
+            "temsilci",
+            "yetkili",
+            "canlı destek",
+            "müşteri hizmetleri",
+            "insanla görüş",
+            "gerçek biri"
+          ],
+          "en": [
+            "agent",
+            "representative",
+            "live support",
+            "customer service",
+            "talk to a person",
+            "real person"
+          ],
+          "de": [
+            "Mitarbeiter",
+            "Kundenservice",
+            "Kundendienst",
+            "echte Person",
+            "mit einem Menschen",
+            "Ansprechpartner"
+          ],
+          "fr": [
+            "conseiller",
+            "service client",
+            "vraie personne",
+            "parler à quelqu'un",
+            "un humain",
+            "un agent"
+          ],
+          "it": [
+            "operatore",
+            "servizio clienti",
+            "assistenza clienti",
+            "persona reale",
+            "parlare con qualcuno",
+            "un umano"
+          ],
+          "es": [
+            "agente",
+            "asesor",
+            "atención al cliente",
+            "persona real",
+            "hablar con alguien",
+            "un humano"
+          ]
+        },
+        "cooldown_seconds": 3600
+      },
+      "steps": [
+        {
+          "id": "handoff_human",
+          "type": "handoff_to_human",
+          "text": {
+            "tr": "Müşteri bir temsilci istedi.",
+            "en": "The customer asked for an agent.",
+            "de": "Der Kunde möchte mit einem Mitarbeiter sprechen.",
+            "fr": "Le client a demandé un conseiller.",
+            "it": "Il cliente ha chiesto un operatore.",
+            "es": "El cliente pidió hablar con un agente."
+          }
+        },
+        {
+          "id": "handoff_reply",
+          "type": "reply",
+          "text": {
+            "tr": "Sizi hemen bir müşteri temsilcimize aktarıyoruz, kısa süre içinde size dönüş yapılacak.",
+            "en": "We are passing you to our team right away; someone will get back to you shortly.",
+            "de": "Wir leiten Sie sofort an unser Team weiter; jemand meldet sich in Kürze bei Ihnen.",
+            "fr": "Nous vous mettons tout de suite en relation avec notre équipe ; quelqu'un vous répondra rapidement.",
+            "it": "Ti mettiamo subito in contatto con il nostro team; qualcuno ti risponderà a breve.",
+            "es": "Te pasamos ahora mismo con nuestro equipo; alguien te responderá en breve."
+          }
+        },
+        {
+          "id": "handoff_note",
+          "type": "add_internal_note",
+          "text": {
+            "tr": "Müşteri temsilci istedi: \"{{message}}\"",
+            "en": "The customer asked for an agent: \"{{message}}\"",
+            "de": "Der Kunde möchte einen Mitarbeiter: „{{message}}“",
+            "fr": "Le client a demandé un conseiller : « {{message}} »",
+            "it": "Il cliente ha chiesto un operatore: \"{{message}}\"",
+            "es": "El cliente pidió un agente: \"{{message}}\""
+          }
+        }
+      ]
+    }
+  ]
+}

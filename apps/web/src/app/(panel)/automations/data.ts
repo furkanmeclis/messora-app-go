@@ -47,6 +47,9 @@ export type EditorOptions = {
     aiEnabled: boolean | null;
     /** Installed extensions' automation triggers and actions. */
     extensions: ExtensionPoints[];
+    /** The built-in extensions' states (/me tenant.plan.extensions): AI
+     * and HTTP steps are locked while theirs is not active. */
+    extensionStates?: Record<string, string>;
 };
 
 function optional<T>(
@@ -167,5 +170,6 @@ export async function loadEditorOptions(me: Me): Promise<EditorOptions> {
         me: { id: me.user.id, label: me.user.name },
         canReadTemplates: can(me, 'templates.read'),
         attributeKeys,
+        extensionStates: me.tenant?.plan?.extensions,
     };
 }

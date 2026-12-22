@@ -1,0 +1,73 @@
+# The ready automation "Campaign follow-up". Schema: ../schema/content.schema.json,
+# rules: ../README.md "Content packs". Texts are {tr, en, de, fr, it, es};
+# "$tag:<id>" stands for the name of this pack's tag <id> in the install language.
+# Written as JSON, which is YAML.
+{
+  "tags": [
+    {
+      "id": "campaign_reply",
+      "color": "orange",
+      "name": {
+        "tr": "Kampanya cevabı",
+        "en": "Campaign reply",
+        "de": "Kampagnenantwort",
+        "fr": "Réponse à une campagne",
+        "it": "Risposta alla campagna",
+        "es": "Respuesta a campaña"
+      }
+    }
+  ],
+  "automations": [
+    {
+      "id": "campaign_follow_up",
+      "name": {
+        "tr": "Kampanya sonrası takip",
+        "en": "Campaign follow-up",
+        "de": "Nachfassen nach Kampagnen",
+        "fr": "Suivi après une campagne",
+        "it": "Follow-up delle campagne",
+        "es": "Seguimiento de campañas"
+      },
+      "description": {
+        "tr": "Bir kampanya mesajına cevap veren müşteriyi etiketler, cevabını iç not olarak kaydeder ve konuşmayı ekibe devreder; ilgilenen müşteri bekletilmez. İsterseniz belirli bir kampanyayla sınırlayabilirsiniz.",
+        "en": "Tags a customer who answers a campaign message, keeps the answer as an internal note and hands the conversation to the team, so interested customers are not kept waiting. You can limit it to one campaign.",
+        "de": "Markiert Kunden, die auf eine Kampagnennachricht antworten, speichert die Antwort als interne Notiz und übergibt das Gespräch an das Team, damit interessierte Kunden nicht warten. Sie können sie auf eine Kampagne beschränken.",
+        "fr": "Ajoute un tag au client qui répond à un message de campagne, garde sa réponse en note interne et transmet la conversation à l'équipe : un client intéressé n'attend pas. Vous pouvez la limiter à une campagne.",
+        "it": "Etichetta il cliente che risponde a un messaggio della campagna, salva la risposta come nota interna e passa la conversazione al team, così chi è interessato non aspetta. Puoi limitarla a una sola campagna.",
+        "es": "Etiqueta al cliente que responde a un mensaje de campaña, guarda su respuesta como nota interna y pasa la conversación al equipo, para que nadie interesado espere. Puedes limitarla a una campaña."
+      },
+      "trigger_type": "campaign_reply",
+      "steps": [
+        {
+          "id": "campaign_tag",
+          "type": "add_tag",
+          "tag": "$tag:campaign_reply"
+        },
+        {
+          "id": "campaign_note",
+          "type": "add_internal_note",
+          "text": {
+            "tr": "Müşteri kampanya mesajına cevap verdi: \"{{message}}\"",
+            "en": "The customer answered a campaign message: \"{{message}}\"",
+            "de": "Der Kunde hat auf eine Kampagnennachricht geantwortet: „{{message}}“",
+            "fr": "Le client a répondu à un message de campagne : « {{message}} »",
+            "it": "Il cliente ha risposto a un messaggio della campagna: \"{{message}}\"",
+            "es": "El cliente respondió a un mensaje de campaña: \"{{message}}\""
+          }
+        },
+        {
+          "id": "campaign_handoff",
+          "type": "handoff_to_human",
+          "text": {
+            "tr": "Kampanyaya cevap veren müşteri.",
+            "en": "A customer who answered a campaign.",
+            "de": "Kunde, der auf eine Kampagne geantwortet hat.",
+            "fr": "Client ayant répondu à une campagne.",
+            "it": "Cliente che ha risposto a una campagna.",
+            "es": "Cliente que respondió a una campaña."
+          }
+        }
+      ]
+    }
+  ]
+}

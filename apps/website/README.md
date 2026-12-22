@@ -167,6 +167,14 @@ Plans, prices and limits come from the app: `GET https://app.messora.tech/api/v1
   `SoftwareApplication`/`Product`/`Offer` JSON-LD and the price phrases in copy (meta
   description, "starts at …", yearly discount, FAQ tax example, ad landing pages) are all
   rendered by `plans-core.mjs`, so prices are in the HTML.
+- **Extensions:** each plan's `extensions` (the plan × extension matrix: included,
+  purchasable, hidden; names in all six languages; never a price) fill the pricing page's
+  "Included extensions" table (✓ / "Available to buy" / —, a row only for extensions some plan
+  offers, MCP packs under MCP, each linking to its Market page in the panel) and the
+  extension lines of the feature pages that are about an extension (AI agents: `ai-agents`;
+  API and webhooks: `public-api`, `webhooks`), e.g. "Included in Growth, Pro and Enterprise."
+  Both are re-rendered live (`exts:<lang>`, `inc.<key>…:<lang>` slots). A response without
+  `extensions` shows neither.
 - **Server:** `server/live-pages.mjs` fetches the API in the background (5 minutes,
   stale-while-revalidate, `If-None-Match`; one-minute retry after an error). When the live
   data differs from the snapshot, it re-renders those blocks in the affected pages

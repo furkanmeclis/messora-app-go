@@ -203,6 +203,7 @@ const admin: Messages['admin'] = {
             pricing: 'Precios',
             limits: 'Límites',
             features: 'Funciones',
+            extensions: 'Extensiones',
             tiers: 'Tramos de contactos',
             preview: 'Vista previa',
             history: 'Historial',

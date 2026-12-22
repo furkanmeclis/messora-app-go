@@ -62,6 +62,9 @@ type Extension struct {
 	// when set).
 	Requires []string
 	Package  string
+	// Bundled: a content pack the main app ships and publishes itself,
+	// like the built-ins (bundled: true; the ready automations).
+	Bundled bool
 	// Manifest, Privacy and Content are extension.yaml, privacy.yaml and
 	// content.yaml as JSON (Content is {} without one).
 	Manifest, Privacy, Content json.RawMessage
@@ -209,6 +212,9 @@ func loadOne(fsys fs.FS, dir string, sch schemas) (Extension, error) {
 	if m.Runtime == RuntimeBuiltin && m.Kind != "addon" {
 		fail(fmt.Errorf("extension.yaml: runtime builtin is for kind addon only, not %q", m.Kind))
 	}
+	if m.Bundled && (m.Kind != "content" || m.Runtime != RuntimeNone) {
+		fail(fmt.Errorf("extension.yaml: bundled is for kind content with runtime none only"))
+	}
 	if slices.Contains(m.Requires, m.Key) {
 		fail(fmt.Errorf("extension.yaml: requires names the extension itself"))
 	}
@@ -229,7 +235,7 @@ func loadOne(fsys fs.FS, dir string, sch schemas) (Extension, error) {
 	}
 
 	ext := Extension{Key: m.Key, Version: m.Version, Kind: m.Kind, Runtime: m.Runtime, Categories: m.Categories,
-		Requires: m.Requires, Package: m.Package,
+		Requires: m.Requires, Package: m.Package, Bundled: m.Bundled,
 		Manifest: manifestJSON, Privacy: privacyJSON, Content: json.RawMessage("{}"), PrivacyVersion: p.Version,
 		Locales: map[string]map[string]string{}, Guides: map[string]string{}}
 
@@ -547,6 +553,7 @@ type manifest struct {
 	Categories []string `json:"categories"`
 	Requires   []string `json:"requires"`
 	Package    string   `json:"package"`
+	Bundled    bool     `json:"bundled"`
 	Name       string   `json:"name"`
 	Summary    string   `json:"summary"`
 	Desc       string   `json:"description"`

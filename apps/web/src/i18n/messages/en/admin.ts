@@ -201,6 +201,7 @@ const admin = {
             pricing: 'Pricing',
             limits: 'Limits',
             features: 'Features',
+            extensions: 'Extensions',
             tiers: 'Contact tiers',
             preview: 'Preview',
             history: 'History',

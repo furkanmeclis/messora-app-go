@@ -22,7 +22,7 @@ const guide: Messages['guide'] = {
         'Als Entwürfe gespeichert: Prüfen Sie sie im Vorlagen-Editor und reichen Sie sie dann bei Meta zur Genehmigung ein.',
     automations: 'Empfohlene Automatisierungen',
     automationsHint:
-        'Ausgeschaltet installiert, mit dem Starttext Ihrer Branche. Prüfen Sie sie und schalten Sie sie ein, wenn Sie bereit sind.',
+        'Fertige Automationen aus dem Markt: Öffnen Sie eine und installieren Sie sie dort mit ihrer Datenschutzerklärung. Sie werden ausgeschaltet installiert; prüfen Sie sie und schalten Sie sie ein, wenn Sie bereit sind.',
     tips: 'Kurze Tipps',
     selectAll: 'Alle auswählen',
     selected: '{count} ausgewählt',
@@ -33,8 +33,7 @@ const guide: Messages['guide'] = {
     requiresAi: 'Benötigt KI',
     create: 'Diese erstellen',
     creating: 'Wird erstellt…',
-    created:
-        '{templates} Vorlagenentwürfe und {automations} Automatisierungen erstellt.',
+    created: '{templates} Vorlagenentwürfe erstellt.',
     partial: 'Einige Elemente konnten nicht erstellt werden: {errors}',
     needsWhatsApp:
         'Verbinden Sie zuerst WhatsApp: Die Auswahl wird gespeichert und kann erstellt werden, sobald eine Nummer verbunden ist.',
@@ -43,9 +42,7 @@ const guide: Messages['guide'] = {
     connectWhatsApp: 'WhatsApp verbinden',
     learnMore: 'Mehr über diese Branche',
     openTemplates: 'Vorlagenentwürfe öffnen',
-    openAutomations: 'Automatisierungen öffnen',
-    noPermission:
-        'Ihre Rolle darf keine Vorlagen oder Automatisierungen erstellen.',
+    noPermission: 'Ihre Rolle darf keine Vorlagen erstellen.',
     pickSector: 'Branche ändern',
     none: 'Noch keine Vorschläge für diese Branche.',
     drafts: {
