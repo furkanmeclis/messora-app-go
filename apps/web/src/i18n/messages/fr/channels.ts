@@ -188,6 +188,14 @@ const channels: Messages['channels'] = {
             gap: 'L’historique des discussions est transféré une seule fois. Si vous déconnectez le numéro puis le reconnectez, les messages envoyés et reçus sur le téléphone entre-temps ne sont pas importés dans Messora ; vous les retrouvez dans WhatsApp sur le téléphone.',
         },
     },
+    capacity: {
+        title: 'Capacité d’envoi par numéro',
+        description:
+            'Numéros dont des campagnes envoient ou attendent : le débit actuel face au plafond de Meta, la part laissée aux campagnes et la limite de messagerie.',
+        line: '{rate} sur {ceiling} msg/s · les campagnes disposent de {capacity}/s',
+        limit: 'Limite de messagerie {used}/{limit} sur 24 h',
+        noLimit: 'Aucune limite de messagerie',
+    },
     numbers: {
         title: 'Numéros',
         description:

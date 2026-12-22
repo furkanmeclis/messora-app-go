@@ -189,6 +189,14 @@ const channels: Messages['channels'] = {
             gap: 'El historial de chats se transfiere una sola vez. Si desconecta el número y lo vuelve a conectar, los mensajes enviados y recibidos en el teléfono mientras tanto no se importan a Messora; los encontrará en WhatsApp en el teléfono.',
         },
     },
+    capacity: {
+        title: 'Capacidad de envío por número',
+        description:
+            'Números con campañas enviando o en espera: el ritmo actual frente al máximo de Meta, la parte que queda para las campañas y el límite de mensajes.',
+        line: '{rate} de {ceiling} mens./s · las campañas reciben {capacity}/s',
+        limit: 'Límite de mensajes {used}/{limit} en 24 h',
+        noLimit: 'Sin límite de mensajes',
+    },
     numbers: {
         title: 'Números de teléfono',
         description:

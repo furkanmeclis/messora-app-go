@@ -24,6 +24,7 @@ const PERMISSIONS = [
     'conversations.read',
     'conversations.read_all',
     'automations.read',
+    'channels.read',
     'settings.read',
     'contacts.read',
 ];
@@ -283,4 +284,31 @@ test('the home fits a phone screen', async ({ page }) => {
     );
     expect(width).toBeLessThanOrEqual(390);
     noErrors();
+});
+
+test('the numbers page shows the send capacity of a number with campaigns', async ({
+    page,
+}) => {
+    const noErrors = watchErrors(page);
+    // Waiting for the messaging limit until tomorrow: in the send queue,
+    // and the engine leaves it alone until then.
+    const id = sql(`
+        INSERT INTO campaigns (name, status, phone_number_id, template_name, template_language, template_params,
+                               audience, total_recipients, started_at, paused_at, paused_reason, resume_at)
+        VALUES ('E2E Ops limit ${TAG}', 'paused_limit', '${pn}', 'e2e_ops', 'en_US', '{}', '{"all":true}', 3, now(),
+                now(), 'messaging_limit', now() + interval '1 day')
+        RETURNING id;`);
+    try {
+        await signIn(page);
+        await page.goto('/settings/phone-numbers');
+        await expect(
+            page
+                .getByTestId('send-capacity')
+                .getByTestId('send-capacity-number')
+                .filter({ hasText: `+1 555 8${TAG}` }),
+        ).toContainText('msg/s');
+        noErrors();
+    } finally {
+        sql(`UPDATE campaigns SET status = 'cancelled' WHERE id = '${id}'`);
+    }
 });
