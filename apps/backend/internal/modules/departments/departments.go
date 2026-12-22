@@ -75,6 +75,8 @@ type Service struct {
 	classifier *Classifier
 	// convAccess is the inbox's access rule (nil: everyone full).
 	convAccess func(ctx context.Context, q *db.Queries, p *principal.Principal, c db.Conversation) (int, error)
+	// drain assigns a department's pooled conversations (TypeDrain).
+	drain func(ctx context.Context, departmentID uuid.UUID) error
 }
 
 // SetAIAccess installs the AI access check of department AI profiles.

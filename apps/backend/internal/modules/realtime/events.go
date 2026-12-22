@@ -63,6 +63,9 @@ const (
 	// no other event shows (OpsChannel). Database triggers (migration
 	// 00022) write most of them.
 	TypeOpsUpdated = "ops.updated"
+	// TypePresenceUpdated: a department member's status changed
+	// (DepartmentChannel).
+	TypePresenceUpdated = "presence.updated"
 )
 
 // Operations center sections named by ops.updated.

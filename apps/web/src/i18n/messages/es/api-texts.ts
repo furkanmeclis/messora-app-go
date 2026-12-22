@@ -930,6 +930,12 @@ const apiTexts: ApiTexts = {
             'La conversación ya está en este departamento.',
         'The assignee is not a member of the department.':
             'La persona asignada no es miembro del departamento.',
+        'The status is available, busy, break or offline.':
+            'El estado es available, busy, break u offline.',
+        'The return time is in the future.':
+            'La hora de regreso debe ser futura.',
+        'The range is up to 93 days and ends after it starts.':
+            'El rango es de hasta 93 días y termina después de empezar.',
     },
     stored: {
         'The uploaded file is missing.': 'Falta el archivo subido.',

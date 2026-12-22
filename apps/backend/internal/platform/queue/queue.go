@@ -173,6 +173,10 @@ var policies = map[string]Policy{
 	"departments:backfill": {Default, 5},
 	// The classifier call log's 30-day retention.
 	"departments:classifier_retention": {Default, periodicMaxRetry},
+	// The presence sweep (every minute) and a department's pool drain
+	// (each assignment re-checks the conversation under a lock).
+	"departments:presence_sweep": {Default, periodicMaxRetry},
+	"departments:drain":          {Critical, 5},
 }
 
 // campaignAware task types move to the Campaigns queue when their payload

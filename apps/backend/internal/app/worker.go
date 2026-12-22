@@ -717,6 +717,16 @@ func registerDepartments(mux *asynq.ServeMux, r *departments.Router, d *departme
 	mux.HandleFunc(departments.TypeBackfill, func(ctx context.Context, t *asynq.Task) error {
 		return r.HandleBackfill(ctx, t.Payload())
 	})
+	mux.HandleFunc(departments.TypePresenceSweep, func(ctx context.Context, _ *asynq.Task) error {
+		n, err := d.PresenceSweep(ctx)
+		if n > 0 {
+			log.InfoContext(ctx, "members marked offline", "count", n)
+		}
+		return err
+	})
+	mux.HandleFunc(departments.TypeDrain, func(ctx context.Context, t *asynq.Task) error {
+		return skip(d.HandleDrain(ctx, t.Payload()))
+	})
 	mux.HandleFunc(departments.TypeClassifierRetention, func(ctx context.Context, _ *asynq.Task) error {
 		removed, err := d.ClassifierRetention(ctx)
 		if removed > 0 {

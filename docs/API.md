@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-104 operations.
+106 operations.
 
 ## Messaging
 
@@ -182,6 +182,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | GET | `/departments/classifier/calls` | The classifier's recent calls | `departments.manage` | 300/min per key |
 | POST | `/departments/classifier/rotate-secret` | Rotate the classifier's signing secret | `departments.manage` | 300/min per key |
 | POST | `/departments/classifier/test` | Try the classifier with a sample message | `departments.manage` | 300/min per key |
+| GET | `/departments/reports/presence` | Time per member and status | `departments.manage` | 300/min per key |
 | GET | `/departments/routing` | The routing chain of Departments mode | `departments.read` | 300/min per key |
 | PUT | `/departments/routing` | Change the routing chain | `departments.manage` | 300/min per key |
 | GET | `/departments/settings` | The Departmanlar settings | `departments.read` | 300/min per key |
@@ -192,6 +193,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | PATCH | `/departments/{departmentId}` | Change a department | `departments.manage` | 300/min per key |
 | POST | `/departments/{departmentId}/default` | Make a department the default | `departments.manage` | 300/min per key |
 | PUT | `/departments/{departmentId}/members` | Set a department's members | `departments.manage` | 300/min per key |
+| GET | `/departments/{departmentId}/presence` | The department's members and their status | `departments.read` | 300/min per key |
 
 ### Search
 

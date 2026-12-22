@@ -252,6 +252,7 @@ type Querier interface {
 	ClearWhatsAppTokenError(ctx context.Context, arg ClearWhatsAppTokenErrorParams) error
 	// The open pause of a campaign ends with its resume.
 	CloseCampaignPause(ctx context.Context, arg CloseCampaignPauseParams) error
+	CloseMemberStatusHistory(ctx context.Context, userID uuid.UUID) error
 	// A rate is valid until the next effective date of the same currency,
 	// market and category.
 	CloseSupersededMetaRates(ctx context.Context) error
@@ -592,6 +593,9 @@ type Querier interface {
 	// The department of the contact's first tag rule (by position).
 	DepartmentForContactTags(ctx context.Context, contactID uuid.UUID) (uuid.UUID, error)
 	DepartmentForNumber(ctx context.Context, phoneNumberID uuid.UUID) (uuid.UUID, error)
+	// A department's members with their status and their open conversations
+	// in it.
+	DepartmentPresence(ctx context.Context, departmentID uuid.UUID) ([]DepartmentPresenceRow, error)
 	// Switches an active endpoint off; 0 rows when it already was off (so the
 	// admins are told once).
 	DisableWebhookEndpoint(ctx context.Context, arg DisableWebhookEndpointParams) (int64, error)
@@ -863,6 +867,7 @@ type Querier interface {
 	// @margin_seconds.
 	GetMediaAssetMeta(ctx context.Context, arg GetMediaAssetMetaParams) (MediaAssetMetum, error)
 	GetMediaFile(ctx context.Context, id uuid.UUID) (MediaFile, error)
+	GetMemberStatus(ctx context.Context, userID uuid.UUID) (MemberStatus, error)
 	GetMembershipForUpdate(ctx context.Context, userID uuid.UUID) (GetMembershipForUpdateRow, error)
 	GetMembershipIn(ctx context.Context, arg GetMembershipInParams) (GetMembershipInRow, error)
 	GetMessage(ctx context.Context, id uuid.UUID) (Message, error)
@@ -1374,6 +1379,8 @@ type Querier interface {
 	// the TL price rate is prefilled from.
 	LatestTCMBBuying(ctx context.Context) (LatestTCMBBuyingRow, error)
 	LatestVerificationTenant(ctx context.Context, userID uuid.UUID) (uuid.UUID, error)
+	// The members of the departments @user_id leads.
+	LedDepartmentMemberIDs(ctx context.Context, userID uuid.UUID) ([]uuid.UUID, error)
 	// Links @uploaded_by's unlinked uploads to a ticket (and a message) or a
 	// feedback item.
 	LinkSupportAttachments(ctx context.Context, arg LinkSupportAttachmentsParams) ([]SupportAttachment, error)
@@ -2001,6 +2008,7 @@ type Querier interface {
 	OpenAccountDeletion(ctx context.Context, userID uuid.UUID) (AccountDeletion, error)
 	// ── Contact quota (tenant) ──────────────────────────────────────────────────
 	OpenContactQuotaPeriod(ctx context.Context, arg OpenContactQuotaPeriodParams) (int64, error)
+	OpenMemberStatusHistory(ctx context.Context, arg OpenMemberStatusHistoryParams) error
 	// Open proformas of every company still owing exactly amount (matching a
 	// transfer without a reference) in its currency.
 	OpenProformasByAmount(ctx context.Context, arg OpenProformasByAmountParams) ([]Proforma, error)
@@ -2152,6 +2160,9 @@ type Querier interface {
 	// Unique customers the account messaged outside their window in the last
 	// 24 hours, and when the oldest of them stops counting.
 	PortfolioUsage(ctx context.Context, accountID uuid.UUID) (PortfolioUsageRow, error)
+	// Seconds each member spent in each status between @from_at and @until_at (only
+	// the members in @user_ids, all when empty).
+	PresenceReport(ctx context.Context, arg PresenceReportParams) ([]PresenceReportRow, error)
 	// The address a tenant's links point at: its primary domain, or its
 	// oldest verified one.
 	PrimaryHost(ctx context.Context, tenantID uuid.UUID) (string, error)
@@ -2530,6 +2541,9 @@ type Querier interface {
 	StaleCampaignExports(ctx context.Context) ([]uuid.UUID, error)
 	// Jobs that did not finish (a worker stopped): retried or failed.
 	StaleDataRequests(ctx context.Context, before *time.Time) ([]DataRequest, error)
+	// Members shown as present whose newest panel or app activity is older
+	// than @before (the presence sweep marks them offline).
+	StaleMemberStatuses(ctx context.Context, before time.Time) ([]uuid.UUID, error)
 	// Pending for longer than expected: its send task may have been lost.
 	StalePendingMessages(ctx context.Context, olderThanSeconds float64) ([]StalePendingMessagesRow, error)
 	StalePreparingCampaigns(ctx context.Context, olderThanSeconds float64) ([]uuid.UUID, error)
@@ -2716,6 +2730,7 @@ type Querier interface {
 	UpsertInboundContact(ctx context.Context, arg UpsertInboundContactParams) (Contact, error)
 	UpsertLinkPreview(ctx context.Context, arg UpsertLinkPreviewParams) (LinkPreview, error)
 	UpsertMediaAssetMeta(ctx context.Context, arg UpsertMediaAssetMetaParams) error
+	UpsertMemberStatus(ctx context.Context, arg UpsertMemberStatusParams) (MemberStatus, error)
 	// ── Daily cost (pricing_analytics) ──────────────────────────────────────────
 	UpsertMetaCostDaily(ctx context.Context, arg UpsertMetaCostDailyParams) error
 	UpsertMetaRate(ctx context.Context, arg UpsertMetaRateParams) error

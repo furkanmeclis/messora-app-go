@@ -2220,6 +2220,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/departments/{departmentId}/presence': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The department's members and their status
+         * @description Each member's status, return time and open conversations in the department.
+         */
+        get: operations['listDepartmentPresence'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/departments/settings': {
         parameters: {
             query?: never;
@@ -3055,6 +3075,30 @@ export interface paths {
         post?: never;
         /** End one of the user's sessions */
         delete: operations['revokeMySession'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/me/status': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My status in Departments mode
+         * @description Available, busy, on a break (with an optional return time) or offline (Departmanlar extension). Automatic assignment gives conversations only to available members. Ten minutes without activity in the panel or the app sets offline (`auto: true`).
+         */
+        get: operations['getMyStatus'];
+        /**
+         * Set my status
+         * @description Sets the caller's status; becoming available lets automatic assignment give them waiting conversations of their departments. `back_at` (in the future) is kept for busy and break only.
+         */
+        put: operations['setMyStatus'];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -8987,6 +9031,31 @@ export interface components {
                 name: string;
             };
         };
+        /**
+         * @example {
+         *       "back_at": null,
+         *       "name": "Mehmet Kaya",
+         *       "open_count": 3,
+         *       "role": "member",
+         *       "status": "available",
+         *       "user_id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007"
+         *     }
+         */
+        DepartmentPresence: {
+            /** Format: date-time */
+            back_at: string | null;
+            name: string;
+            open_count: number;
+            /** @enum {string} */
+            role: 'lead' | 'member';
+            status: components['schemas']['MemberStatusValue'];
+            /** Format: uuid */
+            user_id: string;
+        };
+        DepartmentPresenceList: {
+            data: components['schemas']['DepartmentPresence'][];
+            meta: components['schemas']['Meta'];
+        };
         DepartmentRef: {
             code: string;
             /** Format: uuid */
@@ -10229,6 +10298,42 @@ export interface components {
             /** Format: uri */
             link?: string;
         };
+        /**
+         * @example {
+         *       "auto": false,
+         *       "back_at": "2026-12-22T13:30:00Z",
+         *       "status": "break",
+         *       "updated_at": "2026-12-22T13:00:00Z",
+         *       "user_id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007"
+         *     }
+         */
+        MemberStatus: {
+            auto: boolean;
+            /** Format: date-time */
+            back_at: string | null;
+            status: components['schemas']['MemberStatusValue'];
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: uuid */
+            user_id: string;
+        };
+        /**
+         * @example {
+         *       "back_at": "2026-12-22T13:30:00Z",
+         *       "status": "break"
+         *     }
+         */
+        MemberStatusInput: {
+            /** Format: date-time */
+            back_at?: string;
+            status: components['schemas']['MemberStatusValue'];
+        };
+        MemberStatusResponse: {
+            data: components['schemas']['MemberStatus'];
+            meta: components['schemas']['Meta'];
+        };
+        /** @enum {string} */
+        MemberStatusValue: 'available' | 'busy' | 'break' | 'offline';
         Membership: {
             /** @description The workspace this session belongs to. */
             current: boolean;
@@ -18039,6 +18144,34 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    listDepartmentPresence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                departmentId: components['parameters']['DepartmentId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The members */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentPresenceList'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
     getDepartmentSettings: {
         parameters: {
             query?: never;
@@ -19441,6 +19574,60 @@ export interface operations {
                 };
                 content?: never;
             };
+            default: components['responses']['Error'];
+        };
+    };
+    getMyStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MemberStatusResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setMyStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MemberStatusInput'];
+            };
+        };
+        responses: {
+            /** @description The status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MemberStatusResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
             default: components['responses']['Error'];
         };
     };

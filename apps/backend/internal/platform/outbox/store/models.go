@@ -1532,6 +1532,24 @@ type MediaFile struct {
 	TenantID    pgtype.UUID
 }
 
+type MemberStatus struct {
+	TenantID  pgtype.UUID
+	UserID    pgtype.UUID
+	Status    string
+	BackAt    pgtype.Timestamptz
+	Auto      bool
+	UpdatedAt pgtype.Timestamptz
+}
+
+type MemberStatusHistory struct {
+	ID        pgtype.UUID
+	TenantID  pgtype.UUID
+	UserID    pgtype.UUID
+	Status    string
+	StartedAt pgtype.Timestamptz
+	EndedAt   pgtype.Timestamptz
+}
+
 type Message struct {
 	ID               pgtype.UUID
 	PhoneNumberID    pgtype.UUID

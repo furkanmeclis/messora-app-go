@@ -457,3 +457,61 @@ func (h *Handler) ListConversationTransfers(w http.ResponseWriter, r *http.Reque
 	}
 	httpx.JSON(w, r, http.StatusOK, out)
 }
+
+func memberStatusToAPI(m db.MemberStatus) api.MemberStatus {
+	return api.MemberStatus{UserId: m.UserID, Status: api.MemberStatusValue(m.Status), BackAt: m.BackAt, Auto: m.Auto, UpdatedAt: m.UpdatedAt}
+}
+
+// GetMyStatus implements api.ServerInterface.
+func (h *Handler) GetMyStatus(w http.ResponseWriter, r *http.Request) {
+	st, err := h.svc.MyStatus(r.Context(), principal.From(r.Context()))
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, memberStatusToAPI(st))
+}
+
+// SetMyStatus implements api.ServerInterface.
+func (h *Handler) SetMyStatus(w http.ResponseWriter, r *http.Request) {
+	var req api.MemberStatusInput
+	if err := httpx.Decode(r, &req); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	st, err := h.svc.SetMyStatus(r.Context(), principal.From(r.Context()), string(req.Status), req.BackAt)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, memberStatusToAPI(st))
+}
+
+// ListDepartmentPresence implements api.ServerInterface.
+func (h *Handler) ListDepartmentPresence(w http.ResponseWriter, r *http.Request, id api.DepartmentId) {
+	rows, err := h.svc.DepartmentPresence(r.Context(), principal.From(r.Context()), id)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	out := make([]api.DepartmentPresence, len(rows))
+	for i, m := range rows {
+		out[i] = api.DepartmentPresence{UserId: m.UserID, Name: m.Name, Role: api.DepartmentPresenceRole(m.Role), Status: api.MemberStatusValue(m.Status),
+			BackAt: m.BackAt, OpenCount: int(m.OpenCount)}
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// GetPresenceReport implements api.ServerInterface.
+func (h *Handler) GetPresenceReport(w http.ResponseWriter, r *http.Request, p api.GetPresenceReportParams) {
+	rows, err := h.svc.PresenceReport(r.Context(), principal.From(r.Context()), p.From, p.To)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	out := make([]api.PresenceReportRow, len(rows))
+	for i, m := range rows {
+		out[i] = api.PresenceReportRow{UserId: m.UserID, Name: m.Name, Status: api.MemberStatusValue(m.Status), Seconds: m.Seconds}
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}

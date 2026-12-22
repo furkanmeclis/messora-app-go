@@ -915,4 +915,9 @@ export const validationMessages: Record<string, string> = {
         'Konuşma zaten bu departmanda.',
     'The assignee is not a member of the department.':
         'Atanan kişi departmanın üyesi değil.',
+    'The status is available, busy, break or offline.':
+        'Durum available, busy, break ya da offline olur.',
+    'The return time is in the future.': 'Dönüş zamanı ileride olmalı.',
+    'The range is up to 93 days and ends after it starts.':
+        'Aralık en fazla 93 gündür ve başladıktan sonra biter.',
 };

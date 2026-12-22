@@ -8507,6 +8507,54 @@ components:
         - user
         - role
       type: object
+    DepartmentPresence:
+      example:
+        back_at: null
+        name: Mehmet Kaya
+        open_count: 3
+        role: member
+        status: available
+        user_id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007
+      properties:
+        back_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        name:
+          type: string
+        open_count:
+          type: integer
+        role:
+          enum:
+            - lead
+            - member
+          type: string
+        status:
+          $ref: '#/components/schemas/MemberStatusValue'
+        user_id:
+          format: uuid
+          type: string
+      required:
+        - user_id
+        - name
+        - role
+        - status
+        - back_at
+        - open_count
+      type: object
+    DepartmentPresenceList:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/DepartmentPresence'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     DepartmentRef:
       properties:
         code:
@@ -11209,6 +11257,71 @@ components:
           maxLength: 2000
           type: string
       type: object
+    MemberStatus:
+      example:
+        auto: false
+        back_at: "2026-12-22T13:30:00Z"
+        status: break
+        updated_at: "2026-12-22T13:00:00Z"
+        user_id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007
+      properties:
+        auto:
+          type: boolean
+        back_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        status:
+          $ref: '#/components/schemas/MemberStatusValue'
+        updated_at:
+          format: date-time
+          type: string
+        user_id:
+          format: uuid
+          type: string
+      required:
+        - user_id
+        - status
+        - back_at
+        - auto
+        - updated_at
+      type: object
+    MemberStatusInput:
+      example:
+        back_at: "2026-12-22T13:30:00Z"
+        status: break
+      properties:
+        back_at:
+          format: date-time
+          type: string
+        status:
+          $ref: '#/components/schemas/MemberStatusValue'
+      required:
+        - status
+      type: object
+    MemberStatusResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/MemberStatus'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    MemberStatusValue:
+      enum:
+        - available
+        - busy
+        - break
+        - offline
+      type: string
+      x-enum-varnames:
+        - MemberAvailable
+        - MemberBusy
+        - MemberBreak
+        - MemberOffline
     Membership:
       properties:
         current:
@@ -23567,6 +23680,45 @@ paths:
       tags:
         - departments
       x-mobile: true
+  /departments/{departmentId}/presence:
+    get:
+      description: Each member's status, return time and open conversations in the
+        department.
+      operationId: listDepartmentPresence
+      parameters:
+        - $ref: '#/components/parameters/DepartmentId'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepartmentPresenceList'
+          description: The members
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - departments.read
+        - session:
+            - departments.manage
+        - session:
+            - conversations.read
+        - apiKey:
+            - departments.read
+      summary: The department's members and their status
+      tags:
+        - departments
+      x-mobile: true
   /departments/settings:
     get:
       description: 'Workspace-wide settings of the Departmanlar extension: who keeps
@@ -25052,6 +25204,70 @@ paths:
       summary: End one of the user's sessions
       tags:
         - me
+      x-mobile: true
+  /me/status:
+    get:
+      description: 'Available, busy, on a break (with an optional return time) or
+        offline (Departmanlar extension). Automatic assignment gives conversations
+        only to available members. Ten minutes without activity in the panel or the
+        app sets offline (`auto: true`).'
+      operationId: getMyStatus
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberStatusResponse'
+          description: The status
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: My status in Departments mode
+      tags:
+        - departments
+      x-mobile: true
+    put:
+      description: Sets the caller's status; becoming available lets automatic assignment
+        give them waiting conversations of their departments. `back_at` (in the future)
+        is kept for busy and break only.
+      operationId: setMyStatus
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberStatusInput'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberStatusResponse'
+          description: The status
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Set my status
+      tags:
+        - departments
       x-mobile: true
   /media:
     post:

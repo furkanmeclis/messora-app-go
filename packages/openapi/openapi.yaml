@@ -2815,6 +2815,108 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /me/status:
+    get:
+      operationId: getMyStatus
+      x-mobile: true
+      tags: [departments]
+      summary: My status in Departments mode
+      description: >-
+        Available, busy, on a break (with an optional return time) or offline (Departmanlar extension). Automatic
+        assignment gives conversations only to available members. Ten minutes without activity in the panel or
+        the app sets offline (`auto: true`).
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: The status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberStatusResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: setMyStatus
+      x-mobile: true
+      tags: [departments]
+      summary: Set my status
+      description: >-
+        Sets the caller's status; becoming available lets automatic assignment give them waiting conversations
+        of their departments. `back_at` (in the future) is kept for busy and break only.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemberStatusInput" }
+      responses:
+        "200":
+          description: The status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberStatusResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /departments/{departmentId}/presence:
+    get:
+      operationId: listDepartmentPresence
+      x-mobile: true
+      tags: [departments]
+      summary: The department's members and their status
+      description: Each member's status, return time and open conversations in the department.
+      security:
+        - { session: [departments.read] }
+        - { session: [departments.manage] }
+        - { session: [conversations.read] }
+        - { apiKey: [departments.read] }
+      parameters:
+        - { $ref: "#/components/parameters/DepartmentId" }
+      responses:
+        "200":
+          description: The members
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentPresenceList" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /departments/reports/presence:
+    get:
+      operationId: getPresenceReport
+      tags: [departments]
+      summary: Time per member and status
+      description: >-
+        Seconds each member spent available, busy, on a break and offline in the range (at most 93 days).
+        Managers see everyone; department leads see the members of the departments they lead.
+      security:
+        - { session: [departments.manage] }
+        - { session: [conversations.read] }
+        - { apiKey: [departments.manage] }
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date-time } }
+      responses:
+        "200":
+          description: The report
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PresenceReportList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /departments/setup:
     get:
       operationId: getDepartmentSetup
@@ -19868,6 +19970,64 @@ components:
           properties:
             transfer: { $ref: "#/components/schemas/ConversationTransfer" }
             conversation: { $ref: "#/components/schemas/Conversation" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    MemberStatus:
+      type: object
+      required: [user_id, status, back_at, auto, updated_at]
+      example: { user_id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007, status: break, back_at: "2026-12-22T13:30:00Z", auto: false,
+        updated_at: "2026-12-22T13:00:00Z" }
+      properties:
+        user_id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/MemberStatusValue" }
+        back_at: { type: [string, "null"], format: date-time }
+        auto: { type: boolean }
+        updated_at: { type: string, format: date-time }
+    MemberStatusValue:
+      type: string
+      enum: [available, busy, break, offline]
+      x-enum-varnames: [MemberAvailable, MemberBusy, MemberBreak, MemberOffline]
+    MemberStatusInput:
+      type: object
+      required: [status]
+      example: { status: break, back_at: "2026-12-22T13:30:00Z" }
+      properties:
+        status: { $ref: "#/components/schemas/MemberStatusValue" }
+        back_at: { type: string, format: date-time }
+    MemberStatusResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/MemberStatus" }, meta: { $ref: "#/components/schemas/Meta" } }
+    DepartmentPresence:
+      type: object
+      required: [user_id, name, role, status, back_at, open_count]
+      example: { user_id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007, name: Mehmet Kaya, role: member, status: available, back_at: null, open_count: 3 }
+      properties:
+        user_id: { type: string, format: uuid }
+        name: { type: string }
+        role: { type: string, enum: [lead, member] }
+        status: { $ref: "#/components/schemas/MemberStatusValue" }
+        back_at: { type: [string, "null"], format: date-time }
+        open_count: { type: integer }
+    DepartmentPresenceList:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/DepartmentPresence" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    PresenceReportRow:
+      type: object
+      required: [user_id, name, status, seconds]
+      example: { user_id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007, name: Mehmet Kaya, status: available, seconds: 25200 }
+      properties:
+        user_id: { type: string, format: uuid }
+        name: { type: string }
+        status: { $ref: "#/components/schemas/MemberStatusValue" }
+        seconds: { type: integer, format: int64 }
+    PresenceReportList:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PresenceReportRow" } }
         meta: { $ref: "#/components/schemas/Meta" }
     ClassifierAnswer:
       type: object

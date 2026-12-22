@@ -88,6 +88,8 @@ func PeriodicJobs() []scheduler.Job {
 		{Name: "notification_digest", Every: 15 * time.Minute, TaskType: notify.TypeDigest},
 		{Name: "notification_retention", Every: 24 * time.Hour, TaskType: notify.TypeRetention},
 		// Departments mode: the classifier call log keeps 30 days.
+		// Departments mode: members without activity go offline.
+		{Name: "department_presence_sweep", Every: time.Minute, TaskType: departments.TypePresenceSweep},
 		{Name: "department_classifier_retention", Every: 24 * time.Hour, TaskType: departments.TypeClassifierRetention},
 		// The TCMB exchange rate: once per bulletin, checked hourly.
 		{Name: "billing_fx_fetch", Every: time.Hour, TaskType: billing.TypeFXFetch, Platform: true},
