@@ -550,7 +550,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		DeleteTemplate: ch.DeleteTemplate,
 		// Removing a bought extension stops its renewal; a reinstall
 		// within the paid period resumes it (docs/BILLING.md "Extensions").
-		OnInstalled: bill.ExtensionInstalled})
+		OnInstalled: bill.ExtensionInstalled, OnRemoving: bill.ExtensionRemoving})
 	wireSearch(out.search, out.market, rt)
 	// The automation editor's extension triggers and actions are checked
 	// against the installed extensions.

@@ -325,6 +325,9 @@ type MeBilling struct {
 	// chosen in the trial (its open proforma) is paid, in the trial's last
 	// three days (trialPausing).
 	TrialPausing []string
+	// TrialPausingNames are their names per panel language (key, then
+	// language).
+	TrialPausingNames map[string]map[string]string
 }
 
 // Me is the banner summary of tenant id.
@@ -341,11 +344,11 @@ func (s *Service) Me(ctx context.Context, id uuid.UUID) MeBilling {
 		out.GraceEndsAt = sub.GraceEndsAt
 	}
 	if t.SubscriptionStatus == StatusTrial && t.TrialEndsAt != nil && !s.now().Before(t.TrialEndsAt.AddDate(0, 0, -TrialPauseBannerDays)) {
-		keys, err := s.trialPausing(ctx, id)
+		p, err := s.trialPausing(ctx, id)
 		if err != nil {
 			s.o.Logger.WarnContext(ctx, "read the extensions the trial's end pauses", "tenant_id", id, "err", err)
 		}
-		out.TrialPausing = keys
+		out.TrialPausing, out.TrialPausingNames = p.keys, p.names
 	}
 	return out
 }
@@ -358,8 +361,8 @@ const TrialPauseBannerDays = 3
 // the plan of its open plan proforma is paid: the plan does not include
 // them, no right gives them after now and they are not a line of that
 // proforma (bought in the trial). None without an open plan proforma.
-func (s *Service) trialPausing(ctx context.Context, id uuid.UUID) ([]string, error) {
-	var out []string
+func (s *Service) trialPausing(ctx context.Context, id uuid.UUID) (pausing, error) {
+	var out pausing
 	err := s.tenantTx(ctx, id, func(ctx context.Context, q *db.Queries, _ *effects) error {
 		f, err := q.GetOpenPlanProforma(ctx)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -375,7 +378,7 @@ func (s *Service) trialPausing(ctx context.Context, id uuid.UUID) ([]string, err
 		bought := lineKeys(f.Lines)
 		for _, k := range p.keys {
 			if _, ok := bought[k]; !ok {
-				out = append(out, k)
+				out.add(k, p.names[k])
 			}
 		}
 		return nil

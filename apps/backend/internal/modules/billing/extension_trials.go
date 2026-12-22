@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -103,16 +104,63 @@ func (h *Handler) StartExtensionTrial(w http.ResponseWriter, r *http.Request, ke
 }
 
 // ExtensionInstalled follows the context company's installations
-// (extensions.Options.OnInstalled): removing an extension stops its bought
-// subscription at the period's end; installing it again within the paid
-// period resumes it, with no new proforma. A company without a bought
-// subscription of key changes nothing.
-func (s *Service) ExtensionInstalled(ctx context.Context, key string, installed bool) {
-	err := s.SetExtensionCancel(ctx, key, !installed)
+// (extensions.Options.OnInstalled, after an installation commits):
+// installing an extension again within the paid period resumes its bought
+// subscription, with no new proforma. A company without a bought
+// subscription of key changes nothing. The installation stands either way,
+// so a failure is only logged.
+func (s *Service) ExtensionInstalled(ctx context.Context, key string) {
+	err := s.SetExtensionCancel(ctx, key, false)
 	if e, ok := apperr.As(err); ok && e.Code == CodeExtNotSubscribed {
 		return
 	}
 	if err != nil {
-		s.o.Logger.WarnContext(ctx, "billing: extension subscription not followed", "extension", key, "installed", installed, "err", err)
+		s.o.Logger.ErrorContext(ctx, "billing: extension subscription not resumed", "extension", key, "err", err)
 	}
+}
+
+// ExtensionRemoving runs before the context company removes extension key
+// (extensions.Options.OnRemoving): a renewing bought subscription stops at
+// the period's end and a purchase waiting for the trial's end is dropped,
+// so nothing is charged for a removed extension. An error fails the
+// removal. undo puts back what it changed when the removal fails after
+// all (nil: nothing changed).
+func (s *Service) ExtensionRemoving(ctx context.Context, key string) (undo func(context.Context), err error) {
+	st, err := s.ExtensionSubscription(ctx, key)
+	if err != nil {
+		return nil, err
+	}
+	switch {
+	case st.State == api.ExtensionSubscriptionStateActive && st.EndsAt != nil && !st.CancelAtPeriodEnd:
+		if err := s.SetExtensionCancel(ctx, key, true); err != nil {
+			return nil, err
+		}
+		return func(ctx context.Context) {
+			if err := s.SetExtensionCancel(ctx, key, false); err != nil {
+				s.o.Logger.ErrorContext(ctx, "billing: extension renewal not restored after a failed removal", "extension", key, "err", err)
+			}
+		}, nil
+	case st.State == api.ExtensionSubscriptionStatePending:
+		if err := s.SetExtensionCancel(ctx, key, true); err != nil {
+			return nil, err
+		}
+		return func(ctx context.Context) {
+			if err := s.restorePending(ctx, key); err != nil {
+				s.o.Logger.ErrorContext(ctx, "billing: pending extension not restored after a failed removal", "extension", key, "err", err)
+			}
+		}, nil
+	}
+	return nil, nil
+}
+
+// restorePending puts key back among the context company's pending
+// purchases.
+func (s *Service) restorePending(ctx context.Context, key string) error {
+	return s.tenantTx(ctx, tenant.ID(ctx), func(ctx context.Context, q *db.Queries, _ *effects) error {
+		sub, err := s.ensure(ctx, q)
+		if err != nil || slices.Contains(sub.PendingExtensions, key) {
+			return err
+		}
+		return q.SetPendingExtensions(ctx, append(slices.Clone(sub.PendingExtensions), key))
+	})
 }

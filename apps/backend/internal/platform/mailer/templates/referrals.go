@@ -46,13 +46,24 @@ type ReferralUpdateData struct {
 	Days       int
 	Months     int
 	Feature    string
-	Off        string
-	Until      time.Time
+	// FeatureNames are the extension's names per language (an extension
+	// reward; optional, a missing language uses Feature).
+	FeatureNames map[string]string
+	Off          string
+	Until        time.Time
 	// PanelURL opens the workspace's referrals page.
 	PanelURL string
 }
 
 func (ReferralUpdateData) kind() Kind { return ReferralUpdate }
+
+// FeatureIn is Feature in lang (the template's language).
+func (d ReferralUpdateData) FeatureIn(lang string) string {
+	if n := d.FeatureNames[lang]; n != "" {
+		return n
+	}
+	return d.Feature
+}
 
 func (d ReferralUpdateData) validate(v *validator) {
 	switch d.Stage {

@@ -21237,6 +21237,12 @@ export interface components {
             };
             /** @description In the last three days of Messora's trial with a plan chosen (an open plan proforma): the installed extensions that plan does not include and nothing else gives — they pause when the plan is paid. Absent otherwise. */
             trial_pausing_extensions?: string[];
+            /** @description The names of trial_pausing_extensions: extension key, then panel language (tr, en, de, es, fr, it) to its name. A missing language falls back to en, then to the key. Absent when trial_pausing_extensions is. */
+            trial_pausing_extension_names?: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
         };
         EmailSettings: {
             /**

@@ -118,7 +118,22 @@ type BillingMe = {
     trial_ends_at?: string | null;
     grace_ends_at?: string | null;
     trial_pausing_extensions?: string[];
+    trial_pausing_extension_names?: Record<string, Record<string, string>>;
 };
+
+/**
+ * The names, in locale, of the extensions the plan chosen in the trial
+ * pauses (else the English name, else the key), sorted.
+ */
+export function trialPausingNames(
+    plan: BillingMe | null | undefined,
+    locale: string,
+): string[] {
+    const names = plan?.trial_pausing_extension_names ?? {};
+    return (plan?.trial_pausing_extensions ?? [])
+        .map((k) => names[k]?.[locale] || names[k]?.en || k)
+        .sort((a, b) => a.localeCompare(b, locale));
+}
 
 /** Which billing banner the panel shows (most urgent first), or null. */
 export function billingBanner(

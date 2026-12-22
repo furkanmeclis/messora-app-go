@@ -10268,6 +10268,16 @@ components:
           type:
             - string
             - "null"
+        trial_pausing_extension_names:
+          additionalProperties:
+            additionalProperties:
+              type: string
+            type: object
+          description: 'The names of trial_pausing_extensions: extension key, then
+            panel language (tr, en, de, es, fr, it) to its name. A missing language
+            falls back to en, then to the key. Absent when trial_pausing_extensions
+            is.'
+          type: object
         trial_pausing_extensions:
           description: 'In the last three days of Messora''s trial with a plan chosen
             (an open plan proforma): the installed extensions that plan does not include

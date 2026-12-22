@@ -4,6 +4,7 @@ package app
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -279,6 +280,60 @@ func TestExtensionTrialsAndBenefits(t *testing.T) {
 		if n := h.ownerCount(`SELECT count(*) FROM audit_logs WHERE tenant_id = $1 AND action = 'billing.extension_pending_dropped'
 			AND changes ->> 'extension' = 'ai-assistant' AND changes ->> 'reason' = 'requires mcp'`, ht.tenantID); n != 1 {
 			t.Fatalf("dropped audits %d", n)
+		}
+	})
+
+	// I-2: a free right that covers the whole next period stops the
+	// bought subscription's renewal charge.
+	t.Run("free right skips the renewal charge", func(t *testing.T) {
+		h := root.in(t)
+		h.createCode("APIFREEALL", map[string]any{"kind": "extension", "extension_benefit": map[string]any{"extension": "public-api", "benefit": "free"}})
+		hc, tok := h.paidCompany("extfreerenew", "starter", start, end)
+		h.payFull(hc.buyExtension(tok, "public-api", nil).data()["proforma"].(map[string]any))
+		if err := hc.redeemAs("APIFREEALL"); err != nil {
+			t.Fatal(err)
+		}
+		defer clk.set(now)
+		clk.set(end.AddDate(0, 0, -10).Add(time.Minute))
+		hc.billingTick()
+		rn := hc.renewalOf(tok, end)
+		if rn["net"] != "29.00" || len(extLines(rn)) != 0 {
+			t.Fatalf("renewal: %v %v", rn["net"], rn["lines"])
+		}
+	})
+
+	// I-1: /me lists, with their names, the extensions the plan chosen in
+	// the trial's last days pauses.
+	t.Run("trial banner lists the pausing extensions", func(t *testing.T) {
+		h := root.in(t)
+		ht := h.tenant("exttrialbanner")
+		tok := ht.setupOwnerAs("owner@exttrialbanner.test")
+		ht.billingProfile(tok)
+		trialEnd := now.AddDate(0, 0, 2)
+		ht.setSubscription("trial", &trialEnd, "growth")
+		h.svc.planDB.InvalidateAll()
+		m := marketCase{h: ht, tok: tok}
+		// Installed (growth includes it; it may be installed already).
+		if r := m.install("public-api"); r.status != 200 && r.status != 201 {
+			t.Fatalf("install: %d %s", r.status, r.raw)
+		}
+		plan := func() map[string]any {
+			return ht.do(call{method: "GET", path: "/api/v1/me", token: tok}).data()["tenant"].(map[string]any)["plan"].(map[string]any)
+		}
+		if p := plan(); p["trial_pausing_extensions"] != nil {
+			t.Fatalf("no plan chosen yet: %v", p["trial_pausing_extensions"])
+		}
+		ht.expect(ht.do(call{method: "POST", path: "/api/v1/billing/plan-change", token: tok,
+			body: map[string]any{"plan_key": "starter", "billing_cycle": "monthly"}}), 200, "")
+		p := plan()
+		keys, _ := p["trial_pausing_extensions"].([]any)
+		names, _ := p["trial_pausing_extension_names"].(map[string]any)
+		pa, _ := names["public-api"].(map[string]any)
+		if !slices.Contains(keys, any("public-api")) || pa["en"] == nil || pa["en"] == "" {
+			t.Fatalf("pausing: %v %v", keys, names)
+		}
+		if slices.Contains(keys, any("webhooks")) {
+			t.Fatalf("starter includes webhooks: %v", keys)
 		}
 	})
 }

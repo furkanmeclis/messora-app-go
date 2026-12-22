@@ -47,7 +47,7 @@ func (s *Service) Install(ctx context.Context, in Install) (out api.InstalledExt
 		if err == nil && created {
 			s.invalidate(ctx)
 			if s.onInstalled != nil {
-				s.onInstalled(ctx, in.Key, true)
+				s.onInstalled(ctx, in.Key)
 			}
 		}
 	}()
@@ -470,12 +470,19 @@ const (
 func (s *Service) Uninstall(ctx context.Context, key string, deleteMeta bool) (out api.UninstallExtensionResult, err error) {
 	out = api.UninstallExtensionResult{Removed: []api.InstalledExtensionItem{}, Kept: []api.UninstallKeptItem{},
 		MetaDeleted: []api.ExtensionMetaTemplate{}, MetaFailed: []api.UninstallMetaFailure{}}
+	// Billing stops the renewal first: a removal it cannot follow fails
+	// rather than leave the workspace paying for what it removed.
+	var undo func(context.Context)
+	if s.onRemoving != nil {
+		if undo, err = s.onRemoving(ctx, key); err != nil {
+			return out, err
+		}
+	}
 	defer func() {
 		if err == nil {
 			s.invalidate(ctx)
-			if s.onInstalled != nil {
-				s.onInstalled(ctx, key, false)
-			}
+		} else if undo != nil {
+			undo(context.WithoutCancel(ctx))
 		}
 	}()
 	err = database.InTx(ctx, s.pool, func(tx pgx.Tx) error {

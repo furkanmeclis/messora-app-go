@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"regexp"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
@@ -183,4 +184,20 @@ func (s *Service) discounted(ctx context.Context, q *db.Queries, l line, pr Pric
 		return l, err
 	}
 	return discountedLine(l, d, pr), nil
+}
+
+// ExtensionNames are extension key's names per panel language for company
+// id (its locales; nil when it cannot be read: callers fall back to the
+// key).
+func (s *Service) ExtensionNames(ctx context.Context, id uuid.UUID, key string) map[string]string {
+	var out map[string]string
+	err := s.tenantTx(ctx, id, func(ctx context.Context, q *db.Queries, _ *effects) error {
+		e, err := s.extension(ctx, q, key, "")
+		out = e.names
+		return err
+	})
+	if err != nil {
+		return nil
+	}
+	return out
 }

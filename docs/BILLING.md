@@ -509,9 +509,14 @@ and `description_en` are two of them.
   the extension pauses; the installation and its data stay. A trial never
   stops a purchase.
 - **Removal and reinstall**: uninstalling an extension with a bought
-  subscription cancels its renewal (`billing.extension_cancel`), the right
-  runs to the period's end; installing it again within the paid period
-  resumes it (`billing.extension_resume`): no new proforma, active at once.
+  subscription cancels its renewal (`billing.extension_cancel`) before the
+  installation goes, the right runs to the period's end; a purchase
+  waiting for the trial's end is dropped. If billing cannot do that the
+  uninstall fails; if the uninstall fails after it, the renewal (or the
+  pending purchase) is put back. Installing it again within the paid
+  period resumes a bought subscription (`billing.extension_resume`): no
+  new proforma, active at once. A pending purchase dropped by an uninstall
+  is not restored by a reinstall: buy it again (nothing was charged).
 - **Pause notices** (the billing job, `billing_events` kind
   `extension_pause_notice`, once each): `renewal_lead_days` before a
   scheduled downgrade takes effect, the installed extensions the next plan
@@ -523,11 +528,16 @@ and `description_en` are two of them.
   billing contact and owners get the `extension_pause_notice` e-mail (six
   languages) and the members the panel notification
   `billing.extension_pause`; the audit has `billing.extension_pause_notice`.
+  Extension names are in the recipient's language (the e-mail's six
+  languages; the panel notification renders in tr and en, its params carry
+  all six). A bought subscription the plan still sells renews and is not
+  announced.
 - **Messora's trial**: paying the plan chosen in the trial sets the plan at
   once, so the installed extensions it does not include pause then (bought
   ones on the proforma do not). In the trial's last three days, with a plan
-  proforma open, `/me` `plan.trial_pausing_extensions` lists them and the
-  trial banner names them.
+  proforma open, `/me` `plan.trial_pausing_extensions` lists them
+  (`trial_pausing_extension_names`: their names per language) and the
+  trial banner names them in the user's language.
 - **Benefits**: a code of kind `extension` (a bonus code, redeemed under
   Billing → Redeem a code) or a referral tier of kind `extension` carries
   `extension_benefit {extension, benefit, percent|amount, months}`:
@@ -539,7 +549,11 @@ and `description_en` are two of them.
     line of the first plan proforma, a renewal line) is that much cheaper,
     never below 1.00, and its descriptions say how much (`(−20%)`). The
     newest running discount counts; the plan's lines are never discounted.
-  An extension that does not exist is refused when the code is made.
+  A free right (code, referral or admin) that covers the whole next period
+  drops a bought subscription's renewal line: the bought right lapses at
+  the period's end and the free one carries on, never paid twice.
+  An extension that does not exist is refused when the code is made or the
+  referral settings are saved.
 
 ## Card payments (PayTR)
 

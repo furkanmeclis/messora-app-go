@@ -79,7 +79,7 @@ var extWords = map[string]struct{ ext, monthly, yearly, once string }{
 	"tr": {"Eklenti", "aylık", "yıllık", "tek seferlik"},
 	"en": {"Extension", "monthly", "yearly", "one-time"},
 	"de": {"Erweiterung", "monatlich", "jährlich", "einmalig"},
-	"es": {"Extensión", "mensual", "anual", "pago único"},
+	"es": {"Extensión", "mensual", "anual", "pago único"}, //nolint:misspell // Spanish "anual" (yearly)
 	"fr": {"Extension", "mensuel", "annuel", "paiement unique"},
 	"it": {"Estensione", "mensile", "annuale", "una tantum"},
 }
@@ -422,7 +422,13 @@ func (s *Service) settlePending(ctx context.Context, q *db.Queries, sub *db.Subs
 	if err != nil {
 		return err
 	}
-	for _, e := range kept {
+	for _, e := range requirementsFirst(kept) {
+		// A requirement whose proforma could not be issued drops its
+		// dependents too: they would be paid for nothing.
+		if i := slices.IndexFunc(e.requires, func(r string) bool { _, gone := dropped[r]; return gone }); i >= 0 {
+			dropped[e.key] = "requires " + e.requires[i]
+			continue
+		}
 		f, err := s.issuePeriodExtension(ctx, q, sub, fx, e, pr, nil)
 		var ae *apperr.Error
 		switch {
@@ -449,6 +455,44 @@ func (s *Service) settlePending(ctx context.Context, q *db.Queries, sub *db.Subs
 		}
 	}
 	return nil
+}
+
+// requirementsFirst orders exts so that every extension comes after the
+// ones of exts it requires.
+func requirementsFirst(exts []extInfo) []extInfo {
+	in := map[string]bool{}
+	for _, e := range exts {
+		in[e.key] = true
+	}
+	done := map[string]bool{}
+	out := make([]extInfo, 0, len(exts))
+	for len(out) < len(exts) {
+		n := len(out)
+		for _, e := range exts {
+			if done[e.key] {
+				continue
+			}
+			ready := true
+			for _, r := range e.requires {
+				if in[r] && !done[r] && r != e.key {
+					ready = false
+				}
+			}
+			if ready {
+				done[e.key] = true
+				out = append(out, e)
+			}
+		}
+		if len(out) == n { // a cycle: the rest as it is
+			for _, e := range exts {
+				if !done[e.key] {
+					done[e.key] = true
+					out = append(out, e)
+				}
+			}
+		}
+	}
+	return out
 }
 
 // keepPending are the extensions of keys (bought during the trial) that
@@ -721,6 +765,10 @@ func (s *Service) renewalLines(ctx context.Context, q *db.Queries, sub db.Subscr
 	if err != nil {
 		return nil, 0, err
 	}
+	free, err := freeThrough(ctx, q, start, end)
+	if err != nil {
+		return nil, 0, err
+	}
 	var lines []line
 	var net int64
 	seen := map[string]bool{}
@@ -729,6 +777,12 @@ func (s *Service) renewalLines(ctx context.Context, q *db.Queries, sub db.Subscr
 			continue
 		}
 		seen[r.ExtensionKey] = true
+		// A code, referral or admin right that covers the whole next period
+		// gives it: the bought subscription lapses at the period's end,
+		// never paid twice (spec §5.6).
+		if free[r.ExtensionKey] {
+			continue
+		}
 		e, err := s.extension(ctx, q, r.ExtensionKey, planKey)
 		if errors.Is(err, errExtNotFound) {
 			continue
@@ -758,6 +812,28 @@ func (s *Service) renewalLines(ctx context.Context, q *db.Queries, sub db.Subscr
 		net += l.NetKurus
 	}
 	return lines, net, nil
+}
+
+// freeThrough are the extensions a right given for nothing (a code, a
+// referral or the admin) covers from start to end: started by start and
+// ending at end or later, or never.
+func freeThrough(ctx context.Context, q *db.Queries, start, end time.Time) (map[string]bool, error) {
+	rights, err := q.ListRightsNotEndedAt(ctx, start)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]bool{}
+	for _, r := range rights {
+		switch r.Source {
+		case "promo", "referral", "admin":
+		default:
+			continue
+		}
+		if !r.StartsAt.After(start) && (r.EndsAt == nil || !r.EndsAt.Before(end)) {
+			out[r.ExtensionKey] = true
+		}
+	}
+	return out, nil
 }
 
 // ── Fulfilment ─────────────────────────────────────────────────────────────

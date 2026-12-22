@@ -67,10 +67,15 @@ type Options struct {
 	// (the channels service); uninstall's delete_meta_templates needs it.
 	DeleteTemplate func(ctx context.Context, id uuid.UUID) error
 	// OnInstalled is told, after the commit, that the context workspace
-	// installed (true) or removed (false) extension key: billing stops a
-	// bought subscription's renewal on removal and resumes it on a
-	// reinstall (docs/BILLING.md "Extensions"). nil: nothing to tell.
-	OnInstalled func(ctx context.Context, key string, installed bool)
+	// installed extension key: billing resumes a bought subscription's
+	// renewal on a reinstall (docs/BILLING.md "Extensions"). nil: nothing
+	// to tell.
+	OnInstalled func(ctx context.Context, key string)
+	// OnRemoving runs before the context workspace removes extension key:
+	// billing stops a bought subscription's renewal. Its error fails the
+	// removal; undo (nil: nothing to undo) runs when the removal fails
+	// after it.
+	OnRemoving func(ctx context.Context, key string) (undo func(context.Context), err error)
 }
 
 // Service reads the market and installs extensions.
@@ -86,7 +91,8 @@ type Service struct {
 	invalidatePlan func(ids ...uuid.UUID)
 	invalidateAll  func()
 	flag           func(ctx context.Context, key string) bool
-	onInstalled    func(ctx context.Context, key string, installed bool)
+	onInstalled    func(ctx context.Context, key string)
+	onRemoving     func(ctx context.Context, key string) (func(context.Context), error)
 	// texts keeps the names and summaries the search reads (search.go).
 	texts textCache
 }
@@ -100,7 +106,7 @@ func New(pool *pgxpool.Pool, o Options) *Service {
 		o.PublicURL = connect.DefaultPublicURL
 	}
 	return &Service{pool: pool, q: db.New(pool), plans: o.Plans, log: o.Logger, sealer: o.Sealer, publicURL: o.PublicURL, origin: o.Origin,
-		deleteTemplate: o.DeleteTemplate, invalidatePlan: o.Invalidate, invalidateAll: o.InvalidateAll, flag: o.Flag, onInstalled: o.OnInstalled}
+		deleteTemplate: o.DeleteTemplate, invalidatePlan: o.Invalidate, invalidateAll: o.InvalidateAll, flag: o.Flag, onInstalled: o.OnInstalled, onRemoving: o.OnRemoving}
 }
 
 // errNotFound hides an extension the workspace may not see.

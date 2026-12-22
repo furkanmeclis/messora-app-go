@@ -11,8 +11,11 @@ const ExtensionPauseNotice Kind = "extension_pause_notice"
 // ExtensionPauseNoticeData is the payload of ExtensionPauseNotice.
 type ExtensionPauseNoticeData struct {
 	Common
-	// Extensions are the names of the extensions that pause.
+	// Extensions are the names of the extensions that pause (English).
 	Extensions []string
+	// Localized are those names per panel language (optional; a missing
+	// language uses Extensions).
+	Localized map[string][]string
 	// PauseAt is when they pause.
 	PauseAt time.Time
 	// Plan is the name of the plan the workspace moves to; empty when the
@@ -23,6 +26,14 @@ type ExtensionPauseNoticeData struct {
 }
 
 func (ExtensionPauseNoticeData) kind() Kind { return ExtensionPauseNotice }
+
+// ExtensionsIn are the names in lang (the template's language).
+func (d ExtensionPauseNoticeData) ExtensionsIn(lang string) []string {
+	if l := d.Localized[lang]; len(l) > 0 {
+		return l
+	}
+	return d.Extensions
+}
 
 func (d ExtensionPauseNoticeData) validate(v *validator) {
 	if len(d.Extensions) == 0 {

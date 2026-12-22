@@ -36,10 +36,11 @@ const eventPauseNotice = "extension_pause_notice"
 // pausing is one notice: the extensions that pause at at, and the plan
 // the company moves to ("" when its own plan stopped including them).
 type pausing struct {
-	at    time.Time
-	plan  *db.Plan
-	names []string // English names (else keys), sorted
-	keys  []string
+	at   time.Time
+	plan *db.Plan
+	keys []string
+	// names are each key's name per panel language (its locales).
+	names map[string]map[string]string
 }
 
 // pauseNotices sends the notices due now for the company q is scoped to.
@@ -136,15 +137,9 @@ func (s *Service) downgradePausing(ctx context.Context, q *db.Queries, planKey s
 	if err != nil {
 		return out, err
 	}
-	renewing, err := q.ListRenewingRights(ctx, at)
+	renews, err := renewingAt(ctx, q, at)
 	if err != nil {
 		return out, err
-	}
-	renews := map[string]bool{}
-	for _, r := range renewing {
-		if !r.CancelAtPeriodEnd {
-			renews[r.ExtensionKey] = true
-		}
 	}
 	for _, k := range keys {
 		if kept[k] {
@@ -165,10 +160,27 @@ func (s *Service) downgradePausing(ctx context.Context, q *db.Queries, planKey s
 	return out, nil
 }
 
+// renewingAt are the bought subscriptions that renew at at (not
+// cancelled).
+func renewingAt(ctx context.Context, q *db.Queries, at time.Time) (map[string]bool, error) {
+	rows, err := q.ListRenewingRights(ctx, at)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]bool{}
+	for _, r := range rows {
+		if !r.CancelAtPeriodEnd {
+			out[r.ExtensionKey] = true
+		}
+	}
+	return out, nil
+}
+
 // gracePausing is what pauses when the kept time of a matrix edit ends
 // between from and to: each extension of such a grace right that the
 // current plan (planKey) does not include and no other right gives after
-// it ends, grouped by that end.
+// it ends (a bought subscription the plan sells renews), grouped by that
+// end.
 func (s *Service) gracePausing(ctx context.Context, q *db.Queries, planKey string, from, to time.Time) ([]pausing, error) {
 	rows, err := q.ListPlanGraceEnding(ctx, db.ListPlanGraceEndingParams{FromAt: &from, ToAt: &to})
 	if err != nil {
@@ -201,6 +213,15 @@ func (s *Service) gracePausing(ctx context.Context, q *db.Queries, planKey strin
 		if e.offer == entitlements.OfferIncluded {
 			continue
 		}
+		if e.offer == entitlements.OfferPurchasable {
+			renews, err := renewingAt(ctx, q, at)
+			if err != nil {
+				return nil, err
+			}
+			if renews[r.ExtensionKey] {
+				continue
+			}
+		}
 		if i := slices.IndexFunc(out, func(p pausing) bool { return p.at.Equal(at) }); i >= 0 {
 			out[i].add(r.ExtensionKey, e.names)
 			continue
@@ -216,13 +237,42 @@ func (p *pausing) add(key string, names map[string]string) {
 	if slices.Contains(p.keys, key) {
 		return
 	}
-	name := names["en"]
-	if name == "" {
-		name = key
+	if p.names == nil {
+		p.names = map[string]map[string]string{}
 	}
 	p.keys = append(p.keys, key)
-	p.names = append(p.names, name)
-	slices.Sort(p.names)
+	p.names[key] = names
+}
+
+// namesIn are the extensions' names in lang (else the English, else the
+// key), sorted.
+func (p pausing) namesIn(lang string) []string {
+	out := make([]string, 0, len(p.keys))
+	for _, k := range p.keys {
+		out = append(out, nameIn(p.names[k], lang, k))
+	}
+	slices.Sort(out)
+	return out
+}
+
+// nameIn is names in lang, else the English, else key.
+func nameIn(names map[string]string, lang, key string) string {
+	if n := names[lang]; n != "" {
+		return n
+	}
+	if n := names["en"]; n != "" {
+		return n
+	}
+	return key
+}
+
+// localizedNames are the names of p in every panel language.
+func (p pausing) localizedNames() map[string][]string {
+	out := map[string][]string{}
+	for _, lang := range extLanguages {
+		out[lang] = p.namesIn(lang)
+	}
+	return out
 }
 
 // sendPauseNotice e-mails the notice and records the panel notification.
@@ -232,12 +282,12 @@ func (s *Service) sendPauseNotice(ctx context.Context, id uuid.UUID, key string,
 		plan = p.plan.NameEn
 	}
 	s.notify(ctx, id, templates.ExtensionPauseNotice, func(c templates.Common, link func(string) string, loc *time.Location) templates.Data {
-		return templates.ExtensionPauseNoticeData{Common: c, Extensions: p.names, PauseAt: p.at.In(loc), Plan: plan,
-			ExtensionsURL: link(ExtensionsPath)}
+		return templates.ExtensionPauseNoticeData{Common: c, Extensions: p.namesIn("en"), Localized: p.localizedNames(),
+			PauseAt: p.at.In(loc), Plan: plan, ExtensionsURL: link(ExtensionsPath)}
 	})
-	list := strings.Join(p.names, ", ")
 	params := map[string]string{}
 	for lang, f := range pauseSummary {
+		list := strings.Join(p.namesIn(lang), ", ")
 		name := plan
 		if lang == "tr" && p.plan != nil {
 			name = p.plan.NameTr

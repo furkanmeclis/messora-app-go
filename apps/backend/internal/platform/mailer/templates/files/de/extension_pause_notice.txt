@@ -3,7 +3,7 @@
 {{define "title"}}Einige Erweiterungen werden pausiert{{end}}
 {{define "reason"}}Sie erhalten diese E-Mail, weil die Abrechnungshinweise Ihres Messora-Abonnements an diese Adresse gesendet werden.{{end}}
 {{define "content"}}{{if .D.Plan}}Am {{.D.PauseAt.Format "02.01.2006"}} wechselt {{with .C.TenantName}}der Arbeitsbereich {{.}}{{else}}Ihr Arbeitsbereich{{end}} in den Plan {{.D.Plan}}, der diese Erweiterungen nicht enthält:{{else}}Der Plan {{with .C.TenantName}}des Arbeitsbereichs {{.}}{{else}}Ihres Arbeitsbereichs{{end}} enthält diese Erweiterungen nicht mehr, und die Zeit, in der Sie sie behalten konnten, endet am {{.D.PauseAt.Format "02.01.2006"}}:{{end}}
-{{range .D.Extensions}}- {{.}}
+{{range .D.ExtensionsIn "de"}}- {{.}}
 {{end}}
 Sie werden dann pausiert, nicht entfernt: Ihre Daten und Einstellungen bleiben erhalten. Kaufen Sie sie oder wählen Sie einen Plan, der sie enthält, und sie funktionieren sofort wieder.
 

@@ -38,6 +38,11 @@ func (s *Service) mailRewarded(ctx context.Context, referrer uuid.UUID, tier int
 		Days: r.Days, Months: r.Months, Feature: string(r.Feature)}
 	if r.Kind == rewards.Extension {
 		d.Feature = r.Extension
+		if s.o.Billing != nil {
+			if names := s.o.Billing.ExtensionNames(ctx, referrer, r.Extension); names != nil {
+				d.FeatureNames = names
+			}
+		}
 		switch r.Benefit {
 		case rewards.BenefitPercent:
 			d.Off = billing.FormatRateBP(r.Value) + "%"
