@@ -851,7 +851,7 @@ but uses, with the offer (`included`/`owned` install from the Market;
 
 | Because | Meaning |
 |---|---|
-| `plan_feature` | The feature was on before: the plan's frozen features, the company's overrides and its granted features, together with the features of what it requires (a pack's flag without `mcp_server` was never usable). |
+| `plan_feature` | The feature was on before: the plan's frozen features, the company's overrides and its granted features, when it was usable then: the assistant on its own, a pack's flag with `mcp_server` or `ai_assistant` (a pack with neither was never usable), `mcp` with `mcp_server`. |
 | `partner` | A notification provider; the Partner API needs `public-api`. |
 | `http_flows`, `ai_flows` | Active flows with HTTP request steps, or with AI steps or a hand-over to the AI. |
 | `ai_conversations` | Conversations in an AI mode. |

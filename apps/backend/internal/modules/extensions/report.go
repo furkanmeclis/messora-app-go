@@ -31,9 +31,9 @@ import (
 const (
 	// BecausePlanFeature: the feature the extension replaces was on —
 	// the plan's (frozen) features, the company's overrides and its
-	// granted features, as before the change — together with the
-	// features of what it requires (a pack's flag without mcp_server was
-	// never usable).
+	// granted features, as before the change — when it was usable then:
+	// a pack's flag counts with mcp_server or ai_assistant, the assistant
+	// on its own.
 	BecausePlanFeature = "plan_feature"
 	// BecausePartner: a notification provider; the Partner API needs
 	// public-api.
@@ -196,18 +196,32 @@ func (t *TenantReport) fill(ctx context.Context, pool *pgxpool.Pool, plans entit
 		}
 	}
 	keys := entitlements.MatrixKeys()
-	// A feature counts only when what it needed was on too: an MCP pack's
-	// flag without mcp_server was never usable.
+	ext := func(f entitlements.Feature) string { return entitlements.ExtensionOf[f] }
 	had := func(key string) bool {
 		f, ok := entitlements.MainFeature(key)
 		return ok && pl.Features[f]
 	}
+	// A feature counts only when it was usable. Before the change the
+	// assistant needed only ai_assistant, and a pack's tools reached a
+	// workspace through MCP (mcp_server) or the assistant (ai_assistant);
+	// a pack flag with neither was never usable.
+	mcpKey, assistantKey := ext(entitlements.MCPServer), ext(entitlements.AIAssistant)
+	usable := func(key string) bool {
+		switch {
+		case !had(key):
+			return false
+		case key == assistantKey:
+			return true
+		case slices.Contains(requires[key], mcpKey):
+			return had(mcpKey) || had(assistantKey)
+		}
+		return !slices.ContainsFunc(requires[key], func(r string) bool { return !had(r) })
+	}
 	for _, key := range keys {
-		if had(key) && !slices.ContainsFunc(requires[key], func(r string) bool { return !had(r) }) {
+		if usable(key) {
 			add(key, BecausePlanFeature)
 		}
 	}
-	ext := func(f entitlements.Feature) string { return entitlements.ExtensionOf[f] }
 	if t.Partner {
 		add(ext(entitlements.PublicAPI), BecausePartner)
 	}

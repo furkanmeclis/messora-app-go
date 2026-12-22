@@ -88,6 +88,12 @@ func TestExtensionsReport(t *testing.T) {
 	e := h.tenant("full-co")
 	h.setPlan(e.tenantID, "pro", "")
 	flow(e.tenantID, true, `{"type":"handoff_to_ai","mode":"auto_reply"}`)
+	// G: the assistant on without MCP (an override): the assistant used
+	// the packs without mcp_server, so they count; mcp is listed only
+	// because the assistant and the pack require it.
+	g := h.tenant("assist-co")
+	h.setPlan(g.tenantID, "starter", `{"features": {"ai_assistant": true, "mcp_server": false, "mcp_contacts": true}}`)
+	h.ownerExec(`DELETE FROM extension_installations WHERE tenant_id = $1`, g.tenantID)
 	f := h.tenant("gone-co")
 	h.ownerExec(`UPDATE tenants SET status = 'deleted', deleted_at = now() WHERE id = $1`, f.tenantID)
 
@@ -189,6 +195,15 @@ func TestExtensionsReport(t *testing.T) {
 	because(need(cc, "mcp-contacts"), "plan_feature")
 	// A pack cannot be installed without mcp.
 	because(need(cc, "mcp"), "plan_feature", "required_by:mcp-contacts")
+
+	gg := byID[g.tenantID]
+	because(need(gg, "ai-assistant"), "plan_feature")
+	because(need(gg, "mcp-contacts"), "plan_feature")
+	gm := need(gg, "mcp")
+	because(gm, "required_by:ai-assistant", "required_by:mcp-contacts")
+	if slices.Contains(gm.Because, "plan_feature") {
+		t.Fatalf("G: mcp_server was off: %+v", gm)
+	}
 
 	if dd := byID[d.tenantID]; dd.Extensions || len(dd.Install) != 0 {
 		t.Fatalf("D without a catalogue plan: %+v", dd)
