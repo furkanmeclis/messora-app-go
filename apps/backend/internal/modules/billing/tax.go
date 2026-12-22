@@ -11,11 +11,11 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	openapi_types "github.com/oapi-codegen/runtime/types"
-	"golang.org/x/text/language"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/region"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
@@ -27,8 +27,8 @@ import (
 // code knows no tax law: a country that is exempt is a 0 % rate an admin
 // enters.
 
-// HomeCountry is the country of an unknown buyer.
-const HomeCountry = "TR"
+// HomeCountry is the home region (region.Turkey): lira, KDV.
+const HomeCountry = region.Turkey
 
 // Tax is the tax of one buyer on one day.
 type Tax struct {
@@ -137,16 +137,9 @@ func (s *Service) TaxRates(ctx context.Context) ([]api.TaxRate, error) {
 }
 
 // ValidCountry reports an assigned ISO 3166-1 alpha-2 code.
-func ValidCountry(c string) bool {
-	if !countryShape.MatchString(c) {
-		return false
-	}
-	r, err := language.ParseRegion(c)
-	return err == nil && r.IsCountry() && r.Canonicalize().String() == c
-}
+func ValidCountry(c string) bool { return region.Valid(c) }
 
 var (
-	countryShape  = regexp.MustCompile(`^[A-Z]{2}$`)
 	exemptionCode = regexp.MustCompile(`^[0-9]{3}$`)
 )
 
