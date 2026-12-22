@@ -93,6 +93,15 @@ All notable changes to this project are documented here. The format follows
   at once; its workspaces are unaffected. A new column,
   `users.platform_admin_since`, records when the role was granted
   (existing admins take their bootstrap or `messora admin create` time).
+- `GET /ops/overview` gains the `pulse` section: the last 7 days against the
+  7 before (incoming messages, median first response, conversations answered
+  only by the AI and conversations closed with conversations.read_all; the
+  read rate of campaign messages with campaigns.read). A figure is left out
+  when the caller may not read it or it has nothing to measure, and the
+  section when no figure is left. `sections` takes up to 6 values.
+- `PlatformAttention.kind` (`GET /platform/overview`) gains `my_tickets`
+  (open tickets assigned to the signed-in admin) and `mobile_errors` (open
+  mobile app issues).
 
 ### Fixed
 
@@ -224,6 +233,34 @@ All notable changes to this project are documented here. The format follows
 - `PATCH /template-drafts/{draftId}` changes a saved template draft.
 
 ### Changed
+
+- **The workspace home ranks what waits** (web and mobile). "What waits"
+  lists what needs the member's attention, most urgent first, and says so
+  when nothing does. Figures are weekly and compare with the week before;
+  figures that are zero in both weeks are hidden. On mobile the home lines up
+  with the web's blocks and the inbox shows a strip of what waits at the top.
+- **The platform admin panel has seven sections with tabs.** Today, Customers,
+  Support, Revenue, Growth, Product and Health replace the long list; related
+  pages (for example card payments, PayTR records and transfers under
+  Collections) are tabs of one item, and breadcrumbs read section, item, tab.
+  Platform settings are a gear in the sidebar footer and "My account" is in
+  the user menu. Old addresses (`/support`, `/exchange-rate`,
+  `/billing-settings`, `/email`, `/alerts`, `/paytr`, `/tech-provider`,
+  `/sign-in`, `/ai-keys`) redirect permanently to the new ones, with the
+  query kept. The support-access page is `/support-access`; the central bank
+  rate is `/settings/exchange-rate`.
+- **Admin lists and detail pages share one shell** (header, filters, table,
+  empty state; tabs and actions on detail pages), so every page behaves and
+  looks alike.
+- **The admin home is "Today".** It ranks what waits for the platform team
+  and keeps recent events and system health on the page.
+- **Send capacity per number moved to the WhatsApp numbers page**
+  (`/settings/phone-numbers`), in its own "Send capacity per number" card,
+  shown with campaigns.read as on the home.
+- **The platform's daily activity moved to the revenue page** (`/billing`,
+  Revenue → Summary, "Daily activity" card). It switches between money
+  received, messages and new companies, with the undelivered messages
+  beside them.
 
 - **Search through connected apps (MCP) follows the granted tool packs.** A
   connection finds a type of record only with the pack whose tools show it

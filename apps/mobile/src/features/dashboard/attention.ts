@@ -1,18 +1,41 @@
+// The web home has the twin of this ranking in apps/web/src/lib/home.ts
+// (homeRows, waitingCount, summaryClause): change both. The web's sector
+// guide row has no mobile counterpart (no guide screen in the app).
+import { pausedReason } from '@/features/campaigns/model';
 import { contactLabel } from '@/features/contacts/label';
 import type { Translate } from '@/i18n/translate';
 import { groupMetaEvents, metaEvent, metaProblem } from '@/i18n/meta-texts.gen';
 import type { ModuleKey } from '@/navigation/modules';
 
-import type { OpsOverview } from './model';
+import { summarize, waitingFor, type OpsOverview } from './model';
+
+export type AttentionTone = 'danger' | 'warning' | 'info';
 
 export type AttentionItem = {
     key: string;
-    kind: 'people' | 'account' | 'quality' | 'template' | 'jobs' | 'ai' | 'run';
-    tone: 'danger' | 'warning';
+    kind:
+        | 'people'
+        | 'unassigned'
+        | 'account'
+        | 'quality'
+        | 'template'
+        | 'budget'
+        | 'campaign'
+        | 'runs'
+        | 'jobs'
+        | 'mfa'
+        | 'setup';
+    tone: AttentionTone;
     title: string;
     note?: string;
-    /** The module that shows it. */
+    /** The module that shows it; the row opens only when it is visible. */
     to?: ModuleKey;
+    /** The app route it opens (default: the module's own). */
+    path?: string;
+    /** A web panel page it opens instead (no screen in the app). */
+    web?: string;
+    /** When it started waiting (oldest first within a tone). */
+    at?: string;
 };
 
 export type NewsItem = {
@@ -22,28 +45,85 @@ export type NewsItem = {
     note: string;
 };
 
+export type AttentionContext = {
+    mfaEnabled: boolean;
+    /** null when the member is not the one to finish the setup. */
+    setupCompleted: boolean | null;
+    now: number;
+};
+
+const RANK: Record<AttentionTone, number> = { danger: 0, warning: 1, info: 2 };
+
+/** Campaign pauses the member can do something about. */
+const ACTIONABLE_PAUSES = [
+    'manual',
+    'spam_protection',
+    'offer_expired',
+] as const;
+
+function units(t: Translate) {
+    return {
+        m: t('dashboard.units.m'),
+        h: t('dashboard.units.h'),
+        d: t('dashboard.units.d'),
+    };
+}
+
 /**
  * Everything the overview reports, as sentences: what someone has to act on
- * (serious first) and, apart from it, news from Meta such as an approved
- * template or a raised limit. The same event twice is one entry with a count.
+ * (danger, then warning, then the info rows for 2FA and the setup; the
+ * oldest first within a tone) and, apart from it, news from Meta such as an
+ * approved template or a raised limit. The same event twice is one entry
+ * with a count.
  */
 export function attentionOf(
     t: Translate,
     locale: string,
     data: OpsOverview,
     when: (iso: string) => string,
+    ctx: AttentionContext,
 ): { items: AttentionItem[]; news: NewsItem[] } {
     const items: AttentionItem[] = [];
     const news: NewsItem[] = [];
-    const waiting = data.conversations?.awaiting_human_total ?? 0;
-    if (waiting > 0)
+    const longest = (at: string) =>
+        t('dashboard.attention.longest', {
+            age: waitingFor(at, ctx.now, units(t)),
+        });
+    const c = data.conversations;
+    if (c && c.awaiting_human_total > 0) {
+        const oldest = c.awaiting_human[0]?.escalated_at;
         items.push({
             key: 'awaiting',
             kind: 'people',
             tone: 'danger',
-            title: t('dashboard.attention.awaiting', { count: waiting }),
+            title: t('dashboard.attention.awaiting', {
+                count: c.awaiting_human_total,
+            }),
+            ...(oldest && { note: longest(oldest), at: oldest }),
             to: 'inbox',
+            path: '/inbox',
         });
+    }
+    if (c && c.unassigned_total > 0) {
+        const oldest = c.unassigned.reduce<string | undefined>(
+            (min, x) =>
+                !min || Date.parse(x.waiting_since) < Date.parse(min)
+                    ? x.waiting_since
+                    : min,
+            undefined,
+        );
+        items.push({
+            key: 'unassigned',
+            kind: 'unassigned',
+            tone: 'warning',
+            title: t('dashboard.attention.unassigned', {
+                count: c.unassigned_total,
+            }),
+            ...(oldest && { note: longest(oldest), at: oldest }),
+            to: 'inbox',
+            path: '/inbox?filter=unassigned',
+        });
+    }
     const a = data.alerts;
     if (a) {
         for (const x of a.accounts) {
@@ -115,106 +195,162 @@ export function attentionOf(
                 title,
                 note,
                 to: template ? 'templates' : 'channels',
+                at: g.at,
             });
         }
         if (a.ai_budget?.exceeded)
             items.push({
                 key: 'budget',
-                kind: 'ai',
+                kind: 'budget',
                 tone: 'warning',
                 title: t('dashboard.alerts.budget'),
             });
-        if (a.failed_jobs > 0)
+    }
+    const camp = data.campaigns;
+    if (camp) {
+        for (const x of camp.active) {
+            // paused_limit waits for Meta's daily limit: nothing to fix.
+            if (x.status !== 'paused') continue;
+            const reason = ACTIONABLE_PAUSES.find(
+                (r) => r === (x.paused_reason ?? 'manual'),
+            );
+            if (!reason) continue;
             items.push({
-                key: 'jobs',
-                kind: 'jobs',
+                key: `campaign-${x.id}`,
+                kind: 'campaign',
                 tone: 'warning',
-                title: t('dashboard.alerts.failedJobs', {
-                    count: a.failed_jobs,
+                title: t('dashboard.attention.campaignPaused', {
+                    name: x.name,
                 }),
-                note: t('dashboard.alerts.failedJobsWhere'),
+                note: pausedReason(t, reason),
+                to: 'campaigns',
+                path: `/campaigns/${x.id}`,
+            });
+        }
+        if (camp.counts.failed_today > 0)
+            items.push({
+                key: 'campaigns-failed',
+                kind: 'campaign',
+                tone: 'warning',
+                title: t('dashboard.attention.campaignsFailed', {
+                    count: camp.counts.failed_today,
+                }),
+                to: 'campaigns',
+                path: '/campaigns',
             });
     }
     const failed = data.automations?.failed_total ?? 0;
     if (failed > 0)
         items.push({
             key: 'runs',
-            kind: 'run',
+            kind: 'runs',
             tone: 'warning',
             title: t('dashboard.attention.failedRuns', { count: failed }),
             to: 'automations',
+            at: data.automations?.failed.at(-1)?.at,
         });
+    if (a && a.failed_jobs > 0)
+        items.push({
+            key: 'jobs',
+            kind: 'jobs',
+            tone: 'warning',
+            title: t('dashboard.alerts.failedJobs', { count: a.failed_jobs }),
+            note: t('dashboard.alerts.failedJobsWhere'),
+            web: '/system/failed-jobs',
+        });
+    if (!ctx.mfaEnabled)
+        items.push({
+            key: 'mfa',
+            kind: 'mfa',
+            tone: 'info',
+            title: t('dashboard.protect.title'),
+            note: t('dashboard.protect.body'),
+            path: '/settings/security',
+        });
+    if (ctx.setupCompleted === false)
+        items.push({
+            key: 'setup',
+            kind: 'setup',
+            tone: 'info',
+            title: t('dashboard.attention.setup'),
+            note: t('dashboard.attention.setupWhere'),
+            web: '/welcome',
+        });
+    const time = (x: AttentionItem) => (x.at ? Date.parse(x.at) : Infinity);
     return {
-        items: [
-            ...items.filter((x) => x.tone === 'danger'),
-            ...items.filter((x) => x.tone === 'warning'),
-        ],
+        items: items
+            .map((x, i) => ({ x, i }))
+            .sort(
+                (p, q) =>
+                    RANK[p.x.tone] - RANK[q.x.tone] ||
+                    time(p.x) - time(q.x) ||
+                    p.i - q.i,
+            )
+            .map((p) => p.x),
         news,
     };
 }
 
-export type WaitingCustomer = {
-    id: string;
-    name: string;
-    since: string;
-    unread: number;
-    why: 'person' | 'unassigned' | 'reply';
-    reason?: string;
-    assignee?: string;
-};
+/** The "{n} things wait for you" number: info rows never count. */
+export function waitingCount(items: readonly AttentionItem[]): number {
+    return items.filter((x) => x.tone !== 'info').length;
+}
+
+/** Morning 5–11, afternoon 12–17, evening otherwise, on the member's clock. */
+export function dayPart(
+    now: number,
+    timeZone: string,
+): 'morning' | 'afternoon' | 'evening' {
+    let hour = 12;
+    try {
+        hour =
+            Number(
+                new Intl.DateTimeFormat('en-GB', {
+                    hour: 'numeric',
+                    hourCycle: 'h23',
+                    timeZone,
+                }).format(new Date(now)),
+            ) % 24;
+    } catch {
+        // An unknown zone: the afternoon greeting fits any hour best.
+    }
+    if (hour >= 5 && hour < 12) return 'morning';
+    if (hour >= 12 && hour < 18) return 'afternoon';
+    return 'evening';
+}
 
 /**
- * The three waiting lists as one, each conversation once (the most urgent
- * reason wins), the longest wait first within a reason.
+ * The sentence under the heading, from templates: a campaign that is
+ * sending, else what the AI answered alone in the last 7 days, else the
+ * customer who waits longest; null when none applies.
  */
-export function waitingCustomers(
-    t: Translate,
+export function summaryClause(
     data: OpsOverview,
-): WaitingCustomer[] {
+    t: Translate,
+    now: number,
+): string | null {
+    for (const x of data.campaigns?.active ?? []) {
+        if (x.status !== 'running') continue;
+        const { percent } = summarize(x.counts, x.total_recipients);
+        if (percent > 0)
+            return t('dashboard.summary.campaign', { name: x.name, percent });
+    }
+    const ai = data.pulse?.ai_only?.value ?? 0;
+    if (ai > 0) return t('dashboard.summary.aiOnly', { count: ai });
     const c = data.conversations;
-    if (!c) return [];
-    const nameOf = (x: {
-        contact_name: string;
-        phone_e164: string;
-        wa_username?: string;
-    }) =>
-        contactLabel(t, {
-            name: x.contact_name,
-            phone: x.phone_e164,
-            wa_username: x.wa_username,
-        });
-    const all: WaitingCustomer[] = [
-        ...c.awaiting_human.map((x) => ({
-            id: x.conversation_id,
-            name: nameOf(x),
-            since: x.escalated_at,
-            unread: 0,
-            why: 'person' as const,
-            reason: x.reason,
-        })),
-        ...c.unassigned.map((x) => ({
-            id: x.conversation_id,
-            name: nameOf(x),
-            since: x.waiting_since,
-            unread: x.unread_count,
-            why: 'unassigned' as const,
-        })),
-        ...c.waiting_reply.map((x) => ({
-            id: x.conversation_id,
-            name: nameOf(x),
-            since: x.waiting_since,
-            unread: x.unread_count,
-            why: 'reply' as const,
-            assignee: x.assignee_name ?? undefined,
-        })),
-    ];
-    const rank = { person: 0, unassigned: 1, reply: 2 };
-    const seen = new Set<string>();
-    return all
-        .filter((x) => !seen.has(x.id) && Boolean(seen.add(x.id)))
-        .sort(
-            (a, b) =>
-                rank[a.why] - rank[b.why] ||
-                Date.parse(a.since) - Date.parse(b.since),
-        );
+    if (!c) return null;
+    const waiting = [
+        ...c.awaiting_human.map((x) => ({ ...x, since: x.escalated_at })),
+        ...c.unassigned.map((x) => ({ ...x, since: x.waiting_since })),
+        ...c.waiting_reply.map((x) => ({ ...x, since: x.waiting_since })),
+    ].sort((x, y) => Date.parse(x.since) - Date.parse(y.since))[0];
+    if (!waiting) return null;
+    return t('dashboard.summary.waiting', {
+        name: contactLabel(t, {
+            name: waiting.contact_name,
+            phone: waiting.phone_e164,
+            wa_username: waiting.wa_username,
+        }),
+        age: waitingFor(waiting.since, now, units(t)),
+    });
 }

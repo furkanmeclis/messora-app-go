@@ -1,11 +1,9 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Workflow } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { ApiError } from '@/lib/server/api';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
-import { Heading } from '../../heading';
 import { OnboardingDetail } from '../onboardings-client';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -36,15 +34,12 @@ export default async function OnboardingPage({
         throw err;
     }
     return (
-        <>
-            <Heading
-                icon={<Workflow />}
-                title={`${o.tenant.name} · ${o.name || o.waba_id}`}
-                description={t('admin.onboardings.detailHint', {
-                    count: o.timeline?.length ?? 5,
-                })}
-            />
-            <OnboardingDetail o={o} />
-        </>
+        <OnboardingDetail
+            o={o}
+            title={`${o.tenant.name} · ${o.name || o.waba_id}`}
+            description={t('admin.onboardings.detailHint', {
+                count: o.timeline?.length ?? 5,
+            })}
+        />
     );
 }

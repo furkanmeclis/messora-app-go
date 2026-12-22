@@ -1,17 +1,12 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import type { MessageKey } from '@/i18n/translate';
 import { usePlanKeyName } from '@/components/plan-usage';
 import { ClientDataTable } from '@/components/client-data-table';
 import { useFormatDate } from '@/components/display-preferences';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { DatePicker } from '@/components/ui/date-picker';
-import { Label } from '@/components/ui/label';
 import { useLocale, useT } from '@/i18n/client';
 import type { Translate } from '@/i18n/translate';
 import { intlLocale } from '@/i18n/config';
@@ -39,12 +34,8 @@ export function AcquisitionClient({
 }) {
     const t = useT();
     const planName = usePlanKeyName(plans);
-    const router = useRouter();
     const formatDate = useFormatDate();
     const pct = usePercent();
-    const [from, setFrom] = useState(data.from);
-    const [to, setTo] = useState(data.to);
-    const invalid = !!from && !!to && from > to;
     const tot = data.totals;
 
     const cards = [
@@ -78,44 +69,6 @@ export function AcquisitionClient({
 
     return (
         <div className="grid gap-6">
-            <form
-                className="flex flex-wrap items-end gap-3"
-                onSubmit={(e) => {
-                    e.preventDefault();
-                    if (invalid) return;
-                    router.push(`/acquisition?from=${from}&to=${to}`);
-                }}
-            >
-                <div className="grid gap-1.5">
-                    <Label htmlFor="acq-from">{t('acquisition.from')}</Label>
-                    <DatePicker
-                        id="acq-from"
-                        name="from"
-                        value={from}
-                        onValueChange={setFrom}
-                        max={to}
-                    />
-                </div>
-                <div className="grid gap-1.5">
-                    <Label htmlFor="acq-to">{t('acquisition.to')}</Label>
-                    <DatePicker
-                        id="acq-to"
-                        name="to"
-                        value={to}
-                        onValueChange={setTo}
-                        min={from}
-                    />
-                </div>
-                <Button type="submit" disabled={invalid}>
-                    {t('acquisition.apply')}
-                </Button>
-                {invalid && (
-                    <p role="alert" className="text-sm text-destructive">
-                        {t('acquisition.invalidRange')}
-                    </p>
-                )}
-            </form>
-
             {data.truncated && (
                 <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm">
                     {t('acquisition.truncated', { count: data.items.length })}

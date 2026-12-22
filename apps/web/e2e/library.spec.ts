@@ -99,7 +99,8 @@ async function signIn(page: Page, who: { email: string; password: string }) {
     await page.getByLabel('E-mail').fill(who.email);
     await page.getByLabel('Password', { exact: true }).fill(who.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page.getByRole('heading', { name: /Welcome/ })).toBeVisible();
+    // The home's heading greets whoever signed in.
+    await expect(page.getByTestId('home-heading')).toBeVisible();
 }
 
 function watchErrors(page: Page) {

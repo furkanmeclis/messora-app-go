@@ -174,9 +174,6 @@ const billing: Messages['billing'] = {
     },
     admin: {
         nav: {
-            group: 'Facturation',
-            overview: 'Revenus',
-            payments: 'Paiements',
             subscriptions: 'Abonnements',
             proformas: 'Factures proforma',
             invoices: 'Factures',

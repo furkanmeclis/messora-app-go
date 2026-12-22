@@ -2,6 +2,8 @@ import type { Messages } from '../en';
 
 const inbox: Messages['inbox'] = {
     title: 'Bandeja de entrada',
+    waitingStrip:
+        'Tiene {count} asunto pendiente|Tiene {count} asuntos pendientes',
     filters: {
         label: 'Filtros',
         mine: 'Mías',

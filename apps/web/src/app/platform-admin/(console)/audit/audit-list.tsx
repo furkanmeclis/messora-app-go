@@ -9,13 +9,9 @@ import { auditAction } from '@/i18n/audit-actions';
 import { useLocale, useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import {
-    ClearFilters,
-    DateRange,
     DetailSheet,
     EmptyState,
     Facts,
-    FilterSelect,
-    SearchBox,
     ServerTable,
     useUrlParams,
     type AdminColumn,
@@ -33,17 +29,6 @@ export function summarize(changes: Record<string, unknown>): string {
         })
         .join(' · ');
 }
-
-const AREAS = [
-    'tenant.',
-    'domain.',
-    'support.',
-    'user.',
-    'plan.',
-    'billing.',
-    'platform.',
-    'tech_provider.',
-] as const;
 
 /** The audit trail of platform admins. */
 export function AuditList({
@@ -167,29 +152,6 @@ export function AuditList({
                         },
                     ],
                 ]}
-                toolbar={
-                    compact ? undefined : (
-                        <>
-                            <SearchBox placeholder={t('admin.audit.search')} />
-                            <FilterSelect
-                                param="action"
-                                label={t('admin.audit.allAreas')}
-                                options={AREAS.map((a) => ({
-                                    value: a,
-                                    label: t(
-                                        `admin.audit.areas.${a.slice(0, -1)}` as Parameters<
-                                            typeof t
-                                        >[0],
-                                    ),
-                                }))}
-                            />
-                            <DateRange />
-                            <ClearFilters
-                                keys={['q', 'action', 'from', 'to']}
-                            />
-                        </>
-                    )
-                }
                 empty={
                     <EmptyState
                         icon={<ScrollText />}

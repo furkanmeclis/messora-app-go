@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { platformStateFile, PLATFORM } from './platform';
 import { totp } from './totp';
+import { homeHeading } from './regexp';
 
 /**
  * The whole identity journey on a fresh installation, in order:
@@ -79,7 +80,7 @@ test('the platform admin enrols two-factor authentication and invites the first 
         { mode: 0o600 }, // the second factor: owner-only
     );
     await page.getByRole('link', { name: 'Continue to the panel' }).click();
-    await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+    await expect(page.getByTestId('admin-breadcrumbs')).toBeVisible();
 
     // The installation's first workspace has no people yet.
     await page.goto(PLATFORM.adminUrl + '/tenants');
@@ -109,7 +110,7 @@ test('the owner joins, runs the wizard and enrols two-factor authentication', as
     await page.getByLabel('Password', { exact: true }).fill(OWNER.password);
     await page.getByRole('button', { name: 'Join' }).click();
     await expect(
-        page.getByRole('heading', { name: 'Welcome, Olivia' }),
+        page.getByRole('heading', { name: homeHeading('Olivia') }),
     ).toBeVisible();
 
     // The first-run wizard; two-factor is not required by default.
@@ -177,7 +178,7 @@ test('the owner joins, runs the wizard and enrols two-factor authentication', as
 
     await page.goto('/');
     await expect(
-        page.getByRole('heading', { name: 'Welcome, Olivia' }),
+        page.getByRole('heading', { name: homeHeading('Olivia') }),
     ).toBeVisible();
     // The overview is the operations center; the installation's health
     // is the platform admin's (no System tab for workspaces).
@@ -230,7 +231,7 @@ test('invitee joins as an agent and sees only what the role allows', async ({
     await page.getByRole('button', { name: 'Join' }).click();
 
     await expect(
-        page.getByRole('heading', { name: 'Welcome, Ari' }),
+        page.getByRole('heading', { name: homeHeading('Ari') }),
     ).toBeVisible();
     const nav = page.locator('[data-sidebar="sidebar"]');
     await expect(nav.getByRole('link', { name: 'Overview' })).toBeVisible();

@@ -240,6 +240,13 @@ const market = {
         workspaceIds: 'Workspace IDs',
         workspaceIdsHint: 'One workspace ID per line.',
         workspacesCount: '{count} workspaces',
+        search: 'Extension name or key',
+        columns: {
+            name: 'Extension',
+            kind: 'Kind',
+            runtime: 'Runtime',
+            live: 'Live version',
+        },
         save: 'Save',
         saved: 'Extension updated.',
         stateSaved: 'Version state changed.',

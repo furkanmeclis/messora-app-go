@@ -1815,6 +1815,32 @@ type Querier interface {
 	// Messages per hour since since_id (sparkline of the last 24 hours).
 	// Those written on a phone are counted apart, imported ones not at all.
 	OpsMessageHours(ctx context.Context, sinceID uuid.UUID) ([]OpsMessageHoursRow, error)
+	// Conversations answered only by the AI in a period: at least one outbound
+	// message tied to an AI request that did not fail, none written by a person (in the panel or
+	// on the phone; API keys and the system do not count), and no handoff
+	// raised, all within that period.
+	OpsPulseAIOnly(ctx context.Context, arg OpsPulseAIOnlyParams) (OpsPulseAIOnlyRow, error)
+	// Campaign messages sent (accepted by Meta) per period and how many of
+	// them were read.
+	OpsPulseCampaignRead(ctx context.Context, arg OpsPulseCampaignReadParams) (OpsPulseCampaignReadRow, error)
+	// Conversations closed per period. Served by conversation_activity_closed_idx
+	// (tenant_id, created_at) WHERE kind = 'closed'.
+	OpsPulseClosed(ctx context.Context, arg OpsPulseClosedParams) (OpsPulseClosedRow, error)
+	// Median seconds (rounded) from a customer's message that opens a wait (the
+	// conversation's previous message is ours, or there is none in the window)
+	// to the next reply; *_waits count the answered waits (0: no median). A
+	// reply is any outbound message that is not a campaign's (one written on
+	// the phone counts: a person answered); failed messages never reached the
+	// customer. Waits over 7 days are ignored; a wait belongs to the period it
+	// opened in.
+	OpsPulseFirstResponse(ctx context.Context, arg OpsPulseFirstResponseParams) (OpsPulseFirstResponseRow, error)
+	// Pulse (the overview's trend figures): every query counts the last 7 days
+	// [mid_at, to_at) as value and the 7 before [from_at, mid_at) as previous.
+	// since_id is the UUIDv7 bound of from_at; with tenant_id = app_tenant_id()
+	// the index messages_tenant_id_id_key limits a message scan to the
+	// tenant's window (as InsightFailures); imported history never counts. Here: messages from
+	// customers, reactions and system notices left out.
+	OpsPulseInbound(ctx context.Context, arg OpsPulseInboundParams) (OpsPulseInboundRow, error)
 	// The newest messages of one direction since since_id (a UUIDv7 bound,
 	// so the primary key limits the scan), visible to the viewer: messages
 	// without a conversation only with see_all, as their realtime events.
@@ -1828,8 +1854,9 @@ type Querier interface {
 	// Waiting runs whose resume task may have been lost.
 	OverdueWaitingRuns(ctx context.Context) ([]uuid.UUID, error)
 	// ── Overview (platform role) ────────────────────────────────────────────────
-	// What waits for the platform's team, each with a list in the panel.
-	OverviewAttention(ctx context.Context) (OverviewAttentionRow, error)
+	// What waits for the platform's team, each with a list in the panel;
+	// my_tickets are the open tickets assigned to the admin who asks.
+	OverviewAttention(ctx context.Context, adminID uuid.UUID) (OverviewAttentionRow, error)
 	// The latest events across companies. Each branch reads its newest rows.
 	OverviewRecent(ctx context.Context, lim int32) ([]OverviewRecentRow, error)
 	// Which of the automation runs made AI calls with the company's own keys

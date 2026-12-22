@@ -1,12 +1,16 @@
 import { expect, test } from '@playwright/test';
 import { PLATFORM, signInAdmin } from './platform';
+import { escapeRegExp } from './regexp';
 
 /**
  * The admin panel's shell, lists and runtime settings: the
- * Messora logo, breadcrumbs and keyboard shortcuts from the navigation
- * config, a data table with quick filters, sorting and CSV export, the
+ * Messora logo, the seven sections with their tabs, breadcrumbs, the user
+ * menu and keyboard shortcuts from the navigation config, old addresses
+ * redirecting with their query, a data table with quick filters, sorting and CSV export, the
  * Platform settings sub-navigation (old addresses redirect), and a legal
- * link set here reaching the sign-in screens. Needs identity.spec.ts.
+ * link set here reaching the sign-in screens, and the one list shell
+ * (header, filter bar, table) at desktop and phone width. Needs
+ * identity.spec.ts.
  */
 
 test.skip(!process.env.E2E_ADMIN_URL, 'needs the admin host');
@@ -22,7 +26,7 @@ test('the shell: logo, breadcrumbs, shortcuts and language', async ({
     );
 
     // G then T opens Companies; the breadcrumbs follow.
-    await page.getByRole('heading', { name: 'Overview', level: 1 }).click();
+    await page.getByTestId('admin-home-heading').click();
     await page.keyboard.press('g');
     await page.keyboard.press('t');
     await expect(page).toHaveURL(/\/tenants$/);
@@ -44,6 +48,64 @@ test('the shell: logo, breadcrumbs, shortcuts and language', async ({
     await expect(
         page.getByRole('heading', { name: 'Companies' }),
     ).toBeVisible();
+});
+
+test('seven sections, tabs, breadcrumbs, old addresses and the user menu', async ({
+    page,
+}) => {
+    await signInAdmin(page);
+    await expect(page.getByTestId('admin-nav-section')).toHaveText([
+        'Today',
+        'Customers',
+        'Support',
+        'Revenue',
+        'Growth',
+        'Product',
+        'Health',
+    ]);
+
+    // Collections: one sidebar item, three tabs (one outside its address).
+    await page
+        .getByRole('link', { name: 'Collections', exact: true })
+        .first()
+        .click();
+    await expect(page).toHaveURL(/\/payments$/);
+    const tabs = page.getByRole('navigation', { name: 'Collections' });
+    await tabs.getByRole('link', { name: 'Card', exact: true }).click();
+    await expect(page).toHaveURL(/\/card-payments$/);
+    await expect(page.getByTestId('admin-breadcrumbs')).toContainText(
+        /Revenue.*Collections.*Card/,
+    );
+    await tabs.getByRole('link', { name: 'PayTR records' }).click();
+    await expect(page).toHaveURL(/\/paytr\/callbacks$/);
+    await expect(
+        tabs.getByRole('link', { name: 'PayTR records' }),
+    ).toHaveAttribute('aria-current', 'page');
+    await tabs.getByRole('link', { name: 'Bank transfer' }).click();
+    await expect(page).toHaveURL(/\/payments$/);
+
+    // Old addresses redirect for good, the query kept.
+    for (const [from, to] of [
+        ['/billing-settings', '/settings/billing'],
+        ['/email', '/settings/email'],
+        ['/alerts', '/settings/alerts'],
+        ['/paytr', '/settings/paytr'],
+        ['/tech-provider', '/settings/tech-provider'],
+        ['/sign-in', '/settings/sign-in'],
+        ['/ai-keys', '/settings/ai'],
+        ['/support', '/support-access'],
+        ['/exchange-rate', '/settings/exchange-rate'],
+    ]) {
+        await page.goto(PLATFORM.adminUrl + from + '?x=1');
+        await expect(page).toHaveURL(
+            new RegExp(`${escapeRegExp(to + '?x=1')}$`),
+        );
+    }
+
+    // My account lives in the user menu.
+    await page.getByTestId('admin-user-menu').click();
+    await page.getByRole('menuitem', { name: 'My account' }).click();
+    await expect(page).toHaveURL(/\/account$/);
 });
 
 test('a list: quick filters, sorting, paging and CSV', async ({ page }) => {
@@ -72,6 +134,56 @@ test('a list: quick filters, sorting, paging and CSV', async ({ page }) => {
     await page.goto(PLATFORM.adminUrl + '/audit');
     await page.getByTestId('platform-audit-row').first().click();
     await expect(page.getByTestId('detail-sheet')).toBeVisible();
+});
+
+test('one list shell: header, filters, table; clear filters; phone width', async ({
+    page,
+}) => {
+    await signInAdmin(page);
+    // A server-paged list and a client list share the same order.
+    for (const path of ['/tenants', '/payments']) {
+        await page.goto(PLATFORM.adminUrl + path);
+        const order = await page.evaluate(() =>
+            ['admin-list-header', 'admin-filter-bar', 'admin-table'].map(
+                (id) => {
+                    const el = document.querySelector(`[data-testid="${id}"]`);
+                    if (!el) return -1;
+                    return [
+                        ...document.querySelectorAll('[data-testid]'),
+                    ].indexOf(el);
+                },
+            ),
+        );
+        expect(order.every((i) => i >= 0)).toBe(true);
+        expect(order).toEqual([...order].sort((a, b) => a - b));
+    }
+
+    // "Clear filters" drops every filter from the address.
+    await page.goto(
+        PLATFORM.adminUrl + '/tenants?q=zz-none&status=suspended&plan=none',
+    );
+    const bar = page.getByTestId('admin-filter-bar');
+    await bar.getByRole('button', { name: 'Clear filters' }).click();
+    await expect(page).toHaveURL(/\/tenants$/);
+    await page.goto(PLATFORM.adminUrl + '/payments?status=matched&q=zz-none');
+    await bar.getByRole('button', { name: 'Clear filters' }).click();
+    await expect(page).toHaveURL(/\/payments$/);
+
+    // A phone: nothing wider than the screen, the table scrolls in its box.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(PLATFORM.adminUrl + '/tenants');
+    await expect(page.getByTestId('tenant-row').first()).toBeVisible();
+    expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(390);
+    const box = await page
+        .getByTestId('admin-table')
+        .evaluate((root) =>
+            [root, ...root.querySelectorAll('div')].some((el) =>
+                ['auto', 'scroll'].includes(getComputedStyle(el).overflowX),
+            ),
+        );
+    expect(box).toBe(true);
 });
 
 test('platform settings: sub-navigation, redirects and a legal link', async ({

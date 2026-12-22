@@ -1,8 +1,10 @@
+import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
 import { PLATFORM, signInAdmin } from './platform';
 
 /**
- * The operations pages of the platform admin panel: system
+ * The operations pages of the platform admin panel: "Today" (what waits,
+ * the system line), system
  * health, the status page's incidents (a published incident reaches the
  * public GET /api/v1/status), alert settings with a test alert, and the
  * grouped errors. Runs after identity.spec.ts (the admin's second factor).
@@ -11,6 +13,25 @@ import { PLATFORM, signInAdmin } from './platform';
 
 const RUN = Date.now().toString(36);
 const SCREENS = process.env.P12_SCREENS ?? 'test-results/p12-status';
+const PROJECT = process.env.E2E_PROJECT ?? 'messora-e2e';
+
+function sql(query: string): string {
+    return execFileSync(
+        'docker',
+        [
+            'compose',
+            '-p',
+            PROJECT,
+            'exec',
+            '-T',
+            'postgres',
+            'sh',
+            '-c',
+            'PGOPTIONS="-c app.tenant_id=00000000-0000-0000-0000-000000000001" psql -v ON_ERROR_STOP=1 -qtA -U "$POSTGRES_USER" -d "$POSTGRES_DB"',
+        ],
+        { cwd: '../..', input: query, encoding: 'utf8' },
+    ).trim();
+}
 
 test.describe.configure({ mode: 'serial' });
 
@@ -37,11 +58,49 @@ async function publicStatus(page: Page) {
     };
 }
 
+test('Today lists the tickets assigned to me and a calm system line', async ({
+    page,
+}) => {
+    // An open ticket of the default workspace, assigned to this admin.
+    const id = sql(`
+        INSERT INTO support_tickets (category, subject, description, assignee_id)
+        SELECT 'bug', 'E2E my ticket ${RUN}', 'Assigned to the admin.', id
+        FROM users WHERE email = '${PLATFORM.email}' RETURNING id;`);
+    expect(id).toMatch(/^[0-9a-f-]{36}$/);
+    try {
+        await signInAdmin(page);
+        await expect(page.getByTestId('admin-home-heading')).toHaveText(
+            /^\d+ things? (is|are) waiting for you$/,
+        );
+        // Open errors of other specs may rank above it: no position asserted.
+        const mine = page.getByTestId('attention-row').filter({
+            has: page.locator('a[href*="/tickets?assignee=me"]'),
+        });
+        await expect(mine).toHaveCount(1);
+        await expect(mine).toContainText('Open tickets assigned to you');
+        // The worker's and scheduler's checks may report a moment late.
+        await expect(async () => {
+            await page.reload();
+            const system = page.getByTestId('overview-system');
+            await expect(system).toBeVisible({ timeout: 2_000 });
+            await expect(system).not.toHaveAttribute('data-state', 'down', {
+                timeout: 1_000,
+            });
+        }).toPass({ timeout: 90_000, intervals: [2_000, 5_000, 10_000] });
+        await shoot(page, 'admin-today');
+
+        await mine.getByRole('link', { name: 'Open tickets' }).click();
+        await expect(page).toHaveURL(/\/tickets\?assignee=me/);
+    } finally {
+        sql(`DELETE FROM support_tickets WHERE id = '${id}';`);
+    }
+});
+
 test('system health shows the components, queues and the monitor', async ({
     page,
 }) => {
     await signInAdmin(page);
-    await page.getByRole('link', { name: 'System health' }).click();
+    await page.getByRole('link', { name: 'System status' }).click();
     const health = page.getByTestId('system-health');
     await expect(health).toBeVisible();
     for (const c of ['postgres', 'redis', 'worker', 'centrifugo']) {

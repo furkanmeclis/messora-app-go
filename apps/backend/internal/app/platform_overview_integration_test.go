@@ -88,6 +88,23 @@ func TestPlatformOverviewAndInsight(t *testing.T) {
 	if _, err := h.owner.Exec(ctx, `UPDATE support_tickets SET first_response_due_at = now() - interval '1 hour' WHERE id = $1`, ticket.data()["id"]); err != nil {
 		t.Fatal(err)
 	}
+	// Another admin's ticket, in time: never the signed-in admin's.
+	colleague, _, err := h.svc.identity.CreatePlatformAdmin(ctx, "colleague@messora.test", "Colleague", ownerPassword)
+	if err != nil {
+		t.Fatal(err)
+	}
+	theirs := h.do(call{method: "POST", path: "/api/v1/support/tickets", token: token, body: map[string]any{
+		"category": "bug", "priority": "normal", "subject": "Fatura", "description": "Soru"}})
+	h.expect(theirs, 201, "")
+	if _, err := h.owner.Exec(ctx, `UPDATE support_tickets SET assignee_id = $2 WHERE id = $1`, theirs.data()["id"], colleague); err != nil {
+		t.Fatal(err)
+	}
+	// An open mobile app issue and a resolved one.
+	if _, err := h.owner.Exec(ctx, `INSERT INTO mobile_error_issues (fingerprint, kind, name, status, last_seen) VALUES
+		(md5('a'), 'js_error', 'TypeError', 'open', now() - interval '2 hours'),
+		(md5('b'), 'js_fatal', 'Crash', 'resolved', now())`); err != nil {
+		t.Fatal(err)
+	}
 	// An overdue proforma whose card was refused; the payments are made up.
 	if _, err := h.owner.Exec(ctx, `WITH p AS (
 			INSERT INTO proformas (currency, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus,
@@ -133,8 +150,26 @@ func TestPlatformOverviewAndInsight(t *testing.T) {
 		a["overdue_proformas"]["amount"] != "1200.00" || a["overdue_proformas"]["amount_try"] != "8.00" {
 		t.Fatalf("payments that wait: %s", r.raw)
 	}
-	if a["trials_ending"]["count"] != 1.0 || a["trials_ending"]["at"] == nil || a["open_tickets"]["count"] != 1.0 || a["overdue_tickets"]["level"] != "critical" {
+	if a["trials_ending"]["count"] != 1.0 || a["trials_ending"]["at"] == nil || a["open_tickets"]["count"] != 2.0 || a["overdue_tickets"]["level"] != "critical" {
 		t.Fatalf("attention: %s", r.raw)
+	}
+	if _, ok := a["my_tickets"]; ok {
+		t.Fatalf("my_tickets with no ticket of the admin: %s", r.raw)
+	}
+	if a["mobile_errors"]["count"] != 1.0 || a["mobile_errors"]["level"] != "warning" || a["mobile_errors"]["at"] == nil {
+		t.Fatalf("mobile errors: %s", r.raw)
+	}
+	// The overdue ticket assigned to the signed-in admin: critical, before
+	// every other row; the colleague's is still not counted.
+	if _, err := h.owner.Exec(ctx, `UPDATE support_tickets SET assignee_id = (SELECT id FROM users WHERE email = 'platform-admin@messora.test') WHERE id = $1`,
+		ticket.data()["id"]); err != nil {
+		t.Fatal(err)
+	}
+	r = h.adminDo(call{method: "GET", path: "/overview"})
+	h.expect(r, 200, "")
+	first := r.data()["attention"].([]any)[0].(map[string]any)
+	if first["kind"] != "my_tickets" || first["level"] != "critical" || first["count"] != 1.0 {
+		t.Fatalf("my tickets: %s", r.raw)
 	}
 	var kinds []string
 	for _, e := range r.data()["recent"].([]any) {

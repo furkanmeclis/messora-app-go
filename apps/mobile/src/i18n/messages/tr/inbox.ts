@@ -2,6 +2,7 @@ import type { Messages } from '../en';
 
 const inbox: Messages['inbox'] = {
     title: 'Gelen kutusu',
+    waitingStrip: '{count} iş sizi bekliyor',
     filters: {
         label: 'Filtreler',
         mine: 'Benim',

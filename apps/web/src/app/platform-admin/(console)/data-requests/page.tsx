@@ -4,7 +4,7 @@ import { getT } from '@/i18n/server';
 import { DATA_REQUEST_KINDS, DATA_REQUEST_STATUSES } from '@/lib/data-requests';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
-import { Heading } from '../heading';
+import { AdminListPage } from '../list-page';
 import { DataRequestsAdmin } from './data-requests-client';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -37,18 +37,17 @@ export default async function DataRequestsPage({
         ).then((r) => r.data),
     ]);
     return (
-        <>
-            <Heading
-                icon={<DatabaseZap />}
-                title={t('privacy.admin.title')}
-                description={t('privacy.admin.description')}
-            />
+        <AdminListPage
+            icon={<DatabaseZap />}
+            title={t('privacy.admin.title')}
+            description={t('privacy.admin.description')}
+        >
             <DataRequestsAdmin
                 requests={requests}
                 settings={settings}
                 status={q.get('status') ?? 'all'}
                 kind={q.get('kind') ?? 'all'}
             />
-        </>
+        </AdminListPage>
     );
 }

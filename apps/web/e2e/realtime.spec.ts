@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
+import { homeHeading } from './regexp';
 
 /**
  * The panel's realtime connection through Caddy to Centrifugo: it connects
@@ -26,7 +27,7 @@ test('the panel reconnects after Centrifugo restarts', async ({ page }) => {
     await page.getByLabel('Password', { exact: true }).fill(AGENT.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(
-        page.getByRole('heading', { name: 'Welcome, Ari' }),
+        page.getByRole('heading', { name: homeHeading('Ari') }),
     ).toBeVisible();
 
     const state = page.getByTestId('realtime-state');

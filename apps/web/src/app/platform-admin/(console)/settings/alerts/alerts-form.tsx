@@ -158,7 +158,7 @@ export function AlertSettingsForm({
                     <TriangleAlert />
                     <AlertDescription>
                         {t('ops.alerts.noSender')}{' '}
-                        <Link href="/email" className="underline">
+                        <Link href="/settings/email" className="underline">
                             {t('ops.alerts.noSenderLink')}
                         </Link>
                     </AlertDescription>

@@ -3,7 +3,7 @@ import { LifeBuoy } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
-import { Heading } from '../heading';
+import { AdminListPage } from '../list-page';
 import { apiQuery } from '../table-params';
 import { SupportList } from './support-list';
 
@@ -30,13 +30,31 @@ export default async function SupportPage({
         ),
     ]);
     return (
-        <>
-            <Heading
-                icon={<LifeBuoy />}
-                title={t('platform.support.title')}
-                description={t('platform.support.description')}
-            />
+        <AdminListPage
+            icon={<LifeBuoy />}
+            title={t('platform.support.title')}
+            description={t('platform.support.description')}
+            filters={{
+                chips: {
+                    allLabel: t('admin.table.all'),
+                    chips: [
+                        {
+                            value: 'active',
+                            label: t('platform.support.active'),
+                            tone: 'good',
+                        },
+                        {
+                            value: 'ended',
+                            label: t('admin.support.ended'),
+                            tone: 'muted',
+                        },
+                    ],
+                },
+                dateRange: true,
+                selectParams: ['tenant_id'],
+            }}
+        >
             <SupportList key={q.toString()} rows={grants} />
-        </>
+        </AdminListPage>
     );
 }

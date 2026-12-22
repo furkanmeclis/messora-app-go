@@ -188,6 +188,14 @@ const channels: Messages['channels'] = {
             gap: 'La cronologia delle chat viene trasferita una sola volta. Se scollega il numero e lo ricollega, i messaggi inviati e ricevuti sul telefono nel frattempo non vengono importati in Messora; li trova in WhatsApp sul telefono.',
         },
     },
+    capacity: {
+        title: 'Capacità di invio per numero',
+        description:
+            'Numeri con campagne in invio o in attesa: la velocità attuale rispetto al massimo di Meta, la quota lasciata alle campagne e il limite di messaggi.',
+        line: '{rate} di {ceiling} msg/s · alle campagne {capacity}/s',
+        limit: 'Limite di messaggi {used}/{limit} in 24 h',
+        noLimit: 'Nessun limite di messaggi',
+    },
     numbers: {
         title: 'Numeri di telefono',
         description:

@@ -109,9 +109,8 @@ test('the platform admin sees the scheduled deletion', async ({ page }) => {
     await signInAdmin(page);
     await page.goto(PLATFORM.adminUrl + '/account-deletions?status=scheduled');
     const row = page
-        .locator(
-            `[data-testid="admin-account-deletion"][data-email="${USER.email}"]`,
-        )
+        .getByTestId('admin-account-deletion')
+        .filter({ hasText: USER.email })
         .first();
     await expect(row.getByTestId('account-deletion-status')).toHaveAttribute(
         'data-status',

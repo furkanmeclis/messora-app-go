@@ -2,17 +2,23 @@ import type { Messages } from '../en';
 
 /** The first page of the platform admin panel. */
 const adminHome: Messages['adminHome'] = {
-    description: 'Was heute ansteht und wie sich das Geschäft entwickelt.',
+    heading: {
+        waiting: '{count} Sache wartet auf Sie|{count} Dinge warten auf Sie',
+        calm: 'Nichts wartet auf Sie',
+    },
+    summary: {
+        overdueTickets:
+            '{count} Support-Anfrage nach Ablauf der Frist wartet auf Ihre Antwort.|{count} Support-Anfragen nach Ablauf der Frist warten auf Ihre Antwort.',
+        failedCards:
+            '{count} fehlgeschlagene Kartenzahlung wartet auf Sie.|{count} fehlgeschlagene Kartenzahlungen warten auf Sie.',
+        errors: '{count} offener Fehler wartet auf Sie.|{count} offene Fehler warten auf Sie.',
+    },
     attention: {
         title: 'Wartet auf Sie',
         empty: 'Nichts steht an',
         emptyHint:
             'Zahlungen, Support-Anfragen, Fehler und Anträge erscheinen hier.',
-        level: {
-            critical: 'Dringend',
-            warning: 'Wichtig',
-            info: 'In der Warteschlange',
-        },
+        row: '{label}: {count}',
         kind: {
             failed_cards: 'Fehlgeschlagene Kartenzahlungen',
             overdue_tickets: 'Support-Anfragen über der Frist',
@@ -30,44 +36,53 @@ const adminHome: Messages['adminHome'] = {
             pending_invoices: 'Auszustellende Rechnungen',
             trials_ending: 'Testphasen, die in 7 Tagen enden',
             feedback: 'Ungelesenes Feedback',
+            my_tickets: 'Ihnen zugewiesene offene Tickets',
+            mobile_errors: 'Offene Fehler der mobilen App',
         },
         nextDue: 'Erste: {time}',
         lastSeen: 'Zuletzt: {time}',
     },
-    business: {
+    actions: {
+        tickets: 'Anfragen öffnen',
+        errors: 'Fehler öffnen',
+        payments: 'Zahlungen öffnen',
+        subscriptions: 'Abonnements öffnen',
+        review: 'Prüfen',
+    },
+    figures: {
         title: 'Letzte {count} Tage',
-        revenue: 'Zahlungseingänge',
+        compare: 'Im Vergleich zu den {count} Tagen davor',
         signups: 'Neue Unternehmen',
+        revenue: 'Zahlungseingänge',
         messages: 'Nachrichten',
         companies: 'Unternehmen mit Nachrichten',
+    },
+    daily: {
+        title: 'Tägliche Aktivität',
+        period: 'Letzte {count} Tage, im Vergleich zu den {count} Tagen davor',
+        revenue: 'Zahlungseingänge',
+        messages: 'Nachrichten',
+        signups: 'Neue Unternehmen',
+        failed: 'Nicht zugestellt',
         perDay: {
             revenue: 'Zahlungseingänge pro Tag',
-            signups: 'Neue Unternehmen pro Tag',
             messages: 'Nachrichten pro Tag',
+            signups: 'Neue Unternehmen pro Tag',
         },
-        inbound: 'Empfangen',
-        outbound: 'Gesendet',
-        failed: 'Nicht zugestellt',
-        failedNote: 'Nicht zugestellt: {count}',
-        of: 'Unternehmen insgesamt: {count}',
         empty: {
             revenue: 'Keine Zahlungseingänge in diesem Zeitraum',
-            signups: 'Keine neuen Unternehmen in diesem Zeitraum',
             messages: 'Keine Nachrichten in diesem Zeitraum',
+            signups: 'Keine neuen Unternehmen in diesem Zeitraum',
         },
         emptyHint: 'Das Diagramm erscheint mit dem ersten Eintrag.',
         counted: 'Nachrichten werden alle 15 Minuten gezählt.',
     },
-    companies: {
-        title: 'Unternehmen',
-        total: 'Insgesamt',
-        mrr: 'Monatlich wiederkehrender Umsatz',
-        suspended: 'Gesperrt',
-        users: 'Konten',
-        sessions: 'Offene Support-Sitzungen',
+    business: {
+        inbound: 'Empfangen',
+        outbound: 'Gesendet',
+        failed: 'Nicht zugestellt',
     },
     system: {
-        title: 'System',
         ok: 'Alles funktioniert',
         problem: 'Problem: {names}',
         unknown: 'Der Systemzustand konnte nicht gelesen werden',

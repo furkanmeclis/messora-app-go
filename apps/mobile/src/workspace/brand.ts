@@ -41,9 +41,12 @@ export function brandFromAppearance(
     };
 }
 
-/** The active workspace's brand, cached per host and usable offline. */
-export function useWorkspaceBrand(ws: Workspace | null): WorkspaceBrand | null {
-    const query = useQuery({
+/**
+ * The workspace's appearance (GET /appearance): its name, logo and whether
+ * the owner finished the setup. Cached per host for ten minutes.
+ */
+export function useAppearance(ws: Workspace | null) {
+    return useQuery({
         queryKey: qk.appearance(ws?.id ?? '-'),
         enabled: Boolean(ws),
         staleTime: 10 * 60 * 1000,
@@ -55,6 +58,11 @@ export function useWorkspaceBrand(ws: Workspace | null): WorkspaceBrand | null {
             return res.data;
         },
     });
+}
+
+/** The active workspace's brand, cached per host and usable offline. */
+export function useWorkspaceBrand(ws: Workspace | null): WorkspaceBrand | null {
+    const query = useAppearance(ws);
     if (!ws) return null;
     return brandFromAppearance(ws, query.data);
 }

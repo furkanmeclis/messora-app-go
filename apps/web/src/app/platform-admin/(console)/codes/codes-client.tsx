@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
-import { Download, Plus } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Download, Plus, Ticket } from 'lucide-react';
 import {
     ClientDataTable,
     type ClientColumn,
@@ -37,7 +37,6 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useLocale, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
 import { utcToZoned, zonedToUtc } from '@/lib/timezone';
@@ -50,6 +49,8 @@ import {
     setBatchActiveAction,
     updateCodeAction,
 } from '../../code-actions';
+import { ConfirmReason } from '../confirm-reason';
+import { AdminListPage, ViewChips } from '../list-page';
 
 type Code = Schemas['PromoCode'];
 type Batch = Schemas['PromoBatch'];
@@ -681,6 +682,8 @@ function Stat({ label, value }: { label: string; value: string }) {
     );
 }
 
+const VIEWS = ['codes', 'batches', 'redemptions'] as const;
+
 /** The codes page: totals, codes, batches and redemptions. */
 export function CodesClient({
     stats,
@@ -707,8 +710,13 @@ export function CodesClient({
     const [editing, setEditing] = useState<Code | null>(null);
     const [creating, setCreating] = useState(false);
     const [batching, setBatching] = useState(false);
-    const [release, setRelease] = useState<Redemption | null>(null);
-    const [reason, setReason] = useState('');
+    const params = useSearchParams();
+    const view = VIEWS.find((v) => v === params.get('view')) ?? 'codes';
+    const counts = {
+        codes: codes.length,
+        batches: batches.length,
+        redemptions: redemptions.length,
+    };
 
     const rules = (c: Code) => {
         const out: string[] = [];
@@ -930,150 +938,163 @@ export function CodesClient({
     ];
 
     return (
-        <div className="grid gap-6">
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
-                <Stat
-                    label={t('codes.admin.stats.redemptions')}
-                    value={String(stats.redemptions)}
+        <AdminListPage
+            icon={<Ticket />}
+            title={t('codes.admin.title')}
+            description={t('codes.admin.description')}
+            actions={
+                <>
+                    <Button variant="outline" asChild>
+                        <a href="/bff/codes/export" download>
+                            <Download />
+                            {t('codes.admin.exportCsv')}
+                        </a>
+                    </Button>
+                    <Button
+                        variant="outline"
+                        onClick={() => setBatching(true)}
+                        data-testid="new-batch"
+                    >
+                        <Plus />
+                        {t('codes.admin.newBatch')}
+                    </Button>
+                    <Button
+                        onClick={() => setCreating(true)}
+                        data-testid="new-code"
+                    >
+                        <Plus />
+                        {t('codes.admin.newCode')}
+                    </Button>
+                </>
+            }
+            intro={
+                <div className="grid gap-6">
+                    <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
+                        <Stat
+                            label={t('codes.admin.stats.redemptions')}
+                            value={String(stats.redemptions)}
+                        />
+                        <Stat
+                            label={t('codes.admin.stats.discount')}
+                            value={money(stats.discount_total, 'USD')}
+                        />
+                        <Stat
+                            label={t('codes.admin.stats.live')}
+                            value={String(stats.live_discounts)}
+                        />
+                        <Stat
+                            label={t('codes.admin.stats.credits')}
+                            value={String(stats.credits_total)}
+                        />
+                        <Stat
+                            label={t('codes.admin.stats.balance')}
+                            value={money(stats.balance_total, 'USD')}
+                        />
+                        <Stat
+                            label={t('codes.admin.stats.trials')}
+                            value={String(stats.trial_extensions)}
+                        />
+                        <Stat
+                            label={t('codes.admin.stats.features')}
+                            value={String(stats.feature_unlocks)}
+                        />
+                    </div>
+                    <ViewChips
+                        label={t('codes.admin.title')}
+                        items={VIEWS.map((v) => ({
+                            href: v === 'codes' ? '/codes' : `/codes?view=${v}`,
+                            label: t(`codes.admin.tabs.${v}`),
+                            active: view === v,
+                            count: counts[v],
+                            testId: `codes-view-${v}`,
+                        }))}
+                    />
+                </div>
+            }
+        >
+            {view === 'codes' && (
+                <ClientDataTable
+                    rows={codes}
+                    columns={codeColumns}
+                    rowId={(c) => c.id}
+                    storageKey="admin-promo-codes"
+                    initialSort="-created"
+                    searchText={(c) =>
+                        `${c.code} ${c.note} ${c.batch?.name ?? ''}`
+                    }
+                    rowTestId="promo-code"
+                    empty={t('codes.admin.none')}
+                    onRowClick={setEditing}
+                    rowActions={(c) => (
+                        <Button
+                            size="xs"
+                            variant="ghost"
+                            onClick={() => setEditing(c)}
+                            data-testid="edit-code"
+                        >
+                            {t('codes.admin.edit')}
+                        </Button>
+                    )}
                 />
-                <Stat
-                    label={t('codes.admin.stats.discount')}
-                    value={money(stats.discount_total, 'USD')}
-                />
-                <Stat
-                    label={t('codes.admin.stats.live')}
-                    value={String(stats.live_discounts)}
-                />
-                <Stat
-                    label={t('codes.admin.stats.credits')}
-                    value={String(stats.credits_total)}
-                />
-                <Stat
-                    label={t('codes.admin.stats.balance')}
-                    value={money(stats.balance_total, 'USD')}
-                />
-                <Stat
-                    label={t('codes.admin.stats.trials')}
-                    value={String(stats.trial_extensions)}
-                />
-                <Stat
-                    label={t('codes.admin.stats.features')}
-                    value={String(stats.feature_unlocks)}
-                />
-            </div>
-            <Tabs defaultValue="codes">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <TabsList>
-                        <TabsTrigger value="codes">
-                            {t('codes.admin.tabs.codes')}
-                        </TabsTrigger>
-                        <TabsTrigger value="batches">
-                            {t('codes.admin.tabs.batches')}
-                        </TabsTrigger>
-                        <TabsTrigger value="redemptions">
-                            {t('codes.admin.tabs.redemptions')}
-                        </TabsTrigger>
-                    </TabsList>
-                    <div className="flex flex-wrap gap-2">
-                        <Button variant="outline" asChild>
-                            <a href="/bff/codes/export" download>
+            )}
+            {view === 'batches' && (
+                <ClientDataTable
+                    rows={batches}
+                    columns={batchColumns}
+                    rowId={(b) => b.id}
+                    storageKey="admin-promo-batches"
+                    initialSort="-created"
+                    searchText={(b) => `${b.name} ${b.prefix}`}
+                    rowTestId="promo-batch"
+                    empty={t('codes.admin.none')}
+                    rowActions={(b) => (
+                        <Button size="xs" variant="ghost" asChild>
+                            <a
+                                href={`/bff/codes/export?batch_id=${b.id}`}
+                                download
+                            >
                                 <Download />
-                                {t('codes.admin.exportCsv')}
+                                CSV
                             </a>
                         </Button>
-                        <Button
-                            variant="outline"
-                            onClick={() => setBatching(true)}
-                            data-testid="new-batch"
-                        >
-                            <Plus />
-                            {t('codes.admin.newBatch')}
-                        </Button>
-                        <Button
-                            onClick={() => setCreating(true)}
-                            data-testid="new-code"
-                        >
-                            <Plus />
-                            {t('codes.admin.newCode')}
-                        </Button>
-                    </div>
-                </div>
-                <TabsContent value="codes">
-                    <ClientDataTable
-                        rows={codes}
-                        columns={codeColumns}
-                        rowId={(c) => c.id}
-                        storageKey="admin-promo-codes"
-                        initialSort="-created"
-                        searchText={(c) =>
-                            `${c.code} ${c.note} ${c.batch?.name ?? ''}`
-                        }
-                        rowTestId="promo-code"
-                        empty={t('codes.admin.none')}
-                        rowActions={(c) => (
-                            <Button
-                                size="xs"
-                                variant="ghost"
-                                onClick={() => setEditing(c)}
-                                data-testid="edit-code"
-                            >
-                                {t('codes.admin.edit')}
-                            </Button>
-                        )}
-                    />
-                </TabsContent>
-                <TabsContent value="batches">
-                    <ClientDataTable
-                        rows={batches}
-                        columns={batchColumns}
-                        rowId={(b) => b.id}
-                        storageKey="admin-promo-batches"
-                        initialSort="-created"
-                        searchText={(b) => `${b.name} ${b.prefix}`}
-                        rowTestId="promo-batch"
-                        empty={t('codes.admin.none')}
-                        rowActions={(b) => (
-                            <Button size="xs" variant="ghost" asChild>
-                                <a
-                                    href={`/bff/codes/export?batch_id=${b.id}`}
-                                    download
-                                >
-                                    <Download />
-                                    CSV
-                                </a>
-                            </Button>
-                        )}
-                    />
-                </TabsContent>
-                <TabsContent value="redemptions">
-                    <ClientDataTable
-                        rows={redemptions}
-                        columns={redemptionColumns}
-                        rowId={(r) => r.id}
-                        storageKey="admin-promo-redemptions"
-                        initialSort="-created"
-                        searchText={(r) =>
-                            `${r.code} ${r.tenant?.name ?? ''} ${r.redeemed_by_email ?? ''}`
-                        }
-                        rowTestId="promo-redemption"
-                        empty={t('codes.admin.none')}
-                        rowActions={(r) =>
-                            r.status !== 'released' && (
-                                <Button
-                                    size="xs"
-                                    variant="outline"
-                                    onClick={() => {
-                                        setReason('');
-                                        setRelease(r);
-                                    }}
-                                >
-                                    {t('codes.admin.release')}
-                                </Button>
-                            )
-                        }
-                    />
-                </TabsContent>
-            </Tabs>
+                    )}
+                />
+            )}
+            {view === 'redemptions' && (
+                <ClientDataTable
+                    rows={redemptions}
+                    columns={redemptionColumns}
+                    rowId={(r) => r.id}
+                    storageKey="admin-promo-redemptions"
+                    initialSort="-created"
+                    searchText={(r) =>
+                        `${r.code} ${r.tenant?.name ?? ''} ${r.redeemed_by_email ?? ''}`
+                    }
+                    rowTestId="promo-redemption"
+                    empty={t('codes.admin.none')}
+                    rowActions={(r) =>
+                        r.status !== 'released' && (
+                            <ConfirmReason
+                                label={t('codes.admin.release')}
+                                title={t('codes.admin.releaseTitle')}
+                                description={t('codes.admin.releaseBody')}
+                                reasonLabel={t('codes.admin.reason')}
+                                testId="release-redemption"
+                                onConfirm={async (reason) => {
+                                    const ok = notify(
+                                        await releaseRedemptionAction(
+                                            r.id,
+                                            reason,
+                                        ),
+                                    );
+                                    if (ok) router.refresh();
+                                    return ok;
+                                }}
+                            />
+                        )
+                    }
+                />
+            )}
             {creating && (
                 <CodeDialog
                     code={null}
@@ -1101,51 +1122,6 @@ export function CodesClient({
                     features={features}
                 />
             )}
-            <Dialog
-                open={release !== null}
-                onOpenChange={(o) => !o && setRelease(null)}
-            >
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>
-                            {t('codes.admin.releaseTitle')}
-                        </DialogTitle>
-                        <DialogDescription>
-                            {t('codes.admin.releaseBody')}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <Field id="release-reason" label={t('codes.admin.reason')}>
-                        <Input
-                            id="release-reason"
-                            value={reason}
-                            onChange={(e) => setReason(e.target.value)}
-                        />
-                    </Field>
-                    <DialogFooter>
-                        <Button
-                            disabled={pending || reason.trim().length < 3}
-                            onClick={() =>
-                                start(async () => {
-                                    if (!release) return;
-                                    if (
-                                        notify(
-                                            await releaseRedemptionAction(
-                                                release.id,
-                                                reason.trim(),
-                                            ),
-                                        )
-                                    ) {
-                                        setRelease(null);
-                                        router.refresh();
-                                    }
-                                })
-                            }
-                        >
-                            {t('codes.admin.release')}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-        </div>
+        </AdminListPage>
     );
 }

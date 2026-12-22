@@ -21,10 +21,12 @@ import { ConversationList } from './conversation-list';
 import { ConversationView } from './conversation-view';
 import { InboxSearch } from './inbox-search';
 import type { InboxChip } from './list-logic';
+import { WaitingStrip } from './waiting-strip';
 
 /**
  * The inbox: a native large title with a search bar (the global search,
- * narrowed to conversations) and the new conversation action, then the list. Phones open a conversation over the
+ * narrowed to conversations) and the new conversation action, then the
+ * strip that says how many things wait (opening the overview) and the list. Phones open a conversation over the
  * tabs; wide windows show the list and the conversation side by side
  * (rotating keeps the selection).
  */
@@ -57,6 +59,7 @@ export function InboxScreen({
             selectedId={split ? current : undefined}
             initialChip={initialChip}
             query={debounced}
+            top={<WaitingStrip />}
             onSelect={(c) => {
                 if (split) setSelected(c.id);
                 else router.push(`/inbox/${c.id}`);

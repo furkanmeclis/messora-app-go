@@ -252,7 +252,6 @@ const support: Messages['support'] = {
             anyAssignee: 'Chiunque',
             me: 'Assegnate a me',
             none: 'Non assegnate',
-            apply: 'Filtra',
             anySource: 'Qualsiasi origine',
             source: {
                 panel: 'Pannello',
@@ -329,6 +328,7 @@ const support: Messages['support'] = {
                 rating: 'Valutazione',
                 message: 'Feedback',
                 company: 'Azienda',
+                person: 'Inviato da',
                 page: 'Pagina',
                 tags: 'Tag',
                 status: 'Stato',
@@ -342,6 +342,7 @@ const support: Messages['support'] = {
             tags: 'Tag',
             tagsHint: 'Separati da virgole',
             markReviewed: 'Segna come esaminato',
+            anyRating: 'Qualsiasi valutazione',
             convert: 'Trasforma in richiesta',
             converted: 'Richiesta creata',
             saved: 'Salvato',

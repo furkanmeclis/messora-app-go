@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Bot } from 'lucide-react';
 import { ClientDataTable } from '@/components/client-data-table';
 import { useFormatDateTime } from '@/components/display-preferences';
@@ -13,17 +14,37 @@ import { EmptyState } from '../admin-table';
 
 type Row = Schemas['PlatformAssistantUsage'];
 
-/** Turns, tool calls, tokens and credits of the assistant per workspace. */
-export function AssistantUsageTable({
-    rows,
+/** The period of the report (URL parameter days), in the filter bar. */
+export function PeriodLinks({
     days,
     periods,
 }: {
-    rows: Row[];
     days: number;
     periods: number[];
 }) {
     const t = useT();
+    return (
+        <div className="flex flex-wrap items-center gap-1.5">
+            {periods.map((p) => (
+                <Button
+                    key={p}
+                    asChild
+                    size="sm"
+                    variant={p === days ? 'default' : 'outline'}
+                >
+                    <Link href={`/assistant-usage?days=${p}`}>
+                        {t('assistant.admin.days', { count: p })}
+                    </Link>
+                </Button>
+            ))}
+        </div>
+    );
+}
+
+/** Turns, tool calls, tokens and credits of the assistant per workspace. */
+export function AssistantUsageTable({ rows }: { rows: Row[] }) {
+    const t = useT();
+    const router = useRouter();
     const { number: n, amount } = useNumbers();
     const locale = useLocale();
     const fmt = useFormatDateTime();
@@ -37,20 +58,6 @@ export function AssistantUsageTable({
     );
     return (
         <div className="grid gap-4" data-testid="assistant-usage">
-            <div className="flex flex-wrap items-center gap-2">
-                {periods.map((p) => (
-                    <Button
-                        key={p}
-                        asChild
-                        size="sm"
-                        variant={p === days ? 'default' : 'outline'}
-                    >
-                        <Link href={`/assistant-usage?days=${p}`}>
-                            {t('assistant.admin.days', { count: p })}
-                        </Link>
-                    </Button>
-                ))}
-            </div>
             <div className="grid gap-3 sm:grid-cols-3">
                 {[
                     [t('assistant.admin.cols.tenants'), n(rows.length)],
@@ -78,6 +85,7 @@ export function AssistantUsageTable({
                 storageKey="admin:assistant-usage"
                 initialSort="-credits"
                 rowTestId="assistant-usage-row"
+                onRowClick={(r) => router.push(`/tenants/${r.tenant.id}`)}
                 searchText={(r) => `${r.tenant.name} ${r.tenant.slug}`}
                 searchPlaceholder={t('assistant.admin.search')}
                 empty={

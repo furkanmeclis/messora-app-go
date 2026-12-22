@@ -29,14 +29,11 @@ import { confirmAbandon } from '@/lib/coexistence';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { onboardingAction, readOnboardingAction } from '../../admin-actions';
+import { AdminDetailPage, FactsCard } from '../detail-page';
 import {
-    ClearFilters,
-    DateRange,
     EmptyState,
     Facts,
-    SearchBox,
     ServerTable,
-    StatusChips,
     type AdminColumn,
 } from '../admin-table';
 
@@ -249,7 +246,7 @@ export function StatCards({ stats }: { stats: Stats }) {
         { key: 'cancelled', tone: 'text-muted-foreground' },
     ];
     return (
-        <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {cards.map((c) => (
                 <div
                     key={c.key}
@@ -279,13 +276,11 @@ export function OnboardingList({
     total,
     page,
     pageSize,
-    stats,
 }: {
     rows: Onboarding[];
     total: number;
     page: number;
     pageSize: number;
-    stats: Stats;
 }) {
     const t = useT();
     const router = useRouter();
@@ -389,171 +384,136 @@ export function OnboardingList({
         },
     ];
     return (
-        <>
-            <StatCards stats={stats} />
-            <ServerTable
-                rows={rows}
-                total={total}
-                page={page}
-                pageSize={pageSize}
-                columns={columns}
-                rowId={(o) => o.id}
-                storageKey="onboardings"
-                csvName="onboardings"
-                rowTestId="onboarding-row"
-                onRowClick={(o) => router.push(`/onboardings/${o.id}`)}
-                rowMenu={(o) => [
-                    [
-                        {
-                            id: 'open',
-                            label: t('admin.table.details'),
-                            icon: Eye,
-                            run: () => router.push(`/onboardings/${o.id}`),
-                        },
-                        {
-                            id: 'tenant',
-                            label: t('admin.onboardings.openCompany'),
-                            icon: Building2,
-                            run: () => router.push(`/tenants/${o.tenant.id}`),
-                        },
-                    ],
-                ]}
-                toolbar={
-                    <>
-                        <SearchBox
-                            placeholder={t('admin.onboardings.search')}
-                        />
-                        <StatusChips
-                            allLabel={t('admin.table.all')}
-                            chips={[
-                                {
-                                    value: 'failed',
-                                    label: t('admin.onboardings.status.failed'),
-                                    tone: 'bad',
-                                    count: stats.failed,
-                                },
-                                {
-                                    value: 'running',
-                                    label: t(
-                                        'admin.onboardings.status.running',
-                                    ),
-                                    tone: 'default',
-                                    count: stats.running,
-                                },
-                                {
-                                    value: 'completed',
-                                    label: t(
-                                        'admin.onboardings.status.completed',
-                                    ),
-                                    tone: 'good',
-                                    count: stats.completed,
-                                },
-                                {
-                                    value: 'cancelled',
-                                    label: t(
-                                        'admin.onboardings.status.cancelled',
-                                    ),
-                                    tone: 'muted',
-                                    count: stats.cancelled,
-                                },
-                            ]}
-                        />
-                        <DateRange />
-                        <ClearFilters keys={['q', 'status', 'from', 'to']} />
-                    </>
-                }
-                empty={
-                    <EmptyState
-                        icon={<Workflow />}
-                        title={t('admin.onboardings.empty')}
-                        hint={t('admin.onboardings.emptyHint')}
-                    />
-                }
-            />
-        </>
+        <ServerTable
+            rows={rows}
+            total={total}
+            page={page}
+            pageSize={pageSize}
+            columns={columns}
+            rowId={(o) => o.id}
+            storageKey="onboardings"
+            csvName="onboardings"
+            rowTestId="onboarding-row"
+            onRowClick={(o) => router.push(`/onboardings/${o.id}`)}
+            rowMenu={(o) => [
+                [
+                    {
+                        id: 'open',
+                        label: t('admin.table.details'),
+                        icon: Eye,
+                        run: () => router.push(`/onboardings/${o.id}`),
+                    },
+                    {
+                        id: 'tenant',
+                        label: t('admin.onboardings.openCompany'),
+                        icon: Building2,
+                        run: () => router.push(`/tenants/${o.tenant.id}`),
+                    },
+                ],
+            ]}
+            empty={
+                <EmptyState
+                    icon={<Workflow />}
+                    title={t('admin.onboardings.empty')}
+                    hint={t('admin.onboardings.emptyHint')}
+                />
+            }
+        />
     );
 }
 
 /** One onboarding: facts, the step timeline and the actions. */
-export function OnboardingDetail({ o }: { o: Onboarding }) {
+export function OnboardingDetail({
+    o,
+    title,
+    description,
+}: {
+    o: Onboarding;
+    title: string;
+    description: string;
+}) {
     const t = useT();
     const fmt = useFormatDateTime();
     return (
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <AdminDetailPage
+            icon={<Workflow />}
+            title={title}
+            description={description}
+            status={<OnboardingStatusBadge status={o.status} />}
+            facts={
+                <>
+                    <FactsCard>
+                        <Facts
+                            items={[
+                                {
+                                    label: t(
+                                        'admin.onboardings.columns.company',
+                                    ),
+                                    value: (
+                                        <Link
+                                            href={`/tenants/${o.tenant.id}`}
+                                            className="hover:underline"
+                                        >
+                                            {o.tenant.name}
+                                        </Link>
+                                    ),
+                                },
+                                { label: 'WABA', value: o.waba_id, mono: true },
+                                {
+                                    label: t('admin.onboardings.columns.phone'),
+                                    value: o.phone_number_id,
+                                    mono: true,
+                                },
+                                {
+                                    label: t('admin.onboardings.business'),
+                                    value: o.business_id,
+                                    mono: true,
+                                },
+                                {
+                                    label: t(
+                                        'admin.onboardings.columns.attempts',
+                                    ),
+                                    value: String(o.attempts),
+                                },
+                                {
+                                    label: t('admin.onboardings.pin'),
+                                    value: o.pin_generated
+                                        ? t('admin.onboardings.pinGenerated')
+                                        : t('admin.onboardings.pinOwn'),
+                                },
+                                {
+                                    label: t('admin.onboardings.started'),
+                                    value: fmt(o.created_at),
+                                },
+                                {
+                                    label: t(
+                                        'admin.onboardings.columns.updated',
+                                    ),
+                                    value: fmt(o.updated_at),
+                                },
+                                {
+                                    label: t('admin.onboardings.completed'),
+                                    value: o.completed_at
+                                        ? fmt(o.completed_at)
+                                        : null,
+                                },
+                            ]}
+                        />
+                    </FactsCard>
+                    {(o.status === 'failed' || o.status === 'running') && (
+                        <FactsCard title={t('admin.onboardings.actions')}>
+                            <OnboardingActions o={o} />
+                        </FactsCard>
+                    )}
+                </>
+            }
+        >
             <section className="rounded-2xl border bg-card p-5 shadow-xs">
                 <h2 className="mb-4 font-semibold">
                     {t('admin.onboardings.timeline')}
                 </h2>
                 <Timeline o={o} />
             </section>
-            <div className="grid content-start gap-5">
-                <section className="rounded-2xl border bg-card p-5 shadow-xs">
-                    <Facts
-                        items={[
-                            {
-                                label: t('admin.onboardings.columns.company'),
-                                value: (
-                                    <Link
-                                        href={`/tenants/${o.tenant.id}`}
-                                        className="hover:underline"
-                                    >
-                                        {o.tenant.name}
-                                    </Link>
-                                ),
-                            },
-                            {
-                                label: t('admin.onboardings.columns.status'),
-                                value: (
-                                    <OnboardingStatusBadge status={o.status} />
-                                ),
-                            },
-                            { label: 'WABA', value: o.waba_id, mono: true },
-                            {
-                                label: t('admin.onboardings.columns.phone'),
-                                value: o.phone_number_id,
-                                mono: true,
-                            },
-                            {
-                                label: t('admin.onboardings.business'),
-                                value: o.business_id,
-                                mono: true,
-                            },
-                            {
-                                label: t('admin.onboardings.columns.attempts'),
-                                value: String(o.attempts),
-                            },
-                            {
-                                label: t('admin.onboardings.pin'),
-                                value: o.pin_generated
-                                    ? t('admin.onboardings.pinGenerated')
-                                    : t('admin.onboardings.pinOwn'),
-                            },
-                            {
-                                label: t('admin.onboardings.started'),
-                                value: fmt(o.created_at),
-                            },
-                            {
-                                label: t('admin.onboardings.columns.updated'),
-                                value: fmt(o.updated_at),
-                            },
-                            {
-                                label: t('admin.onboardings.completed'),
-                                value: o.completed_at
-                                    ? fmt(o.completed_at)
-                                    : null,
-                            },
-                        ]}
-                    />
-                </section>
-                {(o.status === 'failed' || o.status === 'running') && (
-                    <section className="rounded-2xl border bg-card p-5 shadow-xs">
-                        <h2 className="mb-3 font-semibold">
-                            {t('admin.onboardings.actions')}
-                        </h2>
-                        <OnboardingActions o={o} />
-                    </section>
-                )}
-            </div>
-        </div>
+        </AdminDetailPage>
     );
 }

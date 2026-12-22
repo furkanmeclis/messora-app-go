@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { Kbd } from '@/components/ui/kbd';
 import { useT } from '@/i18n/client';
-import { allItems, type NavContext } from './nav';
+import { goTargets, type NavContext } from './nav';
 
 function typing(e: KeyboardEvent) {
     const el = e.target as HTMLElement | null;
@@ -34,10 +34,7 @@ export function AdminShortcuts({ nav }: { nav: NavContext }) {
     const router = useRouter();
     const [help, setHelp] = useState(false);
     const pendingG = useRef(0);
-    const items = useMemo(
-        () => allItems(nav).filter((e) => e.item.goKey),
-        [nav],
-    );
+    const items = useMemo(() => goTargets(nav), [nav]);
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
@@ -52,10 +49,10 @@ export function AdminShortcuts({ nav }: { nav: NavContext }) {
             }
             if (Date.now() - pendingG.current < 1200) {
                 pendingG.current = 0;
-                const hit = items.find((i) => i.item.goKey === key);
+                const hit = items.find((i) => i.goKey === key);
                 if (hit) {
                     e.preventDefault();
-                    router.push(hit.item.href);
+                    router.push(hit.href);
                 }
                 return;
             }
@@ -122,7 +119,7 @@ export function AdminShortcuts({ nav }: { nav: NavContext }) {
                             {t('shortcuts.navigation')}
                         </h3>
                         <ul className="divide-y">
-                            {items.map(({ item }) => (
+                            {items.map((item) => (
                                 <Fragment key={item.href}>
                                     {row(
                                         t(item.label),
@@ -132,7 +129,7 @@ export function AdminShortcuts({ nav }: { nav: NavContext }) {
                                                 {t('shortcuts.then')}
                                             </span>
                                             <Kbd>
-                                                {item.goKey!.toUpperCase()}
+                                                {item.goKey.toUpperCase()}
                                             </Kbd>
                                         </>,
                                     )}

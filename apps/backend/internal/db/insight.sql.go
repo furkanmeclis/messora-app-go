@@ -347,7 +347,12 @@ SELECT
     (SELECT count(*) FROM feedback_items WHERE status = 'new') AS new_feedback,
     (SELECT count(*) FROM error_events WHERE status = 'open') AS open_errors,
     (SELECT coalesce(max(last_seen), 'epoch') FROM error_events WHERE status = 'open')::timestamptz AS last_error_at,
-    (SELECT count(*) FROM meta_onboardings WHERE status = 'failed') AS failed_onboardings
+    (SELECT count(*) FROM meta_onboardings WHERE status = 'failed') AS failed_onboardings,
+    (SELECT count(*) FROM support_tickets WHERE status = 'open' AND assignee_id = $1::uuid) AS my_tickets,
+    (SELECT count(*) FROM support_tickets WHERE status = 'open' AND assignee_id = $1::uuid
+        AND ((first_responded_at IS NULL AND first_response_due_at < now()) OR resolution_due_at < now())) AS my_tickets_overdue,
+    (SELECT count(*) FROM mobile_error_issues WHERE status = 'open') AS open_mobile_errors,
+    (SELECT coalesce(max(last_seen), 'epoch') FROM mobile_error_issues WHERE status = 'open')::timestamptz AS last_mobile_error_at
 `
 
 type OverviewAttentionRow struct {
@@ -376,12 +381,17 @@ type OverviewAttentionRow struct {
 	OpenErrors           int64
 	LastErrorAt          time.Time
 	FailedOnboardings    int64
+	MyTickets            int64
+	MyTicketsOverdue     int64
+	OpenMobileErrors     int64
+	LastMobileErrorAt    time.Time
 }
 
 // ── Overview (platform role) ────────────────────────────────────────────────
-// What waits for the platform's team, each with a list in the panel.
-func (q *Queries) OverviewAttention(ctx context.Context) (OverviewAttentionRow, error) {
-	row := q.db.QueryRow(ctx, overviewAttention)
+// What waits for the platform's team, each with a list in the panel;
+// my_tickets are the open tickets assigned to the admin who asks.
+func (q *Queries) OverviewAttention(ctx context.Context, adminID uuid.UUID) (OverviewAttentionRow, error) {
+	row := q.db.QueryRow(ctx, overviewAttention, adminID)
 	var i OverviewAttentionRow
 	err := row.Scan(
 		&i.PastDue,
@@ -409,6 +419,10 @@ func (q *Queries) OverviewAttention(ctx context.Context) (OverviewAttentionRow, 
 		&i.OpenErrors,
 		&i.LastErrorAt,
 		&i.FailedOnboardings,
+		&i.MyTickets,
+		&i.MyTicketsOverdue,
+		&i.OpenMobileErrors,
+		&i.LastMobileErrorAt,
 	)
 	return i, err
 }

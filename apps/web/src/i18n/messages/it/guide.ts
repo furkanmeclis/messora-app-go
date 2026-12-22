@@ -17,12 +17,6 @@ const guide: Messages['guide'] = {
     title: 'Suggerimenti per il Suo settore',
     description:
         'Punti di partenza pronti: esempi di messaggi modello, automazioni configurate per il Suo settore e consigli rapidi.',
-    dashboardCard: 'Suggerimenti per il Suo settore',
-    dashboardCardBody:
-        'Esempi di modelli, automazioni e consigli scelti per {sector}.',
-    dashboardCardNone:
-        'Scelga il Suo settore per ricevere esempi di modelli, automazioni e consigli.',
-    open: 'Vedi suggerimenti',
     templates: 'Esempi di messaggi modello',
     templatesHint:
         'Salvati come bozze: li controlli nell’editor dei modelli, poi li invii a Meta per l’approvazione.',

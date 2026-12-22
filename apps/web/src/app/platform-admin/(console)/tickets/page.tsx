@@ -5,8 +5,9 @@ import { Button } from '@/components/ui/button';
 import { getT } from '@/i18n/server';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
-import { Heading } from '../heading';
-import { InboxClient } from './inbox-client';
+import { adminStatus } from '@/lib/support';
+import { AdminListPage } from '../list-page';
+import { InboxClient, TicketSelects } from './inbox-client';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -68,34 +69,53 @@ export default async function TicketsPage({
         ),
     ]);
     return (
-        <>
-            <Heading
-                icon={<LifeBuoy />}
-                title={t('support.admin.inbox.title')}
-                description={t('support.admin.inbox.description')}
-                actions={
-                    <Button asChild variant="outline">
-                        <Link href="/settings/support">
-                            <Settings />
-                            {t('support.admin.nav.settings')}
-                        </Link>
-                    </Button>
-                }
-            />
-            <InboxClient
-                list={list}
-                categories={settings.categories}
-                admins={admins}
-                filters={{
-                    status: STATUSES.includes(status) ? status : 'all',
-                    category: q.get('category') ?? '',
-                    priority: q.get('priority') ?? '',
-                    assignee: q.get('assignee') ?? '',
-                    tenant: q.get('tenant_id') ?? '',
-                    source: q.get('source') ?? '',
-                    q: q.get('q') ?? '',
-                }}
-            />
-        </>
+        <AdminListPage
+            icon={<LifeBuoy />}
+            title={t('support.admin.inbox.title')}
+            description={t('support.admin.inbox.description')}
+            actions={
+                <Button asChild variant="outline">
+                    <Link href="/settings/support">
+                        <Settings />
+                        {t('support.admin.nav.settings')}
+                    </Link>
+                </Button>
+            }
+            filters={{
+                search: { placeholder: t('support.admin.inbox.search') },
+                chips: {
+                    allLabel: t('support.admin.inbox.all'),
+                    // Open tickets by default; "all" shows every status.
+                    allValue: 'all',
+                    fallback: 'open',
+                    chips: STATUSES.map((s) => ({
+                        value: s,
+                        label: adminStatus(t, s),
+                        count: list.counts[s as keyof typeof list.counts],
+                        tone:
+                            s === 'open'
+                                ? 'warn'
+                                : s === 'pending'
+                                  ? 'default'
+                                  : 'muted',
+                    })),
+                },
+                selects: (
+                    <TicketSelects
+                        categories={settings.categories}
+                        admins={admins}
+                    />
+                ),
+                selectParams: [
+                    'category',
+                    'source',
+                    'priority',
+                    'assignee',
+                    'tenant_id',
+                ],
+            }}
+        >
+            <InboxClient list={list} categories={settings.categories} />
+        </AdminListPage>
     );
 }

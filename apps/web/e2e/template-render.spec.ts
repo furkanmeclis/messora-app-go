@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { homeHeading } from './regexp';
 
 /**
  * Sent templates in the conversation view look like what the customer
@@ -58,13 +59,13 @@ function seedConversation(phone: string, name: string, text: string): string {
         RETURNING id;`);
 }
 
-async function signIn(page: Page, welcome = 'Welcome') {
+async function signIn(page: Page, locale: 'en' | 'tr' = 'en') {
     await page.goto('/login');
     await page.getByLabel('E-mail').fill(AGENT.email);
     await page.getByLabel('Password', { exact: true }).fill(AGENT.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(
-        page.getByRole('heading', { name: new RegExp(`${welcome}.*Ari`) }),
+        page.getByRole('heading', { name: homeHeading('Ari', locale) }),
     ).toBeVisible();
 }
 
@@ -501,7 +502,7 @@ test('every template type, older messages and deleted templates render', async (
         viewport: { width: 1440, height: 2400 },
     });
     try {
-        await signIn(tr, 'Hoş geldiniz');
+        await signIn(tr, 'tr');
         await tr.goto(`/inbox?c=${conversationId}`);
         const trBubbles = tr.getByTestId('template-message');
         await expect(trBubbles.nth(5)).toContainText(

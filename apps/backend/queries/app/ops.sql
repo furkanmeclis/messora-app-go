@@ -160,3 +160,95 @@ LEFT JOIN phone_numbers pn ON pn.id = e.phone_number_id
 WHERE e.occurred_at >= @since
 ORDER BY e.occurred_at DESC
 LIMIT @lim;
+
+-- name: OpsPulseInbound :one
+-- Pulse (the overview's trend figures): every query counts the last 7 days
+-- [mid_at, to_at) as value and the 7 before [from_at, mid_at) as previous.
+-- since_id is the UUIDv7 bound of from_at; with tenant_id = app_tenant_id()
+-- the index messages_tenant_id_id_key limits a message scan to the
+-- tenant's window (as InsightFailures); imported history never counts. Here: messages from
+-- customers, reactions and system notices left out.
+SELECT count(*) FILTER (WHERE created_at >= @mid_at::timestamptz)::bigint AS value,
+    count(*) FILTER (WHERE created_at < @mid_at::timestamptz)::bigint AS previous
+FROM messages
+WHERE tenant_id = app_tenant_id() AND id >= @since_id::uuid AND direction = 'inbound' AND source <> 'history'
+  AND type NOT IN ('reaction', 'unsupported', 'system')
+  AND created_at >= @from_at::timestamptz AND created_at < @to_at::timestamptz;
+
+-- name: OpsPulseFirstResponse :one
+-- Median seconds (rounded) from a customer's message that opens a wait (the
+-- conversation's previous message is ours, or there is none in the window)
+-- to the next reply; *_waits count the answered waits (0: no median). A
+-- reply is any outbound message that is not a campaign's (one written on
+-- the phone counts: a person answered); failed messages never reached the
+-- customer. Waits over 7 days are ignored; a wait belongs to the period it
+-- opened in.
+WITH m AS (
+    SELECT direction, created_at,
+        lag(direction) OVER w AS prev_direction,
+        min(CASE WHEN direction = 'outbound' AND source <> 'campaign' THEN created_at END)
+            OVER (w ROWS BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING) AS answered_at
+    FROM messages
+    WHERE tenant_id = app_tenant_id() AND id >= @since_id::uuid AND source <> 'history'
+      AND type NOT IN ('reaction', 'unsupported', 'system')
+      AND NOT (direction = 'outbound' AND status = 'failed')
+      AND created_at >= @from_at::timestamptz AND created_at < @to_at::timestamptz
+    WINDOW w AS (PARTITION BY contact_id, phone_number_id ORDER BY created_at, id)
+), waits AS (
+    SELECT created_at AS opened_at, extract(epoch FROM answered_at - created_at)::float8 AS seconds
+    FROM m
+    WHERE direction = 'inbound' AND prev_direction IS DISTINCT FROM 'inbound'
+      AND answered_at IS NOT NULL AND answered_at - created_at <= interval '7 days'
+)
+SELECT
+    coalesce(round(percentile_cont(0.5) WITHIN GROUP (ORDER BY seconds) FILTER (WHERE opened_at >= @mid_at::timestamptz)), 0)::bigint AS value,
+    coalesce(round(percentile_cont(0.5) WITHIN GROUP (ORDER BY seconds) FILTER (WHERE opened_at < @mid_at::timestamptz)), 0)::bigint AS previous,
+    count(*) FILTER (WHERE opened_at >= @mid_at::timestamptz)::bigint AS value_waits,
+    count(*) FILTER (WHERE opened_at < @mid_at::timestamptz)::bigint AS previous_waits
+FROM waits;
+
+-- name: OpsPulseCampaignRead :one
+-- Campaign messages sent (accepted by Meta) per period and how many of
+-- them were read.
+SELECT count(*) FILTER (WHERE created_at >= @mid_at::timestamptz)::bigint AS sent,
+    count(*) FILTER (WHERE created_at >= @mid_at::timestamptz AND (status = 'read' OR read_at IS NOT NULL))::bigint AS read,
+    count(*) FILTER (WHERE created_at < @mid_at::timestamptz)::bigint AS previous_sent,
+    count(*) FILTER (WHERE created_at < @mid_at::timestamptz AND (status = 'read' OR read_at IS NOT NULL))::bigint AS previous_read
+FROM messages
+WHERE tenant_id = app_tenant_id() AND id >= @since_id::uuid AND direction = 'outbound' AND source = 'campaign'
+  AND status IN ('sent', 'delivered', 'read')
+  AND created_at >= @from_at::timestamptz AND created_at < @to_at::timestamptz;
+
+-- name: OpsPulseAIOnly :one
+-- Conversations answered only by the AI in a period: at least one outbound
+-- message tied to an AI request that did not fail, none written by a person (in the panel or
+-- on the phone; API keys and the system do not count), and no handoff
+-- raised, all within that period.
+WITH per AS (
+    SELECT contact_id, phone_number_id, created_at >= @mid_at::timestamptz AS cur,
+        coalesce(bool_or(ai_usage_id IS NOT NULL AND status <> 'failed'), false) AS ai,
+        coalesce(bool_or(sent_by IN ('user', 'phone')), false) AS person
+    FROM messages
+    WHERE tenant_id = app_tenant_id() AND id >= @since_id::uuid AND direction = 'outbound' AND source <> 'history'
+      AND created_at >= @from_at::timestamptz AND created_at < @to_at::timestamptz
+    GROUP BY 1, 2, 3
+)
+SELECT count(*) FILTER (WHERE per.cur)::bigint AS value,
+    count(*) FILTER (WHERE NOT per.cur)::bigint AS previous
+FROM per
+JOIN conversations c ON c.contact_id = per.contact_id AND c.phone_number_id = per.phone_number_id
+WHERE per.ai AND NOT per.person
+  AND NOT EXISTS (
+    SELECT 1 FROM conversation_handoffs h
+    WHERE h.conversation_id = c.id AND h.id >= @since_id::uuid
+      AND h.created_at >= CASE WHEN per.cur THEN @mid_at::timestamptz ELSE @from_at::timestamptz END
+      AND h.created_at < CASE WHEN per.cur THEN @to_at::timestamptz ELSE @mid_at::timestamptz END);
+
+-- name: OpsPulseClosed :one
+-- Conversations closed per period. Served by conversation_activity_closed_idx
+-- (tenant_id, created_at) WHERE kind = 'closed'.
+SELECT count(DISTINCT conversation_id) FILTER (WHERE created_at >= @mid_at::timestamptz)::bigint AS value,
+    count(DISTINCT conversation_id) FILTER (WHERE created_at < @mid_at::timestamptz)::bigint AS previous
+FROM conversation_activity
+WHERE tenant_id = app_tenant_id() AND id >= @since_id::uuid AND kind = 'closed'
+  AND created_at >= @from_at::timestamptz AND created_at < @to_at::timestamptz;

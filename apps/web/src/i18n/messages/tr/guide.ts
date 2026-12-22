@@ -17,12 +17,6 @@ const guide: Messages['guide'] = {
     title: 'Sektörünüz için öneriler',
     description:
         'Hazır başlangıç noktaları: örnek şablon mesajları, sektörünüze göre ayarlanmış otomasyonlar ve kısa ipuçları.',
-    dashboardCard: 'Sektörünüz için öneriler',
-    dashboardCardBody:
-        '{sector} için seçilmiş örnek şablonlar, otomasyonlar ve ipuçları.',
-    dashboardCardNone:
-        'Sektörünüzü seçin; örnek şablon, otomasyon ve ipuçlarını görün.',
-    open: 'Önerileri gör',
     templates: 'Örnek şablon mesajları',
     templatesHint:
         'Taslak olarak kaydedilir: şablon oluşturucuda gözden geçirip Meta onayına gönderin.',

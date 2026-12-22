@@ -3,7 +3,7 @@ import { ReceiptText } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
-import { Heading } from '../heading';
+import { AdminListPage } from '../list-page';
 import { apiQuery } from '../table-params';
 import { InvoicesTable } from './invoices-client';
 
@@ -32,13 +32,27 @@ export default async function InvoicesPage({
         ),
     ]);
     return (
-        <>
-            <Heading
-                icon={<ReceiptText />}
-                title={t('billing.admin.invoices.title')}
-                description={t('billing.admin.invoices.description')}
-            />
+        <AdminListPage
+            icon={<ReceiptText />}
+            title={t('billing.admin.invoices.title')}
+            description={t('billing.admin.invoices.description')}
+            filters={{
+                search: { placeholder: t('admin.invoices.search') },
+                chips: {
+                    allLabel: t('billing.admin.invoices.all'),
+                    allValue: 'all',
+                    fallback: 'pending',
+                    chips: STATUSES.map((s) => ({
+                        value: s,
+                        label: t(`billing.docs.invoiceState.${s}`),
+                        tone: s === 'issued' ? 'good' : 'warn',
+                    })),
+                },
+                dateRange: true,
+                selectParams: ['tenant_id'],
+            }}
+        >
             <InvoicesTable key={q.toString()} rows={rows} />
-        </>
+        </AdminListPage>
     );
 }

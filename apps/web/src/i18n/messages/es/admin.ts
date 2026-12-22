@@ -12,7 +12,6 @@ const admin: Messages['admin'] = {
         system: 'Sistema',
     },
     nav: {
-        system: 'Sistema',
         failedJobs: 'Tareas fallidas',
         onboardings: 'Altas de Tech Provider',
     },
@@ -24,6 +23,8 @@ const admin: Messages['admin'] = {
         to: 'Hasta',
         clearDates: 'Borrar fechas',
         clearFilters: 'Quitar filtros',
+        filters: 'Filtros',
+        reasonHint: 'Escriba al menos {min} caracteres.',
         csv: 'CSV',
         open: 'Abrir',
         details: 'Detalles',

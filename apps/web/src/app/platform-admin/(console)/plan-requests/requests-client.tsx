@@ -24,15 +24,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import { resolvePlanRequestAction } from '../../plan-actions';
-import {
-    ClearFilters,
-    CsvButton,
-    DateRange,
-    EmptyState,
-    SearchBox,
-    StatusChips,
-    type AdminClientColumn,
-} from '../admin-table';
+import { CsvButton, EmptyState, type AdminClientColumn } from '../admin-table';
 
 type Req = Schemas['PlatformPlanRequest'];
 
@@ -190,44 +182,11 @@ export function RequestsClient({
                     ],
                 ]}
                 toolbar={
-                    <>
-                        <SearchBox placeholder={t('admin.requests.search')} />
-                        <StatusChips
-                            allLabel={t('plans.admin.requests.all')}
-                            allValue="all"
-                            fallback="open"
-                            chips={[
-                                {
-                                    value: 'open',
-                                    label: t(
-                                        'plans.admin.requests.status.open',
-                                    ),
-                                    tone: 'warn',
-                                },
-                                {
-                                    value: 'done',
-                                    label: t(
-                                        'plans.admin.requests.status.done',
-                                    ),
-                                    tone: 'good',
-                                },
-                                {
-                                    value: 'declined',
-                                    label: t(
-                                        'plans.admin.requests.status.declined',
-                                    ),
-                                    tone: 'muted',
-                                },
-                            ]}
-                        />
-                        <DateRange />
-                        <ClearFilters keys={['q', 'from', 'to']} />
-                        <CsvButton
-                            rows={requests}
-                            columns={columns}
-                            name="plan-requests"
-                        />
-                    </>
+                    <CsvButton
+                        rows={requests}
+                        columns={columns}
+                        name="plan-requests"
+                    />
                 }
                 empty={
                     <EmptyState

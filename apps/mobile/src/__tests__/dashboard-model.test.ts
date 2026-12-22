@@ -1,5 +1,22 @@
 import {
-    activitySeries,
+    attentionOf,
+    dayPart,
+    summaryClause,
+    waitingCount,
+    type AttentionContext,
+} from '@/features/dashboard/attention';
+import {
+    PULSE_MS,
+    isLiveLeader,
+    opsEffect,
+    sectionsFor,
+} from '@/features/dashboard/api';
+import {
+    figureView,
+    homeFigures,
+    visibleFigures,
+} from '@/features/dashboard/figures';
+import {
     applyCampaign,
     formatDuration,
     isSending,
@@ -97,19 +114,6 @@ describe('dashboard model', () => {
         expect(isSending(o)).toBe(true);
     });
 
-    test('fills the 24 hours of activity', () => {
-        const now = new Date('2026-11-29T12:30:00Z');
-        const s = activitySeries(
-            [{ hour: '2026-11-29T11:00:00Z', outbound: 4, inbound: 2 }],
-            now,
-            'en-GB',
-        );
-        expect(s.outbound).toHaveLength(24);
-        expect(s.outbound[22]!.value).toBe(4);
-        expect(s.inbound[22]!.value).toBe(2);
-        expect(s.outbound[23]!.value).toBe(0);
-    });
-
     test('formats durations and waiting times', () => {
         const u = { h: 'h', m: 'min', s: 's', d: 'd' };
         expect(formatDuration(45, u)).toBe('45 s');
@@ -119,6 +123,350 @@ describe('dashboard model', () => {
         expect(waitingFor('2026-11-29T11:48:00Z', now, u)).toBe('12 min');
         expect(waitingFor('2026-11-29T09:00:00Z', now, u)).toBe('3 h');
         expect(waitingFor('2026-11-26T12:00:00Z', now, u)).toBe('3 d');
+    });
+});
+
+// The web twin is apps/web/src/lib/home.test.ts: same fixture numbers.
+const metric = (value: number, previous: number) => ({ value, previous });
+
+describe('home figures', () => {
+    test('figures hide zero periods', () => {
+        const figures = homeFigures({
+            window_days: 7,
+            inbound: metric(0, 0),
+            closed: metric(4, 0),
+        });
+        expect(figures.map((f) => f.key)).toEqual(['closed']);
+        expect(homeFigures(undefined)).toEqual([]);
+        expect(visibleFigures([undefined, metric(0, 0)])).toEqual([]);
+    });
+
+    test('aiOnly replaces closed', () => {
+        const both = homeFigures({
+            window_days: 7,
+            inbound: metric(10, 8),
+            first_response_seconds: metric(60, 90),
+            campaign_read_rate: metric(5000, 4000),
+            ai_only: metric(3, 1),
+            closed: metric(9, 7),
+        });
+        expect(both.map((f) => f.key)).toEqual([
+            'inbound',
+            'firstResponse',
+            'readRate',
+            'aiOnly',
+        ]);
+        const noAI = homeFigures({
+            window_days: 7,
+            inbound: metric(10, 8),
+            closed: metric(9, 7),
+        });
+        expect(noAI.map((f) => f.key)).toEqual(['inbound', 'closed']);
+        // AI on but it answered nothing in either week: closed takes its place.
+        const quiet = homeFigures({
+            window_days: 7,
+            ai_only: metric(0, 0),
+            closed: metric(2, 1),
+        });
+        expect(quiet.map((f) => f.key)).toEqual(['closed']);
+    });
+
+    test('a faster first response is the good direction', () => {
+        const [f] = homeFigures({
+            window_days: 7,
+            first_response_seconds: metric(60, 120),
+        });
+        expect(f).toEqual({
+            key: 'firstResponse',
+            value: 60,
+            previous: 120,
+            better: 'down',
+        });
+    });
+
+    test('figures read as a signed change, coloured by the good direction', () => {
+        const t = ((k: string, v?: object) =>
+            k + JSON.stringify(v ?? {})) as never;
+        const dur = (s: number) => `${s}s`;
+        expect(
+            figureView(
+                { key: 'inbound', value: 120, previous: 100, better: 'up' },
+                t,
+                'en-GB',
+                dur,
+            ),
+        ).toEqual({
+            value: '120',
+            change: '+20%',
+            tone: 'good',
+            direction: 'up',
+        });
+        const faster = figureView(
+            { key: 'firstResponse', value: 60, previous: 120, better: 'down' },
+            t,
+            'en-GB',
+            dur,
+        );
+        expect(faster.value).toBe('60s');
+        expect(faster.tone).toBe('good');
+        expect(faster.change).toMatch(/^dashboard\.figures\.faster/);
+        expect(faster.change).toMatch(/"percent":"50%"/);
+        expect(
+            figureView(
+                { key: 'closed', value: 4, previous: 0, better: 'up' },
+                t,
+                'en-GB',
+                dur,
+            ).change,
+        ).toBeUndefined();
+        const rate = figureView(
+            { key: 'readRate', value: 6400, previous: 6700, better: 'up' },
+            t,
+            'en-GB',
+            dur,
+        );
+        expect(rate.value).toBe('64%');
+        expect(rate.tone).toBe('bad');
+        expect(rate.change).toMatch(/"points":"−3"/);
+        const same = figureView(
+            { key: 'inbound', value: 10, previous: 10, better: 'up' },
+            t,
+            'en-GB',
+            dur,
+        );
+        expect(same.tone).toBe('neutral');
+        expect(same.change).toMatch(/figures\.same/);
+    });
+});
+
+test('asks for the week figures at most once a minute', () => {
+    const all = 'campaigns,conversations,automations,alerts,pulse';
+    expect(sectionsFor(false, 1000, 1000).join(',')).toBe(all);
+    expect(sectionsFor(true, undefined, 1000).join(',')).toBe(all);
+    expect(sectionsFor(true, 1000, 1000 + PULSE_MS - 1)).not.toContain('pulse');
+    expect(sectionsFor(true, 1000, 1000 + PULSE_MS).join(',')).toBe(all);
+});
+
+test('the strip leaves inbox events alone; the home re-reads on them', () => {
+    for (const type of [
+        'conversation.updated',
+        'conversation.handoff',
+        'message.created',
+    ]) {
+        expect(opsEffect('strip', 'inbox:all', type)).toBeNull();
+        expect(opsEffect('strip', 'personal:u1', type)).toBeNull();
+        expect(opsEffect('home', 'inbox:all', type)).toBe('refetch');
+    }
+    for (const mode of ['home', 'strip'] as const) {
+        expect(opsEffect(mode, 'system:ops', 'ops.updated')).toBe('refetch');
+        expect(opsEffect(mode, '', 'realtime.resynced')).toBe('resync');
+        expect(opsEffect(mode, 'campaign:all', 'campaign.progress')).toBe(
+            'campaign',
+        );
+    }
+});
+
+test('one listener acts per query: the home before the strip', () => {
+    const strip = { id: 's', mode: 'strip' as const };
+    const home = { id: 'h', mode: 'home' as const };
+    expect(isLiveLeader([strip], 's')).toBe(true);
+    expect(isLiveLeader([strip, home], 's')).toBe(false);
+    expect(isLiveLeader([strip, home], 'h')).toBe(true);
+    expect(isLiveLeader([home, { id: 'h2', mode: 'home' }], 'h2')).toBe(false);
+    expect(isLiveLeader([], 'x')).toBe(false);
+});
+
+describe('attention', () => {
+    const t = ((k: string, v?: object) => k + JSON.stringify(v ?? {})) as never;
+    const NOW = Date.parse('2026-11-29T12:00:00Z');
+    const ctx = (over: Partial<AttentionContext> = {}): AttentionContext => ({
+        mfaEnabled: true,
+        setupCompleted: null,
+        now: NOW,
+        ...over,
+    });
+    const waiter = (id: string, since: string) => ({
+        conversation_id: id,
+        contact_id: 'k',
+        contact_name: 'Ayşe',
+        phone_e164: '+905321234567',
+        waiting_since: since,
+        unread_count: 1,
+        owner_type: 'none',
+        assignee_id: null,
+        assignee_name: null,
+    });
+    const counts = {
+        running: 0,
+        preparing: 0,
+        scheduled: 0,
+        paused: 0,
+        paused_limit: 0,
+        paused_spam: 0,
+        paused_offer: 0,
+        completed_today: 0,
+        failed_today: 0,
+    };
+    const base = {
+        generated_at: '2026-11-29T12:00:00Z',
+        conversations: {
+            awaiting_human: [
+                {
+                    conversation_id: 'h1',
+                    contact_id: 'k1',
+                    contact_name: 'Can',
+                    phone_e164: '+905320000000',
+                    escalated_at: '2026-11-29T11:30:00Z',
+                    reason: 'customer_request',
+                },
+            ],
+            awaiting_human_total: 1,
+            unassigned: [
+                waiter('u1', '2026-11-29T11:50:00Z'),
+                waiter('u2', '2026-11-29T10:00:00Z'),
+            ],
+            unassigned_total: 2,
+            waiting_reply: [],
+            waiting_reply_total: 0,
+            ai_active: 0,
+            recent_inbound: [],
+            recent_outbound: [],
+        },
+        campaigns: {
+            counts: { ...counts, failed_today: 1 },
+            queue: [],
+            active: [
+                campaign({ id: 'm', status: 'paused', paused_reason: null }),
+                campaign({
+                    id: 'l',
+                    status: 'paused_limit',
+                    paused_reason: 'messaging_limit',
+                }),
+                campaign({
+                    id: 's',
+                    status: 'paused',
+                    paused_reason: 'spam_protection',
+                }),
+                campaign({
+                    id: 'q',
+                    status: 'paused',
+                    paused_reason: 'quiet_hours',
+                }),
+            ],
+        },
+    } as never;
+
+    test('ranks danger, warning, info and the oldest first', () => {
+        const { items } = attentionOf(
+            t,
+            'en',
+            base,
+            (iso) => iso,
+            ctx({ mfaEnabled: false, setupCompleted: false }),
+        );
+        expect(items.map((x) => [x.kind, x.tone])).toEqual([
+            ['people', 'danger'],
+            ['unassigned', 'warning'],
+            ['campaign', 'warning'],
+            ['campaign', 'warning'],
+            ['campaign', 'warning'],
+            ['mfa', 'info'],
+            ['setup', 'info'],
+        ]);
+        const unassigned = items[1]!;
+        expect(unassigned.path).toBe('/inbox?filter=unassigned');
+        // The oldest of the two has waited two hours.
+        expect(unassigned.note).toMatch(/"age":"2 dashboard\.units\.h/);
+        // A pause for Meta's messaging limit is nobody's to fix.
+        expect(items.map((x) => x.path)).toEqual([
+            '/inbox',
+            '/inbox?filter=unassigned',
+            '/campaigns/m',
+            '/campaigns/s',
+            '/campaigns',
+            '/settings/security',
+            undefined,
+        ]);
+        expect(items[6]!.web).toBe('/welcome');
+    });
+
+    test('waitingCount ignores info rows', () => {
+        const { items } = attentionOf(
+            t,
+            'en',
+            base,
+            (iso) => iso,
+            ctx({ mfaEnabled: false, setupCompleted: false }),
+        );
+        expect(waitingCount(items)).toBe(5);
+        const quiet = attentionOf(
+            t,
+            'en',
+            { generated_at: '' },
+            (iso) => iso,
+            ctx({ mfaEnabled: false, setupCompleted: false }),
+        );
+        expect(quiet.items).toHaveLength(2);
+        expect(waitingCount(quiet.items)).toBe(0);
+    });
+
+    test('info rows only while they apply', () => {
+        const keys = (c: AttentionContext) =>
+            attentionOf(
+                t,
+                'en',
+                { generated_at: '' },
+                (iso) => iso,
+                c,
+            ).items.map((x) => x.kind);
+        expect(keys(ctx())).toEqual([]);
+        expect(keys(ctx({ mfaEnabled: false }))).toEqual(['mfa']);
+        expect(keys(ctx({ setupCompleted: true }))).toEqual([]);
+        expect(keys(ctx({ setupCompleted: false }))).toEqual(['setup']);
+    });
+
+    test('the summary prefers a sending campaign, then the AI, then a waiting customer', () => {
+        const running = {
+            generated_at: '',
+            campaigns: {
+                counts,
+                queue: [],
+                active: [
+                    campaign({
+                        status: 'running',
+                        counts: { sent: 64 },
+                        total_recipients: 100,
+                    }),
+                ],
+            },
+            pulse: { window_days: 7, ai_only: metric(212, 100) },
+        } as never;
+        expect(summaryClause(running, t, NOW)).toBe(
+            'dashboard.summary.campaign{"name":"Winter sale","percent":64}',
+        );
+        expect(
+            summaryClause(
+                {
+                    generated_at: '',
+                    pulse: { window_days: 7, ai_only: metric(212, 100) },
+                } as never,
+                t,
+                NOW,
+            ),
+        ).toBe('dashboard.summary.aiOnly{"count":212}');
+        expect(summaryClause(base, t, NOW)).toMatch(
+            /^dashboard\.summary\.waiting\{"name":"Ayşe","age":"2 /,
+        );
+        expect(summaryClause({ generated_at: '' }, t, NOW)).toBeNull();
+    });
+
+    test('the greeting follows the clock of the member', () => {
+        const at = Date.parse('2026-11-29T06:30:00Z');
+        expect(dayPart(at, 'Europe/Istanbul')).toBe('morning');
+        expect(dayPart(at, 'America/New_York')).toBe('evening');
+        expect(dayPart(Date.parse('2026-11-29T12:00:00Z'), 'UTC')).toBe(
+            'afternoon',
+        );
     });
 });
 

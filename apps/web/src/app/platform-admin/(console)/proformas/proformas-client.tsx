@@ -11,16 +11,8 @@ import { Button } from '@/components/ui/button';
 import { useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import { voidProformaAction } from '../../billing-actions';
-import { ReasonButton } from '../billing-ui';
-import {
-    ClearFilters,
-    CsvButton,
-    DateRange,
-    EmptyState,
-    SearchBox,
-    StatusChips,
-    type AdminClientColumn,
-} from '../admin-table';
+import { ConfirmReason } from '../confirm-reason';
+import { CsvButton, EmptyState, type AdminClientColumn } from '../admin-table';
 
 type Proforma = Schemas['Proforma'];
 
@@ -137,7 +129,8 @@ export function ProformasTable({
                 rowActions={(f) => (
                     <div className="flex justify-end gap-1">
                         {f.status === 'open' && Number(f.paid) === 0 && (
-                            <ReasonButton
+                            <ConfirmReason
+                                testId="proforma-void"
                                 label={t('billing.admin.proformas.void')}
                                 title={t('billing.admin.proformas.voidReason')}
                                 variant="ghost"
@@ -189,40 +182,11 @@ export function ProformasTable({
                 ]}
                 toolbar={
                     showTenant ? (
-                        <>
-                            <SearchBox
-                                placeholder={t('admin.proformas.search')}
-                            />
-                            <StatusChips
-                                allLabel={t('billing.admin.proformas.all')}
-                                chips={(
-                                    [
-                                        'open',
-                                        'partially_paid',
-                                        'paid',
-                                        'void',
-                                    ] as const
-                                ).map((s) => ({
-                                    value: s,
-                                    label: t(`billing.proforma.state.${s}`),
-                                    tone:
-                                        s === 'paid'
-                                            ? 'good'
-                                            : s === 'void'
-                                              ? 'muted'
-                                              : 'warn',
-                                }))}
-                            />
-                            <DateRange />
-                            <ClearFilters
-                                keys={['q', 'status', 'from', 'to']}
-                            />
-                            <CsvButton
-                                rows={rows}
-                                columns={columns}
-                                name="proformas"
-                            />
-                        </>
+                        <CsvButton
+                            rows={rows}
+                            columns={columns}
+                            name="proformas"
+                        />
                     ) : undefined
                 }
                 empty={

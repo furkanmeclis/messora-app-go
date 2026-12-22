@@ -172,6 +172,11 @@ const privacy = {
         empty: 'No account deletions.',
         card: 'Account deletion',
         erased: 'Erased account',
+        columns: {
+            person: 'Person',
+            status: 'Status',
+            workspaces: 'Workspaces',
+        },
         requested: 'Requested',
         scheduledFor: 'Erased on',
         client: 'Asked from',

@@ -3,7 +3,7 @@ import { Puzzle } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
-import { Heading } from '../heading';
+import { AdminListPage } from '../list-page';
 import { ExtensionsAdmin } from './extensions-client';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -18,13 +18,12 @@ export default async function ExtensionsPage() {
         papi<Schemas['PlatformExtension'][]>('/platform/extensions'),
     ]);
     return (
-        <>
-            <Heading
-                icon={<Puzzle />}
-                title={t('market.admin.title')}
-                description={t('market.admin.description')}
-            />
+        <AdminListPage
+            icon={<Puzzle />}
+            title={t('market.admin.title')}
+            description={t('market.admin.description')}
+        >
             <ExtensionsAdmin extensions={list.data} />
-        </>
+        </AdminListPage>
     );
 }

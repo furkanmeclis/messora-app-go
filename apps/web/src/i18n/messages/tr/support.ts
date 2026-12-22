@@ -252,7 +252,6 @@ const support: Messages['support'] = {
             anyAssignee: 'Herkes',
             me: 'Bana atananlar',
             none: 'Atanmamış',
-            apply: 'Filtrele',
             anySource: 'Her kaynak',
             source: {
                 panel: 'Panel',
@@ -329,6 +328,7 @@ const support: Messages['support'] = {
                 rating: 'Puan',
                 message: 'Geri bildirim',
                 company: 'Firma',
+                person: 'Gönderen',
                 page: 'Sayfa',
                 tags: 'Etiketler',
                 status: 'Durum',
@@ -342,6 +342,7 @@ const support: Messages['support'] = {
             tags: 'Etiketler',
             tagsHint: 'Virgülle ayırın',
             markReviewed: 'İncelendi olarak işaretle',
+            anyRating: 'Tüm puanlar',
             convert: 'Talebe dönüştür',
             converted: 'Talep oluşturuldu',
             saved: 'Kaydedildi',

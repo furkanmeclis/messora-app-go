@@ -29,10 +29,11 @@ const (
 	SectionActivity      = "activity"
 	SectionAutomations   = "automations"
 	SectionAlerts        = "alerts"
+	SectionPulse         = "pulse"
 )
 
 // AllSections in the order of the response.
-var AllSections = []string{SectionCampaigns, SectionConversations, SectionActivity, SectionAutomations, SectionAlerts}
+var AllSections = []string{SectionCampaigns, SectionConversations, SectionActivity, SectionAutomations, SectionAlerts, SectionPulse}
 
 // Bounds of the lists.
 const (
@@ -58,6 +59,11 @@ func Permitted(p *principal.Principal, section string) bool {
 		return p.Has("automations.read")
 	case SectionAlerts:
 		return p.Has("settings.read")
+	case SectionPulse:
+		// Figures of the whole workspace: an agent who sees only some
+		// conversations gets none.
+		conv, camp, _ := pulseFields(p, false)
+		return conv || camp
 	}
 	return false
 }
@@ -81,6 +87,8 @@ type Deps struct {
 	FailedJobs func(context.Context) (int, error)
 	// Budget reads the monthly AI budget (nil: none).
 	Budget func(ctx context.Context) (ai.Budget, error)
+	// AIEnabled reports whether the workspace has AI switched on (nil: no).
+	AIEnabled func(ctx context.Context) bool
 }
 
 // Service builds the overview.
@@ -255,6 +263,99 @@ func (s *Service) AlertSection(ctx context.Context) (Alerts, error) {
 		}
 		if b.Limit != "" {
 			out.Budget = &b
+		}
+	}
+	return out, nil
+}
+
+// pulseDays is the length of each period of the pulse.
+const pulseDays = 7
+
+// pulseWindow is the pulse's last period [mid, to) and the one before
+// [from, mid): rolling 7×24 hours up to now, so both are equally long.
+func pulseWindow(now time.Time) (from, mid, to time.Time) {
+	to = now
+	mid = to.Add(-pulseDays * 24 * time.Hour)
+	from = mid.Add(-pulseDays * 24 * time.Hour)
+	return from, mid, to
+}
+
+// pulseFields says which pulse figures p may read: the conversation
+// figures (incoming, first response, closed) need conversations.read_all,
+// the campaign figures campaigns.read, and the AI-only figure also needs AI
+// switched on.
+func pulseFields(p *principal.Principal, aiEnabled bool) (conv, campaigns, aiOnly bool) {
+	if p == nil {
+		return false, false, false
+	}
+	conv = p.Has(conversations.PermReadAll)
+	campaigns = p.Has("campaigns.read")
+	return conv, campaigns, conv && aiEnabled
+}
+
+// basisPoints is read/sent in hundredths of a percent, rounded (0 when
+// nothing was sent).
+func basisPoints(read, sent int64) int64 {
+	if sent <= 0 {
+		return 0
+	}
+	return (read*10000 + sent/2) / sent
+}
+
+// Metric is a pulse figure: the last period and the one before.
+type Metric struct{ Value, Previous int64 }
+
+// Pulse is the pulse section; a nil figure is one the caller may not read
+// or that has nothing to measure.
+type Pulse struct {
+	Inbound, FirstResponse, ReadRate, Sent, AIOnly, Closed *Metric
+}
+
+// PulseSection reads the trend figures p may read: the last 7 days against
+// the 7 before, up to now.
+func (s *Service) PulseSection(ctx context.Context, p *principal.Principal, now time.Time) (Pulse, error) {
+	var out Pulse
+	aiEnabled := false
+	if s.deps.AIEnabled != nil {
+		aiEnabled = s.deps.AIEnabled(ctx)
+	}
+	conv, camp, aiOnly := pulseFields(p, aiEnabled)
+	from, mid, to := pulseWindow(now)
+	since := SinceID(from)
+	if conv {
+		in, err := s.q.OpsPulseInbound(ctx, db.OpsPulseInboundParams{SinceID: since, FromAt: from, MidAt: mid, ToAt: to})
+		if err != nil {
+			return out, err
+		}
+		out.Inbound = &Metric{in.Value, in.Previous}
+		fr, err := s.q.OpsPulseFirstResponse(ctx, db.OpsPulseFirstResponseParams{SinceID: since, FromAt: from, MidAt: mid, ToAt: to})
+		if err != nil {
+			return out, err
+		}
+		if fr.ValueWaits > 0 {
+			out.FirstResponse = &Metric{fr.Value, fr.Previous}
+		}
+		cl, err := s.q.OpsPulseClosed(ctx, db.OpsPulseClosedParams{SinceID: since, FromAt: from, MidAt: mid, ToAt: to})
+		if err != nil {
+			return out, err
+		}
+		out.Closed = &Metric{cl.Value, cl.Previous}
+	}
+	if aiOnly {
+		a, err := s.q.OpsPulseAIOnly(ctx, db.OpsPulseAIOnlyParams{SinceID: since, FromAt: from, MidAt: mid, ToAt: to})
+		if err != nil {
+			return out, err
+		}
+		out.AIOnly = &Metric{a.Value, a.Previous}
+	}
+	if camp {
+		r, err := s.q.OpsPulseCampaignRead(ctx, db.OpsPulseCampaignReadParams{SinceID: since, FromAt: from, MidAt: mid, ToAt: to})
+		if err != nil {
+			return out, err
+		}
+		if r.Sent > 0 || r.PreviousSent > 0 {
+			out.Sent = &Metric{r.Sent, r.PreviousSent}
+			out.ReadRate = &Metric{basisPoints(r.Read, r.Sent), basisPoints(r.PreviousRead, r.PreviousSent)}
 		}
 	}
 	return out, nil
