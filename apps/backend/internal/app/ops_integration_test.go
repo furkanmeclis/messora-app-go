@@ -256,3 +256,95 @@ func TestOpsOverview(t *testing.T) {
 		t.Fatalf("quality hints = %d, want %d", got, alertHints+1)
 	}
 }
+
+// The pulse: the last 7 days against the 7 before, per permission.
+func TestOpsPulse(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.setupOwner()
+	agent, _ := h.invite(owner, "agent@example.com", "agent")
+
+	// The workspace has AI switched on (the AI-only figure needs it).
+	h.sqlOne(`INSERT INTO settings (key, value) VALUES ('ai', '{"enabled": true}')
+	          ON CONFLICT (key) DO UPDATE SET value = jsonb_set(settings.value, '{enabled}', 'true')`)
+	pn := h.sqlOne(`WITH a AS (INSERT INTO whatsapp_accounts (name, waba_id, access_token_enc, currency)
+	                           VALUES ('Pulse', '5550101', '\x00', 'TRY') RETURNING id)
+	                INSERT INTO phone_numbers (account_id, phone_number_id, display_phone_number)
+	                SELECT id, '5550102', '+90 555 000 01 02' FROM a RETURNING id::text`)
+	usage := h.sqlOne(`INSERT INTO ai_usage (provider_kind, model, purpose, status) VALUES ('openai', 'fake', 'reply', 'ok') RETURNING id::text`)
+	conv := func(phone string) (contact, conversation string) {
+		contact = h.sqlOne(`INSERT INTO contacts (phone_e164, name) VALUES ($1, $1) RETURNING id::text`, phone)
+		conversation = h.sqlOne(`INSERT INTO conversations (contact_id, phone_number_id) VALUES ($1, $2) RETURNING id::text`, contact, pn)
+		return contact, conversation
+	}
+	// msg adds a message ago before now; outbound ones carry who wrote them.
+	msg := func(contact, direction, source, status, sentBy string, usageID any, ago string) {
+		h.sqlOne(`INSERT INTO messages (phone_number_id, contact_id, direction, type, body, status, source, sent_by, ai_usage_id, created_at)
+		          VALUES ($1, $2, $3, 'text', 'x', $4, $5, nullif($6, ''), $7::uuid, now() - $8::interval)`,
+			pn, contact, direction, status, source, sentBy, usageID, ago)
+	}
+	// A: answered after 60 s, then a message nobody answered yet.
+	a, convA := conv("+905550001001")
+	msg(a, "inbound", "webhook", "received", "", nil, "3 hours")
+	msg(a, "outbound", "panel", "sent", "user", nil, "3 hours -60 seconds")
+	msg(a, "inbound", "webhook", "received", "", nil, "1 hour")
+	// B: answered after 180 s.
+	b, _ := conv("+905550001002")
+	msg(b, "inbound", "webhook", "received", "", nil, "2 hours")
+	msg(b, "outbound", "panel", "sent", "user", nil, "2 hours -180 seconds")
+	// C: the AI answered after 120 s, no person and no handoff.
+	c, _ := conv("+905550001003")
+	msg(c, "inbound", "webhook", "received", "", nil, "4 hours")
+	msg(c, "outbound", "api", "sent", "ai", usage, "4 hours -120 seconds")
+	// The week before: one message, never answered.
+	d, _ := conv("+905550001004")
+	msg(d, "inbound", "webhook", "received", "", nil, "10 days")
+	// Imported history never counts.
+	msg(d, "inbound", "history", "received", "", nil, "2 days")
+	// Two campaign messages this week, one of them read.
+	e, _ := conv("+905550001005")
+	msg(e, "outbound", "campaign", "read", "system", nil, "5 hours")
+	msg(e, "outbound", "campaign", "delivered", "system", nil, "5 hours")
+	// A was closed this week.
+	h.sqlOne(`INSERT INTO conversation_activity (conversation_id, kind, actor_type) VALUES ($1, 'closed', 'user')`, convA)
+
+	p := section(t, h.overview(owner, "?sections=pulse"), "pulse")
+	metric := func(name string) [2]float64 {
+		t.Helper()
+		m, ok := p[name].(map[string]any)
+		if !ok {
+			t.Fatalf("pulse.%s missing: %v", name, p)
+		}
+		return [2]float64{m["value"].(float64), m["previous"].(float64)}
+	}
+	if p["window_days"] != float64(7) {
+		t.Fatalf("window_days: %v", p)
+	}
+	for name, want := range map[string][2]float64{
+		"inbound":                {4, 1},
+		"first_response_seconds": {120, 0}, // median of 60, 120 and 180; nothing answered the week before
+		"ai_only":                {1, 0},
+		"closed":                 {1, 0},
+		"campaign_sent":          {2, 0},
+		"campaign_read_rate":     {5000, 0},
+	} {
+		if got := metric(name); got != want {
+			t.Errorf("pulse.%s = %v, want %v", name, got, want)
+		}
+	}
+
+	// Without AI there is no AI-only figure.
+	h.sqlOne(`UPDATE settings SET value = jsonb_set(value, '{enabled}', 'false') WHERE key = 'ai'`)
+	p = section(t, h.overview(owner, "?sections=pulse"), "pulse")
+	if _, ok := p["ai_only"]; ok {
+		t.Fatalf("ai_only without AI: %v", p)
+	}
+	if _, ok := p["closed"]; !ok {
+		t.Fatalf("closed missing: %v", p)
+	}
+
+	// An agent sees only some conversations: no pulse at all.
+	o := h.overview(agent, "")
+	if _, ok := o["pulse"]; ok {
+		t.Fatalf("agent got the pulse: %v", o["pulse"])
+	}
+}

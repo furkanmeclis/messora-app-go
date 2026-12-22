@@ -28,8 +28,8 @@ func TestResolveFiltersSectionsByPermission(t *testing.T) {
 		want      []string
 	}{
 		{"agent", user("conversations.read", "conversations.reply", "contacts.read"), nil, []string{SectionConversations}},
-		{"read all", user("conversations.read_all"), nil, []string{SectionConversations, SectionActivity}},
-		{"marketing", user("campaigns.read", "automations.read"), nil, []string{SectionCampaigns, SectionAutomations}},
+		{"read all", user("conversations.read_all"), nil, []string{SectionConversations, SectionActivity, SectionPulse}},
+		{"marketing", user("campaigns.read", "automations.read"), nil, []string{SectionCampaigns, SectionAutomations, SectionPulse}},
 		{"admin", user("campaigns.read", "conversations.read", "conversations.read_all", "automations.read", "settings.read"), nil, AllSections},
 		{"subset", user("campaigns.read", "settings.read"), []string{SectionAlerts, SectionConversations}, []string{SectionAlerts}},
 		{"nothing", user("contacts.read"), nil, []string{}},
@@ -78,5 +78,63 @@ func TestStartOfDay(t *testing.T) {
 	got := StartOfDay(time.Date(2026, 11, 25, 22, 30, 0, 0, time.UTC), ist) // 01:30 on the 26th in Istanbul
 	if want := time.Date(2026, 11, 26, 0, 0, 0, 0, ist); !got.Equal(want) {
 		t.Fatalf("got %v, want %v", got, want)
+	}
+}
+
+func TestPermittedPulse(t *testing.T) {
+	cases := []struct {
+		name                      string
+		p                         *principal.Principal
+		permitted                 bool
+		conv, campaigns, aiOnlyOK bool
+	}{
+		// An agent sees only own conversations: no figures of the whole
+		// workspace, so no pulse at all.
+		{"agent", user("conversations.read"), false, false, false, false},
+		{"read all", user("conversations.read", "conversations.read_all"), true, true, false, true},
+		{"marketing", user("campaigns.read"), true, false, true, false},
+		{"both", user("campaigns.read", "conversations.read_all"), true, true, true, true},
+		{"api key", &principal.Principal{Kind: principal.KindAPIKey, Permissions: []string{"conversations.read_all"}}, false, false, false, false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := Permitted(c.p, SectionPulse); got != c.permitted {
+				t.Fatalf("Permitted = %v, want %v", got, c.permitted)
+			}
+			if !c.permitted {
+				return
+			}
+			conv, camp, aiOnly := pulseFields(c.p, true)
+			if conv != c.conv || camp != c.campaigns || aiOnly != c.aiOnlyOK {
+				t.Fatalf("pulseFields = %v %v %v, want %v %v %v", conv, camp, aiOnly, c.conv, c.campaigns, c.aiOnlyOK)
+			}
+		})
+	}
+}
+
+// Without AI the figure is the closed conversations instead.
+func TestPulseAIOnlyNilWithoutAI(t *testing.T) {
+	conv, _, aiOnly := pulseFields(user("conversations.read_all"), false)
+	if !conv || aiOnly {
+		t.Fatalf("conv %v, aiOnly %v: want conversation figures without ai_only", conv, aiOnly)
+	}
+}
+
+func TestPulseWindowBounds(t *testing.T) {
+	now := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
+	from, mid, to := pulseWindow(now)
+	if !to.Equal(now) || !mid.Equal(time.Date(2026, 12, 6, 10, 0, 0, 0, time.UTC)) || !from.Equal(time.Date(2026, 11, 29, 10, 0, 0, 0, time.UTC)) {
+		t.Fatalf("window %v %v %v", from, mid, to)
+	}
+}
+
+func TestReadRateBasisPoints(t *testing.T) {
+	cases := []struct {
+		sent, read, want int64
+	}{{0, 0, 0}, {3, 2, 6667}, {200, 128, 6400}, {1, 1, 10000}}
+	for _, c := range cases {
+		if got := basisPoints(c.read, c.sent); got != c.want {
+			t.Errorf("basisPoints(%d, %d) = %d, want %d", c.read, c.sent, got, c.want)
+		}
 	}
 }
