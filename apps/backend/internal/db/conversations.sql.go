@@ -525,7 +525,7 @@ type ListConversationsRow struct {
 	DepartmentCode     *string
 }
 
-// What the viewer may read: the one visibility rule (migration 00135).
+// What the viewer may read: the one visibility rule (migration 00183).
 func (q *Queries) ListConversations(ctx context.Context, arg ListConversationsParams) ([]ListConversationsRow, error) {
 	rows, err := q.db.Query(ctx, listConversations,
 		arg.SeeAll,

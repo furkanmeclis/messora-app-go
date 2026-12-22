@@ -246,7 +246,7 @@ type ListRoutingMethodsRow struct {
 }
 
 // Routing of Departments mode (internal/modules/departments, migration
-// 00138).
+// 00186).
 func (q *Queries) ListRoutingMethods(ctx context.Context) ([]ListRoutingMethodsRow, error) {
 	rows, err := q.db.Query(ctx, listRoutingMethods)
 	if err != nil {

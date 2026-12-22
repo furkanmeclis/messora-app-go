@@ -1,4 +1,4 @@
--- Customer messages waiting for routing (migration 00137).
+-- Customer messages waiting for routing (migration 00185).
 
 -- name: DeferInboundMessage :exec
 INSERT INTO deferred_inbound_messages (message_id, conversation_id, new_contact)

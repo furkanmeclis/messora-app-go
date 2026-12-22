@@ -490,7 +490,7 @@ type Querier interface {
 	// The platform's approval (status queued or cooling_off) or rejection.
 	DecideDataRequest(ctx context.Context, arg DecideDataRequestParams) (DataRequest, error)
 	DecidePartnerApplication(ctx context.Context, arg DecidePartnerApplicationParams) (PartnerApplication, error)
-	// Customer messages waiting for routing (migration 00137).
+	// Customer messages waiting for routing (migration 00185).
 	DeferInboundMessage(ctx context.Context, arg DeferInboundMessageParams) error
 	// Meta withheld the message for ecosystem health (131049): it waits outside
 	// any campaign window until next_attempt_at.
@@ -1464,7 +1464,7 @@ type Querier interface {
 	// Active users who can read conversations (escalation notices).
 	ListConversationReaders(ctx context.Context) ([]ListConversationReadersRow, error)
 	ListConversationTransfers(ctx context.Context, conversationID uuid.UUID) ([]ConversationTransfer, error)
-	// What the viewer may read: the one visibility rule (migration 00135).
+	// What the viewer may read: the one visibility rule (migration 00183).
 	ListConversations(ctx context.Context, arg ListConversationsParams) ([]ListConversationsRow, error)
 	// Realtime re-sync after missed events: conversations changed at or after
 	// since, oldest change first, limited to what the viewer may read (see
@@ -1702,7 +1702,7 @@ type Querier interface {
 	// ── Roles ───────────────────────────────────────────────────────────────────
 	ListRoles(ctx context.Context) ([]Role, error)
 	// Routing of Departments mode (internal/modules/departments, migration
-	// 00138).
+	// 00186).
 	ListRoutingMethods(ctx context.Context) ([]ListRoutingMethodsRow, error)
 	// ── Stored cards ────────────────────────────────────────────────────────────
 	ListSavedCards(ctx context.Context) ([]SavedCard, error)

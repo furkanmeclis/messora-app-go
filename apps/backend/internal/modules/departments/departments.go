@@ -24,7 +24,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
-// Permissions of the package (migration 00133).
+// Permissions of the package (migration 00181).
 const (
 	PermRead   = "departments.read"
 	PermManage = "departments.manage"

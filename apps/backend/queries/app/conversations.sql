@@ -49,7 +49,7 @@ LEFT JOIN departments d ON d.id = c.department_id
 WHERE c.id = @id;
 
 -- name: ListConversations :many
--- What the viewer may read: the one visibility rule (migration 00135).
+-- What the viewer may read: the one visibility rule (migration 00183).
 SELECT c.*, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
        pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
        m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status,

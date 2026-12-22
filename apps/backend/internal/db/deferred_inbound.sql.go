@@ -24,7 +24,7 @@ type DeferInboundMessageParams struct {
 	NewContact     bool
 }
 
-// Customer messages waiting for routing (migration 00137).
+// Customer messages waiting for routing (migration 00185).
 func (q *Queries) DeferInboundMessage(ctx context.Context, arg DeferInboundMessageParams) error {
 	_, err := q.db.Exec(ctx, deferInboundMessage, arg.MessageID, arg.ConversationID, arg.NewContact)
 	return err

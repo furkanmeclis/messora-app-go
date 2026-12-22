@@ -36,7 +36,7 @@ func (a Access) String() string {
 }
 
 // Viewer is the one visibility rule of the inbox (departments spec D26),
-// the same as the predicate of the inbox queries (migration 00135).
+// the same as the predicate of the inbox queries (migration 00183).
 type Viewer struct {
 	UserID uuid.UUID
 	// SeesAll is conversations.read_all; CanRead conversations.read (or

@@ -20,7 +20,7 @@ DROP INDEX CONCURRENTLY IF EXISTS messages_department_idx;
 -- squawk-ignore ban-concurrent-index-creation-in-transaction
 CREATE INDEX CONCURRENTLY IF NOT EXISTS messages_department_idx
     ON messages (tenant_id, department_id) WHERE department_id IS NOT NULL;
--- The constraints 00133 added NOT VALID hold for every existing row (the
+-- The constraints 00181 added NOT VALID hold for every existing row (the
 -- columns were added empty): validating them takes no blocking lock.
 ALTER TABLE conversations VALIDATE CONSTRAINT conversations_routing_state_check;
 ALTER TABLE conversations VALIDATE CONSTRAINT conversations_routing_reason_check;

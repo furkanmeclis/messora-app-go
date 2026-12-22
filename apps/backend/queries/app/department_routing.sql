@@ -1,5 +1,5 @@
 -- Routing of Departments mode (internal/modules/departments, migration
--- 00138).
+-- 00186).
 
 -- name: ListRoutingMethods :many
 SELECT method, position, enabled FROM department_routing_methods ORDER BY position, method;

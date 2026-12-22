@@ -4,7 +4,7 @@ SET LOCAL statement_timeout = '1min';
 
 -- The routing chain of Departments mode (departments spec D4–D6, D21):
 -- the methods in their order and the number and tag rules (a campaign's
--- reply department is on campaigns, 00133).
+-- reply department is on campaigns, 00181).
 CREATE TABLE department_routing_methods (
     tenant_id  uuid NOT NULL DEFAULT app_tenant_id() REFERENCES tenants (id) ON DELETE CASCADE,
     method     text NOT NULL CHECK (method IN ('number', 'tag', 'ai', 'external')),
