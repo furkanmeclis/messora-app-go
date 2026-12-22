@@ -222,7 +222,7 @@ func (p *DBProvider) read(ctx context.Context, id uuid.UUID, now time.Time) (Pla
 // withExtensions sets the tenant's extension states (Plan.Extensions):
 // its installations, the matrix of its plan, its rights valid at now,
 // its granted features and its overrides (preflight F-13). until is
-// brought forward to the first right that ends.
+// brought forward to the first right that ends or starts.
 func (p *DBProvider) withExtensions(ctx context.Context, id uuid.UUID, pl Plan, info Info, granted map[Feature]bool,
 	until *time.Time, now time.Time) (Plan, *time.Time, error) {
 	cat, err := p.extCatalogue(ctx, now)
@@ -234,7 +234,7 @@ func (p *DBProvider) withExtensions(ctx context.Context, id uuid.UUID, pl Plan, 
 	if err != nil {
 		return pl, until, unavailable(err)
 	}
-	rights, err := p.q.ListRightsAt(tctx, now)
+	rights, err := p.q.ListRightsNotEndedAt(tctx, now)
 	if err != nil {
 		return pl, until, unavailable(err)
 	}
@@ -251,9 +251,16 @@ func (p *DBProvider) withExtensions(ctx context.Context, id uuid.UUID, pl Plan, 
 		in.Installed[r.ExtensionKey] = r.Status
 	}
 	for _, r := range rights {
-		in.Rights[r.ExtensionKey] = true
-		if r.EndsAt != nil && (until == nil || r.EndsAt.Before(*until)) {
-			t := *r.EndsAt
+		// A right that starts later changes the states when it starts; one
+		// valid now, when it ends.
+		edge := r.EndsAt
+		if r.StartsAt.After(now) {
+			edge = &r.StartsAt
+		} else {
+			in.Rights[r.ExtensionKey] = true
+		}
+		if edge != nil && (until == nil || edge.Before(*until)) {
+			t := *edge
 			until = &t
 		}
 	}

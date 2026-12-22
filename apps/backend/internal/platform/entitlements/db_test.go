@@ -107,13 +107,13 @@ func (f *fakePlans) ListTenantExtensionStatuses(ctx context.Context) ([]db.ListT
 	return out, nil
 }
 
-func (f *fakePlans) ListRightsAt(ctx context.Context, at time.Time) ([]db.TenantExtensionRight, error) {
+func (f *fakePlans) ListRightsNotEndedAt(ctx context.Context, at time.Time) ([]db.TenantExtensionRight, error) {
 	id, _ := tenant.FromCtx(ctx)
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	var out []db.TenantExtensionRight
 	for _, r := range f.rights[id] {
-		if !r.StartsAt.After(at) && (r.EndsAt == nil || r.EndsAt.After(at)) {
+		if r.EndsAt == nil || r.EndsAt.After(at) {
 			out = append(out, r)
 		}
 	}
@@ -417,5 +417,19 @@ func TestCacheEndsWithRight(t *testing.T) {
 	now = ends.Add(time.Second) // well inside the TTL
 	if pl, _ := p.Limits(ctx, id); pl.Has(PublicAPI) || pl.Extension("public-api") != ExtNotEntitled {
 		t.Fatalf("after the trial: %v", pl.Extensions)
+	}
+	// A purchase that starts in 10 s: not yet, then at once (not a TTL
+	// later); a right that ended earlier stays out.
+	starts := now.Add(10 * time.Second)
+	f.mu.Lock()
+	f.rights[id] = append(f.rights[id], db.TenantExtensionRight{ExtensionKey: "public-api", Source: "purchase", StartsAt: starts})
+	f.mu.Unlock()
+	p.Invalidate(id)
+	if pl, _ := p.Limits(ctx, id); pl.Has(PublicAPI) {
+		t.Fatalf("before the purchase starts: %v", pl.Extensions)
+	}
+	now = starts.Add(time.Second)
+	if pl, _ := p.Limits(ctx, id); !pl.Has(PublicAPI) {
+		t.Fatalf("after the purchase starts: %v", pl.Extensions)
 	}
 }

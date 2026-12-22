@@ -223,6 +223,49 @@ func (q *Queries) ListRightsAt(ctx context.Context, at time.Time) ([]TenantExten
 	return items, nil
 }
 
+const listRightsNotEndedAt = `-- name: ListRightsNotEndedAt :many
+SELECT id, tenant_id, extension_key, source, starts_at, ends_at, cancel_at_period_end, model, proforma_id, discount, note, created_by, created_at FROM tenant_extension_rights
+WHERE tenant_id = app_tenant_id() AND (ends_at IS NULL OR ends_at > $1::timestamptz)
+ORDER BY extension_key, starts_at, id
+`
+
+// The context company's rights that have not ended at @at: valid now or
+// starting later (the entitlements provider; a later start ends its
+// cache early).
+func (q *Queries) ListRightsNotEndedAt(ctx context.Context, at time.Time) ([]TenantExtensionRight, error) {
+	rows, err := q.db.Query(ctx, listRightsNotEndedAt, at)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TenantExtensionRight{}
+	for rows.Next() {
+		var i TenantExtensionRight
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.ExtensionKey,
+			&i.Source,
+			&i.StartsAt,
+			&i.EndsAt,
+			&i.CancelAtPeriodEnd,
+			&i.Model,
+			&i.ProformaID,
+			&i.Discount,
+			&i.Note,
+			&i.CreatedBy,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTenantExtensionStatuses = `-- name: ListTenantExtensionStatuses :many
 SELECT extension_key, status FROM extension_installations
 WHERE tenant_id = app_tenant_id()

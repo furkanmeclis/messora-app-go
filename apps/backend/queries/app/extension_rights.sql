@@ -59,3 +59,11 @@ ORDER BY key, published_at DESC, version DESC;
 SELECT extension_key, status FROM extension_installations
 WHERE tenant_id = app_tenant_id()
 ORDER BY extension_key;
+
+-- name: ListRightsNotEndedAt :many
+-- The context company's rights that have not ended at @at: valid now or
+-- starting later (the entitlements provider; a later start ends its
+-- cache early).
+SELECT * FROM tenant_extension_rights
+WHERE tenant_id = app_tenant_id() AND (ends_at IS NULL OR ends_at > @at::timestamptz)
+ORDER BY extension_key, starts_at, id;

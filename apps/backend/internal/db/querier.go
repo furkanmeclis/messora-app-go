@@ -1551,6 +1551,10 @@ type Querier interface {
 	// The context company's extension rights valid at @at (the application
 	// role): started, and not ended or permanent.
 	ListRightsAt(ctx context.Context, at time.Time) ([]TenantExtensionRight, error)
+	// The context company's rights that have not ended at @at: valid now or
+	// starting later (the entitlements provider; a later start ends its
+	// cache early).
+	ListRightsNotEndedAt(ctx context.Context, at time.Time) ([]TenantExtensionRight, error)
 	ListRolePermissions(ctx context.Context) ([]ListRolePermissionsRow, error)
 	// ── Roles ───────────────────────────────────────────────────────────────────
 	ListRoles(ctx context.Context) ([]Role, error)

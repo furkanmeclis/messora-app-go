@@ -183,12 +183,18 @@ type Plan struct {
 
 // Has reports whether the plan includes f: for a moved feature on a plan
 // with extensions, whether its extension is active.
+//
+// The features riding on mcp (insights, market, support) also need their
+// own switch: an admin's override false still turns one off.
 func (p Plan) Has(f Feature) bool {
 	if key, ok := p.movedTo(f); ok {
-		return p.Extension(key) == ExtActive
+		return p.Extension(key) == ExtActive && (!rider(f) || p.Features[f])
 	}
 	return p.Features[f]
 }
+
+// rider reports whether f comes with another feature's extension.
+func rider(f Feature) bool { return slices.Contains(rides, f) }
 
 // movedTo returns the extension that decides f on this plan.
 func (p Plan) movedTo(f Feature) (string, bool) {
@@ -448,6 +454,9 @@ func (p Plan) Require(f Feature) error {
 	if key, ok := p.movedTo(f); ok {
 		if st := p.Extension(key); st != ExtActive {
 			return ErrExtension(key, st, f)
+		}
+		if rider(f) && !p.Features[f] {
+			return ErrFeature(f)
 		}
 		return nil
 	}

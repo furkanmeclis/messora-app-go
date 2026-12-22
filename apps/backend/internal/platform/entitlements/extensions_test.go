@@ -241,13 +241,39 @@ func TestMCPMarketFollowsMCP(t *testing.T) {
 			t.Errorf("%s → %q", f, ExtensionOf[f])
 		}
 	}
-	p := Plan{Features: map[Feature]bool{}, Extensions: map[string]ExtState{"mcp": ExtActive}}
+	p := Plan{Features: map[Feature]bool{MCPInsights: true, MCPMarket: true, MCPSupport: true},
+		Extensions: map[string]ExtState{"mcp": ExtActive}}
 	if !p.Has(MCPMarket) || !p.Has(MCPSupport) || !p.Has(MCPInsights) || p.Has(MCPContacts) {
 		t.Fatalf("with mcp: %v", p.FeatureList())
 	}
 	p.Extensions["mcp"] = ExtPaused
 	if p.Has(MCPMarket) || p.Has(MCPSupport) {
 		t.Fatal("market without mcp")
+	}
+	if e, _ := apperr.As(p.Require(MCPMarket)); e.Code != CodeExtensionNotActive {
+		t.Fatalf("market with mcp paused: %+v", e)
+	}
+}
+
+// An admin's override false of a feature riding on mcp still switches
+// that feature off, while mcp and the other riders stay on (preflight
+// F-13: the block survives).
+func TestRiderOverrideFalseBlocks(t *testing.T) {
+	base := Plan{Key: PlanGrowth, Features: map[Feature]bool{MCPServer: true, MCPInsights: true, MCPMarket: true, MCPSupport: true}}
+	p, err := Overlay(base, []byte(`{"features": {"mcp_market": false}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.Extensions = map[string]ExtState{"mcp": ExtActive}
+	if p.Has(MCPMarket) || !p.Has(MCPServer) || !p.Has(MCPInsights) || !p.Has(MCPSupport) {
+		t.Fatalf("features: %v", p.FeatureList())
+	}
+	// The refusal names the feature (the extension is active).
+	if e, _ := apperr.As(p.Require(MCPMarket)); e == nil || e.Code != CodeFeatureNotInPlan || e.Details[0].Code != string(MCPMarket) {
+		t.Fatalf("require: %+v", e)
+	}
+	if p.Require(MCPInsights) != nil {
+		t.Fatal("insights refused")
 	}
 }
 

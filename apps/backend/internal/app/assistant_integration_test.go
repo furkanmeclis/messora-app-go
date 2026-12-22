@@ -368,7 +368,7 @@ func TestAssistant(t *testing.T) {
 			t.Fatalf("info: %s", info.raw)
 		}
 		_, _, rr := h.assistantRun(owner, "/assistant/threads/"+thread+"/messages", map[string]any{"text": "Merhaba"})
-		featureErr(t, rr, "ai_assistant")
+		extensionErr(t, rr, "ai_assistant", "ai-assistant", "not_entitled")
 		// Earlier threads stay readable and deletable.
 		h.expect(h.do(call{method: "GET", path: "/api/v1/assistant/threads/" + thread, token: owner}), 200, "")
 		h.expect(h.do(call{method: "DELETE", path: "/api/v1/assistant/threads/" + thread, token: owner}), 204, "")
