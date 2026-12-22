@@ -100,6 +100,8 @@ CREATE TABLE iys_exemptions (
 REVOKE INSERT, UPDATE, DELETE ON iys_exemptions FROM messora_app;
 GRANT SELECT ON iys_exemptions TO messora_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON iys_exemptions TO messora_platform;
+-- The platform admin's company page shows whether İYS is set up.
+GRANT SELECT ON iys_settings TO messora_platform;
 
 INSERT INTO permissions (key, module, description) VALUES
     ('iys.read', 'iys', 'See İYS settings, reports and checks'),

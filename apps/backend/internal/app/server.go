@@ -35,6 +35,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/extensions"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/google"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/identity"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/iys"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/library"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/mcp"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
@@ -112,6 +113,7 @@ type (
 	googleHandler       = google.Handler
 	marketHandler       = extensions.Handler
 	mobileHandler       = mobileapp.Handler
+	iysHandler          = iys.Handler
 )
 
 // apiServer composes every module handler into api.ServerInterface; the
@@ -153,6 +155,7 @@ type apiServer struct {
 	*googleHandler
 	*marketHandler
 	*mobileHandler
+	*iysHandler
 }
 
 var _ api.ServerInterface = apiServer{}
@@ -240,6 +243,8 @@ type services struct {
 	indexer *search.Indexer
 	// assistant is the in-panel AI assistant (set when the API mounts).
 	assistant *assistant.Service
+	// iys is the İYS extension (docs/IYS.md).
+	iys *iys.Service
 }
 
 // planOf is the services' plan provider as it is at call time.
@@ -582,6 +587,11 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// and the subscription's state (billing banners).
 	out.plansSvc.SetMeBilling(func(ctx context.Context, id uuid.UUID) plans.MeBilling { return plans.MeBilling(bill.Me(ctx, id)) })
 	idsvc.SetMePlan(out.plansSvc.MePlan)
+	// İYS (docs/IYS.md): the platform requirement, the company's
+	// integrator and the marketing guard of every send path.
+	out.iys = iys.New(pool, iys.Options{Sealer: sealer, Plans: func() entitlements.Provider { return out.plans }, Runtime: rt,
+		PlatformTx: idsvc.PlatformTx, InvalidateRuntime: rt.Invalidate, WebhookBaseURL: cfg.Meta.WebhookBaseURL, Logger: log})
+	plat.SetTenantIYS(out.iys.TenantState)
 	// Webhook limits and the webhooks feature come from the tenant's plan;
 	// an endpoint switched off automatically is reported to the
 	// workspace's owners and admins by e-mail.
@@ -675,6 +685,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		googleHandler:    google.NewHandler(svc.google, log),
 		marketHandler:    extensions.NewHandler(svc.market, log),
 		mobileHandler:    mobileapp.NewHandler(svc.mobile, log),
+		iysHandler:       iys.NewHandler(svc.iys, log),
 	}
 	// The MCP server (docs/MCP.md): its tools are API
 	// operations, called in-process through the guard as the member.

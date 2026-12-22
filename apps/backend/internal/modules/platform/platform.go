@@ -73,6 +73,13 @@ type Options struct {
 	// AccountDeletion is an account's latest self-service deletion (the
 	// privacy module; nil = none shown).
 	AccountDeletion func(ctx context.Context, userID uuid.UUID) (*api.AccountDeletion, error)
+	// TenantIYS is a company's İYS state (the İYS module; nil = not shown).
+	TenantIYS func(ctx context.Context, tenantID uuid.UUID) (api.PlatformTenantIys, error)
+}
+
+// SetTenantIYS sets Options.TenantIYS.
+func (s *Service) SetTenantIYS(fn func(ctx context.Context, tenantID uuid.UUID) (api.PlatformTenantIys, error)) {
+	s.o.TenantIYS = fn
 }
 
 // SetAccountDeletion sets Options.AccountDeletion.
@@ -223,6 +230,14 @@ func (s *Service) Tenant(ctx context.Context, id uuid.UUID) (api.PlatformTenantD
 	out.Hosting.SharedUrl = s.o.Hosts.SharedURL()
 	out.Hosting.LinksUrl, _ = s.o.Hosts.LinkOrigin(out.Hosting.OwnHosts, primary, "")
 	out.Url = strPtr(out.Hosting.LinksUrl)
+	if s.o.TenantIYS != nil {
+		v, err := s.o.TenantIYS(ctx, id)
+		if err != nil {
+			s.o.Logger.WarnContext(ctx, "İYS state of a company", "tenant_id", id, "err", err)
+		} else {
+			out.Iys = &v
+		}
+	}
 	return out, nil
 }
 

@@ -7543,6 +7543,96 @@ paths:
               schema: { $ref: "#/components/schemas/PlatformTenantInsightResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /platform/iys:
+    get:
+      operationId: getPlatformIysSettings
+      tags: [platform]
+      summary: The İYS requirement and how many companies are exempt
+      description: >-
+        When `required` is on, marketing templates to Turkish (+90) numbers without recorded marketing consent need
+        the İYS extension in every company that is not exempt (docs/IYS.md). Off by default.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: The requirement
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformIysSettingsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updatePlatformIysSettings
+      tags: [platform]
+      summary: Turn the İYS requirement on or off (with a reason; audited)
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdatePlatformIysSettingsRequest" }
+      responses:
+        "200":
+          description: The requirement
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformIysSettingsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/iys/exemptions:
+    get:
+      operationId: listPlatformIysExemptions
+      tags: [platform]
+      summary: Companies exempted from the İYS requirement
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Exemptions, newest first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformIysExemptionListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/tenants/{tenantId}/iys-exemption:
+    parameters: [{ $ref: "#/components/parameters/TenantId" }]
+    put:
+      operationId: setPlatformTenantIysExemption
+      tags: [platform]
+      summary: Exempt a company from the İYS requirement (with a reason; audited in both logs)
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IysExemptionRequest" }
+      responses:
+        "200":
+          description: The company's İYS state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformTenantIysResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deletePlatformTenantIysExemption
+      tags: [platform]
+      summary: End a company's İYS exemption (with a reason; audited in both logs)
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - name: reason
+          in: query
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        "200":
+          description: The company's İYS state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformTenantIysResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /platform/tenants/{tenantId}/suspend:
     parameters: [{ $ref: "#/components/parameters/TenantId" }]
     post:
@@ -23683,6 +23773,7 @@ components:
           required: [domains, owners, hosting]
           properties:
             hosting: { $ref: "#/components/schemas/PlatformTenantHosting" }
+            iys: { $ref: "#/components/schemas/PlatformTenantIys" }
             domains:
               type: array
               items: { $ref: "#/components/schemas/PlatformDomain" }
@@ -23755,6 +23846,71 @@ components:
         name: { type: string, minLength: 1, maxLength: 120 }
         trial_ends_at: { type: [string, "null"], format: date-time }
         subscription_status: { $ref: "#/components/schemas/SubscriptionStatus" }
+
+    PlatformIysSettings:
+      type: object
+      required: [required, exemptions]
+      properties:
+        required: { type: boolean, description: "The İYS requirement is on for every company that is not exempt." }
+        exemptions: { type: integer, description: Companies exempted by the platform admin. }
+    PlatformIysSettingsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformIysSettings" }, meta: { $ref: "#/components/schemas/Meta" } }
+    UpdatePlatformIysSettingsRequest:
+      type: object
+      additionalProperties: false
+      required: [required, reason]
+      properties:
+        required: { type: boolean }
+        reason: { type: string, minLength: 1, maxLength: 500 }
+    IysExemptionRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 500 }
+    PlatformIysExemption:
+      type: object
+      required: [tenant, reason, created_at]
+      properties:
+        tenant:
+          type: object
+          required: [id, name, slug]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            slug: { type: string }
+        reason: { type: string }
+        created_by:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+        created_at: { type: string, format: date-time }
+    PlatformIysExemptionListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PlatformIysExemption" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    PlatformTenantIys:
+      type: object
+      description: The company's İYS state (docs/IYS.md).
+      required: [required, exempt, extension_state]
+      properties:
+        required: { type: boolean, description: "The requirement applies to the company: on globally and not exempt." }
+        exempt: { type: boolean }
+        exemption_reason: { type: string }
+        extension_state:
+          type: string
+          description: "The İYS extension's state in the company: active, not_installed, not_entitled, paused, or empty without the extension system."
+        configured: { type: boolean, description: The extension's integrator credentials were tested successfully. }
+    PlatformTenantIysResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformTenantIys" }, meta: { $ref: "#/components/schemas/Meta" } }
 
     SuspendTenantRequest:
       type: object

@@ -4937,6 +4937,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/iys': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The İYS requirement and how many companies are exempt
+         * @description When `required` is on, marketing templates to Turkish (+90) numbers without recorded marketing consent need the İYS extension in every company that is not exempt (docs/IYS.md). Off by default.
+         */
+        get: operations['getPlatformIysSettings'];
+        /** Turn the İYS requirement on or off (with a reason; audited) */
+        put: operations['updatePlatformIysSettings'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/iys/exemptions': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Companies exempted from the İYS requirement */
+        get: operations['listPlatformIysExemptions'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/tenants/{tenantId}/iys-exemption': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Exempt a company from the İYS requirement (with a reason; audited in both logs) */
+        put: operations['setPlatformTenantIysExemption'];
+        post?: never;
+        /** End a company's İYS exemption (with a reason; audited in both logs) */
+        delete: operations['deletePlatformTenantIysExemption'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/tenants/{tenantId}/suspend': {
         parameters: {
             query?: never;
@@ -20409,6 +20467,7 @@ export interface components {
         };
         PlatformTenantDetail: components['schemas']['PlatformTenant'] & {
             hosting: components['schemas']['PlatformTenantHosting'];
+            iys?: components['schemas']['PlatformTenantIys'];
             domains: components['schemas']['PlatformDomain'][];
             owners: {
                 /** Format: uuid */
@@ -20457,6 +20516,58 @@ export interface components {
             /** Format: date-time */
             trial_ends_at?: string | null;
             subscription_status?: components['schemas']['SubscriptionStatus'];
+        };
+        PlatformIysSettings: {
+            /** @description The İYS requirement is on for every company that is not exempt. */
+            required: boolean;
+            /** @description Companies exempted by the platform admin. */
+            exemptions: number;
+        };
+        PlatformIysSettingsResponse: {
+            data: components['schemas']['PlatformIysSettings'];
+            meta: components['schemas']['Meta'];
+        };
+        UpdatePlatformIysSettingsRequest: {
+            required: boolean;
+            reason: string;
+        };
+        IysExemptionRequest: {
+            reason: string;
+        };
+        PlatformIysExemption: {
+            tenant: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                slug: string;
+            };
+            reason: string;
+            created_by?: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
+            /** Format: date-time */
+            created_at: string;
+        };
+        PlatformIysExemptionListResponse: {
+            data: components['schemas']['PlatformIysExemption'][];
+            meta: components['schemas']['Meta'];
+        };
+        /** @description The company's İYS state (docs/IYS.md). */
+        PlatformTenantIys: {
+            /** @description The requirement applies to the company: on globally and not exempt. */
+            required: boolean;
+            exempt: boolean;
+            exemption_reason?: string;
+            /** @description The İYS extension's state in the company: active, not_installed, not_entitled, paused, or empty without the extension system. */
+            extension_state: string;
+            /** @description The extension's integrator credentials were tested successfully. */
+            configured?: boolean;
+        };
+        PlatformTenantIysResponse: {
+            data: components['schemas']['PlatformTenantIys'];
+            meta: components['schemas']['Meta'];
         };
         SuspendTenantRequest: {
             reason: string;
@@ -34483,6 +34594,125 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformTenantInsightResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformIysSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The requirement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformIysSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformIysSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdatePlatformIysSettingsRequest'];
+            };
+        };
+        responses: {
+            /** @description The requirement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformIysSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformIysExemptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Exemptions, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformIysExemptionListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    setPlatformTenantIysExemption: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['IysExemptionRequest'];
+            };
+        };
+        responses: {
+            /** @description The company's İYS state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformTenantIysResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    deletePlatformTenantIysExemption: {
+        parameters: {
+            query: {
+                reason: string;
+            };
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The company's İYS state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformTenantIysResponse'];
                 };
             };
             default: components['responses']['Error'];

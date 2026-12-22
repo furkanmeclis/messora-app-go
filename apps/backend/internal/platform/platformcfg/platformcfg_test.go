@@ -95,3 +95,16 @@ func TestSourceWithoutPool(t *testing.T) {
 		t.Fatal("static source")
 	}
 }
+
+func TestIYSRequirementDefaultsOff(t *testing.T) {
+	if Defaults().IYS.Required {
+		t.Fatal("İYS requirement on by default")
+	}
+	s := Decode(map[string][]byte{KeyIYS: []byte(`{"required":true}`)})
+	if !s.IYS.Required {
+		t.Fatal("stored İYS requirement not read")
+	}
+	if Decode(map[string][]byte{KeyIYS: []byte(`nope`)}).IYS.Required {
+		t.Fatal("a broken row turned the requirement on")
+	}
+}
