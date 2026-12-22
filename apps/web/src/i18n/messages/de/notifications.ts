@@ -38,6 +38,7 @@ const notifications: Messages['notifications'] = {
         support: 'Support',
         security: 'Sicherheit',
         approvals: 'Freigaben',
+        ai: 'KI',
     },
     kinds: {
         'conversation.assigned': 'Mir wird eine Unterhaltung zugewiesen',
@@ -64,6 +65,7 @@ const notifications: Messages['notifications'] = {
         'security.new_login': 'Neue Anmeldung bei meinem Konto',
         'approval.requested': 'Jemand bittet um meine Freigabe',
         'approval.decided': 'Über meine Freigabeanfrage wurde entschieden',
+        'ai.access_lost': 'Das Unternehmen verliert den KI-Zugang',
     },
     channels: {
         in_app: 'Im Panel',

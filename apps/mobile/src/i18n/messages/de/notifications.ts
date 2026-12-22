@@ -68,6 +68,7 @@ const notifications: Messages['notifications'] = {
         support: 'Support',
         security: 'Sicherheit',
         approvals: 'Freigaben',
+        ai: 'KI',
         other: 'Sonstige',
     },
     kinds: {
@@ -90,6 +91,7 @@ const notifications: Messages['notifications'] = {
         security_new_login: 'Anmeldung von einem neuen Gerät',
         approval_requested: 'Jemand bittet um meine Freigabe',
         approval_decided: 'Über meine Freigabeanfrage wurde entschieden',
+        ai_access_lost: 'Das Unternehmen verliert den KI-Zugang',
     },
     channelsTitle: 'Wo Sie das erreicht',
 };

@@ -65,6 +65,7 @@ const notifications = {
         support: 'Support',
         security: 'Security',
         approvals: 'Approvals',
+        ai: 'AI',
         other: 'Other',
     },
     kinds: {
@@ -86,6 +87,7 @@ const notifications = {
         security_new_login: 'Sign-in from a new device',
         approval_requested: 'Someone asks for my approval',
         approval_decided: 'My approval request is decided',
+        ai_access_lost: 'The company loses AI access',
     },
     channelsTitle: 'Where this reaches you',
 };

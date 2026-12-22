@@ -215,6 +215,8 @@ const (
 	PurposeAutomation = "automation"
 	PurposeTest       = "test"
 	PurposeAssistant  = "assistant"
+	// PurposeRoute is Departments mode's AI routing (departments spec D8).
+	PurposeRoute = "route"
 )
 
 func ptr[T any](v T) *T { return &v }

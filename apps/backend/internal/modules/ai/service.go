@@ -68,6 +68,8 @@ type Service struct {
 	// meters the calls with the platform's keys (SetMeter).
 	plans entitlements.Provider
 	meter Meter
+	// accessLost tells admins the company lost AI access (SetAccessNotifier).
+	accessLost AccessNotifier
 }
 
 // New returns the service.
@@ -99,6 +101,19 @@ func (s *Service) tx(ctx context.Context, fn func(q *db.Queries) error) error {
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	if err := fn(s.q.WithTx(tx)); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// txWith runs fn in a transaction it also hands over (outbox writes).
+func (s *Service) txWith(ctx context.Context, fn func(tx pgx.Tx, q *db.Queries) error) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := fn(tx, s.q.WithTx(tx)); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
@@ -678,7 +693,10 @@ type Call struct {
 	ContactID       *uuid.UUID
 	CampaignID      *uuid.UUID
 	AutomationRunID *uuid.UUID
-	Request         Request
+	// DepartmentID is the department a routing call is about (purpose
+	// route; set when the answer names one).
+	DepartmentID *uuid.UUID
+	Request      Request
 }
 
 // Result is a completed (or failed) request with its recorded cost.
@@ -701,7 +719,8 @@ type Result struct {
 	Credits            int64
 }
 
-var purposes = []string{PurposeReply, PurposeSuggest, PurposeClassify, PurposeExtract, PurposeSummarize, PurposeAutomation, PurposeTest, PurposeAssistant}
+var purposes = []string{PurposeReply, PurposeSuggest, PurposeClassify, PurposeExtract, PurposeSummarize, PurposeAutomation, PurposeTest, PurposeAssistant,
+	PurposeRoute}
 
 // Generate runs a request through the configured provider and records
 // exactly one ai_usage row, whether it succeeds or not. While AI is off it
@@ -757,7 +776,7 @@ func (s *Service) Generate(ctx context.Context, c Call) (Result, error) {
 func (s *Service) record(ctx context.Context, c Call, model string, at time.Time, res *Result, callErr error) {
 	params := db.InsertAIUsageParams{ProviderID: res.ProviderID, ProviderKind: string(res.ProviderKind), Model: model,
 		Purpose: c.Purpose, ProfileID: c.ProfileID, ConversationID: c.ConversationID, ContactID: c.ContactID,
-		CampaignID: c.CampaignID, AutomationRunID: c.AutomationRunID,
+		CampaignID: c.CampaignID, AutomationRunID: c.AutomationRunID, DepartmentID: c.DepartmentID,
 		InputTokens: res.Usage.InputTokens, CachedTokens: res.Usage.CachedInputTokens, CacheWriteTokens: res.Usage.CacheWriteTokens,
 		CacheWrite1hTokens: res.Usage.CacheWrite1hTokens, OutputTokens: res.Usage.OutputTokens, ReasoningTokens: res.Usage.ReasoningTokens,
 		LatencyMs: res.Latency.Milliseconds(), Status: "ok", PlatformProviderID: res.PlatformProviderID}

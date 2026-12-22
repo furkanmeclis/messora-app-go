@@ -927,7 +927,7 @@ export interface paths {
         };
         /**
          * AI usage and cost between two dates
-         * @description Requests, generated replies, tokens, cost (USD), failed requests, average latency and the handoff rate (AI escalations divided by conversations the AI answered) between `from` (inclusive) and `to` (exclusive), in total and grouped by `group_by`. Rows of the `campaign` group without a campaign are AI work outside campaigns ("kampanya dışı"). Calls paid with AI credits (Messora AI) are one row of the `model` and `provider` groups: key `messora_ai`, label `Messora AI`. Also returns the month's spend against the monthly AI budget.
+         * @description Requests, generated replies, tokens, cost (USD), failed requests, average latency and the handoff rate (AI escalations divided by conversations the AI answered) between `from` (inclusive) and `to` (exclusive), in total and grouped by `group_by`. Rows of the `campaign` group without a campaign are AI work outside campaigns ("kampanya dışı"). Calls paid with AI credits (Messora AI) are one row of the `model` and `provider` groups: key `messora_ai`, label `Messora AI`. Also returns the month's spend against the monthly AI budget. The `department` group (Departments mode) has the department a routing call named (empty = none), labelled with the department's name; `purpose` narrows everything to one purpose (`route`: the routing calls, whose `unsure_count` counts answers below the confidence threshold).
          */
         get: operations['getAIUsageSummary'];
         put?: never;
@@ -16391,6 +16391,11 @@ export interface components {
              */
             credits: number;
             avg_latency_ms: number;
+            /**
+             * Format: int64
+             * @description Routing answers (purpose route) below the confidence threshold or unsure.
+             */
+            unsure_count: number;
         };
         AIUsageGroup: components['schemas']['AIUsageTotals'] & {
             /** @description The model (kind/model), provider id, `messora_ai` (calls paid with AI credits, for the model and provider groups), purpose, campaign id (empty = outside campaigns) or day (YYYY-MM-DD). */
@@ -28321,7 +28326,23 @@ export interface operations {
                 from: string;
                 to: string;
                 group_by?:
-                    'model' | 'provider' | 'purpose' | 'campaign' | 'day';
+                    | 'model'
+                    | 'provider'
+                    | 'purpose'
+                    | 'campaign'
+                    | 'department'
+                    | 'day';
+                /** @description Only the requests of this purpose. */
+                purpose?:
+                    | 'reply'
+                    | 'suggest'
+                    | 'classify'
+                    | 'extract'
+                    | 'summarize'
+                    | 'automation'
+                    | 'test'
+                    | 'assistant'
+                    | 'route';
                 /** @description IANA time zone of the day groups (default UTC). */
                 tz?: string;
             };

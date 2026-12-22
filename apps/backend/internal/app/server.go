@@ -430,6 +430,11 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// keys are paid with AI credits.
 	aiSvc.SetPlans(planOf)
 	aiSvc.SetMeter(credit)
+	// A lost AI access is told to the people who manage AI (D24).
+	aiSvc.SetAccessNotifier(func(ctx context.Context, tx pgx.Tx, _ string) error {
+		return notify.Send(ctx, tx, notify.Event{Kind: notify.AIAccessLost, Permission: "ai.manage", Link: "/settings/ai",
+			GroupKey: "ai_access", Key: "ai_access_lost:" + time.Now().UTC().Format("2006-01-02")})
+	})
 	// The AI reply loop: inbound messages of conversations the AI answers
 	// schedule an ai:reply turn (see conversations.HandleAIReply).
 	inbox.SetAI(aiSvc)

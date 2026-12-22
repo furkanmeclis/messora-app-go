@@ -38,6 +38,7 @@ const notifications: Messages['notifications'] = {
         support: 'Destek',
         security: 'Güvenlik',
         approvals: 'Onaylar',
+        ai: 'Yapay zekâ',
     },
     kinds: {
         'conversation.assigned': 'Bana bir konuşma atandığında',
@@ -64,6 +65,7 @@ const notifications: Messages['notifications'] = {
         'security.new_login': 'Hesabıma yeni bir giriş yapıldığında',
         'approval.requested': 'Biri onayımı istiyor',
         'approval.decided': 'Onay isteğim sonuçlandı',
+        'ai.access_lost': 'Şirketin yapay zekâ erişimi kesilir',
     },
     channels: {
         in_app: 'Panelde',

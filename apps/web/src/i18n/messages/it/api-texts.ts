@@ -891,6 +891,9 @@ const apiTexts: ApiTexts = {
             'La finestra di risposta è da 1 a 720 ore.',
         'The default department must be an active department.':
             'Il reparto predefinito deve essere un reparto attivo.',
+        'Group by model, provider, purpose, campaign, department or day.':
+            'Raggruppa per modello, provider, scopo, campagna, reparto o giorno.',
+        'Unknown purpose.': 'Scopo sconosciuto.',
     },
     stored: {
         'The uploaded file is missing.':
@@ -1306,6 +1309,7 @@ const apiTexts: ApiTexts = {
         'department.settings': 'Impostazioni dei reparti modificate',
         'department.routing': 'Instradamento modificato',
         'department.setup_complete': 'Configurazione dei reparti completata',
+        'ai.access_lost': 'Accesso all’IA perso',
     },
     schema: {
         'minimum string length is 1': 'Questo campo è obbligatorio.',

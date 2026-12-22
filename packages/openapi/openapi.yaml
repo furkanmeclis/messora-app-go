@@ -1335,14 +1335,22 @@ paths:
         ("kampanya dışı"). Calls paid with AI credits (Messora AI) are one
         row of the `model` and `provider` groups: key `messora_ai`, label
         `Messora AI`. Also returns the month's spend against the
-        monthly AI budget.
+        monthly AI budget. The `department` group (Departments mode) has
+        the department a routing call named (empty = none), labelled with
+        the department's name; `purpose` narrows everything to one purpose
+        (`route`: the routing calls, whose `unsure_count` counts answers
+        below the confidence threshold).
       security: [{ session: [ai.read] }]
       parameters:
         - { name: from, in: query, required: true, schema: { type: string, format: date-time } }
         - { name: to, in: query, required: true, schema: { type: string, format: date-time } }
         - name: group_by
           in: query
-          schema: { type: string, enum: [model, provider, purpose, campaign, day], default: day }
+          schema: { type: string, enum: [model, provider, purpose, campaign, department, day], default: day }
+        - name: purpose
+          in: query
+          description: Only the requests of this purpose.
+          schema: { type: string, enum: [reply, suggest, classify, extract, summarize, automation, test, assistant, route] }
         - name: tz
           in: query
           description: IANA time zone of the day groups (default UTC).
@@ -20523,7 +20531,7 @@ components:
         Tokens and cost are those of requests with the company's own keys; they
         are null when every request went to Messora AI, which is paid with AI
         credits.
-      required: [requests, replies, failed, input_tokens, output_tokens, cached_tokens, cache_write_tokens, cost, credits, avg_latency_ms]
+      required: [requests, replies, failed, input_tokens, output_tokens, cached_tokens, cache_write_tokens, cost, credits, avg_latency_ms, unsure_count]
       properties:
         requests: { type: integer, format: int64 }
         replies: { type: integer, format: int64, description: Successful reply and suggestion requests. }
@@ -20535,6 +20543,7 @@ components:
         cost: { type: [string, "null"], description: USD (requests priced in another currency are left out). }
         credits: { type: number, format: double, description: AI credits charged for Messora AI. }
         avg_latency_ms: { type: number }
+        unsure_count: { type: integer, format: int64, description: "Routing answers (purpose route) below the confidence threshold or unsure." }
 
     AIUsageGroup:
       allOf:

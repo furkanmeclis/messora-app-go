@@ -905,6 +905,9 @@ const apiTexts: ApiTexts = {
             'La fenêtre de réponse est de 1 à 720 heures.',
         'The default department must be an active department.':
             'Le département par défaut doit être un département actif.',
+        'Group by model, provider, purpose, campaign, department or day.':
+            'Regroupez par modèle, fournisseur, objectif, campagne, département ou jour.',
+        'Unknown purpose.': 'Objectif inconnu.',
     },
     stored: {
         'The uploaded file is missing.': 'Le fichier importé est introuvable.',
@@ -1316,6 +1319,7 @@ const apiTexts: ApiTexts = {
         'department.settings': 'Réglages des départements modifiés',
         'department.routing': 'Routage modifié',
         'department.setup_complete': 'Configuration des départements terminée',
+        'ai.access_lost': 'Accès à l’IA perdu',
     },
     schema: {
         'minimum string length is 1': 'Ce champ est obligatoire.',

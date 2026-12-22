@@ -1594,6 +1594,11 @@ components:
         requests:
           format: int64
           type: integer
+        unsure_count:
+          description: Routing answers (purpose route) below the confidence threshold
+            or unsure.
+          format: int64
+          type: integer
       required:
         - requests
         - replies
@@ -1605,6 +1610,7 @@ components:
         - cost
         - credits
         - avg_latency_ms
+        - unsure_count
       type: object
     AcceptAIDraftRequest:
       additionalProperties: false
@@ -18877,7 +18883,10 @@ paths:
         are AI work outside campaigns ("kampanya dışı"). Calls paid with AI credits
         (Messora AI) are one row of the `model` and `provider` groups: key `messora_ai`,
         label `Messora AI`. Also returns the month''s spend against the monthly AI
-        budget.'
+        budget. The `department` group (Departments mode) has the department a routing
+        call named (empty = none), labelled with the department''s name; `purpose`
+        narrows everything to one purpose (`route`: the routing calls, whose `unsure_count`
+        counts answers below the confidence threshold).'
       operationId: getAIUsageSummary
       parameters:
         - in: query
@@ -18901,7 +18910,23 @@ paths:
               - provider
               - purpose
               - campaign
+              - department
               - day
+            type: string
+        - description: Only the requests of this purpose.
+          in: query
+          name: purpose
+          schema:
+            enum:
+              - reply
+              - suggest
+              - classify
+              - extract
+              - summarize
+              - automation
+              - test
+              - assistant
+              - route
             type: string
         - description: IANA time zone of the day groups (default UTC).
           in: query

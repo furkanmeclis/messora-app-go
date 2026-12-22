@@ -887,4 +887,7 @@ export const validationMessages: Record<string, string> = {
     'The reply window is 1 to 720 hours.': 'Yanıt süresi 1–720 saattir.',
     'The default department must be an active department.':
         'Varsayılan departman etkin bir departman olmalıdır.',
+    'Group by model, provider, purpose, campaign, department or day.':
+        'Model, sağlayıcı, amaç, kampanya, departman ya da güne göre gruplayın.',
+    'Unknown purpose.': 'Bilinmeyen amaç.',
 };

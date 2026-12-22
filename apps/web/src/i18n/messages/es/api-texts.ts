@@ -901,6 +901,9 @@ const apiTexts: ApiTexts = {
             'El plazo de respuesta es de 1 a 720 horas.',
         'The default department must be an active department.':
             'El departamento predeterminado debe ser un departamento activo.',
+        'Group by model, provider, purpose, campaign, department or day.':
+            'Agrupa por modelo, proveedor, propósito, campaña, departamento o día.',
+        'Unknown purpose.': 'Propósito desconocido.',
     },
     stored: {
         'The uploaded file is missing.': 'Falta el archivo subido.',
@@ -1323,6 +1326,7 @@ const apiTexts: ApiTexts = {
         'department.routing': 'Enrutamiento modificado',
         'department.setup_complete':
             'Configuración de departamentos completada',
+        'ai.access_lost': 'Acceso a la IA perdido',
     },
     schema: {
         'minimum string length is 1': 'Este campo es obligatorio.',

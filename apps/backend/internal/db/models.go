@@ -152,6 +152,8 @@ type AiUsage struct {
 	KeySource          *string
 	PlatformProviderID *uuid.UUID
 	Credits            *int64
+	DepartmentID       *uuid.UUID
+	RouteOutcome       *string
 }
 
 type AlertEvent struct {

@@ -38,6 +38,7 @@ const notifications: Messages['notifications'] = {
         support: 'Soporte',
         security: 'Seguridad',
         approvals: 'Aprobaciones',
+        ai: 'IA',
     },
     kinds: {
         'conversation.assigned': 'Se me asigna una conversación',
@@ -64,6 +65,7 @@ const notifications: Messages['notifications'] = {
         'security.new_login': 'Hay un nuevo inicio de sesión en mi cuenta',
         'approval.requested': 'Alguien pide mi aprobación',
         'approval.decided': 'Se decide mi solicitud de aprobación',
+        'ai.access_lost': 'La empresa pierde el acceso a la IA',
     },
     channels: {
         in_app: 'En el panel',

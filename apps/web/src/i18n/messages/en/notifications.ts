@@ -36,6 +36,7 @@ const notifications = {
         support: 'Support',
         security: 'Security',
         approvals: 'Approvals',
+        ai: 'AI',
     },
     kinds: {
         'conversation.assigned': 'A conversation is assigned to me',
@@ -62,6 +63,7 @@ const notifications = {
         'security.new_login': 'A new sign-in to my account',
         'approval.requested': 'Someone asks for my approval',
         'approval.decided': 'My approval request is decided',
+        'ai.access_lost': 'The company loses AI access',
     },
     channels: {
         in_app: 'In the panel',

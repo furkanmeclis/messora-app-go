@@ -33,13 +33,15 @@ const (
 	SecurityNewLogin     Kind = "security.new_login"
 	ApprovalRequested    Kind = "approval.requested"
 	ApprovalDecided      Kind = "approval.decided"
+	// AIAccessLost: the company lost AI access (departments spec D24).
+	AIAccessLost Kind = "ai.access_lost"
 )
 
 // SixLanguageKinds are the kinds whose words exist in all six languages
 // of the panel and the app (tr, en, de, es, fr, it). Every kind added
 // from the departments release on is listed here; the older kinds speak
 // Turkish and English, other languages read English.
-var SixLanguageKinds = []Kind{ApprovalRequested, ApprovalDecided}
+var SixLanguageKinds = []Kind{ApprovalRequested, ApprovalDecided, AIAccessLost}
 
 // Channel is a way a notification reaches a person.
 type Channel string
@@ -119,7 +121,7 @@ type Def struct {
 }
 
 // Categories in display order.
-var Categories = []string{"inbox", "campaigns", "contacts", "automations", "channels", "billing", "support", "security", "approvals"}
+var Categories = []string{"inbox", "campaigns", "contacts", "automations", "channels", "billing", "support", "security", "approvals", "ai"}
 
 var defs = []Def{
 	{Kind: ConversationAssigned, Category: "inbox", Defaults: Channels{true, true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
@@ -202,6 +204,14 @@ var defs = []Def{
 		ES: Words{Title: "Solicitud de aprobación: {decision}", Body: "{summary} · {reason}"},
 		FR: Words{Title: "Demande d’approbation : {decision}", Body: "{summary} · {reason}"},
 		IT: Words{Title: "Richiesta di approvazione: {decision}", Body: "{summary} · {reason}"}},
+	// AI routing and department AI profiles stop until AI works again.
+	{Kind: AIAccessLost, Category: "ai", Defaults: Channels{true, false, false, true}, Coalesce: 24 * time.Hour, Urgency: "high",
+		TR: Words{Title: "Yapay zekâ erişimi kesildi", Body: "AI ile yönlendirme ve departman AI profilleri, yapay zekâ yeniden çalışana kadar duruyor."},
+		EN: Words{Title: "AI access was lost", Body: "AI routing and department AI profiles are paused until AI works again."},
+		DE: Words{Title: "Der KI-Zugang ist verloren", Body: "KI-Routing und KI-Profile der Abteilungen ruhen, bis die KI wieder funktioniert."},
+		ES: Words{Title: "Se perdió el acceso a la IA", Body: "El enrutamiento con IA y los perfiles de IA de los departamentos se detienen hasta que la IA vuelva a funcionar."},
+		FR: Words{Title: "L’accès à l’IA est perdu", Body: "Le routage par IA et les profils IA des départements sont suspendus jusqu’à ce que l’IA fonctionne à nouveau."},
+		IT: Words{Title: "L’accesso all’IA è stato perso", Body: "L’instradamento con IA e i profili IA dei reparti sono sospesi finché l’IA non torna a funzionare."}},
 }
 
 var byKind = func() map[Kind]Def {

@@ -67,6 +67,7 @@ const notifications: Messages['notifications'] = {
         support: 'Destek',
         security: 'Güvenlik',
         approvals: 'Onaylar',
+        ai: 'Yapay zekâ',
         other: 'Diğer',
     },
     kinds: {
@@ -88,6 +89,7 @@ const notifications: Messages['notifications'] = {
         security_new_login: 'Yeni bir cihazdan giriş yapıldığında',
         approval_requested: 'Biri onayımı istiyor',
         approval_decided: 'Onay isteğim sonuçlandı',
+        ai_access_lost: 'Şirketin yapay zekâ erişimi kesilir',
     },
     channelsTitle: 'Bu bildirim size nereden ulaşsın',
 };

@@ -1325,6 +1325,7 @@ const ACTIONS: [string, string, string][] = [
         'Departments setup finished',
         'Departman kurulumu tamamlandı',
     ],
+    ['ai.access_lost', 'AI access lost', 'Yapay zekâ erişimi kesildi'],
 ];
 
 const BY_CODE = new Map(ACTIONS.map(([code, en, tr]) => [code, { en, tr }]));

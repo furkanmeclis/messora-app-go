@@ -68,6 +68,7 @@ const notifications: Messages['notifications'] = {
         support: 'Assistenza',
         security: 'Sicurezza',
         approvals: 'Approvazioni',
+        ai: 'IA',
         other: 'Altro',
     },
     kinds: {
@@ -90,6 +91,7 @@ const notifications: Messages['notifications'] = {
         security_new_login: 'Accesso da un nuovo dispositivo',
         approval_requested: 'Qualcuno chiede la mia approvazione',
         approval_decided: 'La mia richiesta di approvazione è decisa',
+        ai_access_lost: 'L’azienda perde l’accesso all’IA',
     },
     channelsTitle: 'Dove La raggiunge',
 };

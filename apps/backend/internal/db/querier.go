@@ -17,9 +17,11 @@ type Querier interface {
 	// USD cost of AI requests since @since (the month's budget). Calls with the
 	// platform's keys are paid with AI credits and not counted.
 	AICostSince(ctx context.Context, since time.Time) (string, error)
+	AIUsageDepartmentNames(ctx context.Context, ids []uuid.UUID) ([]AIUsageDepartmentNamesRow, error)
 	// ── Usage metrics ───────────────────────────────────────────────────────────
 	// Usage between @from (inclusive) and @to (exclusive) grouped by @group_by
-	// (model | provider | purpose | campaign | day | total). Costs are summed
+	// (model | provider | purpose | campaign | department | day | total),
+	// of one purpose when @purpose is set. Costs are summed
 	// per currency. Calls with Messora's keys are one group, 'messora_ai'
 	// (ai.SystemKey): companies never see their provider or model. Calls
 	// refused before a key was chosen (no provider kind) count there too. For
@@ -2304,6 +2306,8 @@ type Querier interface {
 	// Fills the campaign of a usage row once; a row already attributed keeps
 	// its campaign (a request is never counted for two campaigns).
 	SetAIUsageCampaign(ctx context.Context, arg SetAIUsageCampaignParams) (int64, error)
+	// How a routing answer was taken and the department it named.
+	SetAIUsageRoute(ctx context.Context, arg SetAIUsageRouteParams) error
 	SetAccountDeletionWorkspaces(ctx context.Context, arg SetAccountDeletionWorkspacesParams) error
 	// The messaging limit is the business portfolio's: every number shares it.
 	SetAccountMessagingLimit(ctx context.Context, arg SetAccountMessagingLimitParams) error

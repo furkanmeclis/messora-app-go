@@ -906,6 +906,9 @@ const apiTexts: ApiTexts = {
             'Das Antwortfenster beträgt 1 bis 720 Stunden.',
         'The default department must be an active department.':
             'Die Standardabteilung muss eine aktive Abteilung sein.',
+        'Group by model, provider, purpose, campaign, department or day.':
+            'Gruppieren Sie nach Modell, Anbieter, Zweck, Kampagne, Abteilung oder Tag.',
+        'Unknown purpose.': 'Unbekannter Zweck.',
     },
     stored: {
         'The uploaded file is missing.': 'Die hochgeladene Datei fehlt.',
@@ -1309,6 +1312,7 @@ const apiTexts: ApiTexts = {
         'department.settings': 'Abteilungseinstellungen geändert',
         'department.routing': 'Routing geändert',
         'department.setup_complete': 'Abteilungseinrichtung abgeschlossen',
+        'ai.access_lost': 'KI-Zugang verloren',
     },
     schema: {
         'minimum string length is 1': 'Dieses Feld ist erforderlich.',

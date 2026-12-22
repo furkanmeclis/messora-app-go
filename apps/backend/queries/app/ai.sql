@@ -104,12 +104,19 @@ DELETE FROM ai_model_prices WHERE id = @id;
 -- name: InsertAIUsage :one
 INSERT INTO ai_usage (provider_id, provider_kind, model, purpose, profile_id, conversation_id, contact_id, campaign_id, automation_run_id,
                       input_tokens, cached_tokens, cache_write_tokens, cache_write_1h_tokens, output_tokens, reasoning_tokens,
-                      cost, currency, price_id, latency_ms, status, error_kind, key_source, platform_provider_id, credits)
+                      cost, currency, price_id, latency_ms, status, error_kind, key_source, platform_provider_id, credits, department_id)
 VALUES (sqlc.narg(provider_id), @provider_kind, @model, @purpose, sqlc.narg(profile_id), sqlc.narg(conversation_id), sqlc.narg(contact_id),
         sqlc.narg(campaign_id), sqlc.narg(automation_run_id), @input_tokens, @cached_tokens, @cache_write_tokens, @cache_write_1h_tokens,
         @output_tokens, @reasoning_tokens, (sqlc.narg(cost)::text)::numeric(12, 6), sqlc.narg(currency), sqlc.narg(price_id), @latency_ms, @status, sqlc.narg(error_kind),
-        sqlc.narg(key_source), sqlc.narg(platform_provider_id), sqlc.narg(credits))
+        sqlc.narg(key_source), sqlc.narg(platform_provider_id), sqlc.narg(credits), sqlc.narg(department_id))
 RETURNING id;
+
+-- name: SetAIUsageRoute :exec
+-- How a routing answer was taken and the department it named.
+UPDATE ai_usage SET department_id = sqlc.narg(department_id), route_outcome = @route_outcome WHERE id = @id;
+
+-- name: AIUsageDepartmentNames :many
+SELECT id, name FROM departments WHERE id = ANY (@ids::uuid[]);
 
 -- name: ListAIUsage :many
 SELECT * FROM ai_usage ORDER BY created_at DESC, id DESC LIMIT @lim;

@@ -63,6 +63,7 @@ push or e-mail) but the notification center does not list it.
 | `billing.payment_due`, `billing.payment_failed` | billing | on / off·on / off | 24 h | billing job and card payments, below (billing e-mails go out already) |
 | `support.reply` | support | on / on / off | 10 min | P8 (the branded `support_reply` e-mail goes out from the support module, so the notification's own e-mail is off) |
 | `security.new_login` | security | **always** / off / off | — | identity, with the `login_alert` e-mail |
+| `ai.access_lost` | ai | on / off / on | 24 h | the company lost AI access (ai-agents extension inactive, AI off, no usable channel, no AI credits, its key refused) after it had it, at most once a day, to `ai.manage`; AI routing and department AI profiles stop until it is back (departments spec D24). Six languages |
 
 Adding a kind: a `Def` in `catalog.go` (category, defaults, window, TR/EN
 words with `{param}` placeholders and `{count}`), its label in the panel's
