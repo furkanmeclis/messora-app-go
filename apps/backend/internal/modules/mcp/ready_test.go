@@ -179,3 +179,19 @@ func TestGetExtensionUnreadyForAssistant(t *testing.T) {
 		t.Fatalf("assistant, ready: %+v", out)
 	}
 }
+
+// install_extension names both refusals of an inactive requirement: the
+// tool's own check (REQUIRES_INACTIVE) and the install itself
+// (EXTENSION_REQUIRES, a plan without the extension system), so a client
+// handles either.
+func TestInstallExtensionNamesBothRequireRefusals(t *testing.T) {
+	tool, ok := catalogue(t).Tool("install_extension")
+	if !ok {
+		t.Fatal("no tool install_extension")
+	}
+	for _, code := range []string{CodeRequiresInactive, "EXTENSION_REQUIRES"} {
+		if !strings.Contains(tool.Description(), code) {
+			t.Errorf("description lacks %s: %s", code, tool.Description())
+		}
+	}
+}

@@ -245,7 +245,8 @@ var toolDefs = []toolDef{
 		Description: "The accounts (stores) an installed extension is connected to, with their status and health: whether they work and what failed last."},
 	{Name: "install_extension", Category: "market", Op: "installExtension", Title: "Install a ready content pack", FreeOnly: true, AssistantOnly: true,
 		Description: "Installs a free content pack (kind: content) once the member confirms it, and only when every extension it requires " +
-			"(offer.requires) is installed and active in the workspace; otherwise it is refused (REQUIRES_INACTIVE). Read it with get_extension " +
+			"(offer.requires) is installed and active in the workspace; otherwise it is refused with REQUIRES_INACTIVE (this tool's check) or " +
+			"EXTENSION_REQUIRES (the install's own check): both mean install or activate the required extensions first. Read it with get_extension " +
 			"first and show the member its privacy declaration: installing accepts it (accept_privacy: true, privacy_version: the declaration's " +
 			"version). The pack's items are created as drafts and disabled automations; nothing is sent to anyone. Built-in extensions, " +
 			"integrations, other kinds and paid extensions are installed by a member in the Market: give them the Market link from the answer."},
