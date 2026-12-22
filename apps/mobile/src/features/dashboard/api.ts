@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-query';
 import { useEffect, useId, useMemo } from 'react';
 
-import { unwrap } from '@/api/client';
+import { ApiError, unwrap } from '@/api/client';
 import { wsKey } from '@/api/query';
 import { useApi, useCan, useMe } from '@/api/use-api';
 import { debounce } from '@/features/inbox/live';
@@ -24,6 +24,7 @@ import {
     OPS_SECTIONS,
     type CampaignEvent,
     type OpsOverview,
+    type OpsSection,
 } from './model';
 
 export const dashboardKeys = {
@@ -49,6 +50,8 @@ type LiveEntry = { id: string; mode: LiveMode };
 type OpsClientState = {
     pulseAt: Map<string, number>;
     live: Map<string, LiveEntry[]>;
+    /** Workspaces whose server does not know `pulse` (older than the app). */
+    noPulse: Set<string>;
 };
 
 const clients = new WeakMap<QueryClient, OpsClientState>();
@@ -56,7 +59,7 @@ const clients = new WeakMap<QueryClient, OpsClientState>();
 function stateOf(qc: QueryClient): OpsClientState {
     let s = clients.get(qc);
     if (!s) {
-        s = { pulseAt: new Map(), live: new Map() };
+        s = { pulseAt: new Map(), live: new Map(), noPulse: new Set() };
         clients.set(qc, s);
     }
     return s;
@@ -80,6 +83,38 @@ export function sectionsFor(
 ) {
     const pulse = !hasPrevious || !pulseAt || now - pulseAt >= PULSE_MS;
     return pulse ? OPS_SECTIONS : OPS_SECTIONS.filter((s) => s !== 'pulse');
+}
+
+/**
+ * A server older than the figures answers 400 or 422 to a `sections` list
+ * with `pulse` in it (the value is not in its enum).
+ */
+export function isPulseRejected(err: unknown) {
+    return (
+        err instanceof ApiError && (err.status === 400 || err.status === 422)
+    );
+}
+
+/**
+ * Reads the overview with these sections. When `pulse` is asked for and the
+ * server rejects the list, asks once more without it and calls `onNoPulse`,
+ * so the home shows no figures but the rest (the waiting strip included)
+ * still works. Any other error, or one on the second request, is thrown.
+ */
+export async function readOverview<T>(
+    sections: readonly OpsSection[],
+    get: (sections: OpsSection[]) => Promise<T>,
+    onNoPulse: () => void,
+): Promise<{ data: T; pulse: boolean }> {
+    const pulse = sections.includes('pulse');
+    try {
+        return { data: await get([...sections]), pulse };
+    } catch (err) {
+        if (!pulse || !isPulseRejected(err)) throw err;
+        onNoPulse();
+        const rest = sections.filter((s) => s !== 'pulse');
+        return { data: await get(rest), pulse: false };
+    }
 }
 
 /**
@@ -107,25 +142,35 @@ export function useOpsOverview({
                 : false,
         queryFn: async () => {
             const previous = qc.getQueryData<OpsOverview>(key);
-            const read = stateOf(qc).pulseAt;
+            const st = stateOf(qc);
+            const read = st.pulseAt;
             const now = Date.now();
-            const sections = sectionsFor(
+            const all = sectionsFor(
                 Boolean(previous),
                 read.get(idOf(key)),
                 now,
             );
-            const withPulse = sections.includes('pulse');
-            const data = (
-                await unwrap(
-                    api.GET('/ops/overview', {
-                        params: { query: { tz, sections: [...sections] } },
-                        // The API reads one comma-separated value.
-                        querySerializer: {
-                            array: { style: 'form', explode: false },
-                        },
-                    }),
-                )
-            ).data;
+            // Asked once per session: a server without the figures keeps
+            // answering without them.
+            const sections = st.noPulse.has(ws.id)
+                ? all.filter((s) => s !== 'pulse')
+                : all;
+            const { data, pulse: withPulse } = await readOverview(
+                sections,
+                async (list) =>
+                    (
+                        await unwrap(
+                            api.GET('/ops/overview', {
+                                params: { query: { tz, sections: list } },
+                                // The API reads one comma-separated value.
+                                querySerializer: {
+                                    array: { style: 'form', explode: false },
+                                },
+                            }),
+                        )
+                    ).data,
+                () => st.noPulse.add(ws.id),
+            );
             if (withPulse) {
                 read.set(idOf(key), now);
                 return data;
