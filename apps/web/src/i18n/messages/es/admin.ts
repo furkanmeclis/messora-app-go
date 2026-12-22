@@ -24,6 +24,8 @@ const admin: Messages['admin'] = {
         to: 'Hasta',
         clearDates: 'Borrar fechas',
         clearFilters: 'Quitar filtros',
+        filters: 'Filtros',
+        reasonHint: 'Escriba al menos {min} caracteres.',
         csv: 'CSV',
         open: 'Abrir',
         details: 'Detalles',

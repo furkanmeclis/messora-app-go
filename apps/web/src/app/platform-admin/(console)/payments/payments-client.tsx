@@ -24,15 +24,11 @@ import {
     matchTransferAction,
     recordTransferAction,
 } from '../../billing-actions';
-import { ReasonButton } from '../billing-ui';
+import { ConfirmReason } from '../confirm-reason';
 import {
-    ClearFilters,
     CsvButton,
-    DateRange,
     DetailSheet,
     EmptyState,
-    SearchBox,
-    StatusChips,
     type AdminClientColumn,
 } from '../admin-table';
 
@@ -41,6 +37,17 @@ type Proforma = Schemas['Proforma'];
 
 const today = () => new Date().toISOString().slice(0, 10);
 
+/** Recording one transfer by hand and importing a bank statement. */
+export function TransferEntry() {
+    return (
+        <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
+            <RecordForm />
+            <ImportCSV />
+        </div>
+    );
+}
+
+/** The transfers table (filters: the page's shell) and a row's drawer. */
 export function PaymentsClient({ transfers }: { transfers: Transfer[] }) {
     const t = useT();
     const money = useMoney();
@@ -205,11 +212,7 @@ export function PaymentsClient({ transfers }: { transfers: Transfer[] }) {
         },
     ];
     return (
-        <div className="grid gap-6">
-            <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-                <RecordForm />
-                <ImportCSV />
-            </div>
+        <>
             <div data-testid="transfers">
                 <ClientDataTable
                     rows={transfers}
@@ -230,39 +233,11 @@ export function PaymentsClient({ transfers }: { transfers: Transfer[] }) {
                         ],
                     ]}
                     toolbar={
-                        <>
-                            <SearchBox
-                                placeholder={t('admin.payments.search')}
-                            />
-                            <StatusChips
-                                allLabel={t(
-                                    'billing.admin.payments.filter.all',
-                                )}
-                                allValue="all"
-                                fallback="unmatched"
-                                chips={(
-                                    ['unmatched', 'matched', 'ignored'] as const
-                                ).map((s) => ({
-                                    value: s,
-                                    label: t(
-                                        `billing.admin.payments.filter.${s}`,
-                                    ),
-                                    tone:
-                                        s === 'unmatched'
-                                            ? 'warn'
-                                            : s === 'matched'
-                                              ? 'good'
-                                              : 'muted',
-                                }))}
-                            />
-                            <DateRange />
-                            <ClearFilters keys={['q', 'from', 'to']} />
-                            <CsvButton
-                                rows={transfers}
-                                columns={columns}
-                                name="bank-transfers"
-                            />
-                        </>
+                        <CsvButton
+                            rows={transfers}
+                            columns={columns}
+                            name="bank-transfers"
+                        />
                     }
                     empty={
                         <EmptyState
@@ -285,7 +260,7 @@ export function PaymentsClient({ transfers }: { transfers: Transfer[] }) {
             >
                 {open && <TransferCard transfer={open} bare />}
             </DetailSheet>
-        </div>
+        </>
     );
 }
 
@@ -561,7 +536,8 @@ function TransferCard({
                     )}
                 </div>
                 {tr.status === 'unmatched' && (
-                    <ReasonButton
+                    <ConfirmReason
+                        testId="transfer-ignore"
                         label={t('billing.admin.payments.ignore')}
                         title={t('billing.admin.payments.ignoreReason')}
                         variant="ghost"

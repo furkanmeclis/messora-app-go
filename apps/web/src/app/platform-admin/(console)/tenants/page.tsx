@@ -4,9 +4,9 @@ import { getT } from '@/i18n/server';
 import { configuredBaseDomain } from '@/lib/platform-host';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
-import { Heading } from '../heading';
+import { AdminListPage } from '../list-page';
 import { apiQuery, pageParams } from '../table-params';
-import { TenantList } from './tenant-list';
+import { TenantList, TenantSelects } from './tenant-list';
 import { CreateTenant } from './tenants-client';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -41,13 +41,38 @@ export default async function TenantsPage({
         papi<Schemas['PlatformPlan'][]>('/platform/plans').then((r) => r.data),
     ]);
     return (
-        <>
-            <Heading
-                icon={<Building2 />}
-                title={t('platform.tenants.title')}
-                description={t('platform.tenants.description')}
-                actions={<CreateTenant baseDomain={configuredBaseDomain()} />}
-            />
+        <AdminListPage
+            icon={<Building2 />}
+            title={t('platform.tenants.title')}
+            description={t('platform.tenants.description')}
+            actions={<CreateTenant baseDomain={configuredBaseDomain()} />}
+            filters={{
+                search: { placeholder: t('platform.tenants.search') },
+                chips: {
+                    allLabel: t('platform.tenants.allStatuses'),
+                    chips: [
+                        {
+                            value: 'active',
+                            label: t('platform.tenants.status.active'),
+                            tone: 'good',
+                        },
+                        {
+                            value: 'suspended',
+                            label: t('platform.tenants.status.suspended'),
+                            tone: 'bad',
+                        },
+                        {
+                            value: 'deleted',
+                            label: t('platform.tenants.status.deleted'),
+                            tone: 'muted',
+                        },
+                    ],
+                },
+                selects: <TenantSelects plans={plans} />,
+                selectParams: ['subscription_status', 'plan'],
+                dateRange: true,
+            }}
+        >
             <TenantList
                 rows={list.data}
                 total={list.total ?? list.data.length}
@@ -56,6 +81,6 @@ export default async function TenantsPage({
                 sort={sort}
                 plans={plans}
             />
-        </>
+        </AdminListPage>
     );
 }

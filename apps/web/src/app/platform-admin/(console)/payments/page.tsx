@@ -3,9 +3,9 @@ import { Landmark } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
-import { Heading } from '../heading';
+import { AdminListPage } from '../list-page';
 import { apiQuery } from '../table-params';
-import { PaymentsClient } from './payments-client';
+import { PaymentsClient, TransferEntry } from './payments-client';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -34,13 +34,32 @@ export default async function PaymentsPage({
         ).then((r) => r.data),
     ]);
     return (
-        <>
-            <Heading
-                icon={<Landmark />}
-                title={t('billing.admin.payments.title')}
-                description={t('billing.admin.payments.description')}
-            />
+        <AdminListPage
+            icon={<Landmark />}
+            title={t('billing.admin.payments.title')}
+            description={t('billing.admin.payments.description')}
+            intro={<TransferEntry />}
+            filters={{
+                search: { placeholder: t('admin.payments.search') },
+                chips: {
+                    allLabel: t('billing.admin.payments.filter.all'),
+                    allValue: 'all',
+                    fallback: 'unmatched',
+                    chips: STATUSES.map((s) => ({
+                        value: s,
+                        label: t(`billing.admin.payments.filter.${s}`),
+                        tone:
+                            s === 'unmatched'
+                                ? 'warn'
+                                : s === 'matched'
+                                  ? 'good'
+                                  : 'muted',
+                    })),
+                },
+                dateRange: true,
+            }}
+        >
             <PaymentsClient transfers={transfers} />
-        </>
+        </AdminListPage>
     );
 }

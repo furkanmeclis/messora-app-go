@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import { voidProformaAction } from '../../billing-actions';
-import { ReasonButton } from '../billing-ui';
+import { ConfirmReason } from '../confirm-reason';
 import {
     ClearFilters,
     CsvButton,
@@ -137,7 +137,8 @@ export function ProformasTable({
                 rowActions={(f) => (
                     <div className="flex justify-end gap-1">
                         {f.status === 'open' && Number(f.paid) === 0 && (
-                            <ReasonButton
+                            <ConfirmReason
+                                testId="proforma-void"
                                 label={t('billing.admin.proformas.void')}
                                 title={t('billing.admin.proformas.voidReason')}
                                 variant="ghost"

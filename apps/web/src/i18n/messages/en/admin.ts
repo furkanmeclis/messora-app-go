@@ -22,6 +22,8 @@ const admin = {
         to: 'To',
         clearDates: 'Clear dates',
         clearFilters: 'Clear filters',
+        filters: 'Filters',
+        reasonHint: 'Write at least {min} characters.',
         csv: 'CSV',
         open: 'Open',
         details: 'Details',
