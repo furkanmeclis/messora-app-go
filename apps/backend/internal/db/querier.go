@@ -82,6 +82,7 @@ type Querier interface {
 	AppendAutomationRunVisited(ctx context.Context, arg AppendAutomationRunVisitedParams) error
 	// Monotonic status transition from a webhook; see the messages table comment.
 	ApplyMessageStatus(ctx context.Context, arg ApplyMessageStatusParams) (Message, error)
+	ApprovalPolicyMatches(ctx context.Context, arg ApprovalPolicyMatchesParams) (bool, error)
 	// The member's assistant turns since @since (rate and the usage card).
 	AssistantUsageSince(ctx context.Context, arg AssistantUsageSinceParams) (AssistantUsageSinceRow, error)
 	// Tickets waiting for the customer (or resolved) without activity since
@@ -152,6 +153,7 @@ type Querier interface {
 	CancelAccountDeletion(ctx context.Context, arg CancelAccountDeletionParams) (AccountDeletion, error)
 	// The company deletions requested with the account deletion.
 	CancelAccountDeletionRequests(ctx context.Context, accountDeletionID *uuid.UUID) ([]DataRequest, error)
+	CancelApprovalRequest(ctx context.Context, arg CancelApprovalRequestParams) (ApprovalRequest, error)
 	CancelDataRequest(ctx context.Context, id uuid.UUID) (DataRequest, error)
 	CancelMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOnboarding, error)
 	CancelPendingRecipients(ctx context.Context, campaignID uuid.UUID) (int64, error)
@@ -361,6 +363,7 @@ type Querier interface {
 	// range.
 	CountPartnerUsageCustomers(ctx context.Context, arg CountPartnerUsageCustomersParams) (CountPartnerUsageCustomersRow, error)
 	CountPasskeysOfUser(ctx context.Context, userID uuid.UUID) (int64, error)
+	CountPendingApprovalRequests(ctx context.Context) (int64, error)
 	CountPendingInvoices(ctx context.Context) (int64, error)
 	CountPendingRecipients(ctx context.Context, campaignID uuid.UUID) (int64, error)
 	CountPhoneNumbersForPlan(ctx context.Context) (int64, error)
@@ -456,6 +459,8 @@ type Querier interface {
 	// Open requests close to (or past) the legal deadline, not alerted yet.
 	DataRequestsToAlert(ctx context.Context, before time.Time) ([]DataRequestsToAlertRow, error)
 	DecideAIDraft(ctx context.Context, arg DecideAIDraftParams) (ConversationAiDraft, error)
+	// Records the decision of a pending request (approved or rejected).
+	DecideApprovalRequest(ctx context.Context, arg DecideApprovalRequestParams) (ApprovalRequest, error)
 	// The platform's approval (status queued or cooling_off) or rejection.
 	DecideDataRequest(ctx context.Context, arg DecideDataRequestParams) (DataRequest, error)
 	DecidePartnerApplication(ctx context.Context, arg DecidePartnerApplicationParams) (PartnerApplication, error)
@@ -465,6 +470,7 @@ type Querier interface {
 	DeleteAIPrice(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteAIProfile(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteAIProvider(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteApprovalPolicy(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteAssistantThread(ctx context.Context, arg DeleteAssistantThreadParams) (int64, error)
 	DeleteAutomation(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteCampaign(ctx context.Context, id uuid.UUID) (int64, error)
@@ -727,6 +733,9 @@ type Querier interface {
 	// A member's session needs an active account and an active membership; a
 	// support session (support_grant_id) has no membership.
 	GetActiveSessionByTokenHash(ctx context.Context, tokenHash []byte) (GetActiveSessionByTokenHashRow, error)
+	GetApprovalPolicy(ctx context.Context, id uuid.UUID) (ApprovalPolicy, error)
+	GetApprovalRequest(ctx context.Context, id uuid.UUID) (ApprovalRequest, error)
+	GetApprovalRequestForUpdate(ctx context.Context, id uuid.UUID) (ApprovalRequest, error)
 	// Conversations can only be assigned to active users who can read them.
 	GetAssignableUser(ctx context.Context, id uuid.UUID) (GetAssignableUserRow, error)
 	GetAssistantMessage(ctx context.Context, arg GetAssistantMessageParams) (AssistantMessage, error)
@@ -1004,6 +1013,10 @@ type Querier interface {
 	// platform role, the erasure runs on the system pool.
 	InsertAccountDeletion(ctx context.Context, arg InsertAccountDeletionParams) (AccountDeletion, error)
 	InsertAccountEntry(ctx context.Context, arg InsertAccountEntryParams) (BillingAccountEntry, error)
+	InsertApprovalPolicy(ctx context.Context, arg InsertApprovalPolicyParams) (ApprovalPolicy, error)
+	// The company's approval requests and "always allow" policies
+	// (internal/modules/approvals).
+	InsertApprovalRequest(ctx context.Context, arg InsertApprovalRequestParams) (ApprovalRequest, error)
 	InsertAssistantMessage(ctx context.Context, arg InsertAssistantMessageParams) (InsertAssistantMessageRow, error)
 	// The in-panel AI assistant (docs/ASSISTANT.md). Threads
 	// belong to one member of a tenant (row-level security); every query names
@@ -1330,6 +1343,9 @@ type Querier interface {
 	// The app secrets the tenant's own webhook address accepts: those of its
 	// own-app accounts (Tech Provider accounts are signed by Messora's app).
 	ListAppSecrets(ctx context.Context) ([]ListAppSecretsRow, error)
+	ListApprovalPolicies(ctx context.Context, actionType *string) ([]ApprovalPolicy, error)
+	// Newest first, keyset on (created_at, id); status and requester narrow it.
+	ListApprovalRequests(ctx context.Context, arg ListApprovalRequestsParams) ([]ApprovalRequest, error)
 	// A thread's turns in order (the newest @page_size).
 	ListAssistantMessages(ctx context.Context, arg ListAssistantMessagesParams) ([]AssistantMessage, error)
 	// The member's threads, most recently used first (keyset on updated_at, id).
@@ -2217,6 +2233,8 @@ type Querier interface {
 	SetAccountMessagingLimit(ctx context.Context, arg SetAccountMessagingLimitParams) error
 	// An older change never replaces a newer one.
 	SetAddressBookName(ctx context.Context, arg SetAddressBookNameParams) error
+	// The outcome of an approved request's action (status failed on an error).
+	SetApprovalRequestResult(ctx context.Context, arg SetApprovalRequestResultParams) (ApprovalRequest, error)
 	// The company cancels (or keeps) the renewal of a bought subscription
 	// valid at @at.
 	SetBoughtRightCancel(ctx context.Context, arg SetBoughtRightCancelParams) (int64, error)

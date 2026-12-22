@@ -181,6 +181,34 @@ type ApiKey struct {
 	TenantID   uuid.UUID
 }
 
+type ApprovalPolicy struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	ActionType  string
+	SubjectType string
+	UserID      *uuid.UUID
+	RoleKey     *string
+	CreatedBy   *uuid.UUID
+	CreatedAt   time.Time
+}
+
+type ApprovalRequest struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	ActionType    string
+	RequesterID   *uuid.UUID
+	RequesterRole string
+	Payload       []byte
+	Summary       string
+	Status        string
+	DecidedBy     *uuid.UUID
+	DecidedAt     *time.Time
+	Reason        *string
+	Result        []byte
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+}
+
 type AssistantMessage struct {
 	ID           uuid.UUID
 	TenantID     uuid.UUID
