@@ -60,6 +60,7 @@ const notifications: Messages['notifications'] = {
     saveFailed:
         'No se ha podido guardar. Se ha restaurado su configuración anterior.',
     categories: {
+        compliance: 'Cumplimiento (İYS)',
         inbox: 'Bandeja de entrada',
         campaigns: 'Campañas',
         automations: 'Automatizaciones',
@@ -70,6 +71,10 @@ const notifications: Messages['notifications'] = {
         other: 'Otros',
     },
     kinds: {
+        iys_opt_out: 'Hay que comunicar una baja a İYS',
+        iys_report_due: 'Comunicaciones a İYS a punto de vencer',
+        iys_report_failed: 'No se pudo enviar una comunicación a İYS',
+        iys_connection_failed: 'La conexión con İYS deja de funcionar',
         conversation_assigned: 'Se me asigna una conversación',
         conversation_message: 'Mensaje nuevo en mis conversaciones',
         note_mention: 'Alguien me menciona en una nota',

@@ -1,5 +1,9 @@
 import type { Messages } from '../en';
 const errors: Messages['errors'] = {
+    IYS_EXTENSION_REQUIRED:
+        'Les modèles marketing vers des numéros turcs (+90) nécessitent l’extension İYS ou un consentement enregistré.',
+    IYS_REFUSED: 'Selon l’İYS, ce numéro a refusé les messages marketing.',
+    IYS_UNAVAILABLE: 'L’İYS était injoignable. Réessayez dans un instant.',
     generic: 'Une erreur s’est produite. Réessayez.',
     secureStorage:
         "Messora n'a pas pu enregistrer votre connexion sur cet appareil. Déverrouillez-le et réessayez.",

@@ -545,3 +545,15 @@ export function useEndedCampaigns(enabled = true) {
         },
     });
 }
+
+/**
+ * Records the choice made in the İYS dialog with the text version shown
+ * (audited; a failure to record does not block the choice).
+ */
+export function useRecordIysGateChoice() {
+    const { api } = useApi();
+    return useMutation({
+        mutationFn: async (body: Schemas['IysGateChoiceRequest']) =>
+            unwrapEmpty(api.POST('/iys/gate-choices', { body })),
+    });
+}

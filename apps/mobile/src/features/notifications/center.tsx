@@ -88,6 +88,7 @@ const CATEGORIES: Record<string, Look> = {
     contacts: { icon: Users, tone: 'primary' },
     support: { icon: LifeBuoy, tone: 'primary' },
     security: { icon: ShieldAlert, tone: 'warning' },
+    compliance: { icon: ShieldAlert, tone: 'warning' },
 };
 
 export function notificationLook(kind: string, category: string): Look {

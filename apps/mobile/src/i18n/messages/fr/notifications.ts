@@ -59,6 +59,7 @@ const notifications: Messages['notifications'] = {
     saveFailed:
         'Enregistrement impossible. Vos paramètres précédents sont rétablis.',
     categories: {
+        compliance: 'Conformité (İYS)',
         inbox: 'Boîte de réception',
         campaigns: 'Campagnes',
         automations: 'Automatisations',
@@ -69,6 +70,10 @@ const notifications: Messages['notifications'] = {
         other: 'Autre',
     },
     kinds: {
+        iys_opt_out: 'Une opposition est à déclarer à l’İYS',
+        iys_report_due: 'Des déclarations İYS arrivent à échéance',
+        iys_report_failed: 'Une déclaration İYS n’a pas pu être envoyée',
+        iys_connection_failed: 'La connexion İYS ne fonctionne plus',
         conversation_assigned: 'Une conversation m’est attribuée',
         conversation_message: 'Nouveau message dans mes conversations',
         note_mention: 'Quelqu’un me mentionne dans une note',

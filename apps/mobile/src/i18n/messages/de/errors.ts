@@ -1,6 +1,11 @@
 import type { Messages } from '../en';
 
 const errors: Messages['errors'] = {
+    IYS_EXTENSION_REQUIRED:
+        'Marketingvorlagen an türkische (+90) Nummern erfordern die İYS-Erweiterung oder eine erfasste Einwilligung.',
+    IYS_REFUSED: 'Laut İYS hat diese Nummer Marketingnachrichten abgelehnt.',
+    IYS_UNAVAILABLE:
+        'İYS war nicht erreichbar. Versuchen Sie es gleich noch einmal.',
     generic: 'Etwas ist schiefgelaufen. Versuchen Sie es erneut.',
     secureStorage:
         'Messora konnte Ihre Anmeldung auf diesem Gerät nicht speichern. Entsperren Sie es und versuchen Sie es erneut.',

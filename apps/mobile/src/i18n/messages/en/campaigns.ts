@@ -61,6 +61,7 @@ const campaigns = {
     endedDisconnected:
         'The campaign’s time ran out while WhatsApp was disconnected. The offer had ended, so the remaining people did not get it.',
     pausedReason: {
+        iys_unavailable: 'İYS could not be reached',
         manual: 'Paused by a teammate.',
         messaging_limit:
             'Waiting for the messaging limit; it resumes by itself.',
@@ -111,6 +112,21 @@ const campaigns = {
         'The workspace is read-only for now: campaigns cannot be started or resumed.',
     showAnalytics: 'Analytics',
     wizard: {
+        iys: {
+            title: 'İYS (Turkish numbers)',
+            counts: '{inScope} Turkish (+90) numbers; {unconsented} without recorded marketing consent.',
+            consentedOnly: 'Send only to people who consented',
+            consentedOnlyHint:
+                'Turkish numbers without recorded consent are skipped; everyone else gets the message.',
+            gateTitle: 'İYS rule for Turkish numbers',
+            gateBody:
+                'Marketing templates go to Turkish (+90) numbers only with the İYS extension or recorded consent. Your business stays responsible for the consent of the people you write to.',
+            openMarket: 'Open İYS in the Market',
+            consentedOnlySet:
+                'Only people who consented get this campaign. Start it again.',
+            checked:
+                'İYS: {ret} refused, {unknown} without a record, {unavailable} checked at the start.',
+        },
         title: 'New campaign',
         next: 'Next',
         startShort: 'Start',
@@ -154,6 +170,11 @@ const campaigns = {
             expiration: 'The offer has to end after the campaign starts.',
         },
         reason: {
+            iys_required: 'No consent; İYS required',
+            iys_ret: 'Refused in İYS',
+            iys_unknown: 'No record in İYS',
+            iys_unavailable: 'İYS not reachable',
+            iys_no_consent: 'Not consented',
             opted_out: 'Opted out',
             meta_marketing_stopped: 'Stopped marketing in WhatsApp',
             undeliverable: 'Undeliverable number',
