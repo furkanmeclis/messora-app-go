@@ -41,6 +41,13 @@ SELECT EXISTS (
     WHERE tenant_id = app_tenant_id() AND extension_key = @extension_key AND source = 'trial'
 )::boolean AS used;
 
+-- name: ListTriedExtensions :many
+-- The extensions the context company ever had a trial of (the Market's
+-- trial_available).
+SELECT DISTINCT extension_key FROM tenant_extension_rights
+WHERE tenant_id = app_tenant_id() AND source = 'trial'
+ORDER BY extension_key;
+
 -- name: ListLiveExtensionRequires :many
 -- The newest live version of every extension with what the entitlements
 -- need of its manifest: requires, plans (included/visible) and pricing

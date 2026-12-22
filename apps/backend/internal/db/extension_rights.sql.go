@@ -394,6 +394,34 @@ func (q *Queries) ListTenantExtensionStatuses(ctx context.Context) ([]ListTenant
 	return items, nil
 }
 
+const listTriedExtensions = `-- name: ListTriedExtensions :many
+SELECT DISTINCT extension_key FROM tenant_extension_rights
+WHERE tenant_id = app_tenant_id() AND source = 'trial'
+ORDER BY extension_key
+`
+
+// The extensions the context company ever had a trial of (the Market's
+// trial_available).
+func (q *Queries) ListTriedExtensions(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, listTriedExtensions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var extension_key string
+		if err := rows.Scan(&extension_key); err != nil {
+			return nil, err
+		}
+		items = append(items, extension_key)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockPlanMatrix = `-- name: LockPlanMatrix :exec
 SELECT pg_advisory_xact_lock(hashtextextended(concat('messora.plan_matrix:', $1::text), 0))
 `

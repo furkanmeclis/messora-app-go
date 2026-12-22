@@ -8663,13 +8663,19 @@ export interface components {
             included_in: string[];
             /** @description The main extension this one belongs to (e.g. mcp for an MCP tool pack). */
             package: string | null;
+            price?: components["schemas"]["ExtensionPrice"];
             /** @description The extensions that must be installed first. */
             requires: string[];
+            right?: components["schemas"]["ExtensionRight"];
             /**
              * @description included: the plan includes it (installing costs nothing); purchasable: sold on the plan, the workspace has no right to it yet; hidden: not offered on the plan (show it locked, with `included_in`); owned: the workspace has a right to it (bought, a trial, a reward or the platform's grant). Only included and owned install.
              * @enum {string}
              */
             state: "included" | "purchasable" | "hidden" | "owned";
+            /** @description The workspace can start the trial now: the extension has trial days, is purchasable on the plan and the company never tried it. Present with `trial_days`. */
+            trial_available?: boolean;
+            /** @description The platform admin's trial length in days, once per company and extension. Absent without a trial, and when `price` is. */
+            trial_days?: number;
         };
         ExtensionPointOption: {
             label: string;
@@ -8699,6 +8705,18 @@ export interface components {
             segments?: components["schemas"]["ExtensionSegmentPreview"][];
             tags?: components["schemas"]["ExtensionTagPreview"][];
             templates?: components["schemas"]["ExtensionTemplatePreview"][];
+        };
+        /** @description The extension's list price in the workspace's billing currency, converted like a plan's (TL at the TL price rate for a workspace whose invoice details are in Türkiye, else US dollars). Present only on a purchasable or owned extension that has a price; absent for a free, included or hidden one, and for TL without a rate. A code or reward discount is not applied. */
+        ExtensionPrice: {
+            currency: components["schemas"]["BillingCurrency"];
+            /** @enum {string} */
+            model: "one_time" | "subscription";
+            /** @description subscription: the monthly price. */
+            month?: components["schemas"]["Amount"];
+            /** @description one_time: the price. */
+            once?: components["schemas"]["Amount"];
+            /** @description subscription: the yearly price (ten monthly prices without an own yearly price). */
+            year?: components["schemas"]["Amount"];
         };
         /** @description The privacy declaration in the requested language; installing accepts this version. */
         ExtensionPrivacy: {
@@ -8732,6 +8750,31 @@ export interface components {
              * @enum {string}
              */
             retention: "until_uninstalled" | "30_days" | "90_days" | "1_year" | "until_deleted";
+        };
+        /** @description The company's current right to the extension. active: a right valid now (a bought one first, a permanent one over one that ends, else the one that ends last); pending: bought during Messora's trial, a line of the next plan proforma. Absent without either. */
+        ExtensionRight: {
+            /** @description A bought subscription that will not renew. */
+            cancel_at_period_end: boolean;
+            currency?: components["schemas"]["BillingCurrency"];
+            /**
+             * Format: date-time
+             * @description When the right ends (a renewing subscription renews then with the plan); null: permanent, or pending.
+             */
+            ends_at: string | null;
+            /**
+             * @description A bought right's model (null for the other sources).
+             * @enum {string|null}
+             */
+            model: "subscription" | "one_time" | null;
+            /** @description A bought right's list price per renewal (the plan's cycle; one_time: what it cost), in `currency`. Absent for the other sources and for TL without a rate. */
+            price?: components["schemas"]["Amount"];
+            /**
+             * @description purchase: bought; trial: the extension's free trial; admin: given by Messora; promo: a code's benefit; referral: a referral reward; grace: kept until the period's end after the plan stopped including it.
+             * @enum {string}
+             */
+            source: "purchase" | "trial" | "admin" | "promo" | "referral" | "grace";
+            /** @enum {string} */
+            state: "active" | "pending";
         };
         ExtensionSegmentPreview: {
             definition: components["schemas"]["SegmentDefinition"];

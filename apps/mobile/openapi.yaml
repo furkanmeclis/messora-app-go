@@ -8750,11 +8750,15 @@ components:
           type:
             - string
             - "null"
+        price:
+          $ref: '#/components/schemas/ExtensionPrice'
         requires:
           description: The extensions that must be installed first.
           items:
             type: string
           type: array
+        right:
+          $ref: '#/components/schemas/ExtensionRight'
         state:
           description: 'included: the plan includes it (installing costs nothing);
             purchasable: sold on the plan, the workspace has no right to it yet; hidden:
@@ -8767,6 +8771,15 @@ components:
             - hidden
             - owned
           type: string
+        trial_available:
+          description: 'The workspace can start the trial now: the extension has trial
+            days, is purchasable on the plan and the company never tried it. Present
+            with `trial_days`.'
+          type: boolean
+        trial_days:
+          description: The platform admin's trial length in days, once per company
+            and extension. Absent without a trial, and when `price` is.
+          type: integer
       required:
         - state
         - included_in
@@ -8854,6 +8867,34 @@ components:
           items:
             $ref: '#/components/schemas/ExtensionTemplatePreview'
           type: array
+      type: object
+    ExtensionPrice:
+      description: The extension's list price in the workspace's billing currency,
+        converted like a plan's (TL at the TL price rate for a workspace whose invoice
+        details are in Türkiye, else US dollars). Present only on a purchasable or
+        owned extension that has a price; absent for a free, included or hidden one,
+        and for TL without a rate. A code or reward discount is not applied.
+      properties:
+        currency:
+          $ref: '#/components/schemas/BillingCurrency'
+        model:
+          enum:
+            - one_time
+            - subscription
+          type: string
+        month:
+          $ref: '#/components/schemas/Amount'
+          description: 'subscription: the monthly price.'
+        once:
+          $ref: '#/components/schemas/Amount'
+          description: 'one_time: the price.'
+        year:
+          $ref: '#/components/schemas/Amount'
+          description: 'subscription: the yearly price (ten monthly prices without
+            an own yearly price).'
+      required:
+        - model
+        - currency
       type: object
     ExtensionPrivacy:
       description: The privacy declaration in the requested language; installing accepts
@@ -8948,6 +8989,62 @@ components:
         - data
         - form
         - retention
+      type: object
+    ExtensionRight:
+      description: 'The company''s current right to the extension. active: a right
+        valid now (a bought one first, a permanent one over one that ends, else the
+        one that ends last); pending: bought during Messora''s trial, a line of the
+        next plan proforma. Absent without either.'
+      properties:
+        cancel_at_period_end:
+          description: A bought subscription that will not renew.
+          type: boolean
+        currency:
+          $ref: '#/components/schemas/BillingCurrency'
+        ends_at:
+          description: 'When the right ends (a renewing subscription renews then with
+            the plan); null: permanent, or pending.'
+          format: date-time
+          type:
+            - string
+            - "null"
+        model:
+          description: A bought right's model (null for the other sources).
+          enum:
+            - subscription
+            - one_time
+            - null
+          type:
+            - string
+            - "null"
+        price:
+          $ref: '#/components/schemas/Amount'
+          description: 'A bought right''s list price per renewal (the plan''s cycle;
+            one_time: what it cost), in `currency`. Absent for the other sources and
+            for TL without a rate.'
+        source:
+          description: 'purchase: bought; trial: the extension''s free trial; admin:
+            given by Messora; promo: a code''s benefit; referral: a referral reward;
+            grace: kept until the period''s end after the plan stopped including it.'
+          enum:
+            - purchase
+            - trial
+            - admin
+            - promo
+            - referral
+            - grace
+          type: string
+        state:
+          enum:
+            - active
+            - pending
+          type: string
+      required:
+        - source
+        - state
+        - model
+        - ends_at
+        - cancel_at_period_end
       type: object
     ExtensionSegmentPreview:
       properties:

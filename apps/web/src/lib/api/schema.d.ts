@@ -10247,6 +10247,50 @@ export interface components {
             requires: string[];
             /** @description The main extension this one belongs to (e.g. mcp for an MCP tool pack). */
             package: string | null;
+            price?: components['schemas']['ExtensionPrice'];
+            /** @description The platform admin's trial length in days, once per company and extension. Absent without a trial, and when `price` is. */
+            trial_days?: number;
+            /** @description The workspace can start the trial now: the extension has trial days, is purchasable on the plan and the company never tried it. Present with `trial_days`. */
+            trial_available?: boolean;
+            right?: components['schemas']['ExtensionRight'];
+        };
+        /** @description The extension's list price in the workspace's billing currency, converted like a plan's (TL at the TL price rate for a workspace whose invoice details are in Türkiye, else US dollars). Present only on a purchasable or owned extension that has a price; absent for a free, included or hidden one, and for TL without a rate. A code or reward discount is not applied. */
+        ExtensionPrice: {
+            /** @enum {string} */
+            model: 'one_time' | 'subscription';
+            currency: components['schemas']['BillingCurrency'];
+            /** @description subscription: the monthly price. */
+            month?: components['schemas']['Amount'];
+            /** @description subscription: the yearly price (ten monthly prices without an own yearly price). */
+            year?: components['schemas']['Amount'];
+            /** @description one_time: the price. */
+            once?: components['schemas']['Amount'];
+        };
+        /** @description The company's current right to the extension. active: a right valid now (a bought one first, a permanent one over one that ends, else the one that ends last); pending: bought during Messora's trial, a line of the next plan proforma. Absent without either. */
+        ExtensionRight: {
+            /**
+             * @description purchase: bought; trial: the extension's free trial; admin: given by Messora; promo: a code's benefit; referral: a referral reward; grace: kept until the period's end after the plan stopped including it.
+             * @enum {string}
+             */
+            source:
+                'purchase' | 'trial' | 'admin' | 'promo' | 'referral' | 'grace';
+            /** @enum {string} */
+            state: 'active' | 'pending';
+            /**
+             * @description A bought right's model (null for the other sources).
+             * @enum {string|null}
+             */
+            model: 'subscription' | 'one_time' | null;
+            /**
+             * Format: date-time
+             * @description When the right ends (a renewing subscription renews then with the plan); null: permanent, or pending.
+             */
+            ends_at: string | null;
+            /** @description A bought subscription that will not renew. */
+            cancel_at_period_end: boolean;
+            /** @description A bought right's list price per renewal (the plan's cycle; one_time: what it cost), in `currency`. Absent for the other sources and for TL without a rate. */
+            price?: components['schemas']['Amount'];
+            currency?: components['schemas']['BillingCurrency'];
         };
         /** @description An item a content pack adds, in the requested language. */
         ExtensionItem: {
