@@ -890,4 +890,6 @@ export const validationMessages: Record<string, string> = {
     'Group by model, provider, purpose, campaign, department or day.':
         'Model, sağlayıcı, amaç, kampanya, departman ya da güne göre gruplayın.',
     'Unknown purpose.': 'Bilinmeyen amaç.',
+    'A department AI profile needs AI access.':
+        'Departman AI profili için yapay zekâ erişimi gerekir.',
 };

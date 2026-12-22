@@ -908,6 +908,8 @@ const apiTexts: ApiTexts = {
         'Group by model, provider, purpose, campaign, department or day.':
             'Regroupez par modèle, fournisseur, objectif, campagne, département ou jour.',
         'Unknown purpose.': 'Objectif inconnu.',
+        'A department AI profile needs AI access.':
+            'Un profil IA de département nécessite un accès à l’IA.',
     },
     stored: {
         'The uploaded file is missing.': 'Le fichier importé est introuvable.',

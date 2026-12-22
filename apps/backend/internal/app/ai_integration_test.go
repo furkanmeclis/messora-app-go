@@ -47,6 +47,7 @@ func (h *harness) useAIEmulator() *aitest.Server {
 	wireCampaignAI(h.svc.ai, h.svc.campaigns, h.svc.inbox, h.svc.queries)
 	h.svc.automation.SetAI(h.svc.ai)
 	h.svc.router.AddMethod(departments.AIMethod{AI: h.svc.ai})
+	h.svc.departments.SetAIAccess(h.svc.ai.Access)
 	h.remount()
 	return emu
 }

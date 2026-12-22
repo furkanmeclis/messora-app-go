@@ -909,6 +909,8 @@ const apiTexts: ApiTexts = {
         'Group by model, provider, purpose, campaign, department or day.':
             'Gruppieren Sie nach Modell, Anbieter, Zweck, Kampagne, Abteilung oder Tag.',
         'Unknown purpose.': 'Unbekannter Zweck.',
+        'A department AI profile needs AI access.':
+            'Ein KI-Profil der Abteilung braucht KI-Zugang.',
     },
     stored: {
         'The uploaded file is missing.': 'Die hochgeladene Datei fehlt.',

@@ -225,6 +225,36 @@ func (q *Queries) GetAIProfile(ctx context.Context, id uuid.UUID) (AiProfile, er
 	return i, err
 }
 
+const getAIProfileForDepartment = `-- name: GetAIProfileForDepartment :one
+SELECT pr.id, pr.name, pr.phone_number_id, pr.system_prompt, pr.provider_id, pr.model, pr.auto_reply, pr.handoff, pr.data_collection, pr.allowed_actions, pr.disclosure_mode, pr.status, pr.created_by, pr.created_at, pr.updated_at, pr.tenant_id, pr.platform_provider_id FROM ai_profiles pr JOIN departments d ON d.ai_profile_id = pr.id WHERE d.id = $1
+`
+
+// The AI profile of a department (Departments mode).
+func (q *Queries) GetAIProfileForDepartment(ctx context.Context, departmentID uuid.UUID) (AiProfile, error) {
+	row := q.db.QueryRow(ctx, getAIProfileForDepartment, departmentID)
+	var i AiProfile
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.PhoneNumberID,
+		&i.SystemPrompt,
+		&i.ProviderID,
+		&i.Model,
+		&i.AutoReply,
+		&i.Handoff,
+		&i.DataCollection,
+		&i.AllowedActions,
+		&i.DisclosureMode,
+		&i.Status,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.TenantID,
+		&i.PlatformProviderID,
+	)
+	return i, err
+}
+
 const getAIProfileForNumber = `-- name: GetAIProfileForNumber :one
 SELECT id, name, phone_number_id, system_prompt, provider_id, model, auto_reply, handoff, data_collection, allowed_actions, disclosure_mode, status, created_by, created_at, updated_at, tenant_id, platform_provider_id FROM ai_profiles WHERE phone_number_id = $1
 `

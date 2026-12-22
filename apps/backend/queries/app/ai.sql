@@ -132,6 +132,10 @@ SELECT * FROM ai_profiles WHERE id = @id;
 -- name: GetAIProfileForNumber :one
 SELECT * FROM ai_profiles WHERE phone_number_id = @phone_number_id;
 
+-- name: GetAIProfileForDepartment :one
+-- The AI profile of a department (Departments mode).
+SELECT pr.* FROM ai_profiles pr JOIN departments d ON d.ai_profile_id = pr.id WHERE d.id = @department_id;
+
 -- name: InsertAIProfile :one
 INSERT INTO ai_profiles (name, phone_number_id, system_prompt, provider_id, platform_provider_id, model, auto_reply, handoff, data_collection,
                          allowed_actions, disclosure_mode, status, created_by)

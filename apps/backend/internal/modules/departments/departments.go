@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -67,7 +68,13 @@ type Service struct {
 	now  func() time.Time
 	// router places conversations (set by NewRouter).
 	router *Router
+	// aiAccess reports the company's AI access (ai.Service.Access; nil:
+	// department AI profiles are refused).
+	aiAccess func(ctx context.Context) (ai.AccessState, error)
 }
+
+// SetAIAccess installs the AI access check of department AI profiles.
+func (s *Service) SetAIAccess(fn func(ctx context.Context) (ai.AccessState, error)) { s.aiAccess = fn }
 
 // New returns the service; gate answers the package's extension states.
 func New(pool *pgxpool.Pool, gate Gate, log *slog.Logger) *Service {
@@ -329,10 +336,24 @@ func mapErr(err error) error {
 
 func notFound() error { return apperr.NotFound("Department not found.") }
 
-// checkAIProfile refuses an AI profile id the workspace does not have.
-func checkAIProfile(ctx context.Context, q *db.Queries, id *uuid.UUID) error {
+// checkAIProfile refuses an AI profile id the workspace does not have, and
+// any while the company has no AI access (D24).
+func (s *Service) checkAIProfile(ctx context.Context, q *db.Queries, id *uuid.UUID) error {
 	if id == nil {
 		return nil
+	}
+	ok := false
+	if s.aiAccess != nil {
+		acc, err := s.aiAccess(ctx)
+		if err != nil {
+			return err
+		}
+		ok = acc.OK
+	}
+	if !ok {
+		e := apperr.Validation("ai_profile_id", "A department AI profile needs AI access.")
+		e.Details = []apperr.Detail{{Field: "ai_profile_id", Code: "ai_access_required", Message: e.Message}}
+		return e
 	}
 	if _, err := q.GetAIProfile(ctx, *id); errors.Is(err, pgx.ErrNoRows) {
 		return apperr.Validation("ai_profile_id", "Unknown AI profile.")
@@ -434,7 +455,7 @@ func (s *Service) Create(ctx context.Context, p *principal.Principal, in Input) 
 	}
 	var out Department
 	err := s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
-		if err := checkAIProfile(ctx, q, d.AiProfileID); err != nil {
+		if err := s.checkAIProfile(ctx, q, d.AiProfileID); err != nil {
 			return err
 		}
 		created, err := q.CreateDepartment(ctx, db.CreateDepartmentParams{Name: d.Name, Code: d.Code, Description: d.Description,
@@ -488,7 +509,7 @@ func (s *Service) Update(ctx context.Context, p *principal.Principal, id uuid.UU
 			return err
 		}
 		if in.AIProfileID != nil && !in.ClearAIProfile {
-			if err := checkAIProfile(ctx, q, d.AiProfileID); err != nil {
+			if err := s.checkAIProfile(ctx, q, d.AiProfileID); err != nil {
 				return err
 			}
 		}

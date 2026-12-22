@@ -757,6 +757,8 @@ type Querier interface {
 	GetAIModel(ctx context.Context, arg GetAIModelParams) (AiModel, error)
 	GetAIPrice(ctx context.Context, id uuid.UUID) (GetAIPriceRow, error)
 	GetAIProfile(ctx context.Context, id uuid.UUID) (AiProfile, error)
+	// The AI profile of a department (Departments mode).
+	GetAIProfileForDepartment(ctx context.Context, departmentID uuid.UUID) (AiProfile, error)
 	GetAIProfileForNumber(ctx context.Context, phoneNumberID *uuid.UUID) (AiProfile, error)
 	GetAIProvider(ctx context.Context, id uuid.UUID) (AiProvider, error)
 	GetActiveApiKeyByHash(ctx context.Context, keyHash []byte) (ApiKey, error)

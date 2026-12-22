@@ -529,6 +529,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	out.router = departments.NewRouter(out.departments, departments.NumberMethod{}, departments.TagMethod{},
 		departments.AIMethod{AI: aiSvc})
 	out.router.SetResume(msg.ResumeInbound)
+	out.departments.SetAIAccess(aiSvc.Access)
 	msg.SetRoutingHook(out.router.HandleInbound)
 	camp.SetReplyDepartmentCheck(out.departments.ReplyDepartmentCheck)
 	// Mentions and push previews follow the inbox's visibility (D22).
