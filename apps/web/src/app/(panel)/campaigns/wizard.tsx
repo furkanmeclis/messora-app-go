@@ -95,6 +95,7 @@ import {
     type Priority,
 } from './campaign-ui';
 import { PreviousAudience } from './previous-audience';
+import { IysGate } from './iys-gate';
 import { PreflightPanel } from './preflight';
 import { ForecastPanel, quickRepliesOf } from './forecast';
 import { ReactionMapEditor } from './[id]/analysis';
@@ -128,10 +129,17 @@ type State = {
     contactIds: string[];
     /** Quick reply button → positive / negative / neutral. */
     reactionMap: Record<string, Reaction>;
+    /** Turkish numbers without recorded marketing consent are skipped. */
+    consentedOnly: boolean;
 };
 
 /** The audience the API expects for the chosen kind. */
 function audienceOf(s: State): CampaignInput['audience'] {
+    const a = baseAudienceOf(s);
+    return s.consentedOnly ? { ...a, consented_only: true } : a;
+}
+
+function baseAudienceOf(s: State): CampaignInput['audience'] {
     if (s.audienceKind === 'all') return { all: true };
     if (s.audienceKind === 'contacts') return { contact_ids: s.contactIds };
     if (s.audienceKind === 'previous')
@@ -217,6 +225,7 @@ function initialState(
             maxMps: '',
             contactIds: initialContacts,
             reactionMap: {},
+            consentedOnly: false,
         };
     }
     const a = c.audience;
@@ -261,6 +270,7 @@ function initialState(
         maxMps: c.max_mps ? String(c.max_mps) : '',
         contactIds: a.contact_ids ?? [],
         reactionMap: (c.reaction_map ?? {}) as Record<string, Reaction>,
+        consentedOnly: a.consented_only === true,
     };
 }
 
@@ -315,6 +325,7 @@ export function CampaignWizard({
     const [idem, setIdem] = useState(newIdempotencyKey);
     const [pending, startTransition] = useTransition();
     const [confirmOpen, setConfirmOpen] = useState(false);
+    const [gateOpen, setGateOpen] = useState(false);
     const [estimates, setEstimates] = useState<Record<string, number | null>>(
         {},
     );
@@ -422,7 +433,7 @@ export function CampaignWizard({
             (s.audienceKind !== 'previous' || s.prevClasses.length > 0));
     const preflightKey =
         template && audienceChosen
-            ? `${audienceKey}|${sender?.id ?? s.phoneNumberId}|${templateKey(template)}`
+            ? `${audienceKey}|${sender?.id ?? s.phoneNumberId}|${templateKey(template)}|${s.consentedOnly}`
             : null;
     const preflight = preflightKey ? preflights[preflightKey] : undefined;
     useEffect(() => {
@@ -617,6 +628,10 @@ export function CampaignWizard({
             );
             setConfirmOpen(false);
             if (!r.ok) {
+                if (r.code === 'IYS_EXTENSION_REQUIRED') {
+                    setGateOpen(true);
+                    return;
+                }
                 showFailure(r);
                 return;
             }
@@ -1247,6 +1262,11 @@ export function CampaignWizard({
                                 <PreflightPanel
                                     result={preflight}
                                     canManageSettings={data.canConsentSettings}
+                                    consentedOnly={s.consentedOnly}
+                                    onConsentedOnly={(v) =>
+                                        set('consentedOnly', v)
+                                    }
+                                    onGate={() => setGateOpen(true)}
                                 />
                             )}
 
@@ -1537,6 +1557,18 @@ export function CampaignWizard({
                     )}
                 </div>
             </div>
+
+            <IysGate
+                open={gateOpen}
+                onOpenChange={setGateOpen}
+                campaignId={savedId}
+                preflight={preflight?.ok ? preflight.data.iys : undefined}
+                canInstall={data.canInstallExtensions}
+                onConsentedOnly={() => {
+                    set('consentedOnly', true);
+                    toast.success(t('iys.gate.consentedOnlySet'));
+                }}
+            />
 
             <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
                 <AlertDialogContent>

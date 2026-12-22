@@ -221,6 +221,7 @@ const campaigns: Messages['campaigns'] = {
             'L’offre était terminée : les personnes restantes ne l’ont pas reçue.',
         endedDisconnectedLink: 'Voir qui ne l’a pas reçue',
         pauseReasons: {
+            iys_unavailable: 'l’İYS était injoignable',
             manual: 'suspendue par un utilisateur',
             system: 'suspendue par Messora',
             messaging_limit: 'limite de messagerie atteinte',

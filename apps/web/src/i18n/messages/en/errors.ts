@@ -360,5 +360,14 @@ const errors = {
         'This extension is sold on your plan; buy it in the Market first.',
     EXTENSION_HAS_DEPENDENTS:
         'Other installed extensions need this one; remove them first.',
+    IYS_EXTENSION_REQUIRED:
+        'Marketing templates to Turkish (+90) numbers need the İYS extension or recorded marketing consent. Install İYS (free) or send only to people who consented.',
+    IYS_REFUSED: 'İYS shows that this number refused marketing messages (RET).',
+    IYS_UNAVAILABLE:
+        'İYS could not be reached, so the marketing message was not sent. Try again shortly.',
+    IYS_NOT_CONFIGURED:
+        'Choose your İYS integrator and enter its credentials first.',
+    IYS_NOT_EXEMPT: 'This company is not exempt from the İYS requirement.',
+    IYS_REPORT_STATE: 'This İYS report can no longer be changed.',
 };
 export default errors;

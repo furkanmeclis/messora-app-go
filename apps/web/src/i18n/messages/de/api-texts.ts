@@ -3,6 +3,35 @@ import type { ApiTexts } from '../../api-texts.ts';
 /** The API's English texts in German (see ../../api-texts.ts). */
 const apiTexts: ApiTexts = {
     validation: {
+        'Choose İleti Merkezi, NetGSM or direct İYS access':
+            'Wählen Sie İleti Merkezi, NetGSM oder den direkten İYS-Zugang',
+        "Use the İYS code's digits": 'Geben Sie die Ziffern des İYS-Codes ein',
+        "Use the brand code's digits":
+            'Geben Sie die Ziffern des Markencodes ein',
+        'A MERSİS number has 16 digits': 'Eine MERSİS-Nummer hat 16 Ziffern',
+        "Enter the company's trade name":
+            'Geben Sie die Firma des Unternehmens ein',
+        'Use at most 200 characters': 'Verwenden Sie höchstens 200 Zeichen',
+        'Use at most 120 characters': 'Verwenden Sie höchstens 120 Zeichen',
+        "Enter the sole trader's name":
+            'Geben Sie den Namen des Einzelunternehmers ein',
+        "Enter the sole trader's identity number":
+            'Geben Sie die Identitätsnummer des Einzelunternehmers ein',
+        'Enter a valid 11-digit identity number':
+            'Geben Sie eine gültige 11-stellige Identitätsnummer ein',
+        'Choose at most 20 people': 'Wählen Sie höchstens 20 Personen',
+        'Choose active members of the workspace':
+            'Wählen Sie aktive Mitglieder des Arbeitsbereichs',
+        'Not a field of this provider': 'Kein Feld dieses Anbieters',
+        'Choose install, consented_only or dismissed':
+            'Wählen Sie install, consented_only oder dismissed',
+        'Say why the report is not sent':
+            'Geben Sie an, warum die Meldung nicht gesendet wird',
+        'Say why (1–500 characters)': 'Geben Sie den Grund an (1–500 Zeichen)',
+        'Use a date (YYYY-MM-DD)': 'Geben Sie ein Datum ein (JJJJ-MM-TT)',
+        'The end is before the start': 'Das Ende liegt vor dem Beginn',
+        'Export at most 366 days at a time':
+            'Exportieren Sie höchstens 366 Tage auf einmal',
         'Confirm that your customers were informed and that you have a legal basis for handing over your contacts and chats.':
             'Bestätigen Sie, dass Ihre Kunden informiert wurden und Sie eine Rechtsgrundlage für die Übertragung Ihrer Kontakte und Chats haben.',
         'Rollout is all or workspaces.':
@@ -869,6 +898,15 @@ const apiTexts: ApiTexts = {
             'Die Zielgruppe konnte nicht ermittelt werden: ',
     },
     audit: {
+        'iys.connection_test': 'İYS-Verbindung getestet',
+        'iys.evidence_export': 'İYS-Einwilligungsnachweise exportiert',
+        'iys.exemption_add': 'İYS-Ausnahme erteilt',
+        'iys.exemption_remove': 'İYS-Ausnahme entfernt',
+        'iys.gate_choice': 'Auswahl im İYS-Dialog erfasst',
+        'iys.report_approve': 'İYS-Meldung freigegeben',
+        'iys.report_cancel': 'İYS-Meldung storniert',
+        'iys.requirement_update': 'İYS-Pflicht geändert',
+        'iys.settings_update': 'İYS-Einstellungen geändert',
         'acquisition.export': 'Registrierungsquellen exportiert',
         'ai.budget_exceeded': 'KI-Budget aufgebraucht',
         'ai.credits_exhausted': 'KI-Credits aufgebraucht',

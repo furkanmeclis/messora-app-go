@@ -14,6 +14,7 @@ const settingsNav: Messages['settingsNav'] = {
         notifications: 'Bildirimler',
     },
     items: {
+        iys: 'İYS',
         general: 'Genel',
         regional: 'Dil ve saat',
         team: 'Ekip ve roller',
@@ -45,6 +46,11 @@ const settingsNav: Messages['settingsNav'] = {
         notifications: 'Bildirim varsayılanları',
     },
     pages: {
+        iys: {
+            title: 'İYS',
+            description:
+                'Türkiye’nin İleti Yönetim Sistemi: Türkiye (+90) numaraları için izin kontrolleri ve ret bildirimleri.',
+        },
         mcp: {
             title: 'Bağlı uygulamalar',
             description:

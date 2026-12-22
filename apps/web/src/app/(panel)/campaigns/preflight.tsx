@@ -9,9 +9,12 @@ import {
 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Spinner } from '@/components/ui/spinner';
 import { useNumbers, useT } from '@/i18n/client';
 import { refusedCount, sortReasons } from '@/lib/consent';
+import { needsGate } from '@/lib/iys';
 import type { ActionResult, Schemas } from '@/lib/types';
 import type { Preflight } from './actions';
 
@@ -21,10 +24,18 @@ type Reason = Schemas['PreflightReason'];
 export function PreflightPanel({
     result,
     canManageSettings,
+    consentedOnly = false,
+    onConsentedOnly,
+    onGate,
 }: {
     /** undefined while checking. */
     result: ActionResult<Preflight> | undefined;
     canManageSettings: boolean;
+    /** The audience skips Turkish numbers without recorded consent. */
+    consentedOnly?: boolean;
+    onConsentedOnly?: (v: boolean) => void;
+    /** Opens the İYS dialog. */
+    onGate?: () => void;
 }) {
     const t = useT();
     const { number: fmt } = useNumbers();
@@ -152,6 +163,15 @@ export function PreflightPanel({
                 </Alert>
             )}
 
+            {p.iys && p.iys.in_scope > 0 && (
+                <IysBlock
+                    iys={p.iys}
+                    consentedOnly={consentedOnly}
+                    onConsentedOnly={onConsentedOnly}
+                    onGate={onGate}
+                />
+            )}
+
             {p.blocked_reasons.length > 0 && (
                 <ReasonList
                     testId="preflight-blocked"
@@ -254,6 +274,101 @@ function ReasonList({
                     </li>
                 ))}
             </ul>
+        </div>
+    );
+}
+
+function IysBlock({
+    iys,
+    consentedOnly,
+    onConsentedOnly,
+    onGate,
+}: {
+    iys: NonNullable<Preflight['iys']>;
+    consentedOnly: boolean;
+    onConsentedOnly?: (v: boolean) => void;
+    onGate?: () => void;
+}) {
+    const t = useT();
+    const { number: fmt } = useNumbers();
+    const gate = needsGate(iys, consentedOnly);
+    return (
+        <div
+            className="space-y-2 rounded-md border p-3"
+            data-testid="preflight-iys"
+            data-required={iys.required}
+            data-active={iys.extension_active}
+        >
+            <h4 className="text-sm font-medium">{t('iys.preflight.title')}</h4>
+            <p className="text-sm">
+                {t('iys.preflight.inScope', { n: fmt(iys.in_scope) })}{' '}
+                {iys.unconsented > 0 &&
+                    t('iys.preflight.unconsented', {
+                        n: fmt(iys.unconsented),
+                    })}
+            </p>
+            {iys.extension_active && (
+                <p className="text-xs text-muted-foreground">
+                    {t('iys.preflight.checked', {
+                        ret: fmt(iys.ret),
+                        unknown: fmt(iys.unknown),
+                        unavailable: fmt(iys.unavailable),
+                    })}
+                </p>
+            )}
+            {iys.suggested && !iys.required && (
+                <p className="text-xs text-muted-foreground">
+                    {t('iys.preflight.suggested')}{' '}
+                    <Link
+                        href="/market/iys"
+                        className="font-medium text-foreground underline underline-offset-2"
+                    >
+                        {t('iys.recommend.open')}
+                    </Link>
+                </p>
+            )}
+            {iys.template_findings && iys.template_findings.length > 0 && (
+                <div className="text-xs">
+                    <p className="text-muted-foreground">
+                        {t('iys.preflight.findings')}
+                    </p>
+                    <ul className="list-disc pl-4">
+                        {iys.template_findings.map((f) => (
+                            <li key={f}>{t(`iys.templates.findings.${f}`)}</li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+            {onConsentedOnly && iys.unconsented > 0 && (
+                <label className="flex items-start gap-2 text-sm">
+                    <Checkbox
+                        checked={consentedOnly}
+                        onCheckedChange={(v) => onConsentedOnly(v === true)}
+                        data-testid="preflight-consented-only"
+                    />
+                    <span>
+                        <span className="block font-medium">
+                            {t('iys.preflight.consentedOnly')}
+                        </span>
+                        <span className="block text-xs text-muted-foreground">
+                            {t('iys.preflight.consentedOnlyHint')}
+                        </span>
+                    </span>
+                </label>
+            )}
+            {gate && (
+                <Alert variant="destructive" data-testid="preflight-iys-gate">
+                    <AlertCircle />
+                    <AlertDescription className="space-y-2">
+                        <p>{t('iys.preflight.gateNeeded')}</p>
+                        {onGate && (
+                            <Button type="button" size="sm" onClick={onGate}>
+                                {t('iys.preflight.choose')}
+                            </Button>
+                        )}
+                    </AlertDescription>
+                </Alert>
+            )}
         </div>
     );
 }

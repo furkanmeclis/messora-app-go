@@ -1,6 +1,8 @@
 import { UnsavedGuard } from '@/components/unsaved-guard';
-import { requireMe } from '@/lib/server/auth';
+import { api } from '@/lib/server/api';
+import { can, requireMe } from '@/lib/server/auth';
 import { settingsNavFor } from '@/lib/settings-nav';
+import type { Schemas } from '@/lib/types';
 import { SettingsNav } from './settings-tabs';
 
 /**
@@ -13,9 +15,18 @@ export default async function SettingsLayout({
     children: React.ReactNode;
 }) {
     const me = await requireMe();
+    // Pages of extensions show while the extension is installed.
+    const installed: string[] = [];
+    if (can(me, 'iys.read')) {
+        const st = await api<Schemas['IysStatus']>('/iys/status')
+            .then((r) => r.data)
+            .catch(() => null);
+        if (st && st.extension.state !== 'not_installed' && st.extension.state)
+            installed.push('iys');
+    }
     return (
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] xl:gap-10">
-            <SettingsNav groups={settingsNavFor(me)} />
+            <SettingsNav groups={settingsNavFor(me, installed)} />
             <div className="min-w-0">
                 <UnsavedGuard>{children}</UnsavedGuard>
             </div>

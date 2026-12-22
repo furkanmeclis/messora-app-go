@@ -29,6 +29,7 @@ const notifications: Messages['notifications'] = {
         earlier: 'Prima',
     },
     categories: {
+        compliance: 'Conformità (İYS)',
         inbox: 'Posta in arrivo',
         campaigns: 'Campagne',
         contacts: 'Contatti',
@@ -39,6 +40,10 @@ const notifications: Messages['notifications'] = {
         security: 'Sicurezza',
     },
     kinds: {
+        'iys.opt_out': 'Un’opposizione è da comunicare a İYS',
+        'iys.report_due': 'Comunicazioni İYS vicine alla scadenza',
+        'iys.report_failed': 'Una comunicazione İYS non è stata inviata',
+        'iys.connection_failed': 'La connessione İYS smette di funzionare',
         'conversation.assigned': 'Mi viene assegnata una conversazione',
         'conversation.message': 'Nuovo messaggio in una mia conversazione',
         'note.mention': 'Qualcuno mi menziona in una nota',

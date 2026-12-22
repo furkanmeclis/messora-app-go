@@ -40,6 +40,8 @@ const apiKeys = {
     },
     /** What each permission allows; the same keys as the API's catalogue. */
     permissions: {
+        'iys.read': 'See İYS settings, opt-out reports and template checks',
+        'iys.manage': 'Change İYS settings and approve or cancel İYS reports',
         'ai.manage':
             'Connect AI providers, edit prices, AI settings and profiles',
         'ai.read': 'View AI providers, models, prices and profiles',

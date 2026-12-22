@@ -263,3 +263,15 @@ export async function resumeCampaignAction(
     revalidatePath('/campaigns');
     return res;
 }
+
+/** Records the choice made in the İYS dialog (audited with its text
+ * version). */
+export async function recordIysGateChoiceAction(
+    input: Schemas['IysGateChoiceRequest'],
+): Promise<ActionResult<null>> {
+    if (input.campaign_id) check(input.campaign_id);
+    return runAction(async () => {
+        await api<null>('/iys/gate-choices', { method: 'POST', body: input });
+        return null;
+    });
+}

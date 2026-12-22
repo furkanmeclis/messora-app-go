@@ -33,7 +33,7 @@ const (
 // Panel paths of the notifications.
 const (
 	settingsLink = "/settings/iys"
-	reportsLink  = "/settings/iys/reports"
+	reportsLink  = "/settings/iys#reports"
 )
 
 // reportDays is the legal deadline in business days (docs/IYS.md §6).

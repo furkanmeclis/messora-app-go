@@ -11,6 +11,7 @@ export type SettingsPageKey =
     | 'meta'
     | 'meta-rates'
     | 'consent'
+    | 'iys'
     | 'campaign-protection'
     | 'quiet-hours'
     | 'template-defaults'

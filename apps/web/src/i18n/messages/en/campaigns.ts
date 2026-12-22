@@ -215,6 +215,7 @@ const campaigns = {
             'The offer had ended, so the remaining people did not get it.',
         endedDisconnectedLink: 'Show who did not get it',
         pauseReasons: {
+            iys_unavailable: 'İYS could not be reached',
             manual: 'paused by a user',
             system: 'paused by Messora',
             messaging_limit: 'messaging limit reached',

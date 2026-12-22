@@ -14,6 +14,7 @@ const settingsNav: Messages['settingsNav'] = {
         notifications: 'Benachrichtigungen',
     },
     items: {
+        iys: 'İYS',
         general: 'Allgemein',
         regional: 'Sprache und Zeit',
         team: 'Team und Rollen',
@@ -45,6 +46,11 @@ const settingsNav: Messages['settingsNav'] = {
         notifications: 'Standard-Benachrichtigungen',
     },
     pages: {
+        iys: {
+            title: 'İYS',
+            description:
+                'Das türkische Nachrichtenverwaltungssystem: Einwilligungsprüfungen und Widerspruchsmeldungen für türkische (+90) Nummern.',
+        },
         mcp: {
             title: 'Verbundene Apps',
             description:

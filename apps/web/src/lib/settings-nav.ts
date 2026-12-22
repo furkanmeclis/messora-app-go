@@ -30,6 +30,8 @@ export type SettingsItem = {
     hideWhenLocked?: boolean;
     /** Only the exact path is this page (not its sub-paths). */
     exact?: boolean;
+    /** Shown in the rail only while this Market extension is installed. */
+    extension?: string;
 };
 
 export const SETTINGS_GROUPS: SettingsGroup[] = [
@@ -116,6 +118,13 @@ export const SETTINGS_ITEMS: SettingsItem[] = [
         group: 'messaging',
         href: '/settings/quiet-hours',
         permission: 'settings.read',
+    },
+    {
+        id: 'iys',
+        group: 'messaging',
+        href: '/settings/iys',
+        permission: 'iys.read',
+        extension: 'iys',
     },
     {
         id: 'template-defaults',
@@ -221,14 +230,22 @@ type MeLike = {
 
 export type VisibleSettingsItem = SettingsItem & { locked?: GatedFeature };
 
-/** The rail for this person: permitted pages, locks, hidden packs. */
-export function settingsNavFor(me: MeLike): {
+/**
+ * The rail for this person: permitted pages, locks, hidden packs. Pages of
+ * an extension show only while it is installed (installed: extension
+ * keys; unknown = hidden).
+ */
+export function settingsNavFor(
+    me: MeLike,
+    installed: readonly string[] = [],
+): {
     group: SettingsGroup;
     items: VisibleSettingsItem[];
 }[] {
     const items: VisibleSettingsItem[] = [];
     for (const i of SETTINGS_ITEMS) {
         if (i.permission && !me.permissions.includes(i.permission)) continue;
+        if (i.extension && !installed.includes(i.extension)) continue;
         const f = MODULE_FEATURE[i.id];
         const locked = f && !planHas(me, f) ? f : undefined;
         if (locked && i.hideWhenLocked) continue;

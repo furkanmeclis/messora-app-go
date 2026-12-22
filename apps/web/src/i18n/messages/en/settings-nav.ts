@@ -12,6 +12,7 @@ const settingsNav = {
         notifications: 'Notifications',
     },
     items: {
+        iys: 'İYS',
         general: 'General',
         regional: 'Language and time',
         team: 'Team and roles',
@@ -43,6 +44,11 @@ const settingsNav = {
         notifications: 'Notification defaults',
     },
     pages: {
+        iys: {
+            title: 'İYS',
+            description:
+                'Türkiye’s message management system: consent checks and opt-out reports for Turkish (+90) numbers.',
+        },
         mcp: {
             title: 'Connected apps',
             description:
