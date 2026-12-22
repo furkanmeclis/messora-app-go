@@ -19,6 +19,8 @@ faq:
 
 "How much will each message cost?" is the most common question about the WhatsApp Business API. The answer depends on the message category, the recipient's country and how many messages you send. This guide covers Meta's 2026 pricing model, the Turkey rates, the changes that took effect on 1 October 2026, and worked examples.
 
+New to the API itself? Start with [what the WhatsApp Business API is](/en/what-is-whatsapp-business-api).
+
 Two costs are worth separating first:
 
 - **Meta's fees**: what Meta charges for each delivered message, whichever platform you use.

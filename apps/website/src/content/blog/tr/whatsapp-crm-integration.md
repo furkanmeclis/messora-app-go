@@ -19,7 +19,7 @@ faq:
 
 WhatsApp, müşterinizle en çok konuştuğunuz kanal olabilir; ama konuşmalar bir telefonda, sipariş bilgisi e-ticaret panelinde, müşteri notları CRM'de duruyorsa ekibiniz sürekli sekme değiştirir. WhatsApp CRM entegrasyonu bu kopukluğu giderir: sipariş durumu WhatsApp'tan otomatik gider, müşterinin mesajı CRM'de görünür, kampanyadan çıkan bir müşteri her sistemde çıkmış olarak işaretlenir.
 
-Bu yazıda WhatsApp entegrasyonunun nasıl çalıştığını, hangi olayların işe yaradığını, güvenlik ve güvenilirlik için dikkat edilmesi gereken iki kavramı (imza doğrulama ve tekrar koruması) ve en yaygın akışları anlatıyoruz.
+Bu yazıda WhatsApp entegrasyonunun nasıl çalıştığını, hangi olayların işe yaradığını, güvenlik ve güvenilirlik için dikkat edilmesi gereken iki kavramı (imza doğrulama ve tekrar koruması) ve en yaygın akışları anlatıyoruz. Temel kavramlar için: [WhatsApp Business API nedir?](/what-is-whatsapp-business-api)
 
 ## Entegrasyonun iki yönü
 

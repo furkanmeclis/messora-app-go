@@ -1,8 +1,8 @@
 ---
 title: "What is the WhatsApp Business API?"
-seoTitle: "What is the WhatsApp Business API? Full guide"
-description: "What the WhatsApp Business API is, who it is for, what you can do with it and what it costs: Cloud API, requirements, messaging rules and common questions."
-updated: 2026-12-04
+seoTitle: "What is the WhatsApp Business API? Pricing and setup"
+description: "What the WhatsApp Business API is, how to apply and what it costs in 2026: Meta fees, Cloud API requirements, messaging limits and template rules in one guide."
+updated: 2026-12-22
 faq:
   - q: "Is the WhatsApp Business API free?"
     a: "No. Meta charges for delivered messages by category and recipient country. Each number gets 1,000 free service messages a month. The platform you use has its own subscription on top."
