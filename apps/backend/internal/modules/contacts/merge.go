@@ -77,6 +77,8 @@ var mergeRepoints = []struct{ table, sql string }{
 		SELECT tenant_id, $1, reason, created_at FROM partner_contact_opt_outs WHERE contact_id = $2 ON CONFLICT DO NOTHING`},
 	{"contact_referrals", `UPDATE contact_referrals SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
 	{"messages", `UPDATE messages SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
+	// İYS reports keep their phone number; the kept contact owns them.
+	{"iys_reports", `UPDATE iys_reports SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
 	{"contact_merge_snapshots", `UPDATE contact_merge_snapshots SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
 }
 
