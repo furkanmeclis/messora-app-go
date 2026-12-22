@@ -102,3 +102,22 @@ ORDER BY tenant_id, id;
 -- the requirement check and the grace rights see the cells the other
 -- edit committed.
 SELECT pg_advisory_xact_lock(hashtextextended(concat('messora.plan_matrix:', @plan_key::text), 0));
+
+-- name: ListPublicExtensions :many
+-- The public plan catalogue (GET /plans): the newest live version of every
+-- extension rolled out to every workspace, with its name per language
+-- (language → text; the manifest's name key looked up in its locales),
+-- main extension, and what decides its offer without a matrix row (as
+-- ListLiveExtensionRequires).
+SELECT DISTINCT ON (v.key) v.key,
+       coalesce((SELECT jsonb_object_agg(l.key, l.value -> (v.manifest ->> 'name'))
+                 FROM jsonb_each(v.locales) l
+                 WHERE jsonb_typeof(l.value -> (v.manifest ->> 'name')) = 'string'), '{}'::jsonb)::jsonb AS names,
+       coalesce(v.manifest ->> 'package', '')::text AS package,
+       coalesce(nullif(v.manifest -> 'plans', 'null'::jsonb), '{}'::jsonb)::jsonb    AS plans,
+       coalesce(nullif(v.manifest -> 'pricing', 'null'::jsonb), '[]'::jsonb)::jsonb  AS pricing,
+       coalesce(s.price_model, '')::text AS price_model
+FROM extension_versions v
+LEFT JOIN extension_settings s ON s.key = v.key
+WHERE v.state = 'live' AND coalesce(s.rollout, 'all') = 'all'
+ORDER BY v.key, v.published_at DESC, v.version DESC;

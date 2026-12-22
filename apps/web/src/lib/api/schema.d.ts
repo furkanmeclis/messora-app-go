@@ -4303,7 +4303,7 @@ export interface paths {
         };
         /**
          * Plans and list prices
-         * @description The plans Messora offers, as the platform admin set them up: names and descriptions in Turkish and English, monthly and yearly list prices in US dollars for buyers abroad with their tax (`tax_rate`, `tax_name`) and in TL for buyers in Türkiye (`*_try`, `tax_rate_try`; null before a TL price rate is set), whether the prices contain the tax (`tax_included`), the limits that matter when choosing a plan and the included features, in display order. Only active, public plans are listed. No authentication is needed and any host answers, so a website can fetch it straight from the browser (`Access-Control-Allow-Origin: *`).
+         * @description The plans Messora offers, as the platform admin set them up: names and descriptions in Turkish and English, monthly and yearly list prices in US dollars for buyers abroad with their tax (`tax_rate`, `tax_name`) and in TL for buyers in Türkiye (`*_try`, `tax_rate_try`; null before a TL price rate is set), whether the prices contain the tax (`tax_included`), the limits that matter when choosing a plan, the included features and what the plan offers of each Market extension (`extensions`: included, purchasable or hidden, without prices), in display order. Only active, public plans are listed. No authentication is needed and any host answers, so a website can fetch it straight from the browser (`Access-Control-Allow-Origin: *`).
          *
          *     In `limits`, `null` means no limit (on a plan with `custom_pricing`: set per offer) and `0` means the plan does not include it (for example API calls without the `public_api` feature). A plan with `custom_pricing` is priced per offer: `monthly_usd` is its starting price.
          *
@@ -20975,6 +20975,47 @@ export interface components {
          *               "monthly_try": 1653,
          *               "yearly_try": 16530
          *             }
+         *           ],
+         *           "extensions": [
+         *             {
+         *               "key": "mcp",
+         *               "name": {
+         *                 "tr": "MCP sunucusu",
+         *                 "en": "MCP server",
+         *                 "de": "MCP-Server",
+         *                 "fr": "Serveur MCP",
+         *                 "it": "Server MCP",
+         *                 "es": "Servidor MCP"
+         *               },
+         *               "package": null,
+         *               "state": "purchasable"
+         *             },
+         *             {
+         *               "key": "public-api",
+         *               "name": {
+         *                 "tr": "Public API",
+         *                 "en": "Public API",
+         *                 "de": "Öffentliche API",
+         *                 "fr": "API publique",
+         *                 "it": "API pubblica",
+         *                 "es": "API pública"
+         *               },
+         *               "package": null,
+         *               "state": "purchasable"
+         *             },
+         *             {
+         *               "key": "webhooks",
+         *               "name": {
+         *                 "tr": "Webhook'lar",
+         *                 "en": "Webhooks",
+         *                 "de": "Webhooks",
+         *                 "fr": "Webhooks",
+         *                 "it": "Webhook",
+         *                 "es": "Webhooks"
+         *               },
+         *               "package": null,
+         *               "state": "included"
+         *             }
          *           ]
          *         },
          *         {
@@ -21019,7 +21060,48 @@ export interface components {
          *             "webhooks": true,
          *             "ai_agents": true
          *           },
-         *           "contact_tiers": []
+         *           "contact_tiers": [],
+         *           "extensions": [
+         *             {
+         *               "key": "mcp",
+         *               "name": {
+         *                 "tr": "MCP sunucusu",
+         *                 "en": "MCP server",
+         *                 "de": "MCP-Server",
+         *                 "fr": "Serveur MCP",
+         *                 "it": "Server MCP",
+         *                 "es": "Servidor MCP"
+         *               },
+         *               "package": null,
+         *               "state": "included"
+         *             },
+         *             {
+         *               "key": "public-api",
+         *               "name": {
+         *                 "tr": "Public API",
+         *                 "en": "Public API",
+         *                 "de": "Öffentliche API",
+         *                 "fr": "API publique",
+         *                 "it": "API pubblica",
+         *                 "es": "API pública"
+         *               },
+         *               "package": null,
+         *               "state": "included"
+         *             },
+         *             {
+         *               "key": "webhooks",
+         *               "name": {
+         *                 "tr": "Webhook'lar",
+         *                 "en": "Webhooks",
+         *                 "de": "Webhooks",
+         *                 "fr": "Webhooks",
+         *                 "it": "Webhook",
+         *                 "es": "Webhooks"
+         *               },
+         *               "package": null,
+         *               "state": "included"
+         *             }
+         *           ]
          *         }
          *       ],
          *       "updated_at": "2026-11-28T09:00:00Z",
@@ -21049,6 +21131,25 @@ export interface components {
             prices: components['schemas']['PublicPlanPrices'];
             limits: components['schemas']['PublicPlanLimits'];
             features: components['schemas']['PlanFeatures'];
+            /** @description What the plan offers of each Market extension available to every workspace, in key order: the plan × extension matrix, else the extension's default (its manifest and price model). No prices: the Market shows them. */
+            extensions: components['schemas']['PublicPlanExtension'][];
+        };
+        PublicPlanExtension: {
+            /** @description Extension key, e.g. `public-api`; its Market page is `/market/{key}`. */
+            key: string;
+            name: components['schemas']['PublicExtensionName'];
+            /** @description The main extension's key on a sub-extension (an MCP tool pack's `mcp`); null otherwise. */
+            package: string | null;
+            state: components['schemas']['PlanExtensionState'];
+        };
+        /** @description The extension's name in each website language (a missing translation is the English name). */
+        PublicExtensionName: {
+            tr: string;
+            en: string;
+            de: string;
+            fr: string;
+            it: string;
+            es: string;
         };
         /** @description Buyers outside Türkiye are sold in US dollars (`*_usd`, `tax_rate`); buyers in Türkiye in TL (`*_try`, `tax_rate_try`): the dollar list at the platform's TL price rate, rounded. */
         PublicPlanPrices: {

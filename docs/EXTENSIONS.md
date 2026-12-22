@@ -789,6 +789,12 @@ purchasable > hidden; `entitlements.ClampRequires`): the 00127 seed and a
 new plan's rows (`POST /platform/plans`) make a pack or the assistant
 purchasable where mcp is not included.
 
+The public plan catalogue (`GET /api/v1/plans`, the website's pricing page) lists each
+plan's offer of every live extension rolled out to all workspaces whose platform switches
+are on: `extensions: [{key, name (tr, en, de, fr, it, es), package, state}]`, the matrix
+cell or else the manifest's default, never a price (apps/website/README.md "Plans and
+prices").
+
 Install refusals (409): `EXTENSION_NOT_OFFERED` (`extension`,
 `included_in`[]), `EXTENSION_PURCHASE_REQUIRED` (`extension`),
 `EXTENSION_REQUIRES` (`missing`[]); removal: `EXTENSION_HAS_DEPENDENTS`

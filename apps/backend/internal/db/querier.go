@@ -1587,6 +1587,12 @@ type Querier interface {
 	// panel), newest first.
 	ListPromoCodes(ctx context.Context, arg ListPromoCodesParams) ([]ListPromoCodesRow, error)
 	ListPromoCodesForExport(ctx context.Context, batchID *uuid.UUID) ([]ListPromoCodesForExportRow, error)
+	// The public plan catalogue (GET /plans): the newest live version of every
+	// extension rolled out to every workspace, with its name per language
+	// (language → text; the manifest's name key looked up in its locales),
+	// main extension, and what decides its offer without a matrix row (as
+	// ListLiveExtensionRequires).
+	ListPublicExtensions(ctx context.Context) ([]ListPublicExtensionsRow, error)
 	ListPublicPlans(ctx context.Context) ([]Plan, error)
 	ListPushSubscriptions(ctx context.Context, userID uuid.UUID) ([]PushSubscription, error)
 	// Team quick replies (docs/WHATSAPP.md, "Quick replies").

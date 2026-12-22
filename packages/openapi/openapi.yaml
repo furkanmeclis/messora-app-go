@@ -6648,8 +6648,9 @@ paths:
         in US dollars for buyers abroad with their tax (`tax_rate`,
         `tax_name`) and in TL for buyers in Türkiye (`*_try`, `tax_rate_try`;
         null before a TL price rate is set), whether the prices contain the
-        tax (`tax_included`), the limits that matter when choosing a plan and the included features, in display
-        order. Only active, public plans are listed. No authentication is
+        tax (`tax_included`), the limits that matter when choosing a plan, the included features
+        and what the plan offers of each Market extension (`extensions`: included, purchasable or
+        hidden, without prices), in display order. Only active, public plans are listed. No authentication is
         needed and any host answers, so a website can fetch it straight from
         the browser (`Access-Control-Allow-Origin: *`).
 
@@ -24247,6 +24248,10 @@ components:
               - { key: c1k, min_contacts: 0, max_contacts: 1000, monthly_usd: 0, yearly_usd: 0, monthly_try: 0, yearly_try: 0 }
               - { key: c5k, min_contacts: 1001, max_contacts: 5000, monthly_usd: 12, yearly_usd: 120, monthly_try: 509, yearly_try: 5090 }
               - { key: c20k, min_contacts: 5001, max_contacts: null, monthly_usd: 39, yearly_usd: 390, monthly_try: 1653, yearly_try: 16530 }
+            extensions:
+              - { key: mcp, name: { tr: "MCP sunucusu", en: "MCP server", de: "MCP-Server", fr: "Serveur MCP", it: "Server MCP", es: "Servidor MCP" }, package: null, state: purchasable }
+              - { key: public-api, name: { tr: "Public API", en: "Public API", de: "Öffentliche API", fr: "API publique", it: "API pubblica", es: "API pública" }, package: null, state: purchasable }
+              - { key: webhooks, name: { tr: "Webhook'lar", en: "Webhooks", de: "Webhooks", fr: "Webhooks", it: "Webhook", es: "Webhooks" }, package: null, state: included }
           - key: enterprise
             name: { tr: "Kurumsal", en: "Enterprise" }
             description: { tr: "Özel limitler, kendi alan adınız, SMTP sunucunuz ve AI anahtarlarınız; teklifle.", en: "Custom limits, your own domain, SMTP server and AI keys; priced per offer." }
@@ -24256,11 +24261,15 @@ components:
                       webhook_endpoints: 50, storage_bytes: null, campaign_messages_per_second: null }
             features: { custom_smtp: true, byo_ai_keys: true, custom_domain: true, public_api: true, webhooks: true, ai_agents: true }
             contact_tiers: []
+            extensions:
+              - { key: mcp, name: { tr: "MCP sunucusu", en: "MCP server", de: "MCP-Server", fr: "Serveur MCP", it: "Server MCP", es: "Servidor MCP" }, package: null, state: included }
+              - { key: public-api, name: { tr: "Public API", en: "Public API", de: "Öffentliche API", fr: "API publique", it: "API pubblica", es: "API pública" }, package: null, state: included }
+              - { key: webhooks, name: { tr: "Webhook'lar", en: "Webhooks", de: "Webhooks", fr: "Webhooks", it: "Webhook", es: "Webhooks" }, package: null, state: included }
         updated_at: "2026-11-28T09:00:00Z"
         try_prices_from: "2026-12-01T09:00:00Z"
     PublicPlan:
       type: object
-      required: [key, name, description, prices, limits, features, contact_tiers]
+      required: [key, name, description, prices, limits, features, contact_tiers, extensions]
       properties:
         key: { type: string, description: "Stable plan key, e.g. `starter`." }
         contact_tiers:
@@ -24274,6 +24283,35 @@ components:
         prices: { $ref: "#/components/schemas/PublicPlanPrices" }
         limits: { $ref: "#/components/schemas/PublicPlanLimits" }
         features: { $ref: "#/components/schemas/PlanFeatures" }
+        extensions:
+          type: array
+          items: { $ref: "#/components/schemas/PublicPlanExtension" }
+          description: >-
+            What the plan offers of each Market extension available to every
+            workspace, in key order: the plan × extension matrix, else the
+            extension's default (its manifest and price model). No prices:
+            the Market shows them.
+    PublicPlanExtension:
+      type: object
+      required: [key, name, package, state]
+      properties:
+        key: { type: string, description: "Extension key, e.g. `public-api`; its Market page is `/market/{key}`." }
+        name: { $ref: "#/components/schemas/PublicExtensionName" }
+        package:
+          type: [string, "null"]
+          description: The main extension's key on a sub-extension (an MCP tool pack's `mcp`); null otherwise.
+        state: { $ref: "#/components/schemas/PlanExtensionState" }
+    PublicExtensionName:
+      type: object
+      description: The extension's name in each website language (a missing translation is the English name).
+      required: [tr, en, de, fr, it, es]
+      properties:
+        tr: { type: string }
+        en: { type: string }
+        de: { type: string }
+        fr: { type: string }
+        it: { type: string }
+        es: { type: string }
     PublicPlanPrices:
       type: object
       required: [monthly_usd, yearly_usd, tax_rate, tax_name, tax_included, currency, custom_pricing, monthly_try, yearly_try, tax_rate_try, tax_name_try]

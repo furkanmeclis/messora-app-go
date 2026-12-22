@@ -531,7 +531,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	bill.SetReferrals(out.referrals)
 	idsvc.SetReferral(out.referrals.Signup)
 	out.plansSvc = plans.New(pool, plans.Options{Plans: func() entitlements.Provider { return out.plans },
-		Invalidate: planDB.Invalidate, InvalidateAll: planDB.InvalidateAll, Credits: credit, AI: aiSvc, Identity: idsvc, Redis: rdb, Logger: log})
+		Invalidate: planDB.Invalidate, InvalidateAll: planDB.InvalidateAll, Credits: credit, AI: aiSvc, Identity: idsvc, Redis: rdb, Logger: log, Flag: rt.Flag})
 	// The website's Google accounts (the admin panel): the settings page's
 	// values, else GOOGLE_* of the environment.
 	out.google = google.New(pool, google.Options{Sealer: sealer, Env: cfg.Google, Logger: log})

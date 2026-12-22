@@ -1,9 +1,11 @@
 package plans
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -11,6 +13,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/extensions/builtin"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 )
@@ -46,7 +49,91 @@ func (s *Service) PublicCatalog(r *http.Request) (api.PublicPlanCatalog, error) 
 	if q.matrix, err = readMatrix(ctx, s.q); err != nil {
 		return api.PublicPlanCatalog{}, err
 	}
+	exts, err := s.q.ListPublicExtensions(ctx)
+	if err != nil {
+		return api.PublicPlanCatalog{}, err
+	}
+	for _, e := range exts {
+		if !s.flagsOn(ctx, e.Key) {
+			continue
+		}
+		pe, err := toPublicExtension(e)
+		if err != nil {
+			return api.PublicPlanCatalog{}, err
+		}
+		q.extensions = append(q.extensions, pe)
+	}
 	return publicCatalog(rows, updated, q), nil
+}
+
+// flagsOn reports whether the platform switches built-in key needs are on
+// (an MCP pack without mcp_server is in no catalogue).
+func (s *Service) flagsOn(ctx context.Context, key string) bool {
+	if s.o.Flag == nil {
+		return true
+	}
+	for _, f := range builtin.PlatformFlags(key) {
+		if !s.o.Flag(ctx, f) {
+			return false
+		}
+	}
+	return true
+}
+
+// publicExtension is a Market extension as the public catalogue lists it:
+// its names, main extension and what decides its offer without a matrix
+// row.
+type publicExtension struct {
+	key   string
+	names map[string]string
+	pkg   string
+	offer entitlements.OfferManifest
+}
+
+func toPublicExtension(r db.ListPublicExtensionsRow) (publicExtension, error) {
+	e := publicExtension{key: r.Key, pkg: r.Package}
+	if err := json.Unmarshal(r.Names, &e.names); err != nil {
+		return e, fmt.Errorf("plans: names of %s: %w", r.Key, err)
+	}
+	m, err := entitlements.ManifestOffer(r.Plans, r.Pricing, r.PriceModel)
+	if err != nil {
+		return e, fmt.Errorf("plans: offer of %s: %w", r.Key, err)
+	}
+	e.offer = m
+	return e, nil
+}
+
+// name is e's name in every website language: the language's, else the
+// English one, else the key.
+func (e publicExtension) name() api.PublicExtensionName {
+	in := func(l string) string {
+		if v := e.names[l]; v != "" {
+			return v
+		}
+		if v := e.names["en"]; v != "" {
+			return v
+		}
+		return e.key
+	}
+	return api.PublicExtensionName{Tr: in("tr"), En: in("en"), De: in("de"), Fr: in("fr"), It: in("it"), Es: in("es")}
+}
+
+// publicExtensions is what plan key offers of each extension: its matrix
+// cell, else the extension's default. Never a price.
+func (q publicQuote) publicExtensions(key string) []api.PublicPlanExtension {
+	out := make([]api.PublicPlanExtension, 0, len(q.extensions))
+	for _, e := range q.extensions {
+		st, ok := q.matrix[key][e.key]
+		if !ok {
+			st = entitlements.DefaultOffer(key, e.offer)
+		}
+		pe := api.PublicPlanExtension{Key: e.key, Name: e.name(), State: api.PlanExtensionState(st)}
+		if e.pkg != "" {
+			pe.Package = ptr(e.pkg)
+		}
+		out = append(out, pe)
+	}
+	return out
 }
 
 // publicQuote is what the public prices are quoted with: the tax of buyers
@@ -56,8 +143,12 @@ type publicQuote struct {
 	usdTax, tryTax billing.Tax
 	try            billing.Prices
 	tryOK          bool
-	// matrix decides the moved features (nil: the stored ones).
+	// matrix decides the moved features (nil: the stored ones) and the
+	// extensions' offers.
 	matrix matrix
+	// extensions are the Market extensions every workspace sees, in key
+	// order.
+	extensions []publicExtension
 }
 
 // lira is a dollar list price as a number of lira at the TL price rate
@@ -121,6 +212,7 @@ func publicPlanToAPI(r db.Plan, q publicQuote) api.PublicPlan {
 		},
 		Features:     featuresToAPI(p),
 		ContactTiers: publicTiers(r, q),
+		Extensions:   q.publicExtensions(r.Key),
 	}
 }
 

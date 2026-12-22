@@ -216,6 +216,20 @@ func TestPublicPlansKeepMovedFeatures(t *testing.T) {
 	if feature(pub, "growth", "webhooks") != false || feature(pub, "growth", "public_api") != true {
 		t.Fatalf("public: %s", pub.raw)
 	}
+	// The same cells in the plan's extensions list (no prices).
+	for _, p := range pub.list() {
+		m := p.(map[string]any)
+		if m["key"] != "growth" {
+			continue
+		}
+		cells := map[string]any{}
+		for _, e := range m["extensions"].([]any) {
+			cells[e.(map[string]any)["key"].(string)] = e.(map[string]any)["state"]
+		}
+		if cells["webhooks"] != "purchasable" || cells["public-api"] != "included" {
+			t.Fatalf("public extensions: %v", cells)
+		}
+	}
 	plat := h.adminDo(call{method: "GET", path: "/plans"})
 	h.expect(plat, 200, "")
 	if feature(plat, "growth", "webhooks") != false || feature(plat, "growth", "public_api") != true {

@@ -7,7 +7,23 @@
       "description": { "tr": "Tek numara, küçük ekip. Gelen kutusu, kampanya ve ilk AI ajanınız.", "en": "One number, a small team. Inbox, campaigns and your first AI agent." },
       "prices": { "monthly_usd": 29, "yearly_usd": 290, "tax_rate": 0, "tax_name": "KDV", "tax_included": false, "currency": "USD", "custom_pricing": false, "monthly_try": 1479, "yearly_try": 14791, "tax_rate_try": 0.2, "tax_name_try": "KDV" },
       "limits": { "phone_numbers": 1, "users": 2, "ai_agents": 1, "automation_flows": 3, "ai_credits_per_month": 300, "api_calls_per_month": 0 },
-      "features": { "custom_smtp": false, "byo_ai_keys": false, "custom_domain": false, "public_api": false, "webhooks": true, "ai_agents": true }
+      "features": { "custom_smtp": false, "byo_ai_keys": false, "custom_domain": false, "public_api": false, "webhooks": true, "ai_agents": true },
+      "extensions": [
+        {"key": "ai-agents", "name": {"tr": "AI ajanları", "en": "AI agents", "de": "KI-Agenten", "fr": "Agents IA", "it": "Agenti IA", "es": "Agentes de IA"}, "package": null, "state": "included"},
+        {"key": "ai-assistant", "name": {"tr": "AI asistanı", "en": "AI assistant", "de": "KI-Assistent", "fr": "Assistant IA", "it": "Assistente IA", "es": "Asistente de IA"}, "package": "mcp", "state": "purchasable"},
+        {"key": "mcp", "name": {"tr": "MCP sunucusu", "en": "MCP server", "de": "MCP-Server", "fr": "Serveur MCP", "it": "Server MCP", "es": "Servidor MCP"}, "package": null, "state": "purchasable"},
+        {"key": "mcp-ai-profiles", "name": {"tr": "MCP: AI profilleri", "en": "MCP: AI profiles", "de": "MCP: KI-Profile", "fr": "MCP : profils IA", "it": "MCP: profili IA", "es": "MCP: perfiles de IA"}, "package": "mcp", "state": "purchasable"},
+        {"key": "mcp-automations", "name": {"tr": "MCP: otomasyonlar", "en": "MCP: automations", "de": "MCP: Automatisierungen", "fr": "MCP : automatisations", "it": "MCP: automazioni", "es": "MCP: automatizaciones"}, "package": "mcp", "state": "purchasable"},
+        {"key": "mcp-campaigns", "name": {"tr": "MCP: kampanyalar", "en": "MCP: campaigns", "de": "MCP: Kampagnen", "fr": "MCP : campagnes", "it": "MCP: campagne", "es": "MCP: campañas"}, "package": "mcp", "state": "purchasable"},
+        {"key": "mcp-contacts", "name": {"tr": "MCP: kişiler", "en": "MCP: contacts", "de": "MCP: Kontakte", "fr": "MCP : contacts", "it": "MCP: contatti", "es": "MCP: contactos"}, "package": "mcp", "state": "purchasable"},
+        {"key": "mcp-inbox", "name": {"tr": "MCP: gelen kutusu", "en": "MCP: inbox", "de": "MCP: Posteingang", "fr": "MCP : boîte de réception", "it": "MCP: posta in arrivo", "es": "MCP: bandeja de entrada"}, "package": "mcp", "state": "purchasable"},
+        {"key": "mcp-library", "name": {"tr": "MCP: medya kütüphanesi", "en": "MCP: media library", "de": "MCP: Medienbibliothek", "fr": "MCP : médiathèque", "it": "MCP: libreria multimediale", "es": "MCP: biblioteca multimedia"}, "package": "mcp", "state": "purchasable"},
+        {"key": "mcp-messaging", "name": {"tr": "MCP: mesajlar", "en": "MCP: messages", "de": "MCP: Nachrichten", "fr": "MCP : messages", "it": "MCP: messaggi", "es": "MCP: mensajes"}, "package": "mcp", "state": "purchasable"},
+        {"key": "mcp-templates", "name": {"tr": "MCP: şablonlar ve teklifler", "en": "MCP: templates and offers", "de": "MCP: Vorlagen und Angebote", "fr": "MCP : modèles et offres", "it": "MCP: modelli e offerte", "es": "MCP: plantillas y ofertas"}, "package": "mcp", "state": "purchasable"},
+        {"key": "mcp-webhooks", "name": {"tr": "MCP: webhook’lar", "en": "MCP: webhooks", "de": "MCP: Webhooks", "fr": "MCP : webhooks", "it": "MCP: webhook", "es": "MCP: webhooks"}, "package": "mcp", "state": "purchasable"},
+        {"key": "public-api", "name": {"tr": "Public API", "en": "Public API", "de": "Öffentliche API", "fr": "API publique", "it": "API pubblica", "es": "API pública"}, "package": null, "state": "purchasable"},
+        {"key": "webhooks", "name": {"tr": "Webhook'lar", "en": "Webhooks", "de": "Webhooks", "fr": "Webhooks", "it": "Webhook", "es": "Webhooks"}, "package": null, "state": "included"}
+      ]
     },
     {
       "key": "growth",
@@ -15,7 +31,23 @@
       "description": { "tr": "Ekibi büyüyen işletmeler için: daha çok kullanıcı, akış ve API.", "en": "For growing teams: more users, flows and API access." },
       "prices": { "monthly_usd": 69, "yearly_usd": 690, "tax_rate": 0, "tax_name": "KDV", "tax_included": false, "currency": "USD", "custom_pricing": false, "monthly_try": 3519, "yearly_try": 35192, "tax_rate_try": 0.2, "tax_name_try": "KDV" },
       "limits": { "phone_numbers": 1, "users": 5, "ai_agents": 3, "automation_flows": 20, "ai_credits_per_month": 2000, "api_calls_per_month": 100000 },
-      "features": { "custom_smtp": false, "byo_ai_keys": false, "custom_domain": false, "public_api": true, "webhooks": true, "ai_agents": true }
+      "features": { "custom_smtp": false, "byo_ai_keys": false, "custom_domain": false, "public_api": true, "webhooks": true, "ai_agents": true },
+      "extensions": [
+        {"key": "ai-agents", "name": {"tr": "AI ajanları", "en": "AI agents", "de": "KI-Agenten", "fr": "Agents IA", "it": "Agenti IA", "es": "Agentes de IA"}, "package": null, "state": "included"},
+        {"key": "ai-assistant", "name": {"tr": "AI asistanı", "en": "AI assistant", "de": "KI-Assistent", "fr": "Assistant IA", "it": "Assistente IA", "es": "Asistente de IA"}, "package": "mcp", "state": "included"},
+        {"key": "mcp", "name": {"tr": "MCP sunucusu", "en": "MCP server", "de": "MCP-Server", "fr": "Serveur MCP", "it": "Server MCP", "es": "Servidor MCP"}, "package": null, "state": "included"},
+        {"key": "mcp-ai-profiles", "name": {"tr": "MCP: AI profilleri", "en": "MCP: AI profiles", "de": "MCP: KI-Profile", "fr": "MCP : profils IA", "it": "MCP: profili IA", "es": "MCP: perfiles de IA"}, "package": "mcp", "state": "included"},
+        {"key": "mcp-automations", "name": {"tr": "MCP: otomasyonlar", "en": "MCP: automations", "de": "MCP: Automatisierungen", "fr": "MCP : automatisations", "it": "MCP: automazioni", "es": "MCP: automatizaciones"}, "package": "mcp", "state": "purchasable"},
+        {"key": "mcp-campaigns", "name": {"tr": "MCP: kampanyalar", "en": "MCP: campaigns", "de": "MCP: Kampagnen", "fr": "MCP : campagnes", "it": "MCP: campagne", "es": "MCP: campañas"}, "package": "mcp", "state": "purchasable"},
+        {"key": "mcp-contacts", "name": {"tr": "MCP: kişiler", "en": "MCP: contacts", "de": "MCP: Kontakte", "fr": "MCP : contacts", "it": "MCP: contatti", "es": "MCP: contactos"}, "package": "mcp", "state": "included"},
+        {"key": "mcp-inbox", "name": {"tr": "MCP: gelen kutusu", "en": "MCP: inbox", "de": "MCP: Posteingang", "fr": "MCP : boîte de réception", "it": "MCP: posta in arrivo", "es": "MCP: bandeja de entrada"}, "package": "mcp", "state": "included"},
+        {"key": "mcp-library", "name": {"tr": "MCP: medya kütüphanesi", "en": "MCP: media library", "de": "MCP: Medienbibliothek", "fr": "MCP : médiathèque", "it": "MCP: libreria multimediale", "es": "MCP: biblioteca multimedia"}, "package": "mcp", "state": "included"},
+        {"key": "mcp-messaging", "name": {"tr": "MCP: mesajlar", "en": "MCP: messages", "de": "MCP: Nachrichten", "fr": "MCP : messages", "it": "MCP: messaggi", "es": "MCP: mensajes"}, "package": "mcp", "state": "included"},
+        {"key": "mcp-templates", "name": {"tr": "MCP: şablonlar ve teklifler", "en": "MCP: templates and offers", "de": "MCP: Vorlagen und Angebote", "fr": "MCP : modèles et offres", "it": "MCP: modelli e offerte", "es": "MCP: plantillas y ofertas"}, "package": "mcp", "state": "included"},
+        {"key": "mcp-webhooks", "name": {"tr": "MCP: webhook’lar", "en": "MCP: webhooks", "de": "MCP: Webhooks", "fr": "MCP : webhooks", "it": "MCP: webhook", "es": "MCP: webhooks"}, "package": "mcp", "state": "purchasable"},
+        {"key": "public-api", "name": {"tr": "Public API", "en": "Public API", "de": "Öffentliche API", "fr": "API publique", "it": "API pubblica", "es": "API pública"}, "package": null, "state": "included"},
+        {"key": "webhooks", "name": {"tr": "Webhook'lar", "en": "Webhooks", "de": "Webhooks", "fr": "Webhooks", "it": "Webhook", "es": "Webhooks"}, "package": null, "state": "included"}
+      ]
     },
     {
       "key": "pro",
@@ -23,7 +55,23 @@
       "description": { "tr": "Birden çok numara, sınırsız akış, yüksek API kotası.", "en": "Several numbers, unlimited flows, a high API quota." },
       "prices": { "monthly_usd": 149, "yearly_usd": 1490, "tax_rate": 0, "tax_name": "KDV", "tax_included": false, "currency": "USD", "custom_pricing": false, "monthly_try": 7600, "yearly_try": 75995, "tax_rate_try": 0.2, "tax_name_try": "KDV" },
       "limits": { "phone_numbers": 3, "users": 12, "ai_agents": 10, "automation_flows": null, "ai_credits_per_month": 8000, "api_calls_per_month": 1000000 },
-      "features": { "custom_smtp": false, "byo_ai_keys": false, "custom_domain": false, "public_api": true, "webhooks": true, "ai_agents": true }
+      "features": { "custom_smtp": false, "byo_ai_keys": false, "custom_domain": false, "public_api": true, "webhooks": true, "ai_agents": true },
+      "extensions": [
+        {"key": "ai-agents", "name": {"tr": "AI ajanları", "en": "AI agents", "de": "KI-Agenten", "fr": "Agents IA", "it": "Agenti IA", "es": "Agentes de IA"}, "package": null, "state": "included"},
+        {"key": "ai-assistant", "name": {"tr": "AI asistanı", "en": "AI assistant", "de": "KI-Assistent", "fr": "Assistant IA", "it": "Assistente IA", "es": "Asistente de IA"}, "package": "mcp", "state": "included"},
+        {"key": "mcp", "name": {"tr": "MCP sunucusu", "en": "MCP server", "de": "MCP-Server", "fr": "Serveur MCP", "it": "Server MCP", "es": "Servidor MCP"}, "package": null, "state": "included"},
+        {"key": "mcp-ai-profiles", "name": {"tr": "MCP: AI profilleri", "en": "MCP: AI profiles", "de": "MCP: KI-Profile", "fr": "MCP : profils IA", "it": "MCP: profili IA", "es": "MCP: perfiles de IA"}, "package": "mcp", "state": "included"},
+        {"key": "mcp-automations", "name": {"tr": "MCP: otomasyonlar", "en": "MCP: automations", "de": "MCP: Automatisierungen", "fr": "MCP : automatisations", "it": "MCP: automazioni", "es": "MCP: automatizaciones"}, "package": "mcp", "state": "included"},
+        {"key": "mcp-campaigns", "name": {"tr": "MCP: kampanyalar", "en": "MCP: campaigns", "de": "MCP: Kampagnen", "fr": "MCP : campagnes", "it": "MCP: campagne", "es": "MCP: campañas"}, "package": "mcp", "state": "included"},
+        {"key": "mcp-contacts", "name": {"tr": "MCP: kişiler", "en": "MCP: contacts", "de": "MCP: Kontakte", "fr": "MCP : contacts", "it": "MCP: contatti", "es": "MCP: contactos"}, "package": "mcp", "state": "included"},
+        {"key": "mcp-inbox", "name": {"tr": "MCP: gelen kutusu", "en": "MCP: inbox", "de": "MCP: Posteingang", "fr": "MCP : boîte de réception", "it": "MCP: posta in arrivo", "es": "MCP: bandeja de entrada"}, "package": "mcp", "state": "included"},
+        {"key": "mcp-library", "name": {"tr": "MCP: medya kütüphanesi", "en": "MCP: media library", "de": "MCP: Medienbibliothek", "fr": "MCP : médiathèque", "it": "MCP: libreria multimediale", "es": "MCP: biblioteca multimedia"}, "package": "mcp", "state": "included"},
+        {"key": "mcp-messaging", "name": {"tr": "MCP: mesajlar", "en": "MCP: messages", "de": "MCP: Nachrichten", "fr": "MCP : messages", "it": "MCP: messaggi", "es": "MCP: mensajes"}, "package": "mcp", "state": "included"},
+        {"key": "mcp-templates", "name": {"tr": "MCP: şablonlar ve teklifler", "en": "MCP: templates and offers", "de": "MCP: Vorlagen und Angebote", "fr": "MCP : modèles et offres", "it": "MCP: modelli e offerte", "es": "MCP: plantillas y ofertas"}, "package": "mcp", "state": "included"},
+        {"key": "mcp-webhooks", "name": {"tr": "MCP: webhook’lar", "en": "MCP: webhooks", "de": "MCP: Webhooks", "fr": "MCP : webhooks", "it": "MCP: webhook", "es": "MCP: webhooks"}, "package": "mcp", "state": "included"},
+        {"key": "public-api", "name": {"tr": "Public API", "en": "Public API", "de": "Öffentliche API", "fr": "API publique", "it": "API pubblica", "es": "API pública"}, "package": null, "state": "included"},
+        {"key": "webhooks", "name": {"tr": "Webhook'lar", "en": "Webhooks", "de": "Webhooks", "fr": "Webhooks", "it": "Webhook", "es": "Webhooks"}, "package": null, "state": "included"}
+      ]
     },
     {
       "key": "enterprise",
@@ -31,7 +79,23 @@
       "description": { "tr": "Özel limitler, kendi adresiniz, kendi SMTP ve AI anahtarlarınız, sözleşmeli hizmet.", "en": "Custom limits, your own address, your own SMTP and AI keys, a contracted service." },
       "prices": { "monthly_usd": 349, "yearly_usd": null, "tax_rate": 0, "tax_name": "KDV", "tax_included": false, "currency": "USD", "custom_pricing": true, "monthly_try": 17800, "yearly_try": null, "tax_rate_try": 0.2, "tax_name_try": "KDV" },
       "limits": { "phone_numbers": null, "users": null, "ai_agents": null, "automation_flows": null, "ai_credits_per_month": null, "api_calls_per_month": null },
-      "features": { "custom_smtp": true, "byo_ai_keys": true, "custom_domain": true, "public_api": true, "webhooks": true, "ai_agents": true }
+      "features": { "custom_smtp": true, "byo_ai_keys": true, "custom_domain": true, "public_api": true, "webhooks": true, "ai_agents": true },
+      "extensions": [
+        {"key": "ai-agents", "name": {"tr": "AI ajanları", "en": "AI agents", "de": "KI-Agenten", "fr": "Agents IA", "it": "Agenti IA", "es": "Agentes de IA"}, "package": null, "state": "included"},
+        {"key": "ai-assistant", "name": {"tr": "AI asistanı", "en": "AI assistant", "de": "KI-Assistent", "fr": "Assistant IA", "it": "Assistente IA", "es": "Asistente de IA"}, "package": "mcp", "state": "included"},
+        {"key": "mcp", "name": {"tr": "MCP sunucusu", "en": "MCP server", "de": "MCP-Server", "fr": "Serveur MCP", "it": "Server MCP", "es": "Servidor MCP"}, "package": null, "state": "included"},
+        {"key": "mcp-ai-profiles", "name": {"tr": "MCP: AI profilleri", "en": "MCP: AI profiles", "de": "MCP: KI-Profile", "fr": "MCP : profils IA", "it": "MCP: profili IA", "es": "MCP: perfiles de IA"}, "package": "mcp", "state": "included"},
+        {"key": "mcp-automations", "name": {"tr": "MCP: otomasyonlar", "en": "MCP: automations", "de": "MCP: Automatisierungen", "fr": "MCP : automatisations", "it": "MCP: automazioni", "es": "MCP: automatizaciones"}, "package": "mcp", "state": "included"},
+        {"key": "mcp-campaigns", "name": {"tr": "MCP: kampanyalar", "en": "MCP: campaigns", "de": "MCP: Kampagnen", "fr": "MCP : campagnes", "it": "MCP: campagne", "es": "MCP: campañas"}, "package": "mcp", "state": "included"},
+        {"key": "mcp-contacts", "name": {"tr": "MCP: kişiler", "en": "MCP: contacts", "de": "MCP: Kontakte", "fr": "MCP : contacts", "it": "MCP: contatti", "es": "MCP: contactos"}, "package": "mcp", "state": "included"},
+        {"key": "mcp-inbox", "name": {"tr": "MCP: gelen kutusu", "en": "MCP: inbox", "de": "MCP: Posteingang", "fr": "MCP : boîte de réception", "it": "MCP: posta in arrivo", "es": "MCP: bandeja de entrada"}, "package": "mcp", "state": "included"},
+        {"key": "mcp-library", "name": {"tr": "MCP: medya kütüphanesi", "en": "MCP: media library", "de": "MCP: Medienbibliothek", "fr": "MCP : médiathèque", "it": "MCP: libreria multimediale", "es": "MCP: biblioteca multimedia"}, "package": "mcp", "state": "included"},
+        {"key": "mcp-messaging", "name": {"tr": "MCP: mesajlar", "en": "MCP: messages", "de": "MCP: Nachrichten", "fr": "MCP : messages", "it": "MCP: messaggi", "es": "MCP: mensajes"}, "package": "mcp", "state": "included"},
+        {"key": "mcp-templates", "name": {"tr": "MCP: şablonlar ve teklifler", "en": "MCP: templates and offers", "de": "MCP: Vorlagen und Angebote", "fr": "MCP : modèles et offres", "it": "MCP: modelli e offerte", "es": "MCP: plantillas y ofertas"}, "package": "mcp", "state": "included"},
+        {"key": "mcp-webhooks", "name": {"tr": "MCP: webhook’lar", "en": "MCP: webhooks", "de": "MCP: Webhooks", "fr": "MCP : webhooks", "it": "MCP: webhook", "es": "MCP: webhooks"}, "package": "mcp", "state": "included"},
+        {"key": "public-api", "name": {"tr": "Public API", "en": "Public API", "de": "Öffentliche API", "fr": "API publique", "it": "API pubblica", "es": "API pública"}, "package": null, "state": "included"},
+        {"key": "webhooks", "name": {"tr": "Webhook'lar", "en": "Webhooks", "de": "Webhooks", "fr": "Webhooks", "it": "Webhook", "es": "Webhooks"}, "package": null, "state": "included"}
+      ]
     }
   ]
 }

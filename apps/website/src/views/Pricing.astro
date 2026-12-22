@@ -1,7 +1,7 @@
 ---
 import { translator, colon } from '../i18n/tx';
 // @ts-ignore plain ES module shared with the server
-import { fill } from '../../server/i18n.mjs';
+import { fill, panelUrl } from '../../server/i18n.mjs';
 import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
 import Icon from '../components/Icon.astro';
@@ -70,6 +70,18 @@ const faqs: Faq[] = (T([
       </div>
     </div>
   </section>
+
+  {P.extensionsTable(plans, lang) && (
+  <section class="sec" id="extensions">
+    <div class="wrap">
+      <div class="sec-head"><h2>{T('Dahil eklentiler', 'Included extensions')}</h2><p class="lead">{T('Bazı eklentiler paketinize dahildir; diğerlerini Market’ten ayrıca satın alabilirsiniz. Fiyatları Market’te görürsünüz.', 'Some extensions come with your plan; others you can buy separately in the Market, where their prices are shown.')}</p></div>
+      <div class="tbl-wrap" tabindex="0" role="region" aria-label={T('Paketlere dahil eklentiler', 'Extensions included in each plan')}>
+        <Fragment set:html={P.slot(`exts:${lang}`, P.extensionsTable(plans, lang))} />
+      </div>
+      <p class="note center"><a href={panelUrl('/market', lang)}>{T('Market’teki tüm eklentiler', 'Every extension in the Market')}</a></p>
+    </div>
+  </section>
+  )}
 
   <section class="sec" id="meta-fees">
     {tr && <span id="meta-ucretleri" class="anchor-alias" aria-hidden="true"></span>}
