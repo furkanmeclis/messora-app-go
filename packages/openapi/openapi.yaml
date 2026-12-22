@@ -22919,6 +22919,14 @@ components:
             code makes the new company a referral of the inviting one and gives
             it the programme's advantage; an unknown or switched-off code is
             ignored (the sign-up goes on).
+        country:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: >-
+            The company's country (ISO 3166-1 alpha-2). It decides how the
+            company is billed: TL with KDV in Türkiye, US dollars elsewhere.
+            When omitted it is derived from `locale` and flagged for the
+            platform admin.
 
     TenantRef:
       type: object
@@ -23730,6 +23738,12 @@ components:
         owner_email: { $ref: "#/components/schemas/Email" }
         locale: { $ref: "#/components/schemas/Locale" }
         trial_days: { type: integer, minimum: 0, maximum: 365, description: "0 starts the company without a trial (subscription active)." }
+        country:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: >-
+            The company's country (ISO 3166-1 alpha-2); it decides how the
+            company is billed. Default TR.
 
     OwnerInvitation:
       type: object

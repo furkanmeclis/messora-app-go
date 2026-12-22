@@ -32,6 +32,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/dnscheck"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/platformcfg"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/region"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
@@ -362,15 +363,20 @@ func (s *Service) hostsOf(ctx context.Context, id uuid.UUID) []string {
 // CreateTenant opens a company and, with an owner address, invites its
 // owner.
 func (s *Service) CreateTenant(ctx context.Context, admin *principal.Principal, req api.CreatePlatformTenantRequest) (api.PlatformTenantCreated, error) {
-	locale := "tr"
+	locale := ""
 	if req.Locale != nil {
 		locale = string(*req.Locale)
+	}
+	country := region.Turkey
+	if req.Country != nil {
+		country = *req.Country
 	}
 	trial := time.Duration(s.o.Runtime.Get(ctx).Signup.TrialDays) * 24 * time.Hour
 	if req.TrialDays != nil {
 		trial = time.Duration(*req.TrialDays) * 24 * time.Hour
 	}
-	t, err := s.id.CreateTenant(ctx, identity.NewTenant{Name: req.Name, Slug: req.Slug, Locale: locale, Trial: trial}, admin)
+	t, err := s.id.CreateTenant(ctx, identity.NewTenant{Name: req.Name, Slug: req.Slug, Locale: locale, Trial: trial,
+		Country: country, CountrySource: "admin"}, admin)
 	if err != nil {
 		return api.PlatformTenantCreated{}, err
 	}

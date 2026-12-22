@@ -19,6 +19,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer/templates"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/ratelimit"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/region"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/conversionswitch"
@@ -38,6 +39,7 @@ var (
 	errSignupDisabled = apperr.Forbidden("SIGNUP_DISABLED", "Sign-up is closed at the moment.")
 	errSlugTaken      = &apperr.Error{Status: http.StatusConflict, Code: "SLUG_TAKEN", Message: "This address is already taken", Field: "workspace_slug"}
 	errSlugReserved   = &apperr.Error{Status: http.StatusUnprocessableEntity, Code: "SLUG_RESERVED", Message: "This address is reserved", Field: "workspace_slug"}
+	errCountry        = apperr.Validation("country", "Choose a country")
 	errEmailTaken     = &apperr.Error{Status: http.StatusConflict, Code: "EMAIL_TAKEN", Message: "An account with this e-mail address already exists. Sign in, or reset your password.", Field: "email"}
 
 	errVerifyInvalid = &apperr.Error{Status: http.StatusBadRequest, Code: "VERIFICATION_TOKEN_INVALID", Message: "This verification link is invalid or was already used."}
@@ -111,7 +113,11 @@ func (s *Service) SlugAvailability(ctx context.Context, raw string) (api.SlugAva
 
 // NewTenant describes a workspace to open (sign-up or the admin panel).
 type NewTenant struct {
+	// Locale "" takes the region's default language.
 	Name, Slug, Locale string
+	// Country is the company's region (it decides how the company is
+	// billed); CountrySource who chose it (signup, derived, admin).
+	Country, CountrySource string
 	// Trial is the trial length; 0 opens the workspace with an active
 	// subscription.
 	Trial time.Duration
@@ -130,6 +136,9 @@ func (s *Service) createTenant(ctx context.Context, q *db.Queries, nt NewTenant,
 	if err := validateNewSlug(nt.Slug); err != nil {
 		return db.Tenant{}, err
 	}
+	if !region.Valid(nt.Country) {
+		return db.Tenant{}, errCountry
+	}
 	host := s.o.Hosts.TenantHost(nt.Slug)
 	taken, err := q.SlugInUse(ctx, db.SlugInUseParams{Slug: nt.Slug, Hostname: host})
 	if err != nil {
@@ -142,7 +151,7 @@ func (s *Service) createTenant(ctx context.Context, q *db.Queries, nt NewTenant,
 	// (growth); without a trial the starter plan until the platform admin
 	// assigns another. What happens when the trial ends is billing's.
 	plan := entitlements.PlanStarter
-	params := db.CreateTenantParams{Slug: nt.Slug, Name: nt.Name, SubscriptionStatus: "active", PlanKey: &plan, Country: "TR", CountrySource: "backfill"}
+	params := db.CreateTenantParams{Slug: nt.Slug, Name: nt.Name, SubscriptionStatus: "active", PlanKey: &plan, Country: nt.Country, CountrySource: nt.CountrySource}
 	if nt.Trial > 0 {
 		end := s.now().Add(nt.Trial)
 		trial := entitlements.TrialPlan
@@ -159,11 +168,14 @@ func (s *Service) createTenant(ctx context.Context, q *db.Queries, nt NewTenant,
 	if err := q.SetTenantLocal(ctx, t.ID.String()); err != nil {
 		return db.Tenant{}, err
 	}
-	locale := settings.Locale(nt.Locale)
-	tz := "UTC"
-	if locale == "tr" {
-		tz = "Europe/Istanbul"
+	// The workspace's language and time zone follow the region unless a
+	// language was chosen.
+	d := region.DefaultsFor(nt.Country)
+	locale := d.Locale
+	if nt.Locale != "" {
+		locale = settings.Locale(nt.Locale)
 	}
+	tz := d.Timezone
 	if _, _, err := s.settings.Update(ctx, q, settings.Patch{OrganizationName: &nt.Name, DefaultLocale: &locale, DefaultTimezone: &tz}, by); err != nil {
 		return db.Tenant{}, err
 	}
@@ -240,6 +252,14 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 			verr.add("password", e.Message)
 		}
 	}
+	country, countrySource := region.Turkey, "derived"
+	if req.Country != nil {
+		if country, countrySource = *req.Country, "signup"; !region.Valid(country) {
+			verr.add("country", errCountry.Message)
+		}
+	} else if c := region.FromLocale(string(req.Locale)); c != "" {
+		country = c
+	}
 	// workspace_slug is ignored (deprecated): the workspace is used at the
 	// shared app host and its slug is an internal handle, generated from
 	// the company name (generateSlug).
@@ -297,11 +317,8 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 		} else if !isNoRows(err) {
 			return err
 		}
-		tz := "UTC"
-		if locale == "tr" {
-			tz = "Europe/Istanbul"
-		}
-		params := db.CreateUserParams{Email: email, Name: name, PasswordHash: hash, Locale: locale, Timezone: tz, Country: "TR"}
+		params := db.CreateUserParams{Email: email, Name: name, PasswordHash: hash, Locale: locale,
+			Timezone: region.DefaultsFor(country).Timezone, Country: country}
 		if ticket != nil {
 			now := s.now()
 			params.EmailVerifiedAt = &now
@@ -331,7 +348,8 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 		if err != nil {
 			return err
 		}
-		if t, err = s.createTenant(pctx, q, NewTenant{Name: company, Slug: slug, Locale: locale, Trial: s.trial(ctx)}, &u.ID); err != nil {
+		if t, err = s.createTenant(pctx, q, NewTenant{Name: company, Slug: slug, Locale: locale, Trial: s.trial(ctx),
+			Country: country, CountrySource: countrySource}, &u.ID); err != nil {
 			return err
 		}
 		if err := q.CreateMembershipIn(pctx, db.CreateMembershipInParams{TenantID: t.ID, UserID: u.ID, RoleKey: "owner"}); err != nil {

@@ -19723,6 +19723,8 @@ export interface components {
             attribution?: components['schemas']['SignupAttribution'];
             /** @description An invitation code (the sign-up link's invite parameter). A working code makes the new company a referral of the inviting one and gives it the programme's advantage; an unknown or switched-off code is ignored (the sign-up goes on). */
             referral_code?: string;
+            /** @description The company's country (ISO 3166-1 alpha-2). It decides how the company is billed: TL with KDV in Türkiye, US dollars elsewhere. When omitted it is derived from `locale` and flagged for the platform admin. */
+            country?: string;
         };
         TenantRef: {
             /** Format: uuid */
@@ -20439,6 +20441,8 @@ export interface components {
             locale?: components['schemas']['Locale'];
             /** @description 0 starts the company without a trial (subscription active). */
             trial_days?: number;
+            /** @description The company's country (ISO 3166-1 alpha-2); it decides how the company is billed. Default TR. */
+            country?: string;
         };
         OwnerInvitation: {
             email: string;

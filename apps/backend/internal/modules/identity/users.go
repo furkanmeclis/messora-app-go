@@ -373,10 +373,15 @@ func (s *Service) AcceptInvitation(ctx context.Context, req api.AcceptInvitation
 			if err != nil {
 				return err
 			}
+			// A new account works where the inviting company is.
+			country, err := q.GetTenantCountry(ctx)
+			if err != nil {
+				return err
+			}
 			// Following the e-mailed link proves the address.
 			now := s.now()
 			u, err = q.CreateUser(ctx, db.CreateUserParams{Email: inv.Email, Name: strings.TrimSpace(*req.Name), PasswordHash: hash,
-				Locale: st.DefaultLocale, Timezone: st.DefaultTimezone, EmailVerifiedAt: &now, Country: "TR"})
+				Locale: st.DefaultLocale, Timezone: st.DefaultTimezone, EmailVerifiedAt: &now, Country: country})
 			if err != nil {
 				if strings.Contains(err.Error(), "users_email_key") {
 					return apperr.Conflict("USER_EXISTS", "An account with this e-mail address already exists")
