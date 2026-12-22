@@ -1685,6 +1685,10 @@ type Querier interface {
 	// Every change of a customer's credits locks the customer first, so the
 	// ledger's operations on one customer run one after the other.
 	LockPartnerCustomer(ctx context.Context, id uuid.UUID) (PartnerCustomer, error)
+	// Serialises the matrix edits of one plan (the platform admin's editor):
+	// the requirement check and the grace rights see the cells the other
+	// edit committed.
+	LockPlanMatrix(ctx context.Context, planKey string) error
 	// Serialises the limit checks of campaigns sharing an account. Advisory
 	// locks are database-wide, so the key names the tenant too.
 	LockPortfolio(ctx context.Context, accountID uuid.UUID) error

@@ -73,7 +73,7 @@ ORDER BY extension_key, starts_at, id;
 -- @extension_key installed, with the end of their paid period and of
 -- Messora's trial (platform role: a matrix edit takes the extension out of
 -- the plan and gives each a grace right until its period ends).
-SELECT t.id, t.subscription_status, t.trial_ends_at, s.period_end
+SELECT t.id, t.subscription_status, t.trial_ends_at, s.period_end, s.grace_ends_at
 FROM tenants t
 JOIN extension_installations i ON i.tenant_id = t.id AND i.extension_key = @extension_key
 LEFT JOIN subscriptions s ON s.tenant_id = t.id
@@ -85,3 +85,9 @@ ORDER BY t.id;
 SELECT tenant_id, ends_at FROM tenant_extension_rights
 WHERE extension_key = @extension_key AND starts_at <= @at AND (ends_at IS NULL OR ends_at > @at)
 ORDER BY tenant_id, id;
+
+-- name: LockPlanMatrix :exec
+-- Serialises the matrix edits of one plan (the platform admin's editor):
+-- the requirement check and the grace rights see the cells the other
+-- edit committed.
+SELECT pg_advisory_xact_lock(hashtextextended(concat('messora.plan_matrix:', @plan_key::text), 0));

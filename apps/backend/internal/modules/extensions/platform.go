@@ -177,6 +177,11 @@ func (s *Service) UpdateSettings(ctx context.Context, key string, req api.Update
 		if req.Pricing != nil {
 			p.PriceModel, p.PriceMonthCents, p.PriceYearCents, p.PriceOnceCents = string(req.Pricing.Model), req.Pricing.PriceMonthCents,
 				req.Pricing.PriceYearCents, req.Pricing.PriceOnceCents
+			// A free extension has no trial: setting the price to free
+			// clears the stored one (an explicit trial_days still counts).
+			if p.PriceModel == "free" {
+				p.TrialDays = 0
+			}
 		}
 		if req.TrialDays != nil {
 			if *req.TrialDays < 0 || *req.TrialDays > maxTrialDays {

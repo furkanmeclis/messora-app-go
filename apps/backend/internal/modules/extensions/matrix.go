@@ -60,9 +60,11 @@ func downgraded(old, next string) bool {
 
 // graceCandidate is a company on the plan with the extension installed.
 type graceCandidate struct {
-	tenant               uuid.UUID
-	status               string
-	periodEnd, trialEnds *time.Time
+	tenant uuid.UUID
+	status string
+	// periodEnd: the paid period's end; graceEnds: a past-due company's
+	// grace (subscriptions.grace_ends_at); trialEnds: Messora's trial.
+	periodEnd, graceEnds, trialEnds *time.Time
 }
 
 // graceGrant is a grace right to create: the company keeps the extension
@@ -72,24 +74,34 @@ type graceGrant struct {
 	ends   time.Time
 }
 
-// graceEnd is when the company's current period ends: its paid period,
-// else Messora's trial for a company on trial. nil: no current period.
+// graceEnd is how long the company keeps an extension the plan no longer
+// includes (spec §5.6): a downgrade keeps a paid period to its end — the
+// later of the period's end and a past-due company's grace_ends_at, or
+// Messora's trial end on trial. nil: no current period, the downgrade
+// applies at once.
 func graceEnd(c graceCandidate, now time.Time) *time.Time {
-	if c.periodEnd != nil && c.periodEnd.After(now) {
-		return c.periodEnd
+	var end *time.Time
+	for _, t := range []*time.Time{c.periodEnd, c.graceEnds} {
+		if t != nil && t.After(now) && (end == nil || t.After(*end)) {
+			end = t
+		}
 	}
-	if c.status == "trial" && c.trialEnds != nil && c.trialEnds.After(now) {
-		return c.trialEnds
+	if end == nil && c.status == "trial" && c.trialEnds != nil && c.trialEnds.After(now) {
+		end = c.trialEnds
 	}
-	return nil
+	return end
 }
 
-// planGrace returns the grace rights a matrix change gives (spec §5.6:
-// never mid-period): one per company until its period ends, unless a
-// right valid now already reaches that far. without counts the companies
-// with no current period (no paid period, no running trial): nothing to
-// keep to, the change applies to them at once.
-func planGrace(cands []graceCandidate, rights []db.ListRightsOfExtensionAtRow, now time.Time) (grants []graceGrant, without int) {
+// graceSummary counts a downgrade's companies: grace rights created, and
+// companies without a current period, to which it applies at once.
+type graceSummary struct {
+	granted, appliedNow int
+}
+
+// planGrace returns the grace rights a matrix change gives: one per
+// company with a current period (graceEnd), unless a right valid now
+// already reaches that far.
+func planGrace(cands []graceCandidate, rights []db.ListRightsOfExtensionAtRow, now time.Time) ([]graceGrant, graceSummary) {
 	permanent := map[uuid.UUID]bool{}
 	reach := map[uuid.UUID]time.Time{}
 	for _, r := range rights {
@@ -99,37 +111,44 @@ func planGrace(cands []graceCandidate, rights []db.ListRightsOfExtensionAtRow, n
 			reach[r.TenantID] = *r.EndsAt
 		}
 	}
+	var grants []graceGrant
+	var sum graceSummary
 	for _, c := range cands {
 		end := graceEnd(c, now)
-		if end == nil {
-			without++
-			continue
+		switch {
+		case end == nil:
+			sum.appliedNow++
+		case permanent[c.tenant] || !reach[c.tenant].Before(*end):
+		default:
+			grants = append(grants, graceGrant{tenant: c.tenant, ends: *end})
+			sum.granted++
 		}
-		if permanent[c.tenant] || !reach[c.tenant].Before(*end) {
-			continue
-		}
-		grants = append(grants, graceGrant{tenant: c.tenant, ends: *end})
 	}
-	return grants, without
+	return grants, sum
 }
 
-// newestManifests is the newest published version of every extension, by
-// key (any state: a draft or disabled extension keeps its cells).
-func newestManifests(ctx context.Context, q *db.Queries) (map[string]version, error) {
-	rows, err := q.ListExtensionVersions(ctx)
-	if err != nil {
-		return nil, err
-	}
+// liveManifests is the version entitlements reads for every extension
+// (the newest live one), else the newest published one for a key with
+// no live version (a draft or disabled extension keeps its cells).
+func liveManifests(ctx context.Context, q *db.Queries) (map[string]version, error) {
 	out := map[string]version{}
-	for _, row := range rows {
-		if _, ok := out[row.Key]; ok {
-			continue // newest first per key
-		}
-		v, err := decode(row)
+	for _, list := range []func(context.Context) ([]db.ExtensionVersion, error){q.ListLiveExtensionVersions, q.ListExtensionVersions} {
+		rows, err := list(ctx)
 		if err != nil {
 			return nil, err
 		}
-		out[row.Key] = v
+		seen := map[string]bool{}
+		for _, row := range rows {
+			if _, ok := out[row.Key]; ok || seen[row.Key] {
+				continue // newest first per key; live ones win
+			}
+			seen[row.Key] = true
+			v, err := decode(row)
+			if err != nil {
+				return nil, err
+			}
+			out[row.Key] = v
+		}
 	}
 	return out, nil
 }
@@ -149,12 +168,17 @@ func (s *Service) UpdatePlanExtensions(ctx context.Context, planKey string, req 
 	var out api.PlatformPlanExtensions
 	err := database.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		q := db.New(tx)
+		// One edit of a plan at a time: the requirement check and the
+		// grace rights see what a concurrent edit committed.
+		if err := q.LockPlanMatrix(ctx, planKey); err != nil {
+			return err
+		}
 		if _, err := q.GetPlan(ctx, planKey); errors.Is(err, pgx.ErrNoRows) {
 			return errPlanNotFound
 		} else if err != nil {
 			return err
 		}
-		manifests, err := newestManifests(ctx, q)
+		manifests, err := liveManifests(ctx, q)
 		if err != nil {
 			return err
 		}
@@ -242,15 +266,15 @@ func (s *Service) UpdatePlanExtensions(ctx context.Context, planKey string, req 
 			if !downgraded(old, nxt) {
 				continue
 			}
-			granted, without, err := s.grantGrace(ctx, q, planKey, k, fmt.Sprintf("plan %s: %s %s → %s", planKey, k, old, nxt), actor, now)
+			sum, err := s.grantGrace(ctx, q, planKey, k, fmt.Sprintf("plan %s: %s %s → %s", planKey, k, old, nxt), actor, now)
 			if err != nil {
 				return err
 			}
-			out.Grace = append(out.Grace, api.PlatformPlanExtensionGrace{Extension: k, Granted: granted, WithoutPeriod: without})
+			out.Grace = append(out.Grace, api.PlatformPlanExtensionGrace{Extension: k, Granted: sum.granted, AppliedNow: sum.appliedNow})
 		}
 		grace := map[string]any{}
 		for _, g := range out.Grace {
-			grace[g.Extension] = map[string]any{"granted": g.Granted, "without_period": g.WithoutPeriod}
+			grace[g.Extension] = map[string]any{"granted": g.Granted, "applied_now": g.AppliedNow}
 		}
 		if err := audit.Record(ctx, q, audit.Entry{Action: "platform.plan_extensions", EntityType: "plan",
 			Changes: map[string]any{"plan": planKey, "extensions": cells, "grace": grace}}); err != nil {
@@ -278,39 +302,45 @@ func (s *Service) UpdatePlanExtensions(ctx context.Context, planKey string, req 
 }
 
 // grantGrace gives each company on planKey with key installed a grace
-// right until its period ends (planGrace). The transaction is scoped to
-// each company in turn for its row and back to the platform after.
+// right (planGrace), recorded in the company's own audit log too. The
+// transaction is scoped to each company in turn for its row and back to
+// the platform after.
 func (s *Service) grantGrace(ctx context.Context, q *db.Queries, planKey, key, note string, actor *uuid.UUID,
-	now time.Time) (granted, without int, err error) {
+	now time.Time) (graceSummary, error) {
 	rows, err := q.ListGraceCandidates(ctx, db.ListGraceCandidatesParams{ExtensionKey: key, PlanKey: &planKey})
 	if err != nil {
-		return 0, 0, err
+		return graceSummary{}, err
 	}
 	cands := make([]graceCandidate, 0, len(rows))
 	for _, r := range rows {
-		cands = append(cands, graceCandidate{tenant: r.ID, status: r.SubscriptionStatus, periodEnd: r.PeriodEnd, trialEnds: r.TrialEndsAt})
+		cands = append(cands, graceCandidate{tenant: r.ID, status: r.SubscriptionStatus, periodEnd: r.PeriodEnd, graceEnds: r.GraceEndsAt,
+			trialEnds: r.TrialEndsAt})
 	}
 	rights, err := q.ListRightsOfExtensionAt(ctx, db.ListRightsOfExtensionAtParams{ExtensionKey: key, At: now})
 	if err != nil {
-		return 0, 0, err
+		return graceSummary{}, err
 	}
-	grants, without := planGrace(cands, rights, now)
+	grants, sum := planGrace(cands, rights, now)
 	for _, g := range grants {
 		if err := q.SetTenantLocal(ctx, g.tenant.String()); err != nil {
-			return 0, 0, err
+			return graceSummary{}, err
 		}
-		ends := g.ends
-		if _, err := q.InsertRight(ctx, db.InsertRightParams{ExtensionKey: key, Source: "grace", StartsAt: now, EndsAt: &ends,
-			Discount: []byte(`{}`), Note: note, CreatedBy: actor}); err != nil {
-			return 0, 0, err
+		right, err := q.InsertRight(ctx, db.InsertRightParams{ExtensionKey: key, Source: "grace", StartsAt: now, EndsAt: &g.ends,
+			Discount: []byte(`{}`), Note: note, CreatedBy: actor})
+		if err != nil {
+			return graceSummary{}, err
+		}
+		if err := audit.RecordInTenant(ctx, q, audit.Entry{Action: "extension.grace", EntityType: "extension_right", EntityID: &right.ID,
+			Changes: map[string]any{"extension": key, "plan": planKey, "ends_at": g.ends, "note": note}}); err != nil {
+			return graceSummary{}, err
 		}
 	}
 	if len(grants) > 0 {
 		if err := q.SetTenantLocal(ctx, ""); err != nil {
-			return 0, 0, err
+			return graceSummary{}, err
 		}
 	}
-	return len(grants), without, nil
+	return sum, nil
 }
 
 // UpdatePlatformPlanExtensions implements api.ServerInterface.

@@ -84,12 +84,13 @@ func TestMatrixSubNeedsMain(t *testing.T) {
 	}
 }
 
-// Taking an extension out of a plan (included → purchasable or hidden)
-// never applies mid-period (spec §5.6): each company with it installed
-// gets a grace right until its paid period ends, or Messora's trial for a
-// company on trial; a company whose right reaches that far already gets
-// none, and a company without a current period is counted, not granted.
-func TestMatrixChangeNotice(t *testing.T) {
+// Taking an extension out of a plan (included → purchasable or hidden):
+// a downgrade keeps a paid period to its end (spec §5.6) — the later of
+// the period's end and a past-due company's grace, or Messora's trial for
+// a company on trial; without a current period it applies at once. A
+// company whose right reaches that far already gets none. (The notice to
+// the companies is Task 2.3's.)
+func TestMatrixDowngradeGrace(t *testing.T) {
 	for _, c := range []struct {
 		old, next string
 		want      bool
@@ -109,39 +110,50 @@ func TestMatrixChangeNotice(t *testing.T) {
 	now := time.Date(2026, 12, 22, 12, 0, 0, 0, time.UTC)
 	day := 24 * time.Hour
 	at := func(d time.Duration) *time.Time { v := now.Add(d); return &v }
-	paid, trial, both, lapsed, none, bought, forever, short := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(),
-		uuid.New(), uuid.New()
+	ids := map[string]uuid.UUID{}
+	id := func(name string) uuid.UUID {
+		if _, ok := ids[name]; !ok {
+			ids[name] = uuid.New()
+		}
+		return ids[name]
+	}
 	cands := []graceCandidate{
-		{tenant: paid, status: "active", periodEnd: at(10 * day)},
-		{tenant: trial, status: "trial", trialEnds: at(5 * day)},
+		{tenant: id("paid"), status: "active", periodEnd: at(10 * day)},
+		{tenant: id("trial"), status: "trial", trialEnds: at(5 * day)},
 		// A paid period wins over a trial end left behind.
-		{tenant: both, status: "active", periodEnd: at(20 * day), trialEnds: at(-30 * day)},
-		{tenant: lapsed, status: "past_due", periodEnd: at(-2 * day)},
-		{tenant: none, status: "active"},
-		{tenant: bought, status: "active", periodEnd: at(10 * day)},
-		{tenant: forever, status: "active", periodEnd: at(10 * day)},
-		{tenant: short, status: "active", periodEnd: at(10 * day)},
+		{tenant: id("both"), status: "active", periodEnd: at(20 * day), trialEnds: at(-30 * day)},
+		// Past due: its own grace, the later of the two ends.
+		{tenant: id("pastdue"), status: "past_due", periodEnd: at(-2 * day), graceEnds: at(5 * day)},
+		{tenant: id("pastdue-late-period"), status: "past_due", periodEnd: at(9 * day), graceEnds: at(4 * day)},
+		// No current period: applied at once.
+		{tenant: id("lapsed"), status: "past_due", periodEnd: at(-9 * day), graceEnds: at(-2 * day)},
+		{tenant: id("enterprise"), status: "active"},
+		{tenant: id("trial-over"), status: "trial", trialEnds: at(-1 * day)},
+		{tenant: id("bought"), status: "active", periodEnd: at(10 * day)},
+		{tenant: id("forever"), status: "active", periodEnd: at(10 * day)},
+		{tenant: id("short"), status: "active", periodEnd: at(10 * day)},
 	}
 	rights := []db.ListRightsOfExtensionAtRow{
-		{TenantID: bought, EndsAt: at(40 * day)},
-		{TenantID: forever, EndsAt: nil},
-		{TenantID: short, EndsAt: at(3 * day)},
+		{TenantID: id("bought"), EndsAt: at(40 * day)},
+		{TenantID: id("forever"), EndsAt: nil},
+		{TenantID: id("short"), EndsAt: at(3 * day)},
 	}
-	grants, without := planGrace(cands, rights, now)
+	grants, sum := planGrace(cands, rights, now)
 	got := map[uuid.UUID]time.Time{}
 	for _, g := range grants {
 		got[g.tenant] = g.ends
 	}
-	want := map[uuid.UUID]time.Time{paid: *at(10 * day), trial: *at(5 * day), both: *at(20 * day), short: *at(10 * day)}
+	want := map[string]*time.Time{"paid": at(10 * day), "trial": at(5 * day), "both": at(20 * day), "pastdue": at(5 * day),
+		"pastdue-late-period": at(9 * day), "short": at(10 * day)}
 	if len(got) != len(want) {
-		t.Fatalf("grants %v, want %v", got, want)
+		t.Fatalf("%d grants, want %d: %v", len(got), len(want), got)
 	}
-	for id, end := range want {
-		if !got[id].Equal(end) {
-			t.Errorf("%s ends %v, want %v", id, got[id], end)
+	for name, end := range want {
+		if g, ok := got[id(name)]; !ok || !g.Equal(*end) {
+			t.Errorf("%s ends %v (%v), want %v", name, g, ok, *end)
 		}
 	}
-	if without != 2 {
-		t.Errorf("without period %d, want 2 (lapsed, none)", without)
+	if sum != (graceSummary{granted: 6, appliedNow: 3}) {
+		t.Errorf("summary %+v", sum)
 	}
 }

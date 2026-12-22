@@ -8,13 +8,15 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 )
 
 // The admin's price and trial length of an extension (spec §5.3–5.5): a
 // subscription without a monthly price is refused, a valid price is
-// stored and listed, the trial length changes alone, a free extension
-// takes no trial.
+// stored and listed, the trial length changes alone, setting the price
+// to free clears the trial, a free extension takes no trial.
 func TestPlatformExtensionPrices(t *testing.T) {
 	h := newHarness(t)
 	patch := func(body map[string]any) resp {
@@ -38,7 +40,13 @@ func TestPlatformExtensionPrices(t *testing.T) {
 		t.Fatalf("after trial: %v %v", pr, r.data()["trial_days"])
 	}
 	h.expect(patch(map[string]any{"trial_days": 61}), 422, "VALIDATION_ERROR")
-	h.expect(patch(map[string]any{"pricing": map[string]any{"model": "free"}}), 422, "VALIDATION_ERROR")
+	// Free clears the stored trial; free with a trial is refused.
+	r = patch(map[string]any{"pricing": map[string]any{"model": "free"}})
+	h.expect(r, 200, "")
+	if r.data()["trial_days"] != float64(0) {
+		t.Errorf("free kept trial %v", r.data()["trial_days"])
+	}
+	h.expect(patch(map[string]any{"pricing": map[string]any{"model": "free"}, "trial_days": 7}), 422, "VALIDATION_ERROR")
 	h.expect(patch(map[string]any{"pricing": map[string]any{"model": "one_time", "price_once_cents": 4900}, "trial_days": 0}), 200, "")
 
 	list := h.adminDo(call{method: "GET", path: "/extensions"})
@@ -74,8 +82,9 @@ func fieldOf(r resp) string {
 // The matrix editor: a sub-extension is never included where its main is
 // hidden; an unknown plan is 404, an unknown extension 422. Taking an
 // installed extension out of the plan (included → purchasable) gives the
-// company a grace right until its period ends, so it stays active; the
-// plan cache is dropped at once (InvalidateAll).
+// company a grace right until its period ends (a past-due company's
+// grace_ends_at), so it stays active; without a period it applies at
+// once. The plan cache is dropped at once (InvalidateAll).
 func TestPlatformMatrixEdit(t *testing.T) {
 	m := newMarketCase(t)
 	h := m.h
@@ -159,5 +168,38 @@ func TestPlatformMatrixEdit(t *testing.T) {
 	}
 	if n := h.ownerCount(`SELECT count(*) FROM platform_audit_logs WHERE action = 'platform.plan_extensions'`); n != 3 {
 		t.Errorf("audit rows: %d", n)
+	}
+	// The company's own audit log explains its grace right.
+	if n := h.ownerCount(`SELECT count(*) FROM audit_logs WHERE tenant_id = $1 AND action = 'extension.grace'`, h.tenantID); n != 1 {
+		t.Errorf("tenant audit rows: %d", n)
+	}
+
+	// Past due: the grace runs to grace_ends_at, after the ended period.
+	// A company on the plan without any period (no subscriptions row): the
+	// downgrade applies at once, no right.
+	graceEnds := time.Now().Add(5 * 24 * time.Hour).UTC().Truncate(time.Microsecond)
+	h.ownerExec(`UPDATE subscriptions SET period_start = $2, period_end = $3, grace_ends_at = $4 WHERE tenant_id = $1`,
+		h.tenantID, time.Now().Add(-32*24*time.Hour), time.Now().Add(-2*24*time.Hour), graceEnds)
+	h.ownerExec(`UPDATE tenants SET subscription_status = 'past_due' WHERE id = $1`, h.tenantID)
+	other := uuid.MustParse("0193a000-0000-7000-8000-0000000000c9")
+	h.ownerExec(`INSERT INTO tenants (id, slug, name, plan_key, subscription_status) VALUES ($1, 'matrix-noperiod', 'No period', 'growth', 'active')`, other)
+	installBuiltins(t, h.owner, other)
+	m.rule("growth", "ai-agents", "included")
+	noPeriod := h.ownerCount(`SELECT count(*) FROM tenants t JOIN extension_installations i ON i.tenant_id = t.id AND i.extension_key = 'ai-agents'
+		LEFT JOIN subscriptions s ON s.tenant_id = t.id
+		WHERE t.plan_key = 'growth' AND t.deleted_at IS NULL AND t.subscription_status <> 'trial'
+		  AND coalesce(greatest(s.period_end, s.grace_ends_at), '-infinity') <= now()`)
+	r = edit("growth", map[string]any{"ai-agents": "purchasable"})
+	h.expect(r, 200, "")
+	g = r.data()["grace"].([]any)[0].(map[string]any)
+	if g["applied_now"] != float64(noPeriod) || noPeriod < 1 {
+		t.Errorf("applied_now %v, want %d", g["applied_now"], noPeriod)
+	}
+	if n := h.ownerCount(`SELECT count(*) FROM tenant_extension_rights WHERE tenant_id = $1 AND extension_key = 'ai-agents'
+		AND source = 'grace' AND ends_at = $2`, h.tenantID, graceEnds); n != 1 {
+		t.Errorf("past-due grace right: %d", n)
+	}
+	if n := h.ownerCount(`SELECT count(*) FROM tenant_extension_rights WHERE tenant_id = $1`, other); n != 0 {
+		t.Errorf("no-period company got %d rights", n)
 	}
 }

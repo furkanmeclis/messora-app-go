@@ -100,7 +100,7 @@ func (q *Queries) ListAllPlanRules(ctx context.Context) ([]ExtensionPlanRule, er
 }
 
 const listGraceCandidates = `-- name: ListGraceCandidates :many
-SELECT t.id, t.subscription_status, t.trial_ends_at, s.period_end
+SELECT t.id, t.subscription_status, t.trial_ends_at, s.period_end, s.grace_ends_at
 FROM tenants t
 JOIN extension_installations i ON i.tenant_id = t.id AND i.extension_key = $1
 LEFT JOIN subscriptions s ON s.tenant_id = t.id
@@ -118,6 +118,7 @@ type ListGraceCandidatesRow struct {
 	SubscriptionStatus string
 	TrialEndsAt        *time.Time
 	PeriodEnd          *time.Time
+	GraceEndsAt        *time.Time
 }
 
 // Modules as extensions (spec §5.6): the companies on @plan_key with
@@ -138,6 +139,7 @@ func (q *Queries) ListGraceCandidates(ctx context.Context, arg ListGraceCandidat
 			&i.SubscriptionStatus,
 			&i.TrialEndsAt,
 			&i.PeriodEnd,
+			&i.GraceEndsAt,
 		); err != nil {
 			return nil, err
 		}
@@ -384,6 +386,18 @@ func (q *Queries) ListTenantExtensionStatuses(ctx context.Context) ([]ListTenant
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockPlanMatrix = `-- name: LockPlanMatrix :exec
+SELECT pg_advisory_xact_lock(hashtextextended(concat('messora.plan_matrix:', $1::text), 0))
+`
+
+// Serialises the matrix edits of one plan (the platform admin's editor):
+// the requirement check and the grace rights see the cells the other
+// edit committed.
+func (q *Queries) LockPlanMatrix(ctx context.Context, planKey string) error {
+	_, err := q.db.Exec(ctx, lockPlanMatrix, planKey)
+	return err
 }
 
 const trialUsed = `-- name: TrialUsed :one

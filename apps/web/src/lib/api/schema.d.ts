@@ -5727,7 +5727,7 @@ export interface paths {
         head?: never;
         /**
          * Change cells of the plan × extension matrix
-         * @description Sets what the plan offers of each named extension: included, purchasable or hidden. Cells left out keep their value. An extension cannot be included where an extension it requires is hidden (422). Taking an extension out of the plan (included → purchasable or hidden) never applies mid-period: every company on the plan with the extension installed gets a `grace` right until its period ends (the paid period's end, or the end of Messora's trial); `grace` counts them. Applies to every company within 30 seconds (at once on this replica); recorded in the platform audit log.
+         * @description Sets what the plan offers of each named extension: included, purchasable or hidden. Cells left out keep their value. An extension cannot be included where an extension it requires is hidden (422). Taking an extension out of the plan (included → purchasable or hidden) never applies mid-period: every company on the plan with the extension installed gets a `grace` right until its period ends (the later of the paid period's end and a past-due company's grace, or the end of Messora's trial); without a period it applies at once; `grace` counts both. Applies to every company within 30 seconds (at once on this replica); recorded in the platform audit log.
          */
         patch: operations['updatePlatformPlanExtensions'];
         trace?: never;
@@ -10598,7 +10598,7 @@ export interface components {
             workspace_ids?: string[];
             /** @description Replaces the whole price (a price left out is cleared). A subscription needs a monthly price, a one-time extension its price (422). */
             pricing?: components['schemas']['PlatformExtensionPricing'];
-            /** @description 0 = no trial; a free extension has none (422). */
+            /** @description 0 = no trial. A free extension has none: setting `pricing` to free clears the trial; free with trial_days above 0 is a 422. */
             trial_days?: number;
         };
         /**
@@ -10614,10 +10614,10 @@ export interface components {
         };
         PlatformPlanExtensionGrace: {
             extension: string;
-            /** @description Companies given a grace right until their period ends. */
+            /** @description Companies given a grace right until their period ends (the paid period, a past-due company's grace, or Messora's trial). */
             granted: number;
-            /** @description Companies with the extension installed but no current period (no paid period, no trial) — no grace right; the change applies to them at once. */
-            without_period: number;
+            /** @description Companies with the extension installed but no current period — no grace right; the downgrade applies to them at once. */
+            applied_now: number;
         };
         PlatformPlanExtensions: {
             plan_key: string;

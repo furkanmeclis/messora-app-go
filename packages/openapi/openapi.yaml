@@ -8450,7 +8450,8 @@ paths:
         out keep their value. An extension cannot be included where an extension it requires is hidden
         (422). Taking an extension out of the plan (included → purchasable or hidden) never applies
         mid-period: every company on the plan with the extension installed gets a `grace` right until
-        its period ends (the paid period's end, or the end of Messora's trial); `grace` counts them.
+        its period ends (the later of the paid period's end and a past-due company's grace, or the end
+        of Messora's trial); without a period it applies at once; `grace` counts both.
         Applies to every company within 30 seconds (at once on this replica); recorded in the platform
         audit log.
       security: [{ platform: [] }]
@@ -15183,7 +15184,11 @@ components:
         rollout: { type: string, enum: [all, workspaces] }
         workspace_ids: { type: array, maxItems: 1000, items: { type: string, format: uuid } }
         pricing: { $ref: "#/components/schemas/PlatformExtensionPricing", description: "Replaces the whole price (a price left out is cleared). A subscription needs a monthly price, a one-time extension its price (422)." }
-        trial_days: { type: integer, minimum: 0, maximum: 60, description: "0 = no trial; a free extension has none (422)." }
+        trial_days:
+          type: integer
+          minimum: 0
+          maximum: 60
+          description: "0 = no trial. A free extension has none: setting `pricing` to free clears the trial; free with trial_days above 0 is a 422."
     PlanExtensionState:
       type: string
       enum: [included, purchasable, hidden]
@@ -15201,13 +15206,15 @@ components:
           description: Extension key → the plan's new cell.
     PlatformPlanExtensionGrace:
       type: object
-      required: [extension, granted, without_period]
+      required: [extension, granted, applied_now]
       properties:
         extension: { type: string }
-        granted: { type: integer, description: Companies given a grace right until their period ends. }
-        without_period:
+        granted:
           type: integer
-          description: Companies with the extension installed but no current period (no paid period, no trial) — no grace right; the change applies to them at once.
+          description: Companies given a grace right until their period ends (the paid period, a past-due company's grace, or Messora's trial).
+        applied_now:
+          type: integer
+          description: Companies with the extension installed but no current period — no grace right; the downgrade applies to them at once.
     PlatformPlanExtensions:
       type: object
       required: [plan_key, rules, grace]
