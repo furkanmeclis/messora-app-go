@@ -907,4 +907,12 @@ export const validationMessages: Record<string, string> = {
         'Örnek mesaj 1–1000 karakterdir.',
     "Set the classifier's address and secret first.":
         'Önce sınıflandırıcının adresini ve anahtarını ayarlayın.',
+    'A transfer note has at most 2000 characters.':
+        'Aktarma notu en fazla 2000 karakterdir.',
+    'Choose an active department.': 'Etkin bir departman seçin.',
+    'The department is archived.': 'Departman arşivlenmiş.',
+    'The conversation is already in this department.':
+        'Konuşma zaten bu departmanda.',
+    'The assignee is not a member of the department.':
+        'Atanan kişi departmanın üyesi değil.',
 };

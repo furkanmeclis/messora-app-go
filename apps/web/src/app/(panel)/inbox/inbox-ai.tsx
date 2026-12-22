@@ -694,8 +694,24 @@ export function activityText(t: Translate, a: ConversationActivity): string {
         case 'contact_ai_enabled':
         case 'profile_completed':
             return t(`inbox.ai.activity.${a.kind}`);
+        case 'transferred':
+            return t('inbox.ai.activity.transferred', {
+                from: deptName(d.from),
+                to: deptName(d.to),
+            });
+        case 'ai_profile_changed':
+            return t('inbox.ai.activity.ai_profile_changed', {
+                to: deptName(d.to_department) || '—',
+            });
     }
     return a.kind;
+}
+
+/** A department named in a timeline item ({id, code, name}). */
+function deptName(v: unknown): string {
+    if (v && typeof v === 'object' && 'name' in v)
+        return String((v as { name: unknown }).name);
+    return '—';
 }
 
 function ActivityIcon({ a }: { a: ConversationActivity }) {

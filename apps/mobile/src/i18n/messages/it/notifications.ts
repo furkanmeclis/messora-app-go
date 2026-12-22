@@ -95,6 +95,8 @@ const notifications: Messages['notifications'] = {
         ai_access_lost: 'L’azienda perde l’accesso all’IA',
         classifier_unavailable:
             'Il classificatore esterno smette di rispondere',
+        conversation_transferred_in:
+            'Una conversazione viene trasferita al mio reparto o a me',
     },
     channelsTitle: 'Dove La raggiunge',
 };

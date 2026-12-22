@@ -580,6 +580,32 @@ func (q *Queries) ListConversationTransfers(ctx context.Context, conversationID 
 	return items, nil
 }
 
+const listDepartmentLeadIDs = `-- name: ListDepartmentLeadIDs :many
+SELECT m.user_id FROM department_members m JOIN tenant_memberships t ON t.user_id = m.user_id AND t.status = 'active'
+WHERE m.department_id = $1 AND m.role = 'lead'
+ORDER BY m.user_id
+`
+
+func (q *Queries) ListDepartmentLeadIDs(ctx context.Context, departmentID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listDepartmentLeadIDs, departmentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var user_id uuid.UUID
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listDepartmentMembers = `-- name: ListDepartmentMembers :many
 SELECT m.user_id, m.role, m.created_at, u.name, u.email
 FROM department_members m JOIN users u ON u.id = m.user_id
@@ -865,6 +891,54 @@ func (q *Queries) RevokeAccessGrants(ctx context.Context, conversationID uuid.UU
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const setConversationAIProfile = `-- name: SetConversationAIProfile :one
+UPDATE conversations SET ai_profile_id = $1, updated_at = now()
+WHERE id = $2
+RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at
+`
+
+type SetConversationAIProfileParams struct {
+	AiProfileID *uuid.UUID
+	ID          uuid.UUID
+}
+
+func (q *Queries) SetConversationAIProfile(ctx context.Context, arg SetConversationAIProfileParams) (Conversation, error) {
+	row := q.db.QueryRow(ctx, setConversationAIProfile, arg.AiProfileID, arg.ID)
+	var i Conversation
+	err := row.Scan(
+		&i.ID,
+		&i.ContactID,
+		&i.PhoneNumberID,
+		&i.Status,
+		&i.AssigneeID,
+		&i.LastMessageID,
+		&i.LastMessageAt,
+		&i.LastInboundAt,
+		&i.UnreadCount,
+		&i.ClosedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.OwnerType,
+		&i.AiMode,
+		&i.AiProfileID,
+		&i.AiPausedReason,
+		&i.AiStatus,
+		&i.AiStatusDetail,
+		&i.AiModeSetAt,
+		&i.AiHandledMessageID,
+		&i.AiDisclosedAt,
+		&i.PendingHandoffID,
+		&i.TenantID,
+		&i.DepartmentID,
+		&i.RoutingState,
+		&i.RoutingReason,
+		&i.RoutingStartedAt,
+		&i.RoutedAt,
+		&i.RoutingResumedAt,
+	)
+	return i, err
 }
 
 const setConversationDepartment = `-- name: SetConversationDepartment :one

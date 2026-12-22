@@ -7213,6 +7213,8 @@ components:
         - contact_ai_disabled
         - contact_ai_enabled
         - profile_completed
+        - transferred
+        - ai_profile_changed
       type: string
     ConversationActivityListResponse:
       properties:

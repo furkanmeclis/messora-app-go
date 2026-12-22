@@ -395,6 +395,24 @@ tried with their outcome (`matched`, `no_match`, `skipped`, `error`,
 }
 ```
 
+### `conversation.transferred`
+
+A conversation moved to another department (Departmanlar extension) by a
+member, an API key, an automation or the AI. `from` is null for a
+conversation that had no department; `assignee_id` is the member of the new
+department it went to, if the transfer named one; `note` is the transfer
+note. A refused transfer sends nothing.
+
+```json
+{
+  "conversation_id": "01a2…", "contact": {"id": "01a3…", "phone": "+905321234567", "name": "Ayşe"},
+  "phone_number_id": "01a4…", "from": {"id": "01a5…", "code": "sales", "name": "Satış"},
+  "to": {"id": "01a6…", "code": "billing", "name": "Muhasebe"}, "assignee_id": null,
+  "actor": {"type": "user", "id": "01a7…"}, "note": "Fatura sorusu", "transfer_id": "01a8…",
+  "occurred_at": "2026-12-22T09:30:04Z"
+}
+```
+
 ### `conversation.routing_requested`
 
 The departments classifier in webhook mode (Departmanlar extension, with the

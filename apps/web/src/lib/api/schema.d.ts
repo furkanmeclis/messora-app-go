@@ -18222,7 +18222,9 @@ export interface components {
             | 'message_failed'
             | 'contact_ai_disabled'
             | 'contact_ai_enabled'
-            | 'profile_completed';
+            | 'profile_completed'
+            | 'transferred'
+            | 'ai_profile_changed';
         /**
          * @example {
          *       "id": "0195f0c2-6b1e-7c4a-9d3e-2f1a4b5c6d7e",
@@ -20683,7 +20685,8 @@ export interface components {
             | 'department.updated'
             | 'department.archived'
             | 'conversation.routed'
-            | 'conversation.routing_requested';
+            | 'conversation.routing_requested'
+            | 'conversation.transferred';
         /**
          * @example {
          *       "type": "message.received",

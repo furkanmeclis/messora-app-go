@@ -66,6 +66,8 @@ const notifications = {
         'approval.decided': 'My approval request is decided',
         'ai.access_lost': 'The company loses AI access',
         'classifier.unavailable': 'The external classifier stops answering',
+        'conversation.transferred_in':
+            'A conversation is transferred to my department or to me',
     },
     channels: {
         in_app: 'In the panel',

@@ -40,6 +40,9 @@ const (
 	// TypeConversationRoutingRequested asks the company's classifier
 	// (webhook mode) for a conversation's department.
 	TypeConversationRoutingRequested = "conversation.routing_requested"
+	// TypeConversationTransferred: a conversation moved to another
+	// department.
+	TypeConversationTransferred = "conversation.transferred"
 	// TypeTest is sent by "send test event" to one endpoint; it cannot be
 	// subscribed to.
 	TypeTest = "webhook.test"
@@ -72,6 +75,7 @@ var Catalogue = []EventType{
 	{TypeDepartmentUpdated, "A department's fields, members or default flag changed (Departmanlar extension)."},
 	{TypeDepartmentArchived, "A department was archived (Departmanlar extension)."},
 	{TypeConversationRouted, "A conversation was placed in a department by routing, with the method that decided (Departmanlar extension)."},
+	{TypeConversationTransferred, "A conversation was transferred to another department, with who did it and the note (Departmanlar extension)."},
 	{TypeConversationRoutingRequested, "Routing asks your classifier for a new conversation's department; answer through POST /conversations/{id}/route before answer_before (Departmanlar extension)."},
 }
 
@@ -496,6 +500,48 @@ type DepartmentRef struct {
 // data (the departments classifier's request and its answer_before).
 func ConversationRoutingRequested(ctx context.Context, tx outbox.DBTX, data any) error {
 	return emit(ctx, tx, TypeConversationRoutingRequested, func(*db.Queries) (any, error) { return data, nil })
+}
+
+// TransferActor is who transferred a conversation.
+type TransferActor struct {
+	Type string     `json:"type"`
+	ID   *uuid.UUID `json:"id"`
+}
+
+// ConversationTransferredData is the payload of conversation.transferred.
+type ConversationTransferredData struct {
+	ConversationID uuid.UUID      `json:"conversation_id"`
+	Contact        ContactRef     `json:"contact"`
+	PhoneNumberID  uuid.UUID      `json:"phone_number_id"`
+	From           *DepartmentRef `json:"from"`
+	To             DepartmentRef  `json:"to"`
+	AssigneeID     *uuid.UUID     `json:"assignee_id"`
+	Actor          TransferActor  `json:"actor"`
+	Note           *string        `json:"note"`
+	TransferID     uuid.UUID      `json:"transfer_id"`
+	OccurredAt     time.Time      `json:"occurred_at"`
+}
+
+// ConversationTransferred emits conversation.transferred.
+func ConversationTransferred(ctx context.Context, tx outbox.DBTX, c db.Conversation, from *db.Department, to db.Department,
+	t db.ConversationTransfer) error {
+	return emit(ctx, tx, TypeConversationTransferred, func(q *db.Queries) (any, error) {
+		ct, err := q.GetContact(ctx, c.ContactID)
+		if err != nil {
+			return nil, err
+		}
+		ref, err := contactRef(ctx, q, ct)
+		if err != nil {
+			return nil, err
+		}
+		out := ConversationTransferredData{ConversationID: c.ID, Contact: ref, PhoneNumberID: c.PhoneNumberID,
+			To: DepartmentRef{ID: to.ID, Code: to.Code, Name: to.Name}, AssigneeID: c.AssigneeID,
+			Actor: TransferActor{Type: t.ActorType, ID: t.ActorID}, Note: t.Note, TransferID: t.ID, OccurredAt: time.Now().UTC()}
+		if from != nil {
+			out.From = &DepartmentRef{ID: from.ID, Code: from.Code, Name: from.Name}
+		}
+		return out, nil
+	})
 }
 
 // ConversationRoutedData is the payload of conversation.routed.

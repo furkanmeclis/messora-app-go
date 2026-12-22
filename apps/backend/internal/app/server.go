@@ -533,6 +533,11 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		departments.AIMethod{AI: aiSvc})
 	out.router.SetResume(msg.ResumeInbound)
 	out.departments.SetAIAccess(aiSvc.Access)
+	// Transfers follow the inbox's access rule.
+	out.departments.SetConversationAccess(func(ctx context.Context, q *db.Queries, p *principal.Principal, c db.Conversation) (int, error) {
+		a, err := inbox.AccessOf(ctx, q, p, c)
+		return int(a), err
+	})
 	// The company's external classifier: an SSRF-safe client like the
 	// outgoing webhooks'; a tripped breaker is told to department managers.
 	out.classifier = departments.NewClassifier(out.departments, sealer, safehttp.New(safehttp.Options{

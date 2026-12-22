@@ -331,6 +331,8 @@ const inbox: Messages['inbox'] = {
             message_failed: 'Un message n’a pas pu être envoyé{code}.',
             contact_ai_disabled: 'L’IA a été désactivée pour le contact.',
             contact_ai_enabled: 'L’IA a été autorisée pour le contact.',
+            transferred: 'Transférée de {from} à {to}.',
+            ai_profile_changed: 'Le profil IA de {to} a pris le relais.',
             profile_completed:
                 'L’IA a collecté toutes les informations requises du nouveau client.',
             field_invalid:

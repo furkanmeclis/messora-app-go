@@ -69,6 +69,8 @@ const notifications: Messages['notifications'] = {
         'ai.access_lost': 'Das Unternehmen verliert den KI-Zugang',
         'classifier.unavailable':
             'Der externe Klassifikator antwortet nicht mehr',
+        'conversation.transferred_in':
+            'Ein Gespräch wird an meine Abteilung oder an mich übergeben',
     },
     channels: {
         in_app: 'Im Panel',

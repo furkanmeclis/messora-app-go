@@ -1361,6 +1361,7 @@ const ACTIONS: [string, string, string][] = [
         'Classifier secret rotated',
         'Sınıflandırıcı anahtarı yenilendi',
     ],
+    ['conversation.transfer', 'Conversation transferred', 'Konuşma aktarıldı'],
 ];
 
 /** Every audit action code (api-texts.test.ts checks the translations). */

@@ -372,5 +372,6 @@ const errors: Messages['errors'] = {
     CONVERSATION_READ_ONLY:
         'Bu konuşmayı okuyabilirsiniz ama üzerinde işlem yapamazsınız: başka bir departmana aktarıldı.',
     ROUTING_NOT_PENDING: 'Konuşma artık yönlendirme beklemiyor.',
+    DEPARTMENTS_MODE_OFF: 'Önce departman kurulumunu tamamlayın.',
 };
 export default errors;

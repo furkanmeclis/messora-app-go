@@ -225,3 +225,13 @@ func (s *Service) Route(ctx context.Context, id uuid.UUID, department, assignee,
 	}
 	return db.ListConversationsRow(r), err
 }
+
+// AccessOf is p's access to c inside a transaction (the departments
+// transfer asks it with the conversation locked).
+func (s *Service) AccessOf(ctx context.Context, q *db.Queries, p *principal.Principal, c db.Conversation) (Access, error) {
+	v, err := s.ViewerFor(ctx, q, p)
+	if err != nil {
+		return AccessNone, err
+	}
+	return accessOf(ctx, q, v, c)
+}

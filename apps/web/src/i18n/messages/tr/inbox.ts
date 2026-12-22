@@ -320,6 +320,8 @@ const inbox: Messages['inbox'] = {
             message_failed: 'Mesaj gönderilemedi{code}.',
             contact_ai_disabled: 'Kişi için AI kapatıldı.',
             contact_ai_enabled: 'Kişi için AI açıldı.',
+            transferred: '{from} departmanından {to} departmanına aktarıldı.',
+            ai_profile_changed: '{to} departmanının AI profili devraldı.',
             profile_completed:
                 'AI, yeni müşterinin zorunlu bilgilerini topladı.',
             field_invalid:

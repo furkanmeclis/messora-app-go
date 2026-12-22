@@ -218,3 +218,13 @@ SELECT user_id FROM tenant_memberships WHERE user_id = ANY (@user_ids::uuid[]) A
 
 -- name: CountOpenDepartmentConversations :one
 SELECT count(*)::int FROM conversations WHERE department_id = @department_id AND status = 'open';
+
+-- name: SetConversationAIProfile :one
+UPDATE conversations SET ai_profile_id = sqlc.narg(ai_profile_id), updated_at = now()
+WHERE id = @id
+RETURNING *;
+
+-- name: ListDepartmentLeadIDs :many
+SELECT m.user_id FROM department_members m JOIN tenant_memberships t ON t.user_id = m.user_id AND t.status = 'active'
+WHERE m.department_id = @department_id AND m.role = 'lead'
+ORDER BY m.user_id;

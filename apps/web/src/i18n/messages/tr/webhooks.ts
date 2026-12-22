@@ -141,6 +141,7 @@ const webhooks: Messages['webhooks'] = {
             'Bir konuşma yönlendirmeyle bir departmana yerleştirildi.',
         conversation_routing_requested:
             'Yönlendirme, yeni bir konuşmanın departmanını sınıflandırıcınıza soruyor.',
+        conversation_transferred: 'Bir konuşma başka bir departmana aktarıldı.',
     },
     form: {
         steps: {

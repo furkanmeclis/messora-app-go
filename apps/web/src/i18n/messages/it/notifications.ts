@@ -70,6 +70,8 @@ const notifications: Messages['notifications'] = {
         'ai.access_lost': 'L’azienda perde l’accesso all’IA',
         'classifier.unavailable':
             'Il classificatore esterno smette di rispondere',
+        'conversation.transferred_in':
+            'Una conversazione viene trasferita al mio reparto o a me',
     },
     channels: {
         in_app: 'Nel pannello',

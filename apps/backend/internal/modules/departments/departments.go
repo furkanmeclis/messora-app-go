@@ -73,6 +73,8 @@ type Service struct {
 	aiAccess func(ctx context.Context) (ai.AccessState, error)
 	// classifier calls the company's classifier (set by NewClassifier).
 	classifier *Classifier
+	// convAccess is the inbox's access rule (nil: everyone full).
+	convAccess func(ctx context.Context, q *db.Queries, p *principal.Principal, c db.Conversation) (int, error)
 }
 
 // SetAIAccess installs the AI access check of department AI profiles.

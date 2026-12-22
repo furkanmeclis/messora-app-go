@@ -444,5 +444,7 @@ const errors: Messages['errors'] = {
     CONVERSATION_READ_ONLY:
         'Sie können dieses Gespräch lesen, aber nicht bearbeiten: Es wurde an eine andere Abteilung übergeben.',
     ROUTING_NOT_PENDING: 'Das Gespräch wartet nicht mehr auf das Routing.',
+    DEPARTMENTS_MODE_OFF:
+        'Schließen Sie zuerst die Einrichtung der Abteilungen ab.',
 };
 export default errors;

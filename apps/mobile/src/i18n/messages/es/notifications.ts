@@ -94,6 +94,8 @@ const notifications: Messages['notifications'] = {
         approval_decided: 'Se decide mi solicitud de aprobación',
         ai_access_lost: 'La empresa pierde el acceso a la IA',
         classifier_unavailable: 'El clasificador externo deja de responder',
+        conversation_transferred_in:
+            'Se transfiere una conversación a mi departamento o a mí',
     },
     channelsTitle: 'Dónde le llega este aviso',
 };

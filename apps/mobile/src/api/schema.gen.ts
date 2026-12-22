@@ -8268,7 +8268,9 @@ export interface components {
             | 'message_failed'
             | 'contact_ai_disabled'
             | 'contact_ai_enabled'
-            | 'profile_completed';
+            | 'profile_completed'
+            | 'transferred'
+            | 'ai_profile_changed';
         ConversationActivityListResponse: {
             data: components['schemas']['ConversationActivity'][];
             meta: components['schemas']['Meta'];

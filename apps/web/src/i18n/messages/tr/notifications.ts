@@ -68,6 +68,8 @@ const notifications: Messages['notifications'] = {
         'approval.decided': 'Onay isteğim sonuçlandı',
         'ai.access_lost': 'Şirketin yapay zekâ erişimi kesilir',
         'classifier.unavailable': 'Harici sınıflandırıcı yanıt vermez',
+        'conversation.transferred_in':
+            'Departmanıma ya da bana bir konuşma aktarılır',
     },
     channels: {
         in_app: 'Panelde',

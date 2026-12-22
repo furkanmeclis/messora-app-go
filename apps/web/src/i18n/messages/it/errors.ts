@@ -412,5 +412,6 @@ const errors: Messages['errors'] = {
         'Può leggere questa conversazione ma non agire su di essa: è stata trasferita a un altro reparto.',
     ROUTING_NOT_PENDING:
         'La conversazione non è più in attesa di instradamento.',
+    DEPARTMENTS_MODE_OFF: 'Completa prima la configurazione dei reparti.',
 };
 export default errors;

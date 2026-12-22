@@ -922,6 +922,14 @@ const apiTexts: ApiTexts = {
             'El mensaje de ejemplo tiene de 1 a 1000 caracteres.',
         "Set the classifier's address and secret first.":
             'Primero configure la dirección y la clave del clasificador.',
+        'A transfer note has at most 2000 characters.':
+            'Una nota de transferencia tiene como máximo 2000 caracteres.',
+        'Choose an active department.': 'Elija un departamento activo.',
+        'The department is archived.': 'El departamento está archivado.',
+        'The conversation is already in this department.':
+            'La conversación ya está en este departamento.',
+        'The assignee is not a member of the department.':
+            'La persona asignada no es miembro del departamento.',
     },
     stored: {
         'The uploaded file is missing.': 'Falta el archivo subido.',
@@ -1400,6 +1408,7 @@ const apiTexts: ApiTexts = {
             'Extensión concedida a una empresa finalizada',
         'user.owner_transferred':
             'Propiedad del espacio de trabajo transferida',
+        'conversation.transfer': 'Conversación transferida',
     },
     schema: {
         'minimum string length is 1': 'Este campo es obligatorio.',

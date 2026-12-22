@@ -380,5 +380,6 @@ const errors = {
         'You can read this conversation but not act on it: it was transferred to another department.',
     ROUTING_NOT_PENDING:
         'The conversation is not waiting for routing any more.',
+    DEPARTMENTS_MODE_OFF: 'Finish the departments setup first.',
 };
 export default errors;

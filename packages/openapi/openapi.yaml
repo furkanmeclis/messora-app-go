@@ -22295,7 +22295,8 @@ components:
       type: string
       enum: [handed_to_ai, handed_to_human, ai_mode_changed, assignee_changed, closed, reopened, note_added, ai_action, ai_reply_sent,
              ai_draft_created, ai_draft_decided, ai_error, escalation, handoff_accepted, automation_started, automation_completed,
-             automation_failed, message_sent, message_failed, contact_ai_disabled, contact_ai_enabled, profile_completed]
+             automation_failed, message_sent, message_failed, contact_ai_disabled, contact_ai_enabled, profile_completed, transferred,
+             ai_profile_changed]
     ConversationActivity:
       type: object
       required: [id, kind, actor_type, actor_name, data, created_at]
@@ -24027,13 +24028,13 @@ components:
              campaign.completed, campaign.failed, campaign.cancelled, contact.created, contact.updated,
              contact.opted_out, contact.opted_in, template.status, approval.requested, approval.decided,
              department.created, department.updated, department.archived, conversation.routed,
-             conversation.routing_requested]
+             conversation.routing_requested, conversation.transferred]
       x-enum-varnames: [WebhookMessageReceived, WebhookMessageStatus, WebhookConversationAssigned, WebhookConversationClosed,
                         WebhookConversationReopened, WebhookCampaignCompleted, WebhookCampaignFailed, WebhookCampaignCancelled,
                         WebhookContactCreated, WebhookContactUpdated, WebhookContactOptedOut, WebhookContactOptedIn,
                         WebhookTemplateStatus, WebhookApprovalRequested, WebhookApprovalDecided, WebhookDepartmentCreated,
                         WebhookDepartmentUpdated, WebhookDepartmentArchived, WebhookConversationRouted,
-                        WebhookConversationRoutingRequested]
+                        WebhookConversationRoutingRequested, WebhookConversationTransferred]
 
     WebhookEventTypeInfo:
       example:

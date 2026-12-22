@@ -92,6 +92,8 @@ const notifications: Messages['notifications'] = {
         approval_decided: 'Onay isteğim sonuçlandı',
         ai_access_lost: 'Şirketin yapay zekâ erişimi kesilir',
         classifier_unavailable: 'Harici sınıflandırıcı yanıt vermez',
+        conversation_transferred_in:
+            'Departmanıma ya da bana bir konuşma aktarılır',
     },
     channelsTitle: 'Bu bildirim size nereden ulaşsın',
 };

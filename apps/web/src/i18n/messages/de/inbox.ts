@@ -333,6 +333,8 @@ const inbox: Messages['inbox'] = {
                 'Eine Nachricht konnte nicht gesendet werden{code}.',
             contact_ai_disabled: 'KI wurde für den Kontakt deaktiviert.',
             contact_ai_enabled: 'KI wurde für den Kontakt erlaubt.',
+            transferred: 'Von {from} an {to} übergeben.',
+            ai_profile_changed: 'Das KI-Profil von {to} hat übernommen.',
             profile_completed:
                 'Die KI hat alle erforderlichen Angaben des neuen Kunden erfasst.',
             field_invalid:

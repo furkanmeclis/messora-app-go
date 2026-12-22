@@ -68,6 +68,8 @@ const notifications: Messages['notifications'] = {
         'approval.decided': 'Se decide mi solicitud de aprobación',
         'ai.access_lost': 'La empresa pierde el acceso a la IA',
         'classifier.unavailable': 'El clasificador externo deja de responder',
+        'conversation.transferred_in':
+            'Se transfiere una conversación a mi departamento o a mí',
     },
     channels: {
         in_app: 'En el panel',

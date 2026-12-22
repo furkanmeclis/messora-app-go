@@ -46,6 +46,10 @@ const (
 	ContactAIEnabled    = "contact_ai_enabled"
 	// ProfileCompleted: the AI collected every required field of a new contact.
 	ProfileCompleted = "profile_completed"
+	// Transferred: the conversation moved to another department;
+	// AIProfileChanged: the department it moved to brought its AI profile.
+	Transferred      = "transferred"
+	AIProfileChanged = "ai_profile_changed"
 )
 
 // Actor types.

@@ -90,6 +90,8 @@ const notifications = {
         approval_decided: 'My approval request is decided',
         ai_access_lost: 'The company loses AI access',
         classifier_unavailable: 'The external classifier stops answering',
+        conversation_transferred_in:
+            'A conversation is transferred to my department or to me',
     },
     channelsTitle: 'Where this reaches you',
 };

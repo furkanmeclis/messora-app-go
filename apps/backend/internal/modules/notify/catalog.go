@@ -38,13 +38,16 @@ const (
 	// ClassifierUnavailable: the external classifier failed five times in
 	// a row and is skipped for five minutes (departments spec D7).
 	ClassifierUnavailable Kind = "classifier.unavailable"
+	// ConversationTransferredIn: a conversation was transferred to the
+	// person's department (its leads) or to them.
+	ConversationTransferredIn Kind = "conversation.transferred_in"
 )
 
 // SixLanguageKinds are the kinds whose words exist in all six languages
 // of the panel and the app (tr, en, de, es, fr, it). Every kind added
 // from the departments release on is listed here; the older kinds speak
 // Turkish and English, other languages read English.
-var SixLanguageKinds = []Kind{ApprovalRequested, ApprovalDecided, AIAccessLost, ClassifierUnavailable}
+var SixLanguageKinds = []Kind{ApprovalRequested, ApprovalDecided, AIAccessLost, ClassifierUnavailable, ConversationTransferredIn}
 
 // Channel is a way a notification reaches a person.
 type Channel string
@@ -215,6 +218,14 @@ var defs = []Def{
 		ES: Words{Title: "Se perdió el acceso a la IA", Body: "El enrutamiento con IA y los perfiles de IA de los departamentos se detienen hasta que la IA vuelva a funcionar."},
 		FR: Words{Title: "L’accès à l’IA est perdu", Body: "Le routage par IA et les profils IA des départements sont suspendus jusqu’à ce que l’IA fonctionne à nouveau."},
 		IT: Words{Title: "L’accesso all’IA è stato perso", Body: "L’instradamento con IA e i profili IA dei reparti sono sospesi finché l’IA non torna a funzionare."}},
+	// A conversation arrives in a department by transfer.
+	{Kind: ConversationTransferredIn, Category: "departments", Defaults: Channels{true, true, false, true}, Urgency: "normal",
+		TR: Words{Title: "{department} departmanına konuşma aktarıldı", Body: "{actor}, {contact} ile konuşmayı aktardı. {note}"},
+		EN: Words{Title: "A conversation was transferred to {department}", Body: "{actor} transferred the conversation with {contact}. {note}"},
+		DE: Words{Title: "Ein Gespräch wurde an {department} übergeben", Body: "{actor} hat das Gespräch mit {contact} übergeben. {note}"},
+		ES: Words{Title: "Se transfirió una conversación a {department}", Body: "{actor} transfirió la conversación con {contact}. {note}"},
+		FR: Words{Title: "Une conversation a été transférée à {department}", Body: "{actor} a transféré la conversation avec {contact}. {note}"},
+		IT: Words{Title: "Una conversazione è stata trasferita a {department}", Body: "{actor} ha trasferito la conversazione con {contact}. {note}"}},
 	// The routing chain skips the classifier until it answers again.
 	{Kind: ClassifierUnavailable, Category: "departments", Defaults: Channels{true, false, false, true}, Coalesce: time.Hour, Urgency: "high",
 		TR: Words{Title: "Sınıflandırıcı yanıt vermiyor", Body: "Harici sınıflandırıcı art arda 5 kez başarısız oldu; yönlendirme 5 dakika onu atlayıp sonraki yöntemle devam ediyor."},

@@ -432,5 +432,7 @@ const errors: Messages['errors'] = {
         'Puede leer esta conversación pero no actuar en ella: se transfirió a otro departamento.',
     ROUTING_NOT_PENDING:
         'La conversación ya no está esperando el enrutamiento.',
+    DEPARTMENTS_MODE_OFF:
+        'Primero termine la configuración de los departamentos.',
 };
 export default errors;

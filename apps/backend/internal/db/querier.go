@@ -1484,6 +1484,7 @@ type Querier interface {
 	ListCreditLots(ctx context.Context, lim int32) ([]AiCreditLot, error)
 	ListDataRequestEvents(ctx context.Context, ids []uuid.UUID) ([]DataRequestEvent, error)
 	ListDataRequests(ctx context.Context) ([]DataRequest, error)
+	ListDepartmentLeadIDs(ctx context.Context, departmentID uuid.UUID) ([]uuid.UUID, error)
 	ListDepartmentMembers(ctx context.Context, departmentID uuid.UUID) ([]ListDepartmentMembersRow, error)
 	// The default first, then by name; with their member counts.
 	ListDepartments(ctx context.Context, includeArchived bool) ([]ListDepartmentsRow, error)
@@ -2379,6 +2380,7 @@ type Querier interface {
 	SetContactType(ctx context.Context, arg SetContactTypeParams) error
 	SetContactUndeliverable(ctx context.Context, arg SetContactUndeliverableParams) (int64, error)
 	SetConversationAIHandled(ctx context.Context, arg SetConversationAIHandledParams) error
+	SetConversationAIProfile(ctx context.Context, arg SetConversationAIProfileParams) (Conversation, error)
 	SetConversationAIStatus(ctx context.Context, arg SetConversationAIStatusParams) (Conversation, error)
 	SetConversationAssignee(ctx context.Context, arg SetConversationAssigneeParams) (Conversation, error)
 	// Places the conversation (routed_at when placed).
