@@ -1249,6 +1249,57 @@ const apiTexts: ApiTexts = {
             'Taux des prix en TL programmé supprimé',
         'tenant.billing_convert_account_credit':
             'Avoir en livres turques d’une entreprise converti',
+        'account_deletion.cancelled': 'Suppression du compte annulée',
+        'account_deletion.completed': 'Compte supprimé',
+        'account_deletion.requested': 'Suppression du compte demandée',
+        'billing.extension_cancel': 'Extension résiliée',
+        'billing.extension_pending_dropped': 'Extension achetée abandonnée',
+        'billing.extension_pause_notice':
+            'Mise en pause de l’extension annoncée',
+        'billing.extension_purchase': 'Extension achetée',
+        'billing.extension_resume': 'Renouvellement de l’extension repris',
+        'billing.extension_trial': 'Essai de l’extension commencé',
+        'contact.conflict_dismissed': 'Doublon possible ignoré',
+        'contact.merged': 'Contacts fusionnés',
+        'contact.phone_changed': 'Numéro de téléphone du contact modifié',
+        'extension.admin_grant': 'Extension accordée par Messora',
+        'extension.admin_revoke': 'Extension accordée par Messora terminée',
+        'extension.connect': 'Extension connectée',
+        'extension.connection_rename': 'Connexion de l’extension renommée',
+        'extension.disconnect': 'Extension déconnectée',
+        'extension.grace': 'Extension conservée jusqu’à la fin de la période',
+        'extension.included_credit':
+            'Extension incluse dans le forfait, jours non utilisés crédités',
+        'extension.install': 'Extension installée',
+        'extension.late_payment_credit':
+            'Paiement tardif d’une extension converti en crédit',
+        'extension.restore': 'Éléments de l’extension restaurés',
+        'extension.purchase': 'Extension payée',
+        'extension.uninstall': 'Extension supprimée',
+        'mobile_error.update': 'Erreur de l’application mobile modifiée',
+        'platform.admin_mcp_connection_create':
+            'Application IA connectée au panneau d’administration (MCP)',
+        'platform.admin_mcp_connection_revoke':
+            'Application IA déconnectée du panneau d’administration (MCP)',
+        'platform.admin_mcp_refresh_reuse':
+            'Connexion MCP d’administration fermée : une ancienne clé a été réutilisée',
+        'platform.admin_mcp_tool_call':
+            'Outil utilisé via le MCP d’administration',
+        'platform.extension_settings': 'Déploiement de l’extension modifié',
+        'platform.extension_state': 'État d’une version de l’extension modifié',
+        'platform.google_conversions_export':
+            'Conversions téléchargées pour Google Ads',
+        'platform.google_sync_request':
+            'Synchronisation des chiffres Google demandée',
+        'platform.mobile_sourcemap_token_rotate':
+            'Jeton d’envoi des source maps de l’application mobile remplacé',
+        'platform.mobile_versions_update':
+            'Versions de l’application mobile modifiées',
+        'platform.plan_extensions': 'Extensions du forfait modifiées',
+        'tenant.extension_grant': 'Extension accordée à une entreprise',
+        'tenant.extension_revoke':
+            'Extension accordée à une entreprise terminée',
+        'user.owner_transferred': 'Propriété de l’espace de travail transférée',
     },
     schema: {
         'minimum string length is 1': 'Ce champ est obligatoire.',
