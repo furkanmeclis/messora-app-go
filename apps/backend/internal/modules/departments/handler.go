@@ -5,9 +5,11 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/google/uuid"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
+	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
@@ -416,6 +418,42 @@ func (h *Handler) TestDepartmentClassifier(w http.ResponseWriter, r *http.Reques
 	}
 	if res.Department != nil {
 		out.Department = &api.DepartmentRef{Id: res.Department.ID, Code: res.Department.Code, Name: res.Department.Name}
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+func deptRef(id *uuid.UUID, code, name *string) *api.DepartmentRef {
+	if id == nil {
+		return nil
+	}
+	ref := api.DepartmentRef{Id: *id}
+	if code != nil {
+		ref.Code = *code
+	}
+	if name != nil {
+		ref.Name = *name
+	}
+	return &ref
+}
+
+// TransferToAPI is a history row as the API shows it.
+func TransferToAPI(t db.ListConversationTransfersNamedRow) api.ConversationTransfer {
+	return api.ConversationTransfer{Id: t.ID, Kind: api.ConversationTransferKind(t.Kind), FromDepartment: deptRef(t.FromDepartmentID, t.FromCode, t.FromName),
+		ToDepartment: deptRef(t.ToDepartmentID, t.ToCode, t.ToName), Reason: t.Reason, ActorType: api.ConversationTransferActorType(t.ActorType),
+		ActorId: t.ActorID, ActorName: t.ActorName, Note: t.Note, Result: api.ConversationTransferResult(t.Result), ErrorCode: t.ErrorCode,
+		CreatedAt: t.CreatedAt}
+}
+
+// ListConversationTransfers implements api.ServerInterface.
+func (h *Handler) ListConversationTransfers(w http.ResponseWriter, r *http.Request, id api.ConversationId) {
+	rows, err := h.svc.Transfers(r.Context(), principal.From(r.Context()), id)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	out := make([]api.ConversationTransfer, len(rows))
+	for i, t := range rows {
+		out[i] = TransferToAPI(t)
 	}
 	httpx.JSON(w, r, http.StatusOK, out)
 }

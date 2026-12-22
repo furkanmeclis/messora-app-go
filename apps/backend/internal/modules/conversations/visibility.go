@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
@@ -234,4 +235,37 @@ func (s *Service) AccessOf(ctx context.Context, q *db.Queries, p *principal.Prin
 		return AccessNone, err
 	}
 	return accessOf(ctx, q, v, c)
+}
+
+// TransferFunc transfers a conversation to another department (the
+// departments wiring) and returns the transfer as the API shows it.
+type TransferFunc func(ctx context.Context, p *principal.Principal, id, department uuid.UUID, assignee *uuid.UUID, note string) (api.ConversationTransfer, error)
+
+// SetTransfer installs the departments transfer.
+func (s *Service) SetTransfer(fn TransferFunc) { s.transfer = fn }
+
+// Transfer moves the conversation to another department and returns the
+// transfer, the conversation and p's access to it afterwards (read-only
+// when the transfer took it out of p's reach).
+func (s *Service) Transfer(ctx context.Context, p *principal.Principal, id, department uuid.UUID, assignee *uuid.UUID, note string) (api.ConversationTransfer, db.ListConversationsRow, Access, error) {
+	if s.transfer == nil {
+		return api.ConversationTransfer{}, db.ListConversationsRow{}, AccessNone, errNotFound
+	}
+	t, err := s.transfer(ctx, p, id, department, assignee, note)
+	if err != nil {
+		return t, db.ListConversationsRow{}, AccessNone, err
+	}
+	c, err := s.q.GetConversation(ctx, id)
+	if err != nil {
+		return t, db.ListConversationsRow{}, AccessNone, err
+	}
+	a, err := s.AccessOf(ctx, s.q, p, c)
+	if err != nil {
+		return t, db.ListConversationsRow{}, AccessNone, err
+	}
+	if a == AccessNone {
+		a = AccessReadOnly
+	}
+	r, err := s.q.GetConversationRow(ctx, id)
+	return t, db.ListConversationsRow(r), a, err
 }

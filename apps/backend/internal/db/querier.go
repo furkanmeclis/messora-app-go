@@ -1469,6 +1469,7 @@ type Querier interface {
 	// Active users who can read conversations (escalation notices).
 	ListConversationReaders(ctx context.Context) ([]ListConversationReadersRow, error)
 	ListConversationTransfers(ctx context.Context, conversationID uuid.UUID) ([]ConversationTransfer, error)
+	ListConversationTransfersNamed(ctx context.Context, conversationID uuid.UUID) ([]ListConversationTransfersNamedRow, error)
 	// What the viewer may read: the one visibility rule (migration 00183).
 	ListConversations(ctx context.Context, arg ListConversationsParams) ([]ListConversationsRow, error)
 	// Realtime re-sync after missed events: conversations changed at or after
@@ -1833,6 +1834,8 @@ type Querier interface {
 	// ── Conversations (inbox) ───────────────────────────────────────────────────
 	LockConversationByThread(ctx context.Context, arg LockConversationByThreadParams) (Conversation, error)
 	LockConversationForRouting(ctx context.Context, id uuid.UUID) (Conversation, error)
+	// The conversation for a transfer; another change holding it is a 409.
+	LockConversationNoWait(ctx context.Context, id uuid.UUID) (Conversation, error)
 	LockConversationsOfContact(ctx context.Context, contactID uuid.UUID) ([]Conversation, error)
 	LockExtensionConnection(ctx context.Context, id uuid.UUID) (ExtensionConnection, error)
 	// Serialises two uploads of the same content in one tenant.

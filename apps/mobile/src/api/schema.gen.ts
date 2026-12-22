@@ -2120,6 +2120,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/conversations/{conversationId}/transfer': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transfer the conversation to another department
+         * @description Departments mode (Departmanlar extension): moves the conversation to an active department, optionally to a member of it, with a note. The previous assignee is cleared unless an assignee is given; who keeps read-only access follows the transfer visibility setting; the new department's AI profile takes over when it has one. Every attempt is logged with its real result: a refused transfer is a `failed` row and an error (422 `same_department`, `department_archived`, `department_not_found`, `assignee_not_member`; 409 when another change holds the conversation), never a 200.
+         */
+        post: operations['transferConversation'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/conversations/{conversationId}/transfers': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The conversation's department history
+         * @description Every routing placement, transfer (done or failed) and archive move of the conversation, oldest first, with the departments and who did it.
+         */
+        get: operations['listConversationTransfers'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/conversations/{conversationId}/typing': {
         parameters: {
             query?: never;
@@ -8496,6 +8536,55 @@ export interface components {
         };
         /**
          * @example {
+         *       "actor_id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007",
+         *       "actor_name": "Mehmet Kaya",
+         *       "actor_type": "user",
+         *       "created_at": "2026-12-22T09:30:04Z",
+         *       "error_code": null,
+         *       "from_department": {
+         *         "code": "sales",
+         *         "id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6e",
+         *         "name": "Satış"
+         *       },
+         *       "id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c70",
+         *       "kind": "transfer",
+         *       "note": "Fatura sorusu",
+         *       "reason": "transfer",
+         *       "result": "done",
+         *       "to_department": {
+         *         "code": "billing",
+         *         "id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f",
+         *         "name": "Muhasebe"
+         *       }
+         *     }
+         */
+        ConversationTransfer: {
+            /** Format: uuid */
+            actor_id: string | null;
+            actor_name: string | null;
+            /** @enum {string} */
+            actor_type: 'user' | 'api_key' | 'system' | 'automation' | 'ai';
+            /** Format: date-time */
+            created_at: string;
+            error_code: string | null;
+            from_department: components['schemas']['DepartmentRef'] | null;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: 'route' | 'transfer' | 'archive';
+            note: string | null;
+            /** @description The routing method (number, tag, ai, external, default, campaign, sticky), transfer or archive. */
+            reason: string;
+            /** @enum {string} */
+            result: 'done' | 'failed';
+            to_department: components['schemas']['DepartmentRef'] | null;
+        };
+        ConversationTransferList: {
+            data: components['schemas']['ConversationTransfer'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
          *       "count": 25
          *     }
          */
@@ -13503,6 +13592,101 @@ export interface components {
             data: components['schemas']['TotpSetup'];
             meta: components['schemas']['Meta'];
         };
+        /**
+         * @example {
+         *       "department_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f",
+         *       "note": "Fatura sorusu"
+         *     }
+         */
+        TransferConversationInput: {
+            /**
+             * Format: uuid
+             * @description A member of the department.
+             */
+            assignee_id?: string;
+            /** Format: uuid */
+            department_id: string;
+            note?: string;
+        };
+        TransferConversationResponse: {
+            /**
+             * @example {
+             *       "conversation": {
+             *         "access": "read_only",
+             *         "ai_mode": "suggest",
+             *         "ai_profile_id": "019a8c2e-4f1b-7a20-9c3d-5e7a10000020",
+             *         "ai_status": "idle",
+             *         "ai_status_detail": null,
+             *         "assignee": null,
+             *         "closed_at": null,
+             *         "contact": {
+             *           "ai_disabled": false,
+             *           "id": "019a8c2e-4f1b-7a09-9c3d-5e7a10000009",
+             *           "name": "Ayşe Yılmaz",
+             *           "opted_out": false,
+             *           "phone": "+905321234567",
+             *           "profile_name": "Ayşe"
+             *         },
+             *         "created_at": "2026-11-20T12:00:00Z",
+             *         "department": {
+             *           "code": "billing",
+             *           "id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f",
+             *           "name": "Muhasebe"
+             *         },
+             *         "id": "019a8c2e-4f1b-7a0e-9c3d-5e7a1000000e",
+             *         "last_inbound_at": "2026-11-25T08:41:00Z",
+             *         "last_message": {
+             *           "body": "Siparişim ne zaman gelir?",
+             *           "direction": "inbound",
+             *           "status": "received",
+             *           "type": "text"
+             *         },
+             *         "last_message_at": "2026-11-25T08:41:00Z",
+             *         "owner_type": "human",
+             *         "pending_handoff_id": null,
+             *         "phone_number": {
+             *           "account_id": "019a8c2e-4f1b-7a0f-9c3d-5e7a1000000f",
+             *           "display_phone_number": "+90 212 555 01 23",
+             *           "id": "019a8c2e-4f1b-7a04-9c3d-5e7a10000004",
+             *           "verified_name": "Messora Demo"
+             *         },
+             *         "routing_reason": "transfer",
+             *         "routing_state": "placed",
+             *         "status": "open",
+             *         "unread_count": 2,
+             *         "window_expires_at": "2026-11-26T08:41:00Z",
+             *         "window_open": true
+             *       },
+             *       "transfer": {
+             *         "actor_id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007",
+             *         "actor_name": "Mehmet Kaya",
+             *         "actor_type": "user",
+             *         "created_at": "2026-12-22T09:30:04Z",
+             *         "error_code": null,
+             *         "from_department": {
+             *           "code": "sales",
+             *           "id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6e",
+             *           "name": "Satış"
+             *         },
+             *         "id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c70",
+             *         "kind": "transfer",
+             *         "note": "Fatura sorusu",
+             *         "reason": "transfer",
+             *         "result": "done",
+             *         "to_department": {
+             *           "code": "billing",
+             *           "id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f",
+             *           "name": "Muhasebe"
+             *         }
+             *       }
+             *     }
+             */
+            data: {
+                conversation: components['schemas']['Conversation'];
+                transfer: components['schemas']['ConversationTransfer'];
+            };
+            meta: components['schemas']['Meta'];
+        };
         UninstallExtensionResponse: {
             data: components['schemas']['UninstallExtensionResult'];
             meta: components['schemas']['Meta'];
@@ -17706,6 +17890,70 @@ export interface operations {
             403: components['responses']['Forbidden'];
             404: components['responses']['NotFound'];
             409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    transferConversation: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
+                'Idempotency-Key'?: components['parameters']['IdempotencyKey'];
+            };
+            path: {
+                conversationId: components['parameters']['ConversationId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['TransferConversationInput'];
+            };
+        };
+        responses: {
+            /** @description The transfer and the conversation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TransferConversationResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listConversationTransfers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components['parameters']['ConversationId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The history */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ConversationTransferList'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
             422: components['responses']['ValidationFailed'];
             429: components['responses']['RateLimited'];
             default: components['responses']['Error'];

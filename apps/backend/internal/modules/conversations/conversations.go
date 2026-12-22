@@ -63,6 +63,9 @@ type Service struct {
 	deptMode func(ctx context.Context) (bool, error)
 	// routeAnswer places by a classifier's answer (nil: not offered).
 	routeAnswer RouteAnswer
+	// transfer moves a conversation to another department (nil: not
+	// offered).
+	transfer TransferFunc
 	// memberPrincipal loads a member's principal (SetMemberPrincipal).
 	memberPrincipal func(ctx context.Context, userID uuid.UUID) (*principal.Principal, error)
 }

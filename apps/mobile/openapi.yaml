@@ -7650,6 +7650,107 @@ components:
         - data
         - meta
       type: object
+    ConversationTransfer:
+      example:
+        actor_id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007
+        actor_name: Mehmet Kaya
+        actor_type: user
+        created_at: "2026-12-22T09:30:04Z"
+        error_code: null
+        from_department:
+          code: sales
+          id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6e
+          name: Satış
+        id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c70
+        kind: transfer
+        note: Fatura sorusu
+        reason: transfer
+        result: done
+        to_department:
+          code: billing
+          id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f
+          name: Muhasebe
+      properties:
+        actor_id:
+          format: uuid
+          type:
+            - string
+            - "null"
+        actor_name:
+          type:
+            - string
+            - "null"
+        actor_type:
+          enum:
+            - user
+            - api_key
+            - system
+            - automation
+            - ai
+          type: string
+        created_at:
+          format: date-time
+          type: string
+        error_code:
+          type:
+            - string
+            - "null"
+        from_department:
+          oneOf:
+            - $ref: '#/components/schemas/DepartmentRef'
+            - type: "null"
+        id:
+          format: uuid
+          type: string
+        kind:
+          enum:
+            - route
+            - transfer
+            - archive
+          type: string
+        note:
+          type:
+            - string
+            - "null"
+        reason:
+          description: The routing method (number, tag, ai, external, default, campaign,
+            sticky), transfer or archive.
+          type: string
+        result:
+          enum:
+            - done
+            - failed
+          type: string
+        to_department:
+          oneOf:
+            - $ref: '#/components/schemas/DepartmentRef'
+            - type: "null"
+      required:
+        - id
+        - kind
+        - from_department
+        - to_department
+        - reason
+        - actor_type
+        - actor_id
+        - actor_name
+        - note
+        - result
+        - error_code
+        - created_at
+      type: object
+    ConversationTransferList:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/ConversationTransfer'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     Count:
       example:
         count: 25
@@ -17876,6 +17977,103 @@ components:
         - data
         - meta
       type: object
+    TransferConversationInput:
+      example:
+        department_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f
+        note: Fatura sorusu
+      properties:
+        assignee_id:
+          description: A member of the department.
+          format: uuid
+          type: string
+        department_id:
+          format: uuid
+          type: string
+        note:
+          maxLength: 2000
+          type: string
+      required:
+        - department_id
+      type: object
+    TransferConversationResponse:
+      properties:
+        data:
+          example:
+            conversation:
+              access: read_only
+              ai_mode: suggest
+              ai_profile_id: 019a8c2e-4f1b-7a20-9c3d-5e7a10000020
+              ai_status: idle
+              ai_status_detail: null
+              assignee: null
+              closed_at: null
+              contact:
+                ai_disabled: false
+                id: 019a8c2e-4f1b-7a09-9c3d-5e7a10000009
+                name: Ayşe Yılmaz
+                opted_out: false
+                phone: "+905321234567"
+                profile_name: Ayşe
+              created_at: "2026-11-20T12:00:00Z"
+              department:
+                code: billing
+                id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f
+                name: Muhasebe
+              id: 019a8c2e-4f1b-7a0e-9c3d-5e7a1000000e
+              last_inbound_at: "2026-11-25T08:41:00Z"
+              last_message:
+                body: Siparişim ne zaman gelir?
+                direction: inbound
+                status: received
+                type: text
+              last_message_at: "2026-11-25T08:41:00Z"
+              owner_type: human
+              pending_handoff_id: null
+              phone_number:
+                account_id: 019a8c2e-4f1b-7a0f-9c3d-5e7a1000000f
+                display_phone_number: +90 212 555 01 23
+                id: 019a8c2e-4f1b-7a04-9c3d-5e7a10000004
+                verified_name: Messora Demo
+              routing_reason: transfer
+              routing_state: placed
+              status: open
+              unread_count: 2
+              window_expires_at: "2026-11-26T08:41:00Z"
+              window_open: true
+            transfer:
+              actor_id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007
+              actor_name: Mehmet Kaya
+              actor_type: user
+              created_at: "2026-12-22T09:30:04Z"
+              error_code: null
+              from_department:
+                code: sales
+                id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6e
+                name: Satış
+              id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c70
+              kind: transfer
+              note: Fatura sorusu
+              reason: transfer
+              result: done
+              to_department:
+                code: billing
+                id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f
+                name: Muhasebe
+          properties:
+            conversation:
+              $ref: '#/components/schemas/Conversation'
+            transfer:
+              $ref: '#/components/schemas/ConversationTransfer'
+          required:
+            - transfer
+            - conversation
+          type: object
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     UninstallExtensionResponse:
       properties:
         data:
@@ -23173,6 +23371,95 @@ paths:
       tags:
         - conversations
       x-messora-read-only: allow
+      x-mobile: true
+  /conversations/{conversationId}/transfer:
+    post:
+      description: 'Departments mode (Departmanlar extension): moves the conversation
+        to an active department, optionally to a member of it, with a note. The previous
+        assignee is cleared unless an assignee is given; who keeps read-only access
+        follows the transfer visibility setting; the new department''s AI profile
+        takes over when it has one. Every attempt is logged with its real result:
+        a refused transfer is a `failed` row and an error (422 `same_department`,
+        `department_archived`, `department_not_found`, `assignee_not_member`; 409
+        when another change holds the conversation), never a 200.'
+      operationId: transferConversation
+      parameters:
+        - $ref: '#/components/parameters/ConversationId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferConversationInput'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferConversationResponse'
+          description: The transfer and the conversation
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - conversations.transfer
+        - apiKey:
+            - conversations.transfer
+      summary: Transfer the conversation to another department
+      tags:
+        - departments
+      x-mobile: true
+  /conversations/{conversationId}/transfers:
+    get:
+      description: Every routing placement, transfer (done or failed) and archive
+        move of the conversation, oldest first, with the departments and who did it.
+      operationId: listConversationTransfers
+      parameters:
+        - $ref: '#/components/parameters/ConversationId'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationTransferList'
+          description: The history
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - conversations.read
+        - session:
+            - conversations.read_all
+        - apiKey:
+            - conversations.read
+        - apiKey:
+            - conversations.read_all
+      summary: The conversation's department history
+      tags:
+        - departments
       x-mobile: true
   /conversations/{conversationId}/typing:
     post:

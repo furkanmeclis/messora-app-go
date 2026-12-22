@@ -4,6 +4,7 @@ package app
 
 import (
 	"slices"
+	"sync"
 	"testing"
 	"time"
 
@@ -155,5 +156,93 @@ func TestTransferNonMemberAssigneeRefused(t *testing.T) {
 	res, err := s.transfer(departments.TransferInput{DepartmentID: uuid.MustParse(s.support), AssigneeID: &s.supportMember})
 	if err != nil || res.Conversation.AssigneeID == nil || *res.Conversation.AssigneeID != s.supportMember {
 		t.Fatalf("member assignee: %+v %v", res, err)
+	}
+}
+
+func (s transferSetup) post(body map[string]any, key string) resp {
+	c := call{method: "POST", path: "/api/v1/conversations/" + s.conv + "/transfer", token: s.agentToken, body: body}
+	if key != "" {
+		c.headers = map[string]string{"Idempotency-Key": key}
+	}
+	return s.h.do(c)
+}
+
+func TestTransferFailuresAreReported(t *testing.T) {
+	s := newTransferSetup(t)
+	h := s.h
+	h.allowLocalReceivers()
+	h.createEndpoint(s.owner, newHookReceiver(t), "conversation.transferred")
+	archived := h.createDepartment(s.owner, "Eski", "old")
+	h.ownerExec(`UPDATE departments SET status = 'archived', archived_at = now() WHERE id = $1`, archived)
+	events := func() int {
+		return h.count(`SELECT count(*) FROM outgoing_webhook_events WHERE type = 'conversation.transferred'`)
+	}
+	unchanged := func() {
+		t.Helper()
+		if n := h.count(`SELECT count(*) FROM conversations WHERE id = $1 AND department_id = $2`, s.conv, s.sales); n != 1 {
+			t.Fatal("the department changed")
+		}
+		if n := events(); n != 0 {
+			t.Fatalf("transferred events after a failure: %d", n)
+		}
+	}
+	h.expect(s.post(map[string]any{"department_id": archived}, ""), 422, "VALIDATION_ERROR")
+	unchanged()
+	h.expect(s.post(map[string]any{"department_id": s.support, "assignee_id": s.agent.String()}, ""), 422, "VALIDATION_ERROR")
+	unchanged()
+	h.expect(s.post(map[string]any{"department_id": s.sales}, ""), 422, "VALIDATION_ERROR")
+	unchanged()
+	if n := h.count(`SELECT count(*) FROM conversation_transfers WHERE conversation_id = $1 AND result = 'failed'`, s.conv); n != 3 {
+		t.Fatalf("failed rows: %d", n)
+	}
+	var codes string
+	_ = h.pool.QueryRow(h.ctx(), `SELECT string_agg(error_code, ',' ORDER BY created_at) FROM conversation_transfers WHERE conversation_id = $1`, s.conv).Scan(&codes)
+	if codes != "department_archived,assignee_not_member,same_department" {
+		t.Fatalf("codes %q", codes)
+	}
+
+	// The same key twice: one transfer.
+	body := map[string]any{"department_id": s.support, "note": "fatura"}
+	var wg sync.WaitGroup
+	results := make([]resp, 2)
+	for i := range 2 {
+		wg.Add(1)
+		go func() { defer wg.Done(); results[i] = s.post(body, "transfer-key-0001") }()
+	}
+	wg.Wait()
+	if n := h.count(`SELECT count(*) FROM conversation_transfers WHERE conversation_id = $1 AND result = 'done'`, s.conv); n != 1 {
+		t.Fatalf("done rows with one key: %d (%d, %d)", n, results[0].status, results[1].status)
+	}
+	if results[0].status != 200 && results[1].status != 200 {
+		t.Fatalf("no 200: %s / %s", results[0].raw, results[1].raw)
+	}
+	r := h.do(call{method: "GET", path: "/api/v1/conversations/" + s.conv + "/transfers", token: s.agentToken})
+	h.expect(r, 200, "")
+	if rows := r.list(); len(rows) != 4 {
+		t.Fatalf("history: %s", r.raw)
+	}
+
+	// Different keys racing back to Sales: one wins, the other is refused.
+	body = map[string]any{"department_id": s.sales}
+	for i := range 2 {
+		wg.Add(1)
+		go func() { defer wg.Done(); results[i] = s.post(body, "race-key-000"+string(rune('a'+i))) }()
+	}
+	wg.Wait()
+	ok := 0
+	for _, res := range results {
+		switch res.status {
+		case 200:
+			ok++
+		case 409, 422:
+		default:
+			t.Fatalf("unexpected %d: %s", res.status, res.raw)
+		}
+	}
+	if ok != 1 {
+		t.Fatalf("%d transfers won: %s / %s", ok, results[0].raw, results[1].raw)
+	}
+	if n := events(); n != 2 {
+		t.Fatalf("transferred events: %d", n)
 	}
 }

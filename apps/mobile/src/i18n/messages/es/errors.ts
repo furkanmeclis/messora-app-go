@@ -149,5 +149,7 @@ const errors: Messages['errors'] = {
         'Esta extensión necesita otra extensión que no está activa.',
     CONVERSATION_READ_ONLY:
         'Puede leer esta conversación pero no actuar en ella: se transfirió a otro departamento.',
+    DEPARTMENTS_MODE_OFF:
+        'Primero termine la configuración de los departamentos.',
 };
 export default errors;

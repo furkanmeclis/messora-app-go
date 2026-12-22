@@ -131,5 +131,6 @@ const errors: Messages['errors'] = {
         'Bu eklenti etkin olmayan başka bir eklentiye ihtiyaç duyuyor.',
     CONVERSATION_READ_ONLY:
         'Bu konuşmayı okuyabilirsiniz ama üzerinde işlem yapamazsınız: başka bir departmana aktarıldı.',
+    DEPARTMENTS_MODE_OFF: 'Önce departman kurulumunu tamamlayın.',
 };
 export default errors;

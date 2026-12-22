@@ -574,3 +574,22 @@ func (h *Handler) RouteConversation(w http.ResponseWriter, r *http.Request, id a
 	out.Data.RoutingReason = api.RouteConversationResponseDataRoutingReasonExternal
 	httpx.JSON(w, r, http.StatusOK, out.Data)
 }
+
+// TransferConversation implements api.ServerInterface.
+func (h *Handler) TransferConversation(w http.ResponseWriter, r *http.Request, id api.ConversationId, _ api.TransferConversationParams) {
+	var req api.TransferConversationInput
+	if err := httpx.Decode(r, &req); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	ctx := r.Context()
+	t, c, a, err := h.svc.Transfer(ctx, principal.From(ctx), id, req.DepartmentId, req.AssigneeId, deref(req.Note))
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	var out api.TransferConversationResponse
+	out.Data.Transfer = t
+	out.Data.Conversation = conversationToAPI(c, h.now(), Viewer{DeptMode: true}, a)
+	httpx.JSON(w, r, http.StatusOK, out.Data)
+}

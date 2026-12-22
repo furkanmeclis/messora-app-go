@@ -580,6 +580,73 @@ func (q *Queries) ListConversationTransfers(ctx context.Context, conversationID 
 	return items, nil
 }
 
+const listConversationTransfersNamed = `-- name: ListConversationTransfersNamed :many
+SELECT t.id, t.kind, t.from_department_id, fd.code AS from_code, fd.name AS from_name, t.to_department_id, td.code AS to_code,
+    td.name AS to_name, t.reason, t.actor_type, t.actor_id, u.name AS actor_name, t.note, t.result, t.error_code, t.created_at
+FROM conversation_transfers t
+LEFT JOIN departments fd ON fd.id = t.from_department_id
+LEFT JOIN departments td ON td.id = t.to_department_id
+LEFT JOIN users u ON t.actor_type = 'user' AND u.id = t.actor_id
+WHERE t.conversation_id = $1
+ORDER BY t.created_at, t.id
+`
+
+type ListConversationTransfersNamedRow struct {
+	ID               uuid.UUID
+	Kind             string
+	FromDepartmentID *uuid.UUID
+	FromCode         *string
+	FromName         *string
+	ToDepartmentID   *uuid.UUID
+	ToCode           *string
+	ToName           *string
+	Reason           string
+	ActorType        string
+	ActorID          *uuid.UUID
+	ActorName        *string
+	Note             *string
+	Result           string
+	ErrorCode        *string
+	CreatedAt        time.Time
+}
+
+func (q *Queries) ListConversationTransfersNamed(ctx context.Context, conversationID uuid.UUID) ([]ListConversationTransfersNamedRow, error) {
+	rows, err := q.db.Query(ctx, listConversationTransfersNamed, conversationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListConversationTransfersNamedRow{}
+	for rows.Next() {
+		var i ListConversationTransfersNamedRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Kind,
+			&i.FromDepartmentID,
+			&i.FromCode,
+			&i.FromName,
+			&i.ToDepartmentID,
+			&i.ToCode,
+			&i.ToName,
+			&i.Reason,
+			&i.ActorType,
+			&i.ActorID,
+			&i.ActorName,
+			&i.Note,
+			&i.Result,
+			&i.ErrorCode,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listDepartmentLeadIDs = `-- name: ListDepartmentLeadIDs :many
 SELECT m.user_id FROM department_members m JOIN tenant_memberships t ON t.user_id = m.user_id AND t.status = 'active'
 WHERE m.department_id = $1 AND m.role = 'lead'
@@ -777,6 +844,48 @@ func (q *Queries) ListUserDepartmentRoles(ctx context.Context, userID uuid.UUID)
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockConversationNoWait = `-- name: LockConversationNoWait :one
+SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at FROM conversations WHERE id = $1 FOR UPDATE NOWAIT
+`
+
+// The conversation for a transfer; another change holding it is a 409.
+func (q *Queries) LockConversationNoWait(ctx context.Context, id uuid.UUID) (Conversation, error) {
+	row := q.db.QueryRow(ctx, lockConversationNoWait, id)
+	var i Conversation
+	err := row.Scan(
+		&i.ID,
+		&i.ContactID,
+		&i.PhoneNumberID,
+		&i.Status,
+		&i.AssigneeID,
+		&i.LastMessageID,
+		&i.LastMessageAt,
+		&i.LastInboundAt,
+		&i.UnreadCount,
+		&i.ClosedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.OwnerType,
+		&i.AiMode,
+		&i.AiProfileID,
+		&i.AiPausedReason,
+		&i.AiStatus,
+		&i.AiStatusDetail,
+		&i.AiModeSetAt,
+		&i.AiHandledMessageID,
+		&i.AiDisclosedAt,
+		&i.PendingHandoffID,
+		&i.TenantID,
+		&i.DepartmentID,
+		&i.RoutingState,
+		&i.RoutingReason,
+		&i.RoutingStartedAt,
+		&i.RoutedAt,
+		&i.RoutingResumedAt,
+	)
+	return i, err
 }
 
 const markRoutingResumed = `-- name: MarkRoutingResumed :one

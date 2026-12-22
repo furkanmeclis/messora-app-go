@@ -153,5 +153,7 @@ const errors: Messages['errors'] = {
         'Diese Erweiterung benötigt eine andere Erweiterung, die nicht aktiv ist.',
     CONVERSATION_READ_ONLY:
         'Sie können dieses Gespräch lesen, aber nicht bearbeiten: Es wurde an eine andere Abteilung übergeben.',
+    DEPARTMENTS_MODE_OFF:
+        'Schließen Sie zuerst die Einrichtung der Abteilungen ab.',
 };
 export default errors;

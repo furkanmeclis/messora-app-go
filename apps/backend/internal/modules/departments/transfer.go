@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/activity"
@@ -112,11 +113,19 @@ func (s *Service) Transfer(ctx context.Context, p *principal.Principal, conversa
 		return TransferResult{}, apperr.Conflict("DEPARTMENTS_MODE_OFF", "Finish the departments setup first.")
 	}
 	var res TransferResult
-	var found db.Conversation
+	var found, conflicted db.Conversation
 	err := s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
-		c, err := q.LockConversationForRouting(ctx, conversationID)
+		c, err := q.LockConversationNoWait(ctx, conversationID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return apperr.NotFound("Conversation not found")
+		}
+		var pe *pgconn.PgError
+		if errors.As(err, &pe) && pe.Code == "55P03" {
+			// Another change holds the conversation: a 409 and a failed row.
+			if cur, gerr := db.New(s.pool).GetConversation(ctx, conversationID); gerr == nil {
+				conflicted = cur
+			}
+			return apperr.Conflict("CONFLICT", "The conversation is being changed by someone else; try again.")
 		}
 		if err != nil {
 			return err
@@ -136,6 +145,9 @@ func (s *Service) Transfer(ctx context.Context, p *principal.Principal, conversa
 		res, err = s.transfer(ctx, tx, q, p, c, in, actor)
 		return err
 	})
+	if found.ID == uuid.Nil {
+		found = conflicted
+	}
 	if err != nil && found.ID != uuid.Nil {
 		if lerr := s.failedTransfer(ctx, found, in, actor, err); lerr != nil {
 			return TransferResult{}, errors.Join(err, lerr)
@@ -331,4 +343,36 @@ func without(ids, drop []uuid.UUID) []uuid.UUID {
 		}
 	}
 	return out
+}
+
+// Transfers is the conversation's department history for someone who may
+// read it.
+func (s *Service) Transfers(ctx context.Context, p *principal.Principal, conversationID uuid.UUID) ([]db.ListConversationTransfersNamedRow, error) {
+	if err := s.Require(ctx); err != nil {
+		return nil, err
+	}
+	q := db.New(s.pool)
+	c, err := q.GetConversation(ctx, conversationID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, apperr.NotFound("Conversation not found")
+	}
+	if err != nil {
+		return nil, err
+	}
+	if s.convAccess != nil {
+		a, err := s.convAccess(ctx, q, p, c)
+		if err != nil {
+			return nil, err
+		}
+		if a == AccessNone {
+			return nil, apperr.NotFound("Conversation not found")
+		}
+	}
+	return q.ListConversationTransfersNamed(ctx, conversationID)
+}
+
+// TransferRows is the named history of a conversation (no access check:
+// the caller just transferred it).
+func (s *Service) TransferRows(ctx context.Context, conversationID uuid.UUID) ([]db.ListConversationTransfersNamedRow, error) {
+	return db.New(s.pool).ListConversationTransfersNamed(ctx, conversationID)
 }

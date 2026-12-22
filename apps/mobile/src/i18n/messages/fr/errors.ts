@@ -144,5 +144,6 @@ const errors: Messages['errors'] = {
         'Cette extension a besoin d’une autre extension qui n’est pas active.',
     CONVERSATION_READ_ONLY:
         'Vous pouvez lire cette conversation mais pas agir dessus : elle a été transférée à un autre département.',
+    DEPARTMENTS_MODE_OFF: 'Terminez d’abord la configuration des départements.',
 };
 export default errors;

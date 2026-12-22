@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -533,6 +534,23 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		departments.AIMethod{AI: aiSvc})
 	out.router.SetResume(msg.ResumeInbound)
 	out.departments.SetAIAccess(aiSvc.Access)
+	// Transfers through the inbox's POST /conversations/{id}/transfer.
+	inbox.SetTransfer(func(ctx context.Context, p *principal.Principal, id, department uuid.UUID, assignee *uuid.UUID, note string) (api.ConversationTransfer, error) {
+		res, err := out.departments.Transfer(ctx, p, id, departments.TransferInput{DepartmentID: department, AssigneeID: assignee, Note: note}, departments.ActorOf(p))
+		if err != nil {
+			return api.ConversationTransfer{}, err
+		}
+		rows, err := out.departments.TransferRows(ctx, id)
+		if err != nil {
+			return api.ConversationTransfer{}, err
+		}
+		for _, r := range rows {
+			if r.ID == res.Transfer.ID {
+				return departments.TransferToAPI(r), nil
+			}
+		}
+		return api.ConversationTransfer{}, errors.New("departments: the transfer row is missing")
+	})
 	// Transfers follow the inbox's access rule.
 	out.departments.SetConversationAccess(func(ctx context.Context, q *db.Queries, p *principal.Principal, c db.Conversation) (int, error) {
 		a, err := inbox.AccessOf(ctx, q, p, c)

@@ -142,5 +142,6 @@ const errors: Messages['errors'] = {
         'Questa estensione ha bisogno di un’altra estensione che non è attiva.',
     CONVERSATION_READ_ONLY:
         'Può leggere questa conversazione ma non agire su di essa: è stata trasferita a un altro reparto.',
+    DEPARTMENTS_MODE_OFF: 'Completa prima la configurazione dei reparti.',
 };
 export default errors;

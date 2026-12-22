@@ -5790,6 +5790,73 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /conversations/{conversationId}/transfer:
+    post:
+      operationId: transferConversation
+      x-mobile: true
+      tags: [departments]
+      summary: Transfer the conversation to another department
+      description: >-
+        Departments mode (Departmanlar extension): moves the conversation to an active department, optionally to
+        a member of it, with a note. The previous assignee is cleared unless an assignee is given; who keeps
+        read-only access follows the transfer visibility setting; the new department's AI profile takes over
+        when it has one. Every attempt is logged with its real result: a refused transfer is a `failed` row and
+        an error (422 `same_department`, `department_archived`, `department_not_found`,
+        `assignee_not_member`; 409 when another change holds the conversation), never a 200.
+      security:
+        - { session: [conversations.transfer] }
+        - { apiKey: [conversations.transfer] }
+      parameters:
+        - { $ref: "#/components/parameters/ConversationId" }
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TransferConversationInput" }
+      responses:
+        "200":
+          description: The transfer and the conversation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TransferConversationResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /conversations/{conversationId}/transfers:
+    get:
+      operationId: listConversationTransfers
+      x-mobile: true
+      tags: [departments]
+      summary: The conversation's department history
+      description: >-
+        Every routing placement, transfer (done or failed) and archive move of the conversation, oldest first,
+        with the departments and who did it.
+      security:
+        - { session: [conversations.read] }
+        - { session: [conversations.read_all] }
+        - { apiKey: [conversations.read] }
+        - { apiKey: [conversations.read_all] }
+      parameters:
+        - { $ref: "#/components/parameters/ConversationId" }
+      responses:
+        "200":
+          description: The history
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConversationTransferList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /conversations/{conversationId}/close:
     post:
       operationId: closeConversation
@@ -19756,6 +19823,52 @@ components:
               tag_id: { type: string, format: uuid }
               department_id: { type: string, format: uuid }
         ai_threshold: { type: number, minimum: 0, maximum: 1 }
+    TransferConversationInput:
+      type: object
+      required: [department_id]
+      example: { department_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f, note: "Fatura sorusu" }
+      properties:
+        department_id: { type: string, format: uuid }
+        assignee_id: { type: string, format: uuid, description: A member of the department. }
+        note: { type: string, maxLength: 2000 }
+    ConversationTransfer:
+      type: object
+      required: [id, kind, from_department, to_department, reason, actor_type, actor_id, actor_name, note, result, error_code, created_at]
+      example: { id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c70, kind: transfer, from_department: { id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6e,
+        code: sales, name: Satış }, to_department: { id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f, code: billing, name: Muhasebe },
+        reason: transfer, actor_type: user, actor_id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007, actor_name: Mehmet Kaya, note: "Fatura sorusu",
+        result: done, error_code: null, created_at: "2026-12-22T09:30:04Z" }
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [route, transfer, archive] }
+        from_department: { oneOf: [{ $ref: "#/components/schemas/DepartmentRef" }, { type: "null" }] }
+        to_department: { oneOf: [{ $ref: "#/components/schemas/DepartmentRef" }, { type: "null" }] }
+        reason: { type: string, description: "The routing method (number, tag, ai, external, default, campaign, sticky), transfer or archive." }
+        actor_type: { type: string, enum: [user, api_key, system, automation, ai] }
+        actor_id: { type: [string, "null"], format: uuid }
+        actor_name: { type: [string, "null"] }
+        note: { type: [string, "null"] }
+        result: { type: string, enum: [done, failed] }
+        error_code: { type: [string, "null"] }
+        created_at: { type: string, format: date-time }
+    ConversationTransferList:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/ConversationTransfer" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    TransferConversationResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: object
+          required: [transfer, conversation]
+          example: {"transfer": {"id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c70", "kind": "transfer", "from_department": {"id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6e", "code": "sales", "name": "Satış"}, "to_department": {"id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f", "code": "billing", "name": "Muhasebe"}, "reason": "transfer", "actor_type": "user", "actor_id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007", "actor_name": "Mehmet Kaya", "note": "Fatura sorusu", "result": "done", "error_code": null, "created_at": "2026-12-22T09:30:04Z"}, "conversation": {"id": "019a8c2e-4f1b-7a0e-9c3d-5e7a1000000e", "contact": {"id": "019a8c2e-4f1b-7a09-9c3d-5e7a10000009", "phone": "+905321234567", "name": "Ayşe Yılmaz", "profile_name": "Ayşe", "opted_out": false, "ai_disabled": false}, "phone_number": {"id": "019a8c2e-4f1b-7a04-9c3d-5e7a10000004", "account_id": "019a8c2e-4f1b-7a0f-9c3d-5e7a1000000f", "display_phone_number": "+90 212 555 01 23", "verified_name": "Messora Demo"}, "status": "open", "assignee": null, "unread_count": 2, "last_message_at": "2026-11-25T08:41:00Z", "last_inbound_at": "2026-11-25T08:41:00Z", "window_open": true, "window_expires_at": "2026-11-26T08:41:00Z", "last_message": {"direction": "inbound", "type": "text", "body": "Siparişim ne zaman gelir?", "status": "received"}, "closed_at": null, "created_at": "2026-11-20T12:00:00Z", "owner_type": "human", "ai_mode": "suggest", "ai_status": "idle", "ai_status_detail": null, "ai_profile_id": "019a8c2e-4f1b-7a20-9c3d-5e7a10000020", "pending_handoff_id": null, "routing_state": "placed", "routing_reason": "transfer", "department": {"id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f", "code": "billing", "name": "Muhasebe"}, "access": "read_only"}}
+          properties:
+            transfer: { $ref: "#/components/schemas/ConversationTransfer" }
+            conversation: { $ref: "#/components/schemas/Conversation" }
+        meta: { $ref: "#/components/schemas/Meta" }
     ClassifierAnswer:
       type: object
       required: [department]

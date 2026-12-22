@@ -228,3 +228,17 @@ RETURNING *;
 SELECT m.user_id FROM department_members m JOIN tenant_memberships t ON t.user_id = m.user_id AND t.status = 'active'
 WHERE m.department_id = @department_id AND m.role = 'lead'
 ORDER BY m.user_id;
+
+-- name: LockConversationNoWait :one
+-- The conversation for a transfer; another change holding it is a 409.
+SELECT * FROM conversations WHERE id = @id FOR UPDATE NOWAIT;
+
+-- name: ListConversationTransfersNamed :many
+SELECT t.id, t.kind, t.from_department_id, fd.code AS from_code, fd.name AS from_name, t.to_department_id, td.code AS to_code,
+    td.name AS to_name, t.reason, t.actor_type, t.actor_id, u.name AS actor_name, t.note, t.result, t.error_code, t.created_at
+FROM conversation_transfers t
+LEFT JOIN departments fd ON fd.id = t.from_department_id
+LEFT JOIN departments td ON td.id = t.to_department_id
+LEFT JOIN users u ON t.actor_type = 'user' AND u.id = t.actor_id
+WHERE t.conversation_id = @conversation_id
+ORDER BY t.created_at, t.id;
