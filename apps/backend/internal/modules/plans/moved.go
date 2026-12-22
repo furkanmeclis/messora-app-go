@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"slices"
+	"sync"
 
 	"github.com/google/uuid"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/extensions/builtin"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
@@ -64,9 +66,25 @@ func moved(f string) bool {
 	return ok
 }
 
+// builtinRequires are the built-ins' requires from the embedded manifests
+// (empty if the copy cannot be read; TestBuiltinCopyIsCurrent guards it).
+var builtinRequires = sync.OnceValue(func() map[string][]string {
+	out := map[string][]string{}
+	exts, err := builtin.Load()
+	if err != nil {
+		return out
+	}
+	for _, e := range exts {
+		out[e.Key] = e.Requires
+	}
+	return out
+})
+
 // seedRules are a new plan's matrix rows from its stored features: one
 // row per matrix key, included when its main feature is on, purchasable
-// otherwise (as migration 00127 seeded the existing plans).
+// otherwise, and never better than what it requires (an MCP pack or the
+// assistant without mcp is purchasable), as migration 00127 seeded the
+// existing plans.
 func seedRules(features []byte) map[string]string {
 	on := map[string]bool{}
 	_ = json.Unmarshal(features, &on)
@@ -78,6 +96,7 @@ func seedRules(features []byte) map[string]string {
 			out[key] = entitlements.OfferIncluded
 		}
 	}
+	entitlements.ClampRequires(out, builtinRequires())
 	return out
 }
 

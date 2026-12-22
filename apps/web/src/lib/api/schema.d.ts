@@ -19110,7 +19110,7 @@ export interface components {
                 [key: string]: unknown;
             };
             error?: string | null;
-            /** @description Why a failed run failed: ai_disabled, ai_not_configured, ai_not_allowed, ai_no_profile, ai_error, ai_credits_exhausted, ai_not_in_plan, extension_not_active, retries_exhausted or step_failed. extension_not_active: the step needs a built-in extension that is not active in the workspace (an HTTP request step needs webhooks, AI steps need ai-agents); the failed step's detail names it (extension) and its state (not_installed, not_entitled, paused or requires_inactive). The steps before it ran and the flow stays active. ai_not_in_plan is only for plans without the extension system. */
+            /** @description Why a failed run failed: ai_disabled, ai_not_configured, ai_not_allowed, ai_no_profile, ai_error, ai_credits_exhausted, ai_not_in_plan, extension_not_active, retries_exhausted or step_failed. extension_not_active: the step needs a built-in extension that is not active in the workspace (an HTTP request step needs webhooks, AI steps and handoff_to_ai need ai-agents); the failed step's detail names it (extension) and its state (not_installed, not_entitled, paused or requires_inactive). The steps before it ran and the flow stays active. ai_not_in_plan is only for plans without the extension system. */
             error_code?: string | null;
             /** @description Retries of the current step so far (0 = first attempt). */
             attempt?: number;

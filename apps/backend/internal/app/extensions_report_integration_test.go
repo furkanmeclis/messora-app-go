@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/furkanmeclis/messora-app-go/internal/modules/extensions"
@@ -69,11 +70,12 @@ func TestExtensionsReport(t *testing.T) {
 	}
 	flow(b.tenantID, true, `{"type":"http_request","url":"https://crm.example.com/h"}`)
 	flow(b.tenantID, false, `{"type":"ai_detect_intent"}`)
+	// E (below) hands conversations to the AI in an active flow.
 
 	// C: an existing partner (provider) workspace on starter, approved
 	// before public-api was an extension, with a granted MCP pack.
 	c := h.tenant("partner-co")
-	h.setPlan(c.tenantID, "starter", `{"features": {"partner": true}}`)
+	h.setPlan(c.tenantID, "starter", `{"features": {"partner": true, "mcp_server": true}}`)
 	h.ownerExec(`DELETE FROM extension_installations WHERE tenant_id = $1`, c.tenantID)
 	h.ownerExec(`INSERT INTO tenant_feature_grants (tenant_id, feature, starts_at, expires_at, source)
 		VALUES ($1, 'mcp_contacts', now() - interval '1 day', now() + interval '30 days', 'admin')`, c.tenantID)
@@ -85,6 +87,7 @@ func TestExtensionsReport(t *testing.T) {
 	h.ownerExec(`DELETE FROM extension_installations WHERE tenant_id = $1`, d.tenantID)
 	e := h.tenant("full-co")
 	h.setPlan(e.tenantID, "pro", "")
+	flow(e.tenantID, true, `{"type":"handoff_to_ai","mode":"auto_reply"}`)
 	f := h.tenant("gone-co")
 	h.ownerExec(`UPDATE tenants SET status = 'deleted', deleted_at = now() WHERE id = $1`, f.tenantID)
 
@@ -174,6 +177,9 @@ func TestExtensionsReport(t *testing.T) {
 	}
 	because(need(bb, "ai-agents"), "plan_feature")
 	none(bb, "public-api")
+	// Starter's mcp_ai_profiles flag without mcp_server was never usable.
+	none(bb, "mcp-ai-profiles")
+	none(bb, "mcp")
 
 	cc := byID[c.tenantID]
 	if !cc.Partner {
@@ -182,13 +188,13 @@ func TestExtensionsReport(t *testing.T) {
 	because(need(cc, "public-api"), "partner")
 	because(need(cc, "mcp-contacts"), "plan_feature")
 	// A pack cannot be installed without mcp.
-	because(need(cc, "mcp"), "required_by:mcp-contacts")
+	because(need(cc, "mcp"), "plan_feature", "required_by:mcp-contacts")
 
 	if dd := byID[d.tenantID]; dd.Extensions || len(dd.Install) != 0 {
 		t.Fatalf("D without a catalogue plan: %+v", dd)
 	}
-	if ee := byID[e.tenantID]; !ee.Extensions || len(ee.Install) != 0 {
-		t.Fatalf("E with everything installed: %+v", ee)
+	if ee := byID[e.tenantID]; !ee.Extensions || len(ee.Install) != 0 || ee.Usage.AIFlows != 1 {
+		t.Fatalf("E with everything installed (a handoff to the AI is an AI flow): %+v", ee)
 	}
 
 	// --tenant: one workspace, by slug or id; an unknown one is an error.
@@ -247,4 +253,42 @@ func (h *harness) reportSnapshot() string {
 		h.t.Fatal(err)
 	}
 	return s
+}
+
+// Review I-2: no plan's matrix includes an extension whose requires (from
+// the live manifests) the same plan does not include, neither the seeded
+// plans (migration 00127) nor a plan the platform admin creates.
+func TestMatrixIncludesWhatItRequires(t *testing.T) {
+	h := newHarness(t)
+	h.platformSession()
+	r := h.adminDo(call{method: "POST", path: "/plans", body: map[string]any{"key": "packs-only", "name_tr": "P", "name_en": "P",
+		"limits": map[string]any{}, "features": map[string]any{"mcp_contacts": true, "ai_assistant": true, "mcp_server": false}}})
+	h.expect(r, 201, "")
+	const orphans = `SELECT r.plan_key || ' × ' || r.extension_key || ' needs ' || req.key
+		FROM extension_plan_rules r
+		JOIN LATERAL (SELECT DISTINCT ON (key) key, manifest FROM extension_versions
+		              WHERE key = r.extension_key AND state = 'live' ORDER BY key, published_at DESC, version DESC) v ON true
+		CROSS JOIN LATERAL jsonb_array_elements_text(coalesce(v.manifest->'requires', '[]'::jsonb)) AS req(key)
+		LEFT JOIN extension_plan_rules m ON m.plan_key = r.plan_key AND m.extension_key = req.key
+		WHERE r.state = 'included' AND coalesce(m.state, '') <> 'included'`
+	rows, err := h.owner.Query(context.Background(), orphans)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bad, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(bad) != 0 {
+		t.Fatalf("included without what they require: %v", bad)
+	}
+	// The check sees the packs: the new plan has rows for them, all
+	// purchasable without mcp.
+	if n := h.ownerCount(`SELECT count(*) FROM extension_plan_rules WHERE plan_key = 'packs-only'
+		AND extension_key IN ('mcp', 'mcp-contacts', 'ai-assistant') AND state = 'purchasable'`); n != 3 {
+		t.Fatalf("packs-only: %d purchasable of mcp, mcp-contacts, ai-assistant", n)
+	}
+	if n := h.ownerCount(`SELECT count(*) FROM extension_plan_rules WHERE plan_key = 'starter' AND extension_key = 'mcp-ai-profiles' AND state = 'purchasable'`); n != 1 {
+		t.Fatal("starter still includes mcp-ai-profiles")
+	}
 }

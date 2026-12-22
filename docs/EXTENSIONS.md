@@ -783,7 +783,11 @@ Each catalogue plan has a cell per built-in in `extension_plan_rules`
 now (`tenant_extension_rights`), a granted feature (`tenant_feature_grants`)
 or the company's override (`plan_overrides.features[f] = true`) gives it
 although the plan does not include it. An extension without a matrix row
-falls back to its manifest (`plans.included`, free or paid).
+falls back to its manifest (`plans.included`, free or paid). A cell is
+never better than the cells of what the extension requires (included >
+purchasable > hidden; `entitlements.ClampRequires`): the 00127 seed and a
+new plan's rows (`POST /platform/plans`) make a pack or the assistant
+purchasable where mcp is not included.
 
 Install refusals (409): `EXTENSION_NOT_OFFERED` (`extension`,
 `included_in`[]), `EXTENSION_PURCHASE_REQUIRED` (`extension`),
@@ -811,7 +815,8 @@ extension system and the features decide as before. What an inactive
 extension does: Public API keys and the gates answer 403
 `EXTENSION_NOT_ACTIVE` (details: the feature, `extension`, `state`);
 webhooks queue no deliveries and HTTP request steps fail; AI replies hand
-over with the reason `extension_inactive` and AI steps fail; MCP refuses
+over with the reason `extension_inactive`, and AI steps and "hand over to
+the AI" steps fail; MCP refuses
 connected apps; a pack's tools are withheld; the assistant's threads stay
 readable but take no new message. Automation steps fail with
 `extension_not_active` (the step's detail: `extension`, `state`): the steps
@@ -846,9 +851,9 @@ but uses, with the offer (`included`/`owned` install from the Market;
 
 | Because | Meaning |
 |---|---|
-| `plan_feature` | The feature was on before: the plan's frozen features, the company's overrides and its granted features. |
+| `plan_feature` | The feature was on before: the plan's frozen features, the company's overrides and its granted features, together with the features of what it requires (a pack's flag without `mcp_server` was never usable). |
 | `partner` | A notification provider; the Partner API needs `public-api`. |
-| `http_flows`, `ai_flows` | Active flows with HTTP request or AI steps. |
+| `http_flows`, `ai_flows` | Active flows with HTTP request steps, or with AI steps or a hand-over to the AI. |
 | `ai_conversations` | Conversations in an AI mode. |
 | `mcp_grants` | Connected MCP apps (live grants); `mcp` and the packs of their scopes. |
 | `api_keys` | API keys used in the last 30 days. |

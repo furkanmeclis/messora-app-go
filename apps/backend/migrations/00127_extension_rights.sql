@@ -76,28 +76,34 @@ CREATE POLICY platform_read ON tenant_extension_rights FOR SELECT TO messora_pla
 
 -- The matrix from today's plans: each moved feature becomes its extension
 -- (14 per plan),
--- included where the plan has the feature, purchasable elsewhere. MCP's
--- always-included packs (insights, market, support) have no row: they come
--- with the mcp extension.
+-- included where the plan has the feature, purchasable elsewhere. An
+-- extension that requires mcp (the packs, the assistant) is never better
+-- than mcp's cell: without mcp_server a pack's feature was never usable
+-- (the MCP endpoint and the assistant were refused), so it is purchasable.
+-- MCP's always-included packs (insights, market, support) have no row:
+-- they come with the mcp extension.
 INSERT INTO extension_plan_rules (plan_key, extension_key, state)
-SELECT p.key, m.extension_key, CASE WHEN p.features->>m.feature = 'true' THEN 'included' ELSE 'purchasable' END
+SELECT p.key, m.extension_key,
+       CASE WHEN p.features->>m.feature = 'true'
+                 AND (m.requires_feature IS NULL OR p.features->>m.requires_feature = 'true')
+            THEN 'included' ELSE 'purchasable' END
 FROM plans p
 CROSS JOIN (VALUES
-    ('public_api', 'public-api'),
-    ('webhooks', 'webhooks'),
-    ('ai_agents', 'ai-agents'),
-    ('mcp_server', 'mcp'),
-    ('ai_assistant', 'ai-assistant'),
-    ('mcp_contacts', 'mcp-contacts'),
-    ('mcp_inbox', 'mcp-inbox'),
-    ('mcp_messaging', 'mcp-messaging'),
-    ('mcp_templates', 'mcp-templates'),
-    ('mcp_campaigns', 'mcp-campaigns'),
-    ('mcp_automations', 'mcp-automations'),
-    ('mcp_webhooks', 'mcp-webhooks'),
-    ('mcp_library', 'mcp-library'),
-    ('mcp_ai_profiles', 'mcp-ai-profiles')
-) AS m (feature, extension_key)
+    ('public_api', 'public-api', NULL),
+    ('webhooks', 'webhooks', NULL),
+    ('ai_agents', 'ai-agents', NULL),
+    ('mcp_server', 'mcp', NULL),
+    ('ai_assistant', 'ai-assistant', 'mcp_server'),
+    ('mcp_contacts', 'mcp-contacts', 'mcp_server'),
+    ('mcp_inbox', 'mcp-inbox', 'mcp_server'),
+    ('mcp_messaging', 'mcp-messaging', 'mcp_server'),
+    ('mcp_templates', 'mcp-templates', 'mcp_server'),
+    ('mcp_campaigns', 'mcp-campaigns', 'mcp_server'),
+    ('mcp_automations', 'mcp-automations', 'mcp_server'),
+    ('mcp_webhooks', 'mcp-webhooks', 'mcp_server'),
+    ('mcp_library', 'mcp-library', 'mcp_server'),
+    ('mcp_ai_profiles', 'mcp-ai-profiles', 'mcp_server')
+) AS m (feature, extension_key, requires_feature)
 ON CONFLICT DO NOTHING;
 
 -- +goose Down

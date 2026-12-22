@@ -126,3 +126,26 @@ func TestAIStepWithoutAIAgents(t *testing.T) {
 		t.Fatalf("plan refusal: %+v", e)
 	}
 }
+
+// Handing a conversation to the AI needs ai-agents too (review I-1): the
+// step fails before the conversation is touched; handing to a person or
+// writing a note does not need it.
+func TestHandoffToAIWithoutAIAgents(t *testing.T) {
+	s := &Service{plans: planWith(map[string]entitlements.ExtState{"webhooks": entitlements.ExtActive})}
+	extensionStepError(t, s.inboxStep(tenantCtx(), nil, nil, &Step{Type: "handoff_to_ai"}, runCtx{}, nil), "ai-agents", entitlements.ExtNotInstalled)
+	s = &Service{plans: planWith(map[string]entitlements.ExtState{"ai-agents": entitlements.ExtPaused})}
+	extensionStepError(t, s.inboxStep(tenantCtx(), nil, nil, &Step{Type: "handoff_to_ai"}, runCtx{}, nil), "ai-agents", entitlements.ExtPaused)
+	// Not gated: the inbox is missing here, so they are skipped.
+	for _, typ := range []string{"handoff_to_human", "add_internal_note"} {
+		if res := s.inboxStep(tenantCtx(), nil, nil, &Step{Type: typ}, runCtx{}, nil); res.err != nil || res.outcome != "skipped" {
+			t.Fatalf("%s: %+v", typ, res)
+		}
+	}
+	// Active, or no extension system: passes the gate.
+	for _, p := range []entitlements.Provider{planWith(map[string]entitlements.ExtState{"ai-agents": entitlements.ExtActive}), planWith(nil)} {
+		s := &Service{plans: p}
+		if res := s.inboxStep(tenantCtx(), nil, nil, &Step{Type: "handoff_to_ai"}, runCtx{}, nil); res.err != nil || res.outcome != "skipped" {
+			t.Fatalf("passes the gate: %+v", res)
+		}
+	}
+}

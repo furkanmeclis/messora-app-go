@@ -84,6 +84,12 @@ func TestMatrixSeedFromFeatures(t *testing.T) {
 		{"bare", "public-api", "purchasable"},
 		{"bare", "mcp", "purchasable"},
 		{"bare", "mcp-ai-profiles", "purchasable"},
+		// Starter had the pack's feature but not mcp_server (review I-2):
+		// the pack is never better than mcp.
+		{"starter", "mcp", "purchasable"},
+		{"starter", "mcp-ai-profiles", "purchasable"},
+		{"growth", "mcp", "included"},
+		{"growth", "mcp-ai-profiles", "included"},
 		{"growth", "mcp-insights", ""},
 		{"growth", "mcp-market", ""},
 		{"growth", "mcp-support", ""},
@@ -106,12 +112,25 @@ func TestMatrixSeedFromFeatures(t *testing.T) {
 	}
 	if err := owner.QueryRow(ctx, `
 		SELECT count(*) FROM extension_plan_rules r JOIN plans p ON p.key = r.plan_key
-		WHERE (coalesce(p.features->>replace(CASE r.extension_key WHEN 'mcp' THEN 'mcp_server' ELSE r.extension_key END, '-', '_'), '') = 'true')
+		WHERE (coalesce(p.features->>replace(CASE r.extension_key WHEN 'mcp' THEN 'mcp_server' ELSE r.extension_key END, '-', '_'), '') = 'true'
+		       AND (r.extension_key NOT LIKE 'mcp-%' AND r.extension_key <> 'ai-assistant'
+		            OR coalesce(p.features->>'mcp_server', '') = 'true'))
 		      <> (r.state = 'included')`).Scan(&wrong); err != nil {
 		t.Fatal(err)
 	}
 	if wrong != 0 {
 		t.Errorf("%d matrix rows disagree with the plan's feature", wrong)
+	}
+	// No plan includes an extension that requires mcp while mcp is not
+	// included.
+	var orphans int
+	if err := owner.QueryRow(ctx, `
+		SELECT count(*) FROM extension_plan_rules r JOIN extension_plan_rules m ON m.plan_key = r.plan_key AND m.extension_key = 'mcp'
+		WHERE (r.extension_key LIKE 'mcp-%' OR r.extension_key = 'ai-assistant') AND r.state = 'included' AND m.state <> 'included'`).Scan(&orphans); err != nil {
+		t.Fatal(err)
+	}
+	if orphans != 0 {
+		t.Errorf("%d included rows whose mcp is not included", orphans)
 	}
 	if got := features(); !equalMaps(got, before) {
 		t.Errorf("plans.features changed:\n got %v\nwant %v", got, before)

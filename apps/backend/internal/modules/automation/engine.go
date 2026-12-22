@@ -66,8 +66,8 @@ const (
 	CodeRetriesExhausted = "retries_exhausted"
 	CodeStepFailed       = "step_failed"
 	// CodeExtensionNotActive: the step needs a built-in extension that is
-	// not active in the workspace (http_request: webhooks; AI steps:
-	// ai-agents). The step's detail names the extension and its state.
+	// not active in the workspace (http_request: webhooks; AI steps and
+	// handoff_to_ai: ai-agents). The step's detail names the extension and its state.
 	CodeExtensionNotActive = "extension_not_active"
 )
 
@@ -762,6 +762,13 @@ func (s *Service) exec(ctx context.Context, tx pgx.Tx, q *db.Queries, in Instr, 
 // ai_route_to_agent) or an internal note.
 func (s *Service) inboxStep(ctx context.Context, tx pgx.Tx, q *db.Queries, st *Step, rc runCtx, sum *Summary) stepResult {
 	next := rc.pc + 1
+	// Handing over to the AI needs the ai-agents extension, like the AI
+	// steps: without it the AI would only hand the conversation back.
+	if st.Type == "handoff_to_ai" {
+		if res := s.extensionGate(ctx, entitlements.AIAgents); res != nil {
+			return *res
+		}
+	}
 	if s.inbox == nil {
 		return stepResult{outcome: "skipped", next: next, detail: map[string]any{"reason": "inbox_unavailable"}}
 	}

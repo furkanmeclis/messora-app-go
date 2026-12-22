@@ -31,14 +31,17 @@ import (
 const (
 	// BecausePlanFeature: the feature the extension replaces was on —
 	// the plan's (frozen) features, the company's overrides and its
-	// granted features, as before the change.
+	// granted features, as before the change — together with the
+	// features of what it requires (a pack's flag without mcp_server was
+	// never usable).
 	BecausePlanFeature = "plan_feature"
 	// BecausePartner: a notification provider; the Partner API needs
 	// public-api.
 	BecausePartner = "partner"
 	// BecauseHTTPFlows: an active flow has an HTTP request step.
 	BecauseHTTPFlows = "http_flows"
-	// BecauseAIFlows: an active flow has an AI step.
+	// BecauseAIFlows: an active flow has an AI step or hands over to the
+	// AI.
 	BecauseAIFlows = "ai_flows"
 	// BecauseAIConversations: conversations are in an AI mode.
 	BecauseAIConversations = "ai_conversations"
@@ -193,8 +196,14 @@ func (t *TenantReport) fill(ctx context.Context, pool *pgxpool.Pool, plans entit
 		}
 	}
 	keys := entitlements.MatrixKeys()
+	// A feature counts only when what it needed was on too: an MCP pack's
+	// flag without mcp_server was never usable.
+	had := func(key string) bool {
+		f, ok := entitlements.MainFeature(key)
+		return ok && pl.Features[f]
+	}
 	for _, key := range keys {
-		if f, ok := entitlements.MainFeature(key); ok && pl.Features[f] {
+		if had(key) && !slices.ContainsFunc(requires[key], func(r string) bool { return !had(r) }) {
 			add(key, BecausePlanFeature)
 		}
 	}
@@ -277,7 +286,7 @@ func readUsage(ctx context.Context, pool *pgxpool.Pool, now time.Time) (Usage, e
 				continue
 			}
 			hasHTTP = hasHTTP || in.Step.Type == "http_request"
-			hasAI = hasAI || automation.IsAIStep(in.Step.Type)
+			hasAI = hasAI || automation.IsAIStep(in.Step.Type) || in.Step.Type == "handoff_to_ai"
 		}
 		if hasHTTP {
 			u.HTTPFlows++

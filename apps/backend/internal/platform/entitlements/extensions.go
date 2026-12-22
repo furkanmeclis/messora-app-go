@@ -101,6 +101,37 @@ func MatrixKeys() []string {
 	return out
 }
 
+// offerRank orders the matrix states: included > purchasable > hidden.
+func offerRank(state string) int {
+	switch state {
+	case OfferIncluded:
+		return 2
+	case OfferPurchasable:
+		return 1
+	}
+	return 0
+}
+
+// ClampRequires lowers each extension's matrix cell in rules (one plan's
+// row: extension → state) to the weakest cell of the extensions it
+// requires, through chains: a plan never includes an extension that
+// cannot be installed without buying another (an MCP pack without mcp).
+// A requirement without a cell leaves the cell alone.
+func ClampRequires(rules map[string]string, requires map[string][]string) {
+	for changed := true; changed; {
+		changed = false
+		for key, state := range rules {
+			for _, r := range requires[key] {
+				if rs, ok := rules[r]; ok && offerRank(rs) < offerRank(state) {
+					state = rs
+					rules[key] = rs
+					changed = true
+				}
+			}
+		}
+	}
+}
+
 // Extension returns the extension's state in the workspace: "" when the
 // plan has no extension system (Default, Static, a tenant without a
 // plan), ExtNotInstalled when it has one and key is not installed.

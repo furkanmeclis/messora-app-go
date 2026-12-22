@@ -64,6 +64,19 @@ func TestPlanEditorMovedFeatures(t *testing.T) {
 		rules["webhooks"] != entitlements.OfferPurchasable || rules["ai-assistant"] != entitlements.OfferPurchasable {
 		t.Fatalf("rules: %v", rules)
 	}
+	// A pack (or the assistant) is never better than mcp, which it
+	// requires (review I-2): without mcp_server they are purchasable.
+	rules = seedRules([]byte(`{"mcp_server": false, "mcp_ai_profiles": true, "mcp_contacts": true, "ai_assistant": true}`))
+	for _, k := range []string{"mcp", "mcp-ai-profiles", "mcp-contacts", "ai-assistant"} {
+		if rules[k] != entitlements.OfferPurchasable {
+			t.Fatalf("without mcp: %s = %s", k, rules[k])
+		}
+	}
+	rules = seedRules([]byte(`{"mcp_server": true, "mcp_ai_profiles": true, "ai_assistant": true}`))
+	if rules["mcp"] != entitlements.OfferIncluded || rules["mcp-ai-profiles"] != entitlements.OfferIncluded ||
+		rules["ai-assistant"] != entitlements.OfferIncluded || rules["mcp-contacts"] != entitlements.OfferPurchasable {
+		t.Fatalf("with mcp: %v", rules)
+	}
 }
 
 // The plan.update audit entry does not claim the moved features an older
