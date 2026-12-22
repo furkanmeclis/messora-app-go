@@ -816,8 +816,10 @@ What the assistant may install (owner's answer O-1, 2026-12-22):
   and the search's Market hits leave such a pack out when the in-panel
   assistant asks (`principal.Assistant`). Leaving it out, rather than
   marking it unavailable, means the model can neither install nor suggest
-  it, and the API keeps its shape. Members see the Market unchanged. A
-  workspace whose plan cannot be read hides every pack that requires
+  it, and the API keeps its shape. Members see the Market unchanged. If
+  the assistant reads such a pack by key (`get_extension`, e.g. when the
+  member names it), the tool answers `REQUIRES_INACTIVE` with the same
+  details instead of the extension. A workspace whose plan cannot be read hides every pack that requires
   anything from the assistant. A plan without the extension system (the
   default plan, self-host) has no states and hides nothing.
 - **No ready-made automations.** `list_automation_presets` and
@@ -920,7 +922,8 @@ is still read on the read-only one. Each install:
 - writes **no consent row**: nobody accepted a privacy declaration;
 - gets one platform audit entry: `extension.install`, the workspace as
   `tenant_id`, and `changes` = `extension`, `source: extensions-report`,
-  `offer` and `because` (the report's reasons).
+  `offer`, `because` (the report's reasons) and `operator` (the OS user
+  and host that ran the command, `user@host`).
 
 An extension whose requirement failed fails without being tried. After the
 run the command drops its plan cache (`InvalidateAll`). Other processes
@@ -930,7 +933,10 @@ The command prints a summary (installed, already installed, needs the
 owner, failed) and exits non-zero when any install, audit entry or
 workspace read failed. A second run installs nothing more.
 
-The installs and their audit entries are separate transactions. If an
-audit entry fails, the step is reported failed although the extension is
-installed. Check `platform_audit_logs` before running the command again.
+The installs and their audit entries are separate transactions (the
+install is tenant work, the entry platform work). If only the audit entry
+fails, the extension stays installed and what requires it still
+installs. The step is flagged `audit_failed`, counts as a failure (non-zero
+exit), and its note holds the whole entry as JSON so it can be written by
+hand. A second run does not write it: the extension is installed by then.
 

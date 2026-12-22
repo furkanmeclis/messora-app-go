@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"os/user"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -32,8 +33,9 @@ it installs and changes nothing (docs/EXTENSIONS.md §15).
 offers (included or owned), each after what it requires; purchasable and
 hidden ones are left to the owner. Without --yes it is a dry run and
 changes nothing. With --yes it installs them (no privacy consent is
-recorded for anyone), writes a platform audit entry per installation and
-exits non-zero when any install failed.
+recorded for anyone), writes a platform audit entry per installation
+naming the OS user and host that ran it, and exits non-zero when any
+install or audit entry failed.
 `
 
 // errHandInstallsFailed is the exit error of an install run with failures.
@@ -82,7 +84,7 @@ func RunAdminExtensionsReport(ctx context.Context, args []string) error {
 		}
 		defer rw.Close()
 	}
-	err = extensionsReport(ctx, reportRun{RO: ro, RW: rw, Which: *which, JSON: *asJSON, Install: *install, Log: log}, os.Stdout)
+	err = extensionsReport(ctx, reportRun{RO: ro, RW: rw, Which: *which, JSON: *asJSON, Install: *install, Operator: operator(), Log: log}, os.Stdout)
 	if err != nil {
 		_, _ = fmt.Fprintln(os.Stderr, "messora admin extensions-report:", err)
 	}
@@ -97,7 +99,26 @@ type reportRun struct {
 	Which   string
 	JSON    bool
 	Install bool
-	Log     *slog.Logger
+	// Operator names who ran the command in the audit entries
+	// (operator()).
+	Operator string
+	Log      *slog.Logger
+}
+
+// operator is who runs the command, for the audit entries: the OS user
+// and the host ("user@host"), or what of them is known.
+func operator() string {
+	name := os.Getenv("USER")
+	if u, err := user.Current(); err == nil && u.Username != "" {
+		name = u.Username
+	}
+	if name == "" {
+		name = "unknown"
+	}
+	if host, err := os.Hostname(); err == nil && host != "" {
+		return name + "@" + host
+	}
+	return name
 }
 
 // extensionsReport reads the report on the read-only pool and prints it,
@@ -120,7 +141,7 @@ func extensionsReport(ctx context.Context, r reportRun, out io.Writer) error {
 		planDB := entitlements.NewDBProvider(r.RW, entitlements.NewSettingsProvider(r.RW))
 		svc := extensions.New(r.RW, extensions.Options{Plans: func() entitlements.Provider { return planDB }, Logger: r.Log,
 			Invalidate: planDB.Invalidate, Flag: platformcfg.NewSource(r.RW).Flag})
-		run = extensions.RunHandInstalls(ctx, run, svc.InstallIncluded, extensions.RecordHandInstall(r.RW))
+		run = extensions.RunHandInstalls(ctx, run, r.Operator, svc.InstallIncluded, extensions.RecordHandInstall(r.RW))
 		// The plans read the installations: drop every cached one. Other
 		// processes follow within their cache's TTL (docs/EXTENSIONS.md §15.3).
 		planDB.InvalidateAll()

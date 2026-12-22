@@ -12,6 +12,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/builtin"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
 // Owner's answer O-1.1 (2026-12-22): the assistant never installs a
@@ -141,5 +142,40 @@ func TestPrepareContentPackNeedsActiveRequires(t *testing.T) {
 	if prep := svc.Prepare(ctx, tool, args("shop-sync")); prep.Refusal == nil || prep.Refusal.Code != "MARKET_ONLY" ||
 		!strings.Contains(prep.Refusal.Text, "/market/shop-sync") {
 		t.Fatalf("integration: %+v", prep)
+	}
+}
+
+// Review M-4: get_extension answers the assistant REQUIRES_INACTIVE for a
+// content pack that is not ready, as its listing and search leave it
+// out; a member through a connected app, and a ready pack, read it as
+// before.
+func TestGetExtensionUnreadyForAssistant(t *testing.T) {
+	tool, ok := catalogue(t).Tool("get_extension")
+	if !ok {
+		t.Fatal("no tool get_extension")
+	}
+	tid := uuid.New()
+	plan := entitlements.Default()
+	plan.Extensions = map[string]entitlements.ExtState{"mcp": entitlements.ExtActive}
+	svc := &Service{o: Options{Plans: entitlements.ProviderFunc(func(context.Context, uuid.UUID) (entitlements.Plan, error) { return plan, nil })}}
+	svc.SetAPI(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"data":{"key":"hooks-pack","name":"Hooks pack","version":"1.0.0","kind":"content","free":true,` +
+			`"privacy":{"version":2},"offer":{"state":"included","requires":["webhooks"]}}}`))
+	}))
+	member := &principal.Principal{Kind: principal.KindUser, ID: uuid.New()}
+	assistant := *member
+	assistant.Assistant = &principal.Assistant{ThreadID: uuid.New()}
+	args := map[string]any{"extensionKey": "hooks-pack"}
+	ctx := tenant.WithID(t.Context(), tid)
+	if out := svc.Invoke(principal.With(ctx, &assistant), tool, args); !out.IsError || out.Code != CodeRequiresInactive ||
+		!strings.Contains(out.Text, `"webhooks":"not_installed"`) {
+		t.Fatalf("assistant, not ready: %+v", out)
+	}
+	if out := svc.Invoke(principal.With(ctx, member), tool, args); out.IsError || !strings.Contains(out.Text, "Hooks pack") {
+		t.Fatalf("member: %+v", out)
+	}
+	plan.Extensions["webhooks"] = entitlements.ExtActive
+	if out := svc.Invoke(principal.With(ctx, &assistant), tool, args); out.IsError || !strings.Contains(out.Text, "Hooks pack") {
+		t.Fatalf("assistant, ready: %+v", out)
 	}
 }

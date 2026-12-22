@@ -246,10 +246,12 @@ var toolDefs = []toolDef{
 		Description: "The workspace's installed extensions with each item they added and its state (present, changed, submitted, missing; automations switched on)."},
 	{Name: "list_extension_connections", Category: "market", Op: "listExtensionConnections", Title: "List an extension's connections",
 		Description: "The accounts (stores) an installed extension is connected to, with their status and health: whether they work and what failed last."},
-	{Name: "install_extension", Category: "market", Op: "installExtension", Title: "Install a free extension", FreeOnly: true, AssistantOnly: true,
-		Description: "Installs a free extension. Read it with get_extension first and show the member its privacy declaration: installing accepts it " +
-			"(accept_privacy: true, privacy_version: the declaration's version). A content pack's items are created as drafts and disabled automations; " +
-			"nothing is sent to anyone. A paid extension is refused: give the member the Market link from the answer."},
+	{Name: "install_extension", Category: "market", Op: "installExtension", Title: "Install a ready content pack", FreeOnly: true, AssistantOnly: true,
+		Description: "Installs a free content pack (kind: content) once the member confirms it, and only when every extension it requires " +
+			"(offer.requires) is installed and active in the workspace; otherwise it is refused (REQUIRES_INACTIVE). Read it with get_extension " +
+			"first and show the member its privacy declaration: installing accepts it (accept_privacy: true, privacy_version: the declaration's " +
+			"version). The pack's items are created as drafts and disabled automations; nothing is sent to anyone. Built-in extensions, " +
+			"integrations, other kinds and paid extensions are installed by a member in the Market: give them the Market link from the answer."},
 
 	// AI profiles (docs/AI.md): reading and changing a number's AI agent,
 	// and handing a conversation to it. Creating and deleting a profile

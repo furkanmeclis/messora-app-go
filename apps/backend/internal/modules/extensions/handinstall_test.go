@@ -133,14 +133,15 @@ func TestRunHandInstalls(t *testing.T) {
 		}
 		return true, nil
 	}
-	record := func(_ context.Context, s HandInstallStep) error {
-		recorded = append(recorded, s.Extension)
-		if len(s.Because) == 0 || s.Offer == "" {
-			t.Errorf("audit without reasons: %+v", s)
+	record := func(_ context.Context, e HandAuditEntry) error {
+		recorded = append(recorded, e.Changes["extension"].(string))
+		if e.Action != "extension.install" || e.TenantID != a || e.Changes["source"] != HandInstallSource ||
+			e.Changes["operator"] != "ops@host" || e.Changes["offer"] == "" || len(e.Changes["because"].([]string)) == 0 {
+			t.Errorf("audit entry: %+v", e)
 		}
 		return nil
 	}
-	run := RunHandInstalls(t.Context(), rep.InstallPlan(), install, record)
+	run := RunHandInstalls(t.Context(), rep.InstallPlan(), "ops@host", install, record)
 	if run.DryRun {
 		t.Fatal("still a dry run")
 	}
@@ -158,8 +159,7 @@ func TestRunHandInstalls(t *testing.T) {
 	if run.Failed() != 1 || !strings.Contains(run.Steps[6].Note, "lock timeout") {
 		t.Fatalf("failed: %d %+v", run.Failed(), run.Steps[6])
 	}
-	// A failed requirement fails what requires it, without trying it; a
-	// failed audit entry is a failure too.
+	// A failed requirement fails what requires it, without trying it.
 	calls, recorded = nil, nil
 	install = func(_ context.Context, _ uuid.UUID, key string) (bool, error) {
 		calls = append(calls, key)
@@ -168,23 +168,50 @@ func TestRunHandInstalls(t *testing.T) {
 		}
 		return true, nil
 	}
-	run = RunHandInstalls(t.Context(), rep.InstallPlan(), install, func(context.Context, HandInstallStep) error { return errors.New("audit down") })
+	run = RunHandInstalls(t.Context(), rep.InstallPlan(), "ops@host", install, func(context.Context, HandAuditEntry) error { return nil })
 	if !slices.Equal(calls, []string{"mcp", "ai-agents"}) {
 		t.Fatalf("installs after mcp failed: %v", calls)
 	}
 	want = []string{"mcp=failed", "ai-assistant=failed", "mcp-contacts=failed", "mcp-inbox=failed", "webhooks=needs_owner",
-		"public-api=needs_owner", "ai-agents=failed"}
+		"public-api=needs_owner", "ai-agents=installed"}
 	if got := outcomes(run.Steps); !slices.Equal(got, want) {
 		t.Fatalf("blocked run:\n got %v\nwant %v", got, want)
 	}
-	if run.Failed() != 5 || !strings.Contains(run.Steps[1].Note, "mcp") || !strings.Contains(run.Steps[6].Note, "audit down") {
+	if run.Failed() != 4 || !strings.Contains(run.Steps[1].Note, "mcp") {
 		t.Fatalf("failed: %d %+v", run.Failed(), run.Steps)
+	}
+	// A failed audit entry is a failure, but the extension is installed:
+	// what requires it still installs, and the entry is printed whole so it
+	// can be written by hand.
+	calls = nil
+	install = func(_ context.Context, _ uuid.UUID, key string) (bool, error) {
+		calls = append(calls, key)
+		return true, nil
+	}
+	run = RunHandInstalls(t.Context(), rep.InstallPlan(), "ops@host", install, func(_ context.Context, e HandAuditEntry) error {
+		if e.Changes["extension"] == "mcp" {
+			return errors.New("audit down")
+		}
+		return nil
+	})
+	if !slices.Equal(calls, []string{"mcp", "ai-assistant", "mcp-contacts", "mcp-inbox", "ai-agents"}) {
+		t.Fatalf("installs after mcp's audit failed: %v", calls)
+	}
+	want = []string{"mcp=installed", "ai-assistant=installed", "mcp-contacts=installed", "mcp-inbox=installed", "webhooks=needs_owner",
+		"public-api=needs_owner", "ai-agents=installed"}
+	if got := outcomes(run.Steps); !slices.Equal(got, want) {
+		t.Fatalf("audit failed run:\n got %v\nwant %v", got, want)
+	}
+	m := run.Steps[0]
+	if run.Failed() != 1 || !m.AuditFailed || !strings.Contains(m.Note, "audit down") || !strings.Contains(m.Note, `"source":"extensions-report"`) ||
+		!strings.Contains(m.Note, `"tenant_id":"`+a.String()+`"`) || !strings.Contains(m.Note, `"operator":"ops@host"`) {
+		t.Fatalf("audit failed step: %d %+v", run.Failed(), m)
 	}
 	var text bytes.Buffer
 	if err := run.WriteText(&text); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(text.String(), "dry run") || !strings.Contains(text.String(), "5 failed") {
+	if strings.Contains(text.String(), "dry run") || !strings.Contains(text.String(), "1 failed") || !strings.Contains(text.String(), "audit down") {
 		t.Fatalf("text:\n%s", text.String())
 	}
 }

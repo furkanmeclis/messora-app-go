@@ -151,6 +151,9 @@ func (s *Service) Invoke(ctx context.Context, t *Tool, args map[string]any) Outc
 	if rec.status == http.StatusNoContent || len(env.Data) == 0 {
 		return Outcome{Status: rec.status, Text: `{"ok":true}`, Structured: map[string]any{"ok": true}}
 	}
+	if r := s.unreadyPack(ctx, t, env.Data); r != nil {
+		return *r
+	}
 	out := map[string]any{"data": env.Data}
 	if c, ok := env.Meta["next_cursor"].(string); ok && c != "" {
 		out["next_cursor"] = c

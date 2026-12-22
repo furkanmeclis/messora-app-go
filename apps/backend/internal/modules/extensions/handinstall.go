@@ -54,6 +54,9 @@ type HandInstallStep struct {
 	Outcome   string    `json:"outcome"`
 	// Note says why it needs the owner or failed.
 	Note string `json:"note,omitempty"`
+	// AuditFailed: installed, but its audit entry could not be written
+	// (Note has the entry, to write by hand). It counts as a failure.
+	AuditFailed bool `json:"audit_failed,omitempty"`
 	// requires are the extensions it requires among the workspace's
 	// steps.
 	requires []string
@@ -119,11 +122,30 @@ func (r Report) InstallPlan() HandInstallRun {
 	return run
 }
 
+// HandAuditEntry is a hand install's platform audit entry.
+type HandAuditEntry struct {
+	Action     string         `json:"action"`
+	EntityType string         `json:"entity_type"`
+	TenantID   uuid.UUID      `json:"tenant_id"`
+	Changes    map[string]any `json:"changes"`
+}
+
+// auditEntry is s's audit entry: extension.install, the workspace as
+// tenant, the report's reasons, and operator (who ran the command).
+func (s HandInstallStep) auditEntry(operator string) HandAuditEntry {
+	return HandAuditEntry{Action: "extension.install", EntityType: "extension", TenantID: s.TenantID,
+		Changes: map[string]any{"extension": s.Extension, "source": HandInstallSource, "offer": s.Offer, "because": s.Because,
+			"operator": operator}}
+}
+
 // RunHandInstalls runs plan: install (InstallIncluded) for each step to
-// install, in order, and record (the platform audit entry) for each new
-// installation. A step whose requirement failed fails without a try.
-func RunHandInstalls(ctx context.Context, plan HandInstallRun, install func(ctx context.Context, tid uuid.UUID, key string) (bool, error),
-	record func(ctx context.Context, s HandInstallStep) error) HandInstallRun {
+// install, in order, and record (the platform audit entry, naming
+// operator) for each new installation. A step whose requirement failed
+// fails without a try. A failed audit entry is a failure, but the
+// extension is installed, so what requires it goes on; the step's note
+// holds the entry as JSON.
+func RunHandInstalls(ctx context.Context, plan HandInstallRun, operator string, install func(ctx context.Context, tid uuid.UUID, key string) (bool, error),
+	record func(ctx context.Context, e HandAuditEntry) error) HandInstallRun {
 	run := HandInstallRun{Steps: make([]HandInstallStep, 0, len(plan.Steps))}
 	failed := map[uuid.UUID]map[string]bool{}
 	fail := func(s HandInstallStep, note string) HandInstallStep {
@@ -151,8 +173,11 @@ func RunHandInstalls(ctx context.Context, plan HandInstallRun, install func(ctx 
 			s.Outcome = HandAlreadyInstalled
 		default:
 			s.Outcome = HandInstalled
-			if err := record(ctx, s); err != nil {
-				s = fail(s, "installed, but the audit entry failed: "+err.Error())
+			e := s.auditEntry(operator)
+			if err := record(ctx, e); err != nil {
+				entry, _ := json.Marshal(e)
+				s.AuditFailed = true
+				s.Note = "installed, but the audit entry failed (" + err.Error() + "); write it by hand: " + string(entry)
 			}
 		}
 		run.Steps = append(run.Steps, s)
@@ -160,13 +185,12 @@ func RunHandInstalls(ctx context.Context, plan HandInstallRun, install func(ctx 
 	return run
 }
 
-// RecordHandInstall writes a hand install's platform audit entry
-// (extension.install, the workspace as tenant, the report's reasons).
-func RecordHandInstall(pool *pgxpool.Pool) func(ctx context.Context, s HandInstallStep) error {
-	return func(ctx context.Context, s HandInstallStep) error {
-		tid := s.TenantID
-		return audit.Record(tenant.Platform(ctx), db.New(pool), audit.Entry{Action: "extension.install", EntityType: "extension", Tenant: &tid,
-			Changes: map[string]any{"extension": s.Extension, "source": HandInstallSource, "offer": s.Offer, "because": s.Because}})
+// RecordHandInstall writes a hand install's platform audit entry.
+func RecordHandInstall(pool *pgxpool.Pool) func(ctx context.Context, e HandAuditEntry) error {
+	return func(ctx context.Context, e HandAuditEntry) error {
+		tid := e.TenantID
+		return audit.Record(tenant.Platform(ctx), db.New(pool), audit.Entry{Action: e.Action, EntityType: e.EntityType, Tenant: &tid,
+			Changes: e.Changes})
 	}
 }
 
@@ -174,7 +198,7 @@ func RecordHandInstall(pool *pgxpool.Pool) func(ctx context.Context, s HandInsta
 func (r HandInstallRun) Failed() int {
 	n := 0
 	for _, s := range r.Steps {
-		if s.Outcome == HandFailed {
+		if s.Outcome == HandFailed || s.AuditFailed {
 			n++
 		}
 	}
@@ -221,10 +245,10 @@ func (r HandInstallRun) WriteText(w io.Writer) error {
 		p("\n")
 	}
 	if r.DryRun {
-		p("%d to install, %d need the owner, %d failed.\n", count[HandWouldInstall], count[HandNeedsOwner], count[HandFailed])
+		p("%d to install, %d need the owner, %d failed.\n", count[HandWouldInstall], count[HandNeedsOwner], r.Failed())
 	} else {
 		p("%d installed, %d already installed, %d need the owner, %d failed.\n", count[HandInstalled], count[HandAlreadyInstalled],
-			count[HandNeedsOwner], count[HandFailed])
+			count[HandNeedsOwner], r.Failed())
 	}
 	p("Needs the owner: purchasable or hidden on the plan (a purchase, a right or the platform admin's override), or it requires one that is.\n")
 	return tw.Flush()

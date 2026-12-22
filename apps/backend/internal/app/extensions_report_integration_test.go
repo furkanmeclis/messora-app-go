@@ -354,7 +354,7 @@ func TestExtensionsReportInstall(t *testing.T) {
 	}
 	run := func(yes bool) (extensions.HandInstallRun, string, error) {
 		t.Helper()
-		r := reportRun{RO: ro, Install: true, JSON: true}
+		r := reportRun{RO: ro, Install: true, JSON: true, Operator: "ops@test-host"}
 		if yes {
 			r.RW = rw
 		}
@@ -402,16 +402,23 @@ func TestExtensionsReportInstall(t *testing.T) {
 			t.Fatalf("dry run step %+v", s)
 		}
 	}
-	for _, k := range []string{"public-api", "webhooks", "ai-agents", "mcp"} {
+	// Growth includes mcp, the contacts pack and the assistant: both
+	// require mcp, so the order is tested.
+	for _, k := range []string{"public-api", "webhooks", "ai-agents", "mcp", "mcp-contacts", "ai-assistant"} {
 		if !slices.Contains(want[h.tenantID], k) {
 			t.Fatalf("A: %s not planned: %+v", k, plan.Steps)
 		}
 	}
-	// Requires order: mcp before what requires it.
+	// Requires order: mcp before what requires it, although the report
+	// lists the packs first.
 	for _, k := range []string{"mcp-contacts", "ai-assistant"} {
-		if p, ok := pos[h.tenantID.String()+k]; ok && p < pos[h.tenantID.String()+"mcp"] {
-			t.Fatalf("A: %s before mcp", k)
+		if pos[h.tenantID.String()+k] < pos[h.tenantID.String()+"mcp"] {
+			t.Fatalf("A: %s before mcp: %+v", k, plan.Steps)
 		}
+	}
+	offers := map[string]string{}
+	for _, s := range plan.Steps {
+		offers[s.TenantID.String()+s.Extension] = s.Offer
 	}
 	if slices.Contains(want[b.tenantID], "webhooks") || owner == 0 {
 		t.Fatalf("B: hidden webhooks planned (%d need the owner): %+v", owner, plan.Steps)
@@ -450,7 +457,8 @@ func TestExtensionsReportInstall(t *testing.T) {
 	for id, keys := range want {
 		for _, k := range keys {
 			if n := h.ownerCount(`SELECT count(*) FROM platform_audit_logs WHERE action = 'extension.install' AND tenant_id = $1
-				AND changes->>'extension' = $2 AND changes->>'source' = 'extensions-report' AND jsonb_array_length(changes->'because') > 0`, id, k); n != 1 {
+				AND changes->>'extension' = $2 AND changes->>'source' = 'extensions-report' AND jsonb_array_length(changes->'because') > 0
+				AND changes->>'offer' = $3 AND changes->>'operator' = 'ops@test-host'`, id, k, offers[id.String()+k]); n != 1 {
 				t.Fatalf("%s %s: %d audit entries", id, k, n)
 			}
 		}

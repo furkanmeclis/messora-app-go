@@ -9,6 +9,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/builtin"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
 // Preparation is what a call needs before it runs, or before the in-panel
@@ -56,17 +57,7 @@ func (s *Service) Prepare(ctx context.Context, t *Tool, args map[string]any) Pre
 		out.Status = 0
 		return Preparation{Refusal: &out}
 	}
-	var ext struct {
-		Key     string          `json:"key"`
-		Name    string          `json:"name"`
-		Version string          `json:"version"`
-		Kind    string          `json:"kind"`
-		Free    bool            `json:"free"`
-		Privacy json.RawMessage `json:"privacy"`
-		Offer   struct {
-			Requires []string `json:"requires"`
-		} `json:"offer"`
-	}
+	var ext extensionInfo
 	if raw, ok := out.Structured["data"].(json.RawMessage); !ok || json.Unmarshal(raw, &ext) != nil || ext.Key == "" {
 		r := errorOutcome(0, "EXTENSION_UNREADABLE", "The extension could not be read: try again", nil)
 		return Preparation{Refusal: &r}
@@ -83,7 +74,7 @@ func (s *Service) Prepare(ctx context.Context, t *Tool, args map[string]any) Pre
 			"A member installs it in the Market: "+link, map[string]any{"market_url": link})
 		return Preparation{Refusal: &r}
 	}
-	if ext.Kind != "content" {
+	if ext.Kind != kindContent {
 		link := s.panelLink(ctx, "/market/"+url.PathEscape(ext.Key))
 		r := errorOutcome(0, "MARKET_ONLY", ext.Name+" is not a content pack: only a member installs it, in the Market: "+link,
 			map[string]any{"market_url": link})
@@ -95,6 +86,44 @@ func (s *Service) Prepare(ctx context.Context, t *Tool, args map[string]any) Pre
 	notice, _ := json.Marshal(map[string]any{"key": ext.Key, "name": ext.Name, "version": ext.Version, "privacy": ext.Privacy,
 		"market_url": s.panelLink(ctx, "/market/"+url.PathEscape(ext.Key))})
 	return Preparation{Extension: notice}
+}
+
+// kindContent is a content pack's kind: the only one tools install.
+const kindContent = "content"
+
+// extensionInfo is what Prepare and unreadyPack read of an extension
+// (GET /extensions/{key}).
+type extensionInfo struct {
+	Key     string          `json:"key"`
+	Name    string          `json:"name"`
+	Version string          `json:"version"`
+	Kind    string          `json:"kind"`
+	Free    bool            `json:"free"`
+	Privacy json.RawMessage `json:"privacy"`
+	Offer   struct {
+		Requires []string `json:"requires"`
+	} `json:"offer"`
+}
+
+// getExtensionTool is the tool that reads one extension.
+const getExtensionTool = "get_extension"
+
+// unreadyPack is get_extension's answer for the in-panel assistant when
+// data is a content pack an extension it requires is not active for:
+// REQUIRES_INACTIVE, as the assistant's listing and search leave it out
+// (owner's answer O-1). nil otherwise.
+func (s *Service) unreadyPack(ctx context.Context, t *Tool, data json.RawMessage) *Outcome {
+	if t.Name != getExtensionTool {
+		return nil
+	}
+	if p := principal.From(ctx); p == nil || p.Assistant == nil {
+		return nil
+	}
+	var ext extensionInfo
+	if json.Unmarshal(data, &ext) != nil || ext.Kind != kindContent {
+		return nil
+	}
+	return s.requiresInactive(ctx, ext.Name, ext.Offer.Requires)
 }
 
 // requiresInactive refuses a content pack while an extension it requires

@@ -63,7 +63,8 @@ assistant card of Platform settings → AI keys.
    installed and active in the workspace (details `missing`, `state`,
    `market_url`; owner's answer O-1, docs/EXTENSIONS.md §15.2); no
    card appears. The assistant's own `list_extensions` and search leave
-   such a pack out, so it neither suggests nor installs it. It has no
+   such a pack out, and its `get_extension` answers `REQUIRES_INACTIVE`
+   for it, so it neither suggests nor installs it. It has no
    tools for the ready-made automations (`list_automation_presets`,
    `install_automation_preset`) until they move to the Market. For a ready
    content pack the call carries
