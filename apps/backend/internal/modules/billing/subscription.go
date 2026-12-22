@@ -777,11 +777,15 @@ func (s *Service) Tick(ctx context.Context) (TickResult, error) {
 			return err
 		}
 		if !hasRenewal && t.SubscriptionStatus == StatusActive && !now.Before(end.AddDate(0, 0, -pricing.API.RenewalLeadDays)) {
-			profile, profileErr := q.GetBillingProfile(ctx)
+			_, profileErr := q.GetBillingProfile(ctx)
 			if profileErr != nil && !errors.Is(profileErr, pgx.ErrNoRows) {
 				return profileErr
 			}
-			currency := CurrencyOf(profile.Country)
+			region, err := q.GetTenantCountry(ctx)
+			if err != nil {
+				return err
+			}
+			currency := CurrencyOf(region)
 			pr, rated := pricing.PricesIn(currency, now)
 			tm := terms{}
 			if profileErr == nil && rated {

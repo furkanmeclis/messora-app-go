@@ -140,7 +140,8 @@ const billing = {
         phone: 'Phone',
         saved: 'Invoice details saved.',
         country: 'Country',
-        countryHint: 'Decides which tax applies.',
+        countryHint: 'The company’s region; it decides the currency and tax.',
+        countryChange: 'Change the region',
         taxNumber: 'Tax number (if you have one, with its country prefix)',
     },
     docs: {

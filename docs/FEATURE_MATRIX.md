@@ -30,6 +30,7 @@
 |---|---|---|
 | İlk kurulum: platform yöneticisi açılış bağlantısı (`messora migrate`) + `messora admin create` (setup sihirbazı kaldırıldı) | 17 | Implemented |
 | Self sign-up (firma + alt alan adı), e-posta doğrulama | 17 | Implemented |
+| Firma ve kişi bölgesi (kayıtta ülke; firma bölgesi yalnızca ödemeyi — TL + KDV ya da ABD doları — ve İYS eklentisinin önerilmesini etkiler, İYS kapsamı alıcıya göredir; kişi bölgesi dil/saat önerisi ve yasal bağlantılar; ilk belgeden sonra kilit, platform yöneticisi gerekçeyle değiştirir) | 17 | Implemented |
 | Global hesap + firma üyelikleri, firma değiştirme | 17 | Implemented |
 | Platform yönetici paneli (firmalar, alan adları, askıya alma, hesaplar, destek erişimi, fiyat kartı) | 17 | Implemented |
 | Login / logout, oturum yönetimi | 2 | Implemented |

@@ -73,9 +73,11 @@ func (h *harness) tryPriceRate(rate string) {
 	h.svc.billing.InvalidateSettings()
 }
 
-// foreignProfile enters invoice details abroad (Germany): dollar prices.
+// foreignProfile moves the company to Germany and enters invoice details
+// there: dollar prices.
 func (h *harness) foreignProfile(token string) {
 	h.t.Helper()
+	h.setRegion("DE")
 	h.expect(h.do(call{method: "PUT", path: "/api/v1/billing/profile", token: token, body: map[string]any{"kind": "company",
 		"title": "Beispiel GmbH (" + h.host + ")", "country": "DE", "tax_number": "DE 123456789", "address": "Musterstr. 1",
 		"city": "Berlin", "email": "rechnung@" + h.host}}), 200, "")

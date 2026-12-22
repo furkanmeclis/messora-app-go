@@ -39,12 +39,14 @@ func brandingFromAPI(b api.PlatformBrandingSettings) platformcfg.Branding {
 }
 
 func legalToAPI(l platformcfg.Legal) api.PlatformLegalSettings {
-	return api.PlatformLegalSettings{PrivacyUrl: l.PrivacyURL, TermsUrl: l.TermsURL, CookiesUrl: l.CookiesURL, DataRequestUrl: l.DataRequestURL}
+	return api.PlatformLegalSettings{PrivacyUrl: l.PrivacyURL, TermsUrl: l.TermsURL, CookiesUrl: l.CookiesURL, DataRequestUrl: l.DataRequestURL,
+		KvkkUrl: &l.KVKKURL}
 }
 
 func legalFromAPI(l api.PlatformLegalSettings) platformcfg.Legal {
 	t := strings.TrimSpace
-	return platformcfg.Legal{PrivacyURL: t(l.PrivacyUrl), TermsURL: t(l.TermsUrl), CookiesURL: t(l.CookiesUrl), DataRequestURL: t(l.DataRequestUrl)}
+	return platformcfg.Legal{PrivacyURL: t(l.PrivacyUrl), TermsURL: t(l.TermsUrl), CookiesURL: t(l.CookiesUrl), DataRequestURL: t(l.DataRequestUrl),
+		KVKKURL: t(deref(l.KvkkUrl))}
 }
 
 func (s *Service) readRuntime(ctx context.Context) (platformcfg.Settings, fairness.Settings, error) {

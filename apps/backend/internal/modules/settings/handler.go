@@ -41,6 +41,8 @@ type Handler struct {
 	logoLimit func(ctx context.Context) int64
 	// limits reports the logo's storage notifications (nil: none).
 	limits *notify.Limits
+	// region serves the company's region.
+	region *RegionService
 }
 
 // SetPlans installs the plan provider.

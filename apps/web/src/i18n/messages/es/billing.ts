@@ -142,7 +142,9 @@ const billing: Messages['billing'] = {
         phone: 'Teléfono',
         saved: 'Datos de facturación guardados.',
         country: 'País',
-        countryHint: 'Determina el impuesto aplicable.',
+        countryHint:
+            'La región de la empresa; determina la moneda y el impuesto.',
+        countryChange: 'Cambiar la región',
         taxNumber: 'Número fiscal (si lo tiene, con el prefijo del país)',
     },
     docs: {

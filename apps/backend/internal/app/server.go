@@ -648,6 +648,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	sh.SetPlans(svc.planOf())
 	sh.SetLimits(svc.limits)
 	sh.SetLogoLimit(func(ctx context.Context) int64 { return svc.runtime.Get(ctx).Media.LogoBytes() })
+	sh.SetRegion(settings.NewRegionService(pool, svc.billing.RegionBilling))
 	ch := channels.NewHandler(svc.channels, channels.HandlerOptions{PublicURL: svc.cfg.PublicAppURL, WebhookBaseURL: svc.cfg.Meta.WebhookBaseURL}, log)
 	aih := ai.NewHandler(svc.ai, log)
 	nh := notify.NewHandler(svc.notify, log)

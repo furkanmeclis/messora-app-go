@@ -853,6 +853,8 @@ const apiTexts: ApiTexts = {
         'The test e-mail could not be sent: ':
             'Die Test-E-Mail konnte nicht gesendet werden: ',
         'Choose USD or TRY.': 'Wählen Sie USD oder TRY.',
+        'Say why the region changes.':
+            'Nennen Sie den Grund für die Änderung der Region.',
         'Choose a country.': 'Wählen Sie ein Land.',
         'A tax number has 4 to 20 letters and digits; leave it empty when you have none.':
             'Eine Steuernummer hat 4 bis 20 Buchstaben und Ziffern; lassen Sie das Feld leer, wenn Sie keine haben.',
@@ -1230,6 +1232,7 @@ const apiTexts: ApiTexts = {
             'Notiz zur Anfrage eines Unternehmens hinzugefügt',
         'tenant.ticket_update': 'Anfrage eines Unternehmens geändert',
         'tenant.unsuspend': 'Unternehmen wiederhergestellt',
+        'tenant.region_update': 'Region des Unternehmens geändert',
         'tenant.update': 'Unternehmen geändert',
         'user.device_revoke': 'Gerät abgemeldet',
         'user.disable': 'Benutzer deaktiviert',

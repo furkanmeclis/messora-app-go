@@ -118,6 +118,13 @@ const auth: Messages['auth'] = {
         terms: 'Acepto las {terms} y el {privacy}.',
         termsLink: 'condiciones del servicio',
         privacyLink: 'aviso de privacidad',
+        country: 'País de la empresa',
+        countryPlaceholder: 'Elija un país',
+        countryHint: 'Determina la moneda y el impuesto de sus facturas.',
+        countryBillingTry:
+            'Facturación en liras turcas con KDV, con tarjeta a través de PayTR o por transferencia.',
+        countryBillingUsd: 'Facturación en dólares estadounidenses.',
+        kvkkLink: 'Aviso KVKK (datos personales en Turquía)',
         submit: 'Crear cuenta',
         haveAccount: '¿Ya tiene una cuenta?',
         signin: 'Iniciar sesión',

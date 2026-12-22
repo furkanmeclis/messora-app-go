@@ -27,6 +27,7 @@ import type { User } from '@/lib/types';
 import { updateProfileAction } from '../../actions';
 import { LocaleField, TimezoneField } from '../../settings/fields';
 import { EmailChange } from './email-change';
+import { RegionField } from './region-field';
 import { Row, Section } from '../../settings/section';
 
 export function ProfileForm({ user }: { user: User }) {
@@ -36,6 +37,7 @@ export function ProfileForm({ user }: { user: User }) {
         name: user.name,
         timezone: user.timezone,
         locale: (isLocale(user.locale) ? user.locale : 'en') as Locale,
+        country: user.country ?? '',
     };
     const [saved, setSaved] = useState(initial);
     const [v, setV] = useState(initial);
@@ -55,6 +57,7 @@ export function ProfileForm({ user }: { user: User }) {
             form.set('name', v.name.trim());
             form.set('timezone', v.timezone);
             form.set('locale', v.locale);
+            if (v.country) form.set('country', v.country);
             const r = await updateProfileAction(null, form);
             if (notify(r)) {
                 setSaved(v);
@@ -63,7 +66,9 @@ export function ProfileForm({ user }: { user: User }) {
         });
     const dirtyPersonal = v.name !== saved.name;
     const dirtyRegional =
-        v.timezone !== saved.timezone || v.locale !== saved.locale;
+        v.timezone !== saved.timezone ||
+        v.locale !== saved.locale ||
+        v.country !== saved.country;
 
     return (
         <div className="grid gap-6">
@@ -128,9 +133,24 @@ export function ProfileForm({ user }: { user: User }) {
                         ...v,
                         timezone: saved.timezone,
                         locale: saved.locale,
+                        country: saved.country,
                     })
                 }
             >
+                <Row
+                    label={t('account.profile.country')}
+                    hint={t('account.profile.countryHint')}
+                    htmlFor="profile-country"
+                >
+                    <RegionField
+                        value={v.country}
+                        onChange={(country) => setV({ ...v, country })}
+                        locale={v.locale}
+                        timezone={v.timezone}
+                        offer={v.country !== saved.country}
+                        onUseDefaults={(d) => setV({ ...v, ...d })}
+                    />
+                </Row>
                 <Row label={t('account.profile.language')}>
                     <LocaleField
                         value={v.locale}

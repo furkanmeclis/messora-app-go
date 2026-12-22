@@ -97,6 +97,8 @@ type Legal struct {
 	TermsURL       string `json:"terms_url"`
 	CookiesURL     string `json:"cookies_url"`
 	DataRequestURL string `json:"data_request_url"`
+	// KVKKURL is the KVKK disclosure, shown to people in Türkiye ("" hides it).
+	KVKKURL string `json:"kvkk_url"`
 }
 
 // IYS is the platform's İYS requirement: when on, marketing templates to
@@ -149,7 +151,8 @@ func Defaults() Settings {
 		Branding: Branding{ProductName: "Messora", CompanyName: "Messora", WebsiteURL: "https://messora.tech",
 			SupportURL: "https://messora.tech/contact", HelpURL: "https://messora.tech/help"},
 		Legal: Legal{PrivacyURL: "https://messora.tech/legal/privacy-policy", TermsURL: "https://messora.tech/legal/terms",
-			CookiesURL: "https://messora.tech/legal/cookie-policy", DataRequestURL: "https://messora.tech/data-request"},
+			CookiesURL: "https://messora.tech/legal/cookie-policy", DataRequestURL: "https://messora.tech/data-request",
+			KVKKURL: "https://messora.tech/legal/kvkk-notice"},
 		Flags: fl,
 	}
 }
@@ -220,7 +223,8 @@ func (b Branding) Validate() error {
 // Validate checks the legal section.
 func (l Legal) Validate() error {
 	return errors.Join(checkURL("legal.privacy_url", l.PrivacyURL, true), checkURL("legal.terms_url", l.TermsURL, true),
-		checkURL("legal.cookies_url", l.CookiesURL, false), checkURL("legal.data_request_url", l.DataRequestURL, false))
+		checkURL("legal.cookies_url", l.CookiesURL, false), checkURL("legal.data_request_url", l.DataRequestURL, false),
+		checkURL("legal.kvkk_url", l.KVKKURL, false))
 }
 
 // ValidateFlags checks that every flag is in the catalogue.

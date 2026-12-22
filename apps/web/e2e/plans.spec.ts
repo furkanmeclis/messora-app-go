@@ -105,6 +105,24 @@ test.beforeAll(() => {
 test('the plan page shows the plan, its usage and the comparison', async ({
     page,
 }) => {
+    // The company region decides the currency: abroad, US dollars (a
+    // Turkish company sees TL, which needs the TL price rate).
+    const country = sql(
+        `SELECT country FROM tenants WHERE id = '00000000-0000-0000-0000-000000000001'`,
+    );
+    sql(
+        `UPDATE tenants SET country = 'US' WHERE id = '00000000-0000-0000-0000-000000000001'`,
+    );
+    try {
+        await planPage(page);
+    } finally {
+        sql(
+            `UPDATE tenants SET country = '${country}' WHERE id = '00000000-0000-0000-0000-000000000001'`,
+        );
+    }
+});
+
+async function planPage(page: Page) {
     await signIn(page);
     await page.goto('/settings/plan');
     await expect(page.getByTestId('plan-page')).toBeVisible();
@@ -130,7 +148,7 @@ test('the plan page shows the plan, its usage and the comparison', async ({
     }
     await expect(compare).toContainText('$69');
     await expect(compare.getByText('Your plan')).toBeVisible();
-});
+}
 
 test('the Meta rate card is read-only and published as JSON', async ({
     page,

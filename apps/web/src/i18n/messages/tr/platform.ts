@@ -134,6 +134,26 @@ const platform: Messages['platform'] = {
         description: 'Platformdaki tüm çalışma alanları, en yeniden eskiye.',
         search: 'Ad, adres ya da alan adıyla ara',
         allStatuses: 'Tüm durumlar',
+        region: {
+            source: {
+                owner: 'sahip seçti',
+                signup: 'kayıtta seçildi',
+                derived: 'dilden çıkarıldı',
+                admin: 'yönetici belirledi',
+                backfill: 'otomatik dolduruldu',
+            },
+            allRegions: 'Tüm bölgeler',
+            allSources: 'Her kaynak',
+            needsReview: 'İncelenmeli',
+            change: 'Değiştir',
+            confirm: 'Onayla',
+            title: 'Firma bölgesini değiştir',
+            warning:
+                'Bölge para birimini ve vergiyi belirler. Mevcut belgeler kendi para birimlerini korur; yeni proformalar yeni bölgenin para birimi ve vergisiyle kesilir. Değişiklik ve gerekçe iki denetim kaydına da yazılır.',
+            country: 'Ülke',
+            reason: 'Gerekçe',
+            save: 'Bölgeyi değiştir',
+        },
         create: 'Yeni firma',
         empty: 'Eşleşen firma yok.',
         more: 'Daha fazla',
@@ -144,6 +164,7 @@ const platform: Messages['platform'] = {
             subscription: 'Abonelik',
             members: 'Üye',
             created: 'Oluşturulma',
+            region: 'Bölge',
         },
         status: {
             active: 'Etkin',
@@ -256,6 +277,7 @@ const platform: Messages['platform'] = {
         members: '{count} üye|{count} üye',
     },
     users: {
+        region: 'Bölge',
         title: 'Hesaplar',
         description: 'Tüm firmalardaki kişiler.',
         search: 'E-posta ya da adla ara',

@@ -13,6 +13,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/crypto"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/region"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
@@ -279,7 +280,7 @@ func (s *Service) Bootstrap(ctx context.Context, req api.PlatformBootstrapReques
 		case isNoRows(err):
 			now := s.now()
 			if u, err = q.CreateUser(ctx, db.CreateUserParams{Email: email, Name: strings.TrimSpace(req.Name), PasswordHash: hash,
-				Locale: "en", Timezone: "UTC", EmailVerifiedAt: &now}); err != nil {
+				Locale: "en", Timezone: "UTC", EmailVerifiedAt: &now, Country: region.Turkey}); err != nil {
 				return err
 			}
 		case err != nil:
@@ -338,7 +339,7 @@ func (s *Service) CreatePlatformAdmin(ctx context.Context, email, name, password
 			}
 			now := s.now()
 			if u, err = q.CreateUser(ctx, db.CreateUserParams{Email: email, Name: strings.TrimSpace(name), PasswordHash: hash,
-				Locale: "en", Timezone: "UTC", EmailVerifiedAt: &now}); err != nil {
+				Locale: "en", Timezone: "UTC", EmailVerifiedAt: &now, Country: region.Turkey}); err != nil {
 				return err
 			}
 			created = true

@@ -16,6 +16,13 @@ const account: Messages['account'] = {
         regionalHint:
             'Datums- und Zeitangaben im gesamten Panel richten sich danach.',
         localTime: 'Ihre Ortszeit: {time}',
+        country: 'Ihre Region',
+        countryPlaceholder: 'Land wählen',
+        countryHint:
+            'Schlägt Sprache und Zeitzone vor und bestimmt, welche rechtlichen Hinweise Sie sehen. Die Abrechnung folgt der Region des Unternehmens.',
+        useRegionDefaults:
+            'Auch {language} und die Zeit von {timezone} verwenden?',
+        useRegionDefaultsAction: 'Übernehmen',
         memberSince: 'Mitglied seit {date}',
         lastSignIn: 'Letzte Anmeldung {date}',
         twoFactorOn: 'Zwei-Faktor aktiv',

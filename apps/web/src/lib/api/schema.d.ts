@@ -1232,6 +1232,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/settings/region': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The company's region and what it means for billing
+         * @description The company's country (ISO 3166-1 alpha-2). It decides how the company is billed (Türkiye: TL with KDV; every other country: US dollars) and is the region the İYS module reads; every other feature is open to every region. `locked` is true once the company has a proforma or an invoice: then only Messora support can change it.
+         */
+        get: operations['getWorkspaceRegion'];
+        /**
+         * Change the company's region
+         * @description Allowed until the company's first proforma or invoice; after that 409 REGION_LOCKED (Messora support changes it). Written to the audit log as tenant.region_update.
+         */
+        put: operations['updateWorkspaceRegion'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/settings/quiet-hours': {
         parameters: {
             query?: never;
@@ -6674,7 +6698,7 @@ export interface paths {
         get?: never;
         /**
          * Set the invoice details (required before the first proforma)
-         * @description The buyer's country decides the tax and how the tax number is checked: in Türkiye a company needs its tax office and 10-digit VKN and an individual the 11-digit TCKN; elsewhere the number is optional and checked against the country's VAT number format where it is known (the format only, no register is asked). The billing e-mail address gets the billing mail, like the owners.
+         * @description The buyer's country decides the tax and how the tax number is checked: in Türkiye a company needs its tax office and 10-digit VKN and an individual the 11-digit TCKN; elsewhere the number is optional and checked against the country's VAT number format where it is known (the format only, no register is asked). The billing e-mail address gets the billing mail, like the owners. The country is the company's region (it decides the currency): another country is refused with 409 BILLING_COUNTRY_MISMATCH.
          */
         put: operations['updateBillingProfile'];
         post?: never;
@@ -12632,6 +12656,8 @@ export interface components {
             mfa_enabled: boolean;
             locale: string;
             timezone: string;
+            /** @description Where the person works (ISO 3166-1 alpha-2). It suggests their language and time zone and picks the legal texts they are shown (KVKK in Türkiye); it never changes how the company is billed. */
+            country?: string;
             /** Format: date-time */
             last_login_at?: string | null;
             /** Format: date-time */
@@ -12676,6 +12702,8 @@ export interface components {
                 /** @description The workspace's own public API base URL (url + /api/v1). API keys of this workspace work only there; there is no shared API host. */
                 api_base_url?: string;
                 plan?: components['schemas']['MePlan'];
+                /** @description The company's region (ISO 3166-1 alpha-2); it decides how the company is billed. */
+                country?: string;
             };
             support?: components['schemas']['SupportInfo'] | null;
         };
@@ -12728,6 +12756,8 @@ export interface components {
                 terms: string;
                 help: string;
                 support: string;
+                /** @description The KVKK disclosure, shown to people in Türkiye. */
+                kvkk?: string;
             };
             /** @description Passkeys work at this address (the platform's own hosts; not custom domains). */
             passkeys?: boolean;
@@ -12740,6 +12770,8 @@ export interface components {
             name?: components['schemas']['PersonName'];
             locale?: string;
             timezone?: string;
+            /** @description The person's region; language and time zone stay as they are. */
+            country?: string;
         };
         ChangePasswordRequest: {
             current_password: string;
@@ -16261,6 +16293,36 @@ export interface components {
         ConsentSettingsResponse: {
             data: components['schemas']['ConsentSettings'];
             meta: components['schemas']['Meta'];
+        };
+        /**
+         * @description Who set the company's region: chosen at sign-up, derived from the sign-up language (no choice sent), the owner in Settings, the platform admin, or the region migration.
+         * @enum {string}
+         */
+        CountrySource: 'signup' | 'derived' | 'owner' | 'admin' | 'backfill';
+        WorkspaceRegion: {
+            country: string;
+            source: components['schemas']['CountrySource'];
+            /** @description The company has billing documents; only Messora support can change the region. */
+            locked: boolean;
+            billing: components['schemas']['WorkspaceRegionBilling'];
+        };
+        /** @description What the region means for payment. */
+        WorkspaceRegionBilling: {
+            currency: components['schemas']['BillingCurrency'];
+            /**
+             * @description The card payment provider.
+             * @enum {string}
+             */
+            provider: 'paytr';
+            /** @description The tax on the company's documents (e.g. KDV); absent when no rate applies. */
+            tax_included_name?: string;
+        };
+        WorkspaceRegionResponse: {
+            data: components['schemas']['WorkspaceRegion'];
+            meta: components['schemas']['Meta'];
+        };
+        UpdateWorkspaceRegionRequest: {
+            country: string;
         };
         /** @enum {string} */
         QuietHoursDay: 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
@@ -20141,6 +20203,8 @@ export interface components {
             attribution?: components['schemas']['SignupAttribution'];
             /** @description An invitation code (the sign-up link's invite parameter). A working code makes the new company a referral of the inviting one and gives it the programme's advantage; an unknown or switched-off code is ignored (the sign-up goes on). */
             referral_code?: string;
+            /** @description The company's country (ISO 3166-1 alpha-2). It decides how the company is billed: TL with KDV in Türkiye, US dollars elsewhere. When omitted it is derived from `locale` and flagged for the platform admin. */
+            country?: string;
         };
         TenantRef: {
             /** Format: uuid */
@@ -20791,6 +20855,9 @@ export interface components {
             url: string | null;
             /** Format: date-time */
             created_at: string;
+            /** @description The company's region (ISO 3166-1 alpha-2). */
+            country?: string;
+            country_source?: components['schemas']['CountrySource'];
         };
         PlatformDomain: {
             /** Format: uuid */
@@ -20858,6 +20925,8 @@ export interface components {
             locale?: components['schemas']['Locale'];
             /** @description 0 starts the company without a trial (subscription active). */
             trial_days?: number;
+            /** @description The company's country (ISO 3166-1 alpha-2); it decides how the company is billed. Default TR. */
+            country?: string;
         };
         OwnerInvitation: {
             email: string;
@@ -20876,6 +20945,10 @@ export interface components {
             /** Format: date-time */
             trial_ends_at?: string | null;
             subscription_status?: components['schemas']['SubscriptionStatus'];
+            /** @description The company's region; needs country_reason. Allowed with billing documents: issued documents keep their currency, new proformas use the new region's currency and tax. The same country confirms a derived or backfilled region (source becomes admin). */
+            country?: string;
+            /** @description Why the region changes (both audit logs). */
+            country_reason?: string;
         };
         IysStatus: {
             /** @description The platform requires İYS (or recorded consent) for marketing templates to +90 numbers. */
@@ -21163,6 +21236,8 @@ export interface components {
             last_login_at: string | null;
             /** Format: date-time */
             created_at: string;
+            /** @description The person's region (ISO 3166-1 alpha-2). */
+            country?: string;
         };
         PlatformAdminAccount: {
             /** Format: uuid */
@@ -22125,6 +22200,8 @@ export interface components {
             terms_url: string;
             cookies_url: string;
             data_request_url: string;
+            /** @description The KVKK disclosure shown to people in Türkiye; empty hides the link. */
+            kvkk_url?: string;
         };
         PlatformRuntimeSettings: {
             signup: components['schemas']['PlatformSignupSettings'];
@@ -22661,11 +22738,8 @@ export interface components {
             tax_number?: string;
             address: string;
             city?: string;
-            /**
-             * @description ISO 3166-1 alpha-2; it decides the tax.
-             * @default TR
-             */
-            country: string;
+            /** @description ISO 3166-1 alpha-2; it must be the company's region (Settings › Language and time), which decides the currency and the tax. Omitted: the company's region. Another country: 409 BILLING_COUNTRY_MISMATCH. */
+            country?: string;
             /** Format: email */
             email: string;
             phone?: string;
@@ -22678,6 +22752,7 @@ export interface components {
             tax_number: string;
             address: string;
             city: string;
+            /** @description The invoice country: the company's region. */
             country: string;
             email: string;
             phone: string;
@@ -28778,6 +28853,52 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['ConsentSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getWorkspaceRegion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Region */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['WorkspaceRegionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updateWorkspaceRegion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdateWorkspaceRegionRequest'];
+            };
+        };
+        responses: {
+            /** @description Region */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['WorkspaceRegionResponse'];
                 };
             };
             default: components['responses']['Error'];
@@ -35403,6 +35524,10 @@ export interface operations {
                 /** @description Plan key; `none` = companies without a plan. */
                 plan?: string;
                 subscription_status?: components['schemas']['SubscriptionStatus'];
+                /** @description The company's region. */
+                country?: string;
+                /** @description Who set the region; repeat for several (derived and backfill are the regions to review). */
+                country_source?: components['schemas']['CountrySource'][];
                 /** @description Created (or occurred) at or after this date (UTC). */
                 from?: components['parameters']['PlatformFrom'];
                 /** @description Created (or occurred) on or before this date (UTC). */
