@@ -9365,7 +9365,9 @@ paths:
         and an individual the 11-digit TCKN; elsewhere the number is
         optional and checked against the country's VAT number format where
         it is known (the format only, no register is asked). The billing
-        e-mail address gets the billing mail, like the owners.
+        e-mail address gets the billing mail, like the owners. The country
+        is the company's region (it decides the currency): another country
+        is refused with 409 BILLING_COUNTRY_MISMATCH.
       security: [{ session: [settings.update] }]
       x-messora-read-only: allow
       requestBody:
@@ -25207,7 +25209,14 @@ components:
         tax_number: { type: string, maxLength: 40, description: "In Türkiye VKN (10 digits, companies) or TCKN (11 digits, individuals); elsewhere the VAT or tax number, optional. Spaces, dots and dashes are dropped." }
         address: { type: string, minLength: 5, maxLength: 500 }
         city: { type: string, maxLength: 100 }
-        country: { type: string, pattern: '^[A-Z]{2}$', default: TR, description: ISO 3166-1 alpha-2; it decides the tax. }
+        country:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: >-
+            ISO 3166-1 alpha-2; it must be the company's region (Settings ›
+            Language and time), which decides the currency and the tax.
+            Omitted: the company's region. Another country: 409
+            BILLING_COUNTRY_MISMATCH.
         email: { type: string, format: email, maxLength: 254 }
         phone: { type: string, maxLength: 40 }
     BillingProfile:
@@ -25220,7 +25229,7 @@ components:
         tax_number: { type: string }
         address: { type: string }
         city: { type: string }
-        country: { type: string }
+        country: { type: string, description: "The invoice country: the company's region." }
         email: { type: string }
         phone: { type: string }
         updated_at: { type: string, format: date-time }

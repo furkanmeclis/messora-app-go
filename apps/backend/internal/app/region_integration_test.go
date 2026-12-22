@@ -329,3 +329,11 @@ func TestCapabilitiesKVKKLink(t *testing.T) {
 		t.Fatalf("links: %v", l)
 	}
 }
+
+// setRegion moves the harness's company to country (no billing documents yet).
+func (h *harness) setRegion(country string) {
+	h.t.Helper()
+	if _, err := h.owner.Exec(context.Background(), `UPDATE tenants SET country = $2, country_source = 'owner' WHERE id = $1`, h.tenantID, country); err != nil {
+		h.t.Fatal(err)
+	}
+}

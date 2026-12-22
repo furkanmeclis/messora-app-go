@@ -103,12 +103,9 @@ func taxToAPI(t Tax) api.Tax {
 
 // buyerTax is the context tenant's tax (the default without invoice
 // details).
-func buyerTax(ctx context.Context, q *db.Queries, p Pricing, now time.Time) (Tax, error) {
-	country := ""
-	prof, err := q.GetBillingProfile(ctx)
-	if err == nil {
-		country = prof.Country
-	} else if !errors.Is(err, pgx.ErrNoRows) {
+func buyerTax(ctx context.Context, q regionQuerier, p Pricing, now time.Time) (Tax, error) {
+	country, err := q.GetTenantCountry(ctx)
+	if err != nil {
 		return Tax{}, err
 	}
 	t, _ := p.TaxFor(country, now)

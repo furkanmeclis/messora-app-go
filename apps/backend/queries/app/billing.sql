@@ -62,7 +62,7 @@ SELECT t.id, t.slug, t.name, t.status, t.subscription_status, t.trial_ends_at, t
        coalesce(p.name_tr, '')::text AS plan_name_tr, coalesce(p.name_en, '')::text AS plan_name_en,
        p.price_monthly_cents AS plan_price_monthly, p.price_yearly_cents AS plan_price_yearly,
        s.billing_cycle, s.period_start, s.period_end, s.grace_ends_at, s.read_only_since, s.status_reason,
-       coalesce((SELECT b.country FROM billing_profiles b WHERE b.tenant_id = t.id), '')::text AS buyer_country,
+       t.country AS buyer_country,
        s.custom_price_cents, s.custom_price_kurus, s.account_credit_cents, s.account_credit_kurus, s.pending_plan_key, s.pending_cycle,
        (SELECT coalesce(sum(f.total_kurus - f.paid_kurus), 0) FROM proformas f
         WHERE f.tenant_id = t.id AND f.currency = 'USD' AND f.status IN ('open', 'partially_paid'))::bigint AS open_cents,

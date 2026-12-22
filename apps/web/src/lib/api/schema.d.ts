@@ -6410,7 +6410,7 @@ export interface paths {
         get?: never;
         /**
          * Set the invoice details (required before the first proforma)
-         * @description The buyer's country decides the tax and how the tax number is checked: in Türkiye a company needs its tax office and 10-digit VKN and an individual the 11-digit TCKN; elsewhere the number is optional and checked against the country's VAT number format where it is known (the format only, no register is asked). The billing e-mail address gets the billing mail, like the owners.
+         * @description The buyer's country decides the tax and how the tax number is checked: in Türkiye a company needs its tax office and 10-digit VKN and an individual the 11-digit TCKN; elsewhere the number is optional and checked against the country's VAT number format where it is known (the format only, no register is asked). The billing e-mail address gets the billing mail, like the owners. The country is the company's region (it decides the currency): another country is refused with 409 BILLING_COUNTRY_MISMATCH.
          */
         put: operations['updateBillingProfile'];
         post?: never;
@@ -21975,11 +21975,8 @@ export interface components {
             tax_number?: string;
             address: string;
             city?: string;
-            /**
-             * @description ISO 3166-1 alpha-2; it decides the tax.
-             * @default TR
-             */
-            country: string;
+            /** @description ISO 3166-1 alpha-2; it must be the company's region (Settings › Language and time), which decides the currency and the tax. Omitted: the company's region. Another country: 409 BILLING_COUNTRY_MISMATCH. */
+            country?: string;
             /** Format: email */
             email: string;
             phone?: string;
@@ -21992,6 +21989,7 @@ export interface components {
             tax_number: string;
             address: string;
             city: string;
+            /** @description The invoice country: the company's region. */
             country: string;
             email: string;
             phone: string;
