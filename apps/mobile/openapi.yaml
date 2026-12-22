@@ -8163,6 +8163,53 @@ components:
         - category
         - components
       type: object
+    CreateTicketNoteRequest:
+      additionalProperties: false
+      example:
+        audience: company
+        body: Depodan değişim onayı bekleniyor. @lojistik
+      properties:
+        audience:
+          allOf:
+            - $ref: '#/components/schemas/NoteAudience'
+          description: department keeps the note within the ticket's department.
+        body:
+          maxLength: 4000
+          minLength: 1
+          type: string
+      required:
+        - body
+      type: object
+    CreateTicketRequest:
+      additionalProperties: false
+      example:
+        contact_id: 019b2c3d-0000-7000-8000-000000000401
+        conversation_id: 019b2c3d-0000-7000-8000-000000000501
+        priority: high
+        subject: Kargo hasarlı geldi
+      properties:
+        assignee_id:
+          format: uuid
+          type: string
+        contact_id:
+          format: uuid
+          type: string
+        conversation_id:
+          format: uuid
+          type: string
+        department_id:
+          format: uuid
+          type: string
+        priority:
+          $ref: '#/components/schemas/TicketPriority'
+        subject:
+          maxLength: 200
+          minLength: 1
+          type: string
+      required:
+        - subject
+        - contact_id
+      type: object
     DataRequest:
       properties:
         auto_approved:
@@ -10897,6 +10944,22 @@ components:
         - width
         - height
       type: object
+    LinkTicketMessagesRequest:
+      additionalProperties: false
+      example:
+        message_ids:
+          - 019b2c3d-0000-7000-8000-000000000701
+      properties:
+        message_ids:
+          items:
+            format: uuid
+            type: string
+          maxItems: 100
+          minItems: 1
+          type: array
+      required:
+        - message_ids
+      type: object
     LinkedIdentity:
       properties:
         created_at:
@@ -10987,6 +11050,7 @@ components:
         - ai_profiles
         - support
         - departments
+        - tickets
       type: string
     MCPCategoryInfo:
       properties:
@@ -18458,6 +18522,335 @@ components:
       required:
         - messages
       type: object
+    Ticket:
+      example:
+        assignee:
+          id: 019b2c3d-0000-7000-8000-000000000301
+          name: Ayşe
+        closed_at: null
+        contact:
+          id: 019b2c3d-0000-7000-8000-000000000401
+          name: Mehmet
+          phone: "+905321234567"
+        conversation_id: 019b2c3d-0000-7000-8000-000000000501
+        created_at: "2026-12-22T09:30:00Z"
+        created_by: 019b2c3d-0000-7000-8000-000000000301
+        department:
+          code: support
+          id: 019b2c3d-0000-7000-8000-000000000201
+          name: Destek
+        id: 019b2c3d-0000-7000-8000-000000000101
+        number: 1001
+        priority: high
+        resolved_at: null
+        status: open
+        subject: Kargo hasarlı geldi
+        updated_at: "2026-12-22T09:30:00Z"
+      properties:
+        assignee:
+          oneOf:
+            - $ref: '#/components/schemas/UserRef'
+            - type: "null"
+        closed_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        contact:
+          $ref: '#/components/schemas/TicketContact'
+        conversation_id:
+          format: uuid
+          type:
+            - string
+            - "null"
+        created_at:
+          format: date-time
+          type: string
+        created_by:
+          format: uuid
+          type:
+            - string
+            - "null"
+        department:
+          oneOf:
+            - $ref: '#/components/schemas/DepartmentRef'
+            - type: "null"
+        id:
+          format: uuid
+          type: string
+        number:
+          description: The company's ticket number, from 1001.
+          format: int64
+          type: integer
+        priority:
+          $ref: '#/components/schemas/TicketPriority'
+        resolved_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        status:
+          $ref: '#/components/schemas/TicketStatus'
+        subject:
+          type: string
+        updated_at:
+          format: date-time
+          type: string
+      required:
+        - id
+        - number
+        - subject
+        - status
+        - priority
+        - department
+        - assignee
+        - contact
+        - conversation_id
+        - created_by
+        - created_at
+        - updated_at
+        - resolved_at
+        - closed_at
+      type: object
+    TicketContact:
+      properties:
+        id:
+          format: uuid
+          type: string
+        name:
+          type: string
+        phone:
+          type:
+            - string
+            - "null"
+      required:
+        - id
+        - name
+        - phone
+      type: object
+    TicketEvent:
+      example:
+        actor:
+          id: 019b2c3d-0000-7000-8000-000000000301
+          name: Ayşe
+        actor_type: user
+        created_at: "2026-12-22T09:45:00Z"
+        data:
+          from: open
+          to: waiting_customer
+        id: 019b2c3d-0000-7000-8000-000000000901
+        kind: status_changed
+      properties:
+        actor:
+          oneOf:
+            - $ref: '#/components/schemas/UserRef'
+            - type: "null"
+        actor_type:
+          enum:
+            - user
+            - system
+            - automation
+            - api_key
+          type: string
+        created_at:
+          format: date-time
+          type: string
+        data:
+          additionalProperties: true
+          type: object
+        id:
+          format: uuid
+          type: string
+        kind:
+          enum:
+            - created
+            - status_changed
+            - priority_changed
+            - assignee_changed
+            - department_changed
+            - subject_changed
+            - messages_linked
+            - message_sent
+            - note_added
+            - archive_moved
+          type: string
+      required:
+        - id
+        - kind
+        - actor_type
+        - actor
+        - data
+        - created_at
+      type: object
+    TicketEventListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/TicketEvent'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    TicketLinksResponse:
+      example:
+        data:
+          linked: 1
+          message_ids:
+            - 019b2c3d-0000-7000-8000-000000000701
+        meta:
+          request_id: req_01
+      properties:
+        data:
+          properties:
+            linked:
+              description: How many of the messages were newly linked.
+              type: integer
+            message_ids:
+              description: Every message linked to the ticket.
+              items:
+                format: uuid
+                type: string
+              type: array
+          required:
+            - linked
+            - message_ids
+          type: object
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    TicketListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/Ticket'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    TicketMessageRequest:
+      additionalProperties: false
+      example:
+        message:
+          template:
+            language: tr
+            name: order_update
+          type: template
+        phone_number_id: 019b2c3d-0000-7000-8000-000000000601
+      properties:
+        message:
+          $ref: '#/components/schemas/ReplyRequest'
+        phone_number_id:
+          description: The company's number to write from; required when the ticket
+            has no conversation.
+          format: uuid
+          type: string
+      required:
+        - message
+      type: object
+    TicketNote:
+      example:
+        audience: company
+        author:
+          id: 019b2c3d-0000-7000-8000-000000000301
+          name: Ayşe
+        body: Değişim için depoya sorduk. @lojistik
+        created_at: "2026-12-22T09:40:00Z"
+        department: null
+        id: 019b2c3d-0000-7000-8000-000000000801
+      properties:
+        audience:
+          $ref: '#/components/schemas/NoteAudience'
+        author:
+          oneOf:
+            - $ref: '#/components/schemas/UserRef'
+            - type: "null"
+        body:
+          type: string
+        created_at:
+          format: date-time
+          type: string
+        department:
+          oneOf:
+            - $ref: '#/components/schemas/DepartmentRef'
+            - type: "null"
+        id:
+          format: uuid
+          type: string
+      required:
+        - id
+        - author
+        - body
+        - audience
+        - department
+        - created_at
+      type: object
+    TicketNoteListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/TicketNote'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    TicketNoteResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketNote'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    TicketPriority:
+      enum:
+        - low
+        - normal
+        - high
+        - urgent
+      type: string
+      x-enum-varnames:
+        - TicketLow
+        - TicketNormal
+        - TicketHigh
+        - TicketUrgent
+    TicketResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/Ticket'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    TicketStatus:
+      enum:
+        - open
+        - waiting_customer
+        - waiting_internal
+        - resolved
+        - closed
+      type: string
+      x-enum-varnames:
+        - TicketOpen
+        - TicketWaitingCustomer
+        - TicketWaitingInternal
+        - TicketResolved
+        - TicketClosed
     TimeFormat:
       enum:
         - 24h
@@ -18971,6 +19364,33 @@ components:
           type: string
         name:
           pattern: ^[a-z0-9_]{1,512}$
+          type: string
+      type: object
+    UpdateTicketRequest:
+      additionalProperties: false
+      example:
+        priority: urgent
+        status: waiting_customer
+      properties:
+        assignee_id:
+          format: uuid
+          type: string
+        clear_assignee:
+          description: Unassigns the ticket.
+          type: boolean
+        clear_department:
+          description: Takes the ticket out of its department.
+          type: boolean
+        department_id:
+          format: uuid
+          type: string
+        priority:
+          $ref: '#/components/schemas/TicketPriority'
+        status:
+          $ref: '#/components/schemas/TicketStatus'
+        subject:
+          maxLength: 200
+          minLength: 1
           type: string
       type: object
     UpdateUserRequest:
@@ -23936,6 +24356,41 @@ paths:
       tags:
         - conversations
       x-messora-read-only: allow
+      x-mobile: true
+  /conversations/{conversationId}/tickets:
+    get:
+      description: The tickets of a conversation the caller may read (404 otherwise),
+        limited to the tickets they may see.
+      operationId: listConversationTickets
+      parameters:
+        - $ref: '#/components/parameters/ConversationId'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketListResponse'
+          description: Tickets
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - tickets.read
+        - apiKey:
+            - tickets.read
+      summary: The conversation's tickets the caller may see, newest first
+      tags:
+        - tickets
       x-mobile: true
   /conversations/{conversationId}/transfer:
     post:
@@ -29209,6 +29664,395 @@ paths:
       tags:
         - templates
       x-mobile: true
+  /tickets:
+    get:
+      description: 'Tickets of the departments-tickets extension the caller may see:
+        everything with conversations.read_all; otherwise the tickets assigned to
+        them, those of their departments and their own tickets without a department.
+        `q` matches the subject or the number (`1001` or `#1001`). Paged with `cursor`.
+        Answers 403 EXTENSION_NOT_ACTIVE (`extension: departments-tickets`) while
+        the extension is not active.'
+      operationId: listTickets
+      parameters:
+        - in: query
+          name: status
+          schema:
+            $ref: '#/components/schemas/TicketStatus'
+        - in: query
+          name: priority
+          schema:
+            $ref: '#/components/schemas/TicketPriority'
+        - in: query
+          name: department_id
+          schema:
+            format: uuid
+            type: string
+        - description: '`me`, `unassigned` or a user ID.'
+          in: query
+          name: assignee
+          schema:
+            maxLength: 36
+            type: string
+        - in: query
+          name: contact_id
+          schema:
+            format: uuid
+            type: string
+        - in: query
+          name: conversation_id
+          schema:
+            format: uuid
+            type: string
+        - in: query
+          name: q
+          schema:
+            maxLength: 100
+            type: string
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketListResponse'
+          description: Tickets
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - tickets.read
+        - apiKey:
+            - tickets.read
+      summary: Tickets visible to the caller, newest first
+      tags:
+        - tickets
+      x-mobile: true
+    post:
+      description: Opens a ticket about a contact with the company's next number (the
+        first is 1001). A conversation must be the contact's; without `department_id`
+        the ticket takes the conversation's department. A conversation may have several
+        tickets.
+      operationId: createTicket
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTicketRequest'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketResponse'
+          description: The ticket
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - tickets.manage
+        - apiKey:
+            - tickets.manage
+      summary: Open a ticket
+      tags:
+        - tickets
+      x-mobile: true
+  /tickets/{ticketId}:
+    get:
+      description: A ticket the caller may see, with its contact, department and assignee;
+        404 for one they may not see.
+      operationId: getTicket
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketResponse'
+          description: The ticket
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - tickets.read
+        - apiKey:
+            - tickets.read
+      summary: A ticket
+      tags:
+        - tickets
+      x-mobile: true
+    patch:
+      description: Changes the subject, status, priority, department or assignee.
+        Any status may follow any other, except that a closed ticket only opens again
+        (422). Each change is a ticket event.
+      operationId: updateTicket
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTicketRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketResponse'
+          description: The ticket
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - tickets.manage
+        - apiKey:
+            - tickets.manage
+      summary: Change a ticket
+      tags:
+        - tickets
+      x-mobile: true
+  /tickets/{ticketId}/events:
+    get:
+      description: Every change of the ticket (opened, status, priority, assignee,
+        department, subject, linked and sent messages, notes, archive moves) with
+        who made it.
+      operationId: listTicketEvents
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketEventListResponse'
+          description: Events
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - tickets.read
+        - apiKey:
+            - tickets.read
+      summary: The ticket's history, oldest first
+      tags:
+        - tickets
+      x-mobile: true
+  /tickets/{ticketId}/links:
+    post:
+      description: Links up to 100 messages of the ticket's contact (422 for a message
+        of another contact). Linking a message twice changes nothing.
+      operationId: linkTicketMessages
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkTicketMessagesRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketLinksResponse'
+          description: The ticket's linked messages
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - tickets.manage
+        - apiKey:
+            - tickets.manage
+      summary: Link messages to a ticket
+      tags:
+        - tickets
+      x-mobile: true
+  /tickets/{ticketId}/messages:
+    post:
+      description: 'Sends `message` (the body of POST /conversations/{conversationId}/messages)
+        in the ticket''s conversation and links it to the ticket. A ticket without
+        a conversation needs `phone_number_id`: the conversation with the contact
+        on that number is used, or started, and linked to the ticket. Outside the
+        24-hour customer service window (a new conversation has none) only an approved
+        template is sent: 422 OUTSIDE_SERVICE_WINDOW with the detail `window_closed`
+        (`template_required`) otherwise.'
+      operationId: sendTicketMessage
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketMessageRequest'
+        required: true
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboxMessageResponse'
+          description: Queued and linked
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - tickets.manage
+            - conversations.reply
+        - apiKey:
+            - tickets.manage
+            - conversations.reply
+      summary: Write to the ticket's contact
+      tags:
+        - tickets
+      x-mobile: true
+  /tickets/{ticketId}/notes:
+    get:
+      description: While departments-notes is active a department note is listed only
+        to its department's members, members with conversations.read_all and its author.
+      operationId: listTicketNotes
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketNoteListResponse'
+          description: Notes
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - tickets.read
+        - apiKey:
+            - tickets.read
+      summary: The ticket's internal notes, newest first
+      tags:
+        - tickets
+      x-mobile: true
+    post:
+      description: Needs the departments-notes extension (403 EXTENSION_NOT_ACTIVE
+        otherwise). "@code" mentions a department as in conversation notes.
+      operationId: createTicketNote
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTicketNoteRequest'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketNoteResponse'
+          description: The note
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - tickets.manage
+        - apiKey:
+            - tickets.manage
+      summary: Add an internal note to a ticket
+      tags:
+        - tickets
+      x-mobile: true
   /users:
     get:
       operationId: listUsers
@@ -29282,6 +30126,10 @@ tags:
       and the package''s settings.'
     name: departments
     x-displayName: Departments
+  - description: 'The departments-tickets extension: numbered tickets about a contact,
+      with notes, linked messages and history.'
+    name: tickets
+    x-displayName: Tickets
   - description: Send WhatsApp messages and media, and follow their delivery.
     name: messages
     x-displayName: Messages

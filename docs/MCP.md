@@ -183,8 +183,9 @@ read at every request, so a change applies immediately.
 | `ai_profiles` | `mcp_ai_profiles` (and `ai_agents`) | list_ai_profiles, get_ai_profile, update_ai_profile, set_conversation_ai_mode (also needs `inbox`) |
 | `support` | `mcp_support` | get_support_options, list_support_tickets, get_support_ticket, create_support_ticket, reply_to_support_ticket |
 | `departments` | extension `mcp-departments` (needs `mcp` and `departments`) | list_departments, get_department, create_department, update_department (name, description, assignment_mode, member_cap, business_hours, reopen_rule, reopen_days), set_department_members, get_department_routing, transfer_conversation, take_conversation, list_conversation_transfers (these three also need `inbox`), get_my_status, set_my_status, list_department_presence |
+| `tickets` | extension `mcp-tickets` (needs `mcp` and `departments-tickets`) | list_tickets, get_ticket, create_ticket, update_ticket, send_ticket_message (also needs `inbox`), add_ticket_note (needs `departments-notes`) |
 
-108 tools in all, 107 for connected apps (install_extension is the assistant's only). A pack may gain tools later: an app that was granted the pack
+114 tools in all, 113 for connected apps (install_extension is the assistant's only). A pack may gain tools later: an app that was granted the pack
 gets them without asking again, within the member's role. Each addition is in
 CHANGELOG.md, and the pack's text on the consent screen (`mcp.categories` in
 the panel, `aiApps.packs` in the mobile app) names what is new.
@@ -238,7 +239,8 @@ extension (`mcp-departments`), not a plan feature: it is in the plan while
 that extension is active. The external classifier (its URL, secret, test
 call and call log), the routing rules, the setup, archiving, the default
 department and the company-wide settings are never tools
-(`TestSensitiveDepartmentOpsNeverTools`).
+(`TestSensitiveDepartmentOpsNeverTools`). The tickets pack comes with
+`mcp-tickets` the same way (`TestTicketPackTools`).
 
 **Support.** The workspace's own tickets with Messora's support team, as
 every member sees them in the panel (no permission; replying needs the

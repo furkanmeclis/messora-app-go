@@ -66,3 +66,18 @@ func TestPackNeedsExtension(t *testing.T) {
 }
 
 func containsKey(schema, key string) bool { return strings.Contains(schema, `"`+key+`":`) }
+
+func TestTicketPackTools(t *testing.T) {
+	c := catalogue(t)
+	var got []string
+	for _, tool := range c.Tools() {
+		if tool.Category == "tickets" {
+			got = append(got, tool.Name)
+		}
+	}
+	slices.Sort(got)
+	want := []string{"add_ticket_note", "create_ticket", "get_ticket", "list_tickets", "send_ticket_message", "update_ticket"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("tickets pack:\n got %v\nwant %v", got, want)
+	}
+}

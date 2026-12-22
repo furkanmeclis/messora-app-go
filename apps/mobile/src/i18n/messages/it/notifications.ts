@@ -97,6 +97,8 @@ const notifications: Messages['notifications'] = {
             'Il classificatore esterno smette di rispondere',
         conversation_transferred_in:
             'Una conversazione viene trasferita al mio reparto o a me',
+        ticket_assigned: 'Mi viene assegnato un ticket',
+        ticket_customer_replied: 'Il cliente scrive sul mio ticket',
         note_department_mention: 'Una nota menziona il mio reparto',
     },
     channelsTitle: 'Dove La raggiunge',

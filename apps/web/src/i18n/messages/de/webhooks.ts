@@ -151,6 +151,10 @@ const webhooks: Messages['webhooks'] = {
             'Das Routing fragt Ihren Klassifikator nach der Abteilung eines neuen Gesprächs.',
         conversation_transferred:
             'Ein Gespräch wurde an eine andere Abteilung übergeben.',
+        ticket_created: 'Ein Ticket wurde eröffnet.',
+        ticket_updated:
+            'Betreff, Priorität, Abteilung oder Zuständige eines Tickets haben sich geändert.',
+        ticket_status_changed: 'Der Status eines Tickets hat sich geändert.',
     },
     form: {
         steps: {

@@ -67,6 +67,8 @@ push or e-mail) but the notification center does not list it.
 | `classifier.unavailable` | departments | on / off / on | 1 h | the external classifier of Departments mode failed five times in a row (timeout, HTTP error, invalid JSON); the routing chain skips it for 5 minutes, to `departments.manage`; a success resets the count (departments spec D7). Six languages |
 | `conversation.transferred_in` | departments | on / on / on | — | a conversation was transferred to a department (Departmanlar extension): to its assignee when the transfer names one, else to the department's leads; never to the person who moved it (departments spec D10). Six languages |
 | `note.department_mention` | inbox | on / on / on | 10 min | an internal note names a department with `@code` (departments-notes extension): to the department's members who can open the conversation, never to the note's author; the mention is kept in `note_mentions`. A department note (`audience: department`) is listed only to the department's members, members with `conversations.read_all` and its author; a transfer's note is for the receiving department; without the extension notes show as before (departments spec D15). Six languages |
+| `ticket.assigned` | departments | on / on / on | — | a ticket was assigned to the person (departments-tickets), never by themself. Six languages |
+| `ticket.customer_replied` | departments | on / on / off | 15 min per ticket | the customer wrote in the conversation of an open ticket assigned to the person. Six languages |
 
 Adding a kind: a `Def` in `catalog.go` (category, defaults, window, TR/EN
 words with `{param}` placeholders and `{count}`), its label in the panel's

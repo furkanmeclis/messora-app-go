@@ -43,6 +43,7 @@ var Categories = []Category{
 	{Key: "support", Feature: entitlements.MCPSupport},
 	// Departments mode's packs come with their own extensions.
 	{Key: "departments", Extension: "mcp-departments"},
+	{Key: "tickets", Extension: "mcp-tickets"},
 }
 
 // CategoryKeys are the categories' keys (the OAuth scopes).
@@ -320,6 +321,16 @@ var toolDefs = []toolDef{
 	{Name: "get_my_status", Category: "departments", Op: "getMyStatus", Title: "Get my status"},
 	{Name: "set_my_status", Category: "departments", Op: "setMyStatus", Title: "Set my status (available, busy, break, offline)"},
 	{Name: "list_department_presence", Category: "departments", Op: "listDepartmentPresence", Title: "List a department's members and their status"},
+
+	// Tickets (departments-tickets): numbered tickets about a contact.
+	{Name: "list_tickets", Category: "tickets", Op: "listTickets", Title: "List tickets"},
+	{Name: "get_ticket", Category: "tickets", Op: "getTicket", Title: "Get a ticket"},
+	{Name: "create_ticket", Category: "tickets", Op: "createTicket", Title: "Open a ticket"},
+	{Name: "update_ticket", Category: "tickets", Op: "updateTicket", Title: "Change a ticket's status, priority, department or assignee"},
+	{Name: "send_ticket_message", Category: "tickets", Op: "sendTicketMessage", Title: "Write to a ticket's contact",
+		Description: "Sends in the ticket's conversation; a ticket without one needs phone_number_id. Outside the 24-hour window only an approved template is sent.",
+		AlsoNeeds: []string{"inbox"}},
+	{Name: "add_ticket_note", Category: "tickets", Op: "createTicketNote", Title: "Add an internal note to a ticket"},
 
 	// Support: the workspace's own tickets with Messora's support team, as
 	// every member sees them in the panel. Closing, reopening, rating and

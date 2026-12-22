@@ -215,6 +215,42 @@ func (q *Queries) InsertTicketEvent(ctx context.Context, arg InsertTicketEventPa
 	return i, err
 }
 
+const insertTicketNote = `-- name: InsertTicketNote :one
+INSERT INTO ticket_notes (ticket_id, author_id, body, audience, department_id)
+VALUES ($1, $2, $3, $4, $5)
+RETURNING id, tenant_id, ticket_id, author_id, body, audience, department_id, created_at
+`
+
+type InsertTicketNoteParams struct {
+	TicketID     uuid.UUID
+	AuthorID     *uuid.UUID
+	Body         string
+	Audience     string
+	DepartmentID *uuid.UUID
+}
+
+func (q *Queries) InsertTicketNote(ctx context.Context, arg InsertTicketNoteParams) (TicketNote, error) {
+	row := q.db.QueryRow(ctx, insertTicketNote,
+		arg.TicketID,
+		arg.AuthorID,
+		arg.Body,
+		arg.Audience,
+		arg.DepartmentID,
+	)
+	var i TicketNote
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.TicketID,
+		&i.AuthorID,
+		&i.Body,
+		&i.Audience,
+		&i.DepartmentID,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const isWorkspaceMember = `-- name: IsWorkspaceMember :one
 SELECT EXISTS (SELECT 1 FROM tenant_memberships WHERE user_id = $1 AND status = 'active')
 `
@@ -286,6 +322,67 @@ func (q *Queries) ListTicketEvents(ctx context.Context, arg ListTicketEventsPara
 			&i.Data,
 			&i.CreatedAt,
 			&i.ActorName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTicketNotes = `-- name: ListTicketNotes :many
+SELECT n.id, n.tenant_id, n.ticket_id, n.author_id, n.body, n.audience, n.department_id, n.created_at, u.name AS author_name, d.code AS department_code, d.name AS department_name
+FROM ticket_notes n
+LEFT JOIN users u ON u.id = n.author_id
+LEFT JOIN departments d ON d.id = n.department_id
+WHERE n.ticket_id = $1
+ORDER BY n.id DESC
+LIMIT $2
+`
+
+type ListTicketNotesParams struct {
+	TicketID uuid.UUID
+	Lim      int32
+}
+
+type ListTicketNotesRow struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	TicketID       uuid.UUID
+	AuthorID       *uuid.UUID
+	Body           string
+	Audience       string
+	DepartmentID   *uuid.UUID
+	CreatedAt      time.Time
+	AuthorName     *string
+	DepartmentCode *string
+	DepartmentName *string
+}
+
+func (q *Queries) ListTicketNotes(ctx context.Context, arg ListTicketNotesParams) ([]ListTicketNotesRow, error) {
+	rows, err := q.db.Query(ctx, listTicketNotes, arg.TicketID, arg.Lim)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTicketNotesRow{}
+	for rows.Next() {
+		var i ListTicketNotesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.TicketID,
+			&i.AuthorID,
+			&i.Body,
+			&i.Audience,
+			&i.DepartmentID,
+			&i.CreatedAt,
+			&i.AuthorName,
+			&i.DepartmentCode,
+			&i.DepartmentName,
 		); err != nil {
 			return nil, err
 		}
@@ -460,6 +557,79 @@ func (q *Queries) NextTicketNumber(ctx context.Context) (int64, error) {
 	var last_number int64
 	err := row.Scan(&last_number)
 	return last_number, err
+}
+
+const openTicketsOfConversation = `-- name: OpenTicketsOfConversation :many
+SELECT id, tenant_id, number, subject, status, priority, department_id, assignee_id, contact_id, conversation_id, created_by, created_at, updated_at, resolved_at, closed_at FROM tickets WHERE conversation_id = $1 AND status NOT IN ('resolved', 'closed') ORDER BY id
+`
+
+// The conversation's tickets that are not resolved or closed.
+func (q *Queries) OpenTicketsOfConversation(ctx context.Context, conversationID *uuid.UUID) ([]Ticket, error) {
+	rows, err := q.db.Query(ctx, openTicketsOfConversation, conversationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Ticket{}
+	for rows.Next() {
+		var i Ticket
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.Number,
+			&i.Subject,
+			&i.Status,
+			&i.Priority,
+			&i.DepartmentID,
+			&i.AssigneeID,
+			&i.ContactID,
+			&i.ConversationID,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.ResolvedAt,
+			&i.ClosedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const setTicketConversation = `-- name: SetTicketConversation :one
+UPDATE tickets SET conversation_id = $1, updated_at = now() WHERE id = $2 RETURNING id, tenant_id, number, subject, status, priority, department_id, assignee_id, contact_id, conversation_id, created_by, created_at, updated_at, resolved_at, closed_at
+`
+
+type SetTicketConversationParams struct {
+	ConversationID *uuid.UUID
+	ID             uuid.UUID
+}
+
+func (q *Queries) SetTicketConversation(ctx context.Context, arg SetTicketConversationParams) (Ticket, error) {
+	row := q.db.QueryRow(ctx, setTicketConversation, arg.ConversationID, arg.ID)
+	var i Ticket
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Number,
+		&i.Subject,
+		&i.Status,
+		&i.Priority,
+		&i.DepartmentID,
+		&i.AssigneeID,
+		&i.ContactID,
+		&i.ConversationID,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ResolvedAt,
+		&i.ClosedAt,
+	)
+	return i, err
 }
 
 const ticketMessageIDs = `-- name: TicketMessageIDs :many

@@ -423,6 +423,25 @@ note. A refused transfer sends nothing.
 }
 ```
 
+### `ticket.created`, `ticket.updated`, `ticket.status_changed`
+
+Tickets of the departments-tickets extension (listed with `"extension":
+"departments-tickets"`). `ticket.updated` names the changed fields in
+`changed` (`subject`, `priority`, `department`, `assignee`);
+`ticket.status_changed` carries `previous_status`. `department`,
+`assignee_id` and `conversation_id` are absent when the ticket has none.
+
+```json
+{
+  "ticket": {"id": "01b1…", "number": 1001, "subject": "Kargo hasarlı geldi", "status": "waiting_customer",
+    "priority": "high", "department": {"id": "01a5…", "code": "support", "name": "Destek"},
+    "assignee_id": "01a7…", "contact": {"id": "01a3…", "phone": "+905321234567", "name": "Ayşe"},
+    "conversation_id": "01a2…"},
+  "previous_status": "open",
+  "occurred_at": "2026-12-22T09:30:04Z"
+}
+```
+
 ### `conversation.routing_requested`
 
 The departments classifier in webhook mode (Departmanlar extension, with the

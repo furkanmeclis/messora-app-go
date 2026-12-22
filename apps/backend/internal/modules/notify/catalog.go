@@ -44,6 +44,12 @@ const (
 	// NoteDepartmentMention: an internal note mentions the person's
 	// department (@code, departments-notes).
 	NoteDepartmentMention Kind = "note.department_mention"
+	// TicketAssigned: a ticket was assigned to the person
+	// (departments-tickets).
+	TicketAssigned Kind = "ticket.assigned"
+	// TicketCustomerReplied: the customer wrote in the conversation of a
+	// ticket assigned to the person.
+	TicketCustomerReplied Kind = "ticket.customer_replied"
 )
 
 // SixLanguageKinds are the kinds whose words exist in all six languages
@@ -51,7 +57,7 @@ const (
 // from the departments release on is listed here; the older kinds speak
 // Turkish and English, other languages read English.
 var SixLanguageKinds = []Kind{ApprovalRequested, ApprovalDecided, AIAccessLost, ClassifierUnavailable, ConversationTransferredIn,
-	NoteDepartmentMention}
+	NoteDepartmentMention, TicketAssigned, TicketCustomerReplied}
 
 // Channel is a way a notification reaches a person.
 type Channel string
@@ -238,6 +244,22 @@ var defs = []Def{
 		ES: Words{Title: "Se transfirió una conversación a {department}", Body: "{actor} transfirió la conversación con {contact}. {note}"},
 		FR: Words{Title: "Une conversation a été transférée à {department}", Body: "{actor} a transféré la conversation avec {contact}. {note}"},
 		IT: Words{Title: "Una conversazione è stata trasferita a {department}", Body: "{actor} ha trasferito la conversazione con {contact}. {note}"}},
+	// A ticket is assigned to the person.
+	{Kind: TicketAssigned, Category: "departments", Defaults: Channels{true, true, true, true}, Urgency: "normal",
+		TR: Words{Title: "{actor} size #{number} numaralı talebi atadı", Body: "{subject}"},
+		EN: Words{Title: "{actor} assigned you ticket #{number}", Body: "{subject}"},
+		DE: Words{Title: "{actor} hat Ihnen Ticket #{number} zugewiesen", Body: "{subject}"},
+		ES: Words{Title: "{actor} te asignó el ticket #{number}", Body: "{subject}"},
+		FR: Words{Title: "{actor} vous a attribué le ticket #{number}", Body: "{subject}"},
+		IT: Words{Title: "{actor} ti ha assegnato il ticket #{number}", Body: "{subject}"}},
+	// The customer wrote in the conversation of the person's ticket.
+	{Kind: TicketCustomerReplied, Category: "departments", Defaults: Channels{true, true, true, false}, Coalesce: 15 * time.Minute, Urgency: "high",
+		TR: Words{Title: "{contact}, #{number} numaralı talebe yazdı", TitleMany: "{contact}, #{number} numaralı talebe {count} mesaj yazdı", Body: "{preview}"},
+		EN: Words{Title: "{contact} wrote about ticket #{number}", TitleMany: "{contact} wrote {count} messages about ticket #{number}", Body: "{preview}"},
+		DE: Words{Title: "{contact} hat zu Ticket #{number} geschrieben", TitleMany: "{contact} hat {count} Nachrichten zu Ticket #{number} geschrieben", Body: "{preview}"},
+		ES: Words{Title: "{contact} escribió sobre el ticket #{number}", TitleMany: "{contact} escribió {count} mensajes sobre el ticket #{number}", Body: "{preview}"},
+		FR: Words{Title: "{contact} a écrit au sujet du ticket #{number}", TitleMany: "{contact} a écrit {count} messages au sujet du ticket #{number}", Body: "{preview}"},
+		IT: Words{Title: "{contact} ha scritto sul ticket #{number}", TitleMany: "{contact} ha scritto {count} messaggi sul ticket #{number}", Body: "{preview}"}},
 	// The routing chain skips the classifier until it answers again.
 	{Kind: ClassifierUnavailable, Category: "departments", Defaults: Channels{true, false, false, true}, Coalesce: time.Hour, Urgency: "high",
 		TR: Words{Title: "Sınıflandırıcı yanıt vermiyor", Body: "Harici sınıflandırıcı art arda 5 kez başarısız oldu; yönlendirme 5 dakika onu atlayıp sonraki yöntemle devam ediyor."},

@@ -142,6 +142,10 @@ const webhooks: Messages['webhooks'] = {
         conversation_routing_requested:
             'Yönlendirme, yeni bir konuşmanın departmanını sınıflandırıcınıza soruyor.',
         conversation_transferred: 'Bir konuşma başka bir departmana aktarıldı.',
+        ticket_created: 'Bir talep açıldı.',
+        ticket_updated:
+            'Bir talebin konusu, önceliği, departmanı ya da atananı değişti.',
+        ticket_status_changed: 'Bir talebin durumu değişti.',
     },
     form: {
         steps: {

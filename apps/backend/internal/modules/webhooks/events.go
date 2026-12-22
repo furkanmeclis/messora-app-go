@@ -43,6 +43,10 @@ const (
 	// TypeConversationTransferred: a conversation moved to another
 	// department.
 	TypeConversationTransferred = "conversation.transferred"
+	// Tickets (departments-tickets).
+	TypeTicketCreated       = "ticket.created"
+	TypeTicketUpdated       = "ticket.updated"
+	TypeTicketStatusChanged = "ticket.status_changed"
 	// TypeTest is sent by "send test event" to one endpoint; it cannot be
 	// subscribed to.
 	TypeTest = "webhook.test"
@@ -57,8 +61,12 @@ type EventType struct {
 	Extension   string
 }
 
-// ExtDepartments is the Departmanlar extension's key.
-const ExtDepartments = "departments"
+// ExtDepartments is the Departmanlar extension's key; ExtTickets its
+// tickets sub-extension's.
+const (
+	ExtDepartments = "departments"
+	ExtTickets     = "departments-tickets"
+)
 
 // Catalogue lists every subscribable event type.
 var Catalogue = []EventType{
@@ -83,6 +91,9 @@ var Catalogue = []EventType{
 	{TypeConversationRouted, "A conversation was placed in a department by routing, with the method that decided (Departmanlar extension).", ExtDepartments},
 	{TypeConversationTransferred, "A conversation was transferred to another department, with who did it and the note (Departmanlar extension).", ExtDepartments},
 	{TypeConversationRoutingRequested, "Routing asks your classifier for a new conversation's department; answer through POST /conversations/{id}/route before answer_before (Departmanlar extension).", ExtDepartments},
+	{TypeTicketCreated, "A ticket was opened (tickets extension).", ExtTickets},
+	{TypeTicketUpdated, "A ticket's subject, priority, department or assignee changed (tickets extension).", ExtTickets},
+	{TypeTicketStatusChanged, "A ticket's status changed, with the previous one (tickets extension).", ExtTickets},
 }
 
 // The Partner API's events (docs/PARTNERS.md "Webhook events"): only a
@@ -617,5 +628,50 @@ func ConversationRouted(ctx context.Context, tx outbox.DBTX, c db.Conversation, 
 		return ConversationRoutedData{ConversationID: c.ID, Contact: ref, PhoneNumberID: c.PhoneNumberID,
 			Department: DepartmentRef{ID: d.ID, Code: d.Code, Name: d.Name}, RoutingReason: reason, Detail: detail,
 			OccurredAt: time.Now().UTC()}, nil
+	})
+}
+
+// TicketRef is a ticket in the ticket.* payloads.
+type TicketRef struct {
+	ID             uuid.UUID      `json:"id"`
+	Number         int64          `json:"number"`
+	Subject        string         `json:"subject"`
+	Status         string         `json:"status"`
+	Priority       string         `json:"priority"`
+	Department     *DepartmentRef `json:"department,omitempty"`
+	AssigneeID     *uuid.UUID     `json:"assignee_id,omitempty"`
+	Contact        ContactRef     `json:"contact"`
+	ConversationID *uuid.UUID     `json:"conversation_id,omitempty"`
+}
+
+// TicketData is the payload of the ticket.* events. PreviousStatus is set
+// for ticket.status_changed; Changed names the fields of ticket.updated.
+type TicketData struct {
+	Ticket         TicketRef `json:"ticket"`
+	PreviousStatus string    `json:"previous_status,omitempty"`
+	Changed        []string  `json:"changed,omitempty"`
+	OccurredAt     time.Time `json:"occurred_at"`
+}
+
+// TicketEvent emits a ticket.* event.
+func TicketEvent(ctx context.Context, tx outbox.DBTX, typ string, t db.Ticket, previousStatus string, changed []string) error {
+	return emit(ctx, tx, typ, func(q *db.Queries) (any, error) {
+		ct, err := q.GetContact(ctx, t.ContactID)
+		if err != nil {
+			return nil, err
+		}
+		ref, err := contactRef(ctx, q, ct)
+		if err != nil {
+			return nil, err
+		}
+		out := TicketData{Ticket: TicketRef{ID: t.ID, Number: t.Number, Subject: t.Subject, Status: t.Status, Priority: t.Priority,
+			AssigneeID: t.AssigneeID, Contact: ref, ConversationID: t.ConversationID},
+			PreviousStatus: previousStatus, Changed: changed, OccurredAt: time.Now().UTC()}
+		if t.DepartmentID != nil {
+			if d, err := q.GetDepartment(ctx, *t.DepartmentID); err == nil {
+				out.Ticket.Department = &DepartmentRef{ID: d.ID, Code: d.Code, Name: d.Name}
+			}
+		}
+		return out, nil
 	})
 }

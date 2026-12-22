@@ -152,6 +152,10 @@ const webhooks: Messages['webhooks'] = {
             'El enrutamiento pregunta a su clasificador el departamento de una nueva conversación.',
         conversation_transferred:
             'Una conversación fue transferida a otro departamento.',
+        ticket_created: 'Se abrió un ticket.',
+        ticket_updated:
+            'Cambió el asunto, la prioridad, el departamento o el responsable de un ticket.',
+        ticket_status_changed: 'Cambió el estado de un ticket.',
     },
     form: {
         steps: {

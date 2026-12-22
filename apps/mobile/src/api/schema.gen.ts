@@ -2140,6 +2140,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/conversations/{conversationId}/tickets': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The conversation's tickets the caller may see, newest first
+         * @description The tickets of a conversation the caller may read (404 otherwise), limited to the tickets they may see.
+         */
+        get: operations['listConversationTickets'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/conversations/{conversationId}/transfer': {
         parameters: {
             query?: never;
@@ -4768,6 +4788,138 @@ export interface paths {
          * @description Like uploading the example file, with a library image, video or document instead of the raw body.
          */
         post: operations['uploadTemplateSampleFromLibrary'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/tickets': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tickets visible to the caller, newest first
+         * @description Tickets of the departments-tickets extension the caller may see: everything with conversations.read_all; otherwise the tickets assigned to them, those of their departments and their own tickets without a department. `q` matches the subject or the number (`1001` or `#1001`). Paged with `cursor`. Answers 403 EXTENSION_NOT_ACTIVE (`extension: departments-tickets`) while the extension is not active.
+         */
+        get: operations['listTickets'];
+        put?: never;
+        /**
+         * Open a ticket
+         * @description Opens a ticket about a contact with the company's next number (the first is 1001). A conversation must be the contact's; without `department_id` the ticket takes the conversation's department. A conversation may have several tickets.
+         */
+        post: operations['createTicket'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/tickets/{ticketId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A ticket
+         * @description A ticket the caller may see, with its contact, department and assignee; 404 for one they may not see.
+         */
+        get: operations['getTicket'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a ticket
+         * @description Changes the subject, status, priority, department or assignee. Any status may follow any other, except that a closed ticket only opens again (422). Each change is a ticket event.
+         */
+        patch: operations['updateTicket'];
+        trace?: never;
+    };
+    '/tickets/{ticketId}/events': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The ticket's history, oldest first
+         * @description Every change of the ticket (opened, status, priority, assignee, department, subject, linked and sent messages, notes, archive moves) with who made it.
+         */
+        get: operations['listTicketEvents'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/tickets/{ticketId}/links': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link messages to a ticket
+         * @description Links up to 100 messages of the ticket's contact (422 for a message of another contact). Linking a message twice changes nothing.
+         */
+        post: operations['linkTicketMessages'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/tickets/{ticketId}/messages': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write to the ticket's contact
+         * @description Sends `message` (the body of POST /conversations/{conversationId}/messages) in the ticket's conversation and links it to the ticket. A ticket without a conversation needs `phone_number_id`: the conversation with the contact on that number is used, or started, and linked to the ticket. Outside the 24-hour customer service window (a new conversation has none) only an approved template is sent: 422 OUTSIDE_SERVICE_WINDOW with the detail `window_closed` (`template_required`) otherwise.
+         */
+        post: operations['sendTicketMessage'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/tickets/{ticketId}/notes': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The ticket's internal notes, newest first
+         * @description While departments-notes is active a department note is listed only to its department's members, members with conversations.read_all and its author.
+         */
+        get: operations['listTicketNotes'];
+        put?: never;
+        /**
+         * Add an internal note to a ticket
+         * @description Needs the departments-notes extension (403 EXTENSION_NOT_ACTIVE otherwise). "@code" mentions a department as in conversation notes.
+         */
+        post: operations['createTicketNote'];
         delete?: never;
         options?: never;
         head?: never;
@@ -9002,6 +9154,37 @@ export interface components {
             /** @enum {string} */
             parameter_format?: 'POSITIONAL' | 'NAMED';
         };
+        /**
+         * @example {
+         *       "audience": "company",
+         *       "body": "Depodan değişim onayı bekleniyor. @lojistik"
+         *     }
+         */
+        CreateTicketNoteRequest: {
+            /** @description department keeps the note within the ticket's department. */
+            audience?: components['schemas']['NoteAudience'];
+            body: string;
+        };
+        /**
+         * @example {
+         *       "contact_id": "019b2c3d-0000-7000-8000-000000000401",
+         *       "conversation_id": "019b2c3d-0000-7000-8000-000000000501",
+         *       "priority": "high",
+         *       "subject": "Kargo hasarlı geldi"
+         *     }
+         */
+        CreateTicketRequest: {
+            /** Format: uuid */
+            assignee_id?: string;
+            /** Format: uuid */
+            contact_id: string;
+            /** Format: uuid */
+            conversation_id?: string;
+            /** Format: uuid */
+            department_id?: string;
+            priority?: components['schemas']['TicketPriority'];
+            subject: string;
+        };
         DataRequest: {
             auto_approved: boolean;
             can_cancel: boolean;
@@ -10335,6 +10518,16 @@ export interface components {
             id: string;
             width: number;
         };
+        /**
+         * @example {
+         *       "message_ids": [
+         *         "019b2c3d-0000-7000-8000-000000000701"
+         *       ]
+         *     }
+         */
+        LinkTicketMessagesRequest: {
+            message_ids: string[];
+        };
         LinkedIdentity: {
             /** Format: date-time */
             created_at: string;
@@ -10382,7 +10575,8 @@ export interface components {
             | 'market'
             | 'ai_profiles'
             | 'support'
-            | 'departments';
+            | 'departments'
+            | 'tickets';
         MCPCategoryInfo: {
             in_plan: boolean;
             key: components['schemas']['MCPCategory'];
@@ -14067,6 +14261,202 @@ export interface components {
             language?: 'tr' | 'en';
             messages: components['schemas']['AITestMessage'][];
         };
+        /**
+         * @example {
+         *       "assignee": {
+         *         "id": "019b2c3d-0000-7000-8000-000000000301",
+         *         "name": "Ayşe"
+         *       },
+         *       "closed_at": null,
+         *       "contact": {
+         *         "id": "019b2c3d-0000-7000-8000-000000000401",
+         *         "name": "Mehmet",
+         *         "phone": "+905321234567"
+         *       },
+         *       "conversation_id": "019b2c3d-0000-7000-8000-000000000501",
+         *       "created_at": "2026-12-22T09:30:00Z",
+         *       "created_by": "019b2c3d-0000-7000-8000-000000000301",
+         *       "department": {
+         *         "code": "support",
+         *         "id": "019b2c3d-0000-7000-8000-000000000201",
+         *         "name": "Destek"
+         *       },
+         *       "id": "019b2c3d-0000-7000-8000-000000000101",
+         *       "number": 1001,
+         *       "priority": "high",
+         *       "resolved_at": null,
+         *       "status": "open",
+         *       "subject": "Kargo hasarlı geldi",
+         *       "updated_at": "2026-12-22T09:30:00Z"
+         *     }
+         */
+        Ticket: {
+            assignee: components['schemas']['UserRef'] | null;
+            /** Format: date-time */
+            closed_at: string | null;
+            contact: components['schemas']['TicketContact'];
+            /** Format: uuid */
+            conversation_id: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            created_by: string | null;
+            department: components['schemas']['DepartmentRef'] | null;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: int64
+             * @description The company's ticket number, from 1001.
+             */
+            number: number;
+            priority: components['schemas']['TicketPriority'];
+            /** Format: date-time */
+            resolved_at: string | null;
+            status: components['schemas']['TicketStatus'];
+            subject: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        TicketContact: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            phone: string | null;
+        };
+        /**
+         * @example {
+         *       "actor": {
+         *         "id": "019b2c3d-0000-7000-8000-000000000301",
+         *         "name": "Ayşe"
+         *       },
+         *       "actor_type": "user",
+         *       "created_at": "2026-12-22T09:45:00Z",
+         *       "data": {
+         *         "from": "open",
+         *         "to": "waiting_customer"
+         *       },
+         *       "id": "019b2c3d-0000-7000-8000-000000000901",
+         *       "kind": "status_changed"
+         *     }
+         */
+        TicketEvent: {
+            actor: components['schemas']['UserRef'] | null;
+            /** @enum {string} */
+            actor_type: 'user' | 'system' | 'automation' | 'api_key';
+            /** Format: date-time */
+            created_at: string;
+            data: {
+                [key: string]: unknown;
+            };
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind:
+                | 'created'
+                | 'status_changed'
+                | 'priority_changed'
+                | 'assignee_changed'
+                | 'department_changed'
+                | 'subject_changed'
+                | 'messages_linked'
+                | 'message_sent'
+                | 'note_added'
+                | 'archive_moved';
+        };
+        TicketEventListResponse: {
+            data: components['schemas']['TicketEvent'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "data": {
+         *         "linked": 1,
+         *         "message_ids": [
+         *           "019b2c3d-0000-7000-8000-000000000701"
+         *         ]
+         *       },
+         *       "meta": {
+         *         "request_id": "req_01"
+         *       }
+         *     }
+         */
+        TicketLinksResponse: {
+            data: {
+                /** @description How many of the messages were newly linked. */
+                linked: number;
+                /** @description Every message linked to the ticket. */
+                message_ids: string[];
+            };
+            meta: components['schemas']['Meta'];
+        };
+        TicketListResponse: {
+            data: components['schemas']['Ticket'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "message": {
+         *         "template": {
+         *           "language": "tr",
+         *           "name": "order_update"
+         *         },
+         *         "type": "template"
+         *       },
+         *       "phone_number_id": "019b2c3d-0000-7000-8000-000000000601"
+         *     }
+         */
+        TicketMessageRequest: {
+            message: components['schemas']['ReplyRequest'];
+            /**
+             * Format: uuid
+             * @description The company's number to write from; required when the ticket has no conversation.
+             */
+            phone_number_id?: string;
+        };
+        /**
+         * @example {
+         *       "audience": "company",
+         *       "author": {
+         *         "id": "019b2c3d-0000-7000-8000-000000000301",
+         *         "name": "Ayşe"
+         *       },
+         *       "body": "Değişim için depoya sorduk. @lojistik",
+         *       "created_at": "2026-12-22T09:40:00Z",
+         *       "department": null,
+         *       "id": "019b2c3d-0000-7000-8000-000000000801"
+         *     }
+         */
+        TicketNote: {
+            audience: components['schemas']['NoteAudience'];
+            author: components['schemas']['UserRef'] | null;
+            body: string;
+            /** Format: date-time */
+            created_at: string;
+            department: components['schemas']['DepartmentRef'] | null;
+            /** Format: uuid */
+            id: string;
+        };
+        TicketNoteListResponse: {
+            data: components['schemas']['TicketNote'][];
+            meta: components['schemas']['Meta'];
+        };
+        TicketNoteResponse: {
+            data: components['schemas']['TicketNote'];
+            meta: components['schemas']['Meta'];
+        };
+        /** @enum {string} */
+        TicketPriority: 'low' | 'normal' | 'high' | 'urgent';
+        TicketResponse: {
+            data: components['schemas']['Ticket'];
+            meta: components['schemas']['Meta'];
+        };
+        /** @enum {string} */
+        TicketStatus:
+            | 'open'
+            | 'waiting_customer'
+            | 'waiting_internal'
+            | 'resolved'
+            | 'closed';
         /** @enum {string} */
         TimeFormat: '24h' | '12h';
         TotpConfirmRequest: {
@@ -14352,6 +14742,25 @@ export interface components {
             }[];
             language?: string;
             name?: string;
+        };
+        /**
+         * @example {
+         *       "priority": "urgent",
+         *       "status": "waiting_customer"
+         *     }
+         */
+        UpdateTicketRequest: {
+            /** Format: uuid */
+            assignee_id?: string;
+            /** @description Unassigns the ticket. */
+            clear_assignee?: boolean;
+            /** @description Takes the ticket out of its department. */
+            clear_department?: boolean;
+            /** Format: uuid */
+            department_id?: string;
+            priority?: components['schemas']['TicketPriority'];
+            status?: components['schemas']['TicketStatus'];
+            subject?: string;
         };
         UpdateUserRequest: {
             role?: components['schemas']['RoleKey'];
@@ -18413,6 +18822,34 @@ export interface operations {
             403: components['responses']['Forbidden'];
             404: components['responses']['NotFound'];
             409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listConversationTickets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components['parameters']['ConversationId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tickets */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TicketListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
             422: components['responses']['ValidationFailed'];
             429: components['responses']['RateLimited'];
             default: components['responses']['Error'];
@@ -22956,6 +23393,288 @@ export interface operations {
                     'application/json': components['schemas']['TemplateSampleResponse'];
                 };
             };
+            default: components['responses']['Error'];
+        };
+    };
+    listTickets: {
+        parameters: {
+            query?: {
+                status?: components['schemas']['TicketStatus'];
+                priority?: components['schemas']['TicketPriority'];
+                department_id?: string;
+                /** @description `me`, `unassigned` or a user ID. */
+                assignee?: string;
+                contact_id?: string;
+                conversation_id?: string;
+                q?: string;
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tickets */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TicketListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    createTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CreateTicketRequest'];
+            };
+        };
+        responses: {
+            /** @description The ticket */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TicketResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The ticket */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TicketResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    updateTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdateTicketRequest'];
+            };
+        };
+        responses: {
+            /** @description The ticket */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TicketResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listTicketEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TicketEventListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    linkTicketMessages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['LinkTicketMessagesRequest'];
+            };
+        };
+        responses: {
+            /** @description The ticket's linked messages */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TicketLinksResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    sendTicketMessage: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
+                'Idempotency-Key'?: components['parameters']['IdempotencyKey'];
+            };
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['TicketMessageRequest'];
+            };
+        };
+        responses: {
+            /** @description Queued and linked */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['InboxMessageResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listTicketNotes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Notes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TicketNoteListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    createTicketNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CreateTicketNoteRequest'];
+            };
+        };
+        responses: {
+            /** @description The note */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TicketNoteResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
             default: components['responses']['Error'];
         };
     };

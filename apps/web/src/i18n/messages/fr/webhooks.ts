@@ -152,6 +152,10 @@ const webhooks: Messages['webhooks'] = {
             'Le routage demande à votre classificateur le département d’une nouvelle conversation.',
         conversation_transferred:
             'Une conversation a été transférée à un autre département.',
+        ticket_created: 'Un ticket a été ouvert.',
+        ticket_updated:
+            'L’objet, la priorité, le département ou le responsable d’un ticket a changé.',
+        ticket_status_changed: 'Le statut d’un ticket a changé.',
     },
     form: {
         steps: {

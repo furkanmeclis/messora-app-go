@@ -55,6 +55,10 @@ const mcp: Messages['mcp'] = {
             name: 'Départements',
             desc: 'Départements, membres et routage ; transférer ou prendre des conversations et définir votre statut (le classificateur et les réglages de l’entreprise restent dans le panneau).',
         },
+        tickets: {
+            name: 'Tickets',
+            desc: 'Lire, ouvrir et modifier des tickets, écrire à leur contact et ajouter des notes.',
+        },
     },
     consent: {
         metaTitle: 'Connecter une application',

@@ -71,6 +71,8 @@ const notifications: Messages['notifications'] = {
             'Der externe Klassifikator antwortet nicht mehr',
         'conversation.transferred_in':
             'Ein Gespräch wird an meine Abteilung oder an mich übergeben',
+        'ticket.assigned': 'Mir wird ein Ticket zugewiesen',
+        'ticket.customer_replied': 'Der Kunde schreibt zu meinem Ticket',
         'note.department_mention': 'Eine Notiz erwähnt meine Abteilung',
     },
     channels: {

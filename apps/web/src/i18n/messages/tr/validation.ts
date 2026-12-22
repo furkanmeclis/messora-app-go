@@ -942,4 +942,12 @@ export const validationMessages: Record<string, string> = {
     'Link 1 to 100 messages.': '1 ile 100 arasında mesaj bağlayın.',
     "Only messages of the ticket's contact can be linked.":
         'Yalnızca talebin kişisine ait mesajlar bağlanabilir.',
+    'Use me, unassigned or a user ID.':
+        'me, unassigned ya da bir kullanıcı kimliği kullanın.',
+    'Choose a phone number of the workspace.':
+        'Çalışma alanının bir telefon numarasını seçin.',
+    'A ticket without a conversation needs the number to write from.':
+        'Görüşmesi olmayan bir talep için yazılacak numara gerekir.',
+    'A department note needs a ticket in a department.':
+        'Departman notu için talebin bir departmanda olması gerekir.',
 };

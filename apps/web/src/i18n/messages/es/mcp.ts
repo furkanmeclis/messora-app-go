@@ -55,6 +55,10 @@ const mcp: Messages['mcp'] = {
             name: 'Departamentos',
             desc: 'Departamentos, miembros y enrutamiento; transferir o tomar conversaciones y fijar tu estado (el clasificador y los ajustes de toda la empresa quedan en el panel).',
         },
+        tickets: {
+            name: 'Tickets',
+            desc: 'Leer, abrir y cambiar tickets, escribir a su contacto y añadir notas.',
+        },
     },
     consent: {
         metaTitle: 'Conectar una aplicación',

@@ -119,6 +119,7 @@ type (
 	mobileHandler       = mobileapp.Handler
 	approvalsHandler    = approvals.Handler
 	departmentsHandler  = departments.Handler
+	ticketsHandler      = tickets.Handler
 )
 
 // apiServer composes every module handler into api.ServerInterface; the
@@ -162,6 +163,7 @@ type apiServer struct {
 	*mobileHandler
 	*approvalsHandler
 	*departmentsHandler
+	*ticketsHandler
 }
 
 var _ api.ServerInterface = apiServer{}
@@ -561,6 +563,21 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	inbox.SetAutomationDepartments(out.departments)
 	inbox.SetTemplateCheck(out.departments.TemplateAllowed)
 	inbox.SetDepartmentNotes(out.departments)
+	// Tickets (departments-tickets): sent through the inbox, notes with
+	// departments-notes, webhooks and notifications on every change, and
+	// the assignee told when the customer writes.
+	out.tickets.SetInbox(inbox)
+	out.tickets.SetNotes(out.departments)
+	out.tickets.SetActive(func(ctx context.Context) (bool, error) {
+		return out.departments.ExtensionActive(ctx, departments.KeyTickets)
+	})
+	out.tickets.OnChange(tickets.Announce)
+	msg.SetInboundHook(func(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conversation, m db.Message) error {
+		if err := inbox.OnInbound(ctx, tx, q, c, m); err != nil {
+			return err
+		}
+		return out.tickets.OnInbound(ctx, tx, q, c, m)
+	})
 	inbox.SetTake(func(ctx context.Context, p *principal.Principal, id uuid.UUID) error {
 		_, err := out.departments.Take(ctx, p, id)
 		return err
@@ -785,6 +802,9 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		mobileHandler:      mobileapp.NewHandler(svc.mobile, log),
 		approvalsHandler:   approvals.NewHandler(svc.approvals, log),
 		departmentsHandler: departments.NewHandler(svc.departments, log),
+		ticketsHandler: tickets.NewHandler(svc.tickets, func(ctx context.Context, key string) error {
+			return svc.departments.RequireExtension(ctx, key)
+		}, log),
 	}
 	// Templates of members without templates.manage wait for the
 	// company's approval; an approved one is submitted as its requester.

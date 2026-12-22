@@ -54,6 +54,10 @@ const aiApps: Messages['aiApps'] = {
             name: 'Reparti',
             desc: 'Reparti, membri e instradamento; trasferire o prendere conversazioni e impostare il tuo stato (il classificatore e le impostazioni aziendali restano nel pannello).',
         },
+        tickets: {
+            name: 'Ticket',
+            desc: 'Leggere, aprire e modificare ticket, scrivere al loro contatto e aggiungere note.',
+        },
     },
     title: 'App IA',
     heroTitle: 'Lavori con Messora dalla Sua app IA',

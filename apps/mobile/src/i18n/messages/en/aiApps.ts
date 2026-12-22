@@ -52,6 +52,10 @@ const aiApps = {
             name: 'Departments',
             desc: 'Departments, members and routing; transfer or take conversations and set your status (the classifier and company-wide settings stay in the panel).',
         },
+        tickets: {
+            name: 'Tickets',
+            desc: 'Read, open and change tickets, write to their contact and add notes.',
+        },
     },
     title: 'AI apps',
     heroTitle: 'Work with Messora from your AI app',

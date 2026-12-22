@@ -70,6 +70,8 @@ const notifications: Messages['notifications'] = {
         'classifier.unavailable': 'Harici sınıflandırıcı yanıt vermez',
         'conversation.transferred_in':
             'Departmanıma ya da bana bir konuşma aktarılır',
+        'ticket.assigned': 'Bana bir talep atanır',
+        'ticket.customer_replied': 'Müşteri talebim hakkında yazar',
         'note.department_mention': 'Bir not departmanımdan bahseder',
     },
     channels: {

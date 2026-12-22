@@ -128,6 +128,10 @@ type actor struct {
 // extension is active in the context's workspace.
 func (s *Service) Require(ctx context.Context) error { return Require(ctx, s.gate, KeyDepartments) }
 
+// RequireExtension answers 403 EXTENSION_NOT_ACTIVE unless the extension
+// key (departments or one of its sub-extensions) is active.
+func (s *Service) RequireExtension(ctx context.Context, key string) error { return Require(ctx, s.gate, key) }
+
 // Mode reports whether Departments mode runs: the extension is active and
 // the setup is finished.
 func (s *Service) Mode(ctx context.Context) (bool, error) {

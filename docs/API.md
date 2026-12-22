@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-107 operations.
+117 operations.
 
 ## Messaging
 
@@ -201,6 +201,21 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | Method | Path | Summary | Scope | Rate limit |
 |---|---|---|---|---|
 | GET | `/search` | Search the workspace | `search.read` | 300/min per key |
+
+### Tickets
+
+| Method | Path | Summary | Scope | Rate limit |
+|---|---|---|---|---|
+| GET | `/conversations/{conversationId}/tickets` | The conversation's tickets the caller may see, newest first | `tickets.read` | 300/min per key |
+| GET | `/tickets` | Tickets visible to the caller, newest first | `tickets.read` | 300/min per key |
+| POST | `/tickets` | Open a ticket | `tickets.manage` | 300/min per key |
+| GET | `/tickets/{ticketId}` | A ticket | `tickets.read` | 300/min per key |
+| PATCH | `/tickets/{ticketId}` | Change a ticket | `tickets.manage` | 300/min per key |
+| GET | `/tickets/{ticketId}/events` | The ticket's history, oldest first | `tickets.read` | 300/min per key |
+| POST | `/tickets/{ticketId}/links` | Link messages to a ticket | `tickets.manage` | 300/min per key |
+| POST | `/tickets/{ticketId}/messages` | Write to the ticket's contact | `tickets.manage + conversations.reply` | 300/min per key |
+| GET | `/tickets/{ticketId}/notes` | The ticket's internal notes, newest first | `tickets.read` | 300/min per key |
+| POST | `/tickets/{ticketId}/notes` | Add an internal note to a ticket | `tickets.manage` | 300/min per key |
 
 ## Partner API
 

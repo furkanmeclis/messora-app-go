@@ -68,6 +68,8 @@ const notifications = {
         'classifier.unavailable': 'The external classifier stops answering',
         'conversation.transferred_in':
             'A conversation is transferred to my department or to me',
+        'ticket.assigned': 'A ticket is assigned to me',
+        'ticket.customer_replied': 'The customer writes about my ticket',
         'note.department_mention': 'A note mentions my department',
     },
     channels: {

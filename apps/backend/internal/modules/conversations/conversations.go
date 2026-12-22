@@ -396,36 +396,8 @@ func (s *Service) Reply(ctx context.Context, p *principal.Principal, id uuid.UUI
 			return db.Message{}, err
 		}
 	}
-	if params != nil {
-		if in.Template == nil {
-			return db.Message{}, apperr.Validation("template", "Template parameters need a template.")
-		}
-		if len(in.Template.Components) > 0 {
-			return db.Message{}, apperr.Validation("template.params", "Send either params or components, not both.")
-		}
-		pn, err := s.q.GetPhoneNumber(ctx, c.PhoneNumberID)
-		if err != nil {
-			return db.Message{}, err
-		}
-		t, err := s.q.FindApprovedTemplate(ctx, db.FindApprovedTemplateParams{AccountID: pn.AccountID, Name: in.Template.Name, Language: in.Template.Language.Code})
-		if errors.Is(err, pgx.ErrNoRows) {
-			return db.Message{}, apperr.Validation("template.name", "This template is not available on the conversation's WhatsApp account.")
-		}
-		if err != nil {
-			return db.Message{}, err
-		}
-		if err := messaging.CheckAddress(ctx, s.q, ct, pn.AccountID, t.Category); err != nil {
-			return db.Message{}, err
-		}
-		sh := campaigns.ShapeOf(t.Components, t.ParameterFormat, t.Category)
-		if err := campaigns.CheckParams(sh, *params); err != nil {
-			return db.Message{}, err
-		}
-		tpl, missing := campaigns.Render(sh, *params, ct, t.Name, t.Language)
-		if missing != "" {
-			return db.Message{}, apperr.Validation("template.params", fmt.Sprintf("{{%s}} is empty for this contact; type a value or add a fallback.", missing))
-		}
-		in.Template = &tpl
+	if err := s.renderParams(ctx, ct, c.PhoneNumberID, &in, params); err != nil {
+		return db.Message{}, err
 	}
 	if in.Type == "reaction" && in.Reaction != nil {
 		target, err := s.reactionTarget(ctx, c, in.Reaction.MessageID)
@@ -777,4 +749,43 @@ func sameUser(a, b *uuid.UUID) bool {
 // windowExpiry is exported for the handler and tests.
 func windowExpiry(lastInbound *time.Time, now time.Time) (open bool, expires *time.Time) {
 	return messaging.WindowOpen(lastInbound, now), messaging.WindowExpiresAt(lastInbound)
+}
+
+// renderParams checks a template's params (POST …/messages with
+// template.params) against the approved template of the number's account
+// and resolves placeholders such as {{first_name}} from the contact.
+func (s *Service) renderParams(ctx context.Context, ct db.Contact, phoneNumberID uuid.UUID, in *messaging.SendInput, params *campaigns.Params) error {
+	if params == nil {
+		return nil
+	}
+	if in.Template == nil {
+		return apperr.Validation("template", "Template parameters need a template.")
+	}
+	if len(in.Template.Components) > 0 {
+		return apperr.Validation("template.params", "Send either params or components, not both.")
+	}
+	pn, err := s.q.GetPhoneNumber(ctx, phoneNumberID)
+	if err != nil {
+		return err
+	}
+	t, err := s.q.FindApprovedTemplate(ctx, db.FindApprovedTemplateParams{AccountID: pn.AccountID, Name: in.Template.Name, Language: in.Template.Language.Code})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return apperr.Validation("template.name", "This template is not available on the conversation's WhatsApp account.")
+	}
+	if err != nil {
+		return err
+	}
+	if err := messaging.CheckAddress(ctx, s.q, ct, pn.AccountID, t.Category); err != nil {
+		return err
+	}
+	sh := campaigns.ShapeOf(t.Components, t.ParameterFormat, t.Category)
+	if err := campaigns.CheckParams(sh, *params); err != nil {
+		return err
+	}
+	tpl, missing := campaigns.Render(sh, *params, ct, t.Name, t.Language)
+	if missing != "" {
+		return apperr.Validation("template.params", fmt.Sprintf("{{%s}} is empty for this contact; type a value or add a fallback.", missing))
+	}
+	in.Template = &tpl
+	return nil
 }

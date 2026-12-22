@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
@@ -41,6 +42,10 @@ type Service struct {
 	// hooks run in the transaction of a change (webhooks, notifications,
 	// SLA); nil entries are skipped.
 	hooks []Hook
+	inbox Inbox
+	// active reports whether departments-tickets is active (nil: always).
+	active func(ctx context.Context) (bool, error)
+	notes  conversations.DepartmentNotes
 }
 
 // Hook is told about a ticket change in its transaction: created (before

@@ -142,6 +142,10 @@ const webhooks = {
             "Routing asks your classifier for a new conversation's department.",
         conversation_transferred:
             'A conversation was transferred to another department.',
+        ticket_created: 'A ticket was opened.',
+        ticket_updated:
+            "A ticket's subject, priority, department or assignee changed.",
+        ticket_status_changed: "A ticket's status changed.",
     },
     form: {
         steps: {

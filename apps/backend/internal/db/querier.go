@@ -1315,6 +1315,7 @@ type Querier interface {
 	InsertTenantAttribution(ctx context.Context, arg InsertTenantAttributionParams) error
 	InsertTicket(ctx context.Context, arg InsertTicketParams) (Ticket, error)
 	InsertTicketEvent(ctx context.Context, arg InsertTicketEventParams) (TicketEvent, error)
+	InsertTicketNote(ctx context.Context, arg InsertTicketNoteParams) (TicketNote, error)
 	InsertTryPriceRate(ctx context.Context, arg InsertTryPriceRateParams) (uuid.UUID, error)
 	InsertWebhookDelivery(ctx context.Context, arg InsertWebhookDeliveryParams) (WebhookDelivery, error)
 	InsertWebhookEndpoint(ctx context.Context, arg InsertWebhookEndpointParams) (WebhookEndpoint, error)
@@ -1801,6 +1802,7 @@ type Querier interface {
 	// A conversation's messages, newest first, before the cursor message.
 	ListThreadMessages(ctx context.Context, arg ListThreadMessagesParams) ([]Message, error)
 	ListTicketEvents(ctx context.Context, arg ListTicketEventsParams) ([]ListTicketEventsRow, error)
+	ListTicketNotes(ctx context.Context, arg ListTicketNotesParams) ([]ListTicketNotesRow, error)
 	// A page of tickets, newest first, that the viewer may read: everything
 	// with sees_all; else assigned to them, in one of their departments, or
 	// (without a department) created by them.
@@ -2043,6 +2045,8 @@ type Querier interface {
 	// Open proformas of every company still owing exactly amount (matching a
 	// transfer without a reference) in its currency.
 	OpenProformasByAmount(ctx context.Context, arg OpenProformasByAmountParams) ([]Proforma, error)
+	// The conversation's tickets that are not resolved or closed.
+	OpenTicketsOfConversation(ctx context.Context, conversationID *uuid.UUID) ([]Ticket, error)
 	// Open conversations the AI answers, visible to the viewer.
 	OpsAIActiveCount(ctx context.Context, arg OpsAIActiveCountParams) (int64, error)
 	// Meta's account alerts since since (restrictions, quality changes, …),
@@ -2527,6 +2531,7 @@ type Querier interface {
 	SetTenantSubscriptionStatus(ctx context.Context, arg SetTenantSubscriptionStatusParams) (Tenant, error)
 	// The platform role (the tenant registry).
 	SetTenantTrialEnd(ctx context.Context, arg SetTenantTrialEndParams) (Tenant, error)
+	SetTicketConversation(ctx context.Context, arg SetTicketConversationParams) (Ticket, error)
 	SetTotpSecret(ctx context.Context, arg SetTotpSecretParams) error
 	SetUserStatus(ctx context.Context, arg SetUserStatusParams) error
 	// Rotation: with a grace period the current secret becomes the previous

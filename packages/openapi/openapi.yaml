@@ -50,6 +50,9 @@ tags:
   - name: departments
     x-displayName: Departments
     description: "The Departmanlar extension: departments with members and leads, and the package's settings."
+  - name: tickets
+    x-displayName: Tickets
+    description: "The departments-tickets extension: numbered tickets about a contact, with notes, linked messages and history."
   - name: messages
     x-displayName: Messages
     description: Send WhatsApp messages and media, and follow their delivery.
@@ -6000,6 +6003,290 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /tickets:
+    get:
+      operationId: listTickets
+      x-mobile: true
+      tags: [tickets]
+      summary: Tickets visible to the caller, newest first
+      description: >-
+        Tickets of the departments-tickets extension the caller may see: everything with
+        conversations.read_all; otherwise the tickets assigned to them, those of their departments and
+        their own tickets without a department. `q` matches the subject or the number (`1001` or
+        `#1001`). Paged with `cursor`. Answers 403 EXTENSION_NOT_ACTIVE (`extension: departments-tickets`)
+        while the extension is not active.
+      security: [{ session: [tickets.read] }, { apiKey: [tickets.read] }]
+      parameters:
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/TicketStatus" } }
+        - { name: priority, in: query, schema: { $ref: "#/components/schemas/TicketPriority" } }
+        - { name: department_id, in: query, schema: { type: string, format: uuid } }
+        - name: assignee
+          in: query
+          description: "`me`, `unassigned` or a user ID."
+          schema: { type: string, maxLength: 36 }
+        - { name: contact_id, in: query, schema: { type: string, format: uuid } }
+        - { name: conversation_id, in: query, schema: { type: string, format: uuid } }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Tickets
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TicketListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createTicket
+      x-mobile: true
+      tags: [tickets]
+      summary: Open a ticket
+      description: >-
+        Opens a ticket about a contact with the company's next number (the first is 1001). A
+        conversation must be the contact's; without `department_id` the ticket takes the conversation's
+        department. A conversation may have several tickets.
+      security: [{ session: [tickets.manage] }, { apiKey: [tickets.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateTicketRequest" }
+      responses:
+        "201":
+          description: The ticket
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TicketResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /tickets/{ticketId}:
+    get:
+      operationId: getTicket
+      x-mobile: true
+      tags: [tickets]
+      summary: A ticket
+      description: A ticket the caller may see, with its contact, department and assignee; 404 for one they may not see.
+      security: [{ session: [tickets.read] }, { apiKey: [tickets.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/TicketId" }
+      responses:
+        "200":
+          description: The ticket
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TicketResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateTicket
+      x-mobile: true
+      tags: [tickets]
+      summary: Change a ticket
+      description: >-
+        Changes the subject, status, priority, department or assignee. Any status may follow any other,
+        except that a closed ticket only opens again (422). Each change is a ticket event.
+      security: [{ session: [tickets.manage] }, { apiKey: [tickets.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/TicketId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateTicketRequest" }
+      responses:
+        "200":
+          description: The ticket
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TicketResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /tickets/{ticketId}/messages:
+    post:
+      operationId: sendTicketMessage
+      x-mobile: true
+      tags: [tickets]
+      summary: Write to the ticket's contact
+      description: >-
+        Sends `message` (the body of POST /conversations/{conversationId}/messages) in the ticket's
+        conversation and links it to the ticket. A ticket without a conversation needs `phone_number_id`:
+        the conversation with the contact on that number is used, or started, and linked to the ticket.
+        Outside the 24-hour customer service window (a new conversation has none) only an approved
+        template is sent: 422 OUTSIDE_SERVICE_WINDOW with the detail `window_closed`
+        (`template_required`) otherwise.
+      security: [{ session: [tickets.manage, conversations.reply] }, { apiKey: [tickets.manage, conversations.reply] }]
+      parameters:
+        - { $ref: "#/components/parameters/TicketId" }
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TicketMessageRequest" }
+      responses:
+        "202":
+          description: Queued and linked
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InboxMessageResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /tickets/{ticketId}/links:
+    post:
+      operationId: linkTicketMessages
+      x-mobile: true
+      tags: [tickets]
+      summary: Link messages to a ticket
+      description: >-
+        Links up to 100 messages of the ticket's contact (422 for a message of another contact). Linking a
+        message twice changes nothing.
+      security: [{ session: [tickets.manage] }, { apiKey: [tickets.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/TicketId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LinkTicketMessagesRequest" }
+      responses:
+        "200":
+          description: The ticket's linked messages
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TicketLinksResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /tickets/{ticketId}/notes:
+    get:
+      operationId: listTicketNotes
+      x-mobile: true
+      tags: [tickets]
+      summary: The ticket's internal notes, newest first
+      description: >-
+        While departments-notes is active a department note is listed only to its department's members,
+        members with conversations.read_all and its author.
+      security: [{ session: [tickets.read] }, { apiKey: [tickets.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/TicketId" }
+      responses:
+        "200":
+          description: Notes
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TicketNoteListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createTicketNote
+      x-mobile: true
+      tags: [tickets]
+      summary: Add an internal note to a ticket
+      description: >-
+        Needs the departments-notes extension (403 EXTENSION_NOT_ACTIVE otherwise). "@code" mentions a
+        department as in conversation notes.
+      security: [{ session: [tickets.manage] }, { apiKey: [tickets.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/TicketId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateTicketNoteRequest" }
+      responses:
+        "201":
+          description: The note
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TicketNoteResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /tickets/{ticketId}/events:
+    get:
+      operationId: listTicketEvents
+      x-mobile: true
+      tags: [tickets]
+      summary: The ticket's history, oldest first
+      description: >-
+        Every change of the ticket (opened, status, priority, assignee, department, subject, linked and sent
+        messages, notes, archive moves) with who made it.
+      security: [{ session: [tickets.read] }, { apiKey: [tickets.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/TicketId" }
+      responses:
+        "200":
+          description: Events
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TicketEventListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /conversations/{conversationId}/tickets:
+    get:
+      operationId: listConversationTickets
+      x-mobile: true
+      tags: [tickets]
+      summary: The conversation's tickets the caller may see, newest first
+      description: >-
+        The tickets of a conversation the caller may read (404 otherwise), limited to the tickets they may
+        see.
+      security: [{ session: [tickets.read] }, { apiKey: [tickets.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/ConversationId" }
+      responses:
+        "200":
+          description: Tickets
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TicketListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
@@ -18288,7 +18575,7 @@ components:
     MCPCategory:
       type: string
       enum: [contacts, inbox, messaging, templates, campaigns, automations, webhooks, library, insights, market, ai_profiles, support,
-             departments]
+             departments, tickets]
       description: A pack of MCP tools; also the OAuth scope that grants it. Clients show a value they do not know by its key.
     OAuthAuthorizationRequest:
       type: object
@@ -22836,6 +23123,205 @@ components:
         audience: company
         department: null
         created_at: "2026-11-25T14:30:00Z"
+    TicketStatus:
+      type: string
+      enum: [open, waiting_customer, waiting_internal, resolved, closed]
+      x-enum-varnames: [TicketOpen, TicketWaitingCustomer, TicketWaitingInternal, TicketResolved, TicketClosed]
+    TicketPriority:
+      type: string
+      enum: [low, normal, high, urgent]
+      x-enum-varnames: [TicketLow, TicketNormal, TicketHigh, TicketUrgent]
+    TicketContact:
+      type: object
+      required: [id, name, phone]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        phone: { type: [string, "null"] }
+    Ticket:
+      type: object
+      required: [id, number, subject, status, priority, department, assignee, contact, conversation_id, created_by,
+                 created_at, updated_at, resolved_at, closed_at]
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: integer, format: int64, description: "The company's ticket number, from 1001." }
+        subject: { type: string }
+        status: { $ref: "#/components/schemas/TicketStatus" }
+        priority: { $ref: "#/components/schemas/TicketPriority" }
+        department:
+          oneOf:
+            - { $ref: "#/components/schemas/DepartmentRef" }
+            - { type: "null" }
+        assignee:
+          oneOf:
+            - { $ref: "#/components/schemas/UserRef" }
+            - { type: "null" }
+        contact: { $ref: "#/components/schemas/TicketContact" }
+        conversation_id: { type: [string, "null"], format: uuid }
+        created_by: { type: [string, "null"], format: uuid }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        resolved_at: { type: [string, "null"], format: date-time }
+        closed_at: { type: [string, "null"], format: date-time }
+      example:
+        id: "019b2c3d-0000-7000-8000-000000000101"
+        number: 1001
+        subject: "Kargo hasarlı geldi"
+        status: open
+        priority: high
+        department: { id: "019b2c3d-0000-7000-8000-000000000201", code: "support", name: "Destek" }
+        assignee: { id: "019b2c3d-0000-7000-8000-000000000301", name: "Ayşe" }
+        contact: { id: "019b2c3d-0000-7000-8000-000000000401", name: "Mehmet", phone: "+905321234567" }
+        conversation_id: "019b2c3d-0000-7000-8000-000000000501"
+        created_by: "019b2c3d-0000-7000-8000-000000000301"
+        created_at: "2026-12-22T09:30:00Z"
+        updated_at: "2026-12-22T09:30:00Z"
+        resolved_at: null
+        closed_at: null
+    TicketResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/Ticket" }, meta: { $ref: "#/components/schemas/Meta" } }
+    TicketListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/Ticket" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    CreateTicketRequest:
+      type: object
+      additionalProperties: false
+      required: [subject, contact_id]
+      properties:
+        subject: { type: string, minLength: 1, maxLength: 200 }
+        priority: { $ref: "#/components/schemas/TicketPriority" }
+        contact_id: { type: string, format: uuid }
+        conversation_id: { type: string, format: uuid }
+        department_id: { type: string, format: uuid }
+        assignee_id: { type: string, format: uuid }
+      example:
+        subject: "Kargo hasarlı geldi"
+        priority: high
+        contact_id: "019b2c3d-0000-7000-8000-000000000401"
+        conversation_id: "019b2c3d-0000-7000-8000-000000000501"
+    UpdateTicketRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        subject: { type: string, minLength: 1, maxLength: 200 }
+        status: { $ref: "#/components/schemas/TicketStatus" }
+        priority: { $ref: "#/components/schemas/TicketPriority" }
+        department_id: { type: string, format: uuid }
+        clear_department: { type: boolean, description: Takes the ticket out of its department. }
+        assignee_id: { type: string, format: uuid }
+        clear_assignee: { type: boolean, description: Unassigns the ticket. }
+      example: { status: waiting_customer, priority: urgent }
+    TicketMessageRequest:
+      type: object
+      additionalProperties: false
+      required: [message]
+      properties:
+        message: { $ref: "#/components/schemas/ReplyRequest" }
+        phone_number_id:
+          type: string
+          format: uuid
+          description: The company's number to write from; required when the ticket has no conversation.
+      example:
+        phone_number_id: "019b2c3d-0000-7000-8000-000000000601"
+        message: { type: template, template: { name: order_update, language: tr } }
+    LinkTicketMessagesRequest:
+      type: object
+      additionalProperties: false
+      required: [message_ids]
+      properties:
+        message_ids: { type: array, minItems: 1, maxItems: 100, items: { type: string, format: uuid } }
+      example: { message_ids: ["019b2c3d-0000-7000-8000-000000000701"] }
+    TicketLinksResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: object
+          required: [linked, message_ids]
+          properties:
+            linked: { type: integer, description: How many of the messages were newly linked. }
+            message_ids: { type: array, items: { type: string, format: uuid }, description: Every message linked to the ticket. }
+        meta: { $ref: "#/components/schemas/Meta" }
+      example:
+        data: { linked: 1, message_ids: ["019b2c3d-0000-7000-8000-000000000701"] }
+        meta: { request_id: "req_01" }
+    TicketNote:
+      type: object
+      required: [id, author, body, audience, department, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        author:
+          oneOf:
+            - { $ref: "#/components/schemas/UserRef" }
+            - { type: "null" }
+        body: { type: string }
+        audience: { $ref: "#/components/schemas/NoteAudience" }
+        department:
+          oneOf:
+            - { $ref: "#/components/schemas/DepartmentRef" }
+            - { type: "null" }
+        created_at: { type: string, format: date-time }
+      example:
+        id: "019b2c3d-0000-7000-8000-000000000801"
+        author: { id: "019b2c3d-0000-7000-8000-000000000301", name: "Ayşe" }
+        body: "Değişim için depoya sorduk. @lojistik"
+        audience: company
+        department: null
+        created_at: "2026-12-22T09:40:00Z"
+    TicketNoteResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/TicketNote" }, meta: { $ref: "#/components/schemas/Meta" } }
+    TicketNoteListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/TicketNote" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    CreateTicketNoteRequest:
+      type: object
+      additionalProperties: false
+      required: [body]
+      properties:
+        body: { type: string, minLength: 1, maxLength: 4000 }
+        audience:
+          description: department keeps the note within the ticket's department.
+          allOf: [{ $ref: "#/components/schemas/NoteAudience" }]
+      example: { body: "Depodan değişim onayı bekleniyor. @lojistik", audience: company }
+    TicketEvent:
+      type: object
+      required: [id, kind, actor_type, actor, data, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        kind:
+          type: string
+          enum: [created, status_changed, priority_changed, assignee_changed, department_changed, subject_changed,
+                 messages_linked, message_sent, note_added, archive_moved]
+        actor_type: { type: string, enum: [user, system, automation, api_key] }
+        actor:
+          oneOf:
+            - { $ref: "#/components/schemas/UserRef" }
+            - { type: "null" }
+        data: { type: object, additionalProperties: true }
+        created_at: { type: string, format: date-time }
+      example:
+        id: "019b2c3d-0000-7000-8000-000000000901"
+        kind: status_changed
+        actor_type: user
+        actor: { id: "019b2c3d-0000-7000-8000-000000000301", name: "Ayşe" }
+        data: { from: open, to: waiting_customer }
+        created_at: "2026-12-22T09:45:00Z"
+    TicketEventListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/TicketEvent" } }
+        meta: { $ref: "#/components/schemas/Meta" }
     NoteAudience:
       type: string
       description: >-
@@ -24613,13 +25099,15 @@ components:
              campaign.completed, campaign.failed, campaign.cancelled, contact.created, contact.updated,
              contact.opted_out, contact.opted_in, template.status, approval.requested, approval.decided,
              department.created, department.updated, department.archived, conversation.routed,
-             conversation.routing_requested, conversation.transferred]
+             conversation.routing_requested, conversation.transferred, ticket.created, ticket.updated,
+             ticket.status_changed]
       x-enum-varnames: [WebhookMessageReceived, WebhookMessageStatus, WebhookConversationAssigned, WebhookConversationClosed,
                         WebhookConversationReopened, WebhookCampaignCompleted, WebhookCampaignFailed, WebhookCampaignCancelled,
                         WebhookContactCreated, WebhookContactUpdated, WebhookContactOptedOut, WebhookContactOptedIn,
                         WebhookTemplateStatus, WebhookApprovalRequested, WebhookApprovalDecided, WebhookDepartmentCreated,
                         WebhookDepartmentUpdated, WebhookDepartmentArchived, WebhookConversationRouted,
-                        WebhookConversationRoutingRequested, WebhookConversationTransferred]
+                        WebhookConversationRoutingRequested, WebhookConversationTransferred, WebhookTicketCreated,
+                        WebhookTicketUpdated, WebhookTicketStatusChanged]
 
     WebhookEventTypeInfo:
       example:

@@ -54,6 +54,10 @@ const aiApps: Messages['aiApps'] = {
             name: 'Abteilungen',
             desc: 'Abteilungen, Mitglieder und Routing; Gespräche übergeben oder übernehmen und den eigenen Status setzen (Klassifizierer und firmenweite Einstellungen bleiben im Panel).',
         },
+        tickets: {
+            name: 'Tickets',
+            desc: 'Tickets lesen, eröffnen und ändern, ihrem Kontakt schreiben und Notizen hinzufügen.',
+        },
     },
     title: 'KI-Apps',
     heroTitle: 'Mit Messora aus Ihrer KI-App arbeiten',

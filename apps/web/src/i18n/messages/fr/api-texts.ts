@@ -962,6 +962,14 @@ const apiTexts: ApiTexts = {
         'Link 1 to 100 messages.': 'Liez de 1 à 100 messages.',
         "Only messages of the ticket's contact can be linked.":
             'Seuls les messages du contact du ticket peuvent être liés.',
+        'Use me, unassigned or a user ID.':
+            'Utilisez me, unassigned ou un identifiant d’utilisateur.',
+        'Choose a phone number of the workspace.':
+            'Choisissez un numéro de téléphone de l’espace de travail.',
+        'A ticket without a conversation needs the number to write from.':
+            'Un ticket sans conversation a besoin du numéro depuis lequel écrire.',
+        'A department note needs a ticket in a department.':
+            'Une note de département nécessite un ticket dans un département.',
     },
     stored: {
         'The uploaded file is missing.': 'Le fichier importé est introuvable.',

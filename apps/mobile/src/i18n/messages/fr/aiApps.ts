@@ -54,6 +54,10 @@ const aiApps: Messages['aiApps'] = {
             name: 'Départements',
             desc: 'Départements, membres et routage ; transférer ou prendre des conversations et définir votre statut (le classificateur et les réglages de l’entreprise restent dans le panneau).',
         },
+        tickets: {
+            name: 'Tickets',
+            desc: 'Lire, ouvrir et modifier des tickets, écrire à leur contact et ajouter des notes.',
+        },
     },
     title: 'Applications IA',
     heroTitle: 'Travaillez avec Messora depuis votre application IA',

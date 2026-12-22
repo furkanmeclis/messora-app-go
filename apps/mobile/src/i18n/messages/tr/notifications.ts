@@ -94,6 +94,8 @@ const notifications: Messages['notifications'] = {
         classifier_unavailable: 'Harici sınıflandırıcı yanıt vermez',
         conversation_transferred_in:
             'Departmanıma ya da bana bir konuşma aktarılır',
+        ticket_assigned: 'Bana bir talep atanır',
+        ticket_customer_replied: 'Müşteri talebim hakkında yazar',
         note_department_mention: 'Bir not departmanımdan bahseder',
     },
     channelsTitle: 'Bu bildirim size nereden ulaşsın',

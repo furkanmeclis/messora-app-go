@@ -54,6 +54,10 @@ const aiApps: Messages['aiApps'] = {
             name: 'Departmanlar',
             desc: 'Departmanlar, üyeler ve yönlendirme; görüşmeleri aktarma ya da alma ve durumunu ayarlama (sınıflandırıcı ve şirket geneli ayarlar panelde kalır).',
         },
+        tickets: {
+            name: 'Talepler',
+            desc: 'Talepleri okuma, açma ve değiştirme; kişisine yazma ve not ekleme.',
+        },
     },
     title: 'Yapay zekâ uygulamaları',
     heroTitle: 'Messora ile yapay zekâ uygulamanızdan çalışın',

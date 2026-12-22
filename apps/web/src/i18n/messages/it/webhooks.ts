@@ -152,6 +152,10 @@ const webhooks: Messages['webhooks'] = {
             'L’instradamento chiede al tuo classificatore il reparto di una nuova conversazione.',
         conversation_transferred:
             'Una conversazione è stata trasferita a un altro reparto.',
+        ticket_created: 'È stato aperto un ticket.',
+        ticket_updated:
+            'L’oggetto, la priorità, il reparto o l’assegnatario di un ticket è cambiato.',
+        ticket_status_changed: 'Lo stato di un ticket è cambiato.',
     },
     form: {
         steps: {
