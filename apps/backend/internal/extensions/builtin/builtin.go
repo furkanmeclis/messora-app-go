@@ -6,9 +6,10 @@
 // (docs/superpowers/specs/2026-12-13-modules-as-extensions-design.md §5.9).
 //
 // The image of the main app is built from apps/backend only, so the
-// registry's folders are copied here by `make builtins` (the schema and
-// every runtime: builtin folder) and embedded; TestBuiltinCopyIsCurrent
-// fails when the copy is stale.
+// registry's folders are copied here by `make builtins` (the schema, every
+// runtime: builtin folder and every bundled content pack: the ready
+// automations) and embedded; TestBuiltinCopyIsCurrent fails when the copy
+// is stale.
 package builtin
 
 import (
@@ -27,7 +28,8 @@ import (
 //go:embed all:registry
 var files embed.FS
 
-// FS is the embedded registry: schema/ and one folder per built-in.
+// FS is the embedded registry: schema/ and one folder per built-in or
+// bundled content pack.
 func FS() fs.FS {
 	sub, err := fs.Sub(files, "registry")
 	if err != nil {
@@ -36,29 +38,39 @@ func FS() fs.FS {
 	return sub
 }
 
-// Load reads and checks the embedded registry. It holds built-ins only,
-// so a built-in can require only other built-ins; a folder of another
-// runtime is an error (the copy is made by `make builtins`).
-func Load() ([]registry.Extension, error) {
+// All reads and checks the embedded registry: the built-ins and the
+// bundled content packs. It holds nothing else, so either can require only
+// what is embedded; a folder of another runtime is an error (the copy is
+// made by `make builtins`).
+func All() ([]registry.Extension, error) {
 	exts, err := registry.Load(FS())
 	if err != nil {
 		return nil, fmt.Errorf("built-in extensions: %w", err)
 	}
 	for _, e := range exts {
-		if e.Runtime != registry.RuntimeBuiltin {
-			return nil, fmt.Errorf("built-in extensions: %s has runtime %q", e.Key, e.Runtime)
+		if e.Runtime != registry.RuntimeBuiltin && !e.Bundled {
+			return nil, fmt.Errorf("built-in extensions: %s has runtime %q and is not bundled", e.Key, e.Runtime)
 		}
 	}
 	return exts, nil
 }
 
-// PublishBuiltins stores every built-in version that is not stored yet as
-// live (a new version of a built-in goes live at once), makes a stored
+// Load is All without the bundled content packs: the built-ins.
+func Load() ([]registry.Extension, error) {
+	exts, err := All()
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(exts, func(e registry.Extension) bool { return e.Runtime != registry.RuntimeBuiltin }), nil
+}
+
+// PublishBuiltins stores every built-in and bundled pack version that is
+// not stored yet as live (a new version goes live at once), makes a stored
 // draft of one live and leaves a version an admin disabled as it is. It is
 // idempotent; `messora migrate` runs it with the owner pool after the
 // migrations.
 func PublishBuiltins(ctx context.Context, pool *pgxpool.Pool) ([]registry.Result, error) {
-	exts, err := Load()
+	exts, err := All()
 	if err != nil {
 		return nil, err
 	}
@@ -85,17 +97,16 @@ var platformFlags = map[string][]string{
 // for most).
 func PlatformFlags(key string) []string { return platformFlags[key] }
 
-// keys are the embedded built-ins' keys (their folders), read once.
+// keys are the embedded built-ins' keys (not the bundled packs), read
+// once.
 var keys = sync.OnceValue(func() []string {
-	entries, err := fs.ReadDir(FS(), ".")
+	exts, err := Load()
 	if err != nil {
-		panic(err) // the directory is embedded at build time
+		panic(err) // embedded at build time and checked by the tests
 	}
-	var out []string
-	for _, e := range entries {
-		if e.IsDir() && e.Name() != "schema" {
-			out = append(out, e.Name())
-		}
+	out := make([]string, 0, len(exts))
+	for _, e := range exts {
+		out = append(out, e.Key)
 	}
 	slices.Sort(out)
 	return out

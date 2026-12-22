@@ -22,7 +22,7 @@ const guide: Messages['guide'] = {
         'Enregistrés comme brouillons : vérifiez-les dans l’éditeur de modèles, puis soumettez-les à Meta pour approbation.',
     automations: 'Automatisations recommandées',
     automationsHint:
-        'Installées désactivées, avec le texte de départ de votre secteur. Vérifiez-les et activez-les quand vous êtes prêt.',
+        'Automatisations prêtes du Market : ouvrez-en une et installez-la là-bas en acceptant sa déclaration de confidentialité. Elles s’installent désactivées ; vérifiez-les et activez-les quand vous êtes prêt.',
     tips: 'Conseils rapides',
     selectAll: 'Tout sélectionner',
     selected: '{count} sélectionné(s)',
@@ -33,8 +33,7 @@ const guide: Messages['guide'] = {
     requiresAi: 'Nécessite l’IA',
     create: 'Créer la sélection',
     creating: 'Création…',
-    created:
-        '{templates} brouillons de modèles et {automations} automatisations créés.',
+    created: '{templates} brouillons de modèles créés.',
     partial: 'Certains éléments n’ont pas pu être créés : {errors}',
     needsWhatsApp:
         'Connectez d’abord WhatsApp : la sélection est enregistrée et pourra être créée une fois un numéro connecté.',
@@ -43,9 +42,7 @@ const guide: Messages['guide'] = {
     connectWhatsApp: 'Connecter WhatsApp',
     learnMore: 'En savoir plus sur ce secteur',
     openTemplates: 'Ouvrir les brouillons de modèles',
-    openAutomations: 'Ouvrir les automatisations',
-    noPermission:
-        'Votre rôle ne permet pas de créer des modèles ni des automatisations.',
+    noPermission: 'Votre rôle ne permet pas de créer des modèles.',
     pickSector: 'Changer de secteur',
     none: 'Aucune suggestion pour ce secteur pour le moment.',
     drafts: {

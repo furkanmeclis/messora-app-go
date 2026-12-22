@@ -11,14 +11,15 @@ import { saveIndustryAction, type Selection } from './actions';
 export function RecommendationsClient({
     industry: initial,
     queued,
-    presets,
+    packs,
     hasWhatsApp,
     canCreate,
     canChangeSector,
 }: {
     industry: Industry | null;
     queued: Selection | null;
-    presets: Schemas['AutomationPreset'][];
+    /** The Market's ready automations (the guide links them). */
+    packs: Schemas['Extension'][];
     hasWhatsApp: boolean;
     canCreate: boolean;
     canChangeSector: boolean;
@@ -50,7 +51,7 @@ export function RecommendationsClient({
                     <SectorGuidePanel
                         key={industry}
                         industry={industry}
-                        presets={presets}
+                        packs={packs}
                         initial={industry === initial ? queued : null}
                         hasWhatsApp={hasWhatsApp}
                         canCreate={canCreate}

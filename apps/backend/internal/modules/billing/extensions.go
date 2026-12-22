@@ -163,12 +163,15 @@ func (s *Service) extension(ctx context.Context, q *db.Queries, key, planKey str
 			out.names[lang] = n
 		}
 	}
+	m, err := entitlements.ManifestOffer(row.Plans, row.Pricing, row.PriceModel)
+	if err != nil {
+		return extInfo{}, err
+	}
 	if out.offer == "" {
-		m, err := entitlements.ManifestOffer(row.Plans, row.Pricing, row.PriceModel)
-		if err != nil {
-			return extInfo{}, err
-		}
 		out.offer = entitlements.DefaultOffer(planKey, m)
+	} else {
+		// A purchasable cell on a free extension reads as included.
+		out.offer = entitlements.CellOffer(out.offer, m)
 	}
 	if err := json.Unmarshal(row.Requires, &out.requires); err != nil {
 		return extInfo{}, fmt.Errorf("billing: requires of %s: %w", key, err)

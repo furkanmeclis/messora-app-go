@@ -1,0 +1,35 @@
+# Answer with AI: a ready automation of Messora's library, as a content pack.
+# Format: docs/EXTENSIONS.md, schema: ../schema/extension.schema.json
+# Bundled: the main app ships and publishes it itself (make builtins), so the
+# ready automations never depend on the extensions service.
+key: automation-ai-reply
+version: 1.0.0
+kind: content
+publisher: messora
+categories: [automation-recipes]
+runtime: none
+bundled: true
+# Its AI step needs the AI agents extension installed and active.
+requires: [ai-agents]
+
+name: name
+summary: summary
+description: description
+links:
+  docs: docs/{lang}/guide.md
+  support: https://messora.tech/help
+
+assets:
+  icon: assets/icon.svg
+
+# Free: every plan includes it (no matrix row; the platform admin's model decides).
+pricing:
+  - { id: free, model: free }
+
+# A content pack acts on nothing after installing: no token, no permissions.
+permissions: []
+
+content: content.yaml
+
+# The Market shows the automation (and its tags) in full before installing.
+previews: [automations]

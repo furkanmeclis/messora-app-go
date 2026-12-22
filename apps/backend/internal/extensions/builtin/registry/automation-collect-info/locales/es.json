@@ -1,0 +1,13 @@
+{
+  "name": "Recoger los datos del cliente",
+  "summary": "Con IA guarda en el contacto el nombre, el correo y la ciudad que aparecen en los mensajes.",
+  "description": "Con IA extrae de los mensajes del cliente datos como el nombre y el correo y los guarda en el contacto con la fuente \"IA, sin verificar\". Se ejecuta como mucho una vez al día por contacto. La automatización se añade desactivada: revísala y actívala en Automatizaciones. Requiere la extensión Agentes de IA instalada y activa.",
+  "privacy.role": "Este paquete solo añade una automatización (y sus etiquetas) a tu espacio de trabajo de Messora. No se conecta a ningún otro servicio y, una vez instalado, no accede a tus datos.",
+  "privacy.purpose.items": "Los elementos que añade el paquete, para que puedas usarlos y quitar los que no hayas cambiado al desinstalarlo.",
+  "privacy.not.share": "Ningún dato sale de Messora: el paquete no envía nada a los proveedores de Messora ni a terceros.",
+  "privacy.not.send": "Instalar el paquete no envía ningún mensaje a ningún contacto.",
+  "privacy.not.enable": "La automatización no se activa; la revisas y la activas tú.",
+  "privacy.not.contacts": "La instalación no lee ni cambia tus contactos o conversaciones; cuando actives la automatización, funcionará con los pasos que ves en el editor.",
+  "privacy.responsibility": "En cuanto editas o activas la automatización, es tuya como todo lo que creas en Messora. Asegúrate de que sus mensajes encajan con tu negocio y con el consentimiento de tus clientes.",
+  "privacy.not.ai": "El paso de IA del paquete solo funciona con la extensión Agentes de IA activa; lo que llega al proveedor de IA figura en la declaración de privacidad de esa extensión. El paquete en sí no envía nada."
+}

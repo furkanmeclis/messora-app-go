@@ -17,8 +17,8 @@ var update = flag.Bool("update", false, "add the built-ins' new versions to vers
 // repoDir is the repository's registry, seen from this package.
 const repoDir = "../../../../../extensions"
 
-// The embedded copy is the repository's: the schema and every runtime:
-// builtin folder, file for file. A change to extensions/ without
+// The embedded copy is the repository's: the schema, every runtime:
+// builtin folder and every bundled content pack, file for file. A change to extensions/ without
 // `make builtins` fails here.
 func TestBuiltinCopyIsCurrent(t *testing.T) {
 	repo, err := registry.LoadDir(repoDir)
@@ -27,7 +27,7 @@ func TestBuiltinCopyIsCurrent(t *testing.T) {
 	}
 	var want []string
 	for _, e := range repo {
-		if e.Runtime == registry.RuntimeBuiltin {
+		if e.Runtime == registry.RuntimeBuiltin || e.Bundled {
 			want = append(want, e.Key)
 		}
 	}
@@ -43,7 +43,7 @@ func TestBuiltinCopyIsCurrent(t *testing.T) {
 	}
 	slices.Sort(want)
 	if !slices.Equal(got, want) {
-		t.Fatalf("embedded folders %v, the repository's built-ins %v: run make builtins", got, want)
+		t.Fatalf("embedded folders %v, the repository's built-ins and bundled packs %v: run make builtins", got, want)
 	}
 	for _, dir := range append([]string{"schema"}, want...) {
 		sub, err := fs.Sub(FS(), dir)
@@ -147,10 +147,11 @@ func TestBuiltinManifests(t *testing.T) {
 	}
 }
 
-// Built-ins speak all six languages: every text and the guide (preflight
-// F-19); the registry itself requires only Turkish and English.
+// Built-ins and bundled packs speak all six languages: every text and the
+// guide (preflight F-19); the registry itself requires only Turkish and
+// English.
 func TestBuiltinsSixLanguages(t *testing.T) {
-	exts, err := Load()
+	exts, err := All()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -188,15 +189,15 @@ func TestPlatformFlags(t *testing.T) {
 	}
 }
 
-// versionsFile pins the content hash of every built-in version ever
-// published ("key@version": hash). Stored versions are immutable, so a
+// versionsFile pins the content hash of every built-in and bundled pack
+// version ever published ("key@version": hash). Stored versions are immutable, so a
 // folder that changes keeps failing here until its version is raised; a
 // new version is added with
 // `go test ./internal/extensions/builtin -run TestBuiltinVersionsArePinned -update`.
 const versionsFile = "versions.json"
 
 func TestBuiltinVersionsArePinned(t *testing.T) {
-	exts, err := Load()
+	exts, err := All()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -233,8 +234,8 @@ func TestBuiltinVersionsArePinned(t *testing.T) {
 	}
 }
 
-// Is answers for exactly the embedded built-ins, without loading them
-// (the assistant refuses to install them, preflight F-07).
+// Is answers for exactly the embedded built-ins, not the bundled packs
+// (the assistant refuses to install built-ins, preflight F-07).
 func TestIs(t *testing.T) {
 	exts, err := Load()
 	if err != nil {
@@ -245,7 +246,7 @@ func TestIs(t *testing.T) {
 			t.Errorf("%s is a built-in", e.Key)
 		}
 	}
-	for _, k := range []string{"schema", "woocommerce", "ecommerce-starter", "twenty", "", "mcp-"} {
+	for _, k := range []string{"schema", "woocommerce", "ecommerce-starter", "twenty", "", "mcp-", "automation-welcome"} {
 		if Is(k) {
 			t.Errorf("%q is not a built-in", k)
 		}

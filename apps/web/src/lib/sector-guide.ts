@@ -1,8 +1,8 @@
 /**
  * The setup wizard's sector step and the sector guide: the
  * sectors (the website's solution pages plus "other"), and for each one
- * the template examples, automation presets with the sector's starting
- * values and quick tips the guide recommends. Pure: unit-tested.
+ * the template examples, the ready automations (Market packs) and quick
+ * tips the guide recommends. Pure: unit-tested.
  */
 import { SECTOR_CONTENT, type GuideTemplate } from './sector-content.ts';
 import { isLocale } from '../i18n/config.ts';
@@ -26,94 +26,58 @@ export function isIndustry(v: unknown): v is Industry {
 type Lang = 'tr' | 'en';
 const lang = (locale: string): Lang => (locale.startsWith('tr') ? 'tr' : 'en');
 
-/** A preset the guide recommends, with the sector's starting values. */
-export type PresetSuggestion = {
-    key: string;
-    /** Values for InstallAutomationPresetRequest (per language). */
-    values?: {
-        step_id: string;
-        field: 'text' | 'tag';
-        value: { tr: string; en: string };
-    }[];
-};
-
-const welcome = (tr: string, en: string): PresetSuggestion => ({
-    key: 'welcome',
-    values: [{ step_id: 'welcome_reply', field: 'text', value: { tr, en } }],
-});
-
-/** Automation presets per sector (keys of apps/backend/internal/modules/automation/presets). */
-const PRESETS: Record<Industry, PresetSuggestion[]> = {
+/**
+ * The ready automations the guide recommends per sector: Market content
+ * packs (category automation-recipes, extensions/automation-*), installed
+ * from the Market with their privacy declaration, never from the guide.
+ */
+const PACKS: Record<Industry, string[]> = {
     ecommerce: [
-        welcome(
-            'Merhaba {{first_name}}, mağazamıza yazdığınız için teşekkürler! Sipariş, kargo ya da ürünlerle ilgili nasıl yardımcı olabiliriz?',
-            'Hello {{first_name}}, thanks for writing to our store! How can we help with an order, a delivery or a product?',
-        ),
-        { key: 'ai_auto_reply' },
-        { key: 'campaign_follow_up' },
-        { key: 'unsubscribe_request' },
+        'automation-welcome',
+        'automation-ai-reply',
+        'automation-campaign-follow-up',
+        'automation-unsubscribe',
     ],
     retail: [
-        welcome(
-            'Merhaba {{first_name}}, mağazamıza hoş geldiniz! Stok, çalışma saatleri ya da kampanyalarla ilgili sorularınızı buradan sorabilirsiniz.',
-            'Hello {{first_name}}, welcome to our store! Ask us here about stock, opening hours or offers.',
-        ),
-        { key: 'positive_feedback' },
-        { key: 'campaign_follow_up' },
-        { key: 'unsubscribe_request' },
+        'automation-welcome',
+        'automation-positive',
+        'automation-campaign-follow-up',
+        'automation-unsubscribe',
     ],
     health: [
-        welcome(
-            'Merhaba {{first_name}}, kliniğimize yazdığınız için teşekkürler. Randevu ve bilgi talepleriniz için size kısa sürede dönüş yapacağız.',
-            'Hello {{first_name}}, thank you for contacting our clinic. We will get back to you shortly about appointments and questions.',
-        ),
-        { key: 'handoff_to_agent' },
-        { key: 'window_reminder' },
-        { key: 'unsubscribe_request' },
+        'automation-welcome',
+        'automation-handoff',
+        'automation-window-reminder',
+        'automation-unsubscribe',
     ],
     education: [
-        welcome(
-            'Merhaba {{first_name}}, bize yazdığınız için teşekkürler! Programlar, ücretler ve kayıt tarihleri hakkında size yardımcı olabiliriz.',
-            'Hello {{first_name}}, thanks for writing! We can help with programmes, fees and enrolment dates.',
-        ),
-        { key: 'collect_customer_info' },
-        { key: 'follow_up_unanswered' },
-        { key: 'campaign_follow_up' },
+        'automation-welcome',
+        'automation-collect-info',
+        'automation-follow-up',
+        'automation-campaign-follow-up',
     ],
     travel: [
-        welcome(
-            'Merhaba {{first_name}}, bize yazdığınız için teşekkürler! Rezervasyon, transfer ve konaklamanızla ilgili sorularınızı buradan iletebilirsiniz.',
-            'Hello {{first_name}}, thanks for writing! Send us your questions about bookings, transfers and your stay here.',
-        ),
-        { key: 'ai_auto_reply' },
-        { key: 'positive_feedback' },
-        { key: 'negative_feedback' },
+        'automation-welcome',
+        'automation-ai-reply',
+        'automation-positive',
+        'automation-negative',
     ],
     realestate: [
-        welcome(
-            'Merhaba {{first_name}}, ilanlarımızla ilgilendiğiniz için teşekkürler! Hangi bölgede ve bütçede bir mülk aradığınızı yazarsanız danışmanımız size dönecek.',
-            'Hello {{first_name}}, thanks for your interest in our listings! Tell us the area and budget you have in mind and an agent will get back to you.',
-        ),
-        { key: 'collect_customer_info' },
-        { key: 'handoff_to_agent' },
-        { key: 'detect_silent_customers' },
+        'automation-welcome',
+        'automation-collect-info',
+        'automation-handoff',
+        'automation-silent',
     ],
     services: [
-        welcome(
-            'Merhaba {{first_name}}, bize yazdığınız için teşekkürler! Randevu ya da fiyat bilgisi için ihtiyacınızı kısaca yazmanız yeterli.',
-            'Hello {{first_name}}, thanks for writing! Briefly describe what you need for an appointment or a quote.',
-        ),
-        { key: 'handoff_to_agent' },
-        { key: 'negative_feedback' },
-        { key: 'follow_up_unanswered' },
+        'automation-welcome',
+        'automation-handoff',
+        'automation-negative',
+        'automation-follow-up',
     ],
     other: [
-        welcome(
-            'Merhaba {{first_name}}, bize yazdığınız için teşekkürler! Size nasıl yardımcı olabiliriz?',
-            'Hello {{first_name}}, thanks for writing to us! How can we help?',
-        ),
-        { key: 'handoff_to_agent' },
-        { key: 'unsubscribe_request' },
+        'automation-welcome',
+        'automation-handoff',
+        'automation-unsubscribe',
     ],
 };
 
@@ -138,7 +102,8 @@ export type SectorGuide = {
         body: string;
         buttons: string[];
     }[];
-    presets: PresetSuggestion[];
+    /** Market packs of ready automations (keys), installed from the Market. */
+    packs: string[];
     tips: { title: string; body: string }[];
 };
 
@@ -154,19 +119,23 @@ export function sectorGuide(industry: Industry, locale: string): SectorGuide {
             category: t.category,
             ...t[l],
         })),
-        presets: PRESETS[industry],
+        packs: PACKS[industry],
         tips: (c?.tips ?? []).map((t) => t[l]),
     };
 }
 
-/** Everything the guide recommends, selected by default. */
+/**
+ * Everything the guide creates, selected by default: the templates. The
+ * ready automations are Market packs the member installs there (each with
+ * its privacy declaration), so the guide queues none.
+ */
 export function defaultSelection(guide: SectorGuide): {
     templates: string[];
     automations: string[];
 } {
     return {
         templates: guide.templates.map((t) => t.key),
-        automations: guide.presets.map((p) => p.key),
+        automations: [],
     };
 }
 
@@ -216,18 +185,4 @@ export function templateDraft(
         components,
         source: `sector:${industry}`,
     };
-}
-
-/** The InstallAutomationPresetRequest of a preset suggestion. */
-export function presetInstall(p: PresetSuggestion, locale: string) {
-    const l = lang(locale);
-    return p.values
-        ? {
-              values: p.values.map((v) => ({
-                  step_id: v.step_id,
-                  field: v.field,
-                  value: v.value[l],
-              })),
-          }
-        : {};
 }

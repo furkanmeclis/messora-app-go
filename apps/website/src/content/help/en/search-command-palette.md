@@ -42,7 +42,7 @@ Your text is searched in these groups:
 | **Campaigns** | The campaign's name and the name of its template |
 | **Templates** | Template name and text |
 | **Quick replies** | Shortcut and text |
-| **Automations** and **Ready-made automations** | Name and description |
+| **Automations** | Name and description |
 | **Offers** | Title, product, coupon code, description |
 | **AI agents** | AI profile names |
 | **Phone numbers** | Number and display name |

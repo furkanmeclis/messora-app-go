@@ -216,7 +216,7 @@ func TestDefaultOffer(t *testing.T) {
 	}{
 		{"included in the plan", OfferManifest{Included: []string{"growth"}, Visible: []string{"pro"}}, OfferIncluded},
 		{"not visible to the plan", OfferManifest{Visible: []string{"pro"}, Free: true}, OfferHidden},
-		{"free", OfferManifest{Free: true}, OfferIncluded},
+		{"free", OfferManifest{Free: true, ManifestFree: true}, OfferIncluded},
 		{"paid", OfferManifest{}, OfferPurchasable},
 		{"visible and paid", OfferManifest{Visible: []string{"growth"}}, OfferPurchasable},
 	}
@@ -325,8 +325,10 @@ func TestExtensionOfMapping(t *testing.T) {
 func TestOfferOf(t *testing.T) {
 	in := StateInput{PlanKey: PlanStarter,
 		Rules: map[string]string{"public-api": OfferPurchasable, "webhooks": OfferIncluded, "ai-agents": OfferHidden,
-			"mcp": OfferPurchasable, "mcp-inbox": OfferHidden, "ai-assistant": OfferIncluded},
-		Defaults:  map[string]OfferManifest{"crm": {Visible: []string{PlanPro}}, "pack": {Free: true}, "paid": {}},
+			"mcp": OfferPurchasable, "mcp-inbox": OfferHidden, "ai-assistant": OfferIncluded,
+			"free-pack": OfferPurchasable, "hidden-pack": OfferHidden},
+		Defaults: map[string]OfferManifest{"crm": {Visible: []string{PlanPro}}, "pack": {Free: true}, "paid": {},
+			"free-pack": {Free: true, ManifestFree: true}, "hidden-pack": {Free: true, ManifestFree: true}},
 		Rights:    map[string]bool{"public-api": true, "paid": true},
 		Grants:    map[Feature]bool{AIAgents: true},
 		Overrides: map[Feature]bool{MCPServer: true, AIAssistant: false},
@@ -342,6 +344,8 @@ func TestOfferOf(t *testing.T) {
 		"pack":         OfferIncluded,    // free
 		"paid":         OfferOwned,       // no rule, a right
 		"unknown":      OfferPurchasable, // neither rule nor manifest
+		"free-pack":    OfferIncluded,    // purchasable cell, nothing to buy
+		"hidden-pack":  OfferHidden,      // a free pack can still be hidden
 	}
 	for k, w := range want {
 		got := in.offerOf(k)
@@ -386,6 +390,31 @@ func TestInactiveRequires(t *testing.T) {
 	}
 }
 
+// A stored purchasable cell on a free extension (no price) reads as
+// included: there is nothing to buy, so it never gets stuck.
+func TestCellOffer(t *testing.T) {
+	free, paid := OfferManifest{Free: true, ManifestFree: true}, OfferManifest{}
+	// A sold built-in whose admin price is not set yet reads free by
+	// price model, but its manifest sells it: it stays purchasable.
+	unpriced := OfferManifest{Free: true}
+	for _, c := range []struct {
+		cell string
+		m    OfferManifest
+		want string
+	}{
+		{OfferPurchasable, free, OfferIncluded},
+		{OfferPurchasable, paid, OfferPurchasable},
+		{OfferPurchasable, unpriced, OfferPurchasable},
+		{OfferHidden, free, OfferHidden},
+		{OfferIncluded, free, OfferIncluded},
+		{OfferIncluded, paid, OfferIncluded},
+	} {
+		if got := CellOffer(c.cell, c.m); got != c.want {
+			t.Errorf("CellOffer(%s, free=%v) = %s, want %s", c.cell, c.m.Free, got, c.want)
+		}
+	}
+}
+
 // The platform admin's price model decides whether an extension is free
 // (the default offer of a plan without a matrix row); without a settings
 // row the manifest's pricing does (Task 2.2, review M-1).
@@ -395,7 +424,7 @@ func TestManifestOfferAdminModel(t *testing.T) {
 	if err != nil || m.Free || DefaultOffer("starter", m) != OfferPurchasable {
 		t.Fatalf("manifest: %+v %v", m, err)
 	}
-	if m, _ := ManifestOffer(plans, paid, "free"); !m.Free || DefaultOffer("starter", m) != OfferIncluded {
+	if m, _ := ManifestOffer(plans, paid, "free"); !m.Free || m.ManifestFree || DefaultOffer("starter", m) != OfferIncluded || CellOffer(OfferPurchasable, m) != OfferPurchasable {
 		t.Fatalf("admin free: %+v", m)
 	}
 	if m, _ := ManifestOffer(plans, []byte(`[{"id":"f","model":"free"}]`), "one_time"); m.Free {

@@ -21,6 +21,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts/segment"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/database"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
@@ -170,7 +171,25 @@ func (s *Service) offered(ctx context.Context, q *db.Queries, v version) error {
 	for _, r := range rows {
 		installed[r.ExtensionKey] = true
 	}
+	if v.row.Kind == kindContent && ws.known {
+		installed = readyRequirements(installed, ws.plan)
+	}
 	return installRefusal(v.row.Key, ws.offer(v), installed)
+}
+
+// readyRequirements narrows the installed extensions to those a content
+// pack may build on (owner's rule: a pack installs only while its module
+// is active): installed and active in the workspace. A paused or lapsed
+// one counts as missing (409 EXTENSION_REQUIRES). A plan without the
+// extension system has no states and keeps every installed one.
+func readyRequirements(installed map[string]bool, plan entitlements.Plan) map[string]bool {
+	out := make(map[string]bool, len(installed))
+	for k := range installed {
+		if st := plan.Extension(k); st == "" || st == entitlements.ExtActive {
+			out[k] = true
+		}
+	}
+	return out
 }
 
 // requiredBy are the other installed extensions whose installed version
@@ -416,7 +435,12 @@ func automationDraft(a registry.ContentAutomation, l string, tags map[string]str
 	if err != nil {
 		return automation.Draft{}, fmt.Errorf("extensions: automation %s: %w", a.ID, err)
 	}
-	return automation.Draft{Name: a.Name.In(l), Description: a.Description.In(l), TriggerType: a.TriggerType, Trigger: trig, Steps: steps}, nil
+	var setup []automation.SetupItem
+	for _, it := range a.Setup {
+		setup = append(setup, automation.SetupItem{StepID: it.StepID, Field: it.Field, Label: it.Label.In(l)})
+	}
+	return automation.Draft{Name: a.Name.In(l), Description: a.Description.In(l), TriggerType: a.TriggerType, Trigger: trig,
+		Steps: steps, Setup: setup}, nil
 }
 
 // Components are a template's draft components in lang, the shape the

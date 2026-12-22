@@ -66,19 +66,26 @@ export function Shortcuts({
     permissions,
     restricted,
     features = [],
+    extensions,
 }: {
     permissions: string[];
     restricted: boolean;
     features?: string[];
+    /** The built-in extensions' states (/me tenant.plan.extensions):
+     * pages of an extension that is not installed are left out. */
+    extensions?: Readonly<Record<string, string>>;
 }) {
     const t = useT();
     const router = useRouter();
     const [help, setHelp] = useState(false);
     const [page, setPage] = useState<PageShortcut[]>([]);
     const pendingG = useRef<number>(0);
-    const nav = visibleNav(permissions, restricted, features).filter(
-        (n) => n.goKey,
-    );
+    const nav = visibleNav(
+        permissions,
+        restricted,
+        features,
+        extensions,
+    ).filter((n) => n.goKey);
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {

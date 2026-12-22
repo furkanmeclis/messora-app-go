@@ -74,7 +74,6 @@ const ORDER: SearchType[] = [
     'segments',
     'tags',
     'automations',
-    'automation_presets',
     'library',
     'phone_numbers',
     'users',
@@ -190,8 +189,6 @@ export function targetForHit(hit: SearchHit): Target {
             return EXTENSION.test(hit.url)
                 ? { kind: 'native', href: hit.url }
                 : { kind: 'web', path: '/market' };
-        case 'automation_presets':
-            return { kind: 'native', href: '/automations/presets' };
         // The app has no page of the quick replies.
         case 'quick_replies':
             return { kind: 'web', path: hit.url };

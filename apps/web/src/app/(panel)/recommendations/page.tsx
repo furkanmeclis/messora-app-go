@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { ShieldCheck } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { getT } from '@/i18n/server';
+import { getLocale, getT } from '@/i18n/server';
+import { AUTOMATION_RECIPES } from '@/lib/market';
 import { api } from '@/lib/server/api';
 import { can, requireMe } from '@/lib/server/auth';
 import { isIndustry } from '@/lib/sector-guide';
@@ -20,17 +21,23 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RecommendationsPage() {
     const me = await requireMe();
     const t = await getT();
-    const [settings, presets, accounts, iys] = await Promise.all([
+    const [settings, packs, accounts, iys] = await Promise.all([
         can(me, 'settings.read')
             ? api<Settings>('/settings')
                   .then((r) => r.data)
                   .catch(() => null)
             : Promise.resolve(null),
-        can(me, 'automations.read')
-            ? api<Schemas['AutomationPreset'][]>('/automations/presets')
-                  .then((r) => r.data)
-                  .catch(() => [] as Schemas['AutomationPreset'][])
-            : Promise.resolve([] as Schemas['AutomationPreset'][]),
+        can(me, 'extensions.manage')
+            ? api<Schemas['Extension'][]>(
+                  `/extensions?lang=${await getLocale()}`,
+              )
+                  .then((r) =>
+                      r.data.filter((e) =>
+                          e.categories.includes(AUTOMATION_RECIPES),
+                      ),
+                  )
+                  .catch(() => [] as Schemas['Extension'][])
+            : Promise.resolve([] as Schemas['Extension'][]),
         can(me, 'channels.read')
             ? api<WhatsAppAccount[]>('/channels/accounts')
                   .then((r) => r.data)
@@ -67,11 +74,9 @@ export default async function RecommendationsPage() {
             <RecommendationsClient
                 industry={industry}
                 queued={settings?.setup.suggestions ?? null}
-                presets={presets}
+                packs={packs}
                 hasWhatsApp={accounts.some((a) => a.status !== 'disabled')}
-                canCreate={
-                    can(me, 'templates.manage') && can(me, 'automations.manage')
-                }
+                canCreate={can(me, 'templates.manage')}
                 canChangeSector={can(me, 'settings.update')}
             />
         </>

@@ -25,6 +25,7 @@ export const REFERRAL_REWARD_KINDS = [
     'trial_days',
     'feature',
     'period_extension',
+    'extension',
 ] as const;
 
 /** The sign-up link's invitation parameter (?invite=CODE). */

@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { getLocale, getT } from '@/i18n/server';
 import { api } from '@/lib/server/api';
-import { requireMe } from '@/lib/server/auth';
+import { can, requireMe } from '@/lib/server/auth';
+import { AUTOMATION_RECIPES } from '@/lib/market';
 import { hasFeature } from '@/lib/plan';
 import type {
     MetaConnection,
@@ -21,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function WelcomePage() {
     const me = await requireMe();
     const customSmtp = hasFeature(me, 'custom_smtp');
-    const [settings, smtp, accounts, connection, presets] = await Promise.all([
+    const [settings, smtp, accounts, connection, packs] = await Promise.all([
         api<Settings>('/settings').then((r) => r.data),
         customSmtp
             ? api<SmtpSettings>('/settings/smtp').then((r) => r.data)
@@ -32,9 +33,17 @@ export default async function WelcomePage() {
         api<MetaConnection>('/channels/meta-connection')
             .then((r) => r.data)
             .catch(() => null),
-        api<Schemas['AutomationPreset'][]>('/automations/presets')
-            .then((r) => r.data)
-            .catch(() => [] as Schemas['AutomationPreset'][]),
+        can(me, 'extensions.manage')
+            ? api<Schemas['Extension'][]>(
+                  `/extensions?lang=${await getLocale()}`,
+              )
+                  .then((r) =>
+                      r.data.filter((e) =>
+                          e.categories.includes(AUTOMATION_RECIPES),
+                      ),
+                  )
+                  .catch(() => [] as Schemas['Extension'][])
+            : Promise.resolve([] as Schemas['Extension'][]),
     ]);
     // "Connect with Meta" only while the platform offers it.
     const techProvider = connection?.tech_provider_enabled
@@ -52,7 +61,7 @@ export default async function WelcomePage() {
             ownerEmail={me.user.email}
             customSmtp={customSmtp}
             techProvider={techProvider}
-            presets={presets}
+            packs={packs}
         />
     );
 }

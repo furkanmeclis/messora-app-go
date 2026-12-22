@@ -1,21 +1,21 @@
-import { Stack, useRouter } from 'expo-router';
+import { Stack } from 'expo-router';
 
 import { PresetList } from '@/features/automations/presets';
 import { useT } from '@/i18n/i18n';
 import { ModuleGate } from '@/navigation/use-modules';
+import { ErrorBoundary } from '@/ui/error-boundary';
 
-/** The automation library (install a preset, turned off). */
+/** The ready automations: the Market's shelf of automation packs. */
 export default function AutomationPresetsRoute() {
-    const router = useRouter();
     const t = useT();
     return (
-        <ModuleGate module="automations">
-            <Stack.Screen options={{ title: t('automations.presets.title') }} />
-            <PresetList
-                onInstalled={(a) =>
-                    router.replace(`/automations/${a.id}` as never)
-                }
-            />
-        </ModuleGate>
+        <ErrorBoundary>
+            <ModuleGate module="market">
+                <Stack.Screen
+                    options={{ title: t('automations.presets.title') }}
+                />
+                <PresetList />
+            </ModuleGate>
+        </ErrorBoundary>
     );
 }

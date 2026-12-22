@@ -211,3 +211,101 @@ export async function deleteConnectionAction(
     revalidatePath(`/market/${key}`);
     return res;
 }
+
+/** What a purchase of several extensions did: the ones bought (in order),
+ * and the refusal that stopped the rest after some were bought. */
+export type PurchaseOutcome = {
+    bought: string[];
+    proformas: number;
+    pending: number;
+    /** The extension refused after others were bought, and why. */
+    failed?: { key: string; code: string; message: string };
+};
+
+/**
+ * Buys the checked extensions of a package one by one, in order (a
+ * requirement before what needs it); the first refusal stops the rest.
+ * Each one is a proforma to pay, or a line of the next plan proforma
+ * during Messora's trial. A refusal of the first one fails the action; a
+ * refusal after some were bought answers what was bought and the refusal
+ * (failed), so both are shown.
+ */
+export async function purchaseExtensionsAction(
+    keys: string[],
+): Promise<ActionResult<PurchaseOutcome>> {
+    keys.forEach(check);
+    const t = await getT();
+    const res = await runAction(async () => {
+        const out: PurchaseOutcome = { bought: [], proformas: 0, pending: 0 };
+        for (const key of keys) {
+            let r: Schemas['ExtensionPurchaseResult'];
+            try {
+                r = (
+                    await api<Schemas['ExtensionPurchaseResult']>(
+                        `/extensions/${key}/purchase`,
+                        { method: 'POST', body: {} },
+                    )
+                ).data;
+            } catch (err) {
+                if (out.bought.length === 0) throw err;
+                // The refusal as the member reads it (runAction's message).
+                const f = await runAction<never>(() => Promise.reject(err));
+                if (!f.ok) {
+                    out.failed = { key, code: f.code, message: f.message };
+                }
+                break;
+            }
+            out.bought.push(key);
+            if (r.effect === 'pending') out.pending++;
+            else out.proformas++;
+        }
+        return out;
+    }, t('market.offer.bought'));
+    revalidatePath('/market', 'layout');
+    revalidatePath('/settings/plan');
+    return res;
+}
+
+/** Starts the free trial of an extension (once per company). */
+export async function startExtensionTrialAction(
+    key: string,
+): Promise<ActionResult<Schemas['ExtensionTrial']>> {
+    check(key);
+    const t = await getT();
+    const res = await runAction(
+        async () =>
+            (
+                await api<Schemas['ExtensionTrial']>(
+                    `/extensions/${key}/trial`,
+                    { method: 'POST' },
+                )
+            ).data,
+        t('market.offer.trialStarted'),
+    );
+    revalidatePath('/market', 'layout');
+    revalidatePath('/settings/plan');
+    return res;
+}
+
+/** Stops a bought subscription at the period's end (cancel) or undoes
+ * that (resume). */
+export async function setExtensionCancelAction(
+    key: string,
+    cancel: boolean,
+): Promise<ActionResult<Schemas['ExtensionSubscription']>> {
+    check(key);
+    const t = await getT();
+    const res = await runAction(
+        async () =>
+            (
+                await api<Schemas['ExtensionSubscription']>(
+                    `/extensions/${key}/cancel`,
+                    { method: cancel ? 'POST' : 'DELETE' },
+                )
+            ).data,
+        t(cancel ? 'market.offer.cancelled' : 'market.offer.resumed'),
+    );
+    revalidatePath('/market', 'layout');
+    revalidatePath('/settings/plan');
+    return res;
+}

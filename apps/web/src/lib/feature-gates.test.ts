@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+    extensionActive,
+    extensionShown,
     EXTENSION_OF,
     extensionOf,
     lockFor,
@@ -91,5 +93,34 @@ test("plansWith never lists the workspace's own plan", () => {
     assert.deepEqual(
         plansWith(plans, 'public_api', 'en').map((p) => p.key),
         ['pro'],
+    );
+});
+
+test('an extension page shows while installed; a step works while active', () => {
+    assert.equal(
+        extensionShown(undefined, { webhooks: 'not_installed' }),
+        true,
+    );
+    assert.equal(extensionShown('webhooks', undefined), true);
+    assert.equal(extensionShown('webhooks', { webhooks: 'active' }), true);
+    assert.equal(extensionShown('webhooks', { webhooks: 'paused' }), true);
+    assert.equal(
+        extensionShown('webhooks', { webhooks: 'requires_inactive' }),
+        true,
+    );
+    assert.equal(
+        extensionShown('webhooks', { webhooks: 'not_installed' }),
+        false,
+    );
+    assert.equal(
+        extensionShown('webhooks', { webhooks: 'not_entitled' }),
+        true,
+    );
+    assert.equal(extensionShown('webhooks', {}), false);
+    assert.equal(extensionActive('ai-agents', undefined), true);
+    assert.equal(extensionActive('ai-agents', { 'ai-agents': 'active' }), true);
+    assert.equal(
+        extensionActive('ai-agents', { 'ai-agents': 'paused' }),
+        false,
     );
 });

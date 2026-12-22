@@ -1,0 +1,76 @@
+# The ready automation "24-hour window reminder". Schema: ../schema/content.schema.json,
+# rules: ../README.md "Content packs". Texts are {tr, en, de, fr, it, es};
+# "$tag:<id>" stands for the name of this pack's tag <id> in the install language.
+# Written as JSON, which is YAML.
+{
+  "tags": [
+    {
+      "id": "window_closing",
+      "color": "yellow",
+      "name": {
+        "tr": "Pencere kapanıyor",
+        "en": "Window closing",
+        "de": "Fenster schließt",
+        "fr": "Fenêtre bientôt fermée",
+        "it": "Finestra in chiusura",
+        "es": "Ventana por cerrar"
+      }
+    }
+  ],
+  "automations": [
+    {
+      "id": "window_reminder",
+      "name": {
+        "tr": "24 saatlik pencere hatırlatması",
+        "en": "24-hour window reminder",
+        "de": "Erinnerung an das 24-Stunden-Fenster",
+        "fr": "Rappel de la fenêtre de 24 heures",
+        "it": "Promemoria della finestra di 24 ore",
+        "es": "Aviso de la ventana de 24 horas"
+      },
+      "description": {
+        "tr": "Müşterinin cevaplanmamış mesajı varken 24 saatlik müşteri hizmeti penceresi kapanmadan 60 dakika önce konuşmayı ekibe devreder ve iç not bırakır; böylece pencere kapanmadan gerçek bir cevap verilebilir. Meta kuralı: pencereyi yalnızca müşterinin mesajı yeniden açar; pencereyi \"açık tutmak\" için anlamsız mesaj göndermeyin.",
+        "en": "When a customer's message is still unanswered 60 minutes before the 24-hour customer service window closes, hands the conversation to the team with an internal note, so a real answer goes out while the window is open. Meta's rule: only a message from the customer reopens the window; do not send filler to \"keep it open\".",
+        "de": "Ist die Nachricht eines Kunden 60 Minuten vor Schließen des 24-Stunden-Kundenservicefensters noch unbeantwortet, übergibt sie das Gespräch mit einer internen Notiz an das Team, damit eine echte Antwort rausgeht, solange das Fenster offen ist. Metas Regel: Nur eine Nachricht des Kunden öffnet das Fenster wieder; senden Sie keine Füllnachrichten, um es „offen zu halten“.",
+        "fr": "Quand le message d'un client est toujours sans réponse 60 minutes avant la fermeture de la fenêtre de service client de 24 heures, transmet la conversation à l'équipe avec une note interne, pour qu'une vraie réponse parte tant que la fenêtre est ouverte. Règle de Meta : seul un message du client rouvre la fenêtre ; n'envoyez pas de message de remplissage pour « la garder ouverte ».",
+        "it": "Quando il messaggio di un cliente è ancora senza risposta 60 minuti prima che si chiuda la finestra di assistenza clienti di 24 ore, passa la conversazione al team con una nota interna, così una risposta vera parte mentre la finestra è aperta. Regola di Meta: solo un messaggio del cliente riapre la finestra; non inviare messaggi riempitivi per \"tenerla aperta\".",
+        "es": "Cuando el mensaje de un cliente sigue sin respuesta 60 minutos antes de que se cierre la ventana de atención al cliente de 24 horas, pasa la conversación al equipo con una nota interna, para que salga una respuesta real mientras la ventana está abierta. Regla de Meta: solo un mensaje del cliente vuelve a abrir la ventana; no envíes mensajes de relleno para \"mantenerla abierta\"."
+      },
+      "trigger_type": "window_closing",
+      "trigger": {
+        "minutes": 60
+      },
+      "steps": [
+        {
+          "id": "window_note",
+          "type": "add_internal_note",
+          "text": {
+            "tr": "Müşteri hizmeti penceresi 1 saat içinde kapanıyor ve müşterinin mesajı cevap bekliyor: \"{{message}}\". Pencere kapanınca yalnızca onaylı şablon gönderilebilir.",
+            "en": "The customer service window closes within an hour and the customer's message is waiting for an answer: \"{{message}}\". Once it closes, only approved templates can be sent.",
+            "de": "Das Kundenservicefenster schließt in weniger als einer Stunde und die Nachricht des Kunden wartet auf Antwort: „{{message}}“. Danach können nur noch freigegebene Vorlagen gesendet werden.",
+            "fr": "La fenêtre de service client se ferme dans moins d'une heure et le message du client attend une réponse : « {{message}} ». Ensuite, seuls des modèles approuvés pourront être envoyés.",
+            "it": "La finestra di assistenza clienti si chiude entro un'ora e il messaggio del cliente attende risposta: \"{{message}}\". Dopo la chiusura si possono inviare solo modelli approvati.",
+            "es": "La ventana de atención al cliente se cierra en menos de una hora y el mensaje del cliente espera respuesta: \"{{message}}\". Cuando se cierre, solo se podrán enviar plantillas aprobadas."
+          }
+        },
+        {
+          "id": "window_handoff",
+          "type": "handoff_to_human",
+          "text": {
+            "tr": "Pencere kapanmadan cevap verin.",
+            "en": "Answer before the window closes.",
+            "de": "Antworten Sie, bevor das Fenster schließt.",
+            "fr": "Répondez avant la fermeture de la fenêtre.",
+            "it": "Rispondi prima che la finestra si chiuda.",
+            "es": "Responde antes de que se cierre la ventana."
+          }
+        },
+        {
+          "id": "window_tag",
+          "type": "add_tag",
+          "tag": "$tag:window_closing"
+        }
+      ]
+    }
+  ]
+}

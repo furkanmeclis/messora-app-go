@@ -353,43 +353,62 @@ func TestStepRetryWithIdempotentSend(t *testing.T) {
 	}
 }
 
+// presetPacks are the ready automations' Market packs (extensions/automation-*),
+// by the former preset keys; the main app publishes them (bundled).
+var presetPacks = map[string]string{
+	"welcome": "automation-welcome", "follow_up_unanswered": "automation-follow-up", "campaign_follow_up": "automation-campaign-follow-up",
+	"collect_customer_info": "automation-collect-info", "handoff_to_agent": "automation-handoff", "ai_auto_reply": "automation-ai-reply",
+	"positive_feedback": "automation-positive", "negative_feedback": "automation-negative", "detect_silent_customers": "automation-silent",
+	"unsubscribe_request": "automation-unsubscribe", "window_reminder": "automation-window-reminder",
+}
+
+// installPack installs a ready-automation pack in Turkish and returns the
+// automation it added (switched off).
+func (h *harness) installPack(token, pack string) map[string]any {
+	h.t.Helper()
+	d := h.do(call{method: "GET", path: "/api/v1/extensions/" + pack, token: token})
+	h.expect(d, 200, "")
+	in := h.do(call{method: "POST", path: "/api/v1/extensions/" + pack + "/installation", token: token, body: map[string]any{
+		"accept_privacy": true, "privacy_version": d.data()["privacy"].(map[string]any)["version"], "content_language": "tr"}})
+	h.expect(in, 201, "")
+	for _, x := range in.data()["items"].([]any) {
+		if it := x.(map[string]any); it["kind"] == "automation" {
+			a := h.do(call{method: "GET", path: "/api/v1/automations/" + it["item_id"].(string), token: token})
+			h.expect(a, 200, "")
+			return a.data()
+		}
+	}
+	h.t.Fatalf("%s added no automation: %s", pack, in.raw)
+	return nil
+}
+
+// Every ready automation without an AI step installs from the Market as a
+// switched-off automation with its setup open, and can be enabled once
+// the setup is done (the AI ones need ai-agents active: unit tests).
 func TestEveryPresetInstallsAndCompiles(t *testing.T) {
 	h := newHarness(t)
 	token, _ := h.connect()
 	_, agentID := h.inviteAgent(token)
-	r := h.do(call{method: "GET", path: "/api/v1/automations/presets", token: token})
-	h.expect(r, 200, "")
-	if len(r.list()) != 11 {
-		t.Fatalf("presets: %d", len(r.list()))
-	}
-	h.expect(h.do(call{method: "POST", path: "/api/v1/automations/presets/nope/install", token: token}), 404, "")
-	for _, x := range r.list() {
-		p := x.(map[string]any)
-		key := p["key"].(string)
-		in := h.do(call{method: "POST", path: "/api/v1/automations/presets/" + key + "/install?lang=tr", token: token})
-		h.expect(in, 201, "")
-		a := in.data()
-		if a["active"] != false || a["name"] != p["title"].(map[string]any)["tr"] || a["preset"].(map[string]any)["key"] != key {
-			t.Fatalf("%s installed as %v", key, a)
+	setups := map[string]int{"automation-follow-up": 1, "automation-positive": 1}
+	enabled := 0
+	for _, pack := range presetPacks {
+		if pack == "automation-ai-reply" || pack == "automation-collect-info" {
+			continue
 		}
+		a := h.installPack(token, pack)
 		id := a["id"].(string)
 		setup := a["setup"].([]any)
-		if len(setup) != len(p["setup"].([]any)) {
-			t.Fatalf("%s setup %v", key, setup)
-		}
-		// Reading it back (the editor) keeps the setup and the preset.
-		g := h.do(call{method: "GET", path: "/api/v1/automations/" + id, token: token}).data()
-		if len(g["setup"].([]any)) != len(setup) || g["preset"] == nil {
-			t.Fatalf("%s read back: %v", key, g)
+		if a["active"] != false || len(setup) != setups[pack] {
+			t.Fatalf("%s installed as %v", pack, a)
 		}
 		enable := map[string]any{"active": true}
 		if len(setup) == 0 {
 			h.expect(h.do(call{method: "PATCH", path: "/api/v1/automations/" + id, token: token, body: enable}), 200, "")
+			enabled++
 			continue
 		}
 		// Open setup: it cannot be enabled, but it can be saved.
 		h.expect(h.do(call{method: "PATCH", path: "/api/v1/automations/" + id, token: token, body: enable}), 422, "VALIDATION_ERROR")
-		h.expect(h.do(call{method: "PATCH", path: "/api/v1/automations/" + id, token: token, body: map[string]any{"steps": a["steps"]}}), 200, "")
 		steps := a["steps"].([]any)
 		for _, s := range steps {
 			st := s.(map[string]any)
@@ -403,19 +422,18 @@ func TestEveryPresetInstallsAndCompiles(t *testing.T) {
 		up := h.do(call{method: "PATCH", path: "/api/v1/automations/" + id, token: token, body: map[string]any{"steps": steps, "active": true}})
 		h.expect(up, 200, "")
 		if len(up.data()["setup"].([]any)) != 0 || up.data()["active"] != true {
-			t.Fatalf("%s after setup: %s", key, up.raw)
+			t.Fatalf("%s after setup: %s", pack, up.raw)
 		}
+		enabled++
 	}
-	if n := h.count("SELECT count(*) FROM automations WHERE preset_key IS NOT NULL AND active"); n != 11 {
-		t.Fatalf("%d active presets", n)
+	if n := h.count("SELECT count(*) FROM automations WHERE active"); n != enabled || enabled != 9 {
+		t.Fatalf("%d active automations, %d enabled", n, enabled)
 	}
 }
 
 func (h *harness) installPreset(token, key string) string {
 	h.t.Helper()
-	r := h.do(call{method: "POST", path: "/api/v1/automations/presets/" + key + "/install?lang=tr", token: token})
-	h.expect(r, 201, "")
-	id := r.data()["id"].(string)
+	id := h.installPack(token, presetPacks[key])["id"].(string)
 	h.expect(h.do(call{method: "PATCH", path: "/api/v1/automations/" + id, token: token, body: map[string]any{"active": true}}), 200, "")
 	return id
 }
@@ -432,7 +450,7 @@ func TestSubscriptionPresetEndToEnd(t *testing.T) {
 	if h.count("SELECT count(*) FROM messages WHERE source = 'automation' AND body LIKE 'Pazarlama mesajlarımızı almak istemediğinizi anladık%'") != 1 {
 		t.Fatal("confirmation question not sent")
 	}
-	if !h.hasTag(testCustomer, "abonelik-talebi") {
+	if !h.hasTag(testCustomer, "Abonelik talebi") {
 		t.Fatal("not tagged")
 	}
 	conv := h.conversationOf(testCustomer)
@@ -557,13 +575,11 @@ func TestReactionAndCampaignReplyTriggers(t *testing.T) {
 	}
 }
 
-// installPresetWith installs a preset, fills its setup (assignee, template)
+// installPresetWith installs a ready-automation pack, fills its setup (assignee, template)
 // and enables it.
 func (h *harness) installPresetWith(token, key, assigneeID string) string {
 	h.t.Helper()
-	in := h.do(call{method: "POST", path: "/api/v1/automations/presets/" + key + "/install?lang=tr", token: token})
-	h.expect(in, 201, "")
-	a := in.data()
+	a := h.installPack(token, presetPacks[key])
 	steps := a["steps"].([]any)
 	for _, s := range steps {
 		st := s.(map[string]any)
@@ -600,7 +616,7 @@ func TestCampaignReactionsStartReactionPresetsOnce(t *testing.T) {
 	h.webhook(inboundButton(testCustomer, "wamid.q1", "Evet", "Evet", time.Now()))
 	h.webhook(inboundButton(testCustomer, "wamid.q1", "Evet", "Evet", time.Now()))
 	h.drain()
-	if h.runs(pos) != 1 || h.runs(neg) != 0 || !h.hasTag(testCustomer, "olumlu-donus") {
+	if h.runs(pos) != 1 || h.runs(neg) != 0 || !h.hasTag(testCustomer, "Olumlu dönüş") {
 		t.Fatalf("quick reply: positive=%d negative=%d", h.runs(pos), h.runs(neg))
 	}
 	run := h.lastRun(token, pos)

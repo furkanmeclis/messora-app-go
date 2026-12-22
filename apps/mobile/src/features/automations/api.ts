@@ -21,7 +21,6 @@ export const automationKeys = {
     runs: (ws: string, id: string, failed: boolean) =>
         wsKey(ws, 'automations', 'runs', id, failed ? 'failed' : 'all'),
     run: (ws: string, id: string) => wsKey(ws, 'automations', 'run', id),
-    presets: (ws: string) => wsKey(ws, 'automations', 'presets'),
 };
 
 export const RUNS_PAGE = 30;
@@ -174,34 +173,5 @@ export function useAutomationRun(id: string | undefined) {
                     }),
                 )
             ).data,
-    });
-}
-
-export function usePresets(enabled = true) {
-    const { api, ws } = useApi();
-    return useQuery({
-        queryKey: automationKeys.presets(ws.id),
-        enabled,
-        staleTime: 30 * 60_000,
-        queryFn: async () =>
-            (await unwrap(api.GET('/automations/presets'))).data,
-    });
-}
-
-/** Installs a preset as a new, disabled automation. */
-export function useInstallPreset() {
-    const { api, ws } = useApi();
-    const qc = useQueryClient();
-    return useMutation({
-        mutationFn: async ({ key, lang }: { key: string; lang: 'tr' | 'en' }) =>
-            (
-                await unwrap(
-                    api.POST('/automations/presets/{presetKey}/install', {
-                        params: { path: { presetKey: key }, query: { lang } },
-                    }),
-                )
-            ).data,
-        onSuccess: () =>
-            qc.invalidateQueries({ queryKey: automationKeys.all(ws.id) }),
     });
 }

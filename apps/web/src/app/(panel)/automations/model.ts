@@ -722,6 +722,31 @@ export function isAIStep(type: string): boolean {
     return (AI_STEP_TYPES as string[]).includes(type);
 }
 
+/**
+ * The Market extension a step needs (modules as extensions, spec §3.3):
+ * AI steps and the AI handoff need AI agents, the HTTP request needs
+ * Webhook. null: a core step.
+ */
+export function stepExtension(type: string): string | null {
+    if (isAIStep(type) || type === 'handoff_to_ai') return 'ai-agents';
+    if (type === 'http_request') return 'webhooks';
+    return null;
+}
+
+/**
+ * The extension a step waits for: the one it needs when that is not
+ * active in the workspace (states: /me tenant.plan.extensions; absent:
+ * no extension system, nothing is locked). null: usable.
+ */
+export function lockedStep(
+    type: string,
+    states?: Readonly<Record<string, string>> | null,
+): string | null {
+    const key = stepExtension(type);
+    if (!key || !states) return null;
+    return states[key] === 'active' ? null : key;
+}
+
 /** Steps a retry policy applies to (program.go retryable). */
 export function isRetryable(type: string): boolean {
     return (

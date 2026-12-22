@@ -81,8 +81,14 @@ func (s *Service) platformList(ctx context.Context, q *db.Queries) ([]api.Platfo
 			icon := row.Icon
 			e.IconSvg = &icon
 		}
+		e.Requires = []string{}
 		if v, err := decode(row); err == nil {
 			e.Name = v.text(registry.Fallback, v.manifest.Name)
+			e.Requires = append(e.Requires, v.manifest.Requires...)
+			if v.manifest.Package != "" {
+				pkg := v.manifest.Package
+				e.Package = &pkg
+			}
 		}
 		e.Pricing = api.PlatformExtensionPricing{Model: api.PlatformExtensionPricingModelFree}
 		if st, ok := byKey[row.Key]; ok {

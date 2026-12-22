@@ -82,6 +82,17 @@ export function metaTemplatesOf(
 export const metaList = (list: readonly MetaTemplate[]) =>
     list.map((m) => `${m.language} · ${m.status.toLowerCase()}`).join(', ');
 
+/** The Market category of the ready automations (content packs). */
+export const AUTOMATION_RECIPES = 'automation-recipes';
+
+/** A shelf of the Market: the extensions of one category, order kept. */
+export function shelfOf<T extends Pick<Extension, 'categories'>>(
+    list: readonly T[],
+    category: string,
+): T[] {
+    return list.filter((e) => e.categories.includes(category));
+}
+
 export const marketKeys = {
     all: (ws: string) => wsKey(ws, 'market'),
     list: (ws: string, lang: string) => wsKey(ws, 'market', 'list', lang),

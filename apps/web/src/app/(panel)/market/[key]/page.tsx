@@ -15,13 +15,15 @@ import { getLocale, getT } from '@/i18n/server';
 import type { MessageKey } from '@/i18n/translate';
 import { byKind, categoryKey } from '@/lib/market';
 import { ApiError, api } from '@/lib/server/api';
-import { requirePermission } from '@/lib/server/auth';
+import { can, requirePermission } from '@/lib/server/auth';
 import type { Schemas } from '@/lib/types';
 import { PageHeading } from '../../panel-header';
 import { ExtensionIcon } from '@/components/extension-icon';
 import { Markdown } from '../markdown';
 import { ConnectionsPanel } from './connections-panel';
 import { InstallPanel } from './install-panel';
+import { PurchasePanel, type PurchaseRow } from './purchase-panel';
+import { OfferBadges } from '../offer-badge';
 import { ExtensionPreviews } from './previews';
 
 type Params = { params: Promise<{ key: string }> };
@@ -52,17 +54,51 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 /**
+ * The members of package key (catalogue entries whose offer names it as
+ * their package), each with its privacy declaration in short. A member
+ * whose page cannot be read shows without it.
+ */
+async function packageMembers(
+    key: string,
+    locale: string,
+): Promise<PurchaseRow[]> {
+    const all = (
+        await api<Schemas['Extension'][]>(`/extensions?lang=${locale}`)
+    ).data.filter((e) => e.offer.package === key);
+    return Promise.all(
+        all.map(async (e) => {
+            const privacy = await api<Schemas['ExtensionDetail']>(
+                `/extensions/${e.key}?lang=${locale}`,
+            )
+                .then((r) => ({
+                    flows: r.data.privacy.flows.length,
+                    subprocessor: r.data.privacy.subprocessor,
+                }))
+                .catch(() => null);
+            return {
+                key: e.key,
+                name: e.name,
+                free: e.free,
+                offer: e.offer,
+                privacy,
+            };
+        }),
+    );
+}
+
+/**
  * One extension: guide, what it adds (in full when its manifest allows
  * previews), privacy declaration, install.
  */
 export default async function ExtensionPage({ params }: Params) {
-    await requirePermission('extensions.manage');
+    const me = await requirePermission('extensions.manage');
     const { key } = await params;
     const [t, locale, ext] = await Promise.all([
         getT(),
         getLocale(),
         load(key),
     ]);
+    const members = await packageMembers(key, locale);
     const p = ext.privacy;
     const connections =
         ext.installation && ext.connection
@@ -122,11 +158,11 @@ export default async function ExtensionPage({ params }: Params) {
                                                 </Badge>
                                             ) : null;
                                         })}
-                                    {ext.free && (
-                                        <Badge variant="secondary">
-                                            {t('market.free')}
-                                        </Badge>
-                                    )}
+                                    <OfferBadges
+                                        free={ext.free}
+                                        offer={ext.offer}
+                                        withUpgrade
+                                    />
                                     <Badge variant="outline">
                                         {t('market.version', {
                                             version: ext.version,
@@ -232,6 +268,20 @@ export default async function ExtensionPage({ params }: Params) {
                     </Card>
                 </div>
                 <div className="space-y-6">
+                    <PurchasePanel
+                        main={{
+                            key: ext.key,
+                            name: ext.name,
+                            free: ext.free,
+                            offer: ext.offer,
+                            privacy: {
+                                flows: p.flows.length,
+                                subprocessor: p.subprocessor,
+                            },
+                        }}
+                        members={members}
+                        canPurchase={can(me, 'settings.update') && !me.support}
+                    />
                     <InstallPanel
                         extensionKey={ext.key}
                         name={ext.name}

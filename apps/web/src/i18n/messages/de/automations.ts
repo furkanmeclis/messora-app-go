@@ -76,6 +76,8 @@ const automations: Messages['automations'] = {
         hint: 'Auf die Arbeitsfläche ziehen oder klicken, um nach dem ausgewählten Knoten hinzuzufügen.',
         add: '{step} hinzufügen',
         addStep: 'Schritt hinzufügen',
+        locked: 'Benötigt die Erweiterung {extension}',
+        openMarket: 'Im Market öffnen',
     },
     inspector: {
         title: 'Inspektor',
@@ -696,24 +698,6 @@ const automations: Messages['automations'] = {
     },
     presets: {
         title: 'Fertige Automatisierungen',
-        description:
-            'Fügen Sie mit einem Klick eine bewährte Automatisierung hinzu; sie startet deaktiviert und Sie können alles ändern.',
-        install: 'Hinzufügen',
-        installed:
-            'Automatisierung hinzugefügt. Schließen Sie die Einrichtung ab und schalten Sie sie ein.',
-        requiresAI: 'Erfordert KI',
-        setup: 'Sie wählen aus',
-        aiOff: 'KI ist für das Unternehmen aus; schalten Sie sie ein, bevor Sie diese Automatisierung aktivieren.',
-        categories: {
-            engagement: 'Interaktion',
-            consent: 'Einwilligung',
-            ai: 'KI',
-            handoff: 'Übergabe',
-            window: '24-Stunden-Fenster',
-            follow_up: 'Nachfassen',
-            campaign: 'Kampagnen',
-            feedback: 'Feedback',
-        },
     },
     runs: {
         metaTitle: 'Automatisierungsläufe',

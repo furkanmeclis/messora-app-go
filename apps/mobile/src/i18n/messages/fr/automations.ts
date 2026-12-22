@@ -143,16 +143,9 @@ const automations: Messages['automations'] = {
         failedOnly: 'Échecs uniquement',
     },
     presets: {
-        title: 'Bibliothèque d’automatisations',
-        open: 'Bibliothèque',
-        body: 'Des automatisations prêtes à l’emploi. Une fois installée, elle reste désactivée pour que vous puissiez la vérifier d’abord.',
-        install: 'Installer',
-        installed:
-            '{name} installée. Elle reste désactivée jusqu’à ce que vous l’activiez.',
-        installedShort: 'Installée',
-        needsAi: 'Nécessite l’IA',
-        needsSetup: 'À configurer dans le panneau web',
-        empty: 'La bibliothèque est vide.',
+        title: 'Automatisations prêtes',
+        body: 'Automatisations prêtes du Market. Ouvrez-en une pour voir ce qu’elle ajoute et installez-la ; l’automatisation démarre désactivée pour que vous puissiez la vérifier d’abord.',
+        empty: 'Aucune automatisation prête dans le Market pour le moment.',
     },
     conditionFields: {
         message_body: 'Texte du message',

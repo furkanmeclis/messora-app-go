@@ -197,13 +197,13 @@ extensions-check: ## Validate every folder of the extensions registry (extension
 
 BUILTINS_DIR := $(BACKEND)/internal/extensions/builtin/registry
 .PHONY: builtins
-builtins: ## Copy extensions/schema and every runtime: builtin folder into the main app (embedded; TestBuiltinCopyIsCurrent checks the copy)
+builtins: ## Copy extensions/schema, every runtime: builtin folder and every bundled content pack into the main app (embedded; TestBuiltinCopyIsCurrent checks the copy)
 	rm -rf $(BUILTINS_DIR)
 	mkdir -p $(BUILTINS_DIR)
 	cp -R extensions/schema $(BUILTINS_DIR)/schema
 	@for d in extensions/*/; do \
 		k=$$(basename $$d); \
-		if grep -Eq '^runtime:[[:space:]]*builtin([[:space:]]|$$)' $$d/extension.yaml 2>/dev/null; then cp -R $$d $(BUILTINS_DIR)/$$k; echo "builtin $$k"; fi; \
+		if grep -Eq '^(runtime:[[:space:]]*builtin|bundled:[[:space:]]*true)([[:space:]]|$$)' $$d/extension.yaml 2>/dev/null; then cp -R $$d $(BUILTINS_DIR)/$$k; echo "builtin $$k"; fi; \
 	done
 	@# Dotfiles (.DS_Store and the like) never enter the embedded copy.
 	find $(BUILTINS_DIR) -name '.*' -type f -delete

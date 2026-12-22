@@ -75,9 +75,8 @@ func TestRefusalNamesTheExtension(t *testing.T) {
 	}
 }
 
-// Owner's answer O-1.3 (2026-12-22): ready-made automations move to the
-// Market (Task 3.4); until then the assistant has no tool to list or
-// install them. Connected apps and the HTTP endpoints keep them.
+// Owner's answer O-1.3 (2026-12-22): ready-made automations are Market
+// content packs (Task 3.4); no tool lists or installs them as presets.
 func TestAssistantHasNoPresetTools(t *testing.T) {
 	h, sess := newHarness(t)
 	for _, plan := range []*entitlements.Plan{nil, activePlan("mcp", "ai-assistant", "mcp-automations")} {
@@ -94,10 +93,11 @@ func TestAssistantHasNoPresetTools(t *testing.T) {
 			}
 		}
 	}
+	// The ready automations are Market content packs now: no tool lists or
+	// installs them, for connected apps either.
 	for _, n := range []string{"list_automation_presets", "install_automation_preset"} {
-		tool, ok := h.tools.cat.Tool(n)
-		if !ok || !tool.NotForAssistant {
-			t.Errorf("%s: missing from the catalogue or not marked for connected apps only", n)
+		if _, ok := h.tools.cat.Tool(n); ok {
+			t.Errorf("%s is still in the catalogue", n)
 		}
 	}
 }

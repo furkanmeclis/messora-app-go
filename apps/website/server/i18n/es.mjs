@@ -1448,4 +1448,14 @@ export default {
  "İYS checks for the +90 numbers of customers in Türkiye, with the free İYS extension": "Comprobación de İYS para los números +90 de clientes en Turquía, con la extensión İYS gratuita",
  "Does Messora check İYS?": "¿Messora comprueba İYS?",
  "Yes, with the free İYS extension in the Market, for the +90 numbers of customers in Türkiye only. Before a marketing template goes to a Turkish number, Messora asks İYS through your integrator (İleti Merkezi or NetGSM); numbers that refused are skipped, and WhatsApp opt-outs are reported to İYS within three business days. Numbers in other countries are not affected. Collecting consent remains your responsibility.": "Sí, con la extensión İYS gratuita del Mercado y solo para los números +90 de clientes en Turquía. Antes de que una plantilla de marketing vaya a un número turco, Messora consulta İYS a través de tu integrador (İleti Merkezi o NetGSM); los números que la rechazaron se omiten y las bajas de WhatsApp se comunican a İYS en un plazo de tres días hábiles. Los números de otros países no se ven afectados. Obtener el consentimiento sigue siendo tu responsabilidad.",
+ "Available to buy": "Disponible para comprar",
+ "Not offered": "No se ofrece",
+ "Extensions included in each plan": "Extensiones incluidas en cada plan",
+ "Extension": "Extensión",
+ "Included in every plan.": "Incluida en todos los planes.",
+ "Included in {0}.": "Incluida en {0}.",
+ "Available to buy separately in the Market.": "Disponible para comprar por separado en el Mercado.",
+ "Included extensions": "Extensiones incluidas",
+ "Some extensions come with your plan; others you can buy separately in the Market, where their prices are shown.": "Algunas extensiones vienen con tu plan; las demás puedes comprarlas por separado en el Mercado, donde se muestran sus precios.",
+ "Every extension in the Market": "Todas las extensiones del Mercado"
 };

@@ -2,21 +2,24 @@ import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { homeHeading } from './regexp';
+import { totp } from './totp';
 
 /**
- * Preset library: a manager opens "Ready-made automations", installs one
- * with a click and lands on its canvas (disabled, steps on the canvas). An
- * AI preset shows the "AI is off" warning on its AI node while the
- * company's AI is off, and a preset that needs a value marks the step and
- * keeps the automation from being turned on.
+ * Ready automations: Market content packs (category automation-recipes).
+ * An admin opens "Ready-made automations" from the automations page and
+ * lands on the Market's shelf filtered to them, installs a pack (privacy
+ * declaration accepted, Turkish content) and opens the automation it added
+ * on the canvas: disabled, steps on the canvas. A pack that needs a value
+ * marks the step and keeps the automation from being turned on.
  *
  * Runs after identity.spec.ts (see playwright.config.ts); signs in as a
- * fresh manager invited straight through the database.
+ * fresh admin invited straight through the database (installing from the
+ * Market needs extensions.manage).
  */
 
 const PROJECT = process.env.E2E_PROJECT ?? 'messora-e2e';
 const RUN = Date.now().toString(36);
-const MANAGER = {
+const ADMIN = {
     name: 'Pia Preset',
     email: `pia+${RUN}@example.com`,
     password: 'Ready-made-flows-42',
@@ -48,17 +51,13 @@ let context: BrowserContext;
 let page: Page;
 const errors: string[] = [];
 const installed: string[] = [];
+const packs: string[] = [];
 
 test.beforeAll(async ({ browser }) => {
     const token = `msi_${randomBytes(32).toString('base64url')}`;
     sql(`INSERT INTO user_invitations (email, role_id, token_hash, expires_at)
-         SELECT '${MANAGER.email}', id, sha256(convert_to('${token}', 'UTF8')), now() + interval '1 hour'
-         FROM roles WHERE key = 'manager';`);
-    // The company's AI is off (the default; another spec may have turned
-    // it on).
-    sql(
-        `UPDATE settings SET value = jsonb_set(value, '{enabled}', 'false') WHERE key = 'ai';`,
-    );
+         SELECT '${ADMIN.email}', id, sha256(convert_to('${token}', 'UTF8')), now() + interval '1 hour'
+         FROM roles WHERE key = 'admin';`);
 
     context = await browser.newContext({
         viewport: { width: 1680, height: 1050 },
@@ -69,10 +68,19 @@ test.beforeAll(async ({ browser }) => {
         if (m.type() === 'error') errors.push(m.text());
     });
     await page.goto(`/invite?token=${token}`);
-    await expect(page.getByText('You were invited as Manager.')).toBeVisible();
-    await page.getByLabel('Your name').fill(MANAGER.name);
-    await page.getByLabel('Password', { exact: true }).fill(MANAGER.password);
+    await expect(page.getByText('You were invited as Admin.')).toBeVisible();
+    await page.getByLabel('Your name').fill(ADMIN.name);
+    await page.getByLabel('Password', { exact: true }).fill(ADMIN.password);
     await page.getByRole('button', { name: 'Join' }).click();
+    // Admins must use two-factor authentication: enrol first.
+    await expect(page).toHaveURL(/\/account\/security\?enroll=1/);
+    await page.getByRole('button', { name: 'Set up now' }).click();
+    const secret = (await page.locator('code.break-all').innerText()).trim();
+    await page.getByLabel('Code from the app').fill(totp(secret));
+    await page.getByRole('button', { name: 'Turn on' }).click();
+    await expect(page.locator('pre span')).toHaveCount(10);
+    await page.getByRole('button', { name: 'I saved them' }).click();
+    await page.goto('/');
     await expect(
         page.getByRole('heading', { name: homeHeading('Pia') }),
     ).toBeVisible();
@@ -83,6 +91,11 @@ test.afterAll(async () => {
     if (installed.length) {
         sql(
             `DELETE FROM automations WHERE id IN (${installed.map((id) => `'${id}'`).join(', ')});`,
+        );
+    }
+    if (packs.length) {
+        sql(
+            `DELETE FROM extension_installations WHERE extension_key IN (${packs.map((k) => `'${k}'`).join(', ')});`,
         );
     }
     await context?.close();
@@ -96,15 +109,38 @@ const canvas = () => page.getByTestId('automation-canvas');
 const node = (type: string) =>
     canvas().locator(`[data-testid="canvas-node"][data-step-type="${type}"]`);
 
-/** Installs a preset from the gallery and returns the new automation id. */
-async function install(key: string): Promise<string> {
+/** Opens the Market's shelf of ready automations from the automations page. */
+async function openShelf(): Promise<void> {
     await page.goto('/automations');
     await page.getByTestId('presets-link').filter({ visible: true }).click();
-    await expect(page).toHaveURL(/\/automations\/presets$/);
+    await expect(page).toHaveURL(/\/market\?category=automation-recipes$/);
     await expect(
-        page.getByRole('heading', { name: 'Ready-made automations' }),
-    ).toBeVisible();
-    await page.getByTestId(`install-preset-${key}`).click();
+        page
+            .getByTestId('market-facets')
+            .getByRole('button', { name: /Ready automations/ }),
+    ).toHaveAttribute('aria-pressed', 'true');
+}
+
+/**
+ * Installs a ready-automation pack from the shelf in Turkish and opens the
+ * automation it added; returns its id.
+ */
+async function install(pack: string, item: string): Promise<string> {
+    await openShelf();
+    await page
+        .locator(`[data-testid="extension-card"][data-extension-key="${pack}"]`)
+        .click();
+    await expect(page).toHaveURL(new RegExp(`/market/${pack}$`));
+    await page.getByTestId('extension-install').click();
+    await page.getByTestId('extension-content-language').click();
+    await page.getByRole('option', { name: 'Türkçe' }).click();
+    await page.getByTestId('extension-accept-privacy').click();
+    await page.getByTestId('extension-install-confirm').click();
+    packs.push(pack);
+    const row = page.locator(
+        `[data-testid="installed-item"][data-item-key="${item}"]`,
+    );
+    await row.getByRole('link').click();
     await expect(page).toHaveURL(/\/automations\/[0-9a-f-]{36}$/);
     const id = page.url().split('/').at(-1)!;
     installed.push(id);
@@ -112,32 +148,32 @@ async function install(key: string): Promise<string> {
     return id;
 }
 
-test('a preset is installed from the gallery and opens on the canvas', async () => {
-    const id = await install('welcome');
+test('the shelf lists only the ready automations', async () => {
+    await openShelf();
+    const cards = page.getByTestId('extension-card');
+    await expect(cards.first()).toBeVisible();
+    for (const key of await cards.evaluateAll((els) =>
+        els.map((e) => e.getAttribute('data-extension-key') ?? ''),
+    ))
+        expect(key).toMatch(/^automation-/);
+    await expect(
+        page.locator(
+            '[data-testid="extension-card"][data-extension-key="automation-welcome"]',
+        ),
+    ).toBeVisible();
+});
+
+test('a pack is installed from the Market and opens on the canvas', async () => {
+    const id = await install('automation-welcome', 'welcome');
     await expect(node('reply')).toBeVisible();
     await expect(node('add_tag')).toBeVisible();
     await expect(node('reply')).toContainText('Merhaba');
     // Installed disabled, as a normal automation.
-    expect(
-        sql(`SELECT active, preset_key FROM automations WHERE id = '${id}';`),
-    ).toBe('f|welcome');
-    await expect(page.getByTestId('ai-off-badge')).toHaveCount(0);
+    expect(sql(`SELECT active FROM automations WHERE id = '${id}';`)).toBe('f');
 });
 
-test('an AI node warns while the company AI is off', async () => {
-    await install('collect_customer_info');
-    await expect(node('ai_extract_fields')).toBeVisible();
-    const badge = node('ai_extract_fields').getByTestId('ai-off-badge');
-    await expect(badge).toBeVisible();
-    await expect(
-        badge.getByRole('link', { name: 'AI settings' }),
-    ).toHaveAttribute('href', '/settings/ai');
-    // Non-AI nodes carry no warning.
-    await expect(node('add_tag').getByTestId('ai-off-badge')).toHaveCount(0);
-});
-
-test('a preset that needs a value marks the step and cannot be enabled', async () => {
-    await install('positive_feedback');
+test('a pack that needs a value marks the step and cannot be enabled', async () => {
+    await install('automation-positive', 'positive_feedback');
     await expect(node('assign').getByTestId('setup-badge')).toBeVisible();
     await expect(page.getByTestId('setup-list')).toBeVisible();
     await expect(page.locator('#automation-active')).toBeDisabled();

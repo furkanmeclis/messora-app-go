@@ -1,0 +1,38 @@
+# The ready automation "Answer with AI". Schema: ../schema/content.schema.json,
+# rules: ../README.md "Content packs". Texts are {tr, en, de, fr, it, es};
+# "$tag:<id>" stands for the name of this pack's tag <id> in the install language.
+# Written as JSON, which is YAML.
+{
+  "automations": [
+    {
+      "id": "ai_auto_reply",
+      "name": {
+        "tr": "AI ile otomatik cevap",
+        "en": "Answer with AI",
+        "de": "Mit KI antworten",
+        "fr": "Répondre avec l'IA",
+        "it": "Rispondere con l'IA",
+        "es": "Responder con IA"
+      },
+      "description": {
+        "tr": "Gelen her mesaja numaranın AI profiliyle tek bir cevap yazar. Profilin devir kuralları geçerlidir: AI emin değilse veya müşteri insan isterse konuşma ekibe devredilir.",
+        "en": "Answers each incoming message once with the number's AI profile. The profile's handoff rules apply: when the AI is unsure or the customer asks for a person, the conversation goes to the team.",
+        "de": "Beantwortet jede eingehende Nachricht einmal mit dem KI-Profil der Nummer. Die Übergaberegeln des Profils gelten: Ist sich die KI unsicher oder verlangt der Kunde einen Menschen, geht das Gespräch an das Team.",
+        "fr": "Répond une fois à chaque message reçu avec le profil IA du numéro. Les règles de transfert du profil s'appliquent : si l'IA n'est pas sûre ou si le client demande une personne, la conversation passe à l'équipe.",
+        "it": "Risponde una volta a ogni messaggio in arrivo con il profilo IA del numero. Valgono le regole di passaggio del profilo: se l'IA non è sicura o il cliente chiede una persona, la conversazione passa al team.",
+        "es": "Responde una vez a cada mensaje entrante con el perfil de IA del número. Se aplican las reglas de traspaso del perfil: si la IA no está segura o el cliente pide una persona, la conversación pasa al equipo."
+      },
+      "trigger_type": "message_received",
+      "steps": [
+        {
+          "id": "ai_reply",
+          "type": "ai_auto_reply",
+          "retry": {
+            "max": 2,
+            "backoff": 20
+          }
+        }
+      ]
+    }
+  ]
+}

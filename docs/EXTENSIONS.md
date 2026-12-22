@@ -449,7 +449,7 @@ connection, no third party. `extension.yaml` names its items file
 | `groups` | empty contact groups | same-name reuse |
 | `segments` | segments; `definition` is the segment editor's JSON | `"$tag:<id>"` becomes the pack's tag name; same-name reuse |
 | `templates` | WhatsApp **template drafts** (`template_drafts`, source `extension:<key>`) | never submitted to Meta; Meta's rules are checked (variables 1…n with examples, no variable at the start or end, body ≤ 1024, header/footer ≤ 60, buttons ≤ 25 characters) |
-| `automations` | automations, **disabled** | the editor's trigger and steps; texts per language, `"$tag:<id>"` |
+| `automations` | automations, **disabled** | the editor's trigger and steps; texts per language, `"$tag:<id>"`; optional `setup` (`[{step_id, field, label}]`): values the member chooses after installing, the step's field stays empty and the automation cannot be enabled until it is set |
 
 Texts are `{tr, en}` at least; de, fr, it and es fall back to English. Any
 object whose keys are only languages (with `en`) is a text per language, so
@@ -459,6 +459,20 @@ in the **content language** the member picks in the install dialog
 language, Settings → Workspace), English when the pack lacks it. The
 installation keeps it (`language`); restoring uses it too. Workspace quick replies do not exist yet, so packs have no
 `quick_replies` section; it comes when the feature does.
+
+**Bundled packs.** `bundled: true` (content packs only) puts a pack in the
+main app's embedded copy with the built-ins (`make builtins`): `messora
+migrate` publishes it live and the extensions service skips it. The ready
+automations (category `automation-recipes`, docs/AUTOMATIONS.md) are
+bundled, so they never depend on the extensions service. A bundled pack may
+require only built-ins and other bundled packs; its versions are pinned in
+`builtin/versions.json` like the built-ins'.
+
+**Requirements.** A content pack installs only while every extension it
+`requires` is installed **and active** (owner's rule): one that is paused,
+not entitled or itself waiting for a requirement counts as missing (409
+`EXTENSION_REQUIRES`, `missing`). A plan without the extension system has
+no states; installed is enough there.
 
 **Previews.** A pack may let the Market show its items in full before
 installing with `previews` in `extension.yaml` (any of `automations`,
@@ -798,6 +812,12 @@ purchasable > hidden; `entitlements.ClampRequires`): the 00127 seed and a
 new plan's rows (`POST /platform/plans`) make a pack or the assistant
 purchasable where mcp is not included.
 
+The public plan catalogue (`GET /api/v1/plans`, the website's pricing page) lists each
+plan's offer of every live extension rolled out to all workspaces whose platform switches
+are on: `extensions: [{key, name (tr, en, de, fr, it, es), package, state}]`, the matrix
+cell or else the manifest's default, never a price (apps/website/README.md "Plans and
+prices").
+
 Install refusals (409): `EXTENSION_NOT_OFFERED` (`extension`,
 `included_in`[]), `EXTENSION_PURCHASE_REQUIRED` (`extension`),
 `EXTENSION_REQUIRES` (`missing`[]); removal: `EXTENSION_HAS_DEPENDENTS`
@@ -831,10 +851,10 @@ What the assistant may install (owner's answer O-1, 2026-12-22):
   details instead of the extension. A workspace whose plan cannot be read hides every pack that requires
   anything from the assistant. A plan without the extension system (the
   default plan, self-host) has no states and hides nothing.
-- **No ready-made automations.** `list_automation_presets` and
-  `install_automation_preset` are not in the assistant's tool set
-  (`mcp.Tool.NotForAssistant`). Connected apps and the HTTP endpoints keep
-  them until the presets move to the Market as content packs (Task 3.4).
+- **No preset tools.** `list_automation_presets` and
+  `install_automation_preset` are gone: the ready automations are content
+  packs of the Market (category `automation-recipes`, Task 3.4) and follow
+  the rules above.
 
 ### 15.3 Activity
 
@@ -1076,3 +1096,24 @@ that far. The grace right is recorded in the company's own audit log
 one plan are serialised (an advisory lock per plan). The editor reads the
 live manifest version, as the entitlements do. The notice to those
 companies comes with the downgrade notices (Stage 2, Task 2.3).
+
+`GET /platform/plans/{key}/extensions` returns the plan's row as the
+companies see it: every published extension, the stored cell or the
+manifest's default. The admin panel's plan page edits it (tab
+"Extensions": rows grouped by package, a sub-extension indented under its
+main, `included` disabled while a requirement is hidden; hiding a main moves
+its included sub-extensions to purchasable in the draft) and shows the
+`grace` counts after saving. `PlatformExtension` carries `requires` and
+`package` for that grouping.
+
+Per-company override (spec §5.1): `POST /platform/tenants/{id}/extension-rights`
+(`extension`, optional `ends_at` in the future, `reason` 3–500) gives one
+company a right of source `admin` from now, whatever its plan offers.
+`GET` on the same path lists the company's rights of every source (newest
+first, 200 at most); `DELETE …/extension-rights/{rightId}` with a `reason`
+ends a running `admin` right now (the row stays; other sources are
+billing's and answer 404). Both writes drop the company's cached plan
+(`DBProvider.Invalidate`) and are recorded in the platform audit log
+(`tenant.extension_grant`, `tenant.extension_revoke`) and the company's own
+(`extension.admin_grant`, `extension.admin_revoke`) with the reason. The
+company page's Billing tab shows the rights and the form.

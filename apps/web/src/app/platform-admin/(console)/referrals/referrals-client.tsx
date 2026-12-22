@@ -1,10 +1,14 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { createContext, useContext, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, Gift, Plus, Power, Trash2, Undo2, X } from 'lucide-react';
 import { ClientDataTable } from '@/components/client-data-table';
 import { useFormatDate } from '@/components/display-preferences';
+import {
+    ExtensionBenefitFields,
+    type ExtensionOption,
+} from '@/components/extension-benefit-fields';
 import { notify } from '@/components/notify';
 import {
     ReferralStatusBadge,
@@ -27,6 +31,12 @@ import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
+import {
+    benefitDraftOf,
+    benefitOf,
+    benefitRaw,
+    validateBenefit,
+} from '@/lib/extension-benefit';
 import {
     REFERRAL_REWARD_KINDS,
     REFERRAL_STATUSES,
@@ -139,6 +149,9 @@ export function ReferralSelects() {
     );
 }
 
+/** The published extensions a tier's extension reward may name. */
+const ExtensionOptions = createContext<ExtensionOption[]>([]);
+
 export function ReferralsAdmin({
     tab,
     settings,
@@ -146,6 +159,7 @@ export function ReferralsAdmin({
     rewards,
     codes,
     features,
+    extensions,
 }: {
     tab: ReferralTab;
     settings: Settings;
@@ -153,9 +167,10 @@ export function ReferralsAdmin({
     rewards: Reward[];
     codes: Code[];
     features: string[];
+    extensions: ExtensionOption[];
 }) {
     return (
-        <>
+        <ExtensionOptions.Provider value={extensions}>
             {(tab === 'review' || tab === 'all') && (
                 <ReferralTable referrals={referrals} />
             )}
@@ -164,7 +179,7 @@ export function ReferralsAdmin({
             {tab === 'settings' && (
                 <SettingsForm settings={settings} features={features} />
             )}
-        </>
+        </ExtensionOptions.Provider>
     );
 }
 
@@ -674,9 +689,34 @@ function CodeTable({ codes }: { codes: Code[] }) {
 type Tier = Schemas['ReferralTier'];
 type Kind = (typeof REFERRAL_REWARD_KINDS)[number];
 
+/** Whether a tier's extension reward cannot be sent as typed. */
+const tierInvalid = (tier: Tier) =>
+    tier.reward.kind === 'extension' &&
+    Object.keys(validateBenefit(benefitDraftOf(tier.reward.extension_benefit)))
+        .length > 0;
+
+/** A tier as the API takes it: an extension reward's values normalised. */
+const tierBody = (tier: Tier): Tier =>
+    tier.reward.kind === 'extension' && tier.reward.extension_benefit
+        ? {
+              ...tier,
+              reward: {
+                  ...tier.reward,
+                  extension_benefit: benefitOf(
+                      benefitDraftOf(tier.reward.extension_benefit),
+                  ),
+              },
+          }
+        : tier;
+
 /** The reward of kind with a default value. */
-function rewardOf(kind: Kind, feature: string): Tier['reward'] {
+function rewardOf(kind: Kind, feature: string, extension = ''): Tier['reward'] {
     switch (kind) {
+        case 'extension':
+            return {
+                kind,
+                extension_benefit: { extension, benefit: 'free', months: null },
+            };
         case 'ai_credits':
             return { kind, credits: 500 };
         case 'trial_days':
@@ -737,6 +777,7 @@ function SettingsForm({
                 start(async () => {
                     const body: Settings = {
                         ...v,
+                        tiers: v.tiers.map(tierBody),
                         referee_discount_code:
                             v.referee_discount_code?.trim() || null,
                     };
@@ -856,7 +897,7 @@ function SettingsForm({
             <div>
                 <Button
                     type="submit"
-                    disabled={pending}
+                    disabled={pending || v.tiers.some(tierInvalid)}
                     data-testid="referral-settings-save"
                 >
                     {pending && <Spinner />}
@@ -879,6 +920,7 @@ function TierRow({
     onRemove: () => void;
 }) {
     const t = useT();
+    const extensions = useContext(ExtensionOptions);
     const r = tier.reward;
     const set = (reward: Tier['reward']) => onChange({ ...tier, reward });
     return (
@@ -904,7 +946,13 @@ function TierRow({
                 <Select
                     value={r.kind}
                     onValueChange={(k) =>
-                        set(rewardOf(k as Kind, features[0] ?? ''))
+                        set(
+                            rewardOf(
+                                k as Kind,
+                                features[0] ?? '',
+                                extensions[0]?.key,
+                            ),
+                        )
                     }
                 >
                     <SelectTrigger>
@@ -967,6 +1015,18 @@ function TierRow({
                         </SelectContent>
                     </Select>
                 </Field>
+            )}
+            {r.kind === 'extension' && (
+                <ExtensionBenefitFields
+                    className="w-full"
+                    idPrefix={`tier-${tier.referrals}`}
+                    value={benefitDraftOf(r.extension_benefit)}
+                    onChange={(d) =>
+                        set({ kind: r.kind, extension_benefit: benefitRaw(d) })
+                    }
+                    extensions={extensions}
+                    showErrors
+                />
             )}
             {r.kind === 'period_extension' && (
                 <>

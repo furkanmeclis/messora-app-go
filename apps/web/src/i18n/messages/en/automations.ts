@@ -73,6 +73,8 @@ const automations = {
         hint: 'Drag onto the canvas, or click to add after the selected node.',
         add: 'Add {step}',
         addStep: 'Add step',
+        locked: 'Needs the {extension} extension',
+        openMarket: 'Open in the Market',
     },
     inspector: {
         title: 'Inspector',
@@ -669,23 +671,6 @@ const automations = {
     },
     presets: {
         title: 'Ready-made automations',
-        description:
-            'Add a proven automation with one click; it starts disabled and you can change everything.',
-        install: 'Add',
-        installed: 'Automation added. Finish the setup and turn it on.',
-        requiresAI: 'Needs AI',
-        setup: 'You will choose',
-        aiOff: 'AI is off for the company; turn it on before enabling this automation.',
-        categories: {
-            engagement: 'Engagement',
-            consent: 'Consent',
-            ai: 'AI',
-            handoff: 'Handoff',
-            window: '24-hour window',
-            follow_up: 'Follow-up',
-            campaign: 'Campaigns',
-            feedback: 'Feedback',
-        },
     },
     runs: {
         metaTitle: 'Automation runs',
