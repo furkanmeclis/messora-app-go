@@ -117,7 +117,11 @@ func (s *Service) persist(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Co
 	if err := realtime.PublishConversationChange(ctx, tx, c, updated); err != nil {
 		return updated, err
 	}
-	return updated, realtime.PublishAll(ctx, tx, realtime.ConversationChannels(updated), realtime.HandoffEvent{
+	channels, err := realtime.AudienceChannels(ctx, tx, updated)
+	if err != nil {
+		return updated, err
+	}
+	return updated, realtime.PublishAll(ctx, tx, channels, realtime.HandoffEvent{
 		Envelope: realtime.NewEnvelope(realtime.TypeConversationHandoff), ConversationID: updated.ID, HandoffID: pending,
 		OwnerType: updated.OwnerType, AIMode: updated.AiMode, Reason: reason, Pending: updated.PendingHandoffID != nil,
 		AssigneeID: updated.AssigneeID})

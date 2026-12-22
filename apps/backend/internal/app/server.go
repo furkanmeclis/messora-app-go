@@ -514,6 +514,9 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	idsvc.AddPermissionExtender(out.departments.LeadPermissions)
 	// The inbox follows the one visibility rule of Departments mode.
 	inbox.SetDepartmentsMode(out.departments.Mode)
+	// Conversation and message events reach department channels in the
+	// mode (process-wide: published from many modules).
+	realtime.SetAudience(out.departments.Audience)
 	out.mobile = mobileapp.New(pool, mobileapp.Options{Store: stores.Private, TempDir: stores.Scratch, Limiter: ratelimit.New(rdb, "messora:rl"), Alerts: alertSvc,
 		Logger: log, Viewer: inbox.Viewer})
 	// Support tickets: attachments in the private store,
@@ -667,7 +670,8 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		messagesHandler: messaging.NewHandler(svc.messaging, log),
 		contactsHandler: contacts.NewHandler(svc.contacts, log),
 		campaignHandler: campaigns.NewHandler(svc.campaigns, log),
-		realtimeHandler: realtime.NewHandler(rtIssuer.WithConversationAccess(svc.inbox.CanRead), log).WithSync(svc.inbox.ChangedSince, svc.campaigns.ChangedSince).
+		realtimeHandler: realtime.NewHandler(rtIssuer.WithConversationAccess(svc.inbox.CanRead).
+			WithDepartments(svc.departments.MemberOf, svc.departments.ModeOn, svc.departments.InAny), log).WithSync(svc.inbox.ChangedSince, svc.campaigns.ChangedSince).
 			WithNotificationSync(nh.Sync()),
 		inboxHandler:        conversations.NewHandler(svc.inbox, log),
 		webhooksHandler:     webhooks.NewHandler(svc.webhooks, log),

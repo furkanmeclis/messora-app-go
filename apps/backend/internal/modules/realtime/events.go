@@ -3,7 +3,9 @@ package realtime
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -233,7 +235,11 @@ func PublishMessage(ctx context.Context, tx outbox.DBTX, ev MessageEvent, c *db.
 		return Publish(ctx, tx, InboxChannel, ev)
 	}
 	ev.ConversationID = &c.ID
-	return PublishAll(ctx, tx, ConversationChannels(*c), ev)
+	channels, err := AudienceChannels(ctx, tx, *c)
+	if err != nil {
+		return err
+	}
+	return PublishAll(ctx, tx, channels, ev)
 }
 
 // ConversationEvent announces a change of a conversation.
@@ -251,6 +257,10 @@ type ConversationEvent struct {
 	AIMode         string     `json:"ai_mode"`
 	AIStatus       string     `json:"ai_status"`
 	PendingHandoff bool       `json:"pending_handoff"`
+	// DepartmentID and RoutingState: the Departmanlar extension's state
+	// (null and none without it).
+	DepartmentID *uuid.UUID `json:"department_id"`
+	RoutingState string     `json:"routing_state"`
 }
 
 // NewConversationEvent describes c.
@@ -258,7 +268,7 @@ func NewConversationEvent(c db.Conversation) ConversationEvent {
 	return ConversationEvent{Envelope: NewEnvelope(TypeConversationUpdated), ConversationID: c.ID, ContactID: c.ContactID,
 		PhoneNumberID: c.PhoneNumberID, Status: c.Status, AssigneeID: c.AssigneeID, UnreadCount: c.UnreadCount,
 		LastMessageAt: c.LastMessageAt.UTC(), At: c.UpdatedAt.UTC(), OwnerType: c.OwnerType, AIMode: c.AiMode,
-		AIStatus: c.AiStatus, PendingHandoff: c.PendingHandoffID != nil}
+		AIStatus: c.AiStatus, PendingHandoff: c.PendingHandoffID != nil, DepartmentID: c.DepartmentID, RoutingState: c.RoutingState}
 }
 
 // AudienceChannel is the channel of the users with conversations.read (but
@@ -279,19 +289,104 @@ func ConversationChannels(c db.Conversation) []string {
 	return []string{InboxChannel, AudienceChannel(c.AssigneeID), ConversationChannel(c.ID)}
 }
 
-// PublishConversation announces c on ConversationChannels(c).
+// ConversationChannelsFor is ConversationChannels with Departments mode:
+// a conversation being routed reaches inbox:all (and its own channel, and
+// its assignee) only; otherwise the assignee's channel, the department's
+// channel (assigned or not) or, without either, inbox:unassigned; and the
+// personal channel of every grantee (read-only access after a transfer).
+// Outside the mode it is ConversationChannels.
+func ConversationChannelsFor(c db.Conversation, deptMode bool, grantees []uuid.UUID) []string {
+	if !deptMode {
+		return ConversationChannels(c)
+	}
+	out := []string{InboxChannel, ConversationChannel(c.ID)}
+	add := func(ch string) {
+		if !slices.Contains(out, ch) {
+			out = append(out, ch)
+		}
+	}
+	if c.AssigneeID != nil {
+		add(PersonalChannel(*c.AssigneeID))
+	}
+	if c.RoutingState == "pending" {
+		return out
+	}
+	switch {
+	case c.DepartmentID != nil:
+		add(DepartmentChannel(*c.DepartmentID))
+	case c.AssigneeID == nil:
+		add(UnassignedChannel)
+	}
+	for _, g := range grantees {
+		add(PersonalChannel(g))
+	}
+	return out
+}
+
+// Audience resolves, inside the transaction that publishes, whether
+// Departments mode runs and who holds read-only grants on c. The
+// departments wiring installs it (SetAudience); without one every
+// conversation is routed by ConversationChannels.
+type Audience func(ctx context.Context, tx outbox.DBTX, c db.Conversation) (deptMode bool, grantees []uuid.UUID, err error)
+
+var audience atomic.Pointer[Audience]
+
+// SetAudience installs the Departments mode resolver used by every
+// conversation and message publication (process-wide: the publishers are
+// called from many modules without a service of their own).
+func SetAudience(a Audience) {
+	if a == nil {
+		audience.Store(nil)
+		return
+	}
+	audience.Store(&a)
+}
+
+// audienceOf is the installed resolver's answer for c.
+func audienceOf(ctx context.Context, tx outbox.DBTX, c db.Conversation) (bool, []uuid.UUID, error) {
+	a := audience.Load()
+	if a == nil {
+		return false, nil, nil
+	}
+	return (*a)(ctx, tx, c)
+}
+
+// AudienceChannels are the channels of c's events (ConversationChannelsFor
+// with the installed Audience).
+func AudienceChannels(ctx context.Context, tx outbox.DBTX, c db.Conversation) ([]string, error) {
+	mode, grantees, err := audienceOf(ctx, tx, c)
+	if err != nil {
+		return nil, err
+	}
+	return ConversationChannelsFor(c, mode, grantees), nil
+}
+
+// PublishConversation announces c on its channels.
 func PublishConversation(ctx context.Context, tx outbox.DBTX, c db.Conversation) error {
 	return PublishConversationChange(ctx, tx, c, c)
 }
 
 // PublishConversationChange announces after, the new state of before. When
-// the assignee changed, the previous audience (the previous assignee, or the
-// unassigned pool) gets the new state too, so its clients drop the
-// conversation.
+// the assignee (or the department) changed, the previous audience gets the
+// new state too, so its clients drop the conversation.
 func PublishConversationChange(ctx context.Context, tx outbox.DBTX, before, after db.Conversation) error {
-	channels := ConversationChannels(after)
-	if prev := AudienceChannel(before.AssigneeID); prev != channels[1] {
-		channels = append(channels, prev)
+	mode, grantees, err := audienceOf(ctx, tx, after)
+	if err != nil {
+		return err
+	}
+	return PublishConversationChangeFor(ctx, tx, before, after, mode, grantees)
+}
+
+// PublishConversationChangeFor is PublishConversationChange with Departments
+// mode and the grantees given: the channels of before (with the same
+// grantees, and those of a revoked grant when the caller lists them) and of
+// after get the new state once.
+func PublishConversationChangeFor(ctx context.Context, tx outbox.DBTX, before, after db.Conversation, deptMode bool, grantees []uuid.UUID) error {
+	channels := ConversationChannelsFor(after, deptMode, grantees)
+	for _, ch := range ConversationChannelsFor(before, deptMode, grantees) {
+		if !slices.Contains(channels, ch) {
+			channels = append(channels, ch)
+		}
 	}
 	return PublishAll(ctx, tx, channels, NewConversationEvent(after))
 }

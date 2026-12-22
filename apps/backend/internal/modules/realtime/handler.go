@@ -18,7 +18,7 @@ type Handler struct {
 
 // NewHandler returns the handler.
 func NewHandler(issuer *Issuer, log *slog.Logger) *Handler {
-	return &Handler{issuer: issuer, sync: Syncer{Access: issuer.access}, log: log}
+	return &Handler{issuer: issuer, sync: Syncer{Checks: issuer.checks}, log: log}
 }
 
 // WithSync sets the sources of GET /realtime/sync.

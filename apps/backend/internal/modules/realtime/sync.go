@@ -48,7 +48,9 @@ const SyncNotificationLimit = 100
 // Syncer answers GET /realtime/sync: the current state of what a channel
 // would have announced since a moment, as that channel's events.
 type Syncer struct {
+	// Access is Checks.Conversation (kept for callers that set only it).
 	Access        ConversationAccess
+	Checks        Checks
 	Conversations ConversationsSince
 	Campaigns     CampaignsSince
 	Notifications NotificationsSince
@@ -58,7 +60,11 @@ type Syncer struct {
 // returns snapshot events, and whether more changed than returned. The
 // sources read through the request's tenant (row-level security).
 func (s Syncer) Sync(ctx context.Context, p *principal.Principal, channel string, since time.Time) ([]Event, bool, error) {
-	logical, err := authorizeLogical(ctx, p, channel, s.Access)
+	chk := s.Checks
+	if chk.Conversation == nil {
+		chk.Conversation = s.Access
+	}
+	logical, err := authorizeLogical(ctx, p, channel, chk)
 	if err != nil {
 		return nil, false, err
 	}
@@ -67,6 +73,10 @@ func (s Syncer) Sync(ctx context.Context, p *principal.Principal, channel string
 	switch ns {
 	case "inbox":
 		scope.Unassigned = rest == "unassigned"
+		if id, ok := strings.CutPrefix(rest, "department:"); ok {
+			d := uuid.MustParse(id) // checked by authorizeLogical
+			scope.Department = &d
+		}
 	case "personal":
 		scope.Assignee = &p.ID
 	case "conversation":
