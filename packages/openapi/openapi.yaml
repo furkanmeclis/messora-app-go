@@ -99,6 +99,9 @@ tags:
   - name: mcp
     x-displayName: MCP server
     description: "Connected AI clients (Claude, ChatGPT, Cursor …): the consent screen and the workspace's connected apps (the panel)."
+  - name: iys
+    x-displayName: İYS
+    description: "The İYS extension: Türkiye's consent register for marketing templates to +90 numbers (the panel; docs/IYS.md)."
   - name: mobile
     x-displayName: Mobile app
     description: "The mobile app's own sign-in (password, TOTP, Google), token refresh, workspace switching and its device (push token)."
@@ -1482,6 +1485,82 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SmtpSettingsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /iys/status:
+    get:
+      operationId: getIysStatus
+      x-mobile: true
+      tags: [iys]
+      summary: Whether İYS applies to the workspace and the extension is set up
+      description: >-
+        Any member. `required`: the platform requires the İYS extension (or recorded consent) for marketing
+        templates to Turkish (+90) numbers; `suggested`: the workspace has +90 contacts and the extension is not
+        installed. Answers whatever the extension's state.
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: The workspace's İYS state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IysStatusResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /iys/settings:
+    get:
+      operationId: getIysSettings
+      tags: [iys]
+      summary: The workspace's İYS settings (never a secret)
+      description: Needs the İYS extension (403 EXTENSION_NOT_ACTIVE otherwise).
+      security: [{ session: [iys.read] }]
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IysSettingsResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updateIysSettings
+      tags: [iys]
+      summary: Change the İYS settings (audited; credentials are write-only)
+      description: >-
+        Fields left out keep their value. `credentials` replaces every credential of the provider;
+        `clear_credentials` deletes them. Changing the provider or the credentials needs a new connection test.
+      security: [{ session: [iys.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IysSettingsInput" }
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IysSettingsResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /iys/settings/test:
+    post:
+      operationId: testIysConnection
+      tags: [iys]
+      summary: Test the integrator connection (success marks the settings verified)
+      security: [{ session: [iys.manage] }]
+      responses:
+        "200":
+          description: The outcome
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IysConnectionTestResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         default: { $ref: "#/components/responses/Error" }
 
   /settings/consent:
@@ -23846,6 +23925,100 @@ components:
         name: { type: string, minLength: 1, maxLength: 120 }
         trial_ends_at: { type: [string, "null"], format: date-time }
         subscription_status: { $ref: "#/components/schemas/SubscriptionStatus" }
+
+    IysStatus:
+      type: object
+      required: [required, exempt, extension, suggested]
+      properties:
+        required: { type: boolean, description: "The platform requires İYS (or recorded consent) for marketing templates to +90 numbers." }
+        exempt: { type: boolean, description: The platform admin exempted the workspace. }
+        extension:
+          type: object
+          required: [state, configured]
+          properties:
+            state: { type: string, description: "active, not_installed, not_entitled, paused, requires_inactive; empty without the extension system." }
+            configured: { type: boolean, description: The integrator connection was tested successfully. }
+        suggested: { type: boolean, description: The workspace has Turkish contacts and the extension is not installed. }
+    IysStatusResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/IysStatus" }, meta: { $ref: "#/components/schemas/Meta" } }
+    IysProviderField:
+      type: object
+      required: [key, label, secret]
+      properties:
+        key: { type: string }
+        label: { type: string, description: "The panel's text key (iys.field.<key>)." }
+        secret: { type: boolean, description: Write-only. }
+        optional: { type: boolean }
+    IysProvider:
+      type: object
+      required: [key, name, fields]
+      properties:
+        key: { type: string, enum: [iletimerkezi, netgsm, direct] }
+        name: { type: string }
+        fields: { type: array, items: { $ref: "#/components/schemas/IysProviderField" } }
+    IysSettings:
+      type: object
+      required: [configured, credentials, sender_kind, recipient_type, report_mode, notify_user_ids, providers]
+      properties:
+        configured: { type: boolean, description: "Settings saved, credentials set and the connection test passed." }
+        provider: { type: string, enum: [iletimerkezi, netgsm, direct] }
+        iys_code: { type: string }
+        brand_code: { type: string }
+        sender_kind: { type: string, enum: [company, sole_trader] }
+        trade_name: { type: string }
+        mersis: { type: string }
+        sole_trader_name: { type: string }
+        sole_trader_id_set: { type: boolean, description: The sole trader's ID number is stored (it is never returned). }
+        recipient_type: { type: string, enum: [BIREYSEL, TACIR] }
+        report_mode: { type: string, enum: ["off", automatic, approval] }
+        notify_user_ids: { type: array, items: { type: string, format: uuid } }
+        credentials:
+          type: object
+          required: [set]
+          properties:
+            set: { type: boolean }
+            hint: { type: string, description: "The last four characters of a recognisable field." }
+        verified_at: { type: string, format: date-time }
+        webhook_url: { type: string, description: "NetGSM only: the address to give NetGSM for İYS changes (keep it private)." }
+        providers: { type: array, items: { $ref: "#/components/schemas/IysProvider" } }
+    IysSettingsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/IysSettings" }, meta: { $ref: "#/components/schemas/Meta" } }
+    IysSettingsInput:
+      type: object
+      additionalProperties: false
+      required: [provider]
+      properties:
+        provider: { type: string, enum: [iletimerkezi, netgsm, direct] }
+        iys_code: { type: string, maxLength: 12 }
+        brand_code: { type: string, maxLength: 12 }
+        sender_kind: { type: string, enum: [company, sole_trader] }
+        trade_name: { type: string, maxLength: 200 }
+        mersis: { type: string, maxLength: 16 }
+        sole_trader_name: { type: string, maxLength: 120 }
+        sole_trader_id: { type: string, maxLength: 11, description: Write-only. }
+        recipient_type: { type: string, enum: [BIREYSEL, TACIR] }
+        report_mode: { type: string, enum: ["off", automatic, approval] }
+        notify_user_ids: { type: array, maxItems: 20, items: { type: string, format: uuid } }
+        credentials:
+          type: object
+          description: The provider's fields (see `providers`); replaces every stored credential.
+          additionalProperties: { type: string, maxLength: 500 }
+        clear_credentials: { type: boolean }
+    IysConnectionTest:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: boolean }
+        error_code: { type: string, enum: [not_configured, auth, unavailable, rate_limited, invalid] }
+        message: { type: string }
+    IysConnectionTestResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/IysConnectionTest" }, meta: { $ref: "#/components/schemas/Meta" } }
 
     PlatformIysSettings:
       type: object

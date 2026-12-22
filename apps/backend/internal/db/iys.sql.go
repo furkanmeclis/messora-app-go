@@ -21,6 +21,17 @@ func (q *Queries) ClearIysCredentials(ctx context.Context) error {
 	return err
 }
 
+const countActiveMembersIn = `-- name: CountActiveMembersIn :one
+SELECT count(*)::bigint FROM tenant_memberships WHERE user_id = ANY($1::uuid[]) AND status = 'active'
+`
+
+func (q *Queries) CountActiveMembersIn(ctx context.Context, ids []uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countActiveMembersIn, ids)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const countIysReportsByState = `-- name: CountIysReportsByState :many
 SELECT state, count(*)::bigint AS n FROM iys_reports GROUP BY state
 `

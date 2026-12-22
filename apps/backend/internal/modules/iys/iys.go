@@ -22,6 +22,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/database"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/platformcfg"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/safehttp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
 
@@ -75,7 +76,7 @@ func New(pool *pgxpool.Pool, o Options) *Service {
 		o.Now = time.Now
 	}
 	if o.HTTP == nil {
-		o.HTTP = &http.Client{Timeout: 10 * time.Second}
+		o.HTTP = safehttp.New(safehttp.Options{Timeout: 15 * time.Second, MaxResponseBytes: 1 << 20}).HTTPClient()
 	}
 	s := &Service{pool: pool, o: o}
 	if pool != nil {
@@ -89,6 +90,12 @@ func New(pool *pgxpool.Pool, o Options) *Service {
 			return s.q.IsIysExempt(ctx, id)
 		})
 	return s
+}
+
+// UseEndpoints points the integrator calls at another client and base URLs
+// (tests and staging fakes); call it before the service is used.
+func (s *Service) UseEndpoints(c *http.Client, bases map[string]string) {
+	s.o.HTTP, s.o.BaseURLs = c, bases
 }
 
 // Enforcement is the platform requirement.

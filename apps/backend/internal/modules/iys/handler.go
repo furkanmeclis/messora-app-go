@@ -4,6 +4,8 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/furkanmeclis/messora-app-go/internal/api"
+
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
 )
 
@@ -22,4 +24,33 @@ func (h *Handler) respond(w http.ResponseWriter, r *http.Request, status int, v 
 		return
 	}
 	httpx.JSON(w, r, status, v)
+}
+
+// GetIysStatus implements api.ServerInterface.
+func (h *Handler) GetIysStatus(w http.ResponseWriter, r *http.Request) {
+	v, err := h.svc.Status(r.Context())
+	h.respond(w, r, http.StatusOK, v, err)
+}
+
+// GetIysSettings implements api.ServerInterface.
+func (h *Handler) GetIysSettings(w http.ResponseWriter, r *http.Request) {
+	v, err := h.svc.Settings(r.Context())
+	h.respond(w, r, http.StatusOK, v, err)
+}
+
+// UpdateIysSettings implements api.ServerInterface.
+func (h *Handler) UpdateIysSettings(w http.ResponseWriter, r *http.Request) {
+	var in api.IysSettingsInput
+	if err := httpx.Decode(r, &in); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	v, err := h.svc.UpdateSettings(r.Context(), in)
+	h.respond(w, r, http.StatusOK, v, err)
+}
+
+// TestIysConnection implements api.ServerInterface.
+func (h *Handler) TestIysConnection(w http.ResponseWriter, r *http.Request) {
+	v, err := h.svc.TestConnection(r.Context())
+	h.respond(w, r, http.StatusOK, v, err)
 }

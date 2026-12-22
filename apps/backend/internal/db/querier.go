@@ -324,6 +324,7 @@ type Querier interface {
 	CountAIProfilesForPlan(ctx context.Context) (int64, error)
 	CountActiveAutomationsForPlan(ctx context.Context, exceptID *uuid.UUID) (int64, error)
 	CountActiveMembersForPlan(ctx context.Context) (int64, error)
+	CountActiveMembersIn(ctx context.Context, ids []uuid.UUID) (int64, error)
 	CountActiveOwners(ctx context.Context) (int64, error)
 	CountAssistantThreads(ctx context.Context, userID uuid.UUID) (int64, error)
 	CountAutomationRuns(ctx context.Context, automationID uuid.UUID) (int64, error)

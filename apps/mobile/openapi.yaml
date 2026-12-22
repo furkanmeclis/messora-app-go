@@ -9804,6 +9804,48 @@ components:
         - data
         - meta
       type: object
+    IysStatus:
+      properties:
+        exempt:
+          description: The platform admin exempted the workspace.
+          type: boolean
+        extension:
+          properties:
+            configured:
+              description: The integrator connection was tested successfully.
+              type: boolean
+            state:
+              description: active, not_installed, not_entitled, paused, requires_inactive;
+                empty without the extension system.
+              type: string
+          required:
+            - state
+            - configured
+          type: object
+        required:
+          description: The platform requires İYS (or recorded consent) for marketing
+            templates to +90 numbers.
+          type: boolean
+        suggested:
+          description: The workspace has Turkish contacts and the extension is not
+            installed.
+          type: boolean
+      required:
+        - required
+        - exempt
+        - extension
+        - suggested
+      type: object
+    IysStatusResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/IysStatus'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     LibrarySettings:
       additionalProperties: false
       properties:
@@ -23103,6 +23145,30 @@ paths:
       tags:
         - users
       x-mobile: true
+  /iys/status:
+    get:
+      description: 'Any member. `required`: the platform requires the İYS extension
+        (or recorded consent) for marketing templates to Turkish (+90) numbers; `suggested`:
+        the workspace has +90 contacts and the extension is not installed. Answers
+        whatever the extension''s state.'
+      operationId: getIysStatus
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IysStatusResponse'
+          description: The workspace's İYS state
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Whether İYS applies to the workspace and the extension is set up
+      tags:
+        - iys
+      x-mobile: true
   /library:
     get:
       description: What the library stores (each file once) and the workspace's whole
@@ -27194,6 +27260,10 @@ tags:
       and the workspace''s connected apps (the panel).'
     name: mcp
     x-displayName: MCP server
+  - description: 'The İYS extension: Türkiye''s consent register for marketing templates
+      to +90 numbers (the panel; docs/IYS.md).'
+    name: iys
+    x-displayName: İYS
   - description: The mobile app's own sign-in (password, TOTP, Google), token refresh,
       workspace switching and its device (push token).
     name: mobile

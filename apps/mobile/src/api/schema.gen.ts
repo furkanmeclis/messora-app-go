@@ -2396,6 +2396,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/iys/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether İYS applies to the workspace and the extension is set up
+         * @description Any member. `required`: the platform requires the İYS extension (or recorded consent) for marketing templates to Turkish (+90) numbers; `suggested`: the workspace has +90 contacts and the extension is not installed. Answers whatever the extension's state.
+         */
+        get: operations["getIysStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/library": {
         parameters: {
             query?: never;
@@ -9115,6 +9135,24 @@ export interface components {
         };
         InvitationListResponse: {
             data: components["schemas"]["Invitation"][];
+            meta: components["schemas"]["Meta"];
+        };
+        IysStatus: {
+            /** @description The platform admin exempted the workspace. */
+            exempt: boolean;
+            extension: {
+                /** @description The integrator connection was tested successfully. */
+                configured: boolean;
+                /** @description active, not_installed, not_entitled, paused, requires_inactive; empty without the extension system. */
+                state: string;
+            };
+            /** @description The platform requires İYS (or recorded consent) for marketing templates to +90 numbers. */
+            required: boolean;
+            /** @description The workspace has Turkish contacts and the extension is not installed. */
+            suggested: boolean;
+        };
+        IysStatusResponse: {
+            data: components["schemas"]["IysStatus"];
             meta: components["schemas"]["Meta"];
         };
         LibrarySettings: {
@@ -17316,6 +17354,28 @@ export interface operations {
                 };
                 content?: never;
             };
+            default: components["responses"]["Error"];
+        };
+    };
+    getIysStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The workspace's İYS state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IysStatusResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
             default: components["responses"]["Error"];
         };
     };

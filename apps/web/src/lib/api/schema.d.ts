@@ -1039,6 +1039,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/iys/status': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether İYS applies to the workspace and the extension is set up
+         * @description Any member. `required`: the platform requires the İYS extension (or recorded consent) for marketing templates to Turkish (+90) numbers; `suggested`: the workspace has +90 contacts and the extension is not installed. Answers whatever the extension's state.
+         */
+        get: operations['getIysStatus'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/iys/settings': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The workspace's İYS settings (never a secret)
+         * @description Needs the İYS extension (403 EXTENSION_NOT_ACTIVE otherwise).
+         */
+        get: operations['getIysSettings'];
+        /**
+         * Change the İYS settings (audited; credentials are write-only)
+         * @description Fields left out keep their value. `credentials` replaces every credential of the provider; `clear_credentials` deletes them. Changing the provider or the credentials needs a new connection test.
+         */
+        put: operations['updateIysSettings'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/iys/settings/test': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test the integrator connection (success marks the settings verified) */
+        post: operations['testIysConnection'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/settings/consent': {
         parameters: {
             query?: never;
@@ -20517,6 +20578,110 @@ export interface components {
             trial_ends_at?: string | null;
             subscription_status?: components['schemas']['SubscriptionStatus'];
         };
+        IysStatus: {
+            /** @description The platform requires İYS (or recorded consent) for marketing templates to +90 numbers. */
+            required: boolean;
+            /** @description The platform admin exempted the workspace. */
+            exempt: boolean;
+            extension: {
+                /** @description active, not_installed, not_entitled, paused, requires_inactive; empty without the extension system. */
+                state: string;
+                /** @description The integrator connection was tested successfully. */
+                configured: boolean;
+            };
+            /** @description The workspace has Turkish contacts and the extension is not installed. */
+            suggested: boolean;
+        };
+        IysStatusResponse: {
+            data: components['schemas']['IysStatus'];
+            meta: components['schemas']['Meta'];
+        };
+        IysProviderField: {
+            key: string;
+            /** @description The panel's text key (iys.field.<key>). */
+            label: string;
+            /** @description Write-only. */
+            secret: boolean;
+            optional?: boolean;
+        };
+        IysProvider: {
+            /** @enum {string} */
+            key: 'iletimerkezi' | 'netgsm' | 'direct';
+            name: string;
+            fields: components['schemas']['IysProviderField'][];
+        };
+        IysSettings: {
+            /** @description Settings saved, credentials set and the connection test passed. */
+            configured: boolean;
+            /** @enum {string} */
+            provider?: 'iletimerkezi' | 'netgsm' | 'direct';
+            iys_code?: string;
+            brand_code?: string;
+            /** @enum {string} */
+            sender_kind: 'company' | 'sole_trader';
+            trade_name?: string;
+            mersis?: string;
+            sole_trader_name?: string;
+            /** @description The sole trader's ID number is stored (it is never returned). */
+            sole_trader_id_set?: boolean;
+            /** @enum {string} */
+            recipient_type: 'BIREYSEL' | 'TACIR';
+            /** @enum {string} */
+            report_mode: 'off' | 'automatic' | 'approval';
+            notify_user_ids: string[];
+            credentials: {
+                set: boolean;
+                /** @description The last four characters of a recognisable field. */
+                hint?: string;
+            };
+            /** Format: date-time */
+            verified_at?: string;
+            /** @description NetGSM only: the address to give NetGSM for İYS changes (keep it private). */
+            webhook_url?: string;
+            providers: components['schemas']['IysProvider'][];
+        };
+        IysSettingsResponse: {
+            data: components['schemas']['IysSettings'];
+            meta: components['schemas']['Meta'];
+        };
+        IysSettingsInput: {
+            /** @enum {string} */
+            provider: 'iletimerkezi' | 'netgsm' | 'direct';
+            iys_code?: string;
+            brand_code?: string;
+            /** @enum {string} */
+            sender_kind?: 'company' | 'sole_trader';
+            trade_name?: string;
+            mersis?: string;
+            sole_trader_name?: string;
+            /** @description Write-only. */
+            sole_trader_id?: string;
+            /** @enum {string} */
+            recipient_type?: 'BIREYSEL' | 'TACIR';
+            /** @enum {string} */
+            report_mode?: 'off' | 'automatic' | 'approval';
+            notify_user_ids?: string[];
+            /** @description The provider's fields (see `providers`); replaces every stored credential. */
+            credentials?: {
+                [key: string]: string;
+            };
+            clear_credentials?: boolean;
+        };
+        IysConnectionTest: {
+            ok: boolean;
+            /** @enum {string} */
+            error_code?:
+                | 'not_configured'
+                | 'auth'
+                | 'unavailable'
+                | 'rate_limited'
+                | 'invalid';
+            message?: string;
+        };
+        IysConnectionTestResponse: {
+            data: components['schemas']['IysConnectionTest'];
+            meta: components['schemas']['Meta'];
+        };
         PlatformIysSettings: {
             /** @description The İYS requirement is on for every company that is not exempt. */
             required: boolean;
@@ -27815,6 +27980,102 @@ export interface operations {
                     'application/json': components['schemas']['SmtpSettingsResponse'];
                 };
             };
+            default: components['responses']['Error'];
+        };
+    };
+    getIysStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The workspace's İYS state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['IysStatusResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            default: components['responses']['Error'];
+        };
+    };
+    getIysSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['IysSettingsResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            default: components['responses']['Error'];
+        };
+    };
+    updateIysSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['IysSettingsInput'];
+            };
+        };
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['IysSettingsResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
+    testIysConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The outcome */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['IysConnectionTestResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
             default: components['responses']['Error'];
         };
     };

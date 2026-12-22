@@ -153,3 +153,6 @@ WHERE c.phone_e164 LIKE '+90%'
   )
 ORDER BY c.id
 LIMIT @lim;
+
+-- name: CountActiveMembersIn :one
+SELECT count(*)::bigint FROM tenant_memberships WHERE user_id = ANY(@ids::uuid[]) AND status = 'active';
