@@ -179,9 +179,19 @@ func TestMatrixDowngradeGrace(t *testing.T) {
 // extension (no price) reads as included, so a free pack never gets stuck
 // as "purchasable with nothing to buy".
 func TestMatrixEffectiveCell(t *testing.T) {
-	manifests := map[string]version{"free-pack": {priceModel: "free"}, "paid-pack": {priceModel: "one_time"}}
-	rules := map[string]string{"free-pack": "purchasable", "paid-pack": "purchasable"}
-	for key, want := range map[string]string{"free-pack": "included", "paid-pack": "purchasable", "gone": ""} {
+	freePack := version{priceModel: "free"}
+	freePack.manifest.Pricing = append(freePack.manifest.Pricing, struct {
+		Model string `json:"model"`
+	}{Model: "free"})
+	// A sold extension whose admin price is not set yet (price model free
+	// by default) stays purchasable: it is never given away.
+	unpriced := version{priceModel: "free"}
+	unpriced.manifest.Pricing = append(unpriced.manifest.Pricing, struct {
+		Model string `json:"model"`
+	}{Model: "subscription"})
+	manifests := map[string]version{"free-pack": freePack, "paid-pack": {priceModel: "one_time"}, "unpriced": unpriced}
+	rules := map[string]string{"free-pack": "purchasable", "paid-pack": "purchasable", "unpriced": "purchasable"}
+	for key, want := range map[string]string{"free-pack": "included", "paid-pack": "purchasable", "unpriced": "purchasable", "gone": ""} {
 		if got := effectiveCell("starter", rules, key, manifests); got != want {
 			t.Errorf("%s = %q, want %q", key, got, want)
 		}

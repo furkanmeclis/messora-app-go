@@ -50,6 +50,9 @@ func TestPlanRow(t *testing.T) {
 	// A stored purchasable cell on a free extension reads as included,
 	// as the companies see it.
 	free := version{priceModel: "free"}
+	free.manifest.Pricing = append(free.manifest.Pricing, struct {
+		Model string `json:"model"`
+	}{Model: "free"})
 	row = planRow("growth", map[string]version{"pack": free}, []db.ExtensionPlanRule{{PlanKey: "growth", ExtensionKey: "pack", State: "purchasable"}})
 	if row.Rules["pack"] != "included" {
 		t.Errorf("free pack stored purchasable: %v", row.Rules)
