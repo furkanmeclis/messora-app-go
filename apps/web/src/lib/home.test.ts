@@ -466,3 +466,132 @@ test('summaryNullWhenNothing', () => {
         null,
     );
 });
+
+test('within a tone the oldest comes first and undated rows last', () => {
+    const rows = homeRows(
+        overview({
+            conversations: conversations({
+                unassigned: [waiter('b', 'Ali', ago(10))],
+                unassigned_total: 1,
+            }),
+            alerts: alerts({ failed_jobs: 1 }),
+            automations: {
+                running: [],
+                running_total: 0,
+                failed: [
+                    {
+                        id: 'r1',
+                        automation_id: 'a1',
+                        automation_name: 'Welcome',
+                        conversation_id: null,
+                        status: 'failed',
+                        at: ago(300),
+                    },
+                ],
+                failed_total: 1,
+            },
+        }),
+        ctx(),
+        t,
+        'en',
+    );
+    // The unassigned row is built first; the older failed run still leads.
+    assert.deepEqual(
+        rows.map((r) => [r.kind, r.tone]),
+        [
+            ['runs', 'warning'],
+            ['unassigned', 'warning'],
+            ['jobs', 'warning'],
+        ],
+    );
+});
+
+test('rows to pages the user may not open have no action', () => {
+    const o = overview({
+        alerts: alerts({
+            ai_budget: {
+                limit: '50',
+                spent: '50.4567',
+                month_start: '2026-12-01T00:00:00Z',
+                exceeded: true,
+            },
+            events: [
+                {
+                    id: 'e1',
+                    account_id: 'acc',
+                    account_name: 'Shop',
+                    phone_number_id: null,
+                    display_phone_number: null,
+                    kind: 'template_change',
+                    template: 'welcome',
+                    status: 'REJECTED',
+                    occurred_at: ago(5),
+                },
+            ],
+        }),
+        automations: {
+            running: [],
+            running_total: 0,
+            failed: [],
+            failed_total: 2,
+        },
+    });
+    const pick = (rows: ReturnType<typeof homeRows>) =>
+        new Map(rows.map((r) => [r.kind, r]));
+    const open = pick(homeRows(o, ctx(), t, 'en'));
+    const closed = pick(
+        homeRows(
+            o,
+            ctx({
+                can: {
+                    channels: false,
+                    aiUsage: false,
+                    automations: false,
+                    templates: false,
+                },
+            }),
+            t,
+            'en',
+        ),
+    );
+    for (const [kind, href] of [
+        ['budget', '/settings/ai/usage'],
+        ['runs', '/automations'],
+        ['template', '/templates'],
+    ] as const) {
+        assert.equal(open.get(kind)?.href, href, kind);
+        assert.ok(open.get(kind)?.action, kind);
+        const row = closed.get(kind)!;
+        assert.equal(row.href, undefined, kind);
+        assert.equal(row.action, undefined, kind);
+        assert.equal(row.tone, open.get(kind)!.tone, kind);
+        assert.equal(row.title, open.get(kind)!.title, kind);
+    }
+});
+
+test('the budget row shows money and leaves out a missing limit', () => {
+    const budget = (limit: string | null) =>
+        homeRows(
+            overview({
+                alerts: alerts({
+                    ai_budget: {
+                        limit,
+                        spent: '50.4567',
+                        month_start: '2026-12-01T00:00:00Z',
+                        exceeded: true,
+                    },
+                }),
+            }),
+            ctx(),
+            t,
+            'en',
+        )[0]!.title;
+    assert.equal(
+        budget('50'),
+        'overview.home.rows.budget{"spent":"$50.46","limit":"$50.00"}',
+    );
+    assert.equal(
+        budget(null),
+        'overview.home.rows.budgetNoLimit{"spent":"$50.46"}',
+    );
+});

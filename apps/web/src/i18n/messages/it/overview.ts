@@ -183,25 +183,27 @@ const overview: Messages['overview'] = {
             people: '{count} cliente aspetta una persona|{count} clienti aspettano una persona',
             unassigned:
                 '{count} conversazione non è assegnata a nessuno|{count} conversazioni non sono assegnate a nessuno',
-            longest: 'Chi aspetta da più tempo aspetta da {age}',
+            longest: 'Attesa più lunga: {age}',
             accountStatus: {
                 error: 'L’account WhatsApp “{name}” è in errore',
                 disabled: 'L’account WhatsApp “{name}” è disattivato',
                 disconnected: 'L’account WhatsApp “{name}” è scollegato',
             },
             tokenExpires: 'Il token di accesso di “{name}” scade il {date}',
-            accountCheck: 'Controlla l’account WhatsApp “{name}”',
-            budget: 'Il budget mensile dell’IA è esaurito ({spent} di {limit} USD); le risposte dell’IA sono in pausa',
+            accountCheck: 'Controlli l’account WhatsApp “{name}”',
+            budget: 'Il budget mensile dell’IA è esaurito ({spent} di {limit}); le risposte dell’IA sono in pausa',
+            budgetNoLimit:
+                'Il budget mensile dell’IA è esaurito ({spent} spesi); le risposte dell’IA sono in pausa',
             campaignPaused: 'La campagna “{name}” è in pausa',
             campaignsFailed:
                 '{count} campagna è fallita oggi|{count} campagne sono fallite oggi',
             runs: '{count} esecuzione di automazione è fallita nelle ultime 24 ore|{count} esecuzioni di automazione sono fallite nelle ultime 24 ore',
             jobs: '{count} attività in background ha esaurito i tentativi|{count} attività in background hanno esaurito i tentativi',
-            mfa: 'Attiva la verifica in due passaggi',
+            mfa: 'Attivi la verifica in due passaggi',
             mfaDetail:
                 'Così una password rubata da sola non basta per accedere.',
-            setup: 'Completa la configurazione dello spazio di lavoro',
-            sector: 'Suggerimenti per il tuo settore',
+            setup: 'Completi la configurazione dello spazio di lavoro',
+            sector: 'Suggerimenti per il Suo settore',
         },
         actions: {
             inbox: 'Apri la posta',

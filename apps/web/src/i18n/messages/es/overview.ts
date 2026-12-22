@@ -193,18 +193,20 @@ const overview: Messages['overview'] = {
                     'La cuenta de WhatsApp «{name}» está desconectada',
             },
             tokenExpires: 'El token de acceso de «{name}» caduca el {date}',
-            accountCheck: 'Revisa la cuenta de WhatsApp «{name}»',
-            budget: 'El presupuesto mensual de IA se ha agotado ({spent} de {limit} USD); las respuestas de IA están en pausa',
+            accountCheck: 'Revise la cuenta de WhatsApp «{name}»',
+            budget: 'El presupuesto mensual de IA se ha agotado ({spent} de {limit}); las respuestas de IA están en pausa',
+            budgetNoLimit:
+                'El presupuesto mensual de IA se ha agotado ({spent} gastados); las respuestas de IA están en pausa',
             campaignPaused: 'La campaña «{name}» está en pausa',
             campaignsFailed:
                 '{count} campaña ha fallado hoy|{count} campañas han fallado hoy',
             runs: '{count} ejecución de automatización ha fallado en las últimas 24 horas|{count} ejecuciones de automatización han fallado en las últimas 24 horas',
             jobs: '{count} tarea en segundo plano agotó sus reintentos|{count} tareas en segundo plano agotaron sus reintentos',
-            mfa: 'Activa la verificación en dos pasos',
+            mfa: 'Active la verificación en dos pasos',
             mfaDetail:
                 'Así una contraseña robada no basta para iniciar sesión.',
-            setup: 'Termina de configurar tu espacio de trabajo',
-            sector: 'Sugerencias para tu sector',
+            setup: 'Termine de configurar su espacio de trabajo',
+            sector: 'Sugerencias para su sector',
         },
         actions: {
             inbox: 'Abrir bandeja',

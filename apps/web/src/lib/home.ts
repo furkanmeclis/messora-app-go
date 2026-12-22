@@ -3,6 +3,7 @@ import {
     metaEvent,
     metaProblem,
 } from '../i18n/meta-texts.gen.ts';
+import { intlLocale, isLocale } from '../i18n/config.ts';
 import type { Translate } from '../i18n/translate.ts';
 import { summarize } from './campaign-counts.ts';
 import { contactLabel } from './contact-label.ts';
@@ -89,6 +90,25 @@ function longDate(iso: string, locale: string): string {
         month: 'long',
         year: 'numeric',
     }).format(new Date(iso));
+}
+
+/**
+ * A USD decimal string as money with two decimals ("$12.35"). The AI cost
+ * can carry more decimals than billing's `formatMoney` accepts.
+ */
+export function usd(amount: string, locale: string): string {
+    const n = Number(amount);
+    if (!Number.isFinite(n)) return amount;
+    return new Intl.NumberFormat(
+        isLocale(locale) ? intlLocale(locale) : 'en-GB',
+        {
+            style: 'currency',
+            currency: 'USD',
+            currencyDisplay: 'narrowSymbol',
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        },
+    ).format(n);
 }
 
 /**
@@ -249,10 +269,15 @@ export function homeRows(
                 key: 'budget',
                 kind: 'budget',
                 tone: 'warning',
-                title: t('overview.home.rows.budget', {
-                    spent: a.ai_budget.spent,
-                    limit: a.ai_budget.limit ?? '',
-                }),
+                title:
+                    a.ai_budget.limit === null
+                        ? t('overview.home.rows.budgetNoLimit', {
+                              spent: usd(a.ai_budget.spent, locale),
+                          })
+                        : t('overview.home.rows.budget', {
+                              spent: usd(a.ai_budget.spent, locale),
+                              limit: usd(a.ai_budget.limit, locale),
+                          }),
                 ...link(
                     ctx.can.aiUsage,
                     '/settings/ai/usage',

@@ -192,7 +192,9 @@ const overview: Messages['overview'] = {
             },
             tokenExpires: 'Le jeton d’accès de « {name} » expire le {date}',
             accountCheck: 'Vérifiez le compte WhatsApp « {name} »',
-            budget: 'Le budget IA mensuel est épuisé ({spent} sur {limit} USD) ; les réponses de l’IA sont en pause',
+            budget: 'Le budget IA mensuel est épuisé ({spent} sur {limit}) ; les réponses de l’IA sont en pause',
+            budgetNoLimit:
+                'Le budget IA mensuel est épuisé ({spent} dépensés) ; les réponses de l’IA sont en pause',
             campaignPaused: 'La campagne « {name} » est en pause',
             campaignsFailed:
                 '{count} campagne a échoué aujourd’hui|{count} campagnes ont échoué aujourd’hui',

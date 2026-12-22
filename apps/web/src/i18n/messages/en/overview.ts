@@ -188,7 +188,9 @@ const overview = {
             },
             tokenExpires: 'The access token of “{name}” expires on {date}',
             accountCheck: 'Check WhatsApp account “{name}”',
-            budget: 'The monthly AI budget is used up ({spent} of {limit} USD); AI replies are paused',
+            budget: 'The monthly AI budget is used up ({spent} of {limit}); AI replies are paused',
+            budgetNoLimit:
+                'The monthly AI budget is used up ({spent} spent); AI replies are paused',
             campaignPaused: 'Campaign “{name}” is paused',
             campaignsFailed:
                 '{count} campaign failed today|{count} campaigns failed today',

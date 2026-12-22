@@ -192,7 +192,9 @@ const overview: Messages['overview'] = {
             },
             tokenExpires: 'Das Zugriffstoken von „{name}“ läuft am {date} ab',
             accountCheck: 'WhatsApp-Konto „{name}“ prüfen',
-            budget: 'Das monatliche KI-Budget ist aufgebraucht ({spent} von {limit} USD); KI-Antworten sind pausiert',
+            budget: 'Das monatliche KI-Budget ist aufgebraucht ({spent} von {limit}); KI-Antworten sind pausiert',
+            budgetNoLimit:
+                'Das monatliche KI-Budget ist aufgebraucht ({spent} ausgegeben); KI-Antworten sind pausiert',
             campaignPaused: 'Kampagne „{name}“ ist pausiert',
             campaignsFailed:
                 '{count} Kampagne ist heute fehlgeschlagen|{count} Kampagnen sind heute fehlgeschlagen',

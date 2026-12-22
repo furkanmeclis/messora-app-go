@@ -191,11 +191,13 @@ const overview: Messages['overview'] = {
             tokenExpires:
                 '“{name}” hesabının erişim anahtarı {date} tarihinde sona eriyor',
             accountCheck: '“{name}” WhatsApp hesabını kontrol edin',
-            budget: 'Aylık AI bütçesi doldu ({spent} / {limit} USD); AI yanıtları durdu',
+            budget: 'Aylık AI bütçesi doldu ({spent} / {limit}); AI yanıtları durdu',
+            budgetNoLimit:
+                'Aylık AI bütçesi doldu ({spent} harcandı); AI yanıtları durdu',
             campaignPaused: '“{name}” kampanyası duraklatıldı',
             campaignsFailed: 'Bugün {count} kampanya başarısız oldu',
             runs: 'Son 24 saatte {count} otomasyon çalışması başarısız oldu',
-            jobs: '{count} arka plan işi tekrar denemelerini tüketti',
+            jobs: '{count} arka plan işinin yeniden deneme hakkı bitti',
             mfa: 'İki adımlı doğrulamayı açın',
             mfaDetail:
                 'Böylece çalınan bir şifre tek başına giriş için yetmez.',
