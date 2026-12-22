@@ -1530,6 +1530,80 @@ paths:
         "422": { $ref: "#/components/responses/ValidationFailed" }
         default: { $ref: "#/components/responses/Error" }
 
+  /iys/reports:
+    get:
+      operationId: listIysReports
+      tags: [iys]
+      summary: Opt-outs to report to İYS (newest first)
+      description: >-
+        Every WhatsApp opt-out of a Turkish (+90) number while the İYS extension is set up; each must reach İYS
+        within three business days (due_at). Needs the İYS extension.
+      security: [{ session: [iys.read] }]
+      parameters:
+        - { name: state, in: query, schema: { type: string, enum: [awaiting_approval, queued, sent, failed, cancelled] } }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Reports
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IysReportListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /iys/reports/{reportId}/approve:
+    post:
+      operationId: approveIysReport
+      tags: [iys]
+      summary: Send a report to İYS (awaiting approval or failed; audited)
+      security: [{ session: [iys.manage] }]
+      parameters:
+        - { name: reportId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The report, queued
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IysReportResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /iys/reports/{reportId}/cancel:
+    post:
+      operationId: cancelIysReport
+      tags: [iys]
+      summary: Do not send a report (with the reason; audited)
+      security: [{ session: [iys.manage] }]
+      parameters:
+        - { name: reportId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        "200":
+          description: The report, cancelled
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IysReportResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        default: { $ref: "#/components/responses/Error" }
+
   /iys/settings:
     get:
       operationId: getIysSettings
@@ -24070,6 +24144,37 @@ components:
           description: The provider's fields (see `providers`); replaces every stored credential.
           additionalProperties: { type: string, maxLength: 500 }
         clear_credentials: { type: boolean }
+    IysReport:
+      type: object
+      required: [id, phone, status, consent_at, source, due_at, state, attempts, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        contact_id: { type: [string, "null"], format: uuid }
+        phone: { type: string }
+        status: { type: string, enum: [RET, ONAY] }
+        consent_at: { type: string, format: date-time, description: When the customer opted out. }
+        source: { type: string, enum: [keyword, manual, import, api, automation, meta_user_preferences] }
+        due_at: { type: string, format: date-time, description: "The legal deadline: three business days after consent_at." }
+        state: { type: string, enum: [awaiting_approval, queued, sent, failed, cancelled] }
+        attempts: { type: integer, format: int64 }
+        last_error: { type: [string, "null"] }
+        provider_ref: { type: [string, "null"] }
+        cancel_reason: { type: [string, "null"] }
+        decided_by: { type: [string, "null"], format: uuid }
+        decided_at: { type: [string, "null"], format: date-time }
+        sent_at: { type: [string, "null"], format: date-time }
+        created_at: { type: string, format: date-time }
+    IysReportResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/IysReport" }, meta: { $ref: "#/components/schemas/Meta" } }
+    IysReportListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/IysReport" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+
     IysGateChoiceRequest:
       type: object
       additionalProperties: false

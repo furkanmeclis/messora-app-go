@@ -593,6 +593,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		PlatformTx: idsvc.PlatformTx, InvalidateRuntime: rt.Invalidate, WebhookBaseURL: cfg.Meta.WebhookBaseURL, Logger: log})
 	plat.SetTenantIYS(out.iys.TenantState)
 	consent.SetMarketingGuard(out.iys)
+	iys.InstallObservers()
 	// Webhook limits and the webhooks feature come from the tenant's plan;
 	// an endpoint switched off automatically is reported to the
 	// workspace's owners and admins by e-mail.
@@ -778,6 +779,9 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	// Resend's inbound e-mail webhook: authenticated by its Svix
 	// signature with the stored secret; any host (hooks.<base> in Resend).
 	r.Handle(support.InboundPath, svc.support.InboundHandler())
+	// NetGSM's İYS consent changes: authenticated by the company's random
+	// token in the address (NetGSM signs nothing); any host.
+	r.Post(iys.NetgsmWebhookPath+"{token}", svc.iys.NetgsmWebhookHandler(func(r *http.Request) string { return chi.URLParam(r, "token") }).ServeHTTP)
 	// Apple's sign-in notifications: their signature authenticates them.
 	r.With(httpx.ClientMeta, perAddress("apple-sign-in", appleNotificationsPerMinute, ratelimit.New(rdb, "messora:rl"), log)).
 		Post(identity.AppleNotificationPath, srv.AppleNotification)

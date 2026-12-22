@@ -153,7 +153,9 @@ func (s *Service) Statuses(ctx context.Context, q *db.Queries, phones []string) 
 		}
 	}
 	if perr != nil && !errors.Is(perr, errNotConfigured) {
-		s.onProviderError(ctx, q, perr, func() error { return q.MarkIysVerified(ctx, nil) })
+		// Unverified outside the caller's transaction: a refused send
+		// rolls that back, the failed credentials stay failed.
+		s.onProviderError(ctx, q, perr, func() error { return s.q.MarkIysVerified(ctx, nil) })
 	}
 	return out, nil
 }
@@ -179,11 +181,12 @@ func (s *Service) onProviderError(ctx context.Context, q *db.Queries, err error,
 		s.o.Logger.WarnContext(ctx, "iys: provider unavailable", "err", err)
 		return
 	}
+	s.o.Logger.WarnContext(ctx, "iys: provider refused the credentials", "err", err)
 	if uerr := unverify(); uerr != nil {
 		s.o.Logger.ErrorContext(ctx, "iys: unverify settings", "err", uerr)
 	}
 	if s.o.Notifier != nil {
-		if nerr := s.o.Notifier.NotifyIYS(ctx, q, "iys.connection_failed", nil, map[string]string{}); nerr != nil {
+		if nerr := s.o.Notifier.NotifyIYS(ctx, s.pool, "iys.connection_failed", nil, map[string]string{}, settingsLink); nerr != nil {
 			s.o.Logger.ErrorContext(ctx, "iys: notify connection failure", "err", nerr)
 		}
 	}

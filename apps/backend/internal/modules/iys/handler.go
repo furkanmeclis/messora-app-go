@@ -4,6 +4,8 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/google/uuid"
+
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
@@ -67,4 +69,40 @@ func (h *Handler) RecordIysGateChoice(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// ListIysReports implements api.ServerInterface.
+func (h *Handler) ListIysReports(w http.ResponseWriter, r *http.Request, params api.ListIysReportsParams) {
+	var state *string
+	if params.State != nil {
+		v := string(*params.State)
+		state = &v
+	}
+	limit := 0
+	if params.Limit != nil {
+		limit = *params.Limit
+	}
+	out, next, err := h.svc.Reports(r.Context(), state, params.Cursor, limit)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSONPage(w, r, http.StatusOK, out, next)
+}
+
+// ApproveIysReport implements api.ServerInterface.
+func (h *Handler) ApproveIysReport(w http.ResponseWriter, r *http.Request, id uuid.UUID) {
+	v, err := h.svc.Decide(r.Context(), id, true, "")
+	h.respond(w, r, http.StatusOK, v, err)
+}
+
+// CancelIysReport implements api.ServerInterface.
+func (h *Handler) CancelIysReport(w http.ResponseWriter, r *http.Request, id uuid.UUID) {
+	var in api.CancelIysReportJSONBody
+	if err := httpx.Decode(r, &in); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	v, err := h.svc.Decide(r.Context(), id, false, in.Reason)
+	h.respond(w, r, http.StatusOK, v, err)
 }

@@ -4,10 +4,13 @@ package app
 
 import (
 	"context"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/iys"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/iys/provider/iysfake"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
 	"github.com/google/uuid"
@@ -402,5 +405,190 @@ func TestGateChoiceAudited(t *testing.T) {
 		if !strings.Contains(changes, want) {
 			t.Fatalf("audit %s lacks %s", changes, want)
 		}
+	}
+}
+
+// outboxCount counts unpublished outbox rows of a topic whose payload
+// contains needle.
+func (h *harness) outboxCount(topic, needle string) int {
+	h.t.Helper()
+	return h.count(`SELECT count(*) FROM outbox_events WHERE topic = $1 AND payload::text LIKE '%' || $2 || '%'`, topic, needle)
+}
+
+func (h *harness) optOut(token, contactID string) {
+	h.t.Helper()
+	h.expect(h.do(call{method: "POST", path: "/api/v1/contacts/" + contactID + "/consent", token: token,
+		body: map[string]any{"status": "opted_out", "category": "marketing", "note": "asked to stop"}}), 200, "")
+}
+
+func (h *harness) iysMode(token, mode string) {
+	h.t.Helper()
+	h.expect(h.do(call{method: "PUT", path: "/api/v1/iys/settings", token: token, body: map[string]any{"provider": "iletimerkezi", "report_mode": mode}}), 200, "")
+}
+
+func TestOptOutQueuedWithDueDate(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.connect()
+	h.iysFake()
+	h.iysConfigure(owner)
+	h.seedContacts(4, "+9058")
+	h.seedContacts(1, "+49152")
+
+	// Approval mode (the default): awaiting approval, due three business days later.
+	h.optOut(owner, h.contactID("+905800000001"))
+	var state string
+	var consentAt, dueAt time.Time
+	if err := h.pool.QueryRow(h.ctx(), `SELECT state, consent_at, due_at FROM iys_reports WHERE phone_e164 = '+905800000001'`).Scan(&state, &consentAt, &dueAt); err != nil {
+		t.Fatal(err)
+	}
+	if state != "awaiting_approval" || !dueAt.Equal(iys.BusinessDaysAfter(consentAt, 3)) {
+		t.Fatalf("%s due %s (consent %s)", state, dueAt, consentAt)
+	}
+	if h.outboxCount("task:notify:deliver", "iys.opt_out") != 1 || h.outboxCount("task:iys:report", "") != 0 {
+		t.Fatal("approval mode: notification or task")
+	}
+	r := h.do(call{method: "GET", path: "/api/v1/iys/reports?state=awaiting_approval", token: owner})
+	h.expect(r, 200, "")
+	if len(r.list()) != 1 {
+		t.Fatalf("list: %s", r.raw)
+	}
+
+	// Automatic: queued with a send task.
+	h.iysMode(owner, "automatic")
+	h.optOut(owner, h.contactID("+905800000002"))
+	if h.count(`SELECT count(*) FROM iys_reports WHERE phone_e164 = '+905800000002' AND state = 'queued'`) != 1 ||
+		h.outboxCount("task:iys:report", "") != 1 {
+		t.Fatal("automatic mode")
+	}
+	// Not Turkish: nothing.
+	h.optOut(owner, h.contactID("+4915200000001"))
+	// Off: no report, the company is still told.
+	h.iysMode(owner, "off")
+	h.optOut(owner, h.contactID("+905800000003"))
+	if h.count(`SELECT count(*) FROM iys_reports`) != 2 || h.outboxCount("task:notify:deliver", "iys.opt_out") != 3 {
+		t.Fatalf("reports %d, notifications %d", h.count(`SELECT count(*) FROM iys_reports`), h.outboxCount("task:notify:deliver", "iys.opt_out"))
+	}
+}
+
+func TestObserverIdempotent(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.connect()
+	h.iysFake()
+	h.iysConfigure(owner)
+	h.seedContacts(1, "+9059")
+	id := mustUUID(h.contactID("+905900000001"))
+	at := time.Now()
+	q := db.New(h.pool)
+	for range 2 {
+		if err := h.svc.iys.OnOptOut(h.ctx(), nil, q, id, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := h.count(`SELECT count(*) FROM iys_reports`); n != 1 {
+		t.Fatalf("%d reports", n)
+	}
+}
+
+func TestDueSoonEscalates(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.connect()
+	h.iysFake()
+	h.iysConfigure(owner)
+	h.ownerExec(`INSERT INTO iys_reports (tenant_id, phone_e164, status, recipient_type, consent_at, source, due_at, state)
+		VALUES ($1, '+905300000001', 'RET', 'BIREYSEL', now() - interval '3 days', 'keyword', now() + interval '2 hours', 'awaiting_approval'),
+		       ($1, '+905300000002', 'RET', 'BIREYSEL', now(), 'keyword', now() + interval '20 days', 'awaiting_approval')`, h.tenantID)
+	for i, want := range []int{1, 0} {
+		n, err := h.svc.iys.EscalateDue(h.ctx())
+		if err != nil || n != want {
+			t.Fatalf("run %d: %d %v", i, n, err)
+		}
+	}
+	if h.outboxCount("task:notify:deliver", "iys.report_due") != 1 {
+		t.Fatal("escalation not sent once")
+	}
+}
+
+func TestReportRetriesThenNotifies(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.connect()
+	f := h.iysFake()
+	h.iysConfigure(owner)
+	h.iysMode(owner, "automatic")
+	h.seedContacts(1, "+9051")
+	h.optOut(owner, h.contactID("+905100000001"))
+	f.SetDown(true)
+	for i := range 3 {
+		if _, err := h.svc.iys.SendReports(h.ctx()); err != nil {
+			t.Fatalf("run %d: %v", i, err)
+		}
+		h.ownerExec(`UPDATE iys_reports SET next_try_at = now() - interval '1 second' WHERE next_try_at IS NOT NULL`)
+	}
+	var state string
+	var attempts int
+	if err := h.pool.QueryRow(h.ctx(), `SELECT state, attempts FROM iys_reports`).Scan(&state, &attempts); err != nil {
+		t.Fatal(err)
+	}
+	if state != "failed" || attempts != 3 || h.outboxCount("task:notify:deliver", "iys.report_failed") != 1 {
+		t.Fatalf("%s after %d", state, attempts)
+	}
+	// Back up: approving the failed report sends it.
+	f.SetDown(false)
+	var id string
+	if err := h.pool.QueryRow(h.ctx(), `SELECT id::text FROM iys_reports`).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	h.expect(h.do(call{method: "POST", path: "/api/v1/iys/reports/" + id + "/approve", token: owner}), 200, "")
+	if n, err := h.svc.iys.SendReports(h.ctx()); err != nil || n != 1 || len(f.Reported()) != 1 {
+		t.Fatalf("sent %d %v, fake %d", n, err, len(f.Reported()))
+	}
+	h.expect(h.do(call{method: "POST", path: "/api/v1/iys/reports/" + id + "/cancel", token: owner, body: map[string]any{"reason": "x"}}), 409, "IYS_REPORT_STATE")
+	if _, c := h.iysAudits("iys.report_approve"); c != 1 {
+		t.Fatal("approval not audited")
+	}
+}
+
+func TestNetgsmWebhookUpdatesStatusOnly(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.connect()
+	h.iysFake()
+	h.expect(h.do(call{method: "PUT", path: "/api/v1/iys/settings", token: owner, body: map[string]any{
+		"provider": "netgsm", "brand_code": "1234", "trade_name": "Acme",
+		"credentials": map[string]any{"user_code": iysfake.NetgsmUser, "password": iysfake.NetgsmPass}}}), 200, "")
+	r := h.do(call{method: "POST", path: "/api/v1/iys/settings/test", token: owner})
+	if r.data()["ok"] != true {
+		t.Fatalf("test: %s", r.raw)
+	}
+	r = h.do(call{method: "GET", path: "/api/v1/iys/settings", token: owner})
+	hook, _ := r.data()["webhook_url"].(string)
+	path := strings.TrimPrefix(hook, "https://hooks.messora.test")
+	if !strings.HasPrefix(path, iys.NetgsmWebhookPath) {
+		t.Fatalf("webhook url %q", hook)
+	}
+	h.seedContacts(1, "+9052")
+	body := `{"recipient":"+905200000001","type":"MESAJ","status":"RET","recipientType":"BIREYSEL","consentDate":"2026-12-22 10:00:00"}`
+	post := func(p string) int {
+		res, err := http.Post(h.srv.URL+p, "application/json", strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		return res.StatusCode
+	}
+	if code := post(path + "x"); code != 404 {
+		t.Fatalf("bad token: %d", code)
+	}
+	if code := post(path); code != 200 {
+		t.Fatalf("webhook: %d", code)
+	}
+	var st, src string
+	if err := h.pool.QueryRow(h.ctx(), `SELECT message_status, source FROM iys_statuses WHERE phone_e164 = '+905200000001'`).Scan(&st, &src); err != nil {
+		t.Fatal(err)
+	}
+	var consent string
+	if err := h.pool.QueryRow(h.ctx(), `SELECT marketing_consent FROM contacts WHERE phone_e164 = '+905200000001'`).Scan(&consent); err != nil {
+		t.Fatal(err)
+	}
+	if st != "RET" || src != "webhook" || consent != "unknown" {
+		t.Fatalf("%s %s %s", st, src, consent)
 	}
 }

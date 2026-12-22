@@ -11,6 +11,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/iys/provider"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
 )
 
 type fakeCheck struct {
@@ -107,7 +108,7 @@ func TestOutageNeverSends(t *testing.T) {
 
 type fakeNotifier struct{ kinds []string }
 
-func (f *fakeNotifier) NotifyIYS(_ context.Context, _ *db.Queries, kind string, _ []uuid.UUID, _ map[string]string) error {
+func (f *fakeNotifier) NotifyIYS(_ context.Context, _ outbox.DBTX, kind string, _ []uuid.UUID, _ map[string]string, _ string) error {
 	f.kinds = append(f.kinds, kind)
 	return nil
 }

@@ -1079,6 +1079,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/iys/reports': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Opt-outs to report to İYS (newest first)
+         * @description Every WhatsApp opt-out of a Turkish (+90) number while the İYS extension is set up; each must reach İYS within three business days (due_at). Needs the İYS extension.
+         */
+        get: operations['listIysReports'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/iys/reports/{reportId}/approve': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a report to İYS (awaiting approval or failed; audited) */
+        post: operations['approveIysReport'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/iys/reports/{reportId}/cancel': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Do not send a report (with the reason; audited) */
+        post: operations['cancelIysReport'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/iys/settings': {
         parameters: {
             query?: never;
@@ -20728,6 +20782,61 @@ export interface components {
             };
             clear_credentials?: boolean;
         };
+        IysReport: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            contact_id?: string | null;
+            phone: string;
+            /** @enum {string} */
+            status: 'RET' | 'ONAY';
+            /**
+             * Format: date-time
+             * @description When the customer opted out.
+             */
+            consent_at: string;
+            /** @enum {string} */
+            source:
+                | 'keyword'
+                | 'manual'
+                | 'import'
+                | 'api'
+                | 'automation'
+                | 'meta_user_preferences';
+            /**
+             * Format: date-time
+             * @description The legal deadline: three business days after consent_at.
+             */
+            due_at: string;
+            /** @enum {string} */
+            state:
+                | 'awaiting_approval'
+                | 'queued'
+                | 'sent'
+                | 'failed'
+                | 'cancelled';
+            /** Format: int64 */
+            attempts: number;
+            last_error?: string | null;
+            provider_ref?: string | null;
+            cancel_reason?: string | null;
+            /** Format: uuid */
+            decided_by?: string | null;
+            /** Format: date-time */
+            decided_at?: string | null;
+            /** Format: date-time */
+            sent_at?: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        IysReportResponse: {
+            data: components['schemas']['IysReport'];
+            meta: components['schemas']['Meta'];
+        };
+        IysReportListResponse: {
+            data: components['schemas']['IysReport'][];
+            meta: components['schemas']['Meta'];
+        };
         IysGateChoiceRequest: {
             /** Format: uuid */
             campaign_id?: string;
@@ -28100,6 +28209,100 @@ export interface operations {
             };
             401: components['responses']['Unauthorized'];
             403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
+    listIysReports: {
+        parameters: {
+            query?: {
+                state?:
+                    | 'awaiting_approval'
+                    | 'queued'
+                    | 'sent'
+                    | 'failed'
+                    | 'cancelled';
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reports */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['IysReportListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            default: components['responses']['Error'];
+        };
+    };
+    approveIysReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report, queued */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['IysReportResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            default: components['responses']['Error'];
+        };
+    };
+    cancelIysReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The report, cancelled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['IysReportResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
             422: components['responses']['ValidationFailed'];
             default: components['responses']['Error'];
         };

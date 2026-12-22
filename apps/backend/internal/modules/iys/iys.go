@@ -18,9 +18,11 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/crypto"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/database"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/platformcfg"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/safehttp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
@@ -29,11 +31,28 @@ import (
 // Key is the extension's key.
 const Key = "iys"
 
-// Notifier delivers the İYS notifications (notify kinds iys.*). to is
-// empty for the company's owners and admins.
+// Notifier delivers the İYS notifications (notify kinds iys.*) in tx. to
+// empty: everyone who manages İYS (owners and admins).
 type Notifier interface {
-	NotifyIYS(ctx context.Context, q *db.Queries, kind string, to []uuid.UUID, params map[string]string) error
+	NotifyIYS(ctx context.Context, tx outbox.DBTX, kind string, to []uuid.UUID, params map[string]string, link string) error
 }
+
+// notifySend is the default Notifier: the notification centre.
+type notifySend struct{}
+
+func (notifySend) NotifyIYS(ctx context.Context, tx outbox.DBTX, kind string, to []uuid.UUID, params map[string]string, link string) error {
+	e := notify.Event{Kind: notify.Kind(kind), Users: to, Params: params, Link: link}
+	if len(to) == 0 {
+		e.Permission = PermissionManage
+	}
+	return notify.Send(ctx, tx, e)
+}
+
+// Permissions of the İYS pages.
+const (
+	PermissionRead   = "iys.read"
+	PermissionManage = "iys.manage"
+)
 
 // Options are the service's dependencies.
 type Options struct {
@@ -49,8 +68,6 @@ type Options struct {
 	// InvalidateRuntime drops this replica's cached platform settings.
 	InvalidateRuntime func()
 	Notifier          Notifier
-	// Enqueue writes an outbox task in tx (the iys:report sender).
-	Enqueue func(ctx context.Context, tx pgx.Tx, taskType string, payload any) error
 	// WebhookBaseURL is the hooks host (NetGSM's consent-change address).
 	WebhookBaseURL string
 	// BaseURLs override the integrators' API addresses (tests).
@@ -74,6 +91,9 @@ func New(pool *pgxpool.Pool, o Options) *Service {
 	}
 	if o.Now == nil {
 		o.Now = time.Now
+	}
+	if o.Notifier == nil {
+		o.Notifier = notifySend{}
 	}
 	if o.HTTP == nil {
 		o.HTTP = safehttp.New(safehttp.Options{Timeout: 15 * time.Second, MaxResponseBytes: 1 << 20}).HTTPClient()
