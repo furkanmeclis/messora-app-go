@@ -211,3 +211,82 @@ export async function deleteConnectionAction(
     revalidatePath(`/market/${key}`);
     return res;
 }
+
+/**
+ * Buys the checked extensions of a package one by one, in order (a
+ * requirement before what needs it); the first refusal stops the rest.
+ * Each one is a proforma to pay, or a line of the next plan proforma
+ * during Messora's trial.
+ */
+export async function purchaseExtensionsAction(keys: string[]): Promise<
+    ActionResult<{
+        bought: string[];
+        proformas: number;
+        pending: number;
+    }>
+> {
+    keys.forEach(check);
+    const t = await getT();
+    const res = await runAction(async () => {
+        const out = { bought: [] as string[], proformas: 0, pending: 0 };
+        for (const key of keys) {
+            const r = (
+                await api<Schemas['ExtensionPurchaseResult']>(
+                    `/extensions/${key}/purchase`,
+                    { method: 'POST', body: {} },
+                )
+            ).data;
+            out.bought.push(key);
+            if (r.effect === 'pending') out.pending++;
+            else out.proformas++;
+        }
+        return out;
+    }, t('market.offer.bought'));
+    revalidatePath('/market', 'layout');
+    revalidatePath('/settings/plan');
+    return res;
+}
+
+/** Starts the free trial of an extension (once per company). */
+export async function startExtensionTrialAction(
+    key: string,
+): Promise<ActionResult<Schemas['ExtensionTrial']>> {
+    check(key);
+    const t = await getT();
+    const res = await runAction(
+        async () =>
+            (
+                await api<Schemas['ExtensionTrial']>(
+                    `/extensions/${key}/trial`,
+                    { method: 'POST' },
+                )
+            ).data,
+        t('market.offer.trialStarted'),
+    );
+    revalidatePath('/market', 'layout');
+    revalidatePath('/settings/plan');
+    return res;
+}
+
+/** Stops a bought subscription at the period's end (cancel) or undoes
+ * that (resume). */
+export async function setExtensionCancelAction(
+    key: string,
+    cancel: boolean,
+): Promise<ActionResult<Schemas['ExtensionSubscription']>> {
+    check(key);
+    const t = await getT();
+    const res = await runAction(
+        async () =>
+            (
+                await api<Schemas['ExtensionSubscription']>(
+                    `/extensions/${key}/cancel`,
+                    { method: cancel ? 'POST' : 'DELETE' },
+                )
+            ).data,
+        t(cancel ? 'market.offer.cancelled' : 'market.offer.resumed'),
+    );
+    revalidatePath('/market', 'layout');
+    revalidatePath('/settings/plan');
+    return res;
+}

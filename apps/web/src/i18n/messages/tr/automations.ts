@@ -76,6 +76,8 @@ const automations: Messages['automations'] = {
         hint: 'Tuvale sürükleyin ya da seçili düğümün ardına eklemek için tıklayın.',
         add: '{step} ekle',
         addStep: 'Adım ekle',
+        locked: '{extension} eklentisi gerekir',
+        openMarket: 'Market’te aç',
     },
     inspector: {
         title: 'Özellikler',

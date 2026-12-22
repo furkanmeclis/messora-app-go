@@ -27,6 +27,7 @@ import {
     type LucideIcon,
 } from 'lucide-react';
 import type { MessageKey } from '@/i18n/translate';
+import { extensionShown } from './feature-gates.ts';
 
 export type NavItem = {
     id: string;
@@ -43,6 +44,9 @@ export type NavItem = {
     /** Reachable from the command palette and the G shortcuts only: the
      * sidebar and the section heading leave it out. */
     paletteOnly?: boolean;
+    /** Shown only while this built-in Market extension is installed
+     * (/me tenant.plan.extensions; see extensionShown). */
+    extension?: string;
 };
 
 /**
@@ -131,6 +135,7 @@ export const NAV: NavItem[] = [
         label: 'nav.assistant',
         icon: Sparkles,
         group: 'workspace',
+        extension: 'ai-assistant',
     },
     {
         id: 'ai-profiles',
@@ -139,6 +144,7 @@ export const NAV: NavItem[] = [
         icon: Bot,
         permission: 'ai.read',
         group: 'workspace',
+        extension: 'ai-agents',
     },
     {
         // The provider programme's sub-customers (docs/PARTNERS.md "Panel").
@@ -202,6 +208,7 @@ export const NAV: NavItem[] = [
         icon: KeyRound,
         permission: 'api_keys.manage',
         group: 'administration',
+        extension: 'public-api',
     },
     {
         id: 'webhooks',
@@ -211,6 +218,7 @@ export const NAV: NavItem[] = [
         icon: Webhook,
         permission: 'webhooks.manage',
         group: 'administration',
+        extension: 'webhooks',
     },
     {
         id: 'audit',
@@ -279,16 +287,19 @@ export const forSidebar = (items: NavItem[]) =>
 
 /** Items the user may open. While two-factor enrolment is pending only
  * the security page is available; an item of a feature shows only with
- * that feature. */
+ * that feature, an item of an extension only while it is installed
+ * (extensions: /me tenant.plan.extensions; absent shows every item). */
 export function visibleNav(
     permissions: string[],
     restricted: boolean,
     features: readonly string[] = [],
+    extensions?: Readonly<Record<string, string>> | null,
 ) {
     return NAV.filter(
         (i) =>
             (!i.permission || permissions.includes(i.permission)) &&
             (!i.feature || features.includes(i.feature)) &&
+            extensionShown(i.extension, extensions) &&
             (!restricted || i.id === 'security'),
     );
 }

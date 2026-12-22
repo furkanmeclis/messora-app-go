@@ -76,6 +76,8 @@ const automations: Messages['automations'] = {
         hint: 'Auf die Arbeitsfläche ziehen oder klicken, um nach dem ausgewählten Knoten hinzuzufügen.',
         add: '{step} hinzufügen',
         addStep: 'Schritt hinzufügen',
+        locked: 'Benötigt die Erweiterung {extension}',
+        openMarket: 'Im Market öffnen',
     },
     inspector: {
         title: 'Inspektor',

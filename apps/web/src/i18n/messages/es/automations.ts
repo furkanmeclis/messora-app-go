@@ -75,6 +75,8 @@ const automations: Messages['automations'] = {
         hint: 'Arrástrelos al lienzo o haga clic para añadirlos tras el nodo seleccionado.',
         add: 'Añadir {step}',
         addStep: 'Añadir paso',
+        locked: 'Necesita la extensión {extension}',
+        openMarket: 'Abrir en el Market',
     },
     inspector: {
         title: 'Inspector',

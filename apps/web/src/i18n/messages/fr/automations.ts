@@ -76,6 +76,8 @@ const automations: Messages['automations'] = {
         hint: 'Faites glisser sur le canevas, ou cliquez pour ajouter après le nœud sélectionné.',
         add: 'Ajouter {step}',
         addStep: 'Ajouter une étape',
+        locked: 'Nécessite l’extension {extension}',
+        openMarket: 'Ouvrir dans le Market',
     },
     inspector: {
         title: 'Inspecteur',

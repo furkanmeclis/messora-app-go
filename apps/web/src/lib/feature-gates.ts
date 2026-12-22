@@ -148,6 +148,37 @@ export function extensionOf(feature: string | undefined): string | null {
         : null;
 }
 
+/** Extension states of an extension that is not installed in the
+ * workspace (not_entitled: nothing gives it, so it is not usable either). */
+const NOT_INSTALLED: ReadonlySet<string> = new Set([
+    'not_installed',
+    'not_entitled',
+]);
+
+/**
+ * Whether a page of extension key shows in the menus: while the extension
+ * is installed (active, paused or waiting for a requirement). Without a
+ * key or without states (no extension system) it shows.
+ */
+export function extensionShown(
+    key: string | undefined,
+    states?: Readonly<Record<string, string>> | null,
+): boolean {
+    if (!key || !states) return true;
+    const s = states[key];
+    return s !== undefined && !NOT_INSTALLED.has(s);
+}
+
+/** Whether extension key is active (usable) in the workspace. Without
+ * states (no extension system) it is. */
+export function extensionActive(
+    key: string,
+    states?: Readonly<Record<string, string>> | null,
+): boolean {
+    if (!states) return true;
+    return states[key] === 'active';
+}
+
 /** The Market page of extension key. */
 export function marketHref(key: string): string {
     return `/market/${key}`;

@@ -75,6 +75,8 @@ const automations: Messages['automations'] = {
         hint: 'Trascini nell’area di lavoro o clicchi per aggiungere dopo il nodo selezionato.',
         add: 'Aggiungi {step}',
         addStep: 'Aggiungi passaggio',
+        locked: 'Richiede l’estensione {extension}',
+        openMarket: 'Apri nel Market',
     },
     inspector: {
         title: 'Ispettore',

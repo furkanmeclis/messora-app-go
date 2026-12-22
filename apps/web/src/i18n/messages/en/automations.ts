@@ -73,6 +73,8 @@ const automations = {
         hint: 'Drag onto the canvas, or click to add after the selected node.',
         add: 'Add {step}',
         addStep: 'Add step',
+        locked: 'Needs the {extension} extension',
+        openMarket: 'Open in the Market',
     },
     inspector: {
         title: 'Inspector',

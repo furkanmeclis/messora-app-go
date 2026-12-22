@@ -40,6 +40,7 @@ import {
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { InstalledItems } from './items';
+import { OfferBadges } from './offer-badge';
 import { UninstallButton } from './uninstall-button';
 
 type Extension = Schemas['Extension'];
@@ -190,15 +191,7 @@ function ExtensionCard({ e }: { e: Extension }) {
                     {e.summary}
                 </p>
                 <div className="mt-4 flex items-center justify-between gap-2 border-t px-5 py-3 text-sm">
-                    <Badge
-                        variant={e.free ? 'secondary' : 'outline'}
-                        className={cn(
-                            e.free &&
-                                'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-                        )}
-                    >
-                        {e.free ? t('market.free') : t('market.paid')}
-                    </Badge>
+                    <OfferBadges free={e.free} offer={e.offer} />
                     {e.installed ? (
                         <span
                             className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400"
@@ -208,8 +201,10 @@ function ExtensionCard({ e }: { e: Extension }) {
                             {t('market.installedBadge')}
                         </span>
                     ) : (
-                        <span className="inline-flex items-center gap-1 font-medium text-primary">
-                            {t('market.open')}
+                        <span className="inline-flex shrink-0 items-center gap-1 font-medium text-primary">
+                            {e.offer.state === 'hidden'
+                                ? t('market.offer.upgradeCta')
+                                : t('market.open')}
                             <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
                         </span>
                     )}
