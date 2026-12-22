@@ -437,6 +437,11 @@ export const SETTINGS_NAV: SettingsGroup[] = [
                 icon: Smartphone,
             },
             {
+                href: '/settings/iys',
+                label: 'platform.iys.nav',
+                icon: ShieldCheck,
+            },
+            {
                 href: '/settings/tech-provider',
                 label: 'platform.nav.techProvider',
                 icon: Sparkles,

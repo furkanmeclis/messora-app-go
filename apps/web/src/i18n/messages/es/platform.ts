@@ -1,6 +1,48 @@
 import type { Messages } from '../en';
 
 const platform: Messages['platform'] = {
+    iys: {
+        nav: 'İYS',
+        title: 'Requisito de İYS',
+        description:
+            'Si las plantillas de marketing a números turcos (+90) requieren la extensión İYS o un consentimiento registrado, y qué empresas están exentas.',
+        requirement: 'Requisito',
+        requirementHint:
+            'Activado: una empresa sin la extensión İYS envía plantillas de marketing a números +90 solo a personas con consentimiento registrado. Desactivado por defecto.',
+        on: 'Activado',
+        off: 'Desactivado',
+        turnOn: 'Activar el requisito',
+        turnOff: 'Desactivar el requisito',
+        turnOnWarning:
+            'El marketing a números +90 sin consentimiento registrado se detiene de inmediato para toda empresa sin la extensión İYS ni exención.',
+        exemptCount: '{n} empresas están exentas.',
+        saved: 'Requisito de İYS cambiado',
+        exemptions: 'Empresas exentas',
+        exemptionsHint:
+            'Exime a una empresa desde su página (pestaña Ajustes).',
+        noExemptions: 'Ninguna empresa está exenta.',
+        tenantTitle: 'İYS',
+        required: 'İYS requerido',
+        notRequired: 'İYS no requerido',
+        exempt: 'Exenta',
+        configured: 'Conexión probada',
+        extension: 'Extensión: {state}',
+        states: {
+            active: 'activa',
+            not_installed: 'no instalada',
+            not_entitled: 'no incluida',
+            paused: 'en pausa',
+            requires_inactive: 'necesita otra extensión',
+            none: 'ninguna',
+        },
+        reason: 'Motivo: {reason}',
+        exemptAction: 'Eximir de İYS',
+        unexempt: 'Retirar la exención',
+        exemptHint:
+            'Se registra en los registros de auditoría de la plataforma y de la empresa.',
+        exempted: 'Empresa eximida de İYS',
+        unexempted: 'Exención retirada',
+    },
     name: 'Administrador de la plataforma',
     nav: {
         techProvider: 'Meta Tech Provider',

@@ -1,6 +1,48 @@
 import type { Messages } from '../en';
 
 const platform: Messages['platform'] = {
+    iys: {
+        nav: 'İYS',
+        title: 'Obbligo İYS',
+        description:
+            'Se i modelli di marketing verso numeri turchi (+90) richiedono l’estensione İYS o un consenso registrato e quali aziende sono esentate.',
+        requirement: 'Obbligo',
+        requirementHint:
+            'Attivo: un’azienda senza l’estensione İYS invia modelli di marketing a numeri +90 solo a chi ha un consenso registrato. Disattivato per impostazione predefinita.',
+        on: 'Attivo',
+        off: 'Disattivato',
+        turnOn: 'Attiva l’obbligo',
+        turnOff: 'Disattiva l’obbligo',
+        turnOnWarning:
+            'Il marketing verso numeri +90 senza consenso registrato si ferma subito per ogni azienda senza estensione İYS né esenzione.',
+        exemptCount: '{n} aziende sono esentate.',
+        saved: 'Obbligo İYS modificato',
+        exemptions: 'Aziende esentate',
+        exemptionsHint:
+            'Esenta un’azienda dalla sua pagina (scheda Impostazioni).',
+        noExemptions: 'Nessuna azienda è esentata.',
+        tenantTitle: 'İYS',
+        required: 'İYS richiesto',
+        notRequired: 'İYS non richiesto',
+        exempt: 'Esentata',
+        configured: 'Connessione provata',
+        extension: 'Estensione: {state}',
+        states: {
+            active: 'attiva',
+            not_installed: 'non installata',
+            not_entitled: 'non inclusa',
+            paused: 'in pausa',
+            requires_inactive: 'richiede un’altra estensione',
+            none: 'nessuna',
+        },
+        reason: 'Motivo: {reason}',
+        exemptAction: 'Esenta da İYS',
+        unexempt: 'Rimuovi l’esenzione',
+        exemptHint:
+            'Registrato nei registri di controllo della piattaforma e dell’azienda.',
+        exempted: 'Azienda esentata da İYS',
+        unexempted: 'Esenzione rimossa',
+    },
     name: 'Amministrazione piattaforma',
     nav: {
         techProvider: 'Meta Tech Provider',

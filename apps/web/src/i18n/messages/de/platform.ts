@@ -1,6 +1,48 @@
 import type { Messages } from '../en';
 
 const platform: Messages['platform'] = {
+    iys: {
+        nav: 'İYS',
+        title: 'İYS-Pflicht',
+        description:
+            'Ob Marketingvorlagen an türkische (+90) Nummern die İYS-Erweiterung oder eine erfasste Einwilligung erfordern und welche Unternehmen ausgenommen sind.',
+        requirement: 'Pflicht',
+        requirementHint:
+            'An: Ein Unternehmen ohne İYS-Erweiterung sendet Marketingvorlagen an +90-Nummern nur an Personen mit erfasster Einwilligung. Standardmäßig aus.',
+        on: 'An',
+        off: 'Aus',
+        turnOn: 'Pflicht einschalten',
+        turnOff: 'Pflicht ausschalten',
+        turnOnWarning:
+            'Marketing an +90-Nummern ohne erfasste Einwilligung stoppt sofort für jedes Unternehmen ohne İYS-Erweiterung oder Ausnahme.',
+        exemptCount: '{n} Unternehmen sind ausgenommen.',
+        saved: 'İYS-Pflicht geändert',
+        exemptions: 'Ausgenommene Unternehmen',
+        exemptionsHint:
+            'Nehmen Sie ein Unternehmen auf seiner Seite aus (Reiter Einstellungen).',
+        noExemptions: 'Kein Unternehmen ist ausgenommen.',
+        tenantTitle: 'İYS',
+        required: 'İYS erforderlich',
+        notRequired: 'İYS nicht erforderlich',
+        exempt: 'Ausgenommen',
+        configured: 'Verbindung getestet',
+        extension: 'Erweiterung: {state}',
+        states: {
+            active: 'aktiv',
+            not_installed: 'nicht installiert',
+            not_entitled: 'nicht enthalten',
+            paused: 'pausiert',
+            requires_inactive: 'benötigt eine andere Erweiterung',
+            none: 'keine',
+        },
+        reason: 'Grund: {reason}',
+        exemptAction: 'Von İYS ausnehmen',
+        unexempt: 'Ausnahme entfernen',
+        exemptHint:
+            'Wird im Prüfprotokoll der Plattform und des Unternehmens erfasst.',
+        exempted: 'Unternehmen von İYS ausgenommen',
+        unexempted: 'Ausnahme entfernt',
+    },
     name: 'Plattform-Admin',
     nav: {
         techProvider: 'Meta Tech Provider',
