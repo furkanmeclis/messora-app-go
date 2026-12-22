@@ -26,6 +26,11 @@ const codes: Messages['codes'] = {
         message_balance: '{amount} Nachrichtenguthaben',
         trial_days: '{days} zusätzliche Tage Testphase',
         feature: '{feature} für {days} Tage',
+        extensionFree: '{extension} {months} Monate kostenlos',
+        extensionForever: '{extension} dauerhaft kostenlos',
+        extensionPercent: '{percent} % Rabatt auf {extension}',
+        extensionAmount: '{amount} Rabatt auf {extension}',
+        extensionMonths: ' für {months} Monate',
     },
     redeem: {
         title: 'Code einlösen',
@@ -59,6 +64,7 @@ const codes: Messages['codes'] = {
         message_balance: 'Nachrichtenguthaben (eingestellt)',
         trial_days: 'Verlängerung der Testphase',
         feature: 'Funktion für einige Tage',
+        extension: 'Erweiterung kostenlos oder rabattiert',
     },
     duration: {
         once: 'Ein Zeitraum',

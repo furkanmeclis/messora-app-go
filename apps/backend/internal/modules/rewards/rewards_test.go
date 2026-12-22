@@ -117,3 +117,36 @@ func TestPeriodExtension(t *testing.T) {
 		t.Fatalf("no period: %v", err)
 	}
 }
+
+// An extension reward names the extension and its benefit: free (no
+// value), a percent in basis points (1–10,000) or a dollar amount in
+// cents; Months 0 is for good, else 1–120.
+func TestValidateExtension(t *testing.T) {
+	ok := []Reward{
+		{Kind: Extension, Extension: "public-api", Benefit: BenefitFree},
+		{Kind: Extension, Extension: "public-api", Benefit: BenefitFree, Months: 3},
+		{Kind: Extension, Extension: "mcp", Benefit: BenefitPercent, Value: 2000, Months: 120},
+		{Kind: Extension, Extension: "mcp", Benefit: BenefitAmount, Value: 500},
+	}
+	for _, r := range ok {
+		if err := r.Validate(); err != nil {
+			t.Errorf("%+v: %v", r, err)
+		}
+	}
+	bad := []Reward{
+		{Kind: Extension, Benefit: BenefitFree},
+		{Kind: Extension, Extension: "Public API", Benefit: BenefitFree},
+		{Kind: Extension, Extension: "public-api", Benefit: "gift"},
+		{Kind: Extension, Extension: "public-api", Benefit: BenefitFree, Value: 10},
+		{Kind: Extension, Extension: "public-api", Benefit: BenefitPercent},
+		{Kind: Extension, Extension: "public-api", Benefit: BenefitPercent, Value: 10001},
+		{Kind: Extension, Extension: "public-api", Benefit: BenefitAmount, Value: -1},
+		{Kind: Extension, Extension: "public-api", Benefit: BenefitFree, Months: 121},
+		{Kind: Extension, Extension: "public-api", Benefit: BenefitFree, Months: -1},
+	}
+	for _, r := range bad {
+		if err := r.Validate(); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%+v accepted: %v", r, err)
+		}
+	}
+}

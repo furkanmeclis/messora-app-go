@@ -99,28 +99,85 @@ func (q *Queries) ListAllPlanRules(ctx context.Context) ([]ExtensionPlanRule, er
 	return items, nil
 }
 
+const listGraceCandidates = `-- name: ListGraceCandidates :many
+SELECT t.id, t.subscription_status, t.trial_ends_at, s.period_end, s.grace_ends_at
+FROM tenants t
+JOIN extension_installations i ON i.tenant_id = t.id AND i.extension_key = $1
+LEFT JOIN subscriptions s ON s.tenant_id = t.id
+WHERE t.plan_key = $2 AND t.deleted_at IS NULL
+ORDER BY t.id
+`
+
+type ListGraceCandidatesParams struct {
+	ExtensionKey string
+	PlanKey      *string
+}
+
+type ListGraceCandidatesRow struct {
+	ID                 uuid.UUID
+	SubscriptionStatus string
+	TrialEndsAt        *time.Time
+	PeriodEnd          *time.Time
+	GraceEndsAt        *time.Time
+}
+
+// Modules as extensions (spec §5.6): the companies on @plan_key with
+// @extension_key installed, with the end of their paid period and of
+// Messora's trial (platform role: a matrix edit takes the extension out of
+// the plan and gives each a grace right until its period ends).
+func (q *Queries) ListGraceCandidates(ctx context.Context, arg ListGraceCandidatesParams) ([]ListGraceCandidatesRow, error) {
+	rows, err := q.db.Query(ctx, listGraceCandidates, arg.ExtensionKey, arg.PlanKey)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListGraceCandidatesRow{}
+	for rows.Next() {
+		var i ListGraceCandidatesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.SubscriptionStatus,
+			&i.TrialEndsAt,
+			&i.PeriodEnd,
+			&i.GraceEndsAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listLiveExtensionRequires = `-- name: ListLiveExtensionRequires :many
-SELECT DISTINCT ON (key) key, version, runtime,
-       coalesce(nullif(manifest -> 'requires', 'null'::jsonb), '[]'::jsonb)::jsonb AS requires,
-       coalesce(nullif(manifest -> 'plans', 'null'::jsonb), '{}'::jsonb)::jsonb    AS plans,
-       coalesce(nullif(manifest -> 'pricing', 'null'::jsonb), '[]'::jsonb)::jsonb  AS pricing
-FROM extension_versions
-WHERE state = 'live'
-ORDER BY key, published_at DESC, version DESC
+SELECT DISTINCT ON (v.key) v.key, v.version, v.runtime,
+       coalesce(nullif(v.manifest -> 'requires', 'null'::jsonb), '[]'::jsonb)::jsonb AS requires,
+       coalesce(nullif(v.manifest -> 'plans', 'null'::jsonb), '{}'::jsonb)::jsonb    AS plans,
+       coalesce(nullif(v.manifest -> 'pricing', 'null'::jsonb), '[]'::jsonb)::jsonb  AS pricing,
+       coalesce(s.price_model, '')::text AS price_model
+FROM extension_versions v
+LEFT JOIN extension_settings s ON s.key = v.key
+WHERE v.state = 'live'
+ORDER BY v.key, v.published_at DESC, v.version DESC
 `
 
 type ListLiveExtensionRequiresRow struct {
-	Key      string
-	Version  string
-	Runtime  string
-	Requires []byte
-	Plans    []byte
-	Pricing  []byte
+	Key        string
+	Version    string
+	Runtime    string
+	Requires   []byte
+	Plans      []byte
+	Pricing    []byte
+	PriceModel string
 }
 
 // The newest live version of every extension with what the entitlements
 // need of its manifest: requires, plans (included/visible) and pricing
-// (each a JSON array or object, empty when absent).
+// (each a JSON array or object, empty when absent), and the platform
+// admin's price model (the source of truth; ” without a settings row,
+// then the manifest's pricing decides).
 func (q *Queries) ListLiveExtensionRequires(ctx context.Context) ([]ListLiveExtensionRequiresRow, error) {
 	rows, err := q.db.Query(ctx, listLiveExtensionRequires)
 	if err != nil {
@@ -137,6 +194,7 @@ func (q *Queries) ListLiveExtensionRequires(ctx context.Context) ([]ListLiveExte
 			&i.Requires,
 			&i.Plans,
 			&i.Pricing,
+			&i.PriceModel,
 		); err != nil {
 			return nil, err
 		}
@@ -266,6 +324,43 @@ func (q *Queries) ListRightsNotEndedAt(ctx context.Context, at time.Time) ([]Ten
 	return items, nil
 }
 
+const listRightsOfExtensionAt = `-- name: ListRightsOfExtensionAt :many
+SELECT tenant_id, ends_at FROM tenant_extension_rights
+WHERE extension_key = $1 AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2)
+ORDER BY tenant_id, id
+`
+
+type ListRightsOfExtensionAtParams struct {
+	ExtensionKey string
+	At           time.Time
+}
+
+type ListRightsOfExtensionAtRow struct {
+	TenantID uuid.UUID
+	EndsAt   *time.Time
+}
+
+// Every company's rights to @extension_key valid at @at (platform role).
+func (q *Queries) ListRightsOfExtensionAt(ctx context.Context, arg ListRightsOfExtensionAtParams) ([]ListRightsOfExtensionAtRow, error) {
+	rows, err := q.db.Query(ctx, listRightsOfExtensionAt, arg.ExtensionKey, arg.At)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListRightsOfExtensionAtRow{}
+	for rows.Next() {
+		var i ListRightsOfExtensionAtRow
+		if err := rows.Scan(&i.TenantID, &i.EndsAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTenantExtensionStatuses = `-- name: ListTenantExtensionStatuses :many
 SELECT extension_key, status FROM extension_installations
 WHERE tenant_id = app_tenant_id()
@@ -297,6 +392,18 @@ func (q *Queries) ListTenantExtensionStatuses(ctx context.Context) ([]ListTenant
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockPlanMatrix = `-- name: LockPlanMatrix :exec
+SELECT pg_advisory_xact_lock(hashtextextended(concat('messora.plan_matrix:', $1::text), 0))
+`
+
+// Serialises the matrix edits of one plan (the platform admin's editor):
+// the requirement check and the grace rights see the cells the other
+// edit committed.
+func (q *Queries) LockPlanMatrix(ctx context.Context, planKey string) error {
+	_, err := q.db.Exec(ctx, lockPlanMatrix, planKey)
+	return err
 }
 
 const trialUsed = `-- name: TrialUsed :one

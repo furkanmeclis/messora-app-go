@@ -112,6 +112,7 @@ const billing: Messages['billing'] = {
             upgrade: 'Plan yükseltme',
             ai_credits: 'AI kredi paketi',
             message_balance: 'Mesaj bakiyesi (kullanımdan kalktı)',
+            extension: 'Eklenti',
         },
         state: {
             open: 'Ödeme bekliyor',
@@ -165,6 +166,8 @@ const billing: Messages['billing'] = {
         pastDueNoDate: 'Yenileme henüz ödenmedi.',
         trial: 'Denemenizin bitmesine {days} gün kaldı.',
         trialToday: 'Denemeniz bugün bitiyor.',
+        trialPausing:
+            'Seçtiğiniz plan şu eklentileri içermiyor; plan ödendiğinde duraklatılırlar: {extensions}.',
         link: 'Faturalama’ya git',
     },
     admin: {

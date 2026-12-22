@@ -438,6 +438,141 @@ comparison list them (additive fields).
 - The quota itself (what counts, when a period resets) is in
   docs/ENTITLEMENTS.md "Contact tiers and quota".
 
+## Extensions
+
+Paid extensions (docs/EXTENSIONS.md §15; spec
+docs/superpowers/specs/2026-12-13-modules-as-extensions-design.md
+§5.4–5.6, §5.10) are bought on `POST /extensions/{key}/purchase {cycle?}`
+(owner or admin, `settings.update`; not in the mobile app) at the platform
+admin's price (`extension_settings`, US cents), converted like a plan's: TL
+at `try_price_rates` in Türkiye, dollars elsewhere. Only an extension the
+company's offer sells can be bought: its plan's cell (or the manifest's
+default) unless the company's own feature override includes or hides it
+(`purchasable`, not free, priced), with every extension it requires
+included or owned (`409 EXTENSION_NOT_PURCHASABLE`, `EXTENSION_NOT_PRICED`,
+`EXTENSION_OWNED`, `EXTENSION_REQUIRES`, `RENEWAL_DUE` while past due,
+`EXTENSION_NEEDS_PERIOD` read-only or cancelled).
+
+- **Subscription, paid period**: a proforma of kind `extension` for the days
+  left, `price × days left ÷ period days` (the upgrade formula), due in
+  `due_days` but never after the period's end; the extension follows the
+  plan's cycle (a yearly plan pays the yearly price: its own or ten monthly
+  prices). Paid, it is a right (source `purchase`, model `subscription`) to
+  the period's end; an open, unpaid renewal is re-issued with its line.
+- **Subscription, Messora's trial**: the key waits in
+  `subscriptions.pending_extensions` (`effect: pending`) and is a line of
+  the next plan proforma issued (`POST /billing/plan-change`); its payment
+  gives the right with the period. A key bought after that proforma was
+  issued gets its own `extension` proforma for the new period when the
+  plan is paid; one the plan no longer sells is dropped
+  (`billing.extension_pending_dropped`), and so is one whose requirement
+  is dropped and neither included nor owned (reason `requires <key>`): it
+  is never charged. Outside the trial and a paid period (read-only,
+  cancelled) the plan comes first.
+- **One-time**: a proforma of kind `extension` at once; paid, a permanent
+  right (`ends_at` NULL) that no plan change, downgrade or matrix edit
+  pauses.
+- An unpaid `extension` proforma lapses at its due date, like an upgrade;
+  buying again replaces an unpaid one. A subscription's `extension`
+  proforma paid once its period has ended (the rest of a part payment, a
+  transfer landing late) gives no right and is not invoiced: everything
+  paid for it becomes account credit (`extension.late_payment_credit`).
+- **Renewal**: each bought subscription that runs to the period's end and
+  is not cancelled is a line of the renewal (kind `subscription`) unless the
+  company's offer on the next plan includes it (nothing to pay) or hides it,
+  or an extension it requires is no longer included or owned (it pauses). Paying the
+  renewal extends those rights to the new period's end; going past due
+  extends them to `grace_ends_at`; read-only lets them end. When the
+  period's end moves forward (a `period_extension` reward, the admin's
+  `extend_days` or `comp_months`) the bought subscriptions that end with
+  the period (or its grace) move with it and renew with it.
+- **Cancel**: `POST /extensions/{key}/cancel` keeps the right to the
+  period's end and drops the line from the renewal (an open, unpaid renewal
+  is re-issued); `DELETE` undoes it. While the renewal that bills it has
+  money on it, cancelling (and so uninstalling) is refused with
+  `409 PROFORMA_OPEN`: pay the renewal first. A pending key is dropped; an
+  open plan proforma that bills it is re-issued without its line (same
+  plan, cycle, contact tier and code), or, with money on it, the drop is
+  refused (`409 PROFORMA_OPEN`).
+- **Codes and custom prices**: a plan's percent or amount code applies to
+  the plan's lines only (the extension lines are neither discounted nor
+  counted toward its minimum); a company's own price (enterprise) covers the
+  plan, extensions are billed on top.
+- **Upgrade to a plan that includes a bought extension**: when the upgrade
+  is paid the right ends and its unused days become account credit,
+  applied to the next proforma: the unused share of what its line actually
+  cost (net of discounts and codes, from the paid renewal of the current
+  period, else the right's own proforma), never more than today's list
+  price for those days. Changing the price model, the matrix or an
+  override mid-period credits nothing and sends no notice.
+
+A line of an extension carries `extension` and its text in the six panel
+languages (`descriptions`, from the extension's locales); `description_tr`
+and `description_en` are two of them.
+
+### Trials, removal, pause notices and benefits
+
+- **Trial**: `POST /extensions/{key}/trial` (owner or admin; not in the
+  mobile app) gives a right of source `trial` for the platform admin's
+  `extension_settings.trial_days`, once per company and extension ever
+  (`tenant_extension_rights_one_trial`; uninstalling and reinstalling never
+  restarts it). Only an extension the company's offer sells, with trial
+  days, not owned and with its requirements entitled can be tried (`409
+  EXTENSION_TRIAL_USED`, `EXTENSION_NO_TRIAL`, `EXTENSION_NOT_PURCHASABLE`,
+  `EXTENSION_OWNED`, `EXTENSION_REQUIRES`). When the right ends unbought
+  the extension pauses; the installation and its data stay. A trial never
+  stops a purchase.
+- **Removal and reinstall**: uninstalling an extension with a bought
+  subscription cancels its renewal (`billing.extension_cancel`) before the
+  installation goes, the right runs to the period's end; a purchase
+  waiting for the trial's end is dropped. If billing cannot do that the
+  uninstall fails; if the uninstall fails after it, the renewal (or the
+  pending purchase) is put back. Installing it again within the paid
+  period resumes a bought subscription (`billing.extension_resume`): no
+  new proforma, active at once. A pending purchase dropped by an uninstall
+  is not restored by a reinstall: buy it again (nothing was charged).
+- **Pause notices** (the billing job, `billing_events` kind
+  `extension_pause_notice`, once each): `renewal_lead_days` before a
+  scheduled downgrade takes effect, the installed extensions the next plan
+  does not include and that nothing gives after the change (a right that
+  runs on, or a bought subscription the next plan still sells) are
+  announced; so are the extensions of a matrix edit's kept time (grace
+  rights, note `plan …`) that ends within `renewal_lead_days`, unless the
+  current plan includes them again or another right covers them. The
+  billing contact and owners get the `extension_pause_notice` e-mail (six
+  languages) and the members the panel notification
+  `billing.extension_pause`; the audit has `billing.extension_pause_notice`.
+  Extension names are in the recipient's language (the e-mail's six
+  languages; the panel notification renders in tr and en, its params carry
+  all six). A bought subscription the plan still sells renews and is not
+  announced.
+- **Messora's trial**: paying the plan chosen in the trial sets the plan at
+  once, so the installed extensions it does not include pause then (bought
+  ones on the proforma do not). In the trial's last three days, with a plan
+  proforma open, `/me` `plan.trial_pausing_extensions` lists them
+  (`trial_pausing_extension_names`: their names per language) and the
+  trial banner names them in the user's language.
+- **Benefits**: a code of kind `extension` (a bonus code, redeemed under
+  Billing → Redeem a code) or a referral tier of kind `extension` carries
+  `extension_benefit {extension, benefit, percent|amount, months}`:
+  - `free`: a right of source `promo` (code) or `referral` from now for
+    `months` (null: for good);
+  - `percent` or `amount` (dollars, converted at the TL price rate in
+    Türkiye): a row of `tenant_extension_discounts` for `months` (null: for
+    good). Every extension line issued while it runs (a purchase, a pending
+    line of the first plan proforma, a renewal line) is that much cheaper,
+    never below 1.00, and its descriptions say how much (`(−20%)`). The
+    newest running discount counts; the plan's lines are never discounted.
+  A free right (code, referral or admin) that covers the whole next period
+  drops a bought subscription's renewal line: the bought right lapses at
+  the period's end and the free one carries on, never paid twice. A
+  benefit granted while the renewal is open and unpaid re-issues it, so a
+  free right drops the line and a discount applies at once. When a free
+  right ends, the extension pauses: buy it again to keep it (nothing
+  renews by itself).
+  An extension that does not exist is refused when the code is made or the
+  referral settings are saved.
+
 ## Card payments (PayTR)
 
 Settings live in the platform panel (**Card payments (PayTR)**,
@@ -562,8 +697,9 @@ Codes are the platform's (`promo_codes`, `promo_batches`; Platform → Codes,
 case-insensitive (`A–Z 0–9 - _`, 3–40 characters).
 
 **Kinds.** `percent` (basis points of the period's net price, half up) and
-`fixed` (dollars off per period) are discounts; `ai_credits`, `trial_days` and
-`feature` are bonus codes that grant a right (`message_balance` is retired:
+`fixed` (dollars off per period) are discounts; `ai_credits`, `trial_days`,
+`feature` and `extension` (an extension free or at a discount, see
+Extensions) are bonus codes that grant a right (`message_balance` is retired:
 it can no longer be created, and an existing one answers `CODE_INACTIVE`).
 
 **Rules.** Plans (empty = all) and cycles (empty = both) — discounts only;
@@ -624,7 +760,8 @@ does not fit, a code with the plan choice during a paid period),
 `GET /platform/billing/codes/export[?batch_id=]` is the CSV.
 
 **Rewards.** Rights are granted by `internal/modules/rewards` (its package
-comment is the API): `Reward{Kind, Credits, Days, Months, Feature}`,
+comment is the API): `Reward{Kind, Credits, Days, Months, Feature,
+Extension, Benefit, Value}`,
 `Service.Check` / `Service.Grant(ctx, q, tenantID, reward, source)` in the
 caller's transaction, and `billing.Service.GrantReward` in a transaction
 of its own (the referral programme's entry point). AI credits become a lot
@@ -632,7 +769,10 @@ of its own (the referral programme's entry point). AI credits become a lot
 ended unpaid, never for a paying company); a period extension moves the
 running period's end (see Referral programme); a feature is a
 `tenant_feature_grants` row the entitlements provider switches on until it
-ends (a running grant of the same feature is extended).
+ends (a running grant of the same feature is extended); an extension
+reward is a right of source `promo` or `referral`, or a
+`tenant_extension_discounts` row (see Extensions). A referral tier may
+carry the same extension benefit (`reward.kind` `extension`).
 
 ## Referral programme
 

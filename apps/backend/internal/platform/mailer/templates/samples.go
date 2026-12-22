@@ -91,6 +91,9 @@ func Sample(kind Kind, locale string) Data {
 	case ReferralUpdate:
 		return ReferralUpdateData{Common: tenant, Stage: ReferralRewarded, Referrals: 10, RewardKind: RewardPeriodExtension, Months: 1,
 			Until: at.AddDate(0, 2, 0), PanelURL: app + "/settings/referrals"}
+	case ExtensionPauseNotice:
+		return ExtensionPauseNoticeData{Common: tenant, Extensions: []string{"Public API", "Webhooks"}, PauseAt: at.AddDate(0, 0, 10),
+			Plan: "Starter", ExtensionsURL: app + "/extensions"}
 	case PartnerApplicationUpdate:
 		return PartnerApplicationUpdateData{Common: Common{Name: "Ayşe"}, Stage: PartnerApplicationApproved, Reference: "PA-7K2M9QXD",
 			Company: "EasyTrade Yazılım A.Ş.", Invited: true, DocsURL: "https://docs.messora.tech"}

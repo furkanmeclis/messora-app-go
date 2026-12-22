@@ -5710,6 +5710,28 @@ export interface paths {
         patch: operations['updatePlatformPlan'];
         trace?: never;
     };
+    '/platform/plans/{planKey}/extensions': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planKey: components['parameters']['PlanKey'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change cells of the plan × extension matrix
+         * @description Sets what the plan offers of each named extension: included, purchasable or hidden. Cells left out keep their value. An extension cannot be included where an extension it requires is hidden (422). Taking an extension out of the plan (included → purchasable or hidden) never applies mid-period: every company on the plan with the extension installed gets a `grace` right until its period ends (the later of the paid period's end and a past-due company's grace, or the end of Messora's trial); without a period it applies at once; `grace` counts both. Applies to every company within 30 seconds (at once on this replica); recorded in the platform audit log.
+         */
+        patch: operations['updatePlatformPlanExtensions'];
+        trace?: never;
+    };
     '/platform/tenants/{tenantId}/plan': {
         parameters: {
             query?: never;
@@ -9275,6 +9297,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/extensions/{extensionKey}/purchase': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Buy an extension
+         * @description Buys an extension the plan sells (`offer.state` purchasable) at the platform admin's price, in the workspace's currency (TL at the TL price rate in Türkiye, else US dollars). A subscription follows the plan's cycle: during a paid period a proforma of kind `extension` for the days left of the period (`price × days left ÷ period days`), active when it is paid and renewed with the plan from then on (a line on each renewal); during Messora's trial the extension waits (`effect` pending) and becomes a line of the next plan proforma, active with the period it pays (bought after that proforma was issued, it gets its own proforma for the new period when the plan is paid). A one-time extension: a proforma of kind `extension` at once, permanent when it is paid, whatever plan the workspace moves to. An unpaid `extension` proforma lapses at its due date; buying again replaces an unpaid one. 409 EXTENSION_NOT_PURCHASABLE when the workspace's offer (its plan, or its own override) includes it, does not offer it or it is free; 409 EXTENSION_NOT_PRICED while the admin has set no price; 409 EXTENSION_OWNED when the workspace has it already (bought, waiting, or a right that covers it); 409 EXTENSION_REQUIRES when an extension it requires is not included or owned (details: `missing`); 409 EXTENSION_NEEDS_PERIOD without a paid period outside the trial (read-only, cancelled); 409 RENEWAL_DUE while a renewal is past due; 409 BILLING_PROFILE_REQUIRED without invoice details. Not in the mobile app.
+         */
+        post: operations['purchaseExtension'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/extensions/{extensionKey}/trial': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try an extension for free
+         * @description Starts the extension's trial (the platform admin's trial days, no card): a right that ends after them, once per workspace and extension ever (uninstalling and reinstalling never restarts it). When it ends unbought the extension pauses; its data is kept. 409 EXTENSION_TRIAL_USED when the workspace had its trial already; 409 EXTENSION_NO_TRIAL when the extension has no trial; 409 EXTENSION_NOT_PURCHASABLE when the workspace's offer includes it, does not offer it or it is free; 409 EXTENSION_OWNED when the workspace has it already; 409 EXTENSION_REQUIRES when an extension it requires is not included or owned (details: `missing`). Not in the mobile app.
+         */
+        post: operations['startExtensionTrial'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/extensions/{extensionKey}/cancel': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a bought extension at the period's end
+         * @description A bought subscription stays active to the end of the paid period and is not renewed (no refund of the current period); an open, unpaid renewal is re-issued without its line. An extension waiting for the first plan proforma is dropped from it. 409 EXTENSION_NOT_SUBSCRIBED when the workspace has no bought subscription of it.
+         */
+        post: operations['cancelExtensionSubscription'];
+        /**
+         * Keep renewing a cancelled extension
+         * @description Undoes a cancellation before the period ends: the extension is renewed with the plan again (an open, unpaid renewal is re-issued with its line). 409 EXTENSION_NOT_SUBSCRIBED when the workspace has no bought subscription of it.
+         */
+        delete: operations['resumeExtensionSubscription'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/extensions/{extensionKey}/installation/restore': {
         parameters: {
             query?: never;
@@ -9438,8 +9530,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Feature an extension or change its rollout
-         * @description `rollout` all shows the live version to every workspace; workspaces only to `workspace_ids`. Fields left out keep their value.
+         * Feature an extension, change its rollout, price or trial
+         * @description `rollout` all shows the live version to every workspace; workspaces only to `workspace_ids`. `pricing` and `trial_days` are the admin's price (US cents) and trial length. Fields left out keep their value.
          */
         patch: operations['updatePlatformExtension'];
         trace?: never;
@@ -10551,12 +10643,63 @@ export interface components {
             /** Format: int64 */
             installs: number;
             versions: components['schemas']['PlatformExtensionVersion'][];
+            pricing: components['schemas']['PlatformExtensionPricing'];
+            /** @description Trial length, once per company and extension; 0 = no trial. */
+            trial_days: number;
+        };
+        /** @description The extension's price, set by the platform admin in US cents (Turkish companies pay it in TL at the platform's TL rate). free: no price; one_time: `price_once_cents`, never renewed; subscription: `price_month_cents` (required) and `price_year_cents` for the yearly cycle. */
+        PlatformExtensionPricing: {
+            /** @enum {string} */
+            model: 'free' | 'one_time' | 'subscription';
+            /** Format: int64 */
+            price_month_cents?: number | null;
+            /**
+             * Format: int64
+             * @description null = ten monthly prices.
+             */
+            price_year_cents?: number | null;
+            /** Format: int64 */
+            price_once_cents?: number | null;
         };
         UpdatePlatformExtensionRequest: {
             featured?: boolean;
             /** @enum {string} */
             rollout?: 'all' | 'workspaces';
             workspace_ids?: string[];
+            /** @description Replaces the whole price (a price left out is cleared). A subscription needs a monthly price, a one-time extension its price (422). */
+            pricing?: components['schemas']['PlatformExtensionPricing'];
+            /** @description 0 = no trial. A free extension has none: setting `pricing` to free clears the trial; free with trial_days above 0 is a 422. */
+            trial_days?: number;
+        };
+        /**
+         * @description A cell of the plan × extension matrix. included: free on the plan; purchasable: sold on top of it; hidden: not offered.
+         * @enum {string}
+         */
+        PlanExtensionState: 'included' | 'purchasable' | 'hidden';
+        PlatformPlanExtensionsPatch: {
+            /** @description Extension key → the plan's new cell. */
+            rules: {
+                [key: string]: components['schemas']['PlanExtensionState'];
+            };
+        };
+        PlatformPlanExtensionGrace: {
+            extension: string;
+            /** @description Companies given a grace right until their period ends (the paid period, a past-due company's grace, or Messora's trial). */
+            granted: number;
+            /** @description Companies with the extension installed but no current period — no grace right; the downgrade applies to them at once. */
+            applied_now: number;
+        };
+        PlatformPlanExtensions: {
+            plan_key: string;
+            /** @description The plan's matrix row (extensions without a row follow their manifest's default). */
+            rules: {
+                [key: string]: components['schemas']['PlanExtensionState'];
+            };
+            grace: components['schemas']['PlatformPlanExtensionGrace'][];
+        };
+        PlatformPlanExtensionsResponse: {
+            data: components['schemas']['PlatformPlanExtensions'];
+            meta: components['schemas']['Meta'];
         };
         SetExtensionVersionStateRequest: {
             state: components['schemas']['ExtensionVersionState'];
@@ -21092,6 +21235,14 @@ export interface components {
                     | 'paused'
                     | 'requires_inactive';
             };
+            /** @description In the last three days of Messora's trial with a plan chosen (an open plan proforma): the installed extensions that plan does not include and nothing else gives — they pause when the plan is paid. Absent otherwise. */
+            trial_pausing_extensions?: string[];
+            /** @description The names of trial_pausing_extensions: extension key, then panel language (tr, en, de, es, fr, it) to its name. A missing language falls back to en, then to the key. Absent when trial_pausing_extensions is. */
+            trial_pausing_extension_names?: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
         };
         EmailSettings: {
             /**
@@ -21929,6 +22080,12 @@ export interface components {
             kind: 'item' | 'discount';
             description_tr: string;
             description_en: string;
+            /** @description The line in every panel language (tr, en, de, es, fr, it) when it has more than two (an extension's line, from its locales). */
+            descriptions?: {
+                [key: string]: string;
+            };
+            /** @description The extension a line bills (an extension's line only). */
+            extension?: string;
             /** Format: int64 */
             quantity: number;
             unit_price: components['schemas']['Amount'];
@@ -21950,10 +22107,15 @@ export interface components {
             /** @description The reference grouped for reading, e.g. MSR-4F8K-002C-7. */
             reference_display: string;
             /**
-             * @description message_balance: a retired message balance top-up (earlier proformas only; none is issued any more).
+             * @description message_balance: a retired message balance top-up (earlier proformas only; none is issued any more). extension: an extension bought during a paid period (prorated) or a one-time extension.
              * @enum {string}
              */
-            kind: 'subscription' | 'upgrade' | 'ai_credits' | 'message_balance';
+            kind:
+                | 'subscription'
+                | 'upgrade'
+                | 'ai_credits'
+                | 'message_balance'
+                | 'extension';
             status: components['schemas']['ProformaStatus'];
             renewal: boolean;
             lines: components['schemas']['ProformaLine'][];
@@ -22128,6 +22290,68 @@ export interface components {
             data: components['schemas']['BillingPlanChangeResult'];
             meta: components['schemas']['Meta'];
         };
+        ExtensionPurchaseRequest: {
+            /** @description Optional: a subscription follows the plan's cycle; a cycle given during a paid period must be the plan's (422 otherwise). */
+            cycle?: components['schemas']['BillingCycle'];
+        };
+        ExtensionPurchaseResult: {
+            /**
+             * @description proforma: pay it to activate the extension; pending: a line of the next plan proforma.
+             * @enum {string}
+             */
+            effect: 'proforma' | 'pending';
+            proforma: components['schemas']['Proforma'] | null;
+            subscription: components['schemas']['ExtensionSubscription'];
+        };
+        ExtensionPurchaseResultResponse: {
+            data: components['schemas']['ExtensionPurchaseResult'];
+            meta: components['schemas']['Meta'];
+        };
+        ExtensionSubscription: {
+            extension: string;
+            /**
+             * @description active: a bought right valid now; pending: waits for the first plan proforma; none: neither.
+             * @enum {string}
+             */
+            state: 'active' | 'pending' | 'none';
+            /** @enum {string|null} */
+            model: 'subscription' | 'one_time' | null;
+            /**
+             * Format: date-time
+             * @description The end of the paid right (null: permanent or none).
+             */
+            ends_at: string | null;
+            cancel_at_period_end: boolean;
+        };
+        ExtensionTrial: {
+            extension: string;
+            /** Format: date-time */
+            starts_at: string;
+            /**
+             * Format: date-time
+             * @description The extension pauses then unless it is bought.
+             */
+            ends_at: string;
+        };
+        ExtensionTrialResponse: {
+            data: components['schemas']['ExtensionTrial'];
+            meta: components['schemas']['Meta'];
+        };
+        /** @description An extension a code or a referral reward gives: free (a right for `months`, for good without) or a discount on its proforma lines (`percent` or a dollar `amount` off each line) for `months` (for good without). A discount always leaves 1.00 to pay on a line. */
+        ExtensionBenefit: {
+            extension: string;
+            /** @enum {string} */
+            benefit: 'free' | 'percent' | 'amount';
+            /** @description percent: 0.01–100. */
+            percent?: string | null;
+            amount?: components['schemas']['Amount'] | null;
+            /** @description How long; null: for good. */
+            months?: number | null;
+        };
+        ExtensionSubscriptionResponse: {
+            data: components['schemas']['ExtensionSubscription'];
+            meta: components['schemas']['Meta'];
+        };
         CreateBillingProformaRequest: {
             /** @enum {string} */
             kind: 'ai_credits';
@@ -22135,7 +22359,7 @@ export interface components {
             pack_key?: string;
         };
         /**
-         * @description percent and fixed are discounts on a plan period; the others are bonus codes that grant a right. message_balance is retired: earlier codes keep it, new ones are refused and it is no longer redeemed.
+         * @description percent and fixed are discounts on a plan period; the others are bonus codes that grant a right (extension: an extension free or at a discount, extension_benefit). message_balance is retired: earlier codes keep it, new ones are refused and it is no longer redeemed.
          * @enum {string}
          */
         PromoCodeKind:
@@ -22144,7 +22368,8 @@ export interface components {
             | 'ai_credits'
             | 'message_balance'
             | 'trial_days'
-            | 'feature';
+            | 'feature'
+            | 'extension';
         /**
          * @description How many billing periods a discount applies to (repeating = duration_periods).
          * @enum {string}
@@ -22162,6 +22387,8 @@ export interface components {
             days?: number;
             /** @description feature: a plan feature key (FEATURE catalogue). */
             feature?: string;
+            /** @description extension: what the code gives. */
+            extension_benefit?: components['schemas']['ExtensionBenefit'];
             duration?: components['schemas']['PromoDuration'];
             duration_periods?: number;
             /** @description Empty or absent = every plan. */
@@ -22215,6 +22442,8 @@ export interface components {
             credits: number | null;
             days: number | null;
             feature: string | null;
+            extension_benefit?:
+                components['schemas']['ExtensionBenefit'] | null;
             duration: components['schemas']['PromoDuration'] | null;
             duration_periods: number | null;
             plan_keys: string[];
@@ -22303,6 +22532,15 @@ export interface components {
             feature?: string;
             /** Format: date-time */
             feature_expires_at?: string;
+            /** @description The extension an extension code gave. */
+            extension?: string;
+            /** @enum {string} */
+            extension_benefit?: 'free' | 'percent' | 'amount';
+            /**
+             * Format: date-time
+             * @description When the extension's right or discount ends (absent: for good).
+             */
+            extension_ends_at?: string;
         };
         PromoRedemption: {
             /** Format: uuid */
@@ -22316,6 +22554,8 @@ export interface components {
             credits: number | null;
             days: number | null;
             feature: string | null;
+            extension_benefit?:
+                components['schemas']['ExtensionBenefit'] | null;
             duration: components['schemas']['PromoDuration'] | null;
             /**
              * Format: int64
@@ -22382,6 +22622,8 @@ export interface components {
             credits: number | null;
             days: number | null;
             feature: string | null;
+            extension_benefit?:
+                components['schemas']['ExtensionBenefit'] | null;
             duration: components['schemas']['PromoDuration'] | null;
             duration_periods: number | null;
             quotes: components['schemas']['PromoQuote'][];
@@ -22424,7 +22666,7 @@ export interface components {
             meta: components['schemas']['Meta'];
         };
         /**
-         * @description What a reward tier gives: AI credits, trial days, a plan feature for some days, or a free extension of the current paid period (days or months; the next renewal moves by as much). message_balance is retired: earlier programmes may still show it, new tiers are refused and it is not granted.
+         * @description What a reward tier gives: AI credits, trial days, a plan feature for some days, a free extension of the current paid period (days or months; the next renewal moves by as much), or an extension free or at a discount (extension_benefit). message_balance is retired: earlier programmes may still show it, new tiers are refused and it is not granted.
          * @enum {string}
          */
         ReferralRewardKind:
@@ -22432,7 +22674,8 @@ export interface components {
             | 'message_balance'
             | 'trial_days'
             | 'feature'
-            | 'period_extension';
+            | 'period_extension'
+            | 'extension';
         /** @description A reward as the programme defines it (the fields of its kind). */
         ReferralReward: {
             kind: components['schemas']['ReferralRewardKind'];
@@ -22443,6 +22686,9 @@ export interface components {
             /** @description period_extension: months instead of days. */
             months?: number | null;
             feature?: string | null;
+            /** @description extension: what the reward gives. */
+            extension_benefit?:
+                components['schemas']['ExtensionBenefit'] | null;
         };
         ReferralTier: {
             /** @description The paying referrals that reach the tier. */
@@ -35373,6 +35619,33 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    updatePlatformPlanExtensions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planKey: components['parameters']['PlanKey'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PlatformPlanExtensionsPatch'];
+            };
+        };
+        responses: {
+            /** @description The plan's matrix row */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformPlanExtensionsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
     getPlatformTenantPlan: {
         parameters: {
             query?: never;
@@ -41113,6 +41386,102 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['UninstallExtensionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    purchaseExtension: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                'application/json': components['schemas']['ExtensionPurchaseRequest'];
+            };
+        };
+        responses: {
+            /** @description What happened */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ExtensionPurchaseResultResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    startExtensionTrial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The trial */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ExtensionTrialResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    cancelExtensionSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The extension's subscription */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ExtensionSubscriptionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    resumeExtensionSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The extension's subscription */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ExtensionSubscriptionResponse'];
                 };
             };
             default: components['responses']['Error'];

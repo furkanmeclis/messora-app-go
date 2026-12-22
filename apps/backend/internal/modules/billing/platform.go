@@ -594,6 +594,15 @@ func (s *Service) Action(ctx context.Context, admin *principal.Principal, id uui
 			}
 			end := to(base)
 			ch["period_end"] = []any{sub.PeriodEnd, end}
+			// Bought extensions that end with the period (or its grace)
+			// run on with it, so they renew with it.
+			moved, err := moveRenewingRights(ctx, q, sub.PeriodEnd, sub.GraceEndsAt, end)
+			if err != nil {
+				return err
+			}
+			if moved > 0 {
+				ch["extension_rights_moved"] = moved
+			}
 			sub.PeriodEnd, sub.GraceEndsAt, sub.ReadOnlySince, sub.StatusReason = &end, nil, nil, ""
 			if err := s.save(ctx, q, &sub); err != nil {
 				return err

@@ -374,6 +374,19 @@ const errors: Messages['errors'] = {
     EXTENSION_NOT_OFFERED: 'Il Suo piano non offre questa estensione.',
     EXTENSION_REQUIRES:
         'Installi prima le estensioni di cui questa ha bisogno.',
+    EXTENSION_NEEDS_PERIOD:
+        'Paghi prima il piano; le estensioni si acquistano per un periodo pagato.',
+    EXTENSION_NOT_PURCHASABLE:
+        'Il Suo piano non vende questa estensione: la include, non la offre oppure è gratuita.',
+    EXTENSION_TRIAL_USED:
+        'Questo spazio di lavoro ha già provato questa estensione.',
+    EXTENSION_NO_TRIAL: 'Questa estensione non ha una prova gratuita.',
+    EXTENSION_NOT_PRICED:
+        'Questa estensione non ha ancora un prezzo; chieda a Messora.',
+    EXTENSION_OWNED:
+        'L’area di lavoro ha già questa estensione, oppure attende la prima proforma del piano.',
+    EXTENSION_NOT_SUBSCRIBED:
+        'L’area di lavoro non ha un abbonamento acquistato a questa estensione.',
     EXTENSION_PURCHASE_REQUIRED:
         'Questa estensione è a pagamento nel Suo piano; la acquisti prima nel Market.',
     EXTENSION_HAS_DEPENDENTS:

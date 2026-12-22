@@ -28,6 +28,7 @@ const (
 	PlanLimitReached     Kind = "plan.limit_reached"
 	PaymentDue           Kind = "billing.payment_due"
 	PaymentFailed        Kind = "billing.payment_failed"
+	ExtensionPause       Kind = "billing.extension_pause"
 	SupportReply         Kind = "support.reply"
 	SecurityNewLogin     Kind = "security.new_login"
 )
@@ -163,6 +164,10 @@ var defs = []Def{
 	{Kind: PaymentFailed, Category: "billing", Defaults: Channels{true, true, true, false}, Coalesce: 24 * time.Hour, Urgency: "high",
 		TR: Words{Title: "Ödeme alınamadı", Body: "{summary}"},
 		EN: Words{Title: "A payment failed", Body: "{summary}"}},
+	// The extension_pause_notice e-mail goes out from the billing module.
+	{Kind: ExtensionPause, Category: "billing", Defaults: Channels{true, false, false, false}, Coalesce: 24 * time.Hour,
+		TR: Words{Title: "Bazı eklentiler duraklatılacak", Body: "{summary}"},
+		EN: Words{Title: "Some extensions will be paused", Body: "{summary}"}},
 	// The branded support_reply e-mail goes out from the support module.
 	{Kind: SupportReply, Category: "support", Defaults: Channels{true, true, true, false}, Coalesce: 10 * time.Minute,
 		TR: Words{Title: "Destek talebinize yanıt geldi", Body: "{subject}"},

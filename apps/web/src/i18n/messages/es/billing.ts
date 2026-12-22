@@ -113,6 +113,7 @@ const billing: Messages['billing'] = {
             upgrade: 'Mejora de plan',
             ai_credits: 'Paquete de créditos de IA',
             message_balance: 'Saldo de mensajes (retirado)',
+            extension: 'Extensión',
         },
         state: {
             open: 'Pendiente de pago',
@@ -167,6 +168,8 @@ const billing: Messages['billing'] = {
         pastDueNoDate: 'La renovación aún no está pagada.',
         trial: 'Su prueba termina dentro de {days} días.',
         trialToday: 'Su prueba termina hoy.',
+        trialPausing:
+            'El plan elegido no incluye estas extensiones; se pausarán cuando se pague: {extensions}.',
         link: 'Ir a Facturación',
     },
     admin: {

@@ -26,6 +26,11 @@ const codes: Messages['codes'] = {
         message_balance: '{amount} de saldo de mensajes',
         trial_days: '{days} días más de prueba',
         feature: '{feature} durante {days} días',
+        extensionFree: '{extension} gratis durante {months} meses',
+        extensionForever: '{extension} gratis para siempre',
+        extensionPercent: '{percent} % de descuento en {extension}',
+        extensionAmount: '{amount} de descuento en {extension}',
+        extensionMonths: ' durante {months} meses',
     },
     redeem: {
         title: 'Canjear un código',
@@ -59,6 +64,7 @@ const codes: Messages['codes'] = {
         message_balance: 'Saldo de mensajes (retirado)',
         trial_days: 'Ampliación de la prueba',
         feature: 'Función durante unos días',
+        extension: 'Extensión gratis o con descuento',
     },
     duration: {
         once: 'Un periodo',

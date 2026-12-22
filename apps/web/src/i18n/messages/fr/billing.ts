@@ -114,6 +114,7 @@ const billing: Messages['billing'] = {
             upgrade: 'Passage à un forfait supérieur',
             ai_credits: 'Pack de crédits IA',
             message_balance: 'Solde de messages (supprimé)',
+            extension: 'Extension',
         },
         state: {
             open: 'En attente de paiement',
@@ -170,6 +171,8 @@ const billing: Messages['billing'] = {
         pastDueNoDate: 'Le renouvellement n’est pas encore payé.',
         trial: 'Votre essai se termine dans {days} jours.',
         trialToday: 'Votre essai se termine aujourd’hui.',
+        trialPausing:
+            'Le forfait choisi n’inclut pas ces extensions ; elles seront suspendues à son paiement : {extensions}.',
         link: 'Aller à la facturation',
     },
     admin: {

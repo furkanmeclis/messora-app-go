@@ -11,7 +11,12 @@ VALUES (@key, @version, @kind, @runtime, @categories::text[], @content_hash, @ma
         @content, @locales, @guides, @icon, @state);
 
 -- name: EnsureExtensionSettings :exec
-INSERT INTO extension_settings (key) VALUES (@key) ON CONFLICT (key) DO NOTHING;
+-- The first published version of an extension seeds its settings: the
+-- manifest's price model and trial length. From then on the platform
+-- admin's price is the source of truth (migration 00129) and a later
+-- version's manifest changes nothing.
+INSERT INTO extension_settings (key, price_model, trial_days) VALUES (@key, @price_model, @trial_days)
+ON CONFLICT (key) DO NOTHING;
 
 -- name: ListExtensionVersions :many
 -- Every published version, newest first per extension (the admin panel).
@@ -48,8 +53,13 @@ UPDATE extension_versions SET state = 'live', state_changed_at = now()
 WHERE key = @key AND version = @version AND state = 'draft' AND state_changed_at IS NULL;
 
 -- name: UpdateExtensionSettings :one
+-- The platform admin's settings, prices (US cents, migration 00129) and
+-- trial length of an extension.
 UPDATE extension_settings
-SET featured = @featured, rollout = @rollout, workspace_ids = @workspace_ids::uuid[], updated_at = now(), updated_by = sqlc.narg(updated_by)
+SET featured = @featured, rollout = @rollout, workspace_ids = @workspace_ids::uuid[],
+    price_model = @price_model, price_month_cents = sqlc.narg(price_month_cents), price_year_cents = sqlc.narg(price_year_cents),
+    price_once_cents = sqlc.narg(price_once_cents), trial_days = @trial_days,
+    updated_at = now(), updated_by = sqlc.narg(updated_by)
 WHERE key = @key
 RETURNING *;
 

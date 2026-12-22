@@ -20,6 +20,9 @@ const (
 	RewardTrialDays       = "trial_days"
 	RewardFeature         = "feature"
 	RewardPeriodExtension = "period_extension"
+	// RewardExtension: Feature is the extension's name, Off what it takes
+	// off ("20%", "$5.00"; empty: free), Months how long (0: for good).
+	RewardExtension = "extension"
 )
 
 // ReferralUpdateData is the payload of a referral programme e-mail.
@@ -43,12 +46,24 @@ type ReferralUpdateData struct {
 	Days       int
 	Months     int
 	Feature    string
-	Until      time.Time
+	// FeatureNames are the extension's names per language (an extension
+	// reward; optional, a missing language uses Feature).
+	FeatureNames map[string]string
+	Off          string
+	Until        time.Time
 	// PanelURL opens the workspace's referrals page.
 	PanelURL string
 }
 
 func (ReferralUpdateData) kind() Kind { return ReferralUpdate }
+
+// FeatureIn is Feature in lang (the template's language).
+func (d ReferralUpdateData) FeatureIn(lang string) string {
+	if n := d.FeatureNames[lang]; n != "" {
+		return n
+	}
+	return d.Feature
+}
 
 func (d ReferralUpdateData) validate(v *validator) {
 	switch d.Stage {
@@ -77,6 +92,8 @@ func (d ReferralUpdateData) validate(v *validator) {
 				v.fail("Days or Months must be at least 1")
 			}
 			v.time("Until", d.Until)
+		case RewardExtension:
+			v.str("Feature", d.Feature)
 		default:
 			v.fail("RewardKind is unknown")
 		}

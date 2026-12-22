@@ -397,6 +397,19 @@ const errors: Messages['errors'] = {
     EXTENSION_NOT_OFFERED: 'Votre forfait ne propose pas cette extension.',
     EXTENSION_REQUIRES:
         'Installez d’abord les extensions dont celle-ci a besoin.',
+    EXTENSION_NEEDS_PERIOD:
+        'Payez d’abord le forfait ; les extensions s’achètent pour une période payée.',
+    EXTENSION_NOT_PURCHASABLE:
+        'Votre forfait ne vend pas cette extension : il l’inclut, ne la propose pas, ou elle est gratuite.',
+    EXTENSION_TRIAL_USED:
+        'Cet espace de travail a déjà essayé cette extension.',
+    EXTENSION_NO_TRIAL: 'Cette extension n’a pas d’essai gratuit.',
+    EXTENSION_NOT_PRICED:
+        'Cette extension n’a pas encore de prix ; demandez à Messora.',
+    EXTENSION_OWNED:
+        'L’espace de travail a déjà cette extension, ou elle attend la première proforma du forfait.',
+    EXTENSION_NOT_SUBSCRIBED:
+        'L’espace de travail n’a pas d’abonnement acheté à cette extension.',
     EXTENSION_PURCHASE_REQUIRED:
         'Cette extension est payante avec votre forfait ; achetez-la d’abord dans le Market.',
     EXTENSION_HAS_DEPENDENTS:

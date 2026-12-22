@@ -385,3 +385,20 @@ func TestInactiveRequires(t *testing.T) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
 }
+
+// The platform admin's price model decides whether an extension is free
+// (the default offer of a plan without a matrix row); without a settings
+// row the manifest's pricing does (Task 2.2, review M-1).
+func TestManifestOfferAdminModel(t *testing.T) {
+	plans, paid := []byte(`{}`), []byte(`[{"id":"s","model":"subscription"}]`)
+	m, err := ManifestOffer(plans, paid, "")
+	if err != nil || m.Free || DefaultOffer("starter", m) != OfferPurchasable {
+		t.Fatalf("manifest: %+v %v", m, err)
+	}
+	if m, _ := ManifestOffer(plans, paid, "free"); !m.Free || DefaultOffer("starter", m) != OfferIncluded {
+		t.Fatalf("admin free: %+v", m)
+	}
+	if m, _ := ManifestOffer(plans, []byte(`[{"id":"f","model":"free"}]`), "one_time"); m.Free {
+		t.Fatalf("admin one-time: %+v", m)
+	}
+}

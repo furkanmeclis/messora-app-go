@@ -275,7 +275,8 @@ func promoOf(r db.GetPromoCodeByCodeRow) db.PromoCode {
 		Credits: r.Credits, Days: r.Days, Feature: r.Feature, Duration: r.Duration, DurationPeriods: r.DurationPeriods, PlanKeys: r.PlanKeys,
 		Cycles: r.Cycles, StartsAt: r.StartsAt, EndsAt: r.EndsAt, MaxRedemptions: r.MaxRedemptions, PerCompanyLimit: r.PerCompanyLimit,
 		FirstPurchaseOnly: r.FirstPurchaseOnly, MinAmountCents: r.MinAmountCents, RedemptionCount: r.RedemptionCount, Active: r.Active,
-		Note: r.Note, CreatedBy: r.CreatedBy, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
+		Note: r.Note, CreatedBy: r.CreatedBy, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
+		ExtensionKey: r.ExtensionKey, ExtensionBenefit: r.ExtensionBenefit, ExtensionValue: r.ExtensionValue, ExtensionMonths: r.ExtensionMonths}
 }
 
 // checkCompany checks the company's own limits on c: how often it used
@@ -395,7 +396,7 @@ func (s *Service) discountDraft(ctx context.Context, q *db.Queries, d *draft) er
 		}
 		use = &codeUse{code: c, red: red}
 	}
-	amount, err := discountOn(use.code, *d.planKey, *d.cycle, d.net, d.prices)
+	amount, err := discountOn(use.code, *d.planKey, *d.cycle, d.net-d.extensions, d.prices)
 	if err != nil {
 		if d.promo != nil {
 			return err
@@ -512,11 +513,18 @@ func (s *Service) rewardsFor(fx *effects) *rewards.Service {
 func (s *Service) GrantReward(ctx context.Context, id uuid.UUID, r rewards.Reward, src rewards.Source) (rewards.Granted, error) {
 	var out rewards.Granted
 	err := s.tenantTx(ctx, id, func(ctx context.Context, q *db.Queries, fx *effects) error {
-		var err error
+		sub, err := s.lockForReward(ctx, q, r)
+		if err != nil {
+			return err
+		}
 		out, err = s.rewardsFor(fx).Grant(ctx, q, id, r, src)
 		if err != nil {
 			return err
 		}
+		if out.PlanChanged {
+			fx.invalidate = append(fx.invalidate, id)
+		}
+		s.afterReward(ctx, q, sub, id, fx, src.Label)
 		ch := map[string]any{"kind": r.Kind, "source": src.Kind, "label": src.Label}
 		if err := audit.RecordInTenant(ctx, q, audit.Entry{Action: "billing.reward", EntityType: "tenant", EntityID: &id, Changes: ch}); err != nil {
 			return err
@@ -524,6 +532,29 @@ func (s *Service) GrantReward(ctx context.Context, id uuid.UUID, r rewards.Rewar
 		return audit.Record(ctx, q, audit.Entry{Action: "tenant.reward", EntityType: "tenant", EntityID: &id, Tenant: &id, Changes: ch})
 	})
 	return out, err
+}
+
+// lockForReward takes the subscription's lock before an extension reward
+// is granted, so the billing job cannot issue the renewal meanwhile (nil:
+// another kind, nothing to lock).
+func (s *Service) lockForReward(ctx context.Context, q *db.Queries, r rewards.Reward) (*db.Subscription, error) {
+	if r.Kind != rewards.Extension {
+		return nil, nil
+	}
+	sub, err := s.ensure(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	return &sub, nil
+}
+
+// afterReward re-issues the open, unpaid renewal once an extension reward
+// is granted (sub from lockForReward; nil: nothing to do): a free right
+// takes the extension's line off, a discount applies to it at once.
+func (s *Service) afterReward(ctx context.Context, q *db.Queries, sub *db.Subscription, id uuid.UUID, fx *effects, label string) {
+	if sub != nil {
+		s.reissueRenewalOrLog(ctx, q, sub, id, fx, "extension reward "+label)
+	}
 }
 
 type trialAdapter struct {
@@ -599,6 +630,9 @@ func (a trialAdapter) ExtendTrial(ctx context.Context, q *db.Queries, id uuid.UU
 
 // rewardOf is the reward of a bonus code.
 func rewardOf(c db.PromoCode) rewards.Reward {
+	if c.Kind == PromoExtension {
+		return benefitReward(c.ExtensionKey, c.ExtensionBenefit, c.ExtensionValue, c.ExtensionMonths)
+	}
 	r := rewards.Reward{Kind: c.Kind, Credits: deref64(c.Credits), Days: int(deref64(c.Days))}
 	if c.Feature != nil {
 		r.Feature = entitlements.Feature(*c.Feature)
@@ -706,7 +740,8 @@ func previewOf(c db.PromoCode, pr Prices) api.PromoCodePreview {
 	return api.PromoCodePreview{Code: c.Code, Kind: api.PromoCodeKind(c.Kind), Percent: percentPtr(c.PercentBp), Amount: amountPtr(amount),
 		Currency: api.BillingCurrency(pr.Currency),
 		Credits:  c.Credits, Days: intPtr(c.Days), Feature: c.Feature, Duration: durationPtr(c.Duration), DurationPeriods: intPtr(c.DurationPeriods),
-		Quotes: []api.PromoQuote{}}
+		ExtensionBenefit: benefitToAPI(c.ExtensionKey, c.ExtensionBenefit, c.ExtensionValue, c.ExtensionMonths),
+		Quotes:           []api.PromoQuote{}}
 }
 
 func percentPtr(bp *int64) *string {
@@ -753,6 +788,10 @@ func (s *Service) Redeem(ctx context.Context, actor *principal.Principal, raw st
 		}
 		rw := s.rewardsFor(fx)
 		r := rewardOf(c)
+		sub, err := s.lockForReward(ctx, q, r)
+		if err != nil {
+			return err
+		}
 		if err := rewardErr(rw.Check(ctx, q, id, r)); err != nil {
 			return err
 		}
@@ -766,6 +805,7 @@ func (s *Service) Redeem(ctx context.Context, actor *principal.Principal, raw st
 		if g.PlanChanged {
 			fx.invalidate = append(fx.invalidate, id)
 		}
+		s.afterReward(ctx, q, sub, id, fx, "code "+c.Code)
 		if red, err = q.UpdatePromoRedemption(ctx, db.UpdatePromoRedemptionParams{ID: red.ID, Status: red.Status, PeriodsUsed: red.PeriodsUsed,
 			DiscountKurus: red.DiscountKurus, DiscountCents: red.DiscountCents, Reward: g.JSON(), ReleasedAt: red.ReleasedAt, ReleaseReason: red.ReleaseReason}); err != nil {
 			return err
@@ -846,7 +886,8 @@ func (s *Service) Codes(ctx context.Context) ([]api.PromoRedemption, error) {
 				PeriodsTotal: r.PeriodsTotal, PeriodsUsed: r.PeriodsUsed, DiscountKurus: r.DiscountKurus, DiscountCents: r.DiscountCents, ProformaID: r.ProformaID, Reward: r.Reward,
 				RedeemedBy: r.RedeemedBy, ReleasedAt: r.ReleasedAt, ReleaseReason: r.ReleaseReason, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt},
 				db.PromoCode{Kind: r.Kind, PercentBp: r.PercentBp, AmountCents: r.AmountCents, Credits: r.Credits, Days: r.Days, Feature: r.Feature,
-					Duration: r.Duration})
+					Duration: r.Duration, ExtensionKey: r.ExtensionKey, ExtensionBenefit: r.ExtensionBenefit, ExtensionValue: r.ExtensionValue,
+					ExtensionMonths: r.ExtensionMonths})
 		}
 		return nil
 	})
@@ -869,7 +910,8 @@ func redemptionToAPI(r db.PromoRedemption, c db.PromoCode) api.PromoRedemption {
 		Percent: percentPtr(c.PercentBp), Amount: amountPtr(c.AmountCents), Credits: c.Credits, Days: intPtr(c.Days), Feature: c.Feature,
 		Duration: durationPtr(c.Duration), PeriodsTotal: r.PeriodsTotal, PeriodsUsed: r.PeriodsUsed, DiscountTotal: FormatKurus(r.DiscountCents),
 		DiscountTotalTry: FormatKurus(r.DiscountKurus),
-		ProformaId:       r.ProformaID, CreatedAt: r.CreatedAt, ReleasedAt: r.ReleasedAt, ReleaseReason: r.ReleaseReason}
+		ProformaId:       r.ProformaID, CreatedAt: r.CreatedAt, ReleasedAt: r.ReleasedAt, ReleaseReason: r.ReleaseReason,
+		ExtensionBenefit: benefitToAPI(c.ExtensionKey, c.ExtensionBenefit, c.ExtensionValue, c.ExtensionMonths)}
 	var g rewards.Granted
 	if json.Unmarshal(r.Reward, &g) == nil {
 		if g.Credits > 0 {
@@ -879,6 +921,10 @@ func redemptionToAPI(r db.PromoRedemption, c db.PromoCode) api.PromoRedemption {
 		out.Reward.TrialEndsAt = g.TrialEndsAt
 		if g.Feature != "" {
 			out.Reward.Feature, out.Reward.FeatureExpiresAt = &g.Feature, g.FeatureExpiresAt
+		}
+		if g.Extension != "" {
+			b := api.PromoRewardExtensionBenefit(g.ExtensionBenefit)
+			out.Reward.Extension, out.Reward.ExtensionBenefit, out.Reward.ExtensionEndsAt = &g.Extension, &b, g.ExtensionEndsAt
 		}
 	}
 	return out

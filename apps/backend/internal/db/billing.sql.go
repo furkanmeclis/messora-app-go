@@ -649,7 +649,7 @@ func (q *Queries) GetRenewalProforma(ctx context.Context, periodStart *time.Time
 const getSubscription = `-- name: GetSubscription :one
 
 
-SELECT tenant_id, code, billing_cycle, period_start, period_end, pending_plan_key, pending_cycle, custom_price_kurus, grace_ends_at, read_only_since, status_reason, account_credit_kurus, proforma_seq, created_at, updated_at, contact_tier, pending_contact_tier, auto_renew, paytr_utoken_enc, custom_price_cents, account_credit_cents FROM subscriptions WHERE tenant_id = app_tenant_id()
+SELECT tenant_id, code, billing_cycle, period_start, period_end, pending_plan_key, pending_cycle, custom_price_kurus, grace_ends_at, read_only_since, status_reason, account_credit_kurus, proforma_seq, created_at, updated_at, contact_tier, pending_contact_tier, auto_renew, paytr_utoken_enc, custom_price_cents, account_credit_cents, pending_extensions FROM subscriptions WHERE tenant_id = app_tenant_id()
 `
 
 // Subscriptions and billing (docs/BILLING.md). Billing rows
@@ -683,12 +683,13 @@ func (q *Queries) GetSubscription(ctx context.Context) (Subscription, error) {
 		&i.PaytrUtokenEnc,
 		&i.CustomPriceCents,
 		&i.AccountCreditCents,
+		&i.PendingExtensions,
 	)
 	return i, err
 }
 
 const getSubscriptionForUpdate = `-- name: GetSubscriptionForUpdate :one
-SELECT tenant_id, code, billing_cycle, period_start, period_end, pending_plan_key, pending_cycle, custom_price_kurus, grace_ends_at, read_only_since, status_reason, account_credit_kurus, proforma_seq, created_at, updated_at, contact_tier, pending_contact_tier, auto_renew, paytr_utoken_enc, custom_price_cents, account_credit_cents FROM subscriptions WHERE tenant_id = app_tenant_id() FOR UPDATE
+SELECT tenant_id, code, billing_cycle, period_start, period_end, pending_plan_key, pending_cycle, custom_price_kurus, grace_ends_at, read_only_since, status_reason, account_credit_kurus, proforma_seq, created_at, updated_at, contact_tier, pending_contact_tier, auto_renew, paytr_utoken_enc, custom_price_cents, account_credit_cents, pending_extensions FROM subscriptions WHERE tenant_id = app_tenant_id() FOR UPDATE
 `
 
 func (q *Queries) GetSubscriptionForUpdate(ctx context.Context) (Subscription, error) {
@@ -716,6 +717,7 @@ func (q *Queries) GetSubscriptionForUpdate(ctx context.Context) (Subscription, e
 		&i.PaytrUtokenEnc,
 		&i.CustomPriceCents,
 		&i.AccountCreditCents,
+		&i.PendingExtensions,
 	)
 	return i, err
 }
@@ -1202,7 +1204,7 @@ func (q *Queries) InsertProforma(ctx context.Context, arg InsertProformaParams) 
 const insertSubscription = `-- name: InsertSubscription :one
 INSERT INTO subscriptions (code) VALUES ($1)
 ON CONFLICT DO NOTHING
-RETURNING tenant_id, code, billing_cycle, period_start, period_end, pending_plan_key, pending_cycle, custom_price_kurus, grace_ends_at, read_only_since, status_reason, account_credit_kurus, proforma_seq, created_at, updated_at, contact_tier, pending_contact_tier, auto_renew, paytr_utoken_enc, custom_price_cents, account_credit_cents
+RETURNING tenant_id, code, billing_cycle, period_start, period_end, pending_plan_key, pending_cycle, custom_price_kurus, grace_ends_at, read_only_since, status_reason, account_credit_kurus, proforma_seq, created_at, updated_at, contact_tier, pending_contact_tier, auto_renew, paytr_utoken_enc, custom_price_cents, account_credit_cents, pending_extensions
 `
 
 // A taken code (or an existing row) inserts nothing; the caller retries
@@ -1232,6 +1234,7 @@ func (q *Queries) InsertSubscription(ctx context.Context, code string) (Subscrip
 		&i.PaytrUtokenEnc,
 		&i.CustomPriceCents,
 		&i.AccountCreditCents,
+		&i.PendingExtensions,
 	)
 	return i, err
 }
@@ -2008,9 +2011,11 @@ func (q *Queries) ListProformas(ctx context.Context, lim int32) ([]Proforma, err
 }
 
 const listStaleUpgrades = `-- name: ListStaleUpgrades :many
-SELECT id, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, currency, plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus, buyer, seller, due_at, paid_at, fulfilled_at, voided_at, void_reason, created_by, created_at, updated_at, contact_tier, discount_kurus, promo_redemption_id, tax_name, tax_country, prices_include_tax, tax_exemption_code, tax_exemption_note FROM proformas WHERE tenant_id = app_tenant_id() AND kind = 'upgrade' AND status = 'open' AND paid_kurus = 0 AND due_at <= $1
+SELECT id, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, currency, plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus, buyer, seller, due_at, paid_at, fulfilled_at, voided_at, void_reason, created_by, created_at, updated_at, contact_tier, discount_kurus, promo_redemption_id, tax_name, tax_country, prices_include_tax, tax_exemption_code, tax_exemption_note FROM proformas WHERE tenant_id = app_tenant_id() AND kind IN ('upgrade', 'extension') AND status = 'open' AND paid_kurus = 0 AND due_at <= $1
 `
 
+// Prorated proformas (an upgrade, an extension bought mid-period, a
+// one-time extension) not paid by their due date: they lapse.
 func (q *Queries) ListStaleUpgrades(ctx context.Context, now time.Time) ([]Proforma, error) {
 	rows, err := q.db.Query(ctx, listStaleUpgrades, now)
 	if err != nil {
@@ -2596,7 +2601,7 @@ UPDATE subscriptions SET
     account_credit_kurus = $11, account_credit_cents = $12, contact_tier = $13,
     pending_contact_tier = $14, auto_renew = $15, updated_at = now()
 WHERE tenant_id = app_tenant_id()
-RETURNING tenant_id, code, billing_cycle, period_start, period_end, pending_plan_key, pending_cycle, custom_price_kurus, grace_ends_at, read_only_since, status_reason, account_credit_kurus, proforma_seq, created_at, updated_at, contact_tier, pending_contact_tier, auto_renew, paytr_utoken_enc, custom_price_cents, account_credit_cents
+RETURNING tenant_id, code, billing_cycle, period_start, period_end, pending_plan_key, pending_cycle, custom_price_kurus, grace_ends_at, read_only_since, status_reason, account_credit_kurus, proforma_seq, created_at, updated_at, contact_tier, pending_contact_tier, auto_renew, paytr_utoken_enc, custom_price_cents, account_credit_cents, pending_extensions
 `
 
 type UpdateSubscriptionParams struct {
@@ -2658,6 +2663,7 @@ func (q *Queries) UpdateSubscription(ctx context.Context, arg UpdateSubscription
 		&i.PaytrUtokenEnc,
 		&i.CustomPriceCents,
 		&i.AccountCreditCents,
+		&i.PendingExtensions,
 	)
 	return i, err
 }

@@ -1,0 +1,12 @@
+{{define "subject"}}Des extensions seront suspendues le {{.D.PauseAt.Format "02/01/2006"}}{{end}}
+{{define "preheader"}}Leurs données sont conservées ; achetez-les pour continuer à les utiliser.{{end}}
+{{define "title"}}Certaines extensions seront suspendues{{end}}
+{{define "reason"}}Vous recevez cet e-mail parce que les avis de facturation de votre abonnement Messora sont envoyés à cette adresse.{{end}}
+{{define "content"}}{{if .D.Plan}}Le {{.D.PauseAt.Format "02/01/2006"}}, {{with .C.TenantName}}l’espace de travail {{.}}{{else}}votre espace de travail{{end}} passe au forfait {{.D.Plan}}, qui n’inclut pas ces extensions :{{else}}Le forfait {{with .C.TenantName}}de l’espace de travail {{.}}{{else}}de votre espace de travail{{end}} n’inclut plus ces extensions, et le délai pendant lequel vous pouviez les garder prend fin le {{.D.PauseAt.Format "02/01/2006"}} :{{end}}
+{{range .D.ExtensionsIn "fr"}}- {{.}}
+{{end}}
+Elles seront alors suspendues, pas supprimées : leurs données et leurs réglages sont conservés. Achetez-les, ou choisissez un forfait qui les inclut, et elles fonctionnent de nouveau aussitôt.
+
+Voir les extensions :
+{{.D.ExtensionsURL}}
+{{end}}

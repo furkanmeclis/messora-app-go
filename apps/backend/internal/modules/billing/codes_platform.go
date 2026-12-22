@@ -38,6 +38,16 @@ type codeRules struct {
 	perCompany                       int64
 	firstPurchase                    bool
 	note                             string
+	// ext is the benefit of an extension code (nil otherwise).
+	ext *extBenefit
+}
+
+// extFields are an extension code's columns (nil without a benefit).
+func (r codeRules) extFields() (key, benefit *string, value, months *int64) {
+	if r.ext == nil {
+		return nil, nil, nil, nil
+	}
+	return &r.ext.key, &r.ext.benefit, r.ext.value, r.ext.months
 }
 
 // maxCodeAmountKurus bounds a fixed discount ($100,000 in cents).
@@ -150,6 +160,15 @@ func (s *Service) rulesOf(ctx context.Context, q *db.Queries, r api.PromoRules) 
 		if out.days, err = days(); err != nil {
 			return out, err
 		}
+	case PromoExtension:
+		b, err := extensionBenefitOf(r.ExtensionBenefit)
+		if err != nil {
+			return out, err
+		}
+		if err := checkExtensionKnown(ctx, q, b.key); err != nil {
+			return out, err
+		}
+		out.ext = &b
 	default:
 		return out, apperr.Validation("rules.kind", "Choose the kind of code.")
 	}
@@ -172,10 +191,12 @@ func (s *Service) CreateCode(ctx context.Context, admin *principal.Principal, in
 		if err != nil {
 			return err
 		}
+		ek, eb, ev, em := r.extFields()
 		c, err := q.InsertPromoCode(ctx, db.InsertPromoCodeParams{Code: code, Kind: r.kind, PercentBp: r.percentBP, AmountCents: r.amount,
 			Credits: r.credits, Days: r.days, Feature: r.feature, Duration: r.duration, DurationPeriods: r.durationPeriods, PlanKeys: r.planKeys,
 			Cycles: r.cycles, StartsAt: r.startsAt, EndsAt: r.endsAt, MaxRedemptions: r.maxRedemptions, PerCompanyLimit: r.perCompany,
-			FirstPurchaseOnly: r.firstPurchase, MinAmountCents: r.minAmount, Active: true, Note: r.note, CreatedBy: actorID(admin)})
+			FirstPurchaseOnly: r.firstPurchase, MinAmountCents: r.minAmount, Active: true, Note: r.note, CreatedBy: actorID(admin),
+			ExtensionKey: ek, ExtensionBenefit: eb, ExtensionValue: ev, ExtensionMonths: em})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return codeTaken(code)
 		}
@@ -203,7 +224,8 @@ func (s *Service) UpdateCode(ctx context.Context, admin *principal.Principal, id
 		// The same validation as a new code, with the code's own value.
 		rules := api.PromoRules{Kind: api.PromoCodeKind(c.Kind), Percent: percentPtr(c.PercentBp), Amount: amountPtr(c.AmountCents),
 			Credits: c.Credits, Days: intPtr(c.Days), Feature: c.Feature, Duration: durationPtr(c.Duration), DurationPeriods: intPtr(c.DurationPeriods),
-			PlanKeys: &in.PlanKeys, StartsAt: in.StartsAt, EndsAt: in.EndsAt, MaxRedemptions: in.MaxRedemptions, PerCompanyLimit: &in.PerCompanyLimit,
+			ExtensionBenefit: benefitToAPI(c.ExtensionKey, c.ExtensionBenefit, c.ExtensionValue, c.ExtensionMonths),
+			PlanKeys:         &in.PlanKeys, StartsAt: in.StartsAt, EndsAt: in.EndsAt, MaxRedemptions: in.MaxRedemptions, PerCompanyLimit: &in.PerCompanyLimit,
 			FirstPurchaseOnly: &in.FirstPurchaseOnly, MinAmount: in.MinAmount, Note: &in.Note}
 		cycles := in.Cycles
 		rules.Cycles = &cycles
@@ -266,7 +288,8 @@ func (s *Service) codeToAPI(c db.PromoCode, batchName *string, batchActive bool,
 		PlanKeys: c.PlanKeys, Cycles: make([]api.BillingCycle, len(c.Cycles)), StartsAt: c.StartsAt, EndsAt: c.EndsAt,
 		MaxRedemptions: c.MaxRedemptions, PerCompanyLimit: c.PerCompanyLimit, FirstPurchaseOnly: c.FirstPurchaseOnly,
 		MinAmount: amountPtr(c.MinAmountCents), RedemptionCount: c.RedemptionCount, DiscountTotal: FormatKurus(discount), DiscountTotalTry: FormatKurus(0), Active: c.Active,
-		State: api.PromoCodeState(CodeState(c, batchActive, s.now())), Note: c.Note, CreatedAt: c.CreatedAt}
+		State: api.PromoCodeState(CodeState(c, batchActive, s.now())), Note: c.Note, CreatedAt: c.CreatedAt,
+		ExtensionBenefit: benefitToAPI(c.ExtensionKey, c.ExtensionBenefit, c.ExtensionValue, c.ExtensionMonths)}
 	for i, x := range c.Cycles {
 		out.Cycles[i] = api.BillingCycle(x)
 	}
@@ -288,7 +311,8 @@ func listRowCode(r db.ListPromoCodesRow) db.PromoCode {
 		Credits: r.Credits, Days: r.Days, Feature: r.Feature, Duration: r.Duration, DurationPeriods: r.DurationPeriods, PlanKeys: r.PlanKeys,
 		Cycles: r.Cycles, StartsAt: r.StartsAt, EndsAt: r.EndsAt, MaxRedemptions: r.MaxRedemptions, PerCompanyLimit: r.PerCompanyLimit,
 		FirstPurchaseOnly: r.FirstPurchaseOnly, MinAmountCents: r.MinAmountCents, RedemptionCount: r.RedemptionCount, Active: r.Active,
-		Note: r.Note, CreatedBy: r.CreatedBy, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
+		Note: r.Note, CreatedBy: r.CreatedBy, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
+		ExtensionKey: r.ExtensionKey, ExtensionBenefit: r.ExtensionBenefit, ExtensionValue: r.ExtensionValue, ExtensionMonths: r.ExtensionMonths}
 }
 
 // ListCodes lists codes (platform admin).
@@ -448,7 +472,9 @@ func (s *Service) CreateBatch(ctx context.Context, admin *principal.Principal, i
 					codes = append(codes, c)
 				}
 			}
+			ek, eb, ev, em := r.extFields()
 			got, err := q.InsertPromoBatchCodes(ctx, db.InsertPromoBatchCodesParams{BatchID: b.ID, Kind: r.kind, PercentBp: r.percentBP,
+				ExtensionKey: ek, ExtensionBenefit: eb, ExtensionValue: ev, ExtensionMonths: em,
 				AmountCents: r.amount, Credits: r.credits, Days: r.days, Feature: r.feature, Duration: r.duration, DurationPeriods: r.durationPeriods,
 				PlanKeys: r.planKeys, Cycles: r.cycles, StartsAt: r.startsAt, EndsAt: r.endsAt, MaxRedemptions: r.maxRedemptions,
 				PerCompanyLimit: r.perCompany, FirstPurchaseOnly: r.firstPurchase, MinAmountCents: r.minAmount, Note: r.note,

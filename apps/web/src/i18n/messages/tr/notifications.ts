@@ -58,6 +58,7 @@ const notifications: Messages['notifications'] = {
         'plan.limit_reached': 'Bir plan limitine ulaşıldığında',
         'billing.payment_due': 'Bir ödeme günü yaklaştığında',
         'billing.payment_failed': 'Bir ödeme alınamadığında',
+        'billing.extension_pause': 'Eklentiler duraklatılacağında',
         'support.reply': 'Destek talebime yanıt geldiğinde',
         'security.new_login': 'Hesabıma yeni bir giriş yapıldığında',
     },

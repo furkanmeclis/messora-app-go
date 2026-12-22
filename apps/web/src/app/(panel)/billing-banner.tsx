@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { AlertTriangle, Clock, Lock } from 'lucide-react';
-import { getT } from '@/i18n/server';
-import { billingBanner, BILLING_PAGE } from '@/lib/billing';
+import { getLocale, getT } from '@/i18n/server';
+import { billingBanner, BILLING_PAGE, trialPausingNames } from '@/lib/billing';
 import { formatDate, type DisplayPrefs } from '@/lib/format';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 /**
  * The subscription's state on every page: read-only (red),
  * an unpaid renewal in its grace period (amber), a trial ending within
- * three days (info).
+ * three days (info), with the extensions the chosen plan pauses.
  */
 export async function BillingBanner({
     plan,
@@ -22,6 +22,8 @@ export async function BillingBanner({
     const b = billingBanner(plan);
     if (!b) return null;
     const t = await getT();
+    const pausing =
+        b.kind === 'trial' ? trialPausingNames(plan, await getLocale()) : [];
     const tone =
         b.kind === 'read_only'
             ? 'border-destructive/50 bg-destructive/10'
@@ -66,6 +68,13 @@ export async function BillingBanner({
                 aria-hidden
             />
             <strong className="font-semibold">{text}</strong>
+            {pausing.length ? (
+                <span data-testid="billing-banner-pausing">
+                    {t('billing.banner.trialPausing', {
+                        extensions: pausing.join(', '),
+                    })}
+                </span>
+            ) : null}
             <Link
                 href={BILLING_PAGE}
                 className="ml-auto font-medium text-primary underline-offset-4 hover:underline"

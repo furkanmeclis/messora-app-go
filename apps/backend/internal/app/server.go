@@ -433,7 +433,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	auto.SetFieldWriter(inbox)
 	// Billing: a read-only subscription stops sending, AI replies and
 	// automations. Meta's message fees are paid by each company to Meta.
-	bill := billing.New(pool, billing.Options{InvalidatePlan: planDB.Invalidate, Credits: credit, Notify: idsvc.NotifyBilling,
+	bill := billing.New(pool, billing.Options{InvalidatePlan: planDB.Invalidate, Plan: planDB.Limits, Credits: credit, Notify: idsvc.NotifyBilling,
 		Store: stores.Private, Logger: log, Sealer: sealer, LinkOrigin: idsvc.LinkOrigin,
 		// Card payments (PayTR) and the TCMB rate; the merchant and every
 		// business setting are in the platform panel.
@@ -543,11 +543,14 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// preflight F-25: workers follow within their TTL); built-ins behind
 	// an off platform switch are not in the Market (F-18).
 	out.market = extensions.New(pool, extensions.Options{Plans: func() entitlements.Provider { return out.plans }, Logger: log,
-		Invalidate: planDB.Invalidate, Flag: rt.Flag,
+		Invalidate: planDB.Invalidate, InvalidateAll: planDB.InvalidateAll, Flag: rt.Flag,
 		Sealer: sealer, PublicURL: cfg.ExtensionsPublicURL,
 		Origin: func(ctx context.Context) string { return hosts.URL(tenant.RequestHostOf(ctx)) },
 		// Removing an extension may delete its templates at Meta.
-		DeleteTemplate: ch.DeleteTemplate})
+		DeleteTemplate: ch.DeleteTemplate,
+		// Removing a bought extension stops its renewal; a reinstall
+		// within the paid period resumes it (docs/BILLING.md "Extensions").
+		OnInstalled: bill.ExtensionInstalled, OnRemoving: bill.ExtensionRemoving})
 	wireSearch(out.search, out.market, rt)
 	// The automation editor's extension triggers and actions are checked
 	// against the installed extensions.

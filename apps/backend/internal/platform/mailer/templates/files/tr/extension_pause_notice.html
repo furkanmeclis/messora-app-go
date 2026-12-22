@@ -1,0 +1,6 @@
+{{define "content"}}
+<p {{ui "p"}}>{{if .D.Plan}}{{date .D.PauseAt}} tarihinde {{with .C.TenantName}}<strong>{{.}}</strong> çalışma alanı{{else}}çalışma alanınız{{end}} <strong>{{.D.Plan}}</strong> planına geçiyor; bu plan şu eklentileri içermiyor:{{else}}{{with .C.TenantName}}<strong>{{.}}</strong> çalışma alanının{{else}}Çalışma alanınızın{{end}} planı artık şu eklentileri içermiyor ve onları kullanmaya devam edebileceğiniz süre {{date .D.PauseAt}} tarihinde bitiyor:{{end}}</p>
+{{range .D.ExtensionsIn "tr"}}<p {{ui "p"}}>• <strong>{{.}}</strong></p>
+{{end}}{{template "notice" (notice "warning" "Duraklatılır, silinmez." "Verileri ve ayarları korunur. Satın aldığınızda ya da onları içeren bir plan seçtiğinizde hemen yeniden çalışırlar.")}}
+{{template "button" (dict "URL" .D.ExtensionsURL "Label" "Eklentileri görün")}}
+{{end}}

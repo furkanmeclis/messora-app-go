@@ -45,6 +45,10 @@ type Options struct {
 	// DBProvider.Invalidate): installing, removing and restoring change
 	// the extension states. nil: nothing is cached.
 	Invalidate func(ids ...uuid.UUID)
+	// InvalidateAll drops every cached plan (entitlements
+	// DBProvider.InvalidateAll): a matrix edit changes the plan of every
+	// company on it. nil: nothing is cached.
+	InvalidateAll func()
 	// Flag reads a platform-wide switch (platformcfg); a built-in whose
 	// switch is off (the MCP server, the assistant) is not in the Market.
 	// nil: every switch is on.
@@ -62,6 +66,16 @@ type Options struct {
 	// DeleteTemplate deletes a WhatsApp template at Meta and in Messora
 	// (the channels service); uninstall's delete_meta_templates needs it.
 	DeleteTemplate func(ctx context.Context, id uuid.UUID) error
+	// OnInstalled is told, after the commit, that the context workspace
+	// installed extension key: billing resumes a bought subscription's
+	// renewal on a reinstall (docs/BILLING.md "Extensions"). nil: nothing
+	// to tell.
+	OnInstalled func(ctx context.Context, key string)
+	// OnRemoving runs before the context workspace removes extension key:
+	// billing stops a bought subscription's renewal. Its error fails the
+	// removal; undo (nil: nothing to undo) runs when the removal fails
+	// after it.
+	OnRemoving func(ctx context.Context, key string) (undo func(context.Context), err error)
 }
 
 // Service reads the market and installs extensions.
@@ -75,7 +89,10 @@ type Service struct {
 	origin         func(ctx context.Context) string
 	deleteTemplate func(ctx context.Context, id uuid.UUID) error
 	invalidatePlan func(ids ...uuid.UUID)
+	invalidateAll  func()
 	flag           func(ctx context.Context, key string) bool
+	onInstalled    func(ctx context.Context, key string)
+	onRemoving     func(ctx context.Context, key string) (func(context.Context), error)
 	// texts keeps the names and summaries the search reads (search.go).
 	texts textCache
 }
@@ -89,7 +106,7 @@ func New(pool *pgxpool.Pool, o Options) *Service {
 		o.PublicURL = connect.DefaultPublicURL
 	}
 	return &Service{pool: pool, q: db.New(pool), plans: o.Plans, log: o.Logger, sealer: o.Sealer, publicURL: o.PublicURL, origin: o.Origin,
-		deleteTemplate: o.DeleteTemplate, invalidatePlan: o.Invalidate, flag: o.Flag}
+		deleteTemplate: o.DeleteTemplate, invalidatePlan: o.Invalidate, invalidateAll: o.InvalidateAll, flag: o.Flag, onInstalled: o.OnInstalled, onRemoving: o.OnRemoving}
 }
 
 // errNotFound hides an extension the workspace may not see.
@@ -146,6 +163,10 @@ type version struct {
 	content  registry.Content
 	locales  map[string]map[string]string
 	guides   map[string]string
+	// priceModel is the platform admin's price model
+	// (extension_settings.price_model, the source of truth; "" before a
+	// settings row is read, then the manifest's pricing decides).
+	priceModel string
 }
 
 func decode(row db.ExtensionVersion) (version, error) {
@@ -185,8 +206,12 @@ func (v version) guide(lang string) string {
 	return v.guides[registry.Fallback]
 }
 
-// free reports whether installing costs nothing.
+// free reports whether installing costs nothing: the admin's price model,
+// else (no settings row) the manifest's pricing.
 func (v version) free() bool {
+	if v.priceModel != "" {
+		return v.priceModel == "free"
+	}
 	for _, p := range v.manifest.Pricing {
 		if p.Model != "free" {
 			return false
@@ -402,6 +427,9 @@ func (s *Service) visible(ctx context.Context, q *db.Queries) ([]version, error)
 		if err != nil {
 			s.log.ErrorContext(ctx, "extensions: a stored version does not decode", "key", row.Key, "version", row.Version, "err", err)
 			continue
+		}
+		if st, ok := g.settings[row.Key]; ok {
+			v.priceModel = st.PriceModel
 		}
 		out = append(out, v)
 	}

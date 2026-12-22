@@ -313,7 +313,7 @@ func (p *DBProvider) extCatalogue(ctx context.Context, now time.Time) (extCatalo
 		if len(req) > 0 {
 			c.requires[v.Key] = req
 		}
-		m, err := manifestOffer(v.Plans, v.Pricing)
+		m, err := ManifestOffer(v.Plans, v.Pricing, v.PriceModel)
 		if err != nil {
 			return c, fmt.Errorf("entitlements: offer of %s: %w", v.Key, err)
 		}

@@ -24,6 +24,11 @@ const codes = {
         message_balance: '{amount} message balance',
         trial_days: '{days} more trial days',
         feature: '{feature} for {days} days',
+        extensionFree: '{extension} free for {months} months',
+        extensionForever: '{extension} free for good',
+        extensionPercent: '{percent}% off {extension}',
+        extensionAmount: '{amount} off {extension}',
+        extensionMonths: ' for {months} months',
     },
     redeem: {
         title: 'Redeem a code',
@@ -57,6 +62,7 @@ const codes = {
         message_balance: 'Message balance (retired)',
         trial_days: 'Trial extension',
         feature: 'Feature for some days',
+        extension: 'Extension free or at a discount',
     },
     duration: {
         once: 'One period',

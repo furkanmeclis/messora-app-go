@@ -7,6 +7,7 @@ import {
     fromMinor,
     isBillingError,
     toMinor,
+    trialPausingNames,
     withTax,
 } from './billing.ts';
 
@@ -115,4 +116,25 @@ test('the most urgent billing banner wins', () => {
     assert.equal(billingBanner({ subscription_status: 'active' }), null);
     assert.equal(isBillingError('SUBSCRIPTION_READ_ONLY'), true);
     assert.equal(isBillingError('NOT_FOUND'), false);
+});
+
+test('the trial banner names the pausing extensions in the locale', () => {
+    const plan = {
+        trial_pausing_extensions: ['public-api', 'ai-agents', 'x-new'],
+        trial_pausing_extension_names: {
+            'public-api': { en: 'Public API', tr: 'Açık API' },
+            'ai-agents': { en: 'AI Agents', tr: 'AI ajanları' },
+        },
+    };
+    assert.deepEqual(trialPausingNames(plan, 'tr'), [
+        'Açık API',
+        'AI ajanları',
+        'x-new',
+    ]);
+    assert.deepEqual(trialPausingNames(plan, 'de'), [
+        'AI Agents',
+        'Public API',
+        'x-new',
+    ]);
+    assert.deepEqual(trialPausingNames(null, 'en'), []);
 });

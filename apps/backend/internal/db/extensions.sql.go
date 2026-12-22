@@ -101,11 +101,22 @@ func (q *Queries) DeleteExtensionInstallation(ctx context.Context, id uuid.UUID)
 }
 
 const ensureExtensionSettings = `-- name: EnsureExtensionSettings :exec
-INSERT INTO extension_settings (key) VALUES ($1) ON CONFLICT (key) DO NOTHING
+INSERT INTO extension_settings (key, price_model, trial_days) VALUES ($1, $2, $3)
+ON CONFLICT (key) DO NOTHING
 `
 
-func (q *Queries) EnsureExtensionSettings(ctx context.Context, key string) error {
-	_, err := q.db.Exec(ctx, ensureExtensionSettings, key)
+type EnsureExtensionSettingsParams struct {
+	Key        string
+	PriceModel string
+	TrialDays  int32
+}
+
+// The first published version of an extension seeds its settings: the
+// manifest's price model and trial length. From then on the platform
+// admin's price is the source of truth (migration 00129) and a later
+// version's manifest changes nothing.
+func (q *Queries) EnsureExtensionSettings(ctx context.Context, arg EnsureExtensionSettingsParams) error {
+	_, err := q.db.Exec(ctx, ensureExtensionSettings, arg.Key, arg.PriceModel, arg.TrialDays)
 	return err
 }
 
@@ -290,7 +301,7 @@ func (q *Queries) GetExtensionInstallation(ctx context.Context, extensionKey str
 }
 
 const getExtensionSettings = `-- name: GetExtensionSettings :one
-SELECT key, featured, rollout, workspace_ids, updated_at, updated_by FROM extension_settings WHERE key = $1
+SELECT key, featured, rollout, workspace_ids, updated_at, updated_by, price_model, price_month_cents, price_year_cents, price_once_cents, trial_days FROM extension_settings WHERE key = $1
 `
 
 func (q *Queries) GetExtensionSettings(ctx context.Context, key string) (ExtensionSetting, error) {
@@ -303,6 +314,11 @@ func (q *Queries) GetExtensionSettings(ctx context.Context, key string) (Extensi
 		&i.WorkspaceIds,
 		&i.UpdatedAt,
 		&i.UpdatedBy,
+		&i.PriceModel,
+		&i.PriceMonthCents,
+		&i.PriceYearCents,
+		&i.PriceOnceCents,
+		&i.TrialDays,
 	)
 	return i, err
 }
@@ -553,7 +569,7 @@ func (q *Queries) ListExtensionInstalledItems(ctx context.Context, installationI
 }
 
 const listExtensionSettings = `-- name: ListExtensionSettings :many
-SELECT key, featured, rollout, workspace_ids, updated_at, updated_by FROM extension_settings ORDER BY key
+SELECT key, featured, rollout, workspace_ids, updated_at, updated_by, price_model, price_month_cents, price_year_cents, price_once_cents, trial_days FROM extension_settings ORDER BY key
 `
 
 func (q *Queries) ListExtensionSettings(ctx context.Context) ([]ExtensionSetting, error) {
@@ -572,6 +588,11 @@ func (q *Queries) ListExtensionSettings(ctx context.Context) ([]ExtensionSetting
 			&i.WorkspaceIds,
 			&i.UpdatedAt,
 			&i.UpdatedBy,
+			&i.PriceModel,
+			&i.PriceMonthCents,
+			&i.PriceYearCents,
+			&i.PriceOnceCents,
+			&i.TrialDays,
 		); err != nil {
 			return nil, err
 		}
@@ -890,24 +911,39 @@ func (q *Queries) UpdateExtensionInstalledItem(ctx context.Context, arg UpdateEx
 
 const updateExtensionSettings = `-- name: UpdateExtensionSettings :one
 UPDATE extension_settings
-SET featured = $1, rollout = $2, workspace_ids = $3::uuid[], updated_at = now(), updated_by = $4
-WHERE key = $5
-RETURNING key, featured, rollout, workspace_ids, updated_at, updated_by
+SET featured = $1, rollout = $2, workspace_ids = $3::uuid[],
+    price_model = $4, price_month_cents = $5, price_year_cents = $6,
+    price_once_cents = $7, trial_days = $8,
+    updated_at = now(), updated_by = $9
+WHERE key = $10
+RETURNING key, featured, rollout, workspace_ids, updated_at, updated_by, price_model, price_month_cents, price_year_cents, price_once_cents, trial_days
 `
 
 type UpdateExtensionSettingsParams struct {
-	Featured     bool
-	Rollout      string
-	WorkspaceIds []uuid.UUID
-	UpdatedBy    *uuid.UUID
-	Key          string
+	Featured        bool
+	Rollout         string
+	WorkspaceIds    []uuid.UUID
+	PriceModel      string
+	PriceMonthCents *int64
+	PriceYearCents  *int64
+	PriceOnceCents  *int64
+	TrialDays       int32
+	UpdatedBy       *uuid.UUID
+	Key             string
 }
 
+// The platform admin's settings, prices (US cents, migration 00129) and
+// trial length of an extension.
 func (q *Queries) UpdateExtensionSettings(ctx context.Context, arg UpdateExtensionSettingsParams) (ExtensionSetting, error) {
 	row := q.db.QueryRow(ctx, updateExtensionSettings,
 		arg.Featured,
 		arg.Rollout,
 		arg.WorkspaceIds,
+		arg.PriceModel,
+		arg.PriceMonthCents,
+		arg.PriceYearCents,
+		arg.PriceOnceCents,
+		arg.TrialDays,
 		arg.UpdatedBy,
 		arg.Key,
 	)
@@ -919,6 +955,11 @@ func (q *Queries) UpdateExtensionSettings(ctx context.Context, arg UpdateExtensi
 		&i.WorkspaceIds,
 		&i.UpdatedAt,
 		&i.UpdatedBy,
+		&i.PriceModel,
+		&i.PriceMonthCents,
+		&i.PriceYearCents,
+		&i.PriceOnceCents,
+		&i.TrialDays,
 	)
 	return i, err
 }

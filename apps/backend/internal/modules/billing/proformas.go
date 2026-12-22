@@ -41,6 +41,12 @@ type line struct {
 	Quantity      int64  `json:"quantity"`
 	UnitKurus     int64  `json:"unit_kurus"`
 	NetKurus      int64  `json:"net_kurus"`
+	// Descriptions is the line in every panel language (an extension's
+	// line); Extension the extension it bills and ExtModel its price model
+	// (subscription or one_time): paying the proforma gives the right.
+	Descriptions map[string]string `json:"descriptions,omitempty"`
+	Extension    string            `json:"extension,omitempty"`
+	ExtModel     string            `json:"extension_model,omitempty"`
 }
 
 // party is the buyer or seller snapshot of a document.
@@ -132,6 +138,9 @@ type draft struct {
 	// prices are the buyer's currency and the prices the lines were made
 	// with (buyerPrices).
 	prices Prices
+	// extensions is the part of net that bills extensions: a plan's
+	// discount code does not touch it (spec §5.10).
+	extensions int64
 }
 
 func buyerOf(p db.BillingProfile) party {

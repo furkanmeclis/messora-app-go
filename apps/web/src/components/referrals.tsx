@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 export function useRewardSummary() {
     const t = useT();
     const money = useMoney();
+    const code = useCodeSummary();
     return (r: Schemas['ReferralReward']) => {
         switch (r.kind) {
             case 'ai_credits':
@@ -47,6 +48,17 @@ export function useRewardSummary() {
                     );
                 return t('referrals.summary.days', {
                     n: String(r.days ?? 0),
+                });
+            case 'extension':
+                return code({
+                    kind: 'extension',
+                    percent: null,
+                    amount: null,
+                    credits: null,
+                    days: null,
+                    feature: null,
+                    duration: null,
+                    extension_benefit: r.extension_benefit,
                 });
         }
     };

@@ -240,6 +240,7 @@ func TestMissingFields(t *testing.T) {
 		{CreditLow, CreditLowData{CreditType: "sms", Balance: -1}, []string{"CreditType", "Balance", "missing Threshold", "missing TopUpURL"}},
 		{ChannelAttention, ChannelAttentionData{ManageURL: "http://a.example.com"}, []string{"missing AccountName", "missing Reason", "ManageURL must be an absolute https URL"}},
 		{SMTPTest, SMTPTestData{SettingsURL: "/settings/email"}, []string{"missing SentAt", "SettingsURL must be an absolute https URL"}},
+		{ExtensionPauseNotice, ExtensionPauseNoticeData{}, []string{"missing Extensions", "missing PauseAt", "missing ExtensionsURL"}},
 		// Security mail must never carry an unsubscribe link.
 		{TwoFactorCode, TwoFactorCodeData{Common: Common{UnsubscribeURL: "https://a.example.com/u"}, Code: "1", ExpiresIn: time.Minute}, []string{"UnsubscribeURL is not allowed"}},
 		{Welcome, func() Data {
@@ -587,5 +588,32 @@ func TestFooterHelpLink(t *testing.T) {
 	}
 	if strings.Contains(e.Text, "messora.tech/en/help") || !strings.Contains(e.Text, "https://acme.example.com/contact") {
 		t.Errorf("a brand without a help center: %s", e.Text)
+	}
+}
+
+// The extension pause notice is written in the six panel languages, with
+// the plan change and the kept time's end.
+func TestExtensionPauseInSixLanguages(t *testing.T) {
+	r := renderer(t)
+	d := Sample(ExtensionPauseNotice, "en").(ExtensionPauseNoticeData)
+	grace := d
+	grace.Plan = ""
+	for _, loc := range append(append([]string(nil), Locales...), MoreLocales...) {
+		for _, data := range []ExtensionPauseNoticeData{d, grace} {
+			e, err := r.Email(ExtensionPauseNotice, loc, data)
+			if err != nil {
+				t.Fatalf("%s: %v", loc, err)
+			}
+			checkHTML(t, e.HTML, e.Subject, e.Preheader)
+			if !strings.Contains(e.HTML, `lang="`+loc+`"`) || !strings.Contains(e.Text, "Public API") || !strings.Contains(e.Text, "Webhooks") {
+				t.Errorf("%s: %q", loc, e.Text)
+			}
+			if loc != "en" && strings.Contains(e.Text, "You're receiving") {
+				t.Errorf("%s: left in English", loc)
+			}
+			if (data.Plan != "") != strings.Contains(e.Text, "Starter") {
+				t.Errorf("%s: plan %q", loc, data.Plan)
+			}
+		}
 	}
 }

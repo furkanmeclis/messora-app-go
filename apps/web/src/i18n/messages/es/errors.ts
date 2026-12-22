@@ -393,6 +393,19 @@ const errors: Messages['errors'] = {
         'Esta extensión no está activa en su espacio de trabajo.',
     EXTENSION_NOT_OFFERED: 'Su plan no ofrece esta extensión.',
     EXTENSION_REQUIRES: 'Instale primero las extensiones que esta necesita.',
+    EXTENSION_NEEDS_PERIOD:
+        'Pague primero el plan; las extensiones se compran para un periodo pagado.',
+    EXTENSION_NOT_PURCHASABLE:
+        'Su plan no vende esta extensión: la incluye, no la ofrece o es gratuita.',
+    EXTENSION_TRIAL_USED:
+        'Este espacio de trabajo ya ha probado esta extensión.',
+    EXTENSION_NO_TRIAL: 'Esta extensión no tiene prueba gratuita.',
+    EXTENSION_NOT_PRICED:
+        'Esta extensión aún no tiene precio; consulte a Messora.',
+    EXTENSION_OWNED:
+        'El espacio de trabajo ya tiene esta extensión o espera la primera proforma del plan.',
+    EXTENSION_NOT_SUBSCRIBED:
+        'El espacio de trabajo no tiene una suscripción comprada de esta extensión.',
     EXTENSION_PURCHASE_REQUIRED:
         'Esta extensión es de pago en su plan; cómprela primero en el Market.',
     EXTENSION_HAS_DEPENDENTS:

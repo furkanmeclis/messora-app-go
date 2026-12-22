@@ -1110,12 +1110,17 @@ type ExtensionRecord struct {
 }
 
 type ExtensionSetting struct {
-	Key          string
-	Featured     bool
-	Rollout      string
-	WorkspaceIds []pgtype.UUID
-	UpdatedAt    pgtype.Timestamptz
-	UpdatedBy    pgtype.UUID
+	Key             string
+	Featured        bool
+	Rollout         string
+	WorkspaceIds    []pgtype.UUID
+	UpdatedAt       pgtype.Timestamptz
+	UpdatedBy       pgtype.UUID
+	PriceModel      string
+	PriceMonthCents *int64
+	PriceYearCents  *int64
+	PriceOnceCents  *int64
+	TrialDays       int32
 }
 
 type ExtensionVersion struct {
@@ -2282,6 +2287,10 @@ type PromoCode struct {
 	UpdatedAt         pgtype.Timestamptz
 	AmountCents       *int64
 	MinAmountCents    *int64
+	ExtensionKey      *string
+	ExtensionBenefit  *string
+	ExtensionValue    *int64
+	ExtensionMonths   *int64
 }
 
 type PromoRedemption struct {
@@ -2528,6 +2537,7 @@ type Subscription struct {
 	PaytrUtokenEnc     []byte
 	CustomPriceCents   *int64
 	AccountCreditCents int64
+	PendingExtensions  []string
 }
 
 type SupportAccessGrant struct {
@@ -2739,6 +2749,19 @@ type TenantDomain struct {
 	VerificationToken *string
 	LastCheckedAt     pgtype.Timestamptz
 	LastCheckError    *string
+}
+
+type TenantExtensionDiscount struct {
+	ID           pgtype.UUID
+	TenantID     pgtype.UUID
+	ExtensionKey string
+	PercentBp    *int64
+	AmountCents  *int64
+	Source       string
+	StartsAt     pgtype.Timestamptz
+	EndsAt       pgtype.Timestamptz
+	Note         string
+	CreatedAt    pgtype.Timestamptz
 }
 
 type TenantExtensionRight struct {

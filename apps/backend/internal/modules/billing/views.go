@@ -64,6 +64,14 @@ func ProformaToAPI(f db.Proforma) api.Proforma {
 		}
 		out.Lines[i] = api.ProformaLine{Kind: kind, DescriptionTr: l.DescriptionTR, DescriptionEn: l.DescriptionEN, Quantity: l.Quantity,
 			UnitPrice: FormatKurus(l.UnitKurus), Net: FormatKurus(l.NetKurus)}
+		if len(l.Descriptions) > 0 {
+			d := l.Descriptions
+			out.Lines[i].Descriptions = &d
+		}
+		if l.Extension != "" {
+			k := l.Extension
+			out.Lines[i].Extension = &k
+		}
 	}
 	_ = json.Unmarshal(f.Buyer, &out.Buyer)
 	_ = json.Unmarshal(f.Seller, &out.Seller)
@@ -313,6 +321,13 @@ type MeBilling struct {
 	ReadOnly    bool
 	TrialEndsAt *time.Time
 	GraceEndsAt *time.Time
+	// TrialPausing are the installed extensions that pause when the plan
+	// chosen in the trial (its open proforma) is paid, in the trial's last
+	// three days (trialPausing).
+	TrialPausing []string
+	// TrialPausingNames are their names per panel language (key, then
+	// language).
+	TrialPausingNames map[string]map[string]string
 }
 
 // Me is the banner summary of tenant id.
@@ -328,5 +343,45 @@ func (s *Service) Me(ctx context.Context, id uuid.UUID) MeBilling {
 	if sub, err := s.q.GetSubscription(ctx); err == nil {
 		out.GraceEndsAt = sub.GraceEndsAt
 	}
+	if t.SubscriptionStatus == StatusTrial && t.TrialEndsAt != nil && !s.now().Before(t.TrialEndsAt.AddDate(0, 0, -TrialPauseBannerDays)) {
+		p, err := s.trialPausing(ctx, id)
+		if err != nil {
+			s.o.Logger.WarnContext(ctx, "read the extensions the trial's end pauses", "tenant_id", id, "err", err)
+		}
+		out.TrialPausing, out.TrialPausingNames = p.keys, p.names
+	}
 	return out
+}
+
+// TrialPauseBannerDays is how long before the trial's end the banner
+// lists the extensions the chosen plan pauses.
+const TrialPauseBannerDays = 3
+
+// trialPausing are the installed extensions of tenant id that pause when
+// the plan of its open plan proforma is paid: the plan does not include
+// them, no right gives them after now and they are not a line of that
+// proforma (bought in the trial). None without an open plan proforma.
+func (s *Service) trialPausing(ctx context.Context, id uuid.UUID) (pausing, error) {
+	var out pausing
+	err := s.tenantTx(ctx, id, func(ctx context.Context, q *db.Queries, _ *effects) error {
+		f, err := q.GetOpenPlanProforma(ctx)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil || f.PlanKey == nil {
+			return err
+		}
+		p, err := s.downgradePausing(ctx, q, *f.PlanKey, s.now())
+		if err != nil {
+			return err
+		}
+		bought := lineKeys(f.Lines)
+		for _, k := range p.keys {
+			if _, ok := bought[k]; !ok {
+				out.add(k, p.names[k])
+			}
+		}
+		return nil
+	})
+	return out, err
 }

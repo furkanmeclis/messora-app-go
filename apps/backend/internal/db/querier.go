@@ -587,9 +587,16 @@ type Querier interface {
 	// its syncs for a day and delivers a webhook again for up to 7 days, so
 	// nothing it asked for comes later.
 	EndReplacedOnboardings(ctx context.Context) (int64, error)
+	// A bought subscription ends at @at (an upgrade to a plan that includes
+	// it: the unused days became account credit).
+	EndRightAt(ctx context.Context, arg EndRightAtParams) error
 	EndSupportGrant(ctx context.Context, id uuid.UUID) (SupportAccessGrant, error)
 	EnsureCoexistenceImport(ctx context.Context, phoneNumberID string) error
-	EnsureExtensionSettings(ctx context.Context, key string) error
+	// The first published version of an extension seeds its settings: the
+	// manifest's price model and trial length. From then on the platform
+	// admin's price is the source of truth (migration 00129) and a later
+	// version's manifest changes nothing.
+	EnsureExtensionSettings(ctx context.Context, arg EnsureExtensionSettingsParams) error
 	// The Google section of the platform admin panel (migration 00092,
 	// docs/GOOGLE.md): the stored index status of the website's pages.
 	EnsureGoogleIndexState(ctx context.Context, site string) error
@@ -614,12 +621,22 @@ type Querier interface {
 	// (contacts.ExpireImports). Running and queued imports are left alone.
 	ExpiredContactImports(ctx context.Context, arg ExpiredContactImportsParams) ([]ExpiredContactImportsRow, error)
 	ExpiredDataExports(ctx context.Context, now *time.Time) ([]DataRequest, error)
+	// Paying the period after @from (or entering the grace after it) extends
+	// the context company's bought subscriptions of @keys that reach @from to
+	// @to.
+	ExtendBoughtRights(ctx context.Context, arg ExtendBoughtRightsParams) (int64, error)
 	// A payload named a deleted person by some of @hashes (@matching) and so
 	// gave their other names (@hashes): those are remembered too, as of the
 	// deletion.
 	ExtendForgotten(ctx context.Context, arg ExtendForgottenParams) error
+	// A renewal unpaid at the period's end (past due): the bought
+	// subscriptions not cancelled that end at @from run on to the grace's end.
+	ExtendRenewingRights(ctx context.Context, arg ExtendRenewingRightsParams) (int64, error)
 	// The last day's webhooks of a connection (the panel's health card).
 	ExtensionDeliveryStats(ctx context.Context, connectionID uuid.UUID) (ExtensionDeliveryStatsRow, error)
+	// Whether @key is an extension with settings (an extension benefit names
+	// one).
+	ExtensionKnown(ctx context.Context, key string) (bool, error)
 	ExtensionRolloutTenants(ctx context.Context, ids []uuid.UUID) ([]ExtensionRolloutTenantsRow, error)
 	FailAccountDeletion(ctx context.Context, arg FailAccountDeletionParams) (AccountDeletion, error)
 	FailCampaignExport(ctx context.Context, arg FailCampaignExportParams) error
@@ -744,11 +761,24 @@ type Querier interface {
 	GetDefaultCard(ctx context.Context) (SavedCard, error)
 	GetDefaultPhoneNumber(ctx context.Context) (PhoneNumber, error)
 	GetEmailVerification(ctx context.Context, tokenHash []byte) (GetEmailVerificationRow, error)
+	// Modules as extensions, Stage 2 (docs/superpowers/specs/2026-12-13-
+	// modules-as-extensions-design.md §5.4–5.6): buying extensions. Billing
+	// writes as the platform role scoped to one company (app.tenant_id).
+	// An extension as billing sells it to a company on @plan_key: the platform
+	// admin's price (US cents), the newest live version's name and locales
+	// (the proforma line's texts), plans (the offer without a matrix row) and
+	// requires, the plan's matrix cell ('': none, the manifest's default) and
+	// the context company's plan_overrides (its feature switches).
+	GetExtensionBilling(ctx context.Context, arg GetExtensionBillingParams) (GetExtensionBillingRow, error)
 	GetExtensionConnection(ctx context.Context, id uuid.UUID) (ExtensionConnection, error)
 	GetExtensionDelivery(ctx context.Context, id uuid.UUID) (ExtensionDelivery, error)
+	// The context company's newest discount on @extension_key running at @at.
+	GetExtensionDiscountAt(ctx context.Context, arg GetExtensionDiscountAtParams) (TenantExtensionDiscount, error)
 	GetExtensionInstallation(ctx context.Context, extensionKey string) (ExtensionInstallation, error)
 	GetExtensionRecord(ctx context.Context, arg GetExtensionRecordParams) (ExtensionRecord, error)
 	GetExtensionSettings(ctx context.Context, key string) (ExtensionSetting, error)
+	// The platform admin's trial length of @key (0: no trial).
+	GetExtensionTrialDays(ctx context.Context, key string) (int32, error)
 	// The Messora Market (migration 00098, docs/EXTENSIONS.md): one published
 	// version of an extension.
 	GetExtensionVersion(ctx context.Context, arg GetExtensionVersionParams) (ExtensionVersion, error)
@@ -1048,6 +1078,9 @@ type Querier interface {
 	InsertExtensionConsent(ctx context.Context, arg InsertExtensionConsentParams) error
 	// An inbound webhook, once per dedup key: no row when it was seen already.
 	InsertExtensionDelivery(ctx context.Context, arg InsertExtensionDeliveryParams) (uuid.UUID, error)
+	// A discount on the context company's extension line (a code's or a
+	// referral reward's benefit; platform role).
+	InsertExtensionDiscount(ctx context.Context, arg InsertExtensionDiscountParams) (TenantExtensionDiscount, error)
 	InsertExtensionInstallation(ctx context.Context, arg InsertExtensionInstallationParams) (ExtensionInstallation, error)
 	InsertExtensionInstalledItem(ctx context.Context, arg InsertExtensionInstalledItemParams) error
 	// The messora-extensions service publishes a registry folder (platform role).
@@ -1313,6 +1346,8 @@ type Querier interface {
 	// Every company with its subscription (platform panel), optionally one
 	// status.
 	ListBillingSubscriptions(ctx context.Context, arg ListBillingSubscriptionsParams) ([]ListBillingSubscriptionsRow, error)
+	// The context company's bought rights (source purchase) valid at @at.
+	ListBoughtRightsAt(ctx context.Context, at time.Time) ([]TenantExtensionRight, error)
 	ListCampaignEvents(ctx context.Context, campaignID uuid.UUID) ([]CampaignEvent, error)
 	ListCampaignExports(ctx context.Context, campaignID uuid.UUID) ([]CampaignExport, error)
 	ListCampaignPauses(ctx context.Context, campaignID uuid.UUID) ([]CampaignPause, error)
@@ -1384,6 +1419,11 @@ type Querier interface {
 	ListFeedbackAttachments(ctx context.Context, ids []uuid.UUID) ([]SupportAttachment, error)
 	ListGooglePages(ctx context.Context, site string) ([]GoogleUrlInspection, error)
 	ListGooglePagesDue(ctx context.Context, arg ListGooglePagesDueParams) ([]string, error)
+	// Modules as extensions (spec §5.6): the companies on @plan_key with
+	// @extension_key installed, with the end of their paid period and of
+	// Messora's trial (platform role: a matrix edit takes the extension out of
+	// the plan and gives each a grace right until its period ends).
+	ListGraceCandidates(ctx context.Context, arg ListGraceCandidatesParams) ([]ListGraceCandidatesRow, error)
 	// The history import of every coexistence number whose history was asked
 	// for or arrived: waiting until Meta sends the first part (finished_at is
 	// of an earlier import then).
@@ -1409,7 +1449,9 @@ type Querier interface {
 	ListLiveExtensionKeys(ctx context.Context) ([]ListLiveExtensionKeysRow, error)
 	// The newest live version of every extension with what the entitlements
 	// need of its manifest: requires, plans (included/visible) and pricing
-	// (each a JSON array or object, empty when absent).
+	// (each a JSON array or object, empty when absent), and the platform
+	// admin's price model (the source of truth; '' without a settings row,
+	// then the manifest's pricing decides).
 	ListLiveExtensionRequires(ctx context.Context) ([]ListLiveExtensionRequiresRow, error)
 	// The versions in the market; the workspace sees the newest one its rollout
 	// includes.
@@ -1463,6 +1505,8 @@ type Querier interface {
 	// coexistence).
 	ListOnboardingsHoldingData(ctx context.Context) ([]uuid.UUID, error)
 	ListOpenContactIdentityConflicts(ctx context.Context, lim int32) ([]ListOpenContactIdentityConflictsRow, error)
+	// The context company's open proformas of kind extension for @extension_key.
+	ListOpenExtensionProformas(ctx context.Context, extensionKey string) ([]Proforma, error)
 	ListOpenInvitations(ctx context.Context) ([]ListOpenInvitationsRow, error)
 	ListOpenPartnerCreditLots(ctx context.Context, customerID uuid.UUID) ([]PartnerCreditLot, error)
 	ListOpenPartnerCreditLotsFor(ctx context.Context, ids []uuid.UUID) ([]PartnerCreditLot, error)
@@ -1512,6 +1556,10 @@ type Querier interface {
 	ListPhoneNumbers(ctx context.Context) ([]ListPhoneNumbersRow, error)
 	// Every tenant's requests (platform role), newest first.
 	ListPlanChangeRequests(ctx context.Context, arg ListPlanChangeRequestsParams) ([]ListPlanChangeRequestsRow, error)
+	// The context company's grace rights of a matrix edit (note "plan …") that
+	// end after @from_at and by @to_at: the extension pauses then unless
+	// something else gives it.
+	ListPlanGraceEnding(ctx context.Context, arg ListPlanGraceEndingParams) ([]TenantExtensionRight, error)
 	// Modules as extensions (migration 00127): what one plan offers of each
 	// extension with a row in the matrix (a missing row means the manifest's
 	// default).
@@ -1552,6 +1600,9 @@ type Querier interface {
 	// Connections whose clean-up did not finish (the tick queues it again, and
 	// deletes them after two days whatever the third party answers).
 	ListRemovingExtensionConnections(ctx context.Context) ([]ExtensionConnection, error)
+	// The context company's bought subscriptions that run to @period_end and
+	// are not cancelled: each is a line of the renewal of the period after.
+	ListRenewingRights(ctx context.Context, periodEnd time.Time) ([]TenantExtensionRight, error)
 	// The context company's extension rights valid at @at (the application
 	// role): started, and not ended or permanent.
 	ListRightsAt(ctx context.Context, at time.Time) ([]TenantExtensionRight, error)
@@ -1559,6 +1610,8 @@ type Querier interface {
 	// starting later (the entitlements provider; a later start ends its
 	// cache early).
 	ListRightsNotEndedAt(ctx context.Context, at time.Time) ([]TenantExtensionRight, error)
+	// Every company's rights to @extension_key valid at @at (platform role).
+	ListRightsOfExtensionAt(ctx context.Context, arg ListRightsOfExtensionAtParams) ([]ListRightsOfExtensionAtRow, error)
 	ListRolePermissions(ctx context.Context) ([]ListRolePermissionsRow, error)
 	// ── Roles ───────────────────────────────────────────────────────────────────
 	ListRoles(ctx context.Context) ([]Role, error)
@@ -1571,6 +1624,8 @@ type Querier interface {
 	ListSignInMemberships(ctx context.Context, userID uuid.UUID) ([]ListSignInMembershipsRow, error)
 	ListStalePartnerSends(ctx context.Context, arg ListStalePartnerSendsParams) ([]PartnerMessage, error)
 	ListStaleSupportAttachments(ctx context.Context, arg ListStaleSupportAttachmentsParams) ([]SupportAttachment, error)
+	// Prorated proformas (an upgrade, an extension bought mid-period, a
+	// one-time extension) not paid by their due date: they lapse.
 	ListStaleUpgrades(ctx context.Context, now time.Time) ([]Proforma, error)
 	// A ticket's files (internal ones only for the platform role).
 	ListSupportAttachments(ctx context.Context, ticketID *uuid.UUID) ([]SupportAttachment, error)
@@ -1678,6 +1733,10 @@ type Querier interface {
 	// Every change of a customer's credits locks the customer first, so the
 	// ledger's operations on one customer run one after the other.
 	LockPartnerCustomer(ctx context.Context, id uuid.UUID) (PartnerCustomer, error)
+	// Serialises the matrix edits of one plan (the platform admin's editor):
+	// the requirement check and the grace rights see the cells the other
+	// edit committed.
+	LockPlanMatrix(ctx context.Context, planKey string) error
 	// Serialises the limit checks of campaigns sharing an account. Advisory
 	// locks are database-wide, so the key names the tenant too.
 	LockPortfolio(ctx context.Context, accountID uuid.UUID) error
@@ -1777,6 +1836,11 @@ type Querier interface {
 	// messages and campaigns stay with it. A row of another workspace is never
 	// moved: the account must belong to the number's workspace.
 	MovePhoneNumber(ctx context.Context, arg MovePhoneNumberParams) (int64, error)
+	// The period's end moved forward (a period_extension reward, the admin's
+	// extend_days or comp_months): the bought subscriptions not cancelled
+	// that end at one of @ends (the old period end, the grace's end) move to
+	// @to_at with the period.
+	MoveRenewingRights(ctx context.Context, arg MoveRenewingRightsParams) (int64, error)
 	// Usernames can be given up and taken by someone else: it belongs to the
 	// person who writes with it now.
 	MoveUsernameIdentity(ctx context.Context, arg MoveUsernameIdentityParams) error
@@ -2153,6 +2217,9 @@ type Querier interface {
 	SetAccountMessagingLimit(ctx context.Context, arg SetAccountMessagingLimitParams) error
 	// An older change never replaces a newer one.
 	SetAddressBookName(ctx context.Context, arg SetAddressBookNameParams) error
+	// The company cancels (or keeps) the renewal of a bought subscription
+	// valid at @at.
+	SetBoughtRightCancel(ctx context.Context, arg SetBoughtRightCancelParams) (int64, error)
 	SetCampaignEndReason(ctx context.Context, arg SetCampaignEndReasonParams) error
 	SetCampaignOffer(ctx context.Context, arg SetCampaignOfferParams) error
 	SetCampaignPauseInfo(ctx context.Context, arg SetCampaignPauseInfoParams) (Campaign, error)
@@ -2226,6 +2293,8 @@ type Querier interface {
 	SetPartnerCustomerLowNotified(ctx context.Context, arg SetPartnerCustomerLowNotifiedParams) error
 	SetPartnerCustomerUnlimited(ctx context.Context, arg SetPartnerCustomerUnlimitedParams) (PartnerCustomer, error)
 	SetPaytrCallbackOutcome(ctx context.Context, arg SetPaytrCallbackOutcomeParams) (PaytrCallback, error)
+	// Extensions bought without a paid period: lines of the next plan proforma.
+	SetPendingExtensions(ctx context.Context, keys []string) error
 	// ── Numbers ────────────────────────────────────────────────────────────────
 	SetPhoneNumberNotificationOnly(ctx context.Context, arg SetPhoneNumberNotificationOnlyParams) (PhoneNumber, error)
 	// Values from a webhook; NULL (or an empty limit) keeps what is stored.
@@ -2430,6 +2499,8 @@ type Querier interface {
 	// A restored item: the row it is now, its name and the fingerprint of its
 	// restored state.
 	UpdateExtensionInstalledItem(ctx context.Context, arg UpdateExtensionInstalledItemParams) error
+	// The platform admin's settings, prices (US cents, migration 00129) and
+	// trial length of an extension.
 	UpdateExtensionSettings(ctx context.Context, arg UpdateExtensionSettingsParams) (ExtensionSetting, error)
 	UpdateFeedbackItem(ctx context.Context, arg UpdateFeedbackItemParams) (FeedbackItem, error)
 	UpdateMediaAsset(ctx context.Context, arg UpdateMediaAssetParams) (MediaAsset, error)

@@ -860,7 +860,7 @@ the Market.
 tenant in the API process only; worker processes (webhook fan-out, AI
 replies, automation runs) follow within 30 s. The matrix is cached for every
 tenant for the same 30 s: an SQL edit of `extension_plan_rules` shows within
-30 s (Stage 3's matrix editor calls `InvalidateAll`).
+30 s; the matrix editor (§15.5) calls `InvalidateAll`.
 
 ### 15.4 Existing workspaces: the hand-install report
 
@@ -1023,3 +1023,47 @@ API and workers start with the extensions already installed. Step 1 (the
 switches) still comes first. Without real companies (only test
 companies), accepting the gap is fine too.
 
+### 15.5 Prices, trials and the matrix editor (admin)
+
+Spec §5.3–5.6. The platform admin sets, per extension, on
+`PATCH /platform/extensions/{key}` (migration 00129, columns of
+`extension_settings`):
+
+- `pricing` — replaced as a whole: `model` `free` | `one_time` |
+  `subscription`; `price_month_cents` (required for a subscription),
+  `price_year_cents` (NULL = ten monthly prices), `price_once_cents`
+  (required for one-time). US cents; Turkish companies pay them in TL at
+  `try_price_rates`, as the plans do. A missing amount is a 422.
+- `trial_days` — 0 to 60, once per company and extension; a free extension
+  has none: setting the price to free clears it, free with a trial is a
+  422.
+
+The manifest's `pricing` only names the models; the amounts live here.
+The admin's `model` is the source of truth (also for the default offer of a
+plan without a matrix row: free → included). The manifest only seeds the
+settings row when an extension is first published (its model and longest
+trial; migration 00130 seeded the rows no admin had touched). Making a free
+extension paid first writes an explicit `included` cell for every plan that
+included it only by default, so no company loses it mid-period; taking it
+out of such a plan is then a matrix edit with its grace rights. Buying is in
+docs/BILLING.md "Extensions".
+
+`PATCH /platform/plans/{key}/extensions` sets cells of the plan's matrix
+row (`{"rules": {"<extension>": "included" | "purchasable" | "hidden"}}`).
+An extension cannot be included where an extension it requires is hidden
+(422 on `rules.<key>`). The edit drops every cached plan
+(`DBProvider.InvalidateAll`) and is recorded in the platform audit log
+(`platform.plan_extensions`).
+
+Taking an extension out of a plan (included → purchasable or hidden): a
+downgrade keeps a paid period to its end; without one it applies at once.
+Every company on the plan with the extension installed and a current period
+gets a right with source `grace` until that period ends — the later of
+`period_end` and a past-due company's `grace_ends_at`, or the end of
+Messora's trial for a company on trial — unless a right already reaches
+that far. The grace right is recorded in the company's own audit log
+(`extension.grace`). The answer's `grace` counts, per extension, the rights
+`granted` and the companies it applied to at once (`applied_now`). Edits of
+one plan are serialised (an advisory lock per plan). The editor reads the
+live manifest version, as the entitlements do. The notice to those
+companies comes with the downgrade notices (Stage 2, Task 2.3).

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -322,6 +323,19 @@ func (s *Service) SaveSettings(ctx context.Context, v api.ReferralSettings) (api
 		return v, err
 	}
 	err = s.tx(ctx, func(ctx context.Context, q *db.Queries) error {
+		for _, t := range v.Tiers {
+			b := t.Reward.ExtensionBenefit
+			if t.Reward.Kind != api.ReferralRewardKindExtension || b == nil {
+				continue
+			}
+			known, err := q.ExtensionKnown(ctx, b.Extension)
+			if err != nil {
+				return err
+			}
+			if !known {
+				return apperr.Validation("tiers", fmt.Sprintf("Tier %d: there is no extension %q.", t.Referrals, b.Extension))
+			}
+		}
 		if v.RefereeDiscountCode != nil {
 			c, err := q.GetPromoCodeByCode(ctx, *v.RefereeDiscountCode)
 			if errors.Is(err, pgx.ErrNoRows) {

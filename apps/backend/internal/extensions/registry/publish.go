@@ -167,7 +167,38 @@ func publishOne(ctx context.Context, q *db.Queries, e Extension, o Options, r *R
 		return err
 	}
 	r.Outcome = Published
-	return q.EnsureExtensionSettings(ctx, e.Key)
+	model, trial := SeedPricing(e.Manifest)
+	return q.EnsureExtensionSettings(ctx, db.EnsureExtensionSettingsParams{Key: e.Key, PriceModel: model, TrialDays: trial})
+}
+
+// SeedPricing is the price model and trial length a manifest's pricing
+// seeds a new settings row with (modules as extensions, Task 2.2): a
+// subscription when any price is one, else one-time when any is, else
+// free; the longest trial, never on a free extension. Amounts are the
+// platform admin's: a seeded paid model has none until the admin sets
+// them, and billing refuses to sell it meanwhile.
+func SeedPricing(manifest []byte) (string, int32) {
+	var m struct {
+		Pricing []struct {
+			Model     string `json:"model"`
+			TrialDays int32  `json:"trial_days"`
+		} `json:"pricing"`
+	}
+	_ = json.Unmarshal(manifest, &m)
+	model, trial := "free", int32(0)
+	for _, p := range m.Pricing {
+		switch {
+		case p.Model == "subscription":
+			model = "subscription"
+		case p.Model == "one_time" && model == "free":
+			model = "one_time"
+		}
+		trial = max(trial, min(p.TrialDays, 60))
+	}
+	if model == "free" {
+		trial = 0
+	}
+	return model, trial
 }
 
 // isUniqueViolation reports a unique violation: another publisher stored
