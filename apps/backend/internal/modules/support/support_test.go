@@ -165,6 +165,7 @@ func TestTicketsForAIClients(t *testing.T) {
 		{AuthorKind: api.SupportMessageAuthorKindSupport, Author: &api.SupportPerson{Id: agent, Name: "Destek Ali", Email: &mail}},
 		{AuthorKind: api.SupportMessageAuthorKindCustomer, Author: &api.SupportPerson{Id: uuid.New(), Name: "Ayşe", Email: &mail}},
 		{AuthorKind: api.SupportMessageAuthorKindSystem},
+		{AuthorKind: api.SupportMessageAuthorKindSystem, Author: &api.SupportPerson{Id: agent, Name: "Destek Ali"}},
 	}
 	supportTeamForAIClient(msgs)
 	if a := msgs[0].Author; a.Name != "Messora" || a.Id != uuid.Nil || a.Email != nil {
@@ -173,8 +174,8 @@ func TestTicketsForAIClients(t *testing.T) {
 	if a := msgs[1].Author; a.Name != "Ayşe" || a.Email != nil {
 		t.Errorf("member reply: %+v", a)
 	}
-	if msgs[2].Author != nil {
-		t.Errorf("system: %+v", msgs[2].Author)
+	if msgs[2].Author != nil || msgs[3].Author != nil {
+		t.Errorf("system: %+v %+v", msgs[2].Author, msgs[3].Author)
 	}
 	for _, p := range []*principal.Principal{{MCP: &principal.MCP{}}, {Assistant: &principal.Assistant{}}} {
 		if !aiClient(p) {
