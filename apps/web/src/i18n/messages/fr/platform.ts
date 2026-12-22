@@ -94,6 +94,26 @@ const platform: Messages['platform'] = {
             'Tous les espaces de travail de la plateforme, du plus récent au plus ancien.',
         search: 'Rechercher par nom, adresse ou domaine',
         allStatuses: 'Tous les statuts',
+        region: {
+            source: {
+                owner: 'choisie par le propriétaire',
+                signup: 'choisie à l’inscription',
+                derived: 'déduite de la langue',
+                admin: 'définie par un admin',
+                backfill: 'remplie automatiquement',
+            },
+            allRegions: 'Toutes les régions',
+            allSources: 'Toute origine',
+            needsReview: 'À vérifier',
+            change: 'Modifier',
+            confirm: 'Confirmer',
+            title: 'Modifier la région de l’entreprise',
+            warning:
+                'La région détermine la devise et la taxe. Les documents existants gardent leur devise ; les nouvelles factures pro forma utilisent la devise et la taxe de la nouvelle région. Les deux journaux d’audit enregistrent le changement et sa raison.',
+            country: 'Pays',
+            reason: 'Raison',
+            save: 'Modifier la région',
+        },
         create: 'Nouvelle entreprise',
         empty: 'Aucune entreprise ne correspond.',
         more: 'Charger plus',
@@ -104,6 +124,7 @@ const platform: Messages['platform'] = {
             subscription: 'Abonnement',
             members: 'Membres',
             created: 'Créée le',
+            region: 'Région',
         },
         status: {
             active: 'Active',
@@ -216,6 +237,7 @@ const platform: Messages['platform'] = {
         members: '{count} membre|{count} membres',
     },
     users: {
+        region: 'Région',
         title: 'Comptes',
         description: 'Les personnes de toutes les entreprises.',
         search: 'Rechercher par e-mail ou nom',

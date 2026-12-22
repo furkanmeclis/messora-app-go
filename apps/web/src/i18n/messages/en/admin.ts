@@ -353,6 +353,9 @@ const admin = {
             terms_url: 'Terms of service',
             cookies_url: 'Cookie policy (optional)',
             data_request_url: 'Data request form (optional)',
+            kvkk_url: 'KVKK disclosure (optional)',
+            kvkk_urlHint:
+                'Shown to people whose region is Türkiye; empty hides the link.',
             data_request_urlHint:
                 'Also the data deletion address given to Meta.',
         },

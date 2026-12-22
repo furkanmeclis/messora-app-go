@@ -93,6 +93,26 @@ const platform: Messages['platform'] = {
         description: 'Alle Workspaces der Plattform, neueste zuerst.',
         search: 'Nach Name, Adresse oder Domain suchen',
         allStatuses: 'Alle Status',
+        region: {
+            source: {
+                owner: 'vom Inhaber gewählt',
+                signup: 'bei der Registrierung gewählt',
+                derived: 'aus der Sprache abgeleitet',
+                admin: 'von einem Admin festgelegt',
+                backfill: 'automatisch ausgefüllt',
+            },
+            allRegions: 'Alle Regionen',
+            allSources: 'Jede Herkunft',
+            needsReview: 'Zu prüfen',
+            change: 'Ändern',
+            confirm: 'Bestätigen',
+            title: 'Region des Unternehmens ändern',
+            warning:
+                'Die Region bestimmt Währung und Steuer. Bestehende Belege behalten ihre Währung; neue Proformarechnungen verwenden Währung und Steuer der neuen Region. Beide Audit-Logs erfassen die Änderung und den Grund.',
+            country: 'Land',
+            reason: 'Grund',
+            save: 'Region ändern',
+        },
         create: 'Neues Unternehmen',
         empty: 'Keine passenden Unternehmen.',
         more: 'Mehr laden',
@@ -103,6 +123,7 @@ const platform: Messages['platform'] = {
             subscription: 'Abonnement',
             members: 'Mitglieder',
             created: 'Erstellt',
+            region: 'Region',
         },
         status: {
             active: 'Aktiv',
@@ -216,6 +237,7 @@ const platform: Messages['platform'] = {
         members: '{count} Mitglied|{count} Mitglieder',
     },
     users: {
+        region: 'Region',
         title: 'Konten',
         description: 'Personen aller Unternehmen.',
         search: 'Nach E-Mail oder Name suchen',

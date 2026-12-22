@@ -94,6 +94,26 @@ const platform: Messages['platform'] = {
             'Todos los espacios de trabajo de la plataforma, los más recientes primero.',
         search: 'Buscar por nombre, dirección o dominio',
         allStatuses: 'Todos los estados',
+        region: {
+            source: {
+                owner: 'elegida por el propietario',
+                signup: 'elegida al registrarse',
+                derived: 'deducida del idioma',
+                admin: 'fijada por un admin',
+                backfill: 'rellenada automáticamente',
+            },
+            allRegions: 'Todas las regiones',
+            allSources: 'Cualquier origen',
+            needsReview: 'Por revisar',
+            change: 'Cambiar',
+            confirm: 'Confirmar',
+            title: 'Cambiar la región de la empresa',
+            warning:
+                'La región determina la moneda y el impuesto. Los documentos existentes conservan su moneda; las nuevas facturas proforma usan la moneda y el impuesto de la nueva región. Ambos registros de auditoría guardan el cambio y el motivo.',
+            country: 'País',
+            reason: 'Motivo',
+            save: 'Cambiar región',
+        },
         create: 'Nueva empresa',
         empty: 'Ninguna empresa coincide.',
         more: 'Cargar más',
@@ -104,6 +124,7 @@ const platform: Messages['platform'] = {
             subscription: 'Suscripción',
             members: 'Miembros',
             created: 'Creada',
+            region: 'Región',
         },
         status: {
             active: 'Activa',
@@ -216,6 +237,7 @@ const platform: Messages['platform'] = {
         members: '{count} miembro|{count} miembros',
     },
     users: {
+        region: 'Región',
         title: 'Cuentas',
         description: 'Personas de todas las empresas.',
         search: 'Buscar por correo electrónico o nombre',

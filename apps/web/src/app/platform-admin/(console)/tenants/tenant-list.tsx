@@ -4,7 +4,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Building2, Copy, ExternalLink, Eye } from 'lucide-react';
 import { useFormatDateTime } from '@/components/display-preferences';
+import { useMemo } from 'react';
 import { useLocale, useT } from '@/i18n/client';
+import { countryName, countryOptions } from '@/lib/countries';
 import type { Schemas } from '@/lib/types';
 import {
     EmptyState,
@@ -13,6 +15,7 @@ import {
     type AdminColumn,
 } from '../admin-table';
 import { SubscriptionBadge, TenantStatusBadge } from '../badges';
+import { COUNTRY_SOURCES, NEEDS_REVIEW } from '../table-params';
 
 type Tenant = Schemas['PlatformTenant'];
 type Plan = Pick<Schemas['PlatformPlan'], 'key' | 'name_tr' | 'name_en'>;
@@ -31,7 +34,9 @@ function usePlanName(plans: Plan[]) {
 /** The subscription and plan filters of the company list. */
 export function TenantSelects({ plans }: { plans: Plan[] }) {
     const t = useT();
+    const locale = useLocale();
     const planName = usePlanName(plans);
+    const countries = useMemo(() => countryOptions(locale), [locale]);
     return (
         <>
             <FilterSelect
@@ -51,6 +56,25 @@ export function TenantSelects({ plans }: { plans: Plan[] }) {
                         label: planName(p.key),
                     })),
                     { value: 'none', label: t('admin.tenants.noPlan') },
+                ]}
+            />
+            <FilterSelect
+                param="country"
+                label={t('platform.tenants.region.allRegions')}
+                options={countries}
+            />
+            <FilterSelect
+                param="country_source"
+                label={t('platform.tenants.region.allSources')}
+                options={[
+                    {
+                        value: NEEDS_REVIEW,
+                        label: t('platform.tenants.region.needsReview'),
+                    },
+                    ...COUNTRY_SOURCES.map((s) => ({
+                        value: s,
+                        label: t(`platform.tenants.region.source.${s}`),
+                    })),
                 ]}
             />
         </>
@@ -77,6 +101,7 @@ export function TenantList({
     const router = useRouter();
     const fmt = useFormatDateTime();
     const planName = usePlanName(plans);
+    const locale = useLocale();
     const columns: AdminColumn<Tenant>[] = [
         {
             id: 'name',
@@ -106,6 +131,22 @@ export function TenantList({
                 <span className="font-mono text-xs">
                     {r.primary_host ?? '—'}
                 </span>
+            ),
+        },
+        {
+            id: 'region',
+            header: t('platform.tenants.columns.region'),
+            csv: (r) => r.country,
+            cell: (r) => (
+                <div className="text-sm whitespace-nowrap">
+                    {r.country ? countryName(r.country, locale) : '—'}
+                    {(r.country_source === 'derived' ||
+                        r.country_source === 'backfill') && (
+                        <div className="text-xs text-amber-600 dark:text-amber-400">
+                            {t('platform.tenants.region.needsReview')}
+                        </div>
+                    )}
+                </div>
             ),
         },
         {
