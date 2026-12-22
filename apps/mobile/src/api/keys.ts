@@ -37,6 +37,7 @@ export const qk = {
     users: (ws: string) => wsKey(ws, 'users'),
     tags: (ws: string) => wsKey(ws, 'tags'),
     settings: (ws: string) => wsKey(ws, 'settings'),
+    region: (ws: string) => wsKey(ws, 'settings-region'),
     conversations: (ws: string, f?: ConversationFilters) =>
         f
             ? wsKey(ws, 'conversations', normalizeFilters(f))

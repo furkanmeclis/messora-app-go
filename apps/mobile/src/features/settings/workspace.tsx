@@ -8,11 +8,12 @@ import { qk } from '@/api/keys';
 import { useApi, useCan } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
 import { localeNames, isLocale } from '@/i18n/config';
-import { useT } from '@/i18n/i18n';
+import { useI18n } from '@/i18n/i18n';
 import { WorkspaceAvatar } from '@/navigation/workspace-switcher';
 import { Form, FormItem, FormSection, StateView } from '@/ui/kit';
 
 import { InfoRow, openWeb, SettingsPage } from './common';
+import { countryName } from './region';
 
 const cap = (s: string) => (s ? s[0]!.toLocaleUpperCase() + s.slice(1) : s);
 
@@ -22,7 +23,7 @@ const cap = (s: string) => (s ? s[0]!.toLocaleUpperCase() + s.slice(1) : s);
  * gets a direct link). Plans and billing are never shown in the app.
  */
 export function WorkspaceSettingsScreen() {
-    const t = useT();
+    const { t, locale } = useI18n();
     const can = useCan();
     const { api, ws } = useApi();
     const { colors } = useTheme();
@@ -32,6 +33,14 @@ export function WorkspaceSettingsScreen() {
         queryKey: qk.settings(ws.id),
         enabled: allowed,
         queryFn: async () => (await unwrap(api.GET('/settings'))).data,
+    });
+    // The company's region and its billing; changed only on the web.
+    // Older servers do not have it: the section is then left out.
+    const region = useQuery({
+        queryKey: qk.region(ws.id),
+        enabled: allowed,
+        retry: false,
+        queryFn: async () => (await unwrap(api.GET('/settings/region'))).data,
     });
 
     const frame = (children: ReactNode) => (
@@ -102,6 +111,35 @@ export function WorkspaceSettingsScreen() {
                     value={String(s.time_format)}
                 />
             </FormSection>
+            {region.data ? (
+                <FormSection
+                    title={t('settings.companyRegion')}
+                    footer={
+                        region.data.locked
+                            ? t('settings.companyRegionLocked')
+                            : t('settings.companyRegionHint')
+                    }
+                >
+                    <InfoRow
+                        testID="workspace-region"
+                        label={t('settings.companyRegionCountry')}
+                        value={countryName(region.data.country, locale)}
+                    />
+                    <InfoRow
+                        testID="workspace-billing"
+                        label={t('settings.companyRegionBilling')}
+                        value={
+                            region.data.billing.currency === 'TRY'
+                                ? t('settings.billingTry', {
+                                      tax:
+                                          region.data.billing
+                                              .tax_included_name ?? 'KDV',
+                                  })
+                                : t('settings.billingUsd')
+                        }
+                    />
+                </FormSection>
+            ) : null}
             <FormSection title={t('settings.security')}>
                 <InfoRow
                     label={t('settings.sessionLifetime')}

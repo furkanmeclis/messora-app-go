@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Clock, Smartphone } from 'lucide-react-native';
+import { Clock, Languages, Smartphone } from 'lucide-react-native';
 import { useState } from 'react';
 
 import { unwrap, type Schemas } from '@/api/client';
@@ -23,16 +23,21 @@ import {
 } from '@/ui/kit';
 
 import { InfoRow, SettingsPage, useBack } from './common';
+import { CountrySheet, countryFlag } from './country-sheet';
 import { Flag, LanguageSheet } from './language-sheet';
+import { countryName, regionDefaults } from './region';
 import { TimeZoneSheet } from './time-zone-sheet';
 import { zoneCity } from './time-zones';
 
 /** What changed between the stored profile and the form. */
 export function profileChanges(
-    user: Pick<Schemas['User'], 'name' | 'locale' | 'timezone'>,
-    form: { name: string; locale: string; timezone: string },
+    user: Pick<Schemas['User'], 'name' | 'locale' | 'timezone' | 'country'>,
+    form: { name: string; locale: string; timezone: string; country?: string },
 ): Schemas['UpdateMeRequest'] {
     const out: Schemas['UpdateMeRequest'] = {};
+    // Older servers send no region; it is sent only when it was changed.
+    if (form.country && form.country !== user.country)
+        out.country = form.country;
     if (form.name.trim() !== user.name) out.name = form.name.trim();
     if (form.locale !== user.locale) out.locale = form.locale;
     if (form.timezone.trim() !== user.timezone)
@@ -79,11 +84,23 @@ function ProfileForm({
         isLocale(user.locale) ? user.locale : 'en',
     );
     const [timezone, setTimezone] = useState(user.timezone);
-    const [picking, setPicking] = useState<'language' | 'zone' | null>(null);
+    const [country, setCountry] = useState(user.country);
+    const [picking, setPicking] = useState<
+        'language' | 'zone' | 'country' | null
+    >(null);
     const [now] = useState(() => new Date());
     const device = deviceTimeZone();
     const zone = safeTimeZone(timezone);
-    const changes = profileChanges(user, { name, locale, timezone });
+    const changes = profileChanges(user, { name, locale, timezone, country });
+    // A new region offers its language and time zone; nothing changes
+    // until the person accepts.
+    const suggested =
+        country && country !== user.country ? regionDefaults(country) : null;
+    const offer =
+        suggested &&
+        (suggested.locale !== locale || suggested.timezone !== timezone)
+            ? suggested
+            : null;
     const errors = useFormErrors<'name'>();
     const save = useMutation({
         mutationFn: async () =>
@@ -135,6 +152,38 @@ function ProfileForm({
                         maxLength={100}
                         {...errors.field('name')}
                     />
+                </FormSection>
+                <FormSection
+                    title={t('settings.region')}
+                    footer={t('settings.regionHint')}
+                >
+                    <FormItem
+                        testID="profile-country"
+                        title={
+                            country
+                                ? `${countryFlag(country)}  ${countryName(country, uiLocale)}`
+                                : t('settings.regionNone')
+                        }
+                        chevron
+                        onPress={() => setPicking('country')}
+                    />
+                    {offer ? (
+                        <FormItem
+                            testID="profile-region-defaults"
+                            title={t('settings.regionDefaults', {
+                                language: localeNames[offer.locale],
+                                timezone: zoneCity(offer.timezone, uiLocale),
+                            })}
+                            tone="accent"
+                            leading={
+                                <Languages color={colors.primary} size={20} />
+                            }
+                            onPress={() => {
+                                setLocale(offer.locale);
+                                setTimezone(offer.timezone);
+                            }}
+                        />
+                    ) : null}
                 </FormSection>
                 <FormSection
                     title={t('settings.accountLanguage')}
@@ -189,6 +238,13 @@ function ProfileForm({
                 options={locales}
                 onClose={() => setPicking(null)}
                 onPick={setLocale}
+            />
+            <CountrySheet
+                visible={picking === 'country'}
+                title={t('settings.region')}
+                value={country}
+                onClose={() => setPicking(null)}
+                onPick={setCountry}
             />
             <TimeZoneSheet
                 visible={picking === 'zone'}
