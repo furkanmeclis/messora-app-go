@@ -132,6 +132,14 @@ func planGrace(cands []graceCandidate, rights []db.ListRightsOfExtensionAtRow, n
 // no live version (a draft or disabled extension keeps its cells).
 func liveManifests(ctx context.Context, q *db.Queries) (map[string]version, error) {
 	out := map[string]version{}
+	settings, err := q.ListExtensionSettings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	models := map[string]string{}
+	for _, st := range settings {
+		models[st.Key] = st.PriceModel
+	}
 	for _, list := range []func(context.Context) ([]db.ExtensionVersion, error){q.ListLiveExtensionVersions, q.ListExtensionVersions} {
 		rows, err := list(ctx)
 		if err != nil {
@@ -147,6 +155,7 @@ func liveManifests(ctx context.Context, q *db.Queries) (map[string]version, erro
 			if err != nil {
 				return nil, err
 			}
+			v.priceModel = models[row.Key]
 			out[row.Key] = v
 		}
 	}

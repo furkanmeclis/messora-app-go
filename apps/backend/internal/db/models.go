@@ -2535,6 +2535,7 @@ type Subscription struct {
 	PaytrUtokenEnc     []byte
 	CustomPriceCents   *int64
 	AccountCreditCents int64
+	PendingExtensions  []string
 }
 
 type SupportAccessGrant struct {

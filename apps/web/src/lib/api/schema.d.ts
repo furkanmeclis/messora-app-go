@@ -9297,6 +9297,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/extensions/{extensionKey}/purchase': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Buy an extension
+         * @description Buys an extension the plan sells (`offer.state` purchasable) at the platform admin's price, in the workspace's currency (TL at the TL price rate in Türkiye, else US dollars). A subscription follows the plan's cycle: during a paid period a proforma of kind `extension` for the days left of the period (`price × days left ÷ period days`), active when it is paid and renewed with the plan from then on (a line on each renewal); without a paid period (Messora's trial, read-only, never paid) the extension waits (`effect` pending) and becomes a line of the next plan proforma, active with the period it pays. A one-time extension: a proforma of kind `extension` at once, permanent when it is paid, whatever plan the workspace moves to. An unpaid `extension` proforma lapses at its due date; buying again replaces an unpaid one. 409 EXTENSION_NOT_PURCHASABLE when the plan includes it, does not offer it or it is free; 409 EXTENSION_NOT_PRICED while the admin has set no price; 409 EXTENSION_OWNED when the workspace has it already (bought, waiting, or a right that covers it); 409 RENEWAL_DUE while a renewal is past due; 409 BILLING_PROFILE_REQUIRED without invoice details. Not in the mobile app.
+         */
+        post: operations['purchaseExtension'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/extensions/{extensionKey}/cancel': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a bought extension at the period's end
+         * @description A bought subscription stays active to the end of the paid period and is not renewed (no refund of the current period); an open, unpaid renewal is re-issued without its line. An extension waiting for the first plan proforma is dropped from it. 409 EXTENSION_NOT_SUBSCRIBED when the workspace has no bought subscription of it.
+         */
+        post: operations['cancelExtensionSubscription'];
+        /**
+         * Keep renewing a cancelled extension
+         * @description Undoes a cancellation before the period ends: the extension is renewed with the plan again (an open, unpaid renewal is re-issued with its line). 409 EXTENSION_NOT_SUBSCRIBED when the workspace has no bought subscription of it.
+         */
+        delete: operations['resumeExtensionSubscription'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/extensions/{extensionKey}/installation/restore': {
         parameters: {
             query?: never;
@@ -22002,6 +22050,12 @@ export interface components {
             kind: 'item' | 'discount';
             description_tr: string;
             description_en: string;
+            /** @description The line in every panel language (tr, en, de, es, fr, it) when it has more than two (an extension's line, from its locales). */
+            descriptions?: {
+                [key: string]: string;
+            };
+            /** @description The extension a line bills (an extension's line only). */
+            extension?: string;
             /** Format: int64 */
             quantity: number;
             unit_price: components['schemas']['Amount'];
@@ -22023,10 +22077,15 @@ export interface components {
             /** @description The reference grouped for reading, e.g. MSR-4F8K-002C-7. */
             reference_display: string;
             /**
-             * @description message_balance: a retired message balance top-up (earlier proformas only; none is issued any more).
+             * @description message_balance: a retired message balance top-up (earlier proformas only; none is issued any more). extension: an extension bought during a paid period (prorated) or a one-time extension.
              * @enum {string}
              */
-            kind: 'subscription' | 'upgrade' | 'ai_credits' | 'message_balance';
+            kind:
+                | 'subscription'
+                | 'upgrade'
+                | 'ai_credits'
+                | 'message_balance'
+                | 'extension';
             status: components['schemas']['ProformaStatus'];
             renewal: boolean;
             lines: components['schemas']['ProformaLine'][];
@@ -22199,6 +22258,43 @@ export interface components {
         };
         BillingPlanChangeResultResponse: {
             data: components['schemas']['BillingPlanChangeResult'];
+            meta: components['schemas']['Meta'];
+        };
+        ExtensionPurchaseRequest: {
+            /** @description Optional: a subscription follows the plan's cycle; a cycle given during a paid period must be the plan's (422 otherwise). */
+            cycle?: components['schemas']['BillingCycle'];
+        };
+        ExtensionPurchaseResult: {
+            /**
+             * @description proforma: pay it to activate the extension; pending: a line of the next plan proforma.
+             * @enum {string}
+             */
+            effect: 'proforma' | 'pending';
+            proforma: components['schemas']['Proforma'] | null;
+            subscription: components['schemas']['ExtensionSubscription'];
+        };
+        ExtensionPurchaseResultResponse: {
+            data: components['schemas']['ExtensionPurchaseResult'];
+            meta: components['schemas']['Meta'];
+        };
+        ExtensionSubscription: {
+            extension: string;
+            /**
+             * @description active: a bought right valid now; pending: waits for the first plan proforma; none: neither.
+             * @enum {string}
+             */
+            state: 'active' | 'pending' | 'none';
+            /** @enum {string|null} */
+            model: 'subscription' | 'one_time' | null;
+            /**
+             * Format: date-time
+             * @description The end of the paid right (null: permanent or none).
+             */
+            ends_at: string | null;
+            cancel_at_period_end: boolean;
+        };
+        ExtensionSubscriptionResponse: {
+            data: components['schemas']['ExtensionSubscription'];
             meta: components['schemas']['Meta'];
         };
         CreateBillingProformaRequest: {
@@ -41213,6 +41309,79 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['UninstallExtensionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    purchaseExtension: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                'application/json': components['schemas']['ExtensionPurchaseRequest'];
+            };
+        };
+        responses: {
+            /** @description What happened */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ExtensionPurchaseResultResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    cancelExtensionSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The extension's subscription */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ExtensionSubscriptionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    resumeExtensionSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The extension's subscription */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ExtensionSubscriptionResponse'];
                 };
             };
             default: components['responses']['Error'];

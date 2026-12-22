@@ -151,6 +151,10 @@ type version struct {
 	content  registry.Content
 	locales  map[string]map[string]string
 	guides   map[string]string
+	// priceModel is the platform admin's price model
+	// (extension_settings.price_model, the source of truth; "" before a
+	// settings row is read, then the manifest's pricing decides).
+	priceModel string
 }
 
 func decode(row db.ExtensionVersion) (version, error) {
@@ -190,8 +194,12 @@ func (v version) guide(lang string) string {
 	return v.guides[registry.Fallback]
 }
 
-// free reports whether installing costs nothing.
+// free reports whether installing costs nothing: the admin's price model,
+// else (no settings row) the manifest's pricing.
 func (v version) free() bool {
+	if v.priceModel != "" {
+		return v.priceModel == "free"
+	}
 	for _, p := range v.manifest.Pricing {
 		if p.Model != "free" {
 			return false
@@ -407,6 +415,9 @@ func (s *Service) visible(ctx context.Context, q *db.Queries) ([]version, error)
 		if err != nil {
 			s.log.ErrorContext(ctx, "extensions: a stored version does not decode", "key", row.Key, "version", row.Version, "err", err)
 			continue
+		}
+		if st, ok := g.settings[row.Key]; ok {
+			v.priceModel = st.PriceModel
 		}
 		out = append(out, v)
 	}

@@ -13264,6 +13264,87 @@ paths:
               schema: { $ref: "#/components/schemas/UninstallExtensionResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /extensions/{extensionKey}/purchase:
+    parameters: [{ $ref: "#/components/parameters/ExtensionKey" }]
+    post:
+      operationId: purchaseExtension
+      tags: [extensions]
+      summary: Buy an extension
+      description: >-
+        Buys an extension the plan sells (`offer.state` purchasable) at the
+        platform admin's price, in the workspace's currency (TL at the TL
+        price rate in Türkiye, else US dollars). A subscription follows the
+        plan's cycle: during a paid period a proforma of kind `extension`
+        for the days left of the period (`price × days left ÷ period days`),
+        active when it is paid and renewed with the plan from then on (a
+        line on each renewal); without a paid period (Messora's trial,
+        read-only, never paid) the extension waits (`effect` pending) and
+        becomes a line of the next plan proforma, active with the period it
+        pays. A one-time extension: a proforma of kind `extension` at once,
+        permanent when it is paid, whatever plan the workspace moves to. An
+        unpaid `extension` proforma lapses at its due date; buying again
+        replaces an unpaid one. 409 EXTENSION_NOT_PURCHASABLE when the plan
+        includes it, does not offer it or it is free; 409
+        EXTENSION_NOT_PRICED while the admin has set no price; 409
+        EXTENSION_OWNED when the workspace has it already (bought, waiting,
+        or a right that covers it); 409 RENEWAL_DUE while a renewal is past
+        due; 409 BILLING_PROFILE_REQUIRED without invoice details. Not in
+        the mobile app.
+      security: [{ session: [settings.update] }]
+      x-messora-read-only: allow
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ExtensionPurchaseRequest" }
+      responses:
+        "200":
+          description: What happened
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtensionPurchaseResultResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /extensions/{extensionKey}/cancel:
+    parameters: [{ $ref: "#/components/parameters/ExtensionKey" }]
+    post:
+      operationId: cancelExtensionSubscription
+      tags: [extensions]
+      summary: Cancel a bought extension at the period's end
+      description: >-
+        A bought subscription stays active to the end of the paid period and
+        is not renewed (no refund of the current period); an open, unpaid
+        renewal is re-issued without its line. An extension waiting for the
+        first plan proforma is dropped from it. 409 EXTENSION_NOT_SUBSCRIBED
+        when the workspace has no bought subscription of it.
+      security: [{ session: [settings.update] }]
+      x-messora-read-only: allow
+      responses:
+        "200":
+          description: The extension's subscription
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtensionSubscriptionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: resumeExtensionSubscription
+      tags: [extensions]
+      summary: Keep renewing a cancelled extension
+      description: >-
+        Undoes a cancellation before the period ends: the extension is
+        renewed with the plan again (an open, unpaid renewal is re-issued
+        with its line). 409 EXTENSION_NOT_SUBSCRIBED when the workspace has
+        no bought subscription of it.
+      security: [{ session: [settings.update] }]
+      x-messora-read-only: allow
+      responses:
+        "200":
+          description: The extension's subscription
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtensionSubscriptionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /extensions/{extensionKey}/installation/restore:
     parameters: [{ $ref: "#/components/parameters/ExtensionKey" }]
     post:
@@ -25108,6 +25189,11 @@ components:
         kind: { type: string, enum: [item, discount], description: "A discount line has a negative net." }
         description_tr: { type: string }
         description_en: { type: string }
+        descriptions:
+          type: object
+          additionalProperties: { type: string }
+          description: "The line in every panel language (tr, en, de, es, fr, it) when it has more than two (an extension's line, from its locales)."
+        extension: { type: string, description: The extension a line bills (an extension's line only). }
         quantity: { type: integer, format: int64 }
         unit_price: { $ref: "#/components/schemas/Amount" }
         net: { $ref: "#/components/schemas/Amount" }
@@ -25126,8 +25212,8 @@ components:
         reference_display: { type: string, description: "The reference grouped for reading, e.g. MSR-4F8K-002C-7." }
         kind:
           type: string
-          enum: [subscription, upgrade, ai_credits, message_balance]
-          description: "message_balance: a retired message balance top-up (earlier proformas only; none is issued any more)."
+          enum: [subscription, upgrade, ai_credits, message_balance, extension]
+          description: "message_balance: a retired message balance top-up (earlier proformas only; none is issued any more). extension: an extension bought during a paid period (prorated) or a one-time extension."
         status: { $ref: "#/components/schemas/ProformaStatus" }
         renewal: { type: boolean }
         lines: { type: array, items: { $ref: "#/components/schemas/ProformaLine" } }
@@ -25314,6 +25400,50 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/BillingPlanChangeResult" }, meta: { $ref: "#/components/schemas/Meta" } }
+    ExtensionPurchaseRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        cycle:
+          $ref: "#/components/schemas/BillingCycle"
+          description: >-
+            Optional: a subscription follows the plan's cycle; a cycle given
+            during a paid period must be the plan's (422 otherwise).
+    ExtensionPurchaseResult:
+      type: object
+      required: [effect, proforma, subscription]
+      properties:
+        effect:
+          type: string
+          enum: [proforma, pending]
+          description: "proforma: pay it to activate the extension; pending: a line of the next plan proforma."
+        proforma:
+          oneOf:
+            - { $ref: "#/components/schemas/Proforma" }
+            - { type: "null" }
+        subscription: { $ref: "#/components/schemas/ExtensionSubscription" }
+    ExtensionPurchaseResultResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/ExtensionPurchaseResult" }, meta: { $ref: "#/components/schemas/Meta" } }
+    ExtensionSubscription:
+      type: object
+      required: [extension, state, model, ends_at, cancel_at_period_end]
+      properties:
+        extension: { type: string }
+        state:
+          type: string
+          enum: [active, pending, none]
+          description: "active: a bought right valid now; pending: waits for the first plan proforma; none: neither."
+        model:
+          type: [string, "null"]
+          enum: [subscription, one_time, null]
+        ends_at: { type: [string, "null"], format: date-time, description: "The end of the paid right (null: permanent or none)." }
+        cancel_at_period_end: { type: boolean }
+    ExtensionSubscriptionResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/ExtensionSubscription" }, meta: { $ref: "#/components/schemas/Meta" } }
     CreateBillingProformaRequest:
       type: object
       additionalProperties: false

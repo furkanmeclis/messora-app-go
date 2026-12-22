@@ -220,6 +220,19 @@ func DefaultOffer(planKey string, m OfferManifest) string {
 	return OfferPurchasable
 }
 
+// ManifestOffer is what decides an extension's offer to a plan without a
+// matrix row: the manifest's plans (included, visible) and whether it is
+// free, which the platform admin's price model decides (adminModel,
+// extension_settings.price_model; "" without a settings row, then the
+// manifest's pricing).
+func ManifestOffer(plans, pricing []byte, adminModel string) (OfferManifest, error) {
+	m, err := manifestOffer(plans, pricing)
+	if err == nil && adminModel != "" {
+		m.Free = adminModel == "free"
+	}
+	return m, err
+}
+
 // manifestOffer reads the manifest columns of ListLiveExtensionRequires.
 func manifestOffer(plans, pricing []byte) (OfferManifest, error) {
 	var m OfferManifest

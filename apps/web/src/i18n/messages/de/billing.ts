@@ -114,6 +114,7 @@ const billing: Messages['billing'] = {
             upgrade: 'Tarif-Upgrade',
             ai_credits: 'KI-Credit-Paket',
             message_balance: 'Nachrichtenguthaben (eingestellt)',
+            extension: 'Erweiterung',
         },
         state: {
             open: 'Zahlung ausstehend',

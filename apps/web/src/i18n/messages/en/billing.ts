@@ -111,6 +111,7 @@ const billing = {
             upgrade: 'Plan upgrade',
             ai_credits: 'AI credit pack',
             message_balance: 'Message balance (retired)',
+            extension: 'Extension',
         },
         state: {
             open: 'Awaiting payment',

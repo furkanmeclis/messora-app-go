@@ -13,6 +13,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/registry"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/database"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -227,6 +228,10 @@ func (s *Service) UpdateSettings(ctx context.Context, key string, req api.Update
 		if p.Rollout != "all" && p.Rollout != "workspaces" {
 			return apperr.Validation("rollout", "Rollout is all or workspaces.")
 		}
+		pinned, err := pinDefaultIncluded(ctx, q, key, old.PriceModel, p.PriceModel, p.UpdatedBy)
+		if err != nil {
+			return err
+		}
 		if _, err := q.UpdateExtensionSettings(ctx, p); err != nil {
 			return err
 		}
@@ -235,13 +240,68 @@ func (s *Service) UpdateSettings(ctx context.Context, key string, req api.Update
 				"workspaces": []any{len(old.WorkspaceIds), len(p.WorkspaceIds)},
 				"pricing": []any{priceAudit(old.PriceModel, old.PriceMonthCents, old.PriceYearCents, old.PriceOnceCents),
 					priceAudit(p.PriceModel, p.PriceMonthCents, p.PriceYearCents, p.PriceOnceCents)},
-				"trial_days": []any{old.TrialDays, p.TrialDays}}}); err != nil {
+				"trial_days": []any{old.TrialDays, p.TrialDays}, "pinned_included": pinned}}); err != nil {
 			return err
 		}
 		out, err = s.platformOne(ctx, q, key)
 		return err
 	})
+	if err == nil && s.invalidateAll != nil {
+		// The price model decides the offers of plans without a matrix row.
+		s.invalidateAll()
+	}
 	return out, err
+}
+
+// pinDefaultIncluded keeps what a price change would take away mid-period
+// (review M-1): a plan without a matrix row includes a free extension by
+// default; when the admin makes it paid, each such plan whose default cell
+// stops being included gets an explicit included row first. The admin
+// takes it out of a plan with the matrix editor, whose downgrade path
+// gives the companies on it a grace right. It returns the plans pinned.
+func pinDefaultIncluded(ctx context.Context, q *db.Queries, key, oldModel, newModel string, by *uuid.UUID) ([]string, error) {
+	pinned := []string{}
+	if oldModel != "free" || newModel == "free" {
+		return pinned, nil
+	}
+	manifests, err := liveManifests(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	v, ok := manifests[key]
+	if !ok {
+		return pinned, nil
+	}
+	before, after := v, v
+	before.priceModel, after.priceModel = oldModel, newModel
+	plans, err := q.ListPlans(ctx)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := q.ListAllPlanRules(ctx)
+	if err != nil {
+		return nil, err
+	}
+	hasRow := map[string]bool{}
+	for _, r := range rows {
+		if r.ExtensionKey == key {
+			hasRow[r.PlanKey] = true
+		}
+	}
+	for _, pl := range plans {
+		if hasRow[pl.Key] {
+			continue
+		}
+		if entitlements.DefaultOffer(pl.Key, before.offerManifest()) == entitlements.OfferIncluded &&
+			entitlements.DefaultOffer(pl.Key, after.offerManifest()) != entitlements.OfferIncluded {
+			if _, err := q.UpsertPlanRule(ctx, db.UpsertPlanRuleParams{PlanKey: pl.Key, ExtensionKey: key, State: entitlements.OfferIncluded,
+				UpdatedBy: by}); err != nil {
+				return nil, err
+			}
+			pinned = append(pinned, pl.Key)
+		}
+	}
+	return pinned, nil
 }
 
 // priceAudit is a price in the audit log.

@@ -178,7 +178,9 @@ WHERE id = @id AND tenant_id = app_tenant_id() AND status = 'open' AND paid_kuru
 RETURNING *;
 
 -- name: ListStaleUpgrades :many
-SELECT * FROM proformas WHERE tenant_id = app_tenant_id() AND kind = 'upgrade' AND status = 'open' AND paid_kurus = 0 AND due_at <= @now;
+-- Prorated proformas (an upgrade, an extension bought mid-period, a
+-- one-time extension) not paid by their due date: they lapse.
+SELECT * FROM proformas WHERE tenant_id = app_tenant_id() AND kind IN ('upgrade', 'extension') AND status = 'open' AND paid_kurus = 0 AND due_at <= @now;
 
 -- ── Payments and account credit ─────────────────────────────────────────────
 

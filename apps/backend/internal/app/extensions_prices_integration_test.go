@@ -60,7 +60,9 @@ func TestPlatformExtensionPrices(t *testing.T) {
 				t.Errorf("public-api listed: %v %v", pr, e["trial_days"])
 			}
 		case "webhooks":
-			if pr["model"] != "free" || e["trial_days"] != float64(0) {
+			// Seeded from its manifest (a subscription), without amounts
+			// until the admin sets them.
+			if pr["model"] != "subscription" || pr["price_month_cents"] != nil || e["trial_days"] != float64(0) {
 				t.Errorf("webhooks listed: %v", pr)
 			}
 		}

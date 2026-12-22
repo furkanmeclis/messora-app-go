@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -279,8 +280,15 @@ func (s *Service) ChangePlanWithCode(ctx context.Context, actor *principal.Princ
 				// A referred company's first purchase: the programme's code.
 				return err
 			}
+			// Extensions bought meanwhile are lines of the period proforma
+			// (the code's discount is the plan's only).
+			extLines, extNet, err := s.pendingLines(ctx, q, sub, want.Key, cycle, pr)
+			if err != nil {
+				return err
+			}
 			f, err := s.issue(ctx, q, &sub, fx, draft{kind: KindSubscription, planKey: &want.Key, cycle: &cycle, contactTier: tierKey(wantTier),
-				lines: termsLines(want, wantTier, cycle, planPrice, tierPrice, nil, nil), net: price, createdBy: actorID(actor), promo: promo, prices: pr})
+				lines: append(termsLines(want, wantTier, cycle, planPrice, tierPrice, nil, nil), extLines...), net: price + extNet, extensions: extNet,
+				createdBy: actorID(actor), promo: promo, prices: pr})
 			if err != nil {
 				return err
 			}
@@ -496,8 +504,15 @@ func (s *Service) issueRenewal(ctx context.Context, q *db.Queries, sub *db.Subsc
 			return db.Proforma{}, err
 		}
 	}
+	// Every bought extension renewed with the plan is a line (billed on
+	// top of a company's own price too).
+	extLines, extNet, err := s.renewalLines(ctx, q, *sub, p.Key, cycle, pr, start, end)
+	if err != nil {
+		return db.Proforma{}, err
+	}
 	return s.issue(ctx, q, sub, fx, draft{kind: KindSubscription, renewal: true, planKey: &p.Key, cycle: &cycle, contactTier: tierKey(tm.tier),
-		periodStart: &start, periodEnd: &end, due: &due, net: tm.price(), prices: pr, lines: termsLines(p, tm.tier, cycle, tm.planPrice, tm.tierPrice, &start, &end)})
+		periodStart: &start, periodEnd: &end, due: &due, net: tm.price() + extNet, extensions: extNet, prices: pr,
+		lines: append(termsLines(p, tm.tier, cycle, tm.planPrice, tm.tierPrice, &start, &end), extLines...)})
 }
 
 var errNoPrice = errors.New("billing: the plan has no price for this company")
@@ -550,6 +565,22 @@ func (s *Service) fulfil(ctx context.Context, q *db.Queries, sub *db.Subscriptio
 		if err := s.setStatus(ctx, q, id, t.SubscriptionStatus, StatusActive, "payment "+f.Number, fx); err != nil {
 			return err
 		}
+		// The extensions on the proforma run with the period; the ones
+		// bought before the first period are settled by it.
+		var keys []string
+		for k := range lineKeys(f.Lines) {
+			keys = append(keys, k)
+		}
+		slices.Sort(keys)
+		if err := s.grantBought(ctx, q, keys, start, end, f.ID); err != nil {
+			return err
+		}
+		if !f.Renewal && len(sub.PendingExtensions) > 0 {
+			if err := q.SetPendingExtensions(ctx, []string{}); err != nil {
+				return err
+			}
+			sub.PendingExtensions = []string{}
+		}
 		if err := s.discountPaid(ctx, q, f); err != nil {
 			return err
 		}
@@ -569,7 +600,15 @@ func (s *Service) fulfil(ctx context.Context, q *db.Queries, sub *db.Subscriptio
 			if err := s.save(ctx, q, sub); err != nil {
 				return err
 			}
+			// Bought extensions the new plan includes: unused days credited.
+			if err := s.creditIncluded(ctx, q, sub, *f.PlanKey, f); err != nil {
+				return err
+			}
 			fx.invalidate = append(fx.invalidate, id)
+		}
+	case KindExtension:
+		if err := s.fulfilExtension(ctx, q, sub, f, fx); err != nil {
+			return err
 		}
 	case KindAICredits:
 		if s.o.Credits == nil || f.AiCredits == nil {
@@ -817,6 +856,11 @@ func (s *Service) Tick(ctx context.Context) (TickResult, error) {
 			grace := end.AddDate(0, 0, pricing.API.GraceDays)
 			sub.GraceEndsAt, sub.StatusReason = &grace, "renewal_unpaid"
 			if err := s.save(ctx, q, &sub); err != nil {
+				return err
+			}
+			// Bought extensions follow the plan's grace (setStatus drops
+			// the cached plan).
+			if _, err := q.ExtendRenewingRights(ctx, db.ExtendRenewingRightsParams{ToAt: &grace, FromAt: &end}); err != nil {
 				return err
 			}
 			if err := s.setStatus(ctx, q, id, StatusActive, StatusPastDue, "renewal unpaid", fx); err != nil {

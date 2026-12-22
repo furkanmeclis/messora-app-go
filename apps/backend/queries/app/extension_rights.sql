@@ -44,14 +44,18 @@ SELECT EXISTS (
 -- name: ListLiveExtensionRequires :many
 -- The newest live version of every extension with what the entitlements
 -- need of its manifest: requires, plans (included/visible) and pricing
--- (each a JSON array or object, empty when absent).
-SELECT DISTINCT ON (key) key, version, runtime,
-       coalesce(nullif(manifest -> 'requires', 'null'::jsonb), '[]'::jsonb)::jsonb AS requires,
-       coalesce(nullif(manifest -> 'plans', 'null'::jsonb), '{}'::jsonb)::jsonb    AS plans,
-       coalesce(nullif(manifest -> 'pricing', 'null'::jsonb), '[]'::jsonb)::jsonb  AS pricing
-FROM extension_versions
-WHERE state = 'live'
-ORDER BY key, published_at DESC, version DESC;
+-- (each a JSON array or object, empty when absent), and the platform
+-- admin's price model (the source of truth; '' without a settings row,
+-- then the manifest's pricing decides).
+SELECT DISTINCT ON (v.key) v.key, v.version, v.runtime,
+       coalesce(nullif(v.manifest -> 'requires', 'null'::jsonb), '[]'::jsonb)::jsonb AS requires,
+       coalesce(nullif(v.manifest -> 'plans', 'null'::jsonb), '{}'::jsonb)::jsonb    AS plans,
+       coalesce(nullif(v.manifest -> 'pricing', 'null'::jsonb), '[]'::jsonb)::jsonb  AS pricing,
+       coalesce(s.price_model, '')::text AS price_model
+FROM extension_versions v
+LEFT JOIN extension_settings s ON s.key = v.key
+WHERE v.state = 'live'
+ORDER BY v.key, v.published_at DESC, v.version DESC;
 
 -- name: ListTenantExtensionStatuses :many
 -- The context company's installed extensions and their status (the

@@ -438,6 +438,54 @@ comparison list them (additive fields).
 - The quota itself (what counts, when a period resets) is in
   docs/ENTITLEMENTS.md "Contact tiers and quota".
 
+## Extensions
+
+Paid extensions (docs/EXTENSIONS.md §15; spec
+docs/superpowers/specs/2026-12-13-modules-as-extensions-design.md
+§5.4–5.6, §5.10) are bought on `POST /extensions/{key}/purchase {cycle?}`
+(owner or admin, `settings.update`; not in the mobile app) at the platform
+admin's price (`extension_settings`, US cents), converted like a plan's: TL
+at `try_price_rates` in Türkiye, dollars elsewhere. Only an extension the
+plan sells (`purchasable`, not free, priced) can be bought (`409
+EXTENSION_NOT_PURCHASABLE`, `EXTENSION_NOT_PRICED`, `EXTENSION_OWNED`,
+`RENEWAL_DUE` while past due).
+
+- **Subscription, paid period**: a proforma of kind `extension` for the days
+  left, `price × days left ÷ period days` (the upgrade formula), due in
+  `due_days` but never after the period's end; the extension follows the
+  plan's cycle (a yearly plan pays the yearly price: its own or ten monthly
+  prices). Paid, it is a right (source `purchase`, model `subscription`) to
+  the period's end; an open, unpaid renewal is re-issued with its line.
+- **Subscription, no paid period** (trial, read-only, never paid): the key
+  waits in `subscriptions.pending_extensions` (`effect: pending`) and is a
+  line of the next plan proforma issued (`POST /billing/plan-change`); its
+  payment gives the right with the period and clears the list.
+- **One-time**: a proforma of kind `extension` at once; paid, a permanent
+  right (`ends_at` NULL) that no plan change, downgrade or matrix edit
+  pauses.
+- An unpaid `extension` proforma lapses at its due date, like an upgrade;
+  buying again replaces an unpaid one.
+- **Renewal**: each bought subscription that runs to the period's end and
+  is not cancelled is a line of the renewal (kind `subscription`) unless the
+  next plan includes it (nothing to pay) or hides it (it pauses). Paying the
+  renewal extends those rights to the new period's end; going past due
+  extends them to `grace_ends_at`; read-only lets them end.
+- **Cancel**: `POST /extensions/{key}/cancel` keeps the right to the
+  period's end and drops the line from the renewal (an open, unpaid renewal
+  is re-issued); `DELETE` undoes it. A pending key is simply dropped.
+- **Codes and custom prices**: a plan's percent or amount code applies to
+  the plan's lines only (the extension lines are neither discounted nor
+  counted toward its minimum); a company's own price (enterprise) covers the
+  plan, extensions are billed on top.
+- **Upgrade to a plan that includes a bought extension**: when the upgrade
+  is paid the right ends and its unused days (`price × days left ÷ period
+  days` at today's price) become account credit, applied to the next
+  proforma.
+
+A line of an extension carries `extension` and its text in the six panel
+languages (`descriptions`, from the extension's locales); `description_tr`
+and `description_en` are two of them.
+
 ## Card payments (PayTR)
 
 Settings live in the platform panel (**Card payments (PayTR)**,

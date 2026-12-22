@@ -395,7 +395,7 @@ func (s *Service) discountDraft(ctx context.Context, q *db.Queries, d *draft) er
 		}
 		use = &codeUse{code: c, red: red}
 	}
-	amount, err := discountOn(use.code, *d.planKey, *d.cycle, d.net, d.prices)
+	amount, err := discountOn(use.code, *d.planKey, *d.cycle, d.net-d.extensions, d.prices)
 	if err != nil {
 		if d.promo != nil {
 			return err

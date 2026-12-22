@@ -112,6 +112,7 @@ const billing: Messages['billing'] = {
             upgrade: 'Plan yükseltme',
             ai_credits: 'AI kredi paketi',
             message_balance: 'Mesaj bakiyesi (kullanımdan kalktı)',
+            extension: 'Eklenti',
         },
         state: {
             open: 'Ödeme bekliyor',

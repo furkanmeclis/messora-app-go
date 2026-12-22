@@ -101,11 +101,22 @@ func (q *Queries) DeleteExtensionInstallation(ctx context.Context, id uuid.UUID)
 }
 
 const ensureExtensionSettings = `-- name: EnsureExtensionSettings :exec
-INSERT INTO extension_settings (key) VALUES ($1) ON CONFLICT (key) DO NOTHING
+INSERT INTO extension_settings (key, price_model, trial_days) VALUES ($1, $2, $3)
+ON CONFLICT (key) DO NOTHING
 `
 
-func (q *Queries) EnsureExtensionSettings(ctx context.Context, key string) error {
-	_, err := q.db.Exec(ctx, ensureExtensionSettings, key)
+type EnsureExtensionSettingsParams struct {
+	Key        string
+	PriceModel string
+	TrialDays  int32
+}
+
+// The first published version of an extension seeds its settings: the
+// manifest's price model and trial length. From then on the platform
+// admin's price is the source of truth (migration 00129) and a later
+// version's manifest changes nothing.
+func (q *Queries) EnsureExtensionSettings(ctx context.Context, arg EnsureExtensionSettingsParams) error {
+	_, err := q.db.Exec(ctx, ensureExtensionSettings, arg.Key, arg.PriceModel, arg.TrialDays)
 	return err
 }
 

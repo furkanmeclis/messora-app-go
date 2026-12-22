@@ -1256,7 +1256,7 @@ func (q *Queries) SetPaytrCallbackOutcome(ctx context.Context, arg SetPaytrCallb
 }
 
 const setSubscriptionAutoRenew = `-- name: SetSubscriptionAutoRenew :one
-UPDATE subscriptions SET auto_renew = $1, updated_at = now() WHERE tenant_id = app_tenant_id() RETURNING tenant_id, code, billing_cycle, period_start, period_end, pending_plan_key, pending_cycle, custom_price_kurus, grace_ends_at, read_only_since, status_reason, account_credit_kurus, proforma_seq, created_at, updated_at, contact_tier, pending_contact_tier, auto_renew, paytr_utoken_enc, custom_price_cents, account_credit_cents
+UPDATE subscriptions SET auto_renew = $1, updated_at = now() WHERE tenant_id = app_tenant_id() RETURNING tenant_id, code, billing_cycle, period_start, period_end, pending_plan_key, pending_cycle, custom_price_kurus, grace_ends_at, read_only_since, status_reason, account_credit_kurus, proforma_seq, created_at, updated_at, contact_tier, pending_contact_tier, auto_renew, paytr_utoken_enc, custom_price_cents, account_credit_cents, pending_extensions
 `
 
 func (q *Queries) SetSubscriptionAutoRenew(ctx context.Context, autoRenew bool) (Subscription, error) {
@@ -1284,6 +1284,7 @@ func (q *Queries) SetSubscriptionAutoRenew(ctx context.Context, autoRenew bool) 
 		&i.PaytrUtokenEnc,
 		&i.CustomPriceCents,
 		&i.AccountCreditCents,
+		&i.PendingExtensions,
 	)
 	return i, err
 }

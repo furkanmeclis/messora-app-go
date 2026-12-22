@@ -1,0 +1,682 @@
+package billing
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"slices"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/furkanmeclis/messora-app-go/internal/api"
+	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
+)
+
+// Buying extensions (modules as extensions, Stage 2; docs/superpowers/
+// specs/2026-12-13-modules-as-extensions-design.md §5.4–5.6, §5.10;
+// docs/BILLING.md "Extensions"). The platform admin's price
+// (extension_settings, US cents) is converted like a plan's: Turkish
+// companies pay it in TL at the TL price rate. A bought extension is a
+// right (tenant_extension_rights, source purchase) that billing creates
+// when its proforma is paid and extends with the plan's periods.
+
+// KindExtension is a proforma for an extension bought during a paid period
+// (prorated to the period's end) or a one-time extension.
+const KindExtension = "extension"
+
+// Extension price models (extension_settings.price_model) and the term of
+// an extension's line: a subscription's line is monthly or yearly with the
+// plan, a one-time extension's line is TermOnce.
+const (
+	ModelFree         = "free"
+	ModelOneTime      = "one_time"
+	ModelSubscription = "subscription"
+	TermOnce          = "one_time"
+)
+
+// Extension purchase error codes (409).
+const (
+	// CodeExtNotPurchasable: the plan includes the extension, does not
+	// offer it, or it is free.
+	CodeExtNotPurchasable = "EXTENSION_NOT_PURCHASABLE"
+	// CodeExtNotPriced: the platform admin has set no price yet.
+	CodeExtNotPriced = "EXTENSION_NOT_PRICED"
+	// CodeExtOwned: bought already (or waiting for the first proforma).
+	CodeExtOwned = "EXTENSION_OWNED"
+	// CodeExtNotSubscribed: no bought subscription to cancel or resume.
+	CodeExtNotSubscribed = "EXTENSION_NOT_SUBSCRIBED"
+)
+
+// Purchase effects.
+const (
+	EffectPending = "pending"
+)
+
+// extLanguages are the panel languages an extension's line is written in.
+var extLanguages = []string{"tr", "en", "de", "es", "fr", "it"}
+
+// extWords are the words of an extension's line per language.
+var extWords = map[string]struct{ ext, monthly, yearly, once string }{
+	"tr": {"Eklenti", "aylık", "yıllık", "tek seferlik"},
+	"en": {"Extension", "monthly", "yearly", "one-time"},
+	"de": {"Erweiterung", "monatlich", "jährlich", "einmalig"},
+	"es": {"Extensión", "mensual", "anual", "pago único"},
+	"fr": {"Extension", "mensuel", "annuel", "paiement unique"},
+	"it": {"Estensione", "mensile", "annuale", "una tantum"},
+}
+
+// extensionLine is the proforma line of extension key: names are its name
+// per language (from its locales; a missing one is the English, else the
+// key), term monthly, yearly or TermOnce, price the line's amount, and a
+// subscription's line shows its span (start–end; zero times: none, the
+// first plan proforma's period starts when it is paid).
+func extensionLine(key string, names map[string]string, term string, price int64, start, end time.Time) line {
+	l := line{Quantity: 1, UnitKurus: price, NetKurus: price, Extension: key, Descriptions: map[string]string{}}
+	l.ExtModel = ModelSubscription
+	if term == TermOnce {
+		l.ExtModel = ModelOneTime
+	}
+	span := ""
+	if !start.IsZero() && !end.IsZero() {
+		span = " · " + dateTR(start) + " – " + dateTR(end.Add(-time.Second))
+	}
+	for _, lang := range extLanguages {
+		w := extWords[lang]
+		name := names[lang]
+		if name == "" {
+			name = names["en"]
+		}
+		if name == "" {
+			name = key
+		}
+		t := w.monthly
+		switch term {
+		case CycleYearly:
+			t = w.yearly
+		case TermOnce:
+			t = w.once
+		}
+		l.Descriptions[lang] = fmt.Sprintf("%s: %s · %s%s", w.ext, name, t, span)
+	}
+	l.DescriptionTR, l.DescriptionEN = l.Descriptions["tr"], l.Descriptions["en"]
+	return l
+}
+
+// prorate is price for the days of start–end left at now, the plan
+// upgrades' formula: price × days left ÷ period days, whole days (the rest
+// of today counts as a day), half up.
+func prorate(price int64, start, end, now time.Time) int64 {
+	return Prorate(price, now, start, end)
+}
+
+// extInfo is an extension as billing sells it to a company's plan.
+type extInfo struct {
+	key               string
+	model             string
+	month, year, once *int64
+	names             map[string]string
+	// offer is the plan's matrix cell, else the manifest's default with
+	// the admin's price model.
+	offer string
+}
+
+var errExtNotFound = apperr.NotFound("Extension not found.")
+
+// extension reads extension key for a company on planKey ("" = none).
+func (s *Service) extension(ctx context.Context, q *db.Queries, key, planKey string) (extInfo, error) {
+	row, err := q.GetExtensionBilling(ctx, db.GetExtensionBillingParams{Key: key, PlanKey: planKey})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return extInfo{}, errExtNotFound
+	}
+	if err != nil {
+		return extInfo{}, err
+	}
+	out := extInfo{key: key, model: row.PriceModel, month: row.PriceMonthCents, year: row.PriceYearCents, once: row.PriceOnceCents,
+		names: map[string]string{}, offer: row.RuleState}
+	var locales map[string]map[string]string
+	_ = json.Unmarshal(row.Locales, &locales)
+	for _, lang := range extLanguages {
+		if n := locales[lang][row.NameKey]; n != "" {
+			out.names[lang] = n
+		}
+	}
+	if out.offer == "" {
+		m, err := entitlements.ManifestOffer(row.Plans, row.Pricing, row.PriceModel)
+		if err != nil {
+			return extInfo{}, err
+		}
+		out.offer = entitlements.DefaultOffer(planKey, m)
+	}
+	return out, nil
+}
+
+// price is the extension's price for term (monthly, yearly or TermOnce)
+// in pr's currency: the admin's dollar price converted like a plan's (a
+// yearly price, else ten monthly prices). false: not sold for term.
+func (e extInfo) price(term string, pr Prices) (int64, bool) {
+	switch {
+	case e.model == ModelOneTime && term == TermOnce:
+		if e.once == nil || *e.once <= 0 {
+			return 0, false
+		}
+		return pr.List(*e.once), true
+	case e.model == ModelSubscription && term != TermOnce:
+		if term == CycleYearly && e.year != nil && *e.year > 0 {
+			return pr.List(*e.year), true
+		}
+		if e.month == nil || *e.month <= 0 {
+			return 0, false
+		}
+		if term == CycleYearly {
+			return pr.List(*e.month) * 10, true
+		}
+		return pr.List(*e.month), true
+	}
+	return 0, false
+}
+
+// lineKeys are the extensions a proforma's lines bill, with their model.
+func lineKeys(raw []byte) map[string]string {
+	var lines []line
+	_ = json.Unmarshal(raw, &lines)
+	out := map[string]string{}
+	for _, l := range lines {
+		if l.Extension != "" {
+			out[l.Extension] = l.ExtModel
+		}
+	}
+	return out
+}
+
+// ExtensionPurchase is what buying an extension did.
+type ExtensionPurchase struct {
+	Effect   string
+	Proforma *db.Proforma
+}
+
+// PurchaseExtension buys extension key for the context company
+// (docs/BILLING.md "Extensions"): a one-time extension or a subscription
+// during a paid period gets a proforma of kind extension (a subscription
+// prorated to the period's end); a subscription without a paid period
+// waits in pending_extensions for the next plan proforma. cycle ("" =
+// the plan's) must be the plan's cycle during a paid period.
+func (s *Service) PurchaseExtension(ctx context.Context, actor *principal.Principal, key, cycle string) (ExtensionPurchase, error) {
+	if cycle != "" && cycle != CycleMonthly && cycle != CycleYearly {
+		return ExtensionPurchase{}, apperr.Validation("cycle", "Choose monthly or yearly.")
+	}
+	id := tenant.ID(ctx)
+	var out ExtensionPurchase
+	err := s.tenantTx(ctx, id, func(ctx context.Context, q *db.Queries, fx *effects) error {
+		sub, err := s.ensure(ctx, q)
+		if err != nil {
+			return err
+		}
+		t, err := q.GetTenantForUpdate(ctx, id)
+		if err != nil {
+			return err
+		}
+		e, err := s.extension(ctx, q, key, deref(t.PlanKey, ""))
+		if err != nil {
+			return err
+		}
+		if e.model == ModelFree || e.offer != entitlements.OfferPurchasable {
+			return apperr.Conflict(CodeExtNotPurchasable, "Your plan does not sell this extension: it includes it, does not offer it, or it is free.")
+		}
+		now := s.now()
+		if err := s.checkNotOwned(ctx, q, sub, key, now); err != nil {
+			return err
+		}
+		if t.SubscriptionStatus == StatusPastDue {
+			return apperr.Conflict("RENEWAL_DUE", "Pay the open renewal first; extensions can be bought afterwards.")
+		}
+		pr, err := s.buyerPrices(ctx, q)
+		if err != nil {
+			return err
+		}
+		if e.model == ModelOneTime {
+			price, ok := e.price(TermOnce, pr)
+			if !ok {
+				return errExtNotPriced()
+			}
+			if err := s.replaceExtensionProformas(ctx, q, key); err != nil {
+				return err
+			}
+			f, err := s.issue(ctx, q, &sub, fx, draft{kind: KindExtension, createdBy: actorID(actor), prices: pr, net: price,
+				lines: []line{extensionLine(key, e.names, TermOnce, price, time.Time{}, time.Time{})}})
+			if err != nil {
+				return err
+			}
+			out = ExtensionPurchase{Effect: EffectProforma, Proforma: &f}
+			return s.auditChange(ctx, q, id, "billing.extension_purchase", map[string]any{"extension": key, "model": e.model, "proforma": f.Number})
+		}
+		paid := t.SubscriptionStatus == StatusActive && sub.PeriodStart != nil && sub.PeriodEnd != nil && now.Before(*sub.PeriodEnd)
+		if !paid {
+			// No paid period: a line of the next plan proforma.
+			if _, ok := e.price(CycleMonthly, pr); !ok {
+				return errExtNotPriced()
+			}
+			keys := append(slices.Clone(sub.PendingExtensions), key)
+			slices.Sort(keys)
+			if err := q.SetPendingExtensions(ctx, keys); err != nil {
+				return err
+			}
+			out = ExtensionPurchase{Effect: EffectPending}
+			return s.auditChange(ctx, q, id, "billing.extension_purchase", map[string]any{"extension": key, "model": e.model, "pending": true})
+		}
+		if cycle != "" && cycle != sub.BillingCycle {
+			return apperr.Validation("cycle", "An extension follows the plan's cycle ("+sub.BillingCycle+").")
+		}
+		full, ok := e.price(sub.BillingCycle, pr)
+		if !ok {
+			return errExtNotPriced()
+		}
+		start, end := now, *sub.PeriodEnd
+		net := prorate(full, *sub.PeriodStart, end, now)
+		if net <= 0 {
+			return apperr.Conflict("PERIOD_ENDING", "The period ends today; buy the extension with the next period.")
+		}
+		if err := s.replaceExtensionProformas(ctx, q, key); err != nil {
+			return err
+		}
+		_, pricing, err := s.settings(ctx)
+		if err != nil {
+			return err
+		}
+		due := now.AddDate(0, 0, pricing.API.DueDays)
+		if due.After(end) {
+			due = end
+		}
+		f, err := s.issue(ctx, q, &sub, fx, draft{kind: KindExtension, cycle: &sub.BillingCycle, periodStart: &start, periodEnd: &end, due: &due,
+			net: net, createdBy: actorID(actor), prices: pr, lines: []line{extensionLine(key, e.names, sub.BillingCycle, net, start, end)}})
+		if err != nil {
+			return err
+		}
+		out = ExtensionPurchase{Effect: EffectProforma, Proforma: &f}
+		return s.auditChange(ctx, q, id, "billing.extension_purchase", map[string]any{"extension": key, "model": e.model, "proforma": f.Number,
+			"prorated": FormatKurus(net)})
+	})
+	return out, err
+}
+
+func errExtNotPriced() error {
+	return apperr.Conflict(CodeExtNotPriced, "This extension has no price yet; ask Messora.")
+}
+
+// checkNotOwned refuses buying an extension the company has: a permanent
+// right, a bought subscription valid now, or one waiting for the first
+// plan proforma. A trial, promo or grace right does not stop buying.
+func (s *Service) checkNotOwned(ctx context.Context, q *db.Queries, sub db.Subscription, key string, now time.Time) error {
+	if slices.Contains(sub.PendingExtensions, key) {
+		return apperr.Conflict(CodeExtOwned, "This extension is already on the way: it is a line of the next plan proforma.")
+	}
+	rights, err := q.ListRightsAt(ctx, now)
+	if err != nil {
+		return err
+	}
+	for _, r := range rights {
+		if r.ExtensionKey != key {
+			continue
+		}
+		switch {
+		case r.EndsAt == nil:
+			return apperr.Conflict(CodeExtOwned, "The workspace has this extension for good.")
+		case r.Source == "purchase" && r.CancelAtPeriodEnd:
+			return apperr.Conflict(CodeExtOwned, "The workspace has bought this extension; undo the cancellation to keep it.")
+		case r.Source == "purchase":
+			return apperr.Conflict(CodeExtOwned, "The workspace has bought this extension already.")
+		}
+	}
+	return nil
+}
+
+// replaceExtensionProformas voids the unpaid extension proformas of key
+// before another is issued; one with money on it stops the purchase.
+func (s *Service) replaceExtensionProformas(ctx context.Context, q *db.Queries, key string) error {
+	open, err := q.ListOpenExtensionProformas(ctx, key)
+	if err != nil {
+		return err
+	}
+	for _, f := range open {
+		if f.PaidKurus > 0 {
+			return apperr.Conflict("PROFORMA_OPEN", fmt.Sprintf("Proforma %s is open with a payment on it; pay it in full first.", f.Number))
+		}
+		if _, err := s.voidProforma(ctx, q, f.ID, "replaced by a new purchase"); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// SetExtensionCancel cancels (cancel) or resumes the renewal of a bought
+// extension of the context company. Cancelling one that waits for the
+// first plan proforma drops it. An open, unpaid renewal is re-issued with
+// the new terms.
+func (s *Service) SetExtensionCancel(ctx context.Context, key string, cancel bool) error {
+	id := tenant.ID(ctx)
+	return s.tenantTx(ctx, id, func(ctx context.Context, q *db.Queries, fx *effects) error {
+		sub, err := s.ensure(ctx, q)
+		if err != nil {
+			return err
+		}
+		if cancel && slices.Contains(sub.PendingExtensions, key) {
+			keys := slices.DeleteFunc(slices.Clone(sub.PendingExtensions), func(k string) bool { return k == key })
+			if err := q.SetPendingExtensions(ctx, keys); err != nil {
+				return err
+			}
+			return s.auditChange(ctx, q, id, "billing.extension_cancel", map[string]any{"extension": key, "pending": true})
+		}
+		n, err := q.SetBoughtRightCancel(ctx, db.SetBoughtRightCancelParams{Cancel: cancel, ExtensionKey: key, At: s.now()})
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			return apperr.Conflict(CodeExtNotSubscribed, "The workspace has no bought subscription of this extension.")
+		}
+		if err := s.reissueOpenRenewal(ctx, q, &sub, id, fx); err != nil {
+			return err
+		}
+		action := "billing.extension_cancel"
+		if !cancel {
+			action = "billing.extension_resume"
+		}
+		return s.auditChange(ctx, q, id, action, map[string]any{"extension": key})
+	})
+}
+
+// reissueOpenRenewal re-issues the open renewal with nothing paid on it
+// (its extension lines changed); a renewal with money on it keeps its
+// lines.
+func (s *Service) reissueOpenRenewal(ctx context.Context, q *db.Queries, sub *db.Subscription, id uuid.UUID, fx *effects) error {
+	if sub.PeriodEnd == nil {
+		return nil
+	}
+	r, err := q.GetRenewalProforma(ctx, sub.PeriodEnd)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if r.Status != "open" || r.PaidKurus > 0 {
+		return nil
+	}
+	t, err := q.GetTenantForUpdate(ctx, id)
+	if err != nil {
+		return err
+	}
+	return s.reissueRenewal(ctx, q, sub, t, r, fx)
+}
+
+// ExtensionSubscription is the context company's state of a bought
+// extension (the API's ExtensionSubscription).
+func (s *Service) ExtensionSubscription(ctx context.Context, key string) (api.ExtensionSubscription, error) {
+	out := api.ExtensionSubscription{Extension: key, State: api.ExtensionSubscriptionStateNone}
+	err := s.tenantTx(ctx, tenant.ID(ctx), func(ctx context.Context, q *db.Queries, _ *effects) error {
+		sub, err := s.ensure(ctx, q)
+		if err != nil {
+			return err
+		}
+		rights, err := q.ListBoughtRightsAt(ctx, s.now())
+		if err != nil {
+			return err
+		}
+		for _, r := range rights {
+			if r.ExtensionKey != key {
+				continue
+			}
+			out.State, out.EndsAt, out.CancelAtPeriodEnd = api.ExtensionSubscriptionStateActive, r.EndsAt, r.CancelAtPeriodEnd
+			if r.Model != nil {
+				m := api.ExtensionSubscriptionModel(*r.Model)
+				out.Model = &m
+			}
+			if r.EndsAt == nil {
+				return nil // a permanent right wins
+			}
+		}
+		if out.State == api.ExtensionSubscriptionStateNone && slices.Contains(sub.PendingExtensions, key) {
+			out.State = api.ExtensionSubscriptionStatePending
+			m := api.ExtensionSubscriptionModel(ModelSubscription)
+			out.Model = &m
+		}
+		return nil
+	})
+	return out, err
+}
+
+// ── Lines on plan proformas ─────────────────────────────────────────────────
+
+// pendingLines are the lines of the extensions bought without a paid
+// period, for the first proforma of plan p in cycle: each one the plan
+// sells as a subscription with a price (an extension the plan includes or
+// does not offer is dropped).
+func (s *Service) pendingLines(ctx context.Context, q *db.Queries, sub db.Subscription, planKey, cycle string, pr Prices) ([]line, int64, error) {
+	var lines []line
+	var net int64
+	for _, key := range sub.PendingExtensions {
+		e, err := s.extension(ctx, q, key, planKey)
+		if errors.Is(err, errExtNotFound) {
+			continue
+		}
+		if err != nil {
+			return nil, 0, err
+		}
+		if e.model != ModelSubscription || e.offer != entitlements.OfferPurchasable {
+			continue
+		}
+		price, ok := e.price(cycle, pr)
+		if !ok {
+			continue
+		}
+		lines = append(lines, extensionLine(key, e.names, cycle, price, time.Time{}, time.Time{}))
+		net += price
+	}
+	return lines, net, nil
+}
+
+// renewalLines are the lines of the bought subscriptions the renewal of
+// the period start–end carries: each right that runs to the current
+// period's end and is not cancelled, unless the next plan includes the
+// extension (nothing to pay) or does not offer it (it pauses).
+func (s *Service) renewalLines(ctx context.Context, q *db.Queries, sub db.Subscription, planKey, cycle string, pr Prices,
+	start, end time.Time) ([]line, int64, error) {
+	if sub.PeriodEnd == nil {
+		return nil, 0, nil
+	}
+	rights, err := q.ListRenewingRights(ctx, *sub.PeriodEnd)
+	if err != nil {
+		return nil, 0, err
+	}
+	var lines []line
+	var net int64
+	seen := map[string]bool{}
+	for _, r := range rights {
+		if seen[r.ExtensionKey] {
+			continue
+		}
+		seen[r.ExtensionKey] = true
+		e, err := s.extension(ctx, q, r.ExtensionKey, planKey)
+		if errors.Is(err, errExtNotFound) {
+			continue
+		}
+		if err != nil {
+			return nil, 0, err
+		}
+		if e.offer != entitlements.OfferPurchasable {
+			continue
+		}
+		price, ok := e.price(cycle, pr)
+		if !ok {
+			continue
+		}
+		lines = append(lines, extensionLine(r.ExtensionKey, e.names, cycle, price, start, end))
+		net += price
+	}
+	return lines, net, nil
+}
+
+// ── Fulfilment ─────────────────────────────────────────────────────────────
+
+// grantBought gives the bought subscriptions of keys for the period
+// start–end paid by proforma: a right that reaches start is extended to
+// end (a renewal, past due included), else a new right starts at start.
+func (s *Service) grantBought(ctx context.Context, q *db.Queries, keys []string, start, end time.Time, proforma uuid.UUID) error {
+	for _, key := range keys {
+		n, err := q.ExtendBoughtRights(ctx, db.ExtendBoughtRightsParams{ToAt: &end, Keys: []string{key}, FromAt: start})
+		if err != nil {
+			return err
+		}
+		if n > 0 {
+			continue
+		}
+		model := ModelSubscription
+		if _, err := q.InsertRight(ctx, db.InsertRightParams{ExtensionKey: key, Source: "purchase", StartsAt: start, EndsAt: &end,
+			Model: &model, ProformaID: &proforma, Discount: []byte(`{}`), Note: "bought"}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// fulfilExtension delivers a paid extension proforma: a one-time
+// extension's permanent right, or a subscription's right to the period's
+// end (an open, unpaid renewal is re-issued with its line).
+func (s *Service) fulfilExtension(ctx context.Context, q *db.Queries, sub *db.Subscription, f db.Proforma, fx *effects) error {
+	now := s.now()
+	for key, model := range lineKeys(f.Lines) {
+		p := db.InsertRightParams{ExtensionKey: key, Source: "purchase", StartsAt: now, Model: &model, ProformaID: &f.ID,
+			Discount: []byte(`{}`), Note: "proforma " + f.Number}
+		if model != ModelOneTime {
+			if f.PeriodEnd == nil || !f.PeriodEnd.After(now) {
+				continue // paid after the period it was for: nothing left to give
+			}
+			p.EndsAt = f.PeriodEnd
+		}
+		if _, err := q.InsertRight(ctx, p); err != nil {
+			return err
+		}
+		if err := audit.RecordInTenant(ctx, q, audit.Entry{Action: "extension.purchase", EntityType: "extension_right",
+			Changes: map[string]any{"extension": key, "model": model, "proforma": f.Number, "ends_at": p.EndsAt}}); err != nil {
+			return err
+		}
+	}
+	fx.invalidate = append(fx.invalidate, f.TenantID)
+	return s.reissueOpenRenewal(ctx, q, sub, f.TenantID, fx)
+}
+
+// creditIncluded ends the bought subscriptions the new plan includes
+// (an upgrade, spec §5.6 "never pay twice"): the unused days of each are
+// account credit, applied to the next proforma.
+func (s *Service) creditIncluded(ctx context.Context, q *db.Queries, sub *db.Subscription, planKey string, f db.Proforma) error {
+	if sub.PeriodStart == nil || sub.PeriodEnd == nil {
+		return nil
+	}
+	now := s.now()
+	rights, err := q.ListBoughtRightsAt(ctx, now)
+	if err != nil {
+		return err
+	}
+	pr, err := s.buyerPrices(ctx, q)
+	if err != nil {
+		return err
+	}
+	for _, r := range rights {
+		if r.Model == nil || *r.Model != ModelSubscription || r.EndsAt == nil {
+			continue
+		}
+		e, err := s.extension(ctx, q, r.ExtensionKey, planKey)
+		if errors.Is(err, errExtNotFound) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if e.offer != entitlements.OfferIncluded {
+			continue
+		}
+		if err := q.EndRightAt(ctx, db.EndRightAtParams{At: now, ID: r.ID}); err != nil {
+			return err
+		}
+		price, ok := e.price(sub.BillingCycle, pr)
+		credit := int64(0)
+		if ok {
+			credit = prorate(price, *sub.PeriodStart, *sub.PeriodEnd, now)
+		}
+		if credit > 0 {
+			note := truncate(fmt.Sprintf("Unused days of the %s extension: the plan %s includes it (proforma %s)", r.ExtensionKey, planKey, f.Number), 500)
+			if err := s.addCredit(ctx, q, sub, credit, pr.Currency, "adjustment", nil, &f.ID, note, nil); err != nil {
+				return err
+			}
+		}
+		if err := audit.RecordInTenant(ctx, q, audit.Entry{Action: "extension.included_credit", EntityType: "extension_right", EntityID: &r.ID,
+			Changes: map[string]any{"extension": r.ExtensionKey, "plan": planKey, "credit": FormatKurus(credit), "currency": pr.Currency}}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// ── HTTP ───────────────────────────────────────────────────────────────────
+
+// PurchaseExtension implements api.ServerInterface.
+func (h *Handler) PurchaseExtension(w http.ResponseWriter, r *http.Request, key api.ExtensionKey) {
+	var req api.ExtensionPurchaseRequest
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	if len(bytes.TrimSpace(body)) > 0 {
+		r.Body = io.NopCloser(bytes.NewReader(body))
+		if err := httpx.Decode(r, &req); err != nil {
+			httpx.WriteError(w, r, err, h.log)
+			return
+		}
+	}
+	cycle := ""
+	if req.Cycle != nil {
+		cycle = string(*req.Cycle)
+	}
+	res, err := h.svc.PurchaseExtension(r.Context(), principal.From(r.Context()), key, cycle)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	out := api.ExtensionPurchaseResult{Effect: api.ExtensionPurchaseResultEffect(res.Effect)}
+	if res.Proforma != nil {
+		v := ProformaToAPI(*res.Proforma)
+		out.Proforma = &v
+	}
+	out.Subscription, err = h.svc.ExtensionSubscription(r.Context(), key)
+	respond(h, w, r, http.StatusOK, out, err)
+}
+
+// CancelExtensionSubscription implements api.ServerInterface.
+func (h *Handler) CancelExtensionSubscription(w http.ResponseWriter, r *http.Request, key api.ExtensionKey) {
+	h.setExtensionCancel(w, r, key, true)
+}
+
+// ResumeExtensionSubscription implements api.ServerInterface.
+func (h *Handler) ResumeExtensionSubscription(w http.ResponseWriter, r *http.Request, key api.ExtensionKey) {
+	h.setExtensionCancel(w, r, key, false)
+}
+
+func (h *Handler) setExtensionCancel(w http.ResponseWriter, r *http.Request, key string, cancel bool) {
+	if err := h.svc.SetExtensionCancel(r.Context(), key, cancel); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	out, err := h.svc.ExtensionSubscription(r.Context(), key)
+	respond(h, w, r, http.StatusOK, out, err)
+}

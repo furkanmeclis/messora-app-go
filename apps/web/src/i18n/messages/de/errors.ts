@@ -405,6 +405,14 @@ const errors: Messages['errors'] = {
     EXTENSION_NOT_OFFERED: 'Ihr Tarif bietet diese Erweiterung nicht an.',
     EXTENSION_REQUIRES:
         'Installieren Sie zuerst die Erweiterungen, die diese benötigt.',
+    EXTENSION_NOT_PURCHASABLE:
+        'Ihr Tarif verkauft diese Erweiterung nicht: Er enthält sie, bietet sie nicht an, oder sie ist kostenlos.',
+    EXTENSION_NOT_PRICED:
+        'Diese Erweiterung hat noch keinen Preis; fragen Sie Messora.',
+    EXTENSION_OWNED:
+        'Der Arbeitsbereich hat diese Erweiterung bereits, oder sie wartet auf die erste Tarif-Proforma.',
+    EXTENSION_NOT_SUBSCRIBED:
+        'Der Arbeitsbereich hat kein gekauftes Abonnement dieser Erweiterung.',
     EXTENSION_PURCHASE_REQUIRED:
         'Diese Erweiterung ist in Ihrem Tarif kostenpflichtig; kaufen Sie sie zuerst im Market.',
     EXTENSION_HAS_DEPENDENTS:

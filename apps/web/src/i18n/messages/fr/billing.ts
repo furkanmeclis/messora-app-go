@@ -114,6 +114,7 @@ const billing: Messages['billing'] = {
             upgrade: 'Passage à un forfait supérieur',
             ai_credits: 'Pack de crédits IA',
             message_balance: 'Solde de messages (supprimé)',
+            extension: 'Extension',
         },
         state: {
             open: 'En attente de paiement',

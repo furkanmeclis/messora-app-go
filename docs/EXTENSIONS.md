@@ -1039,6 +1039,14 @@ Spec §5.3–5.6. The platform admin sets, per extension, on
   422.
 
 The manifest's `pricing` only names the models; the amounts live here.
+The admin's `model` is the source of truth (also for the default offer of a
+plan without a matrix row: free → included). The manifest only seeds the
+settings row when an extension is first published (its model and longest
+trial; migration 00130 seeded the rows no admin had touched). Making a free
+extension paid first writes an explicit `included` cell for every plan that
+included it only by default, so no company loses it mid-period; taking it
+out of such a plan is then a matrix edit with its grace rights. Buying is in
+docs/BILLING.md "Extensions".
 
 `PATCH /platform/plans/{key}/extensions` sets cells of the plan's matrix
 row (`{"rules": {"<extension>": "included" | "purchasable" | "hidden"}}`).

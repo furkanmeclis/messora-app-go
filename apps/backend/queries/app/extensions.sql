@@ -11,7 +11,12 @@ VALUES (@key, @version, @kind, @runtime, @categories::text[], @content_hash, @ma
         @content, @locales, @guides, @icon, @state);
 
 -- name: EnsureExtensionSettings :exec
-INSERT INTO extension_settings (key) VALUES (@key) ON CONFLICT (key) DO NOTHING;
+-- The first published version of an extension seeds its settings: the
+-- manifest's price model and trial length. From then on the platform
+-- admin's price is the source of truth (migration 00129) and a later
+-- version's manifest changes nothing.
+INSERT INTO extension_settings (key, price_model, trial_days) VALUES (@key, @price_model, @trial_days)
+ON CONFLICT (key) DO NOTHING;
 
 -- name: ListExtensionVersions :many
 -- Every published version, newest first per extension (the admin panel).

@@ -113,6 +113,7 @@ const billing: Messages['billing'] = {
             upgrade: 'Mejora de plan',
             ai_credits: 'Paquete de créditos de IA',
             message_balance: 'Saldo de mensajes (retirado)',
+            extension: 'Extensión',
         },
         state: {
             open: 'Pendiente de pago',

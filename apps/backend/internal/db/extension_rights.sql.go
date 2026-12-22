@@ -152,27 +152,32 @@ func (q *Queries) ListGraceCandidates(ctx context.Context, arg ListGraceCandidat
 }
 
 const listLiveExtensionRequires = `-- name: ListLiveExtensionRequires :many
-SELECT DISTINCT ON (key) key, version, runtime,
-       coalesce(nullif(manifest -> 'requires', 'null'::jsonb), '[]'::jsonb)::jsonb AS requires,
-       coalesce(nullif(manifest -> 'plans', 'null'::jsonb), '{}'::jsonb)::jsonb    AS plans,
-       coalesce(nullif(manifest -> 'pricing', 'null'::jsonb), '[]'::jsonb)::jsonb  AS pricing
-FROM extension_versions
-WHERE state = 'live'
-ORDER BY key, published_at DESC, version DESC
+SELECT DISTINCT ON (v.key) v.key, v.version, v.runtime,
+       coalesce(nullif(v.manifest -> 'requires', 'null'::jsonb), '[]'::jsonb)::jsonb AS requires,
+       coalesce(nullif(v.manifest -> 'plans', 'null'::jsonb), '{}'::jsonb)::jsonb    AS plans,
+       coalesce(nullif(v.manifest -> 'pricing', 'null'::jsonb), '[]'::jsonb)::jsonb  AS pricing,
+       coalesce(s.price_model, '')::text AS price_model
+FROM extension_versions v
+LEFT JOIN extension_settings s ON s.key = v.key
+WHERE v.state = 'live'
+ORDER BY v.key, v.published_at DESC, v.version DESC
 `
 
 type ListLiveExtensionRequiresRow struct {
-	Key      string
-	Version  string
-	Runtime  string
-	Requires []byte
-	Plans    []byte
-	Pricing  []byte
+	Key        string
+	Version    string
+	Runtime    string
+	Requires   []byte
+	Plans      []byte
+	Pricing    []byte
+	PriceModel string
 }
 
 // The newest live version of every extension with what the entitlements
 // need of its manifest: requires, plans (included/visible) and pricing
-// (each a JSON array or object, empty when absent).
+// (each a JSON array or object, empty when absent), and the platform
+// admin's price model (the source of truth; ” without a settings row,
+// then the manifest's pricing decides).
 func (q *Queries) ListLiveExtensionRequires(ctx context.Context) ([]ListLiveExtensionRequiresRow, error) {
 	rows, err := q.db.Query(ctx, listLiveExtensionRequires)
 	if err != nil {
@@ -189,6 +194,7 @@ func (q *Queries) ListLiveExtensionRequires(ctx context.Context) ([]ListLiveExte
 			&i.Requires,
 			&i.Plans,
 			&i.Pricing,
+			&i.PriceModel,
 		); err != nil {
 			return nil, err
 		}

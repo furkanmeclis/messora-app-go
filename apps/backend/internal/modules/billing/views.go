@@ -64,6 +64,14 @@ func ProformaToAPI(f db.Proforma) api.Proforma {
 		}
 		out.Lines[i] = api.ProformaLine{Kind: kind, DescriptionTr: l.DescriptionTR, DescriptionEn: l.DescriptionEN, Quantity: l.Quantity,
 			UnitPrice: FormatKurus(l.UnitKurus), Net: FormatKurus(l.NetKurus)}
+		if len(l.Descriptions) > 0 {
+			d := l.Descriptions
+			out.Lines[i].Descriptions = &d
+		}
+		if l.Extension != "" {
+			k := l.Extension
+			out.Lines[i].Extension = &k
+		}
 	}
 	_ = json.Unmarshal(f.Buyer, &out.Buyer)
 	_ = json.Unmarshal(f.Seller, &out.Seller)
