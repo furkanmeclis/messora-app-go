@@ -895,6 +895,7 @@ type Conversation struct {
 	RoutingStartedAt   pgtype.Timestamptz
 	RoutedAt           pgtype.Timestamptz
 	RoutingResumedAt   pgtype.Timestamptz
+	WindowWarnedAt     pgtype.Timestamptz
 }
 
 type ConversationAccessGrant struct {
@@ -2644,6 +2645,48 @@ type Setting struct {
 	UpdatedBy pgtype.UUID
 	UpdatedAt pgtype.Timestamptz
 	TenantID  pgtype.UUID
+}
+
+type SlaClock struct {
+	ID                     pgtype.UUID
+	TenantID               pgtype.UUID
+	SubjectKind            string
+	SubjectID              pgtype.UUID
+	Kind                   string
+	DepartmentID           pgtype.UUID
+	TargetMinutes          int32
+	WarnBeforeMinutes      int32
+	StartedAt              pgtype.Timestamptz
+	BusinessElapsedSeconds int64
+	RunningSince           pgtype.Timestamptz
+	DueAt                  pgtype.Timestamptz
+	WarnedAssigneeAt       pgtype.Timestamptz
+	WarnedLeadAt           pgtype.Timestamptz
+	MetAt                  pgtype.Timestamptz
+	BreachedAt             pgtype.Timestamptz
+	State                  string
+	CreatedAt              pgtype.Timestamptz
+}
+
+type SlaEvent struct {
+	ID       pgtype.UUID
+	TenantID pgtype.UUID
+	ClockID  pgtype.UUID
+	Kind     string
+	At       pgtype.Timestamptz
+	Data     []byte
+}
+
+type SlaPolicy struct {
+	ID                   pgtype.UUID
+	TenantID             pgtype.UUID
+	DepartmentID         pgtype.UUID
+	TicketPriority       *string
+	FirstResponseMinutes *int32
+	NextResponseMinutes  *int32
+	ResolutionMinutes    *int32
+	WarnBeforeMinutes    int32
+	CreatedAt            pgtype.Timestamptz
 }
 
 type StatusComponent struct {

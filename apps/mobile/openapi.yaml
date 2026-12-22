@@ -16287,6 +16287,175 @@ components:
       required:
         - grace_hours
       type: object
+    SLAClock:
+      example:
+        breached: false
+        breached_at: null
+        due_at: "2026-12-21T09:40:00Z"
+        id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000021
+        kind: first_response
+        met_at: null
+        started_at: "2026-12-21T09:10:00Z"
+        state: running
+        target_minutes: 30
+      properties:
+        breached:
+          type: boolean
+        breached_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        due_at:
+          description: 'While the clock runs: when the target passes.'
+          format: date-time
+          type:
+            - string
+            - "null"
+        id:
+          format: uuid
+          type: string
+        kind:
+          enum:
+            - first_response
+            - next_response
+            - resolution
+          type: string
+          x-enum-varnames:
+            - SLAFirstResponse
+            - SLANextResponse
+            - SLAResolution
+        met_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        started_at:
+          format: date-time
+          type: string
+        state:
+          enum:
+            - running
+            - paused
+            - met
+            - breached
+            - stopped
+          type: string
+          x-enum-varnames:
+            - SLAClockRunning
+            - SLAClockPaused
+            - SLAClockMet
+            - SLAClockBreached
+            - SLAClockStopped
+        target_minutes:
+          type: integer
+      required:
+        - id
+        - kind
+        - state
+        - target_minutes
+        - started_at
+        - due_at
+        - breached
+        - breached_at
+        - met_at
+      type: object
+    SLAPolicy:
+      example:
+        first_response_minutes: 30
+        next_response_minutes: 60
+        resolution_minutes: 1440
+        ticket_priority: null
+        warn_before_minutes: 15
+      properties:
+        first_response_minutes:
+          maximum: 525600
+          minimum: 1
+          type:
+            - integer
+            - "null"
+        next_response_minutes:
+          maximum: 525600
+          minimum: 1
+          type:
+            - integer
+            - "null"
+        resolution_minutes:
+          description: Tickets only.
+          maximum: 525600
+          minimum: 1
+          type:
+            - integer
+            - "null"
+        ticket_priority:
+          description: The ticket priority the row is for; null for conversations
+            and every priority without a row.
+          oneOf:
+            - $ref: '#/components/schemas/TicketPriority'
+            - type: "null"
+        warn_before_minutes:
+          maximum: 10080
+          minimum: 0
+          type: integer
+      required:
+        - ticket_priority
+        - first_response_minutes
+        - next_response_minutes
+        - resolution_minutes
+        - warn_before_minutes
+      type: object
+    SLAPolicyList:
+      example:
+        data:
+          - first_response_minutes: 30
+            next_response_minutes: 60
+            resolution_minutes: 1440
+            ticket_priority: null
+            warn_before_minutes: 15
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/SLAPolicy'
+          type: array
+      required:
+        - data
+      type: object
+    SLAStatus:
+      properties:
+        clocks:
+          items:
+            $ref: '#/components/schemas/SLAClock'
+          type: array
+        window:
+          oneOf:
+            - $ref: '#/components/schemas/ServiceWindow'
+            - type: "null"
+      required:
+        - clocks
+        - window
+      type: object
+    SLAStatusResponse:
+      example:
+        data:
+          clocks:
+            - breached: false
+              breached_at: null
+              due_at: "2026-12-21T09:40:00Z"
+              id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000021
+              kind: first_response
+              met_at: null
+              started_at: "2026-12-21T09:10:00Z"
+              state: running
+              target_minutes: 30
+          window:
+            expires_at: "2026-12-22T09:10:00Z"
+            open: true
+      properties:
+        data:
+          $ref: '#/components/schemas/SLAStatus'
+      required:
+        - data
+      type: object
     SearchGroup:
       properties:
         hits:
@@ -16733,6 +16902,22 @@ components:
       required:
         - type
       type: object
+    ServiceWindow:
+      example:
+        expires_at: "2026-12-22T09:10:00Z"
+        open: true
+      properties:
+        expires_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        open:
+          type: boolean
+      required:
+        - open
+        - expires_at
+      type: object
     SessionDevice:
       properties:
         app_version:
@@ -16805,6 +16990,28 @@ components:
           $ref: '#/components/schemas/ConversationAIMode'
       required:
         - mode
+      type: object
+    SetSLAPoliciesRequest:
+      example:
+        policies:
+          - first_response_minutes: 30
+            next_response_minutes: 60
+            resolution_minutes: 1440
+            ticket_priority: null
+            warn_before_minutes: 15
+          - first_response_minutes: 10
+            next_response_minutes: 20
+            resolution_minutes: 240
+            ticket_priority: urgent
+            warn_before_minutes: 5
+      properties:
+        policies:
+          items:
+            $ref: '#/components/schemas/SLAPolicy'
+          maxItems: 5
+          type: array
+      required:
+        - policies
       type: object
     Settings:
       properties:
@@ -24280,6 +24487,42 @@ paths:
       tags:
         - conversations
       x-mobile: true
+  /conversations/{conversationId}/sla:
+    get:
+      description: The conversation's response clocks (SLA extension) and the customer's
+        24-hour service window (`window.open`, `window.expires_at`). The window is
+        wall-clock time and is never a breach.
+      operationId: getConversationSLA
+      parameters:
+        - $ref: '#/components/parameters/ConversationId'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SLAStatusResponse'
+          description: The clocks
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - conversations.read
+        - apiKey:
+            - conversations.read
+      summary: The conversation's SLA clocks and service window
+      tags:
+        - departments
+      x-mobile: true
   /conversations/{conversationId}/take:
     post:
       description: 'Departments mode: a member of the conversation''s department takes
@@ -24759,6 +25002,87 @@ paths:
         - apiKey:
             - departments.read
       summary: The department's members and their status
+      tags:
+        - departments
+      x-mobile: true
+  /departments/{departmentId}/sla-policies:
+    get:
+      description: The department's response and resolution targets (SLA extension).
+        The row without `ticket_priority` holds the conversation targets and the fallback
+        of every ticket priority.
+      operationId: listSLAPolicies
+      parameters:
+        - $ref: '#/components/parameters/DepartmentId'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SLAPolicyList'
+          description: The targets
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - departments.read
+        - session:
+            - departments.manage
+        - apiKey:
+            - departments.read
+      summary: The department's SLA targets
+      tags:
+        - departments
+      x-mobile: true
+    put:
+      description: 'Owners and admins replace the department''s targets: at most one
+        row per ticket priority and one without (the conversation targets). Targets
+        count in the department''s business hours (around the clock without them)
+        in the workspace time zone. Clocks already running keep their target; new
+        clocks use the new one. An empty list removes every target.'
+      operationId: setSLAPolicies
+      parameters:
+        - $ref: '#/components/parameters/DepartmentId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetSLAPoliciesRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SLAPolicyList'
+          description: The stored targets
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - departments.manage
+        - apiKey:
+            - departments.manage
+      summary: Replace the department's SLA targets
       tags:
         - departments
       x-mobile: true
@@ -30050,6 +30374,41 @@ paths:
         - apiKey:
             - tickets.manage
       summary: Add an internal note to a ticket
+      tags:
+        - tickets
+      x-mobile: true
+  /tickets/{ticketId}/sla:
+    get:
+      description: The ticket's resolution clocks (SLA extension) and, when it has
+        a conversation, that conversation's service window.
+      operationId: getTicketSLA
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SLAStatusResponse'
+          description: The clocks
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - tickets.read
+        - apiKey:
+            - tickets.read
+      summary: The ticket's resolution clock
       tags:
         - tickets
       x-mobile: true

@@ -34,6 +34,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/referrals"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/search"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/sla"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/status"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/support"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
@@ -286,6 +287,13 @@ func RunWorker(ctx context.Context) error {
 
 	registerSearch(mux, svc.indexer, sysPool, log)
 	registerDepartments(mux, svc.router, svc.departments, log)
+	mux.HandleFunc(sla.TypeTick, func(ctx context.Context, _ *asynq.Task) error {
+		res, err := svc.sla.Tick(ctx)
+		if res.Breached+res.Warned+res.Windows > 0 {
+			log.InfoContext(ctx, "sla tick", "breached", res.Breached, "warned", res.Warned, "windows", res.Windows)
+		}
+		return err
+	})
 	// Changed records reach the search engine through search_outbox
 	// (triggers) and this relay; tasks are tenant-tagged, so the fair share
 	// above applies to indexing too.

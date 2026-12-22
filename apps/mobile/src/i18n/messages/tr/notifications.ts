@@ -96,6 +96,10 @@ const notifications: Messages['notifications'] = {
             'Departmanıma ya da bana bir konuşma aktarılır',
         ticket_assigned: 'Bana bir talep atanır',
         ticket_customer_replied: 'Müşteri talebim hakkında yazar',
+        sla_warning: 'Bir yanıt ya da çözüm hedefi yaklaşıyor',
+        sla_breached: 'Bir yanıt ya da çözüm hedefi kaçırıldı',
+        conversation_window_closing:
+            'Bir müşterinin 24 saatlik penceresi kapanıyor',
         note_department_mention: 'Bir not departmanımdan bahseder',
     },
     channelsTitle: 'Bu bildirim size nereden ulaşsın',

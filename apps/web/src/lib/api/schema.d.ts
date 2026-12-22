@@ -1981,6 +1981,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/departments/{departmentId}/sla-policies': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The department's SLA targets
+         * @description The department's response and resolution targets (SLA extension). The row without `ticket_priority` holds the conversation targets and the fallback of every ticket priority.
+         */
+        get: operations['listSLAPolicies'];
+        /**
+         * Replace the department's SLA targets
+         * @description Owners and admins replace the department's targets: at most one row per ticket priority and one without (the conversation targets). Targets count in the department's business hours (around the clock without them) in the workspace time zone. Clocks already running keep their target; new clocks use the new one. An empty list removes every target.
+         */
+        put: operations['setSLAPolicies'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/sla/report': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Missed targets per day, department and member
+         * @description How many response and resolution targets were missed in the range (at most 93 days), per day in the workspace time zone, department and the conversation's or ticket's current assignee.
+         */
+        get: operations['getSLAReport'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/departments/reports/presence': {
         parameters: {
             query?: never;
@@ -3914,6 +3958,46 @@ export interface paths {
          * @description Every change of the ticket (opened, status, priority, assignee, department, subject, linked and sent messages, notes, archive moves) with who made it.
          */
         get: operations['listTicketEvents'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/conversations/{conversationId}/sla': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The conversation's SLA clocks and service window
+         * @description The conversation's response clocks (SLA extension) and the customer's 24-hour service window (`window.open`, `window.expires_at`). The window is wall-clock time and is never a breach.
+         */
+        get: operations['getConversationSLA'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/tickets/{ticketId}/sla': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The ticket's resolution clock
+         * @description The ticket's resolution clocks (SLA extension) and, when it has a conversation, that conversation's service window.
+         */
+        get: operations['getTicketSLA'];
         put?: never;
         post?: never;
         delete?: never;
@@ -15943,6 +16027,171 @@ export interface components {
         };
         /**
          * @example {
+         *       "ticket_priority": null,
+         *       "first_response_minutes": 30,
+         *       "next_response_minutes": 60,
+         *       "resolution_minutes": 1440,
+         *       "warn_before_minutes": 15
+         *     }
+         */
+        SLAPolicy: {
+            /** @description The ticket priority the row is for; null for conversations and every priority without a row. */
+            ticket_priority: components['schemas']['TicketPriority'] | null;
+            first_response_minutes: number | null;
+            next_response_minutes: number | null;
+            /** @description Tickets only. */
+            resolution_minutes: number | null;
+            warn_before_minutes: number;
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "ticket_priority": null,
+         *           "first_response_minutes": 30,
+         *           "next_response_minutes": 60,
+         *           "resolution_minutes": 1440,
+         *           "warn_before_minutes": 15
+         *         }
+         *       ]
+         *     }
+         */
+        SLAPolicyList: {
+            data: components['schemas']['SLAPolicy'][];
+        };
+        /**
+         * @example {
+         *       "policies": [
+         *         {
+         *           "ticket_priority": null,
+         *           "first_response_minutes": 30,
+         *           "next_response_minutes": 60,
+         *           "resolution_minutes": 1440,
+         *           "warn_before_minutes": 15
+         *         },
+         *         {
+         *           "ticket_priority": "urgent",
+         *           "first_response_minutes": 10,
+         *           "next_response_minutes": 20,
+         *           "resolution_minutes": 240,
+         *           "warn_before_minutes": 5
+         *         }
+         *       ]
+         *     }
+         */
+        SetSLAPoliciesRequest: {
+            policies: components['schemas']['SLAPolicy'][];
+        };
+        /**
+         * @example {
+         *       "id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000021",
+         *       "kind": "first_response",
+         *       "state": "running",
+         *       "target_minutes": 30,
+         *       "started_at": "2026-12-21T09:10:00Z",
+         *       "due_at": "2026-12-21T09:40:00Z",
+         *       "breached": false,
+         *       "breached_at": null,
+         *       "met_at": null
+         *     }
+         */
+        SLAClock: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: 'first_response' | 'next_response' | 'resolution';
+            /** @enum {string} */
+            state: 'running' | 'paused' | 'met' | 'breached' | 'stopped';
+            target_minutes: number;
+            /** Format: date-time */
+            started_at: string;
+            /**
+             * Format: date-time
+             * @description While the clock runs: when the target passes.
+             */
+            due_at: string | null;
+            breached: boolean;
+            /** Format: date-time */
+            breached_at: string | null;
+            /** Format: date-time */
+            met_at: string | null;
+        };
+        /**
+         * @example {
+         *       "open": true,
+         *       "expires_at": "2026-12-22T09:10:00Z"
+         *     }
+         */
+        ServiceWindow: {
+            open: boolean;
+            /** Format: date-time */
+            expires_at: string | null;
+        };
+        SLAStatus: {
+            clocks: components['schemas']['SLAClock'][];
+            window: components['schemas']['ServiceWindow'] | null;
+        };
+        /**
+         * @example {
+         *       "data": {
+         *         "clocks": [
+         *           {
+         *             "id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000021",
+         *             "kind": "first_response",
+         *             "state": "running",
+         *             "target_minutes": 30,
+         *             "started_at": "2026-12-21T09:10:00Z",
+         *             "due_at": "2026-12-21T09:40:00Z",
+         *             "breached": false,
+         *             "breached_at": null,
+         *             "met_at": null
+         *           }
+         *         ],
+         *         "window": {
+         *           "open": true,
+         *           "expires_at": "2026-12-22T09:10:00Z"
+         *         }
+         *       }
+         *     }
+         */
+        SLAStatusResponse: {
+            data: components['schemas']['SLAStatus'];
+        };
+        /**
+         * @example {
+         *       "day": "2026-12-21",
+         *       "department_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f",
+         *       "assignee_id": null,
+         *       "breaches": 3
+         *     }
+         */
+        SLAReportRow: {
+            /** Format: date */
+            day: string;
+            /** Format: uuid */
+            department_id: string;
+            /** Format: uuid */
+            assignee_id: string | null;
+            /** Format: int64 */
+            breaches: number;
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "day": "2026-12-21",
+         *           "department_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f",
+         *           "assignee_id": null,
+         *           "breaches": 3
+         *         }
+         *       ]
+         *     }
+         */
+        SLAReportList: {
+            data: components['schemas']['SLAReportRow'][];
+        };
+        /**
+         * @example {
          *       "department_ids": [
          *         "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f"
          *       ]
@@ -21639,7 +21888,9 @@ export interface components {
             | 'conversation.transferred'
             | 'ticket.created'
             | 'ticket.updated'
-            | 'ticket.status_changed';
+            | 'ticket.status_changed'
+            | 'sla.warning'
+            | 'sla.breached';
         /**
          * @example {
          *       "type": "message.received",
@@ -31740,6 +31991,94 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    listSLAPolicies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                departmentId: components['parameters']['DepartmentId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The targets */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SLAPolicyList'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setSLAPolicies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                departmentId: components['parameters']['DepartmentId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['SetSLAPoliciesRequest'];
+            };
+        };
+        responses: {
+            /** @description The stored targets */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SLAPolicyList'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getSLAReport: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SLAReportList'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
     getPresenceReport: {
         parameters: {
             query: {
@@ -35391,6 +35730,62 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['TicketEventListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getConversationSLA: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components['parameters']['ConversationId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The clocks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SLAStatusResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getTicketSLA: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The clocks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SLAStatusResponse'];
                 };
             };
             401: components['responses']['Unauthorized'];

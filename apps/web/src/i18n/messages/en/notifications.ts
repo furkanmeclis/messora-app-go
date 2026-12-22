@@ -70,6 +70,9 @@ const notifications = {
             'A conversation is transferred to my department or to me',
         'ticket.assigned': 'A ticket is assigned to me',
         'ticket.customer_replied': 'The customer writes about my ticket',
+        'sla.warning': 'A response or resolution target is near',
+        'sla.breached': 'A response or resolution target was missed',
+        'conversation.window_closing': "A customer's 24-hour window is closing",
         'note.department_mention': 'A note mentions my department',
     },
     channels: {

@@ -19,6 +19,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/offers"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/search"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/sla"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/support"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/health"
@@ -90,6 +91,8 @@ func PeriodicJobs() []scheduler.Job {
 		// Departments mode: the classifier call log keeps 30 days.
 		// Departments mode: members without activity go offline.
 		{Name: "department_presence_sweep", Every: time.Minute, TaskType: departments.TypePresenceSweep},
+		// SLA clocks: pauses, warnings, breaches and closing windows.
+		{Name: "sla_tick", Every: time.Minute, TaskType: sla.TypeTick},
 		{Name: "department_classifier_retention", Every: 24 * time.Hour, TaskType: departments.TypeClassifierRetention},
 		// The TCMB exchange rate: once per bulletin, checked hourly.
 		{Name: "billing_fx_fetch", Every: time.Hour, TaskType: billing.TypeFXFetch, Platform: true},

@@ -146,6 +146,8 @@ const webhooks: Messages['webhooks'] = {
         ticket_updated:
             'Bir talebin konusu, önceliği, departmanı ya da atananı değişti.',
         ticket_status_changed: 'Bir talebin durumu değişti.',
+        sla_warning: 'Bir yanıt ya da çözüm hedefi yaklaşıyor (SLA eklentisi).',
+        sla_breached: 'Bir yanıt ya da çözüm hedefi aşıldı (SLA eklentisi).',
     },
     form: {
         steps: {

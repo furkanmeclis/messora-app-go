@@ -950,4 +950,16 @@ export const validationMessages: Record<string, string> = {
         'Görüşmesi olmayan bir talep için yazılacak numara gerekir.',
     'A department note needs a ticket in a department.':
         'Departman notu için talebin bir departmanda olması gerekir.',
+    'At most 5 targets: one per ticket priority and one without.':
+        'En fazla 5 hedef: her talep önceliği için bir ve önceliksiz bir tane.',
+    'The priority is low, normal, high or urgent.':
+        'Öncelik low, normal, high ya da urgent olur.',
+    'Each ticket priority has at most one target row.':
+        'Her talep önceliğinin en fazla bir hedef satırı olur.',
+    'A target is 1 to 525600 minutes.':
+        'Bir hedef 1 ile 525600 dakika arasındadır.',
+    'The warning comes 0 to 10080 minutes before the target.':
+        'Uyarı hedeften 0 ile 10080 dakika önce gelir.',
+    'The range ends after it starts and spans at most 93 days.':
+        'Aralık başladıktan sonra biter ve en fazla 93 gün sürer.',
 };

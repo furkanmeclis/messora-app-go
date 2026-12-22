@@ -2905,6 +2905,88 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /departments/{departmentId}/sla-policies:
+    get:
+      operationId: listSLAPolicies
+      x-mobile: true
+      tags: [departments]
+      summary: The department's SLA targets
+      description: >-
+        The department's response and resolution targets (SLA extension). The row without
+        `ticket_priority` holds the conversation targets and the fallback of every ticket priority.
+      security:
+        - { session: [departments.read] }
+        - { session: [departments.manage] }
+        - { apiKey: [departments.read] }
+      parameters:
+        - { $ref: "#/components/parameters/DepartmentId" }
+      responses:
+        "200":
+          description: The targets
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SLAPolicyList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: setSLAPolicies
+      x-mobile: true
+      tags: [departments]
+      summary: Replace the department's SLA targets
+      description: >-
+        Owners and admins replace the department's targets: at most one row per ticket priority and one
+        without (the conversation targets). Targets count in the department's business hours (around the
+        clock without them) in the workspace time zone. Clocks already running keep their target; new
+        clocks use the new one. An empty list removes every target.
+      security: [{ session: [departments.manage] }, { apiKey: [departments.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/DepartmentId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SetSLAPoliciesRequest" }
+      responses:
+        "200":
+          description: The stored targets
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SLAPolicyList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /sla/report:
+    get:
+      operationId: getSLAReport
+      tags: [departments]
+      summary: Missed targets per day, department and member
+      description: >-
+        How many response and resolution targets were missed in the range (at most 93 days), per day in
+        the workspace time zone, department and the conversation's or ticket's current assignee.
+      security: [{ session: [departments.manage] }, { apiKey: [departments.manage] }]
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date-time } }
+      responses:
+        "200":
+          description: The report
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SLAReportList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /departments/reports/presence:
     get:
       operationId: getPresenceReport
@@ -3038,7 +3120,6 @@ paths:
         "422": { $ref: "#/components/responses/ValidationFailed" }
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
-
   /departments/{departmentId}/members:
     put:
       operationId: setDepartmentMembers
@@ -6259,6 +6340,56 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/TicketEventListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /conversations/{conversationId}/sla:
+    get:
+      operationId: getConversationSLA
+      x-mobile: true
+      tags: [departments]
+      summary: The conversation's SLA clocks and service window
+      description: >-
+        The conversation's response clocks (SLA extension) and the customer's 24-hour service window
+        (`window.open`, `window.expires_at`). The window is wall-clock time and is never a breach.
+      security: [{ session: [conversations.read] }, { apiKey: [conversations.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/ConversationId" }
+      responses:
+        "200":
+          description: The clocks
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SLAStatusResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /tickets/{ticketId}/sla:
+    get:
+      operationId: getTicketSLA
+      x-mobile: true
+      tags: [tickets]
+      summary: The ticket's resolution clock
+      description: >-
+        The ticket's resolution clocks (SLA extension) and, when it has a conversation, that conversation's
+        service window.
+      security: [{ session: [tickets.read] }, { apiKey: [tickets.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/TicketId" }
+      responses:
+        "200":
+          description: The clocks
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SLAStatusResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -20579,6 +20710,102 @@ components:
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/PresenceReportRow" } }
         meta: { $ref: "#/components/schemas/Meta" }
+    SLAPolicy:
+      type: object
+      required: [ticket_priority, first_response_minutes, next_response_minutes, resolution_minutes, warn_before_minutes]
+      example:
+        { ticket_priority: null, first_response_minutes: 30, next_response_minutes: 60, resolution_minutes: 1440,
+          warn_before_minutes: 15 }
+      properties:
+        ticket_priority:
+          description: The ticket priority the row is for; null for conversations and every priority without a row.
+          oneOf: [{ $ref: "#/components/schemas/TicketPriority" }, { type: "null" }]
+        first_response_minutes: { type: [integer, "null"], minimum: 1, maximum: 525600 }
+        next_response_minutes: { type: [integer, "null"], minimum: 1, maximum: 525600 }
+        resolution_minutes:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 525600
+          description: Tickets only.
+        warn_before_minutes: { type: integer, minimum: 0, maximum: 10080 }
+    SLAPolicyList:
+      type: object
+      required: [data]
+      example:
+        { data: [{ ticket_priority: null, first_response_minutes: 30, next_response_minutes: 60, resolution_minutes: 1440,
+          warn_before_minutes: 15 }] }
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/SLAPolicy" } }
+    SetSLAPoliciesRequest:
+      type: object
+      required: [policies]
+      example:
+        { policies: [{ ticket_priority: null, first_response_minutes: 30, next_response_minutes: 60, resolution_minutes: 1440,
+          warn_before_minutes: 15 }, { ticket_priority: urgent, first_response_minutes: 10, next_response_minutes: 20,
+          resolution_minutes: 240, warn_before_minutes: 5 }] }
+      properties:
+        policies: { type: array, maxItems: 5, items: { $ref: "#/components/schemas/SLAPolicy" } }
+    SLAClock:
+      type: object
+      required: [id, kind, state, target_minutes, started_at, due_at, breached, breached_at, met_at]
+      example:
+        { id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000021, kind: first_response, state: running, target_minutes: 30,
+          started_at: "2026-12-21T09:10:00Z", due_at: "2026-12-21T09:40:00Z", breached: false, breached_at: null,
+          met_at: null }
+      properties:
+        id: { type: string, format: uuid }
+        kind:
+          type: string
+          enum: [first_response, next_response, resolution]
+          x-enum-varnames: [SLAFirstResponse, SLANextResponse, SLAResolution]
+        state:
+          type: string
+          enum: [running, paused, met, breached, stopped]
+          x-enum-varnames: [SLAClockRunning, SLAClockPaused, SLAClockMet, SLAClockBreached, SLAClockStopped]
+        target_minutes: { type: integer }
+        started_at: { type: string, format: date-time }
+        due_at: { type: [string, "null"], format: date-time, description: "While the clock runs: when the target passes." }
+        breached: { type: boolean }
+        breached_at: { type: [string, "null"], format: date-time }
+        met_at: { type: [string, "null"], format: date-time }
+    ServiceWindow:
+      type: object
+      required: [open, expires_at]
+      example: { open: true, expires_at: "2026-12-22T09:10:00Z" }
+      properties:
+        open: { type: boolean }
+        expires_at: { type: [string, "null"], format: date-time }
+    SLAStatus:
+      type: object
+      required: [clocks, window]
+      properties:
+        clocks: { type: array, items: { $ref: "#/components/schemas/SLAClock" } }
+        window:
+          oneOf: [{ $ref: "#/components/schemas/ServiceWindow" }, { type: "null" }]
+    SLAStatusResponse:
+      type: object
+      required: [data]
+      example:
+        { data: { clocks: [{ id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000021, kind: first_response, state: running,
+          target_minutes: 30, started_at: "2026-12-21T09:10:00Z", due_at: "2026-12-21T09:40:00Z", breached: false,
+          breached_at: null, met_at: null }], window: { open: true, expires_at: "2026-12-22T09:10:00Z" } } }
+      properties:
+        data: { $ref: "#/components/schemas/SLAStatus" }
+    SLAReportRow:
+      type: object
+      required: [day, department_id, assignee_id, breaches]
+      example: { day: "2026-12-21", department_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f, assignee_id: null, breaches: 3 }
+      properties:
+        day: { type: string, format: date }
+        department_id: { type: string, format: uuid }
+        assignee_id: { type: [string, "null"], format: uuid }
+        breaches: { type: integer, format: int64 }
+    SLAReportList:
+      type: object
+      required: [data]
+      example: { data: [{ day: "2026-12-21", department_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f, assignee_id: null, breaches: 3 }] }
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/SLAReportRow" } }
     TemplateDepartmentsInput:
       type: object
       required: [department_ids]
@@ -25100,14 +25327,14 @@ components:
              contact.opted_out, contact.opted_in, template.status, approval.requested, approval.decided,
              department.created, department.updated, department.archived, conversation.routed,
              conversation.routing_requested, conversation.transferred, ticket.created, ticket.updated,
-             ticket.status_changed]
+             ticket.status_changed, sla.warning, sla.breached]
       x-enum-varnames: [WebhookMessageReceived, WebhookMessageStatus, WebhookConversationAssigned, WebhookConversationClosed,
                         WebhookConversationReopened, WebhookCampaignCompleted, WebhookCampaignFailed, WebhookCampaignCancelled,
                         WebhookContactCreated, WebhookContactUpdated, WebhookContactOptedOut, WebhookContactOptedIn,
                         WebhookTemplateStatus, WebhookApprovalRequested, WebhookApprovalDecided, WebhookDepartmentCreated,
                         WebhookDepartmentUpdated, WebhookDepartmentArchived, WebhookConversationRouted,
                         WebhookConversationRoutingRequested, WebhookConversationTransferred, WebhookTicketCreated,
-                        WebhookTicketUpdated, WebhookTicketStatusChanged]
+                        WebhookTicketUpdated, WebhookTicketStatusChanged, WebhookSLAWarning, WebhookSLABreached]
 
     WebhookEventTypeInfo:
       example:

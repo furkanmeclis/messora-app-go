@@ -73,6 +73,10 @@ const notifications: Messages['notifications'] = {
             'Ein Gespräch wird an meine Abteilung oder an mich übergeben',
         'ticket.assigned': 'Mir wird ein Ticket zugewiesen',
         'ticket.customer_replied': 'Der Kunde schreibt zu meinem Ticket',
+        'sla.warning': 'Ein Antwort- oder Lösungsziel naht',
+        'sla.breached': 'Ein Antwort- oder Lösungsziel wurde verfehlt',
+        'conversation.window_closing':
+            'Das 24-Stunden-Fenster eines Kunden schließt sich',
         'note.department_mention': 'Eine Notiz erwähnt meine Abteilung',
     },
     channels: {

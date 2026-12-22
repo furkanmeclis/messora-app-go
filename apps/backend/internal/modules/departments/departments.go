@@ -64,8 +64,10 @@ var (
 type Service struct {
 	pool *pgxpool.Pool
 	gate Gate
-	log  *slog.Logger
-	now  func() time.Time
+	// transferHooks run in a done transfer's transaction.
+	transferHooks []TransferHook
+	log           *slog.Logger
+	now           func() time.Time
 	// router places conversations (set by NewRouter).
 	router *Router
 	// aiAccess reports the company's AI access (ai.Service.Access; nil:
@@ -130,7 +132,9 @@ func (s *Service) Require(ctx context.Context) error { return Require(ctx, s.gat
 
 // RequireExtension answers 403 EXTENSION_NOT_ACTIVE unless the extension
 // key (departments or one of its sub-extensions) is active.
-func (s *Service) RequireExtension(ctx context.Context, key string) error { return Require(ctx, s.gate, key) }
+func (s *Service) RequireExtension(ctx context.Context, key string) error {
+	return Require(ctx, s.gate, key)
+}
 
 // Mode reports whether Departments mode runs: the extension is active and
 // the setup is finished.

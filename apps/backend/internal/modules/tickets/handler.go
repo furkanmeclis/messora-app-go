@@ -35,7 +35,9 @@ func NewHandler(svc *Service, require func(ctx context.Context, key string) erro
 	return &Handler{svc: svc, require: require, log: log}
 }
 
-func (h *Handler) fail(w http.ResponseWriter, r *http.Request, err error) { httpx.WriteError(w, r, err, h.log) }
+func (h *Handler) fail(w http.ResponseWriter, r *http.Request, err error) {
+	httpx.WriteError(w, r, err, h.log)
+}
 
 // gate checks the tickets extension (and others) before an operation.
 func (h *Handler) gate(w http.ResponseWriter, r *http.Request, keys ...string) bool {

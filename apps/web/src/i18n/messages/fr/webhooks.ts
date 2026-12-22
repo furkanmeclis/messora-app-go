@@ -156,6 +156,10 @@ const webhooks: Messages['webhooks'] = {
         ticket_updated:
             'L’objet, la priorité, le département ou le responsable d’un ticket a changé.',
         ticket_status_changed: 'Le statut d’un ticket a changé.',
+        sla_warning:
+            'Un objectif de réponse ou de résolution approche (extension SLA).',
+        sla_breached:
+            'Un objectif de réponse ou de résolution est dépassé (extension SLA).',
     },
     form: {
         steps: {

@@ -97,6 +97,10 @@ const notifications: Messages['notifications'] = {
             'Une conversation est transférée à mon département ou à moi',
         ticket_assigned: 'Un ticket m’est attribué',
         ticket_customer_replied: 'Le client écrit au sujet de mon ticket',
+        sla_warning: 'Un objectif de réponse ou de résolution approche',
+        sla_breached: 'Un objectif de réponse ou de résolution a été manqué',
+        conversation_window_closing:
+            'La fenêtre de 24 heures d’un client se ferme',
         note_department_mention: 'Une note mentionne mon département',
     },
     channelsTitle: 'Où vous recevez cette notification',

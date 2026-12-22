@@ -146,6 +146,8 @@ const webhooks = {
         ticket_updated:
             "A ticket's subject, priority, department or assignee changed.",
         ticket_status_changed: "A ticket's status changed.",
+        sla_warning: 'A response or resolution target is near (SLA extension).',
+        sla_breached: 'A response or resolution target passed (SLA extension).',
     },
     form: {
         steps: {

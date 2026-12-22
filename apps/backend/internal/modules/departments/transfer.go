@@ -75,6 +75,13 @@ func (s *Service) SetConversationAccess(fn func(ctx context.Context, q *db.Queri
 }
 
 // transferError is the 422 of a refused transfer with its detail code.
+// TransferHook is told about a done transfer in its transaction (SLA
+// clocks follow the new department).
+type TransferHook func(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conversation, to uuid.UUID) error
+
+// OnTransfer adds a transfer hook.
+func (s *Service) OnTransfer(h TransferHook) { s.transferHooks = append(s.transferHooks, h) }
+
 func transferError(field, code, message string) *apperr.Error {
 	e := apperr.Validation(field, message)
 	e.Details = []apperr.Detail{{Field: field, Code: code, Message: message}}
@@ -313,6 +320,11 @@ func (s *Service) transfer(ctx context.Context, tx pgx.Tx, q *db.Queries, p *pri
 	}
 	if err := webhooks.ConversationTransferred(ctx, tx, updated, from, to, t); err != nil {
 		return TransferResult{}, err
+	}
+	for _, h := range s.transferHooks {
+		if err := h(ctx, tx, q, updated, to.ID); err != nil {
+			return TransferResult{}, err
+		}
 	}
 	if err := s.notifyTransferredIn(ctx, tx, q, p, updated, to, in.Note); err != nil {
 		return TransferResult{}, err

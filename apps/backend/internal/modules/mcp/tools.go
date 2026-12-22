@@ -329,7 +329,7 @@ var toolDefs = []toolDef{
 	{Name: "update_ticket", Category: "tickets", Op: "updateTicket", Title: "Change a ticket's status, priority, department or assignee"},
 	{Name: "send_ticket_message", Category: "tickets", Op: "sendTicketMessage", Title: "Write to a ticket's contact",
 		Description: "Sends in the ticket's conversation; a ticket without one needs phone_number_id. Outside the 24-hour window only an approved template is sent.",
-		AlsoNeeds: []string{"inbox"}},
+		AlsoNeeds:   []string{"inbox"}},
 	{Name: "add_ticket_note", Category: "tickets", Op: "createTicketNote", Title: "Add an internal note to a ticket"},
 
 	// Support: the workspace's own tickets with Messora's support team, as

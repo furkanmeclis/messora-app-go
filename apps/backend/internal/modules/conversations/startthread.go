@@ -18,7 +18,9 @@ import (
 // ReplyInput maps a reply request (POST /conversations/{id}/messages) onto
 // messaging's input, for other modules that send in a conversation
 // (tickets).
-func ReplyInput(req api.ReplyRequest) (messaging.SendInput, *campaigns.Params, error) { return replyInput(req) }
+func ReplyInput(req api.ReplyRequest) (messaging.SendInput, *campaigns.Params, error) {
+	return replyInput(req)
+}
 
 // SendToContact writes to a contact from one of the company's numbers: in
 // their conversation on that number (Reply, with its access rules) or,

@@ -99,6 +99,11 @@ const notifications: Messages['notifications'] = {
             'Una conversazione viene trasferita al mio reparto o a me',
         ticket_assigned: 'Mi viene assegnato un ticket',
         ticket_customer_replied: 'Il cliente scrive sul mio ticket',
+        sla_warning: 'Un obiettivo di risposta o di risoluzione si avvicina',
+        sla_breached:
+            'Un obiettivo di risposta o di risoluzione è stato mancato',
+        conversation_window_closing:
+            'La finestra di 24 ore di un cliente si sta chiudendo',
         note_department_mention: 'Una nota menziona il mio reparto',
     },
     channelsTitle: 'Dove La raggiunge',

@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-117 operations.
+122 operations.
 
 ## Messaging
 
@@ -173,6 +173,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | Method | Path | Summary | Scope | Rate limit |
 |---|---|---|---|---|
 | POST | `/conversations/{conversationId}/route` | Answer a routing request with the conversation's department | `conversations.route` | 300/min per key |
+| GET | `/conversations/{conversationId}/sla` | The conversation's SLA clocks and service window | `conversations.read` | 300/min per key |
 | POST | `/conversations/{conversationId}/transfer` | Transfer the conversation to another department | `conversations.transfer` | 300/min per key |
 | GET | `/conversations/{conversationId}/transfers` | The conversation's department history | `conversations.read`, `conversations.read_all` | 300/min per key |
 | GET | `/departments` | The workspace's departments | `departments.read` | 300/min per key |
@@ -194,6 +195,9 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | POST | `/departments/{departmentId}/default` | Make a department the default | `departments.manage` | 300/min per key |
 | PUT | `/departments/{departmentId}/members` | Set a department's members | `departments.manage` | 300/min per key |
 | GET | `/departments/{departmentId}/presence` | The department's members and their status | `departments.read` | 300/min per key |
+| GET | `/departments/{departmentId}/sla-policies` | The department's SLA targets | `departments.read` | 300/min per key |
+| PUT | `/departments/{departmentId}/sla-policies` | Replace the department's SLA targets | `departments.manage` | 300/min per key |
+| GET | `/sla/report` | Missed targets per day, department and member | `departments.manage` | 300/min per key |
 | PUT | `/templates/{templateId}/departments` | Open a template to departments | `departments.manage` | 300/min per key |
 
 ### Search
@@ -216,6 +220,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | POST | `/tickets/{ticketId}/messages` | Write to the ticket's contact | `tickets.manage + conversations.reply` | 300/min per key |
 | GET | `/tickets/{ticketId}/notes` | The ticket's internal notes, newest first | `tickets.read` | 300/min per key |
 | POST | `/tickets/{ticketId}/notes` | Add an internal note to a ticket | `tickets.manage` | 300/min per key |
+| GET | `/tickets/{ticketId}/sla` | The ticket's resolution clock | `tickets.read` | 300/min per key |
 
 ## Partner API
 

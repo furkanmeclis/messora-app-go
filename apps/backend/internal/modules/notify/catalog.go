@@ -50,6 +50,13 @@ const (
 	// TicketCustomerReplied: the customer wrote in the conversation of a
 	// ticket assigned to the person.
 	TicketCustomerReplied Kind = "ticket.customer_replied"
+	// SLAWarning: a response or resolution target is near (departments-sla).
+	SLAWarning Kind = "sla.warning"
+	// SLABreached: a target passed.
+	SLABreached Kind = "sla.breached"
+	// ConversationWindowClosing: the customer's 24-hour window closes in
+	// two hours.
+	ConversationWindowClosing Kind = "conversation.window_closing"
 )
 
 // SixLanguageKinds are the kinds whose words exist in all six languages
@@ -57,7 +64,7 @@ const (
 // from the departments release on is listed here; the older kinds speak
 // Turkish and English, other languages read English.
 var SixLanguageKinds = []Kind{ApprovalRequested, ApprovalDecided, AIAccessLost, ClassifierUnavailable, ConversationTransferredIn,
-	NoteDepartmentMention, TicketAssigned, TicketCustomerReplied}
+	NoteDepartmentMention, TicketAssigned, TicketCustomerReplied, SLAWarning, SLABreached, ConversationWindowClosing}
 
 // Channel is a way a notification reaches a person.
 type Channel string
@@ -260,6 +267,32 @@ var defs = []Def{
 		ES: Words{Title: "{contact} escribió sobre el ticket #{number}", TitleMany: "{contact} escribió {count} mensajes sobre el ticket #{number}", Body: "{preview}"},
 		FR: Words{Title: "{contact} a écrit au sujet du ticket #{number}", TitleMany: "{contact} a écrit {count} messages au sujet du ticket #{number}", Body: "{preview}"},
 		IT: Words{Title: "{contact} ha scritto sul ticket #{number}", TitleMany: "{contact} ha scritto {count} messaggi sul ticket #{number}", Body: "{preview}"}},
+	// An SLA target is near; the lead hears of it 5 minutes after the
+	// assignee.
+	{Kind: SLAWarning, Category: "departments", Defaults: Channels{true, true, true, false}, Urgency: "high",
+		TR: Words{Title: "{subject} için süre doluyor", Body: "{target} hedefi {due} saatinde doluyor."},
+		EN: Words{Title: "Time is running out for {subject}", Body: "The {target} target is due at {due}."},
+		DE: Words{Title: "Die Zeit für {subject} läuft ab", Body: "Das Ziel {target} ist um {due} fällig."},
+		ES: Words{Title: "Se acaba el tiempo para {subject}", Body: "El objetivo {target} vence a las {due}."},
+		FR: Words{Title: "Le temps presse pour {subject}", Body: "L’objectif {target} arrive à échéance à {due}."},
+		IT: Words{Title: "Il tempo sta per scadere per {subject}", Body: "L’obiettivo {target} scade alle {due}."}},
+	// An SLA target passed.
+	{Kind: SLABreached, Category: "departments", Defaults: Channels{true, true, true, true}, Urgency: "high",
+		TR: Words{Title: "{subject} için süre aşıldı", Body: "{target} hedefi kaçırıldı."},
+		EN: Words{Title: "The target for {subject} was missed", Body: "The {target} target passed."},
+		DE: Words{Title: "Das Ziel für {subject} wurde verfehlt", Body: "Das Ziel {target} ist abgelaufen."},
+		ES: Words{Title: "Se incumplió el objetivo de {subject}", Body: "El objetivo {target} venció."},
+		FR: Words{Title: "L’objectif de {subject} est dépassé", Body: "L’objectif {target} est échu."},
+		IT: Words{Title: "L’obiettivo per {subject} è stato mancato", Body: "L’obiettivo {target} è scaduto."}},
+	// The customer's 24-hour window closes in two hours (wall clock, never a
+	// breach).
+	{Kind: ConversationWindowClosing, Category: "departments", Defaults: Channels{true, true, true, false}, Urgency: "normal",
+		TR: Words{Title: "{contact} ile 24 saatlik pencere kapanıyor", Body: "{expires} saatinden sonra yalnızca onaylı şablon gönderilebilir."},
+		EN: Words{Title: "The 24-hour window with {contact} is closing", Body: "After {expires} only approved templates can be sent."},
+		DE: Words{Title: "Das 24-Stunden-Fenster mit {contact} schließt sich", Body: "Nach {expires} können nur genehmigte Vorlagen gesendet werden."},
+		ES: Words{Title: "La ventana de 24 horas con {contact} se está cerrando", Body: "Después de las {expires} solo se pueden enviar plantillas aprobadas."},
+		FR: Words{Title: "La fenêtre de 24 heures avec {contact} se ferme", Body: "Après {expires}, seuls des modèles approuvés peuvent être envoyés."},
+		IT: Words{Title: "La finestra di 24 ore con {contact} si sta chiudendo", Body: "Dopo le {expires} si possono inviare solo modelli approvati."}},
 	// The routing chain skips the classifier until it answers again.
 	{Kind: ClassifierUnavailable, Category: "departments", Defaults: Channels{true, false, false, true}, Coalesce: time.Hour, Urgency: "high",
 		TR: Words{Title: "Sınıflandırıcı yanıt vermiyor", Body: "Harici sınıflandırıcı art arda 5 kez başarısız oldu; yönlendirme 5 dakika onu atlayıp sonraki yöntemle devam ediyor."},

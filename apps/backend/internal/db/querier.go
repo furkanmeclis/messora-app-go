@@ -254,6 +254,7 @@ type Querier interface {
 	ClearSignupEvent(ctx context.Context, tenantID uuid.UUID) error
 	// A send that began after the counted refusal worked: the token is good.
 	ClearWhatsAppTokenError(ctx context.Context, arg ClearWhatsAppTokenErrorParams) error
+	ClocksOf(ctx context.Context, arg ClocksOfParams) ([]SlaClock, error)
 	// The open pause of a campaign ends with its resume.
 	CloseCampaignPause(ctx context.Context, arg CloseCampaignPauseParams) error
 	CloseMemberStatusHistory(ctx context.Context, userID uuid.UUID) error
@@ -327,6 +328,11 @@ type Querier interface {
 	// Running campaigns on a number that still have recipients to send to: the
 	// contenders for the number's campaign capacity.
 	ContendingCampaigns(ctx context.Context, phoneNumberID uuid.UUID) ([]ContendingCampaignsRow, error)
+	// Running clocks of conversations that are closed now, with when they
+	// closed.
+	ConversationClocksToPause(ctx context.Context) ([]ConversationClocksToPauseRow, error)
+	// Paused clocks of conversations that are open again.
+	ConversationClocksToResume(ctx context.Context) ([]SlaClock, error)
 	// A conversation's row as JSON (column names), kept in contact_merge_snapshots.
 	ConversationSnapshot(ctx context.Context, id uuid.UUID) ([]byte, error)
 	ConversationThreadOf(ctx context.Context, id uuid.UUID) (ConversationThreadOfRow, error)
@@ -566,6 +572,7 @@ type Querier interface {
 	// that (they came back) stays.
 	DeleteRevokedIdentity(ctx context.Context, arg DeleteRevokedIdentityParams) (uuid.UUID, error)
 	DeleteRoutingMethods(ctx context.Context) error
+	DeleteSLAPolicies(ctx context.Context, departmentID uuid.UUID) error
 	DeleteSavedCard(ctx context.Context, id uuid.UUID) (SavedCard, error)
 	DeleteSegment(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteSetting(ctx context.Context, key string) error
@@ -598,6 +605,7 @@ type Querier interface {
 	// The department of the contact's first tag rule (by position).
 	DepartmentForContactTags(ctx context.Context, contactID uuid.UUID) (uuid.UUID, error)
 	DepartmentForNumber(ctx context.Context, phoneNumberID uuid.UUID) (uuid.UUID, error)
+	DepartmentLeadIDs(ctx context.Context, departmentID uuid.UUID) ([]uuid.UUID, error)
 	DepartmentMemberIDs(ctx context.Context, departmentID uuid.UUID) ([]uuid.UUID, error)
 	// A department's members with their status and their open conversations
 	// in it.
@@ -1279,6 +1287,9 @@ type Querier interface {
 	// tenant_extension_rights_one_trial.
 	InsertRight(ctx context.Context, arg InsertRightParams) (TenantExtensionRight, error)
 	InsertRoutingMethod(ctx context.Context, arg InsertRoutingMethodParams) error
+	InsertSLAClock(ctx context.Context, arg InsertSLAClockParams) (SlaClock, error)
+	InsertSLAEvent(ctx context.Context, arg InsertSLAEventParams) error
+	InsertSLAPolicy(ctx context.Context, arg InsertSLAPolicyParams) (SlaPolicy, error)
 	InsertSegment(ctx context.Context, arg InsertSegmentParams) (Segment, error)
 	InsertSettingIfAbsent(ctx context.Context, arg InsertSettingIfAbsentParams) (int64, error)
 	// A taken code (or an existing row) inserts nothing; the caller retries
@@ -1746,6 +1757,7 @@ type Querier interface {
 	// Routing of Departments mode (internal/modules/departments, migration
 	// 00186).
 	ListRoutingMethods(ctx context.Context) ([]ListRoutingMethodsRow, error)
+	ListSLAPolicies(ctx context.Context, departmentID uuid.UUID) ([]SlaPolicy, error)
 	// ── Stored cards ────────────────────────────────────────────────────────────
 	ListSavedCards(ctx context.Context) ([]SavedCard, error)
 	// ── Segments ────────────────────────────────────────────────────────────────
@@ -2361,6 +2373,13 @@ type Querier interface {
 	// The customer's messages of a conversation being routed (the AI and the
 	// external classifier read them), oldest first.
 	RoutingMessages(ctx context.Context, arg RoutingMessagesParams) ([]RoutingMessagesRow, error)
+	RunningSLAClocks(ctx context.Context) ([]SlaClock, error)
+	// Breached clocks per day (in the time zone), department and the
+	// subject's current assignee.
+	SLABreachReport(ctx context.Context, arg SLABreachReportParams) ([]SLABreachReportRow, error)
+	// The department's policy for a ticket priority, else its conversation
+	// policy (priority NULL also asks for the conversation policy).
+	SLAPolicyFor(ctx context.Context, arg SLAPolicyForParams) (SlaPolicy, error)
 	// Whether Messora asked for this sync of the onboarding's number before and
 	// the answer may have been lost; a history that was declined since is none
 	// (CopySMBSyncs). Asked before the next attempt is stored.
@@ -2372,6 +2391,7 @@ type Querier interface {
 	// What a part of a run stored; written after each part, so the next run
 	// goes on from there.
 	SaveGoogleSyncProgress(ctx context.Context, arg SaveGoogleSyncProgressParams) error
+	SaveSLAClock(ctx context.Context, arg SaveSLAClockParams) (SlaClock, error)
 	// Meta withheld an accepted campaign message (131049 in the status
 	// webhook): its recipient gets a new message no earlier than after_seconds,
 	// once, while the campaign is still running or paused and the recipient has
@@ -2551,6 +2571,7 @@ type Querier interface {
 	SetWhatsAppTokenError(ctx context.Context, arg SetWhatsAppTokenErrorParams) error
 	// Records what Meta's debug_token said about the stored token.
 	SetWhatsAppTokenInfo(ctx context.Context, arg SetWhatsAppTokenInfoParams) (WhatsappAccount, error)
+	SetWindowWarned(ctx context.Context, arg SetWindowWarnedParams) error
 	SettlePartnerCreditReservation(ctx context.Context, arg SettlePartnerCreditReservationParams) (PartnerCreditReservation, error)
 	// Settles a send once: the update locks the row, and a second settlement
 	// (a retried webhook) finds it settled and changes nothing.
@@ -2849,6 +2870,10 @@ type Querier interface {
 	// for an answer. inbound_message_id (the message that opened the window)
 	// identifies the window; an imported one starts nothing.
 	WindowClosingCandidates(ctx context.Context, arg WindowClosingCandidatesParams) ([]WindowClosingCandidatesRow, error)
+	// Open, assigned conversations whose customer's 24-hour window closes
+	// within two hours and whose assignee was not told yet since the
+	// customer's last message.
+	WindowsClosing(ctx context.Context, arg WindowsClosingParams) ([]Conversation, error)
 }
 
 var _ Querier = (*Queries)(nil)

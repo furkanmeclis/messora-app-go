@@ -442,6 +442,25 @@ Tickets of the departments-tickets extension (listed with `"extension":
 }
 ```
 
+### `sla.warning`, `sla.breached`
+
+SLA clocks of the departments-sla extension (listed with `"extension":
+"departments-sla"`). `kind` is `first_response`, `next_response` or
+`resolution`; `subject_kind` is `conversation` or `ticket`. Due times count
+in the department's business hours in the workspace time zone (around the
+clock without them); a clock pauses while its conversation is closed or its
+ticket waits for the customer. `sla.warning` fires once,
+`warn_before_minutes` before `due_at`; `sla.breached` fires once when the
+target passes, and the breach stays.
+
+```json
+{
+  "clock_id": "01b4…", "kind": "first_response", "subject_kind": "conversation", "subject_id": "01a2…",
+  "department": {"id": "01a5…", "code": "support", "name": "Destek"},
+  "assignee_id": "01a7…", "due_at": "2026-12-22T09:40:00Z", "occurred_at": "2026-12-22T09:25:00Z"
+}
+```
+
 ### `conversation.routing_requested`
 
 The departments classifier in webhook mode (Departmanlar extension, with the

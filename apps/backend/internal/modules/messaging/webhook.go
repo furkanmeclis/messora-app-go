@@ -634,6 +634,11 @@ func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.P
 	}
 	// Routing (Departments mode) may hold the message's automations and AI
 	// turn until the conversation has a department (ResumeInbound).
+	if thread.Reopened && !quiet && s.reopenHook != nil {
+		if err := s.reopenHook(ctx, tx, q, conv, thread.PrevClosedAt); err != nil {
+			return uuid.Nil, fmt.Errorf("reopen hook: %w", err)
+		}
+	}
 	deferred := false
 	if !quiet && s.routingHook != nil {
 		in := RoutingInput{Reopened: thread.Reopened, PrevClosedAt: thread.PrevClosedAt, NewContact: !known}

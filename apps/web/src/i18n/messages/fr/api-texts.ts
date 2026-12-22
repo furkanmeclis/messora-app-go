@@ -970,6 +970,18 @@ const apiTexts: ApiTexts = {
             'Un ticket sans conversation a besoin du numéro depuis lequel écrire.',
         'A department note needs a ticket in a department.':
             'Une note de département nécessite un ticket dans un département.',
+        'At most 5 targets: one per ticket priority and one without.':
+            'Au plus 5 objectifs : un par priorité de ticket et un sans.',
+        'The priority is low, normal, high or urgent.':
+            'La priorité est low, normal, high ou urgent.',
+        'Each ticket priority has at most one target row.':
+            'Chaque priorité de ticket a au plus une ligne d’objectifs.',
+        'A target is 1 to 525600 minutes.':
+            'Un objectif va de 1 à 525600 minutes.',
+        'The warning comes 0 to 10080 minutes before the target.':
+            'L’avertissement arrive 0 à 10080 minutes avant l’objectif.',
+        'The range ends after it starts and spans at most 93 days.':
+            'La période se termine après son début et couvre au plus 93 jours.',
     },
     stored: {
         'The uploaded file is missing.': 'Le fichier importé est introuvable.',

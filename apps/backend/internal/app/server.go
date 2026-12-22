@@ -55,6 +55,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/referrals"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/search"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/settings"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/sla"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/status"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/support"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/system"
@@ -120,6 +121,7 @@ type (
 	approvalsHandler    = approvals.Handler
 	departmentsHandler  = departments.Handler
 	ticketsHandler      = tickets.Handler
+	slaHandler          = sla.Handler
 )
 
 // apiServer composes every module handler into api.ServerInterface; the
@@ -164,6 +166,7 @@ type apiServer struct {
 	*approvalsHandler
 	*departmentsHandler
 	*ticketsHandler
+	*slaHandler
 }
 
 var _ api.ServerInterface = apiServer{}
@@ -258,6 +261,7 @@ type services struct {
 	// members and leads, the package's settings).
 	departments *departments.Service
 	tickets     *tickets.Service
+	sla         *sla.Service
 	// router places conversations in departments (Departments mode);
 	// classifier calls the company's external classifier.
 	router     *departments.Router
@@ -572,11 +576,35 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		return out.departments.ExtensionActive(ctx, departments.KeyTickets)
 	})
 	out.tickets.OnChange(tickets.Announce)
+	// SLA (departments-sla, in Departments mode): response clocks follow
+	// the conversation's messages and transfers, resolution clocks the
+	// tickets; due times count in the department's business hours in the
+	// workspace time zone.
+	out.sla = sla.New(pool, func(ctx context.Context) (bool, error) {
+		ok, err := out.departments.ExtensionActive(ctx, departments.KeySLA)
+		if err != nil || !ok {
+			return false, err
+		}
+		return out.departments.Mode(ctx)
+	}, func(ctx context.Context) string {
+		v, err := st.Get(ctx)
+		if err != nil {
+			return ""
+		}
+		return v.DefaultTimezone
+	}, log)
+	out.tickets.OnChange(out.sla.OnTicket)
+	out.departments.OnTransfer(out.sla.OnTransfer)
+	msg.SetOutboundHook(out.sla.OnOutbound)
+	msg.SetReopenHook(out.sla.OnReopened)
 	msg.SetInboundHook(func(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conversation, m db.Message) error {
 		if err := inbox.OnInbound(ctx, tx, q, c, m); err != nil {
 			return err
 		}
-		return out.tickets.OnInbound(ctx, tx, q, c, m)
+		if err := out.tickets.OnInbound(ctx, tx, q, c, m); err != nil {
+			return err
+		}
+		return out.sla.OnInbound(ctx, tx, q, c, m)
 	})
 	inbox.SetTake(func(ctx context.Context, p *principal.Principal, id uuid.UUID) error {
 		_, err := out.departments.Take(ctx, p, id)
@@ -804,6 +832,18 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		departmentsHandler: departments.NewHandler(svc.departments, log),
 		ticketsHandler: tickets.NewHandler(svc.tickets, func(ctx context.Context, key string) error {
 			return svc.departments.RequireExtension(ctx, key)
+		}, log),
+		slaHandler: sla.NewHandler(svc.sla, func(ctx context.Context, key string) error {
+			return svc.departments.RequireExtension(ctx, key)
+		}, sla.Access{
+			Conversation: func(ctx context.Context, p *principal.Principal, id uuid.UUID) (*time.Time, error) {
+				c, _, err := svc.inbox.Get(ctx, p, id)
+				return c.LastInboundAt, err
+			},
+			Ticket: func(ctx context.Context, p *principal.Principal, id uuid.UUID) (*uuid.UUID, error) {
+				t, err := svc.tickets.Get(ctx, p, id)
+				return t.ConversationID, err
+			},
 		}, log),
 	}
 	// Templates of members without templates.manage wait for the

@@ -47,6 +47,9 @@ const (
 	TypeTicketCreated       = "ticket.created"
 	TypeTicketUpdated       = "ticket.updated"
 	TypeTicketStatusChanged = "ticket.status_changed"
+	// SLA (departments-sla).
+	TypeSLAWarning  = "sla.warning"
+	TypeSLABreached = "sla.breached"
 	// TypeTest is sent by "send test event" to one endpoint; it cannot be
 	// subscribed to.
 	TypeTest = "webhook.test"
@@ -66,6 +69,7 @@ type EventType struct {
 const (
 	ExtDepartments = "departments"
 	ExtTickets     = "departments-tickets"
+	ExtSLA         = "departments-sla"
 )
 
 // Catalogue lists every subscribable event type.
@@ -94,6 +98,8 @@ var Catalogue = []EventType{
 	{TypeTicketCreated, "A ticket was opened (tickets extension).", ExtTickets},
 	{TypeTicketUpdated, "A ticket's subject, priority, department or assignee changed (tickets extension).", ExtTickets},
 	{TypeTicketStatusChanged, "A ticket's status changed, with the previous one (tickets extension).", ExtTickets},
+	{TypeSLAWarning, "A response or resolution target is near (SLA extension).", ExtSLA},
+	{TypeSLABreached, "A response or resolution target passed (SLA extension).", ExtSLA},
 }
 
 // The Partner API's events (docs/PARTNERS.md "Webhook events"): only a
@@ -674,4 +680,21 @@ func TicketEvent(ctx context.Context, tx outbox.DBTX, typ string, t db.Ticket, p
 		}
 		return out, nil
 	})
+}
+
+// SLAData is the payload of sla.warning and sla.breached.
+type SLAData struct {
+	ClockID     uuid.UUID      `json:"clock_id"`
+	Kind        string         `json:"kind"`
+	SubjectKind string         `json:"subject_kind"`
+	SubjectID   uuid.UUID      `json:"subject_id"`
+	Department  *DepartmentRef `json:"department,omitempty"`
+	AssigneeID  *uuid.UUID     `json:"assignee_id,omitempty"`
+	DueAt       *time.Time     `json:"due_at"`
+	OccurredAt  time.Time      `json:"occurred_at"`
+}
+
+// SLAEvent emits sla.warning or sla.breached.
+func SLAEvent(ctx context.Context, tx outbox.DBTX, typ string, data SLAData) error {
+	return emit(ctx, tx, typ, func(*db.Queries) (any, error) { return data, nil })
 }
