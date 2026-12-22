@@ -245,9 +245,10 @@ WHERE per.ai AND NOT per.person
       AND h.created_at < CASE WHEN per.cur THEN @to_at::timestamptz ELSE @mid_at::timestamptz END);
 
 -- name: OpsPulseClosed :one
--- Conversations closed per period.
+-- Conversations closed per period. Served by conversation_activity_closed_idx
+-- (tenant_id, created_at) WHERE kind = 'closed'.
 SELECT count(DISTINCT conversation_id) FILTER (WHERE created_at >= @mid_at::timestamptz)::bigint AS value,
     count(DISTINCT conversation_id) FILTER (WHERE created_at < @mid_at::timestamptz)::bigint AS previous
 FROM conversation_activity
-WHERE id >= @since_id::uuid AND kind = 'closed'
+WHERE tenant_id = app_tenant_id() AND id >= @since_id::uuid AND kind = 'closed'
   AND created_at >= @from_at::timestamptz AND created_at < @to_at::timestamptz;

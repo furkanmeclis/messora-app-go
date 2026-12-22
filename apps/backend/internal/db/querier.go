@@ -1823,7 +1823,8 @@ type Querier interface {
 	// Campaign messages sent (accepted by Meta) per period and how many of
 	// them were read.
 	OpsPulseCampaignRead(ctx context.Context, arg OpsPulseCampaignReadParams) (OpsPulseCampaignReadRow, error)
-	// Conversations closed per period.
+	// Conversations closed per period. Served by conversation_activity_closed_idx
+	// (tenant_id, created_at) WHERE kind = 'closed'.
 	OpsPulseClosed(ctx context.Context, arg OpsPulseClosedParams) (OpsPulseClosedRow, error)
 	// Median seconds (rounded) from a customer's message that opens a wait (the
 	// conversation's previous message is ours, or there is none in the window)

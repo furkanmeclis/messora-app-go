@@ -681,7 +681,7 @@ const opsPulseClosed = `-- name: OpsPulseClosed :one
 SELECT count(DISTINCT conversation_id) FILTER (WHERE created_at >= $1::timestamptz)::bigint AS value,
     count(DISTINCT conversation_id) FILTER (WHERE created_at < $1::timestamptz)::bigint AS previous
 FROM conversation_activity
-WHERE id >= $2::uuid AND kind = 'closed'
+WHERE tenant_id = app_tenant_id() AND id >= $2::uuid AND kind = 'closed'
   AND created_at >= $3::timestamptz AND created_at < $4::timestamptz
 `
 
@@ -697,7 +697,8 @@ type OpsPulseClosedRow struct {
 	Previous int64
 }
 
-// Conversations closed per period.
+// Conversations closed per period. Served by conversation_activity_closed_idx
+// (tenant_id, created_at) WHERE kind = 'closed'.
 func (q *Queries) OpsPulseClosed(ctx context.Context, arg OpsPulseClosedParams) (OpsPulseClosedRow, error) {
 	row := q.db.QueryRow(ctx, opsPulseClosed,
 		arg.MidAt,
