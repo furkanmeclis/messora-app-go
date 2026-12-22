@@ -149,8 +149,14 @@ WHERE id = @id
 RETURNING *;
 
 -- name: StartConversationRouting :one
-UPDATE conversations SET routing_state = 'pending', routing_started_at = now(), updated_at = now()
+UPDATE conversations SET routing_state = 'pending', routing_started_at = now(), routing_resumed_at = NULL, updated_at = now()
 WHERE id = @id
+RETURNING *;
+
+-- name: MarkRoutingResumed :one
+-- The reply cap let the held messages go on (still pending).
+UPDATE conversations SET routing_resumed_at = now()
+WHERE id = @id AND routing_state = 'pending' AND routing_resumed_at IS NULL
 RETURNING *;
 
 -- name: InsertConversationTransfer :one

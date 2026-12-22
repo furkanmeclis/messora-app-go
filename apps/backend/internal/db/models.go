@@ -894,6 +894,7 @@ type Conversation struct {
 	RoutingReason      *string
 	RoutingStartedAt   *time.Time
 	RoutedAt           *time.Time
+	RoutingResumedAt   *time.Time
 }
 
 type ConversationAccessGrant struct {

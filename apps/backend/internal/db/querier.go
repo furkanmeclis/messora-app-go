@@ -1870,6 +1870,8 @@ type Querier interface {
 	// The recipient now mirrors the new message (pending).
 	MarkRecipientQueued(ctx context.Context, arg MarkRecipientQueuedParams) error
 	MarkRecipientSkipped(ctx context.Context, arg MarkRecipientSkippedParams) error
+	// The reply cap let the held messages go on (still pending).
+	MarkRoutingResumed(ctx context.Context, id uuid.UUID) (Conversation, error)
 	MarkSessionReauthenticated(ctx context.Context, id uuid.UUID) (*time.Time, error)
 	MarkSupportTicketAlerted(ctx context.Context, id uuid.UUID) error
 	MarkSupportTicketSeen(ctx context.Context, id uuid.UUID) error

@@ -705,6 +705,12 @@ func registerDepartments(mux *asynq.ServeMux, r *departments.Router) {
 	mux.HandleFunc(departments.TypeRoute, func(ctx context.Context, t *asynq.Task) error {
 		return skip(r.HandleRoute(ctx, t.Payload()))
 	})
+	mux.HandleFunc(departments.TypeRouteCap, func(ctx context.Context, t *asynq.Task) error {
+		return skip(r.HandleReplyCap(ctx, t.Payload()))
+	})
+	mux.HandleFunc(departments.TypeRouteDeadline, func(ctx context.Context, t *asynq.Task) error {
+		return skip(r.HandleRouteDeadline(ctx, t.Payload()))
+	})
 }
 
 func registerNotify(mux *asynq.ServeMux, n *notify.Service, log *slog.Logger) {

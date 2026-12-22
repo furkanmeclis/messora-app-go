@@ -892,6 +892,7 @@ type Conversation struct {
 	RoutingReason      *string
 	RoutingStartedAt   pgtype.Timestamptz
 	RoutedAt           pgtype.Timestamptz
+	RoutingResumedAt   pgtype.Timestamptz
 }
 
 type ConversationAccessGrant struct {

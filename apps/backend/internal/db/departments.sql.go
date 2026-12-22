@@ -753,6 +753,50 @@ func (q *Queries) ListUserDepartmentRoles(ctx context.Context, userID uuid.UUID)
 	return items, nil
 }
 
+const markRoutingResumed = `-- name: MarkRoutingResumed :one
+UPDATE conversations SET routing_resumed_at = now()
+WHERE id = $1 AND routing_state = 'pending' AND routing_resumed_at IS NULL
+RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at
+`
+
+// The reply cap let the held messages go on (still pending).
+func (q *Queries) MarkRoutingResumed(ctx context.Context, id uuid.UUID) (Conversation, error) {
+	row := q.db.QueryRow(ctx, markRoutingResumed, id)
+	var i Conversation
+	err := row.Scan(
+		&i.ID,
+		&i.ContactID,
+		&i.PhoneNumberID,
+		&i.Status,
+		&i.AssigneeID,
+		&i.LastMessageID,
+		&i.LastMessageAt,
+		&i.LastInboundAt,
+		&i.UnreadCount,
+		&i.ClosedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.OwnerType,
+		&i.AiMode,
+		&i.AiProfileID,
+		&i.AiPausedReason,
+		&i.AiStatus,
+		&i.AiStatusDetail,
+		&i.AiModeSetAt,
+		&i.AiHandledMessageID,
+		&i.AiDisclosedAt,
+		&i.PendingHandoffID,
+		&i.TenantID,
+		&i.DepartmentID,
+		&i.RoutingState,
+		&i.RoutingReason,
+		&i.RoutingStartedAt,
+		&i.RoutedAt,
+		&i.RoutingResumedAt,
+	)
+	return i, err
+}
+
 const replaceDepartmentMembers = `-- name: ReplaceDepartmentMembers :exec
 WITH wanted AS (
     SELECT (e.value ->> 'user_id')::uuid AS user_id, e.value ->> 'role' AS role
@@ -831,7 +875,7 @@ UPDATE conversations SET
     routed_at      = CASE WHEN $2 = 'placed' THEN now() ELSE routed_at END,
     updated_at     = now()
 WHERE id = $4
-RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at
+RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at
 `
 
 type SetConversationDepartmentParams struct {
@@ -879,6 +923,7 @@ func (q *Queries) SetConversationDepartment(ctx context.Context, arg SetConversa
 		&i.RoutingReason,
 		&i.RoutingStartedAt,
 		&i.RoutedAt,
+		&i.RoutingResumedAt,
 	)
 	return i, err
 }
@@ -915,9 +960,9 @@ func (q *Queries) SetDefaultDepartment(ctx context.Context, id uuid.UUID) (Depar
 }
 
 const startConversationRouting = `-- name: StartConversationRouting :one
-UPDATE conversations SET routing_state = 'pending', routing_started_at = now(), updated_at = now()
+UPDATE conversations SET routing_state = 'pending', routing_started_at = now(), routing_resumed_at = NULL, updated_at = now()
 WHERE id = $1
-RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at
+RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at
 `
 
 func (q *Queries) StartConversationRouting(ctx context.Context, id uuid.UUID) (Conversation, error) {
@@ -952,6 +997,7 @@ func (q *Queries) StartConversationRouting(ctx context.Context, id uuid.UUID) (C
 		&i.RoutingReason,
 		&i.RoutingStartedAt,
 		&i.RoutedAt,
+		&i.RoutingResumedAt,
 	)
 	return i, err
 }

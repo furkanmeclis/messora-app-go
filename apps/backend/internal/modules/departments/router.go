@@ -27,7 +27,27 @@ import (
 const (
 	// TypeRoute runs the routing chain of one conversation.
 	TypeRoute = "departments:route"
+	// TypeRouteCap lets a still pending conversation's held messages go on.
+	TypeRouteCap = "departments:route_cap"
+	// TypeRouteDeadline places a still pending conversation in the default
+	// department.
+	TypeRouteDeadline = "departments:route_deadline"
 )
+
+// Guards of a pending conversation (D21): the customer's automations and
+// AI turn wait at most RoutingReplyCap; the conversation itself is placed
+// by RouteDeadline at the latest.
+const (
+	RoutingReplyCap = 15 * time.Second
+	RoutingSlack    = 30 * time.Second
+	minRoutingWait  = 10 * time.Second
+)
+
+// RouteDeadline is how long routing may take when the slowest method
+// waits wait (the external classifier's webhook mode; 0: none).
+func RouteDeadline(wait time.Duration) time.Duration {
+	return max(wait, minRoutingWait) + RoutingSlack
+}
 
 // Routing methods, in their default order.
 const (
@@ -92,6 +112,14 @@ type Router struct {
 	// (messaging.Service.ResumeInbound).
 	resume func(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conversation) (int, error)
 	now    func() time.Time
+	// wait is the longest a method may wait for an answer (nil: none).
+	wait func(ctx context.Context, q *db.Queries) (time.Duration, error)
+}
+
+// SetMethodWait installs the longest wait of a method (the external
+// classifier's webhook mode), which moves the routing deadline.
+func (r *Router) SetMethodWait(fn func(ctx context.Context, q *db.Queries) (time.Duration, error)) {
+	r.wait = fn
 }
 
 // NewRouter returns the router with the given methods (by Kind).
@@ -193,7 +221,8 @@ func (r *Router) HandleInbound(ctx context.Context, tx pgx.Tx, q *db.Queries, co
 		return false, err
 	}
 	if conv.RoutingState == "pending" {
-		return true, nil
+		// After the reply cap the conversation's messages are no longer held.
+		return conv.RoutingResumedAt == nil, nil
 	}
 	current, err := activeDepartment(ctx, q, conv.DepartmentID)
 	if err != nil {
@@ -227,12 +256,77 @@ func (r *Router) HandleInbound(ctx context.Context, tx pgx.Tx, q *db.Queries, co
 	if _, err := outbox.Write(ctx, tx, outbox.TaskTopic(TypeRoute), p, 0); err != nil {
 		return false, err
 	}
-	return true, r.scheduleGuards(ctx, tx, p)
+	return true, r.scheduleGuards(ctx, tx, q, p)
 }
 
-// scheduleGuards writes the tasks that keep a pending conversation from
-// waiting forever (Task 15 fills it in).
-func (r *Router) scheduleGuards(context.Context, pgx.Tx, RoutePayload) error { return nil }
+// scheduleGuards writes, in the transaction that made the conversation
+// pending, the reply cap and the deadline: a lost route task still ends
+// at the deadline.
+func (r *Router) scheduleGuards(ctx context.Context, tx pgx.Tx, q *db.Queries, p RoutePayload) error {
+	var wait time.Duration
+	if r.wait != nil {
+		var err error
+		if wait, err = r.wait(ctx, q); err != nil {
+			return err
+		}
+	}
+	if _, err := outbox.Write(ctx, tx, outbox.TaskTopic(TypeRouteCap), p, RoutingReplyCap); err != nil {
+		return err
+	}
+	_, err := outbox.Write(ctx, tx, outbox.TaskTopic(TypeRouteDeadline), p, RouteDeadline(wait))
+	return err
+}
+
+// HandleReplyCap runs task TypeRouteCap: a conversation still pending
+// lets its held messages go on (automations see no department; the AI
+// answers with the number's profile) and holds no later message.
+func (r *Router) HandleReplyCap(ctx context.Context, raw []byte) error {
+	var p RoutePayload
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return fmt.Errorf("%w: %w", ErrBadPayload, err)
+	}
+	return r.s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+		if _, err := q.LockConversationForRouting(ctx, p.ConversationID); errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		} else if err != nil {
+			return err
+		}
+		c, err := q.MarkRoutingResumed(ctx, p.ConversationID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil // placed, or resumed already
+		}
+		if err != nil || r.resume == nil {
+			return err
+		}
+		_, err = r.resume(ctx, tx, q, c)
+		return err
+	})
+}
+
+// HandleRouteDeadline runs task TypeRouteDeadline: a conversation still
+// pending goes to the default department (detail.timed_out).
+func (r *Router) HandleRouteDeadline(ctx context.Context, raw []byte) error {
+	var p RoutePayload
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return fmt.Errorf("%w: %w", ErrBadPayload, err)
+	}
+	return r.s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+		c, err := q.LockConversationForRouting(ctx, p.ConversationID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil || c.RoutingState != "pending" {
+			return err
+		}
+		_, def, err := r.input(ctx, q, c, uuid.Nil)
+		if err != nil {
+			return err
+		}
+		_, err = r.place(ctx, tx, q, c, Decision{DepartmentID: def, Reason: ReasonDefault,
+			Detail: map[string]any{"timed_out": true, "tried": []any{}}})
+		return err
+	})
+}
 
 // HandleRoute runs task TypeRoute: the methods in their order, then the
 // default department. Methods run outside the transaction (some ask a
@@ -386,6 +480,9 @@ func (r *Router) place(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conve
 	detail := d.Detail
 	if detail == nil {
 		detail = map[string]any{}
+	}
+	if c.RoutingResumedAt != nil {
+		detail["resumed_at"] = c.RoutingResumedAt.UTC().Format(time.RFC3339)
 	}
 	raw, err := json.Marshal(detail)
 	if err != nil {

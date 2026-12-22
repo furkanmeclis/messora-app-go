@@ -163,6 +163,9 @@ var policies = map[string]Policy{
 	// conversation is left alone, so retries are safe; the routing
 	// deadline places it if every try fails).
 	"departments:route": {Critical, 5},
+	// The reply cap and the routing deadline (no-ops once placed).
+	"departments:route_cap":      {Critical, 5},
+	"departments:route_deadline": {Critical, 10},
 }
 
 // campaignAware task types move to the Campaigns queue when their payload
