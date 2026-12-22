@@ -6,8 +6,14 @@ import (
 	"context"
 	"testing"
 
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/builtin"
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/registry"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/testutil"
 )
 
@@ -32,6 +38,20 @@ func versionStates(t *testing.T, tdb *testutil.DB) map[string]string {
 		t.Fatal(err)
 	}
 	return out
+}
+
+// installBuiltins installs every live built-in extension in tenant id, as
+// the owner does by hand for existing workspaces before Stage 1 reaches
+// them (preflight F-01): moved features then follow the plan matrix,
+// which 00127 seeded from the plans' features. The harness does it for
+// the tenants it creates; tests of the extension states use their own.
+func installBuiltins(t *testing.T, owner *pgxpool.Pool, id uuid.UUID) {
+	t.Helper()
+	if _, err := owner.Exec(context.Background(), `INSERT INTO extension_installations (tenant_id, extension_key, version, language)
+		SELECT $1, key, version, 'en' FROM extension_versions WHERE runtime = 'builtin' AND state = 'live'
+		ON CONFLICT DO NOTHING`, id); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // `messora migrate` publishes the built-in extensions live from the main
@@ -147,4 +167,80 @@ func keysOf(m map[string]registry.Extension) []string {
 		out = append(out, k)
 	}
 	return out
+}
+
+// The plan provider reads extension activity from PostgreSQL: the
+// installation, the plan matrix, rights valid now and the installation's
+// status decide the moved features (Task 1.3).
+func TestDBProviderExtensions(t *testing.T) {
+	tdb := testutil.TenantDB(t)
+	ctx := context.Background()
+	if _, err := builtin.PublishBuiltins(ctx, tdb.Owner); err != nil {
+		t.Fatal(err)
+	}
+	id := tenant.DefaultID
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := tdb.Owner.Exec(ctx, sql, args...); err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+	}
+	exec(`UPDATE tenants SET plan_key = 'growth' WHERE id = $1`, id)
+	p := entitlements.NewDBProvider(tdb.App, nil)
+	state := func(step string) entitlements.Plan {
+		t.Helper()
+		p.InvalidateAll()
+		pl, err := p.Limits(ctx, id)
+		if err != nil {
+			t.Fatalf("%s: %v", step, err)
+		}
+		return pl
+	}
+
+	// Not installed yet.
+	pl := state("not installed")
+	if pl.Extension("public-api") != entitlements.ExtNotInstalled || pl.Has(entitlements.PublicAPI) {
+		t.Fatalf("not installed: %v", pl.Extensions)
+	}
+	if e, ok := apperr.As(pl.Require(entitlements.PublicAPI)); !ok || e.Code != entitlements.CodeExtensionNotActive {
+		t.Fatalf("require: %v", pl.Require(entitlements.PublicAPI))
+	}
+	// Installed, included in growth by the matrix: active.
+	exec(`INSERT INTO extension_installations (tenant_id, extension_key, version, language) VALUES ($1, 'public-api', '1.0.0', 'en')`, id)
+	if pl := state("included"); pl.Extension("public-api") != entitlements.ExtActive || !pl.Has(entitlements.PublicAPI) {
+		t.Fatalf("included: %v", pl.Extensions)
+	}
+	// The matrix makes it purchasable and there is no right.
+	exec(`UPDATE extension_plan_rules SET state = 'purchasable' WHERE plan_key = 'growth' AND extension_key = 'public-api'`)
+	if pl := state("purchasable"); pl.Extension("public-api") != entitlements.ExtNotEntitled || pl.Has(entitlements.PublicAPI) {
+		t.Fatalf("purchasable: %v", pl.Extensions)
+	}
+	// A purchase that has ended does not entitle it…
+	exec(`INSERT INTO tenant_extension_rights (tenant_id, extension_key, source, starts_at, ends_at)
+		VALUES ($1, 'public-api', 'purchase', now() - interval '2 days', now() - interval '1 day')`, id)
+	if pl := state("ended right"); pl.Extension("public-api") != entitlements.ExtNotEntitled {
+		t.Fatalf("ended right: %v", pl.Extensions)
+	}
+	// …one valid now does.
+	exec(`INSERT INTO tenant_extension_rights (tenant_id, extension_key, source, starts_at, ends_at)
+		VALUES ($1, 'public-api', 'purchase', now() - interval '1 hour', now() + interval '30 days')`, id)
+	if pl := state("valid right"); pl.Extension("public-api") != entitlements.ExtActive {
+		t.Fatalf("valid right: %v", pl.Extensions)
+	}
+	// A paused installation.
+	exec(`UPDATE extension_installations SET status = 'paused' WHERE tenant_id = $1 AND extension_key = 'public-api'`, id)
+	if pl := state("paused"); pl.Extension("public-api") != entitlements.ExtPaused || pl.Has(entitlements.PublicAPI) {
+		t.Fatalf("paused: %v", pl.Extensions)
+	}
+	// A pack whose main (mcp) is not installed.
+	exec(`INSERT INTO extension_installations (tenant_id, extension_key, version, language) VALUES ($1, 'mcp-contacts', '1.0.0', 'en')`, id)
+	exec(`UPDATE extension_plan_rules SET state = 'included' WHERE plan_key = 'growth' AND extension_key = 'mcp-contacts'`)
+	if pl := state("requires"); pl.Extension("mcp-contacts") != entitlements.ExtRequiresInactive || pl.Has(entitlements.MCPContacts) {
+		t.Fatalf("requires: %v", pl.Extensions)
+	}
+	// A tenant without a plan keeps its features.
+	exec(`UPDATE tenants SET plan_key = NULL WHERE id = $1`, id)
+	if pl := state("no plan"); pl.Extensions != nil || !pl.Has(entitlements.PublicAPI) {
+		t.Fatalf("no plan: %+v", pl)
+	}
 }

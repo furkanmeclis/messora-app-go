@@ -52,3 +52,10 @@ SELECT DISTINCT ON (key) key, version, runtime,
 FROM extension_versions
 WHERE state = 'live'
 ORDER BY key, published_at DESC, version DESC;
+
+-- name: ListTenantExtensionStatuses :many
+-- The context company's installed extensions and their status (the
+-- entitlements provider: which extensions are active).
+SELECT extension_key, status FROM extension_installations
+WHERE tenant_id = app_tenant_id()
+ORDER BY extension_key;

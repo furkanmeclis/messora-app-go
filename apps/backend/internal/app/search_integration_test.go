@@ -666,6 +666,9 @@ func TestSearchLiveKinds(t *testing.T) {
 	for _, raw := range r.list() {
 		e := raw.(map[string]any)
 		names[e["key"].(string)] = e["name"].(string)
+		if e["installed"] == true { // the harness installs the built-ins
+			continue
+		}
 		free[e["free"].(bool)] = e["key"].(string)
 	}
 	if free[true] == "" || free[false] == "" {

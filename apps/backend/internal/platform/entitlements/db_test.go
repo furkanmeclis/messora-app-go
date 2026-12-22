@@ -15,8 +15,9 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
-// fakePlans answers GetTenantPlan from rows (the rest of db.Querier is
-// not used by the provider).
+// fakePlans answers GetTenantPlan from rows and the extension queries
+// from the maps below (the rest of db.Querier is not used by the
+// provider). Tenant-scoped queries read the context's tenant.
 type fakePlans struct {
 	db.Querier
 	mu    sync.Mutex
@@ -25,6 +26,16 @@ type fakePlans struct {
 	fail  error
 	// delay makes each read take this long (or until its context ends).
 	delay time.Duration
+
+	// The matrix and the live manifests (platform), read catalogueReads
+	// times.
+	rules          []db.ExtensionPlanRule
+	requires       []db.ListLiveExtensionRequiresRow
+	catalogueReads int
+	// Per tenant: installations (key → status), rights and grants.
+	installs map[uuid.UUID]map[string]string
+	rights   map[uuid.UUID][]db.TenantExtensionRight
+	grants   map[uuid.UUID][]db.ListActiveFeatureGrantsRow
 }
 
 func (f *fakePlans) GetTenantPlan(ctx context.Context, id uuid.UUID) (db.GetTenantPlanRow, error) {
@@ -51,10 +62,62 @@ func (f *fakePlans) GetTenantPlan(ctx context.Context, id uuid.UUID) (db.GetTena
 	return r, nil
 }
 
-// ListActiveFeatureGrants answers no granted features (the grants are
-// tested against PostgreSQL in the billing suite).
-func (f *fakePlans) ListActiveFeatureGrants(context.Context, time.Time) ([]db.ListActiveFeatureGrantsRow, error) {
-	return nil, nil
+// ListActiveFeatureGrants answers the tenant's grants active at now (the
+// grants themselves are tested against PostgreSQL in the billing suite).
+func (f *fakePlans) ListActiveFeatureGrants(ctx context.Context, now time.Time) ([]db.ListActiveFeatureGrantsRow, error) {
+	id, _ := tenant.FromCtx(ctx)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var out []db.ListActiveFeatureGrantsRow
+	for _, g := range f.grants[id] {
+		if g.ExpiresAt.After(now) {
+			out = append(out, g)
+		}
+	}
+	return out, nil
+}
+
+func (f *fakePlans) ListAllPlanRules(context.Context) ([]db.ExtensionPlanRule, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.catalogueReads++
+	if f.fail != nil {
+		return nil, f.fail
+	}
+	return f.rules, nil
+}
+
+func (f *fakePlans) ListLiveExtensionRequires(context.Context) ([]db.ListLiveExtensionRequiresRow, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.fail != nil {
+		return nil, f.fail
+	}
+	return f.requires, nil
+}
+
+func (f *fakePlans) ListTenantExtensionStatuses(ctx context.Context) ([]db.ListTenantExtensionStatusesRow, error) {
+	id, _ := tenant.FromCtx(ctx)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var out []db.ListTenantExtensionStatusesRow
+	for k, st := range f.installs[id] {
+		out = append(out, db.ListTenantExtensionStatusesRow{ExtensionKey: k, Status: st})
+	}
+	return out, nil
+}
+
+func (f *fakePlans) ListRightsAt(ctx context.Context, at time.Time) ([]db.TenantExtensionRight, error) {
+	id, _ := tenant.FromCtx(ctx)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var out []db.TenantExtensionRight
+	for _, r := range f.rights[id] {
+		if !r.StartsAt.After(at) && (r.EndsAt == nil || r.EndsAt.After(at)) {
+			out = append(out, r)
+		}
+	}
+	return out, nil
 }
 
 func (f *fakePlans) set(id uuid.UUID, r db.GetTenantPlanRow) {
@@ -76,7 +139,11 @@ func TestDBProviderComposesPlanAndOverrides(t *testing.T) {
 		b: {ID: b, PlanKey: ptrTo("enterprise"), PlanOverrides: []byte(`{"users": 40, "features": {"custom_domain": false}}`),
 			PlanLimits: []byte(`{"users": 0}`), PlanFeatures: []byte(`{"custom_smtp": true, "custom_domain": true}`)},
 		c: {ID: c, PlanOverrides: []byte(`{}`), SubscriptionStatus: "trial"},
-	}}
+	},
+		// Starter includes webhooks in the matrix and a has installed it.
+		rules:    []db.ExtensionPlanRule{{PlanKey: "starter", ExtensionKey: "webhooks", State: OfferIncluded}},
+		installs: map[uuid.UUID]map[string]string{a: {"webhooks": "active"}},
+	}
 	p := newDBProvider(f, Static(Default()))
 	ctx := context.Background()
 
@@ -229,5 +296,126 @@ func TestDBProviderSlowReads(t *testing.T) {
 	f.fail = nil
 	if _, err := p.Limits(ctx, uuid.New()); !errors.Is(err, ErrUnknownTenant) || errors.Is(err, ErrPlanUnavailable) {
 		t.Fatalf("unknown tenant: %v", err)
+	}
+}
+
+// planRow is a catalogue plan row for the extension tests.
+func planRow(id uuid.UUID, key, features string) db.GetTenantPlanRow {
+	return db.GetTenantPlanRow{ID: id, PlanKey: ptrTo(key), PlanOverrides: []byte(`{}`), SubscriptionStatus: "active",
+		PlanLimits: []byte(`{}`), PlanFeatures: []byte(features)}
+}
+
+// The provider computes each tenant's extension states from its
+// installations, the matrix, rights, grants, overrides and requires.
+func TestDBProviderReadsExtensions(t *testing.T) {
+	g, s := uuid.New(), uuid.New()
+	now := time.Date(2026, 12, 22, 12, 0, 0, 0, time.UTC)
+	gRow := planRow(g, "growth", `{"public_api": true, "webhooks": true, "ai_agents": true, "mcp_server": true}`)
+	gRow.PlanOverrides = []byte(`{"features": {"ai_assistant": false}}`)
+	f := &fakePlans{
+		rows: map[uuid.UUID]db.GetTenantPlanRow{g: gRow, s: planRow(s, "starter", `{}`)},
+		rules: []db.ExtensionPlanRule{
+			{PlanKey: "growth", ExtensionKey: "public-api", State: OfferIncluded},
+			{PlanKey: "growth", ExtensionKey: "webhooks", State: OfferPurchasable},
+			{PlanKey: "growth", ExtensionKey: "ai-agents", State: OfferIncluded},
+			{PlanKey: "growth", ExtensionKey: "mcp", State: OfferIncluded},
+			{PlanKey: "growth", ExtensionKey: "mcp-campaigns", State: OfferIncluded},
+			{PlanKey: "growth", ExtensionKey: "ai-assistant", State: OfferIncluded},
+			{PlanKey: "starter", ExtensionKey: "public-api", State: OfferPurchasable},
+			{PlanKey: "starter", ExtensionKey: "mcp", State: OfferPurchasable},
+			{PlanKey: "starter", ExtensionKey: "mcp-campaigns", State: OfferIncluded},
+		},
+		requires: []db.ListLiveExtensionRequiresRow{
+			{Key: "mcp-campaigns", Runtime: "builtin", Requires: []byte(`["mcp"]`), Plans: []byte(`{}`), Pricing: []byte(`[]`)},
+			{Key: "ai-assistant", Runtime: "builtin", Requires: []byte(`["mcp"]`), Plans: []byte(`{}`), Pricing: []byte(`[]`)},
+			{Key: "ecommerce-starter", Runtime: "none", Requires: []byte(`[]`), Plans: []byte(`{}`), Pricing: []byte(`[{"id":"free","model":"free"}]`)},
+		},
+		installs: map[uuid.UUID]map[string]string{
+			g: {"public-api": "active", "webhooks": "active", "ai-agents": "paused", "mcp": "active", "mcp-campaigns": "active",
+				"ai-assistant": "active", "ecommerce-starter": "active"},
+			s: {"public-api": "active", "mcp": "active", "mcp-campaigns": "active"},
+		},
+		rights: map[uuid.UUID][]db.TenantExtensionRight{s: {
+			{ExtensionKey: "public-api", Source: "purchase", StartsAt: now.Add(-time.Hour)},
+		}},
+		grants: map[uuid.UUID][]db.ListActiveFeatureGrantsRow{g: {{Feature: "webhooks", ExpiresAt: now.Add(time.Hour)}}},
+	}
+	p := newDBProvider(f, nil)
+	p.now = func() time.Time { return now }
+	ctx := context.Background()
+
+	pg, err := p.Limits(ctx, g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]ExtState{"public-api": ExtActive, "webhooks": ExtActive /* granted */, "ai-agents": ExtPaused,
+		"mcp": ExtActive, "mcp-campaigns": ExtActive, "ai-assistant": ExtNotEntitled /* override false */, "ecommerce-starter": ExtActive}
+	for k, w := range want {
+		if st := pg.Extension(k); st != w {
+			t.Errorf("growth %s = %s, want %s", k, st, w)
+		}
+	}
+	if !pg.Has(PublicAPI) || !pg.Has(Webhooks) || pg.Has(AIAgents) || !pg.Has(MCPCampaigns) || pg.Has(AIAssistant) || pg.Has(MCPInbox) {
+		t.Fatalf("growth features: %v", pg.FeatureList())
+	}
+	ps, err := p.Limits(ctx, s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A purchased right entitles public-api; mcp is not entitled, so the
+	// included campaigns pack is requires_inactive.
+	if ps.Extension("public-api") != ExtActive || ps.Extension("mcp") != ExtNotEntitled || ps.Extension("mcp-campaigns") != ExtRequiresInactive {
+		t.Fatalf("starter: %v", ps.Extensions)
+	}
+	// The matrix and manifests are read once for every tenant.
+	if f.catalogueReads != 1 {
+		t.Fatalf("catalogue reads = %d", f.catalogueReads)
+	}
+	p.InvalidateAll()
+	if _, err := p.Limits(ctx, s); err != nil || f.catalogueReads != 2 {
+		t.Fatalf("after InvalidateAll: %v, %d reads", err, f.catalogueReads)
+	}
+}
+
+// A tenant without a plan (self-host, the default plan) has no extension
+// system: its features decide.
+func TestNoPlanKeepsFeatures(t *testing.T) {
+	id := uuid.New()
+	f := &fakePlans{rows: map[uuid.UUID]db.GetTenantPlanRow{id: {ID: id, PlanOverrides: []byte(`{}`)}}}
+	p := newDBProvider(f, nil)
+	pl, err := p.Limits(context.Background(), id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pl.Extensions != nil || !pl.Has(PublicAPI) || !pl.Has(AIAssistant) || pl.Require(MCPCampaigns) != nil {
+		t.Fatalf("no plan: %+v", pl)
+	}
+	if f.catalogueReads != 0 {
+		t.Fatal("the matrix was read for a tenant without a plan")
+	}
+}
+
+// The cached plan ends with the first right that ends, before the TTL.
+func TestCacheEndsWithRight(t *testing.T) {
+	id := uuid.New()
+	now := time.Date(2026, 12, 22, 12, 0, 0, 0, time.UTC)
+	ends := now.Add(10 * time.Second)
+	f := &fakePlans{
+		rows:     map[uuid.UUID]db.GetTenantPlanRow{id: planRow(id, "starter", `{}`)},
+		rules:    []db.ExtensionPlanRule{{PlanKey: "starter", ExtensionKey: "public-api", State: OfferPurchasable}},
+		installs: map[uuid.UUID]map[string]string{id: {"public-api": "active"}},
+		rights: map[uuid.UUID][]db.TenantExtensionRight{id: {
+			{ExtensionKey: "public-api", Source: "trial", StartsAt: now.Add(-time.Hour), EndsAt: &ends},
+		}},
+	}
+	p := newDBProvider(f, nil)
+	p.now = func() time.Time { return now }
+	ctx := context.Background()
+	if pl, _ := p.Limits(ctx, id); !pl.Has(PublicAPI) {
+		t.Fatalf("trial: %v", pl.Extensions)
+	}
+	now = ends.Add(time.Second) // well inside the TTL
+	if pl, _ := p.Limits(ctx, id); pl.Has(PublicAPI) || pl.Extension("public-api") != ExtNotEntitled {
+		t.Fatalf("after the trial: %v", pl.Extensions)
 	}
 }

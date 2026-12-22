@@ -1584,6 +1584,9 @@ type Querier interface {
 	ListTemplateDrafts(ctx context.Context) ([]TemplateDraft, error)
 	ListTemplates(ctx context.Context, arg ListTemplatesParams) ([]ListTemplatesRow, error)
 	ListTenantDomains(ctx context.Context, tenantID uuid.UUID) ([]TenantDomain, error)
+	// The context company's installed extensions and their status (the
+	// entitlements provider: which extensions are active).
+	ListTenantExtensionStatuses(ctx context.Context) ([]ListTenantExtensionStatusesRow, error)
 	// ── Anti-abuse inputs ──────────────────────────────────────────────────────
 	// The e-mail addresses of a company's members (self-referral checks).
 	ListTenantMemberEmails(ctx context.Context, tenantID uuid.UUID) ([]string, error)

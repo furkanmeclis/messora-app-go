@@ -104,7 +104,9 @@ func TestAssistantInstallFromAnOldApp(t *testing.T) {
 	})
 
 	phone := str(h.mobileSession(h.host, "owner@example.com", ownerPassword, "inst-assistant-0001", nil), "access_token")
-	installed := func() int { return h.count("SELECT count(*) FROM extension_installations") }
+	installed := func() int {
+		return h.count("SELECT count(*) FROM extension_installations i JOIN extension_versions v ON v.key = i.extension_key AND v.version = i.version WHERE v.runtime <> 'builtin'")
+	}
 	propose := func() (thread, callID string) {
 		t.Helper()
 		th := h.mobile(call{method: "POST", path: "/api/v1/assistant/threads", token: phone, body: map[string]any{}})

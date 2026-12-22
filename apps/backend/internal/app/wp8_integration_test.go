@@ -70,6 +70,17 @@ func featureErr(t *testing.T, r resp, feature string) {
 	}
 }
 
+// extensionErr asserts the 403 of a moved feature whose extension is not
+// active (Task 1.3): the old feature detail and the extension's state.
+func extensionErr(t *testing.T, r resp, feature, key, state string) {
+	t.Helper()
+	for _, part := range []string{`"code":"` + feature + `"`, `"code":"` + key + `"`, `"code":"` + state + `"`} {
+		if r.status != 403 || r.errCode() != entitlements.CodeExtensionNotActive || !strings.Contains(string(r.raw), part) {
+			t.Fatalf("want 403 EXTENSION_NOT_ACTIVE %s (%s %s), got %d %s", feature, key, state, r.status, r.raw)
+		}
+	}
+}
+
 func usageOf(t *testing.T, plan map[string]any, resource string) map[string]any {
 	t.Helper()
 	for _, u := range plan["usage"].([]any) {
@@ -159,7 +170,9 @@ func TestPlansAndEntitlements(t *testing.T) {
 			"port": 587, "username": "", "from": "a@x.test", "tls": "starttls"}}), "custom_smtp")
 		featureErr(t, hb.do(call{method: "POST", path: "/api/v1/settings/smtp/test", token: ownerB, body: map[string]any{"to": "a@x.test"}}), "custom_smtp")
 		featureErr(t, hb.do(call{method: "POST", path: "/api/v1/ai/providers", token: ownerB, body: map[string]any{"kind": "openai", "name": "Own", "api_key": aiKey}}), "byo_ai_keys")
-		featureErr(t, hb.do(call{method: "POST", path: "/api/v1/api-keys", token: ownerB, body: map[string]any{"name": "k", "scopes": []string{"contacts.read"}}}), "public_api")
+		// Public API is an extension: installed here, but starter does not
+		// include it (the matrix).
+		extensionErr(t, hb.do(call{method: "POST", path: "/api/v1/api-keys", token: ownerB, body: map[string]any{"name": "k", "scopes": []string{"contacts.read"}}}), "public_api", "public-api", "not_entitled")
 		featureErr(t, h.adminDo(call{method: "POST", path: "/tenants/" + hb.tenantID.String() + "/domains", body: map[string]any{"hostname": "panel.plans-co.test"}}), "custom_domain")
 		// /me tells the panel what to hide.
 		me := hb.do(call{method: "GET", path: "/api/v1/me", token: ownerB}).data()["tenant"].(map[string]any)["plan"].(map[string]any)

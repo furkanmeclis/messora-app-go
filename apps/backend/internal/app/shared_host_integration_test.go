@@ -32,6 +32,7 @@ func (h *harness) sharedTenant(slug, plan string) *harness {
 	if err := h.owner.QueryRow(context.Background(), `INSERT INTO tenants (slug, name, plan_key) VALUES ($1, $1, $2) RETURNING id`, slug, plan).Scan(&id); err != nil {
 		h.t.Fatal(err)
 	}
+	installBuiltins(h.t, h.owner, id)
 	h.svc.planDB.InvalidateAll()
 	other := *h
 	other.tenantID, other.host = id, sharedHost

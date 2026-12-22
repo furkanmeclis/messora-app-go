@@ -223,6 +223,39 @@ func (q *Queries) ListRightsAt(ctx context.Context, at time.Time) ([]TenantExten
 	return items, nil
 }
 
+const listTenantExtensionStatuses = `-- name: ListTenantExtensionStatuses :many
+SELECT extension_key, status FROM extension_installations
+WHERE tenant_id = app_tenant_id()
+ORDER BY extension_key
+`
+
+type ListTenantExtensionStatusesRow struct {
+	ExtensionKey string
+	Status       string
+}
+
+// The context company's installed extensions and their status (the
+// entitlements provider: which extensions are active).
+func (q *Queries) ListTenantExtensionStatuses(ctx context.Context) ([]ListTenantExtensionStatusesRow, error) {
+	rows, err := q.db.Query(ctx, listTenantExtensionStatuses)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTenantExtensionStatusesRow{}
+	for rows.Next() {
+		var i ListTenantExtensionStatusesRow
+		if err := rows.Scan(&i.ExtensionKey, &i.Status); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const trialUsed = `-- name: TrialUsed :one
 SELECT EXISTS (
     SELECT 1 FROM tenant_extension_rights

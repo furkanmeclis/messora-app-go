@@ -75,9 +75,22 @@ type DBProvider struct {
 
 	mu    sync.Mutex
 	cache map[uuid.UUID]dbEntry
+	// ext is the plan matrix and the live manifests, shared by every
+	// tenant and read again after the TTL or InvalidateAll.
+	ext extCatalogue
 	// gen is bumped by every invalidation; a read that started before it
 	// is not cached (it may have seen the old plan).
 	gen uint64
+}
+
+// extCatalogue is what the extension states need beyond the tenant's own
+// rows: the matrix, the requires and the manifest offers (for extensions
+// without a matrix row).
+type extCatalogue struct {
+	rules    map[string]map[string]string // plan → extension → offer
+	requires map[string][]string
+	defaults map[string]OfferManifest
+	expires  time.Time
 }
 
 // DBProviderTTL is how long a tenant's plan is used before it is read again.
@@ -149,7 +162,7 @@ func (p *DBProvider) Describe(ctx context.Context, id uuid.UUID) (Plan, Info, er
 	}
 	exp := now.Add(p.ttl)
 	if until != nil && until.Before(exp) {
-		exp = *until // a granted feature ends sooner
+		exp = *until // a granted feature or an extension right ends sooner
 	}
 	p.mu.Lock()
 	if p.gen == gen {
@@ -175,6 +188,7 @@ func (p *DBProvider) InvalidateAll() {
 	defer p.mu.Unlock()
 	p.gen++
 	p.cache = map[uuid.UUID]dbEntry{}
+	p.ext = extCatalogue{}
 }
 
 // ErrUnknownTenant is returned for a tenant id that does not exist.
@@ -189,25 +203,124 @@ func (p *DBProvider) SetClock(now func() time.Time) {
 }
 
 // read builds the tenant's plan at now; until is when the first of its
-// granted features ends (nil without grants).
+// granted features or extension rights ends (nil without either).
 func (p *DBProvider) read(ctx context.Context, id uuid.UUID, now time.Time) (Plan, Info, *time.Time, error) {
-	pl, info, err := p.readPlan(ctx, id)
+	pl, info, catalogued, err := p.readPlan(ctx, id)
 	if err != nil {
 		return pl, info, nil, err
 	}
-	pl, until, err := p.withGrants(ctx, id, pl, now)
+	pl, granted, until, err := p.withGrants(ctx, id, pl, now)
+	if err != nil || !catalogued {
+		// Without a catalogue plan (self-host, the default plan) there is
+		// no extension system: features decide.
+		return pl, info, until, err
+	}
+	pl, until, err = p.withExtensions(ctx, id, pl, info, granted, until, now)
 	return pl, info, until, err
 }
 
+// withExtensions sets the tenant's extension states (Plan.Extensions):
+// its installations, the matrix of its plan, its rights valid at now,
+// its granted features and its overrides (preflight F-13). until is
+// brought forward to the first right that ends.
+func (p *DBProvider) withExtensions(ctx context.Context, id uuid.UUID, pl Plan, info Info, granted map[Feature]bool,
+	until *time.Time, now time.Time) (Plan, *time.Time, error) {
+	cat, err := p.extCatalogue(ctx, now)
+	if err != nil {
+		return pl, until, err
+	}
+	tctx := tenant.WithID(ctx, id)
+	rows, err := p.q.ListTenantExtensionStatuses(tctx)
+	if err != nil {
+		return pl, until, unavailable(err)
+	}
+	rights, err := p.q.ListRightsAt(tctx, now)
+	if err != nil {
+		return pl, until, unavailable(err)
+	}
+	var ov struct {
+		Features map[Feature]bool `json:"features"`
+	}
+	if err := json.Unmarshal(info.Overrides, &ov); err != nil {
+		return pl, until, fmt.Errorf("entitlements: overrides of %s: %w", id, err)
+	}
+	in := StateInput{PlanKey: pl.Key, Installed: make(map[string]string, len(rows)), Rules: cat.rules[pl.Key],
+		Defaults: cat.defaults, Rights: make(map[string]bool, len(rights)), Grants: granted, Overrides: ov.Features,
+		Requires: cat.requires}
+	for _, r := range rows {
+		in.Installed[r.ExtensionKey] = r.Status
+	}
+	for _, r := range rights {
+		in.Rights[r.ExtensionKey] = true
+		if r.EndsAt != nil && (until == nil || r.EndsAt.Before(*until)) {
+			t := *r.EndsAt
+			until = &t
+		}
+	}
+	pl.Extensions = computeStates(in)
+	return pl, until, nil
+}
+
+// extCatalogue returns the matrix and the live manifests' requires and
+// offers, read once per TTL for every tenant (platform tables).
+func (p *DBProvider) extCatalogue(ctx context.Context, now time.Time) (extCatalogue, error) {
+	p.mu.Lock()
+	c, gen := p.ext, p.gen
+	p.mu.Unlock()
+	if c.rules != nil && now.Before(c.expires) {
+		return c, nil
+	}
+	sctx := tenant.System(ctx)
+	rules, err := p.q.ListAllPlanRules(sctx)
+	if err != nil {
+		return c, unavailable(err)
+	}
+	live, err := p.q.ListLiveExtensionRequires(sctx)
+	if err != nil {
+		return c, unavailable(err)
+	}
+	c = extCatalogue{rules: map[string]map[string]string{}, requires: map[string][]string{},
+		defaults: map[string]OfferManifest{}, expires: now.Add(p.ttl)}
+	for _, r := range rules {
+		if c.rules[r.PlanKey] == nil {
+			c.rules[r.PlanKey] = map[string]string{}
+		}
+		c.rules[r.PlanKey][r.ExtensionKey] = r.State
+	}
+	for _, v := range live {
+		var req []string
+		if len(v.Requires) > 0 {
+			if err := json.Unmarshal(v.Requires, &req); err != nil {
+				return c, fmt.Errorf("entitlements: requires of %s: %w", v.Key, err)
+			}
+		}
+		if len(req) > 0 {
+			c.requires[v.Key] = req
+		}
+		m, err := manifestOffer(v.Plans, v.Pricing)
+		if err != nil {
+			return c, fmt.Errorf("entitlements: offer of %s: %w", v.Key, err)
+		}
+		c.defaults[v.Key] = m
+	}
+	p.mu.Lock()
+	if p.gen == gen {
+		p.ext = c
+	}
+	p.mu.Unlock()
+	return c, nil
+}
+
 // withGrants switches on the features granted to the tenant at now
-// (rewards: tenant_feature_grants) on top of its plan and overrides.
-func (p *DBProvider) withGrants(ctx context.Context, id uuid.UUID, pl Plan, now time.Time) (Plan, *time.Time, error) {
+// (rewards: tenant_feature_grants) on top of its plan and overrides, and
+// returns them (they entitle moved features' extensions).
+func (p *DBProvider) withGrants(ctx context.Context, id uuid.UUID, pl Plan, now time.Time) (Plan, map[Feature]bool, *time.Time, error) {
 	grants, err := p.q.ListActiveFeatureGrants(tenant.WithID(ctx, id), now)
 	if err != nil {
-		return pl, nil, unavailable(err)
+		return pl, nil, nil, unavailable(err)
 	}
 	if len(grants) == 0 {
-		return pl, nil, nil
+		return pl, nil, nil, nil
 	}
 	// The plan's map may be shared (the default plan): copy it.
 	f := make(map[Feature]bool, len(pl.Features)+len(grants))
@@ -215,18 +328,27 @@ func (p *DBProvider) withGrants(ctx context.Context, id uuid.UUID, pl Plan, now 
 		f[k] = v
 	}
 	var until *time.Time
+	granted := make(map[Feature]bool, len(grants))
 	for _, g := range grants {
 		f[Feature(g.Feature)] = true
+		granted[Feature(g.Feature)] = true
 		if until == nil || g.ExpiresAt.Before(*until) {
 			t := g.ExpiresAt
 			until = &t
 		}
 	}
 	pl.Features = f
-	return pl, until, nil
+	return pl, granted, until, nil
 }
 
-func (p *DBProvider) readPlan(ctx context.Context, id uuid.UUID) (Plan, Info, error) {
+// readPlan reads the tenant's plan and overrides; catalogued reports
+// whether it is on a catalogue plan (and so has the extension system).
+func (p *DBProvider) readPlan(ctx context.Context, id uuid.UUID) (pl Plan, info Info, catalogued bool, err error) {
+	pl, info, err = p.readPlanRow(ctx, id)
+	return pl, info, err == nil && info.Key != DefaultKey, err
+}
+
+func (p *DBProvider) readPlanRow(ctx context.Context, id uuid.UUID) (Plan, Info, error) {
 	row, err := p.q.GetTenantPlan(tenant.System(ctx), id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Plan{}, Info{}, ErrUnknownTenant

@@ -1,0 +1,282 @@
+package entitlements
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
+)
+
+// detail returns the message code of the error detail for field.
+func detail(e *apperr.Error, field string) (string, bool) {
+	for _, d := range e.Details {
+		if d.Field == field {
+			return d.Code, true
+		}
+	}
+	return "", false
+}
+
+// A plan with the extension system and no installation: the moved feature
+// is refused with EXTENSION_NOT_ACTIVE, and the old "feature" detail stays
+// first for store app 1.0.1 (preflight F-09).
+func TestRequireExtensionNotInstalled(t *testing.T) {
+	p := Plan{Key: PlanGrowth, Features: map[Feature]bool{PublicAPI: true}, Extensions: map[string]ExtState{}}
+	if p.Has(PublicAPI) {
+		t.Fatal("public_api on without an installation")
+	}
+	if st := p.Extension("public-api"); st != ExtNotInstalled {
+		t.Fatalf("state = %q", st)
+	}
+	e, ok := apperr.As(p.Require(PublicAPI))
+	if !ok || e.Status != 403 || e.Code != CodeExtensionNotActive {
+		t.Fatalf("require: %+v", e)
+	}
+	if e.Details[0].Field != "feature" || e.Details[0].Code != string(PublicAPI) {
+		t.Fatalf("first detail: %+v", e.Details)
+	}
+	if k, _ := detail(e, "extension"); k != "public-api" {
+		t.Fatalf("extension detail: %+v", e.Details)
+	}
+	if s, _ := detail(e, "state"); s != string(ExtNotInstalled) {
+		t.Fatalf("state detail: %+v", e.Details)
+	}
+	// Installed and active: allowed.
+	p.Extensions = map[string]ExtState{"public-api": ExtActive}
+	if !p.Has(PublicAPI) || p.Require(PublicAPI) != nil {
+		t.Fatal("active public-api refused")
+	}
+	// ErrExtension without a feature (an install check) has no feature detail.
+	if _, ok := detail(ErrExtension("mcp", ExtPaused), "feature"); ok {
+		t.Fatal("feature detail without a feature")
+	}
+}
+
+// A sub-extension whose main is not entitled is requires_inactive, and
+// the features that ride on the main (insights) follow it.
+func TestRequiresChain(t *testing.T) {
+	in := StateInput{
+		PlanKey:   PlanStarter,
+		Installed: map[string]string{"mcp": "active", "mcp-campaigns": "active"},
+		Rules:     map[string]string{"mcp": OfferPurchasable, "mcp-campaigns": OfferIncluded},
+		Requires:  map[string][]string{"mcp-campaigns": {"mcp"}},
+	}
+	st := computeStates(in)
+	if st["mcp"] != ExtNotEntitled || st["mcp-campaigns"] != ExtRequiresInactive {
+		t.Fatalf("states: %v", st)
+	}
+	p := Plan{Key: PlanStarter, Features: map[Feature]bool{MCPCampaigns: true, MCPInsights: true}, Extensions: st}
+	if p.Has(MCPCampaigns) || p.Has(MCPInsights) || p.Has(MCPServer) {
+		t.Fatalf("features on: %v", p.FeatureList())
+	}
+	if s, _ := detail(mustErr(t, p.Require(MCPCampaigns)), "state"); s != string(ExtRequiresInactive) {
+		t.Fatalf("campaigns state: %s", s)
+	}
+	// MCP entitled: the chain becomes active; insights follows mcp.
+	in.Rules["mcp"] = OfferIncluded
+	p.Extensions = computeStates(in)
+	if !p.Has(MCPCampaigns) || !p.Has(MCPInsights) || !p.Has(MCPServer) {
+		t.Fatalf("states: %v", p.Extensions)
+	}
+	// A required key that is itself not installed.
+	in.Installed = map[string]string{"mcp-campaigns": "active"}
+	if st := computeStates(in); st["mcp-campaigns"] != ExtRequiresInactive {
+		t.Fatalf("missing main: %v", st)
+	}
+	// Two levels: a requires_inactive key makes its dependants inactive too.
+	in = StateInput{
+		Installed: map[string]string{"a": "active", "b": "active", "c": "active"},
+		Rules:     map[string]string{"a": OfferPurchasable, "b": OfferIncluded, "c": OfferIncluded},
+		Requires:  map[string][]string{"c": {"b"}, "b": {"a"}},
+	}
+	if st := computeStates(in); st["b"] != ExtRequiresInactive || st["c"] != ExtRequiresInactive {
+		t.Fatalf("two levels: %v", st)
+	}
+}
+
+func mustErr(t *testing.T, err error) *apperr.Error {
+	t.Helper()
+	e, ok := apperr.As(err)
+	if !ok {
+		t.Fatalf("not an apperr: %v", err)
+	}
+	return e
+}
+
+// The built-in plan and Static plans have no extension system: features
+// decide, as before.
+func TestNilExtensionsKeepsFeatures(t *testing.T) {
+	p := Default()
+	if p.Extensions != nil {
+		t.Fatal("default plan has extensions")
+	}
+	for f := range ExtensionOf {
+		if !p.Has(f) || p.Require(f) != nil {
+			t.Errorf("default plan lost %s", f)
+		}
+	}
+	if st := p.Extension("public-api"); st != "" {
+		t.Fatalf("state without the system: %q", st)
+	}
+	if e, _ := apperr.As(Plan{}.Require(PublicAPI)); e.Code != CodeFeatureNotInPlan {
+		t.Fatalf("empty plan: %+v", e)
+	}
+}
+
+// Features that are not extensions still read the plan's features.
+func TestStayingFeatures(t *testing.T) {
+	p := Plan{Key: PlanGrowth, Features: map[Feature]bool{CustomSMTP: true}, Extensions: map[string]ExtState{}}
+	if !p.Has(CustomSMTP) || p.Has(BYOAIKeys) || p.Has(CustomDomain) || p.Has(Partner) {
+		t.Fatalf("staying features: %v", p.FeatureList())
+	}
+	if e, _ := apperr.As(p.Require(BYOAIKeys)); e.Code != CodeFeatureNotInPlan {
+		t.Fatalf("byo keys: %+v", e)
+	}
+	for _, f := range []Feature{CustomSMTP, BYOAIKeys, CustomDomain, Partner} {
+		if _, moved := ExtensionOf[f]; moved {
+			t.Errorf("%s became an extension", f)
+		}
+	}
+}
+
+// An admin's override "false" for a moved feature blocks the extension
+// even where the plan includes it.
+func TestOverrideFalseBlocks(t *testing.T) {
+	in := StateInput{
+		PlanKey:   PlanGrowth,
+		Installed: map[string]string{"public-api": "active", "webhooks": "active"},
+		Rules:     map[string]string{"public-api": OfferIncluded, "webhooks": OfferPurchasable},
+		Overrides: map[Feature]bool{PublicAPI: false, Webhooks: true},
+	}
+	st := computeStates(in)
+	if st["public-api"] != ExtNotEntitled {
+		t.Fatalf("override false: %v", st)
+	}
+	// …and an override "true" entitles a purchasable one.
+	if st["webhooks"] != ExtActive {
+		t.Fatalf("override true: %v", st)
+	}
+	// Overrides of the features riding on mcp do not decide mcp.
+	in = StateInput{Installed: map[string]string{"mcp": "active"}, Rules: map[string]string{"mcp": OfferIncluded},
+		Overrides: map[Feature]bool{MCPInsights: false}}
+	if st := computeStates(in); st["mcp"] != ExtActive {
+		t.Fatalf("insights override decided mcp: %v", st)
+	}
+}
+
+// A granted feature (reward, code) entitles its extension; installing it
+// is still the company's step.
+func TestGrantEntitlesMovedFeature(t *testing.T) {
+	in := StateInput{
+		PlanKey:   PlanStarter,
+		Installed: map[string]string{"webhooks": "active"},
+		Rules:     map[string]string{"webhooks": OfferPurchasable, "public-api": OfferPurchasable},
+		Grants:    map[Feature]bool{Webhooks: true, PublicAPI: true},
+	}
+	st := computeStates(in)
+	if st["webhooks"] != ExtActive {
+		t.Fatalf("granted webhooks: %v", st)
+	}
+	if _, ok := st["public-api"]; ok {
+		t.Fatalf("a state for an extension that is not installed: %v", st)
+	}
+	// A right does the same.
+	in.Grants = nil
+	in.Rights = map[string]bool{"webhooks": true}
+	if st := computeStates(in); st["webhooks"] != ExtActive {
+		t.Fatalf("right: %v", st)
+	}
+}
+
+// Paused and disabled installations, and the order of the checks.
+func TestStateOrder(t *testing.T) {
+	in := StateInput{
+		Installed: map[string]string{"public-api": "paused", "webhooks": "disabled", "ai-agents": "paused", "mcp": "active",
+			"ai-assistant": "paused"},
+		Rules: map[string]string{"public-api": OfferIncluded, "webhooks": OfferIncluded, "ai-agents": OfferPurchasable,
+			"mcp": OfferPurchasable, "ai-assistant": OfferIncluded},
+		Requires: map[string][]string{"ai-assistant": {"mcp"}},
+	}
+	st := computeStates(in)
+	want := map[string]ExtState{"public-api": ExtPaused, "webhooks": ExtPaused, "ai-agents": ExtNotEntitled,
+		"mcp": ExtNotEntitled, "ai-assistant": ExtPaused}
+	for k, w := range want {
+		if st[k] != w {
+			t.Errorf("%s = %s, want %s", k, st[k], w)
+		}
+	}
+}
+
+// A missing matrix row falls back to the manifest (preflight F-08).
+func TestDefaultOffer(t *testing.T) {
+	cases := []struct {
+		name string
+		m    OfferManifest
+		want string
+	}{
+		{"included in the plan", OfferManifest{Included: []string{"growth"}, Visible: []string{"pro"}}, OfferIncluded},
+		{"not visible to the plan", OfferManifest{Visible: []string{"pro"}, Free: true}, OfferHidden},
+		{"free", OfferManifest{Free: true}, OfferIncluded},
+		{"paid", OfferManifest{}, OfferPurchasable},
+		{"visible and paid", OfferManifest{Visible: []string{"growth"}}, OfferPurchasable},
+	}
+	for _, c := range cases {
+		if got := DefaultOffer("growth", c.m); got != c.want {
+			t.Errorf("%s: %s, want %s", c.name, got, c.want)
+		}
+	}
+	// computeStates uses Defaults for keys without a rule.
+	in := StateInput{Installed: map[string]string{"ecommerce-starter": "active", "paid-pack": "active"},
+		Defaults: map[string]OfferManifest{"ecommerce-starter": {Free: true}}}
+	st := computeStates(in)
+	if st["ecommerce-starter"] != ExtActive || st["paid-pack"] != ExtNotEntitled {
+		t.Fatalf("defaults: %v", st)
+	}
+}
+
+// The MCP features without a sub-extension follow mcp (preflight F-06).
+func TestMCPMarketFollowsMCP(t *testing.T) {
+	for _, f := range []Feature{MCPServer, MCPInsights, MCPMarket, MCPSupport} {
+		if ExtensionOf[f] != "mcp" {
+			t.Errorf("%s → %q", f, ExtensionOf[f])
+		}
+	}
+	p := Plan{Features: map[Feature]bool{}, Extensions: map[string]ExtState{"mcp": ExtActive}}
+	if !p.Has(MCPMarket) || !p.Has(MCPSupport) || !p.Has(MCPInsights) || p.Has(MCPContacts) {
+		t.Fatalf("with mcp: %v", p.FeatureList())
+	}
+	p.Extensions["mcp"] = ExtPaused
+	if p.Has(MCPMarket) || p.Has(MCPSupport) {
+		t.Fatal("market without mcp")
+	}
+}
+
+// ExtensionOf covers every MCP pack and the matrix's 14 keys.
+func TestExtensionOfMapping(t *testing.T) {
+	for _, f := range MCPPacks {
+		if _, ok := ExtensionOf[f]; !ok {
+			t.Errorf("pack %s has no extension", f)
+		}
+	}
+	keys := MatrixKeys()
+	if len(keys) != 14 {
+		t.Fatalf("matrix keys: %v", keys)
+	}
+	for _, k := range []string{"public-api", "webhooks", "ai-agents", "mcp", "ai-assistant", "mcp-contacts", "mcp-inbox",
+		"mcp-messaging", "mcp-templates", "mcp-campaigns", "mcp-automations", "mcp-webhooks", "mcp-library", "mcp-ai-profiles"} {
+		if !slices.Contains(keys, k) {
+			t.Errorf("matrix key %s missing", k)
+		}
+	}
+	for f, k := range ExtensionOf {
+		if !Known(f) {
+			t.Errorf("%s is not a feature", f)
+		}
+		if mf, ok := MainFeature(k); !ok || ExtensionOf[mf] != k {
+			t.Errorf("%s: main feature of %s = %s", f, k, mf)
+		}
+	}
+	if f, _ := MainFeature("mcp"); f != MCPServer {
+		t.Fatalf("main feature of mcp: %s", f)
+	}
+}

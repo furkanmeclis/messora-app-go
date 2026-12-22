@@ -172,10 +172,32 @@ type Plan struct {
 	// Features maps every feature to whether the plan includes it; a
 	// missing key means "not included".
 	Features map[Feature]bool `json:"features"`
+
+	// Extensions is the state of each installed extension (extensions.go).
+	// nil means the plan has no extension system (Default, Static, a
+	// tenant without a catalogue plan): features decide, as before.
+	// Otherwise a moved feature (ExtensionOf) is on exactly when its
+	// extension is active, whatever Features says.
+	Extensions map[string]ExtState `json:"-"`
 }
 
-// Has reports whether the plan includes f.
-func (p Plan) Has(f Feature) bool { return p.Features[f] }
+// Has reports whether the plan includes f: for a moved feature on a plan
+// with extensions, whether its extension is active.
+func (p Plan) Has(f Feature) bool {
+	if key, ok := p.movedTo(f); ok {
+		return p.Extension(key) == ExtActive
+	}
+	return p.Features[f]
+}
+
+// movedTo returns the extension that decides f on this plan.
+func (p Plan) movedTo(f Feature) (string, bool) {
+	if p.Extensions == nil {
+		return "", false
+	}
+	key, ok := ExtensionOf[f]
+	return key, ok
+}
 
 // Count returns the limit of r (Unlimited when there is none).
 func (p Plan) Count(r Resource) int64 {
@@ -419,8 +441,16 @@ func humanResource(r Resource) string {
 	return string(r)
 }
 
-// Require returns ErrFeature when the plan lacks f.
+// Require returns ErrFeature when the plan lacks f, and ErrExtension
+// (403 EXTENSION_NOT_ACTIVE) when f is a moved feature whose extension is
+// not active.
 func (p Plan) Require(f Feature) error {
+	if key, ok := p.movedTo(f); ok {
+		if st := p.Extension(key); st != ExtActive {
+			return ErrExtension(key, st, f)
+		}
+		return nil
+	}
 	if !p.Has(f) {
 		return ErrFeature(f)
 	}
