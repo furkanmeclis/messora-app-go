@@ -19,7 +19,7 @@ faq:
 
 WhatsApp'ta yapay zeka denince akla iki uç geliyor: her şeyi çözen dijital çalışan ya da müşteriyi döngüye sokan bot. Gerçek, ikisinin arasında. İyi kurulmuş bir yapay zeka ajanı tekrar eden soruların büyük kısmını cevaplar, müşteriden gerekli bilgiyi toplar ve emin olmadığında konuşmayı ekibinize devreder.
 
-Bu yazıda WhatsApp yapay zeka kullanımında neyin işe yaradığını, nerede sınır çizmeniz gerektiğini, veri gizliliğini, 2026 itibarıyla maliyetleri ve küçük başlamak için somut bir planı anlatıyoruz.
+Bu yazıda WhatsApp yapay zeka kullanımında neyin işe yaradığını, nerede sınır çizmeniz gerektiğini, veri gizliliğini, 2026 itibarıyla maliyetleri ve küçük başlamak için somut bir planı anlatıyoruz. Temel kavramlar için: [WhatsApp Business API nedir?](/what-is-whatsapp-business-api)
 
 ## Klasik chatbot ile yapay zeka ajanı arasındaki fark
 

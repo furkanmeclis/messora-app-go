@@ -1,8 +1,8 @@
 ---
 title: "WhatsApp Business API nedir?"
-seoTitle: "WhatsApp Business API nedir? Kapsamlı rehber"
-description: "WhatsApp Business API nedir, kimler için uygundur, ne yapılabilir, ne kadar tutar? Cloud API, gereksinimler, mesaj kuralları ve sık sorulan sorular."
-updated: 2026-12-04
+seoTitle: "WhatsApp Business API nedir? Fiyat ve başvuru rehberi"
+description: "WhatsApp Business API nedir, nasıl başvurulur, ne kadar tutar? 2026 Meta ücretleri, Cloud API gereksinimleri, mesaj limitleri ve şablon kuralları tek rehberde."
+updated: 2026-12-22
 faq:
   - q: "WhatsApp Business API ücretsiz mi?"
     a: "Hayır. Meta teslim edilen mesajları kategoriye ve alıcının ülkesine göre ücretlendirir. Numara başına ayda 1.000 servis mesajı ücretsizdir. Bunun dışında kullandığınız platformun abonelik ücreti ayrıca ödenir."
