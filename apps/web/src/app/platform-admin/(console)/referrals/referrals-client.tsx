@@ -122,6 +122,7 @@ export function ReferralSelects() {
             <FilterSelect
                 param="status"
                 label={t('referrals.admin.filters.all')}
+                ariaLabel={t('referrals.admin.filters.status')}
                 options={REFERRAL_STATUSES.map((s) => ({
                     value: s,
                     label: t(`referrals.statuses.${s}` as MessageKey),

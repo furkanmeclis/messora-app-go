@@ -7,7 +7,6 @@ const acquisition: Messages['acquisition'] = {
         'De dónde vienen las nuevas empresas: el primer contacto de marketing de cada registro, la confirmación del correo electrónico y la conversión a cliente de pago.',
     from: 'Desde',
     to: 'Hasta',
-    apply: 'Mostrar',
     export: 'Exportar CSV',
     truncated:
         'Solo se muestran los {count} registros más recientes. Elija un intervalo más corto.',
@@ -48,7 +47,8 @@ const acquisition: Messages['acquisition'] = {
     direct: 'Directo',
     none: 'Ninguno',
     empty: 'No se abrió ninguna empresa en este intervalo.',
-    invalidRange: 'La fecha de inicio no puede ser posterior a la de fin.',
+    invalidRange:
+        'La fecha de inicio no puede ser posterior a la de fin y el periodo puede ser de dos años como máximo. Se muestra el periodo predeterminado.',
 };
 
 export default acquisition;

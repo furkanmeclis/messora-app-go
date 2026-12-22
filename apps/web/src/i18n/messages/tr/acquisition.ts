@@ -7,7 +7,6 @@ const acquisition: Messages['acquisition'] = {
         'Yeni firmalar nereden geliyor: her kaydın ilk pazarlama teması, e-posta onayı ve ücretli müşteriye dönüşüm.',
     from: 'Başlangıç',
     to: 'Bitiş',
-    apply: 'Göster',
     export: 'CSV indir',
     truncated:
         'Yalnızca en yeni {count} kayıt gösteriliyor. Daha kısa bir aralık seçin.',
@@ -48,7 +47,8 @@ const acquisition: Messages['acquisition'] = {
     direct: 'Doğrudan',
     none: 'Yok',
     empty: 'Bu aralıkta açılan firma yok.',
-    invalidRange: 'Başlangıç tarihi bitiş tarihinden sonra olamaz.',
+    invalidRange:
+        'Başlangıç tarihi bitiş tarihinden sonra olamaz ve aralık en fazla iki yıl olabilir. Varsayılan aralık gösteriliyor.',
 };
 
 export default acquisition;

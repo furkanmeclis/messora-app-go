@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Download, Megaphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getT } from '@/i18n/server';
+import { acquisitionRange } from '@/lib/admin-days';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
 import { AdminListPage } from '../list-page';
@@ -12,8 +13,6 @@ export async function generateMetadata(): Promise<Metadata> {
     return { title: t('acquisition.title') };
 }
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-
 /** Sign-ups by marketing source: first touch, funnel, CSV. */
 export default async function AcquisitionPage({
     searchParams,
@@ -21,9 +20,15 @@ export default async function AcquisitionPage({
     searchParams: Promise<{ from?: string; to?: string }>;
 }) {
     const sp = await searchParams;
+    // A start the API would refuse is dropped, with a message.
+    const range0 = acquisitionRange(
+        sp.from,
+        sp.to,
+        new Date().toISOString().slice(0, 10),
+    );
     const q = new URLSearchParams();
-    if (sp.from && DATE.test(sp.from)) q.set('from', sp.from);
-    if (sp.to && DATE.test(sp.to)) q.set('to', sp.to);
+    if (range0.from) q.set('from', range0.from);
+    if (range0.to) q.set('to', range0.to);
     const qs = q.toString() ? `?${q}` : '';
     const [t, plans, data] = await Promise.all([
         getT(),
@@ -58,6 +63,15 @@ export default async function AcquisitionPage({
                 },
             }}
         >
+            {range0.invalid && (
+                <p
+                    role="alert"
+                    className="mb-4 text-sm text-destructive"
+                    data-testid="acquisition-invalid-range"
+                >
+                    {t('acquisition.invalidRange')}
+                </p>
+            )}
             <AcquisitionClient data={data} plans={plans} />
         </AdminListPage>
     );

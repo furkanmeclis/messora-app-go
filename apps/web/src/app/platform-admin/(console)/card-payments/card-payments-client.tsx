@@ -279,7 +279,7 @@ export function CardPaymentsTable({ rows }: { rows: Row[] }) {
                                 ? [
                                       {
                                           label: t(
-                                              'cards.admin.payments.refund',
+                                              'cards.admin.payments.refundedLabel',
                                           ),
                                           value: money(
                                               open.refunded,

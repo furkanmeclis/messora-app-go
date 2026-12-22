@@ -474,11 +474,15 @@ export function FilterSelect({
     label,
     options,
     testId,
+    ariaLabel,
 }: {
     param: string;
+    /** The "all" option's text (and the accessible name by default). */
     label: string;
     options: { value: string; label: string }[];
     testId?: string;
+    /** The accessible name when the "all" text does not name the filter. */
+    ariaLabel?: string;
 }) {
     const { params, set } = useUrlParams();
     return (
@@ -489,7 +493,7 @@ export function FilterSelect({
             <SelectTrigger
                 size="sm"
                 className="w-40"
-                aria-label={label}
+                aria-label={ariaLabel ?? label}
                 data-testid={testId}
             >
                 <SelectValue />

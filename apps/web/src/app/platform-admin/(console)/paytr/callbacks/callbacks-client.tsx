@@ -149,9 +149,6 @@ export function CallbacksTable({ rows }: { rows: Row[] }) {
                 rowId={(r) => r.id}
                 storageKey="admin-paytr-callbacks"
                 initialSort="-received"
-                searchText={(r) =>
-                    `${r.merchant_oid} ${r.tenant?.name ?? ''} ${r.error}`
-                }
                 rowTestId="paytr-callback"
                 onRowClick={setShown}
                 rowActions={(r) => (

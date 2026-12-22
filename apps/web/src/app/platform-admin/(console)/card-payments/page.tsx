@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { CreditCard } from 'lucide-react';
 import { getT } from '@/i18n/server';
+import { inDayRange } from '@/lib/admin-days';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
 import { AdminListPage } from '../list-page';
@@ -29,13 +30,11 @@ export default async function CardPaymentsPage({
             `/platform/billing/card-payments?${q}`,
         ).then((r) => r.data),
     ]);
-    // The API has no date filter: the range applies to the loaded list.
+    // The API has no date filter: the range (Istanbul days) applies to the
+    // loaded list.
     const from = sp.from ?? '';
     const to = sp.to ?? '';
-    const rows = all.filter((r) => {
-        const day = r.created_at.slice(0, 10);
-        return (!from || day >= from) && (!to || day <= to);
-    });
+    const rows = all.filter((r) => inDayRange(r.created_at, from, to));
     return (
         <AdminListPage
             icon={<CreditCard />}

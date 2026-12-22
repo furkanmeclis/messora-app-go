@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Check, Eye, Gem, Handshake } from 'lucide-react';
+import { Check, Eye, Gem, Handshake, X } from 'lucide-react';
 import { ClientDataTable } from '@/components/client-data-table';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { notify } from '@/components/notify';
@@ -790,6 +790,7 @@ function RejectButton({
     const router = useRouter();
     return (
         <ConfirmReason
+            icon={<X />}
             label={t('partners.admin.reject.button')}
             title={t('partners.admin.reject.title')}
             description={t('partners.admin.reject.description', {

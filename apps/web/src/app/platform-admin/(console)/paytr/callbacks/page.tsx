@@ -28,7 +28,10 @@ export default async function CallbacksPage({
 }) {
     const sp = await searchParams;
     const outcome = OUTCOMES.find((o) => o === sp.outcome);
-    const q = apiQuery(sp, ['merchant_oid'], { outcome });
+    // The API matches the order number exactly and takes at most 64
+    // characters: a longer value is cut so it can never fail the page.
+    const oid = (sp.merchant_oid ?? '').trim().slice(0, 64);
+    const q = apiQuery(sp, [], { outcome, merchant_oid: oid });
     const [t, rows] = await Promise.all([
         getT(),
         papi<Schemas['PaytrCallback'][]>(
@@ -42,7 +45,7 @@ export default async function CallbacksPage({
             description={t('cards.admin.callbacks.description')}
             filters={{
                 search: {
-                    placeholder: t('cards.admin.callbacks.order'),
+                    placeholder: t('cards.admin.callbacks.exactOrder'),
                     param: 'merchant_oid',
                 },
                 chips: {
