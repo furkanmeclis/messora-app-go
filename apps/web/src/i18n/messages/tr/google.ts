@@ -2,7 +2,6 @@ import type { Messages } from '../en';
 
 const google: Messages['google'] = {
     nav: {
-        group: 'Google',
         analytics: 'Analytics',
         conversions: 'Dönüşümler',
         search: 'Search Console',

@@ -178,6 +178,11 @@ const privacy: Messages['privacy'] = {
         empty: 'Keine Kontolöschungen.',
         card: 'Kontolöschung',
         erased: 'Gelöschtes Konto',
+        columns: {
+            person: 'Person',
+            status: 'Status',
+            workspaces: 'Arbeitsbereiche',
+        },
         requested: 'Angefragt',
         scheduledFor: 'Gelöscht am',
         client: 'Angefragt über',

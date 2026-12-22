@@ -41,16 +41,14 @@ import {
     rejectPartnerApplicationAction,
 } from '../../partner-actions';
 import {
-    ClearFilters,
     CsvButton,
     DetailSheet,
     EmptyState,
     Facts,
-    SearchBox,
-    StatusChips,
     useUrlParams,
     type AdminClientColumn,
 } from '../admin-table';
+import { ConfirmReason } from '../confirm-reason';
 import { CopyField } from '../copy-field';
 
 type Application = Schemas['PartnerApplication'];
@@ -81,12 +79,10 @@ function StatusBadge({ status }: { status: string }) {
 
 export function ProvidersAdmin({
     applications,
-    counts,
     plans,
     selected,
 }: {
     applications: Application[];
-    counts: Schemas['PartnerApplicationCounts'];
     plans: Plan[];
     /** The application opened with ?id= (with its timeline). */
     selected: Application | null;
@@ -200,40 +196,11 @@ export function ProvidersAdmin({
                     ],
                 ]}
                 toolbar={
-                    <>
-                        <SearchBox placeholder={t('partners.admin.search')} />
-                        <StatusChips
-                            allLabel={t('partners.admin.all')}
-                            allValue="all"
-                            fallback="pending"
-                            chips={[
-                                {
-                                    value: 'pending',
-                                    label: t('partners.statuses.pending'),
-                                    tone: 'warn',
-                                    count: counts.pending,
-                                },
-                                {
-                                    value: 'approved',
-                                    label: t('partners.statuses.approved'),
-                                    tone: 'good',
-                                    count: counts.approved,
-                                },
-                                {
-                                    value: 'rejected',
-                                    label: t('partners.statuses.rejected'),
-                                    tone: 'muted',
-                                    count: counts.rejected,
-                                },
-                            ]}
-                        />
-                        <ClearFilters keys={['q']} />
-                        <CsvButton
-                            rows={applications}
-                            columns={columns}
-                            name="provider-applications"
-                        />
-                    </>
+                    <CsvButton
+                        rows={applications}
+                        columns={columns}
+                        name="provider-applications"
+                    />
                 }
                 empty={
                     <EmptyState
@@ -265,7 +232,7 @@ function Detail({
     const t = useT();
     const fmt = useFormatDateTime();
     const planName = usePlanName();
-    const [dialog, setDialog] = useState<'approve' | 'reject' | null>(null);
+    const [dialog, setDialog] = useState<'approve' | null>(null);
     const planLabel = (key: string | null | undefined) => {
         if (!key) return null;
         const p = plans.find((x) => x.key === key);
@@ -289,13 +256,7 @@ function Detail({
                 footer={
                     a?.status === 'pending' && (
                         <>
-                            <Button
-                                variant="outline"
-                                onClick={() => setDialog('reject')}
-                                data-testid="partner-application-reject"
-                            >
-                                <X /> {t('partners.admin.reject.button')}
-                            </Button>
+                            <RejectButton application={a} />
                             <Button
                                 onClick={() => setDialog('approve')}
                                 data-testid="partner-application-approve"
@@ -508,9 +469,6 @@ function Detail({
                     plans={plans}
                     onClose={() => setDialog(null)}
                 />
-            )}
-            {a && dialog === 'reject' && (
-                <RejectDialog application={a} onClose={() => setDialog(null)} />
             )}
         </>
     );
@@ -822,77 +780,33 @@ function ApproveDialog({
     );
 }
 
-function RejectDialog({
+/** Reject with a reason (sent to the applicant in their language). */
+function RejectButton({
     application: { id, locale },
-    onClose,
 }: {
     application: Application;
-    onClose: () => void;
 }) {
     const t = useT();
     const router = useRouter();
-    const [reason, setReason] = useState('');
-    const [pending, start] = useTransition();
-    const valid = reason.trim().length >= 3;
-    const submit = (e: React.FormEvent) => {
-        e.preventDefault();
-        start(async () => {
-            if (notify(await rejectPartnerApplicationAction(id, reason))) {
-                onClose();
-                router.refresh();
-            }
-        });
-    };
     return (
-        <Dialog open onOpenChange={(o) => !o && onClose()}>
-            <DialogContent className="sm:max-w-md">
-                <form onSubmit={submit} className="grid gap-4">
-                    <DialogHeader>
-                        <DialogTitle>
-                            {t('partners.admin.reject.title')}
-                        </DialogTitle>
-                        <DialogDescription>
-                            {t('partners.admin.reject.description', {
-                                language: t(
-                                    `partners.admin.locales.${locale}` as MessageKey,
-                                ),
-                            })}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <Field>
-                        <FieldLabel htmlFor="pa-reason">
-                            {t('partners.admin.reject.reason')}
-                        </FieldLabel>
-                        <Textarea
-                            id="pa-reason"
-                            rows={3}
-                            minLength={3}
-                            maxLength={2000}
-                            required
-                            value={reason}
-                            onChange={(e) => setReason(e.target.value)}
-                        />
-                    </Field>
-                    <DialogFooter>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={onClose}
-                        >
-                            {t('common.cancel')}
-                        </Button>
-                        <Button
-                            type="submit"
-                            variant="destructive"
-                            disabled={!valid || pending}
-                            data-testid="partner-reject-confirm"
-                        >
-                            {pending && <Spinner />}
-                            {t('partners.admin.reject.button')}
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
+        <ConfirmReason
+            icon={<X />}
+            label={t('partners.admin.reject.button')}
+            title={t('partners.admin.reject.title')}
+            description={t('partners.admin.reject.description', {
+                language: t(`partners.admin.locales.${locale}` as MessageKey),
+            })}
+            reasonLabel={t('partners.admin.reject.reason')}
+            maxLength={2000}
+            destructive
+            testId="partner-application-reject"
+            onConfirm={async (reason) => {
+                const ok = notify(
+                    await rejectPartnerApplicationAction(id, reason),
+                );
+                if (ok) router.refresh();
+                return ok;
+            }}
+        />
     );
 }

@@ -1,234 +1,135 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { CheckCircle2, ChevronRight, CircleAlert, Gauge } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    CheckCircle2,
+    ChevronRight,
+    CircleAlert,
+    CircleHelp,
+} from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { getLocale, getT } from '@/i18n/server';
+import { getT } from '@/i18n/server';
 import type { MessageKey } from '@/i18n/translate';
-import { formatMoney, PRICE_CURRENCY } from '@/lib/billing';
+import { adminSummary, adminWaitingCount, healthState } from '@/lib/admin-home';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
-import { Heading } from './heading';
-import { AttentionCard, BusinessSection, RecentCard } from './overview-client';
+import { cn } from '@/lib/utils';
+import { AdminAttention, AdminFigures, RecentCard } from './overview-client';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
-    return { title: t('platform.overview.title') };
+    return { title: t('platform.nav.sections.today') };
 }
 
-/** What waits, how the business moves and what happened last. */
+/**
+ * Today: how many things wait and the most pressing one, the ranked list,
+ * the period's figures, then the system in one line and what happened.
+ */
 export default async function OverviewPage() {
-    const [t, o, billing] = await Promise.all([
+    const [t, o] = await Promise.all([
         getT(),
         papi<Schemas['PlatformOverview']>('/platform/overview').then(
             (r) => r.data,
         ),
-        papi<Schemas['PlatformBillingOverview']>('/platform/billing/overview')
-            .then((r) => r.data)
-            .catch(() => null),
     ]);
+    const waiting = adminWaitingCount(o);
+    const summary = adminSummary(o, t);
     return (
-        <>
-            <Heading
-                icon={<Gauge />}
-                title={t('platform.overview.title')}
-                description={t('adminHome.description')}
-            />
-            <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-                <div className="grid min-w-0 gap-6">
-                    <AttentionCard items={o.attention} />
-                    <BusinessSection overview={o} />
-                </div>
-                <div className="grid min-w-0 gap-6 lg:grid-cols-2 xl:grid-cols-1">
-                    <div className="grid min-w-0 content-start gap-6">
-                        <Suspense
-                            fallback={
-                                <Skeleton className="h-28 w-full rounded-xl" />
-                            }
-                        >
-                            <SystemCard />
-                        </Suspense>
-                        <CompaniesCard overview={o} billing={billing} />
-                    </div>
-                    <RecentCard events={o.recent} />
-                </div>
+        <div className="grid gap-8" data-testid="admin-home">
+            <header className="min-w-0">
+                <h1
+                    className="text-2xl font-semibold tracking-tight break-words"
+                    data-testid="admin-home-heading"
+                >
+                    {waiting > 0
+                        ? t('adminHome.heading.waiting', { count: waiting })
+                        : t('adminHome.heading.calm')}
+                </h1>
+                {summary && (
+                    <p
+                        className="mt-1 text-muted-foreground"
+                        data-testid="admin-home-summary"
+                    >
+                        {summary}
+                    </p>
+                )}
+            </header>
+            <AdminAttention overview={o} />
+            <AdminFigures overview={o} />
+            <div className="grid gap-3">
+                <Suspense
+                    fallback={<Skeleton className="h-11 w-full rounded-xl" />}
+                >
+                    <SystemLine />
+                </Suspense>
+                <RecentCard events={o.recent} />
             </div>
-        </>
+        </div>
     );
 }
 
-/** The components' state and the failed jobs; its probes may take a moment. */
-async function SystemCard() {
+/** The system in one sentence: red only when a component is down. */
+async function SystemLine() {
     const [t, h] = await Promise.all([
         getT(),
         papi<Schemas['PlatformSystemHealth']>('/platform/system/health')
             .then((r) => r.data)
             .catch(() => null),
     ]);
-    const failing = h
-        ? Object.entries(h.components)
-              .filter(([, c]) => c.status !== 'ok')
-              .map(([k]) => t(`ops.health.componentNames.${k}` as MessageKey))
-        : [];
-    const ok = h?.healthy ?? false;
+    const { state, failing } = healthState(h);
+    const Icon =
+        state === 'ok'
+            ? CheckCircle2
+            : state === 'down'
+              ? CircleAlert
+              : CircleHelp;
+    const text =
+        state === 'ok'
+            ? t('adminHome.system.ok')
+            : state === 'down'
+              ? t('adminHome.system.problem', {
+                    names: failing
+                        .map((k) =>
+                            t(`ops.health.componentNames.${k}` as MessageKey),
+                        )
+                        .join(', '),
+                })
+              : t('adminHome.system.unknown');
     return (
         <Link
             href="/system"
-            className="rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className={cn(
+                'group flex items-center gap-2.5 rounded-xl bg-card px-4 py-3 text-sm ring-1 ring-foreground/10 transition-colors outline-none hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50',
+                state === 'down' &&
+                    'bg-destructive/5 text-destructive ring-destructive/30',
+            )}
             data-testid="overview-system"
-            data-healthy={ok}
+            data-healthy={state === 'ok'}
+            data-state={state}
         >
-            <Card className="transition-shadow hover:ring-primary/40">
-                <CardHeader className="flex items-center justify-between">
-                    <CardTitle className="text-base">
-                        {t('adminHome.system.title')}
-                    </CardTitle>
-                    <ChevronRight
-                        className="size-4 text-muted-foreground"
-                        aria-hidden
-                    />
-                </CardHeader>
-                <CardContent className="grid gap-1 text-sm">
-                    <p className="flex items-center gap-2 font-medium">
-                        {ok ? (
-                            <CheckCircle2
-                                className="size-4 shrink-0 text-success"
-                                aria-hidden
-                            />
-                        ) : (
-                            <CircleAlert
-                                className="size-4 shrink-0 text-destructive"
-                                aria-hidden
-                            />
-                        )}
-                        {!h
-                            ? t('adminHome.system.unknown')
-                            : ok
-                              ? t('adminHome.system.ok')
-                              : t('adminHome.system.problem', {
-                                    names: failing.join(', '),
-                                })}
-                    </p>
-                    {h && (
-                        <p className="pl-6 text-muted-foreground">
-                            {[
-                                t('adminHome.system.failedJobs', {
-                                    count: h.failed_jobs.total,
-                                }),
-                                t('adminHome.system.version', {
-                                    version: h.version,
-                                }),
-                            ].join(' · ')}
-                        </p>
-                    )}
-                </CardContent>
-            </Card>
+            <Icon
+                className={cn(
+                    'size-4 shrink-0',
+                    state === 'ok' && 'text-success',
+                    state === 'unknown' && 'text-muted-foreground',
+                )}
+                aria-hidden
+            />
+            <span className="min-w-0 flex-1 font-medium">{text}</span>
+            {h && (
+                <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">
+                    {[
+                        t('adminHome.system.failedJobs', {
+                            count: h.failed_jobs.total,
+                        }),
+                        t('adminHome.system.version', { version: h.version }),
+                    ].join(' · ')}
+                </span>
+            )}
+            <ChevronRight
+                className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                aria-hidden
+            />
         </Link>
-    );
-}
-
-/** The companies by state, with the recurring revenue they bring. */
-async function CompaniesCard({
-    overview: o,
-    billing: b,
-}: {
-    overview: Schemas['PlatformOverview'];
-    billing: Schemas['PlatformBillingOverview'] | null;
-}) {
-    const [t, locale] = await Promise.all([getT(), getLocale()]);
-    const rows = [
-        ...(b
-            ? (
-                  [
-                      'active',
-                      'trial',
-                      'past_due',
-                      'read_only',
-                      'canceled',
-                  ] as const
-              )
-                  // A state nobody is in is left out, but never all of them.
-                  .filter((s) => b.counts[s] > 0 || s === 'active')
-                  .map((s) => ({
-                      label: t(`platform.tenants.subscription.${s}`),
-                      value: b.counts[s],
-                      href: `/subscriptions?status=${s}`,
-                  }))
-            : []),
-        {
-            label: t('adminHome.companies.suspended'),
-            value: o.suspended_tenants,
-            href: '/tenants?status=suspended',
-            hide: o.suspended_tenants === 0,
-        },
-        {
-            label: t('adminHome.companies.users'),
-            value: o.users,
-            href: '/users',
-        },
-        {
-            label: t('adminHome.companies.sessions'),
-            value: o.active_support_sessions,
-            href: '/support?status=active',
-            hide: o.active_support_sessions === 0,
-        },
-    ].filter((r) => !('hide' in r && r.hide));
-    return (
-        <Card data-testid="overview-companies">
-            <CardHeader className="flex flex-wrap items-center justify-between gap-2">
-                <CardTitle className="text-base">
-                    <Link href="/tenants" className="hover:underline">
-                        {t('adminHome.companies.title')}
-                    </Link>
-                </CardTitle>
-                <Button asChild variant="outline" size="sm">
-                    <Link href="/tenants">{t('platform.tenant.back')}</Link>
-                </Button>
-            </CardHeader>
-            <CardContent className="grid gap-4">
-                <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-                    <p>
-                        <span
-                            className="block font-display text-3xl font-bold tabular-nums"
-                            data-testid="overview-tile"
-                        >
-                            {o.tenants}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                            {t('adminHome.companies.total')}
-                        </span>
-                    </p>
-                    {b && (
-                        <Link href="/billing" className="group text-right">
-                            <span className="block text-lg font-semibold tabular-nums group-hover:underline">
-                                {formatMoney(b.mrr, PRICE_CURRENCY, locale)}
-                            </span>
-                            <span className="text-xs text-muted-foreground">
-                                {t('adminHome.companies.mrr')}
-                            </span>
-                        </Link>
-                    )}
-                </div>
-                <ul className="grid divide-y border-t text-sm">
-                    {rows.map((r) => (
-                        <li key={r.href}>
-                            <Link
-                                href={r.href}
-                                className="flex items-center justify-between gap-3 py-2 hover:underline"
-                            >
-                                <span className="text-muted-foreground">
-                                    {r.label}
-                                </span>
-                                <span className="font-medium tabular-nums">
-                                    {r.value}
-                                </span>
-                            </Link>
-                        </li>
-                    ))}
-                </ul>
-            </CardContent>
-        </Card>
     );
 }

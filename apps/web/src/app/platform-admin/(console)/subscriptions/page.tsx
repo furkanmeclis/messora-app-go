@@ -3,9 +3,9 @@ import { Repeat } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
-import { Heading } from '../heading';
+import { AdminListPage } from '../list-page';
 import { apiQuery } from '../table-params';
-import { SubscriptionsList } from './subscriptions-client';
+import { PlanSelect, SubscriptionsList } from './subscriptions-client';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -37,13 +37,32 @@ export default async function SubscriptionsPage({
         papi<Schemas['PlatformPlan'][]>('/platform/plans').then((r) => r.data),
     ]);
     return (
-        <>
-            <Heading
-                icon={<Repeat />}
-                title={t('billing.admin.subs.title')}
-                description={t('billing.admin.subs.description')}
-            />
-            <SubscriptionsList key={q.toString()} rows={rows} plans={plans} />
-        </>
+        <AdminListPage
+            icon={<Repeat />}
+            title={t('billing.admin.subs.title')}
+            description={t('billing.admin.subs.description')}
+            filters={{
+                search: { placeholder: t('platform.tenants.search') },
+                chips: {
+                    allLabel: t('billing.admin.subs.all'),
+                    chips: STATUSES.map((s) => ({
+                        value: s,
+                        label: t(`billing.status.${s}`),
+                        tone:
+                            s === 'active'
+                                ? 'good'
+                                : s === 'trial'
+                                  ? 'default'
+                                  : s === 'canceled'
+                                    ? 'muted'
+                                    : 'bad',
+                    })),
+                },
+                selects: <PlanSelect plans={plans} />,
+                selectParams: ['plan'],
+            }}
+        >
+            <SubscriptionsList key={q.toString()} rows={rows} />
+        </AdminListPage>
     );
 }

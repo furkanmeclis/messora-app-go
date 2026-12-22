@@ -3,8 +3,8 @@ import { FileCode2 } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { papi, requirePlatformMe } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
-import { Heading } from '../../heading';
-import { SourceMaps } from './source-maps-client';
+import { AdminListPage } from '../../list-page';
+import { SourceMapList, SourceMapToken } from './source-maps-client';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -21,13 +21,13 @@ export default async function MobileSourceMapsPage() {
         ).then((r) => r.data),
     ]);
     return (
-        <>
-            <Heading
-                icon={<FileCode2 />}
-                title={t('mobileApp.sourceMaps.title')}
-                description={t('mobileApp.sourceMaps.description')}
-            />
-            <SourceMaps list={list} />
-        </>
+        <AdminListPage
+            icon={<FileCode2 />}
+            title={t('mobileApp.sourceMaps.title')}
+            description={t('mobileApp.sourceMaps.description')}
+            intro={<SourceMapToken token={list.token} />}
+        >
+            <SourceMapList maps={list.maps} />
+        </AdminListPage>
     );
 }

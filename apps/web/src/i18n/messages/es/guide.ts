@@ -17,12 +17,6 @@ const guide: Messages['guide'] = {
     title: 'Sugerencias para su sector',
     description:
         'Puntos de partida listos para usar: mensajes de plantilla de ejemplo, automatizaciones preparadas para su sector y consejos rápidos.',
-    dashboardCard: 'Sugerencias para su sector',
-    dashboardCardBody:
-        'Plantillas de ejemplo, automatizaciones y consejos elegidos para {sector}.',
-    dashboardCardNone:
-        'Elija su sector para obtener plantillas de ejemplo, automatizaciones y consejos.',
-    open: 'Ver sugerencias',
     templates: 'Mensajes de plantilla de ejemplo',
     templatesHint:
         'Se guardan como borradores: revíselos en el editor de plantillas y después envíelos a Meta para su aprobación.',

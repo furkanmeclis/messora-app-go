@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
 import { PLATFORM } from './platform';
+import { homeHeading } from './regexp';
 
 /**
  * The settings area's own navigation (rail, mobile
@@ -76,7 +77,7 @@ async function signIn(page: Page, email: string, first: string, base = '') {
     await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(
-        page.getByRole('heading', { name: `Welcome, ${first}` }),
+        page.getByRole('heading', { name: homeHeading(first) }),
     ).toBeVisible();
 }
 

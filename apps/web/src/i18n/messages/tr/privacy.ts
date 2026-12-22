@@ -176,6 +176,11 @@ const privacy: Messages['privacy'] = {
         empty: 'Hesap silme talebi yok.',
         card: 'Hesap silme',
         erased: 'Silinmiş hesap',
+        columns: {
+            person: 'Kişi',
+            status: 'Durum',
+            workspaces: 'Çalışma alanları',
+        },
         requested: 'İstendi',
         scheduledFor: 'Silinme tarihi',
         client: 'İstendiği yer',

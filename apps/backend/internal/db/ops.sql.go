@@ -583,6 +583,237 @@ func (q *Queries) OpsMessageHours(ctx context.Context, sinceID uuid.UUID) ([]Ops
 	return items, nil
 }
 
+const opsPulseAIOnly = `-- name: OpsPulseAIOnly :one
+WITH per AS (
+    SELECT contact_id, phone_number_id, created_at >= $2::timestamptz AS cur,
+        coalesce(bool_or(ai_usage_id IS NOT NULL AND status <> 'failed'), false) AS ai,
+        coalesce(bool_or(sent_by IN ('user', 'phone')), false) AS person
+    FROM messages
+    WHERE tenant_id = app_tenant_id() AND id >= $1::uuid AND direction = 'outbound' AND source <> 'history'
+      AND created_at >= $3::timestamptz AND created_at < $4::timestamptz
+    GROUP BY 1, 2, 3
+)
+SELECT count(*) FILTER (WHERE per.cur)::bigint AS value,
+    count(*) FILTER (WHERE NOT per.cur)::bigint AS previous
+FROM per
+JOIN conversations c ON c.contact_id = per.contact_id AND c.phone_number_id = per.phone_number_id
+WHERE per.ai AND NOT per.person
+  AND NOT EXISTS (
+    SELECT 1 FROM conversation_handoffs h
+    WHERE h.conversation_id = c.id AND h.id >= $1::uuid
+      AND h.created_at >= CASE WHEN per.cur THEN $2::timestamptz ELSE $3::timestamptz END
+      AND h.created_at < CASE WHEN per.cur THEN $4::timestamptz ELSE $2::timestamptz END)
+`
+
+type OpsPulseAIOnlyParams struct {
+	SinceID uuid.UUID
+	MidAt   time.Time
+	FromAt  time.Time
+	ToAt    time.Time
+}
+
+type OpsPulseAIOnlyRow struct {
+	Value    int64
+	Previous int64
+}
+
+// Conversations answered only by the AI in a period: at least one outbound
+// message tied to an AI request that did not fail, none written by a person (in the panel or
+// on the phone; API keys and the system do not count), and no handoff
+// raised, all within that period.
+func (q *Queries) OpsPulseAIOnly(ctx context.Context, arg OpsPulseAIOnlyParams) (OpsPulseAIOnlyRow, error) {
+	row := q.db.QueryRow(ctx, opsPulseAIOnly,
+		arg.SinceID,
+		arg.MidAt,
+		arg.FromAt,
+		arg.ToAt,
+	)
+	var i OpsPulseAIOnlyRow
+	err := row.Scan(&i.Value, &i.Previous)
+	return i, err
+}
+
+const opsPulseCampaignRead = `-- name: OpsPulseCampaignRead :one
+SELECT count(*) FILTER (WHERE created_at >= $1::timestamptz)::bigint AS sent,
+    count(*) FILTER (WHERE created_at >= $1::timestamptz AND (status = 'read' OR read_at IS NOT NULL))::bigint AS read,
+    count(*) FILTER (WHERE created_at < $1::timestamptz)::bigint AS previous_sent,
+    count(*) FILTER (WHERE created_at < $1::timestamptz AND (status = 'read' OR read_at IS NOT NULL))::bigint AS previous_read
+FROM messages
+WHERE tenant_id = app_tenant_id() AND id >= $2::uuid AND direction = 'outbound' AND source = 'campaign'
+  AND status IN ('sent', 'delivered', 'read')
+  AND created_at >= $3::timestamptz AND created_at < $4::timestamptz
+`
+
+type OpsPulseCampaignReadParams struct {
+	MidAt   time.Time
+	SinceID uuid.UUID
+	FromAt  time.Time
+	ToAt    time.Time
+}
+
+type OpsPulseCampaignReadRow struct {
+	Sent         int64
+	Read         int64
+	PreviousSent int64
+	PreviousRead int64
+}
+
+// Campaign messages sent (accepted by Meta) per period and how many of
+// them were read.
+func (q *Queries) OpsPulseCampaignRead(ctx context.Context, arg OpsPulseCampaignReadParams) (OpsPulseCampaignReadRow, error) {
+	row := q.db.QueryRow(ctx, opsPulseCampaignRead,
+		arg.MidAt,
+		arg.SinceID,
+		arg.FromAt,
+		arg.ToAt,
+	)
+	var i OpsPulseCampaignReadRow
+	err := row.Scan(
+		&i.Sent,
+		&i.Read,
+		&i.PreviousSent,
+		&i.PreviousRead,
+	)
+	return i, err
+}
+
+const opsPulseClosed = `-- name: OpsPulseClosed :one
+SELECT count(DISTINCT conversation_id) FILTER (WHERE created_at >= $1::timestamptz)::bigint AS value,
+    count(DISTINCT conversation_id) FILTER (WHERE created_at < $1::timestamptz)::bigint AS previous
+FROM conversation_activity
+WHERE tenant_id = app_tenant_id() AND id >= $2::uuid AND kind = 'closed'
+  AND created_at >= $3::timestamptz AND created_at < $4::timestamptz
+`
+
+type OpsPulseClosedParams struct {
+	MidAt   time.Time
+	SinceID uuid.UUID
+	FromAt  time.Time
+	ToAt    time.Time
+}
+
+type OpsPulseClosedRow struct {
+	Value    int64
+	Previous int64
+}
+
+// Conversations closed per period. Served by conversation_activity_closed_idx
+// (tenant_id, created_at) WHERE kind = 'closed'.
+func (q *Queries) OpsPulseClosed(ctx context.Context, arg OpsPulseClosedParams) (OpsPulseClosedRow, error) {
+	row := q.db.QueryRow(ctx, opsPulseClosed,
+		arg.MidAt,
+		arg.SinceID,
+		arg.FromAt,
+		arg.ToAt,
+	)
+	var i OpsPulseClosedRow
+	err := row.Scan(&i.Value, &i.Previous)
+	return i, err
+}
+
+const opsPulseFirstResponse = `-- name: OpsPulseFirstResponse :one
+WITH m AS (
+    SELECT direction, created_at,
+        lag(direction) OVER w AS prev_direction,
+        min(CASE WHEN direction = 'outbound' AND source <> 'campaign' THEN created_at END)
+            OVER (w ROWS BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING) AS answered_at
+    FROM messages
+    WHERE tenant_id = app_tenant_id() AND id >= $2::uuid AND source <> 'history'
+      AND type NOT IN ('reaction', 'unsupported', 'system')
+      AND NOT (direction = 'outbound' AND status = 'failed')
+      AND created_at >= $3::timestamptz AND created_at < $4::timestamptz
+    WINDOW w AS (PARTITION BY contact_id, phone_number_id ORDER BY created_at, id)
+), waits AS (
+    SELECT created_at AS opened_at, extract(epoch FROM answered_at - created_at)::float8 AS seconds
+    FROM m
+    WHERE direction = 'inbound' AND prev_direction IS DISTINCT FROM 'inbound'
+      AND answered_at IS NOT NULL AND answered_at - created_at <= interval '7 days'
+)
+SELECT
+    coalesce(round(percentile_cont(0.5) WITHIN GROUP (ORDER BY seconds) FILTER (WHERE opened_at >= $1::timestamptz)), 0)::bigint AS value,
+    coalesce(round(percentile_cont(0.5) WITHIN GROUP (ORDER BY seconds) FILTER (WHERE opened_at < $1::timestamptz)), 0)::bigint AS previous,
+    count(*) FILTER (WHERE opened_at >= $1::timestamptz)::bigint AS value_waits,
+    count(*) FILTER (WHERE opened_at < $1::timestamptz)::bigint AS previous_waits
+FROM waits
+`
+
+type OpsPulseFirstResponseParams struct {
+	MidAt   time.Time
+	SinceID uuid.UUID
+	FromAt  time.Time
+	ToAt    time.Time
+}
+
+type OpsPulseFirstResponseRow struct {
+	Value         int64
+	Previous      int64
+	ValueWaits    int64
+	PreviousWaits int64
+}
+
+// Median seconds (rounded) from a customer's message that opens a wait (the
+// conversation's previous message is ours, or there is none in the window)
+// to the next reply; *_waits count the answered waits (0: no median). A
+// reply is any outbound message that is not a campaign's (one written on
+// the phone counts: a person answered); failed messages never reached the
+// customer. Waits over 7 days are ignored; a wait belongs to the period it
+// opened in.
+func (q *Queries) OpsPulseFirstResponse(ctx context.Context, arg OpsPulseFirstResponseParams) (OpsPulseFirstResponseRow, error) {
+	row := q.db.QueryRow(ctx, opsPulseFirstResponse,
+		arg.MidAt,
+		arg.SinceID,
+		arg.FromAt,
+		arg.ToAt,
+	)
+	var i OpsPulseFirstResponseRow
+	err := row.Scan(
+		&i.Value,
+		&i.Previous,
+		&i.ValueWaits,
+		&i.PreviousWaits,
+	)
+	return i, err
+}
+
+const opsPulseInbound = `-- name: OpsPulseInbound :one
+SELECT count(*) FILTER (WHERE created_at >= $1::timestamptz)::bigint AS value,
+    count(*) FILTER (WHERE created_at < $1::timestamptz)::bigint AS previous
+FROM messages
+WHERE tenant_id = app_tenant_id() AND id >= $2::uuid AND direction = 'inbound' AND source <> 'history'
+  AND type NOT IN ('reaction', 'unsupported', 'system')
+  AND created_at >= $3::timestamptz AND created_at < $4::timestamptz
+`
+
+type OpsPulseInboundParams struct {
+	MidAt   time.Time
+	SinceID uuid.UUID
+	FromAt  time.Time
+	ToAt    time.Time
+}
+
+type OpsPulseInboundRow struct {
+	Value    int64
+	Previous int64
+}
+
+// Pulse (the overview's trend figures): every query counts the last 7 days
+// [mid_at, to_at) as value and the 7 before [from_at, mid_at) as previous.
+// since_id is the UUIDv7 bound of from_at; with tenant_id = app_tenant_id()
+// the index messages_tenant_id_id_key limits a message scan to the
+// tenant's window (as InsightFailures); imported history never counts. Here: messages from
+// customers, reactions and system notices left out.
+func (q *Queries) OpsPulseInbound(ctx context.Context, arg OpsPulseInboundParams) (OpsPulseInboundRow, error) {
+	row := q.db.QueryRow(ctx, opsPulseInbound,
+		arg.MidAt,
+		arg.SinceID,
+		arg.FromAt,
+		arg.ToAt,
+	)
+	var i OpsPulseInboundRow
+	err := row.Scan(&i.Value, &i.Previous)
+	return i, err
+}
+
 const opsRecentMessages = `-- name: OpsRecentMessages :many
 SELECT m.id, m.contact_id, m.direction, m.type, m.status, m.source, m.created_at, m.error_code,
     left(m.body, 120)::text AS preview, c.id AS conversation_id,

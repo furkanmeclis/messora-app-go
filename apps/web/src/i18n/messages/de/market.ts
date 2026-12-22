@@ -246,6 +246,13 @@ const market: Messages['market'] = {
         workspaceIds: 'Arbeitsbereich-IDs',
         workspaceIdsHint: 'Eine Arbeitsbereich-ID pro Zeile.',
         workspacesCount: '{count} Arbeitsbereiche',
+        search: 'Name oder Schlüssel der Erweiterung',
+        columns: {
+            name: 'Erweiterung',
+            kind: 'Art',
+            runtime: 'Laufzeit',
+            live: 'Live-Version',
+        },
         save: 'Speichern',
         saved: 'Erweiterung aktualisiert.',
         stateSaved: 'Status der Version geändert.',

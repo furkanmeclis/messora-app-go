@@ -2,7 +2,39 @@ import type { Messages } from '../en';
 
 const dashboard: Messages['dashboard'] = {
     title: 'Resumen',
-    welcome: 'Hola, {name}',
+    greeting: {
+        morning: 'Buenos días, {name}',
+        afternoon: 'Buenas tardes, {name}',
+        evening: 'Buenas noches, {name}',
+    },
+    greetingPlain: {
+        morning: 'Buenos días',
+        afternoon: 'Buenas tardes',
+        evening: 'Buenas noches',
+    },
+    heading: {
+        waiting:
+            '{greeting}. Tiene {count} asunto pendiente|{greeting}. Tiene {count} asuntos pendientes',
+        calm: '{greeting}. No tiene nada pendiente',
+    },
+    summary: {
+        campaign: '«{name}» va por el {percent} %.',
+        aiOnly: 'En los últimos 7 días la IA respondió sola {count} conversación.|En los últimos 7 días la IA respondió sola {count} conversaciones.',
+        waiting: '{name} lleva {age} esperando.',
+    },
+    figures: {
+        title: 'Últimos 7 días',
+        compare: 'Comparado con los 7 días anteriores',
+        inbound: 'Mensajes recibidos',
+        firstResponse: 'Tiempo de primera respuesta',
+        readRate: 'Tasa de lectura de campañas',
+        aiOnly: 'Respondidas solo por la IA',
+        closed: 'Conversaciones cerradas',
+        points: '{points} pts',
+        faster: '{percent} más rápido',
+        slower: '{percent} más lento',
+        same: 'Sin cambios',
+    },
     live: {
         connected: 'Al día, en directo',
         connecting: 'Conectando…',
@@ -61,45 +93,8 @@ const dashboard: Messages['dashboard'] = {
             skipped: 'Omitidos',
         },
     },
-    activity: {
-        title: 'Mensajes, últimas 24 horas',
-        outbound: 'Enviados',
-        inbound: 'Recibidos',
-        totals: '{sent} enviados · {received} recibidos',
-    },
-    automations: {
-        running: 'Automatizaciones en curso',
-        failed: 'Automatizaciones fallidas, últimas 24 horas',
-        steps: '{count} paso hecho|{count} pasos hechos',
-        codes: {
-            ai_disabled: 'La IA está desactivada',
-            ai_not_configured: 'La IA no está configurada',
-            ai_not_allowed: 'El perfil de IA no lo permite',
-            ai_no_profile: 'El número no tiene perfil de IA',
-            ai_error: 'La IA ha fallado',
-            ai_credits_exhausted: 'Se han agotado los créditos de IA',
-            ai_not_in_plan: 'La IA no está incluida en el plan',
-            retries_exhausted: 'Reintentos agotados',
-            step_failed: 'Un paso ha fallado',
-        },
-    },
     shortcuts: 'Accesos directos',
     units: { s: 's', m: 'min', h: 'h', d: 'd' },
-    reasons: {
-        customer_request: 'El cliente pidió hablar con una persona',
-        no_answer: 'La IA no pudo responder',
-        low_confidence: 'La IA no estaba segura',
-        critical_intent: 'Tema crítico',
-        unauthorized_action: 'Una acción que la IA no puede realizar',
-        window_closed: 'La ventana de 24 horas está cerrada',
-        ai_error: 'La IA falló',
-        manual: 'Transferida por una persona',
-        ai_budget: 'Se ha agotado el presupuesto mensual de IA',
-        ai_credits: 'Créditos de IA agotados',
-        profile_complete: 'Se han recopilado los datos del nuevo cliente',
-        extension_inactive: 'La extensión de IA no está activa',
-        automation: 'Transferida por una automatización',
-    },
     showAll: 'Ver todos ({count})',
     showFewer: 'Ver menos',
     times: '{count} veces',
@@ -112,22 +107,14 @@ const dashboard: Messages['dashboard'] = {
             '{count} cliente espera a una persona|{count} clientes esperan a una persona',
         failedRuns:
             '{count} ejecución de automatización falló en las últimas 24 horas|{count} ejecuciones de automatización fallaron en las últimas 24 horas',
-    },
-    glance: {
-        waitingReply: 'a la espera de respuesta',
-        person: 'esperan a una persona',
-        unassigned: 'sin asignar',
-        ai: 'con la IA',
-        sending: 'enviándose',
-        scheduled: 'programadas',
-        paused: 'en pausa',
-        finished: 'terminadas hoy',
-    },
-    waiting: {
-        title: 'Clientes en espera',
-        unassigned: 'Sin asignar a nadie',
-        with: 'Con {name}',
-        reply: 'Espera una respuesta',
+        unassigned:
+            '{count} conversación no está asignada a nadie|{count} conversaciones no están asignadas a nadie',
+        longest: 'Quien más espera lleva {age}',
+        campaignPaused: 'La campaña «{name}» está en pausa',
+        campaignsFailed:
+            '{count} campaña ha fallado hoy|{count} campañas han fallado hoy',
+        setup: 'Termine de configurar su espacio de trabajo',
+        setupWhere: 'Continúe en el panel web',
     },
 };
 export default dashboard;

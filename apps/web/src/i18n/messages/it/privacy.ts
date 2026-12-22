@@ -178,6 +178,11 @@ const privacy: Messages['privacy'] = {
         empty: 'Nessuna eliminazione di account.',
         card: 'Eliminazione account',
         erased: 'Account cancellato',
+        columns: {
+            person: 'Persona',
+            status: 'Stato',
+            workspaces: 'Spazi di lavoro',
+        },
         requested: 'Richiesta',
         scheduledFor: 'Cancellato il',
         client: 'Richiesta da',

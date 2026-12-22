@@ -3,8 +3,8 @@ import { Bot } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
-import { Heading } from '../heading';
-import { AssistantUsageTable } from './usage-client';
+import { AdminListPage } from '../list-page';
+import { AssistantUsageTable, PeriodLinks } from './usage-client';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -28,17 +28,16 @@ export default async function AssistantUsagePage({
         ).then((r) => r.data),
     ]);
     return (
-        <>
-            <Heading
-                icon={<Bot />}
-                title={t('assistant.admin.title')}
-                description={t('assistant.admin.description')}
-            />
-            <AssistantUsageTable
-                rows={rows}
-                days={days}
-                periods={[...PERIODS]}
-            />
-        </>
+        <AdminListPage
+            icon={<Bot />}
+            title={t('assistant.admin.title')}
+            description={t('assistant.admin.description')}
+            filters={{
+                selects: <PeriodLinks days={days} periods={[...PERIODS]} />,
+                selectParams: ['days'],
+            }}
+        >
+            <AssistantUsageTable rows={rows} />
+        </AdminListPage>
     );
 }

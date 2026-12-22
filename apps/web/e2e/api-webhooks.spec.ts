@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingHttpHeaders, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test, type Page } from '@playwright/test';
+import { homeHeading } from './regexp';
 
 /**
  * Every workspace has its own API address and its own
@@ -41,7 +42,7 @@ async function signIn(page: Page) {
     await page.getByLabel('Password', { exact: true }).fill(USER.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(
-        page.getByRole('heading', { name: 'Welcome, Ivy' }),
+        page.getByRole('heading', { name: homeHeading('Ivy') }),
     ).toBeVisible();
 }
 

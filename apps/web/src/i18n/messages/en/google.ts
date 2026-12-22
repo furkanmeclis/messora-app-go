@@ -1,6 +1,5 @@
 const google = {
     nav: {
-        group: 'Google',
         analytics: 'Analytics',
         conversions: 'Conversions',
         search: 'Search Console',

@@ -17,12 +17,6 @@ const guide: Messages['guide'] = {
     title: 'Vorschläge für Ihre Branche',
     description:
         'Fertige Ausgangspunkte: Beispiel-Vorlagennachrichten, für Ihre Branche eingerichtete Automatisierungen und kurze Tipps.',
-    dashboardCard: 'Vorschläge für Ihre Branche',
-    dashboardCardBody:
-        'Beispielvorlagen, Automatisierungen und Tipps, ausgewählt für {sector}.',
-    dashboardCardNone:
-        'Wählen Sie Ihre Branche, um Beispielvorlagen, Automatisierungen und Tipps zu erhalten.',
-    open: 'Vorschläge ansehen',
     templates: 'Beispiel-Vorlagennachrichten',
     templatesHint:
         'Als Entwürfe gespeichert: Prüfen Sie sie im Vorlagen-Editor und reichen Sie sie dann bei Meta zur Genehmigung ein.',

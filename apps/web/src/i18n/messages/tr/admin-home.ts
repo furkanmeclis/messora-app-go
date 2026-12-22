@@ -2,17 +2,21 @@ import type { Messages } from '../en';
 
 /** The first page of the platform admin panel. */
 const adminHome: Messages['adminHome'] = {
-    description: 'Bugün ne bekliyor, işler nasıl gidiyor.',
+    heading: {
+        waiting: '{count} iş sizi bekliyor',
+        calm: 'Sizi bekleyen bir iş yok',
+    },
+    summary: {
+        overdueTickets: 'Süresi geçmiş {count} destek talebi sizi bekliyor.',
+        failedCards: '{count} başarısız kart ödemesi sizi bekliyor.',
+        errors: '{count} açık hata sizi bekliyor.',
+    },
     attention: {
         title: 'Sizi bekleyenler',
         empty: 'Bekleyen iş yok',
         emptyHint:
             'Ödemeler, destek talepleri, hatalar ve başvurular burada görünür.',
-        level: {
-            critical: 'Acil',
-            warning: 'Önemli',
-            info: 'Sırada',
-        },
+        row: '{label}: {count}',
         kind: {
             failed_cards: 'Başarısız kart ödemeleri',
             overdue_tickets: 'Yanıt süresi geçen destek talepleri',
@@ -30,44 +34,53 @@ const adminHome: Messages['adminHome'] = {
             pending_invoices: 'Kesilecek faturalar',
             trials_ending: '7 gün içinde biten denemeler',
             feedback: 'Okunmamış geri bildirimler',
+            my_tickets: 'Size atanan açık destek talepleri',
+            mobile_errors: 'Açık mobil uygulama hataları',
         },
         nextDue: 'İlki: {time}',
         lastSeen: 'Son görülme: {time}',
     },
-    business: {
+    actions: {
+        tickets: 'Taleplere git',
+        errors: 'Hatalara git',
+        payments: 'Ödemelere git',
+        subscriptions: 'Aboneliklere git',
+        review: 'İncele',
+    },
+    figures: {
         title: 'Son {count} gün',
-        revenue: 'Tahsilat',
+        compare: 'Önceki {count} günle karşılaştırma',
         signups: 'Yeni firmalar',
+        revenue: 'Tahsilat',
         messages: 'Mesajlar',
         companies: 'Mesajlaşan firmalar',
+    },
+    daily: {
+        title: 'Günlük hareket',
+        period: 'Son {count} gün, önceki {count} günle karşılaştırma',
+        revenue: 'Tahsilat',
+        messages: 'Mesajlar',
+        signups: 'Yeni firmalar',
+        failed: 'İletilemeyen',
         perDay: {
             revenue: 'Günlük tahsilat',
-            signups: 'Günlük yeni firma',
             messages: 'Günlük mesajlar',
+            signups: 'Günlük yeni firma',
         },
-        inbound: 'Gelen',
-        outbound: 'Giden',
-        failed: 'İletilemeyen',
-        failedNote: 'İletilemeyen: {count}',
-        of: 'Toplam firma: {count}',
         empty: {
             revenue: 'Bu dönemde tahsilat yok',
-            signups: 'Bu dönemde yeni firma yok',
             messages: 'Bu dönemde mesaj yok',
+            signups: 'Bu dönemde yeni firma yok',
         },
         emptyHint: 'İlk kayıtla birlikte grafik burada çizilir.',
         counted: 'Mesajlar 15 dakikada bir sayılır.',
     },
-    companies: {
-        title: 'Firmalar',
-        total: 'Toplam',
-        mrr: 'Aylık yinelenen gelir',
-        suspended: 'Askıda',
-        users: 'Hesaplar',
-        sessions: 'Açık destek oturumları',
+    business: {
+        inbound: 'Gelen',
+        outbound: 'Giden',
+        failed: 'İletilemeyen',
     },
     system: {
-        title: 'Sistem',
         ok: 'Her şey çalışıyor',
         problem: 'Sorun var: {names}',
         unknown: 'Sistem durumu okunamadı',

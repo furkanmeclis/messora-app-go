@@ -20,6 +20,7 @@ import {
     PhoneNumberTable,
 } from './channels-client';
 import { PhoneAppNumbers } from './phone-app';
+import { SendCapacity } from './send-capacity';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -30,7 +31,7 @@ export default async function ChannelsPage() {
     const me = await requirePermission('channels.read');
     const manage = can(me, 'channels.manage');
     const t = await getT();
-    const [accounts, numbers, partnerNumbers] = await Promise.all([
+    const [accounts, numbers, partnerNumbers, queue] = await Promise.all([
         api<WhatsAppAccount[]>('/channels/accounts').then((r) => r.data),
         api<PhoneNumber[]>('/channels/phone-numbers').then((r) => r.data),
         // Notification mode belongs to providers (the partner feature);
@@ -40,6 +41,13 @@ export default async function ChannelsPage() {
                   .then((r) => r.data)
                   .catch(() => null)
             : Promise.resolve(null),
+        // The send capacity of numbers with campaigns (it was on the home);
+        // the same permission as the campaigns it describes.
+        can(me, 'campaigns.read')
+            ? api<Schemas['CampaignQueueNumber'][]>('/campaigns/queue')
+                  .then((r) => r.data)
+                  .catch(() => [])
+            : Promise.resolve([]),
     ]);
     const modes = partnerNumbers
         ? Object.fromEntries(
@@ -89,6 +97,21 @@ export default async function ChannelsPage() {
                         />
                     </CardContent>
                 </Card>
+                {queue.length > 0 && (
+                    <Card data-testid="send-capacity">
+                        <CardHeader>
+                            <CardTitle>
+                                {t('channels.capacity.title')}
+                            </CardTitle>
+                            <CardDescription>
+                                {t('channels.capacity.description')}
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <SendCapacity queue={queue} numbers={numbers} />
+                        </CardContent>
+                    </Card>
+                )}
                 {onPhone.length > 0 && (
                     <Card data-testid="phone-app">
                         <CardHeader>

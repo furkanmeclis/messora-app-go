@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Handshake } from 'lucide-react';
+import { Building2, Handshake } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { getT } from '@/i18n/server';
 import { ApiError } from '@/lib/server/api';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
-import { Heading } from '../../../heading';
-import { ProvidersTabs } from '../../providers-tabs';
+import { AdminDetailPage } from '../../../detail-page';
 import { reportQuery } from '../range';
 import { ProviderDetailReport } from './provider-client';
 
@@ -40,15 +41,26 @@ export default async function ProviderReportDetailPage({
         if (err instanceof ApiError && err.status === 404) notFound();
         throw err;
     }
+    const range = `from=${report.from}&to=${report.to}&group_by=${report.group_by}`;
     return (
-        <>
-            <Heading
-                icon={<Handshake />}
-                title={report.provider.name}
-                description={t('provider.admin.detail.description')}
-            />
-            <ProvidersTabs />
+        <AdminDetailPage
+            back={{
+                href: `/providers/report?${range}`,
+                label: t('provider.admin.back'),
+            }}
+            icon={<Handshake />}
+            title={report.provider.name}
+            description={t('provider.admin.detail.description')}
+            actions={
+                <Button variant="outline" size="sm" asChild>
+                    <Link href={`/tenants/${report.provider.tenant_id}`}>
+                        <Building2 />
+                        {t('provider.admin.detail.company')}
+                    </Link>
+                </Button>
+            }
+        >
             <ProviderDetailReport report={report} />
-        </>
+        </AdminDetailPage>
     );
 }

@@ -6,20 +6,20 @@ import { useConfirm } from '@/components/confirm';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { notify } from '@/components/notify';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Eye, FileCode2 } from 'lucide-react';
 import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+    ClientDataTable,
+    type ClientColumn,
+} from '@/components/client-data-table';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useT } from '@/i18n/client';
 import { formatBytes } from '@/lib/plan';
 import type { Schemas } from '@/lib/types';
 import { rotateSourceMapTokenAction } from '../../../mobile-app-actions';
+import { DetailSheet, EmptyState, Facts } from '../../admin-table';
 import { CopyField } from '../../copy-field';
+
+type SourceMap = Schemas['MobileSourceMap'];
 
 const UPLOAD = `curl -X PUT \\
   "$MESSORA_URL/api/v1/mobile/source-maps?platform=ios&app_version=1.0.1&build_number=45" \\
@@ -27,7 +27,12 @@ const UPLOAD = `curl -X PUT \\
   -H "Content-Type: application/json" \\
   --data-binary @main.jsbundle.map`;
 
-export function SourceMaps({ list }: { list: Schemas['MobileSourceMapList'] }) {
+/** The upload token CI uses, with the upload command. */
+export function SourceMapToken({
+    token: current,
+}: {
+    token: Schemas['MobileSourceMapToken'];
+}) {
     const t = useT();
     const fmt = useFormatDateTime();
     const router = useRouter();
@@ -36,7 +41,7 @@ export function SourceMaps({ list }: { list: Schemas['MobileSourceMapList'] }) {
     const [pending, start] = useTransition();
     const rotate = async () => {
         if (
-            list.token.set &&
+            current.set &&
             !(await ask({
                 title: t('mobileApp.sourceMaps.rotateTitle'),
                 description: t('mobileApp.sourceMaps.rotateWarning'),
@@ -54,18 +59,18 @@ export function SourceMaps({ list }: { list: Schemas['MobileSourceMapList'] }) {
         });
     };
     return (
-        <div className="grid max-w-5xl gap-6" data-testid="mobile-source-maps">
+        <div className="max-w-5xl" data-testid="mobile-source-maps">
             <Card>
                 <CardHeader>
                     <CardTitle>{t('mobileApp.sourceMaps.token')}</CardTitle>
                 </CardHeader>
                 <CardContent className="grid gap-4">
                     <p className="text-sm text-muted-foreground">
-                        {list.token.set
+                        {current.set
                             ? t('mobileApp.sourceMaps.tokenSet', {
-                                  hint: list.token.hint ?? '',
-                                  time: list.token.created_at
-                                      ? fmt(list.token.created_at)
+                                  hint: current.hint ?? '',
+                                  time: current.created_at
+                                      ? fmt(current.created_at)
                                       : '—',
                               })
                             : t('mobileApp.sourceMaps.tokenUnset')}
@@ -85,10 +90,10 @@ export function SourceMaps({ list }: { list: Schemas['MobileSourceMapList'] }) {
                         <Button
                             onClick={rotate}
                             disabled={pending}
-                            variant={list.token.set ? 'outline' : 'default'}
+                            variant={current.set ? 'outline' : 'default'}
                             data-testid="source-map-rotate"
                         >
-                            {list.token.set
+                            {current.set
                                 ? t('mobileApp.sourceMaps.rotate')
                                 : t('mobileApp.sourceMaps.create')}
                         </Button>
@@ -103,74 +108,131 @@ export function SourceMaps({ list }: { list: Schemas['MobileSourceMapList'] }) {
                     </div>
                 </CardContent>
             </Card>
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('mobileApp.sourceMaps.uploaded')}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    {list.maps.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">
-                            {t('mobileApp.sourceMaps.empty')}
-                        </p>
-                    ) : (
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>
-                                        {t(
-                                            'mobileApp.errors.columns.platforms',
-                                        )}
-                                    </TableHead>
-                                    <TableHead>
-                                        {t('mobileApp.errors.detail.version')}
-                                    </TableHead>
-                                    <TableHead>
-                                        {t('mobileApp.sourceMaps.build')}
-                                    </TableHead>
-                                    <TableHead>
-                                        {t('mobileApp.errors.detail.update')}
-                                    </TableHead>
-                                    <TableHead className="text-right">
-                                        {t('mobileApp.sourceMaps.size')}
-                                    </TableHead>
-                                    <TableHead>
-                                        {t('mobileApp.sourceMaps.uploadedAt')}
-                                    </TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {list.maps.map((m) => (
-                                    <TableRow
-                                        key={m.id}
-                                        data-testid="source-map-row"
-                                    >
-                                        <TableCell>
-                                            {t(
-                                                `mobileApp.platform.${m.platform}`,
-                                            )}
-                                        </TableCell>
-                                        <TableCell className="font-mono text-xs">
-                                            {m.app_version}
-                                        </TableCell>
-                                        <TableCell className="font-mono text-xs">
-                                            {m.build_number || '—'}
-                                        </TableCell>
-                                        <TableCell className="max-w-48 truncate font-mono text-xs">
-                                            {m.update_id || '—'}
-                                        </TableCell>
-                                        <TableCell className="text-right">
-                                            {formatBytes(m.size)}
-                                        </TableCell>
-                                        <TableCell className="whitespace-nowrap">
-                                            {fmt(m.uploaded_at)}
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    )}
-                </CardContent>
-            </Card>
         </div>
+    );
+}
+
+/** The uploaded source maps; a row opens its details. */
+export function SourceMapList({ maps }: { maps: SourceMap[] }) {
+    const t = useT();
+    const fmt = useFormatDateTime();
+    const [open, setOpen] = useState<SourceMap | null>(null);
+    const columns: ClientColumn<SourceMap>[] = [
+        {
+            id: 'platform',
+            header: t('mobileApp.errors.columns.platforms'),
+            sortValue: (m) => m.platform,
+            cell: (m) => t(`mobileApp.platform.${m.platform}`),
+        },
+        {
+            id: 'version',
+            header: t('mobileApp.errors.detail.version'),
+            hideable: false,
+            sortValue: (m) => m.app_version,
+            cell: (m) => (
+                <span className="font-mono text-xs">{m.app_version}</span>
+            ),
+        },
+        {
+            id: 'build',
+            header: t('mobileApp.sourceMaps.build'),
+            sortValue: (m) => m.build_number,
+            cell: (m) => (
+                <span className="font-mono text-xs">
+                    {m.build_number || '—'}
+                </span>
+            ),
+        },
+        {
+            id: 'update',
+            header: t('mobileApp.errors.detail.update'),
+            cell: (m) => (
+                <span className="block max-w-48 truncate font-mono text-xs">
+                    {m.update_id || '—'}
+                </span>
+            ),
+        },
+        {
+            id: 'size',
+            header: t('mobileApp.sourceMaps.size'),
+            sortValue: (m) => m.size,
+            cell: (m) => formatBytes(m.size),
+        },
+        {
+            id: 'uploaded',
+            header: t('mobileApp.sourceMaps.uploadedAt'),
+            sortValue: (m) => new Date(m.uploaded_at),
+            cell: (m) => (
+                <span className="whitespace-nowrap">{fmt(m.uploaded_at)}</span>
+            ),
+        },
+    ];
+    return (
+        <>
+            <h2 className="mb-3 text-sm font-semibold">
+                {t('mobileApp.sourceMaps.uploaded')}
+            </h2>
+            <ClientDataTable
+                rows={maps}
+                columns={columns}
+                rowId={(m) => m.id}
+                storageKey="admin:mobile-source-maps"
+                initialSort="-uploaded"
+                rowTestId="source-map-row"
+                searchText={(m) =>
+                    `${m.app_version} ${m.build_number} ${m.update_id}`
+                }
+                searchPlaceholder={t('table.search')}
+                onRowClick={setOpen}
+                rowMenu={(m) => [
+                    [
+                        {
+                            id: 'open',
+                            label: t('admin.table.details'),
+                            icon: Eye,
+                            run: () => setOpen(m),
+                        },
+                    ],
+                ]}
+                empty={
+                    <EmptyState
+                        icon={<FileCode2 />}
+                        title={t('mobileApp.sourceMaps.empty')}
+                    />
+                }
+                noMatch={<EmptyState title={t('table.noMatch')} />}
+            />
+            <DetailSheet
+                open={open !== null}
+                onOpenChange={(o) => !o && setOpen(null)}
+                title={
+                    open &&
+                    `${t(`mobileApp.platform.${open.platform}`)} ${open.app_version}`
+                }
+                description={open ? fmt(open.uploaded_at) : undefined}
+            >
+                {open && (
+                    <Facts
+                        items={[
+                            { label: 'ID', value: open.id, mono: true },
+                            {
+                                label: t('mobileApp.sourceMaps.build'),
+                                value: open.build_number || null,
+                                mono: true,
+                            },
+                            {
+                                label: t('mobileApp.errors.detail.update'),
+                                value: open.update_id || null,
+                                mono: true,
+                            },
+                            {
+                                label: t('mobileApp.sourceMaps.size'),
+                                value: formatBytes(open.size),
+                            },
+                        ]}
+                    />
+                )}
+            </DetailSheet>
+        </>
     );
 }

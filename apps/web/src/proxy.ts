@@ -12,6 +12,7 @@ import { allowsAdImages, allowsRemoteImages } from '@/lib/remote-images';
 import { LOCALE_COOKIE } from '@/i18n/config';
 import { linkLocale } from '@/lib/link-locale';
 import { legacySettingsRedirect } from '@/lib/settings-nav';
+import { adminRedirect } from '@/app/platform-admin/redirects';
 import {
     isBillingPage,
     isPaymentReturnPage,
@@ -162,6 +163,14 @@ export async function proxy(req: NextRequest) {
     if (moved) {
         const url = req.nextUrl.clone();
         url.pathname = moved;
+        return NextResponse.redirect(url, 308);
+    }
+    // Old addresses of the admin panel (moved pages, settings that moved
+    // under /settings). The cloned URL keeps the query.
+    const adminMoved = admin && !shared ? adminRedirect(pathname) : null;
+    if (adminMoved) {
+        const url = req.nextUrl.clone();
+        url.pathname = adminMoved;
         return NextResponse.redirect(url, 308);
     }
     const isPublic = admin

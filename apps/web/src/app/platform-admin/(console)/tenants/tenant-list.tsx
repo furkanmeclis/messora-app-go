@@ -7,13 +7,9 @@ import { useFormatDateTime } from '@/components/display-preferences';
 import { useLocale, useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import {
-    ClearFilters,
-    DateRange,
     EmptyState,
     FilterSelect,
-    SearchBox,
     ServerTable,
-    StatusChips,
     type AdminColumn,
 } from '../admin-table';
 import { SubscriptionBadge, TenantStatusBadge } from '../badges';
@@ -23,7 +19,45 @@ type Plan = Pick<Schemas['PlatformPlan'], 'key' | 'name_tr' | 'name_en'>;
 
 const SUBS = ['trial', 'active', 'past_due', 'read_only', 'canceled'] as const;
 
-/** Every company: search, quick filters, sorting and numbered pages. */
+/** The plan's name in the panel's language. */
+function usePlanName(plans: Plan[]) {
+    const locale = useLocale();
+    return (key: string | null) => {
+        const p = plans.find((x) => x.key === key);
+        return p ? (locale === 'tr' ? p.name_tr : p.name_en) : (key ?? '—');
+    };
+}
+
+/** The subscription and plan filters of the company list. */
+export function TenantSelects({ plans }: { plans: Plan[] }) {
+    const t = useT();
+    const planName = usePlanName(plans);
+    return (
+        <>
+            <FilterSelect
+                param="subscription_status"
+                label={t('admin.tenants.allSubscriptions')}
+                options={SUBS.map((s) => ({
+                    value: s,
+                    label: t(`platform.tenants.subscription.${s}`),
+                }))}
+            />
+            <FilterSelect
+                param="plan"
+                label={t('admin.tenants.allPlans')}
+                options={[
+                    ...plans.map((p) => ({
+                        value: p.key,
+                        label: planName(p.key),
+                    })),
+                    { value: 'none', label: t('admin.tenants.noPlan') },
+                ]}
+            />
+        </>
+    );
+}
+
+/** Every company: sorting and numbered pages (filters: the page's shell). */
 export function TenantList({
     rows,
     total,
@@ -40,13 +74,9 @@ export function TenantList({
     plans: Plan[];
 }) {
     const t = useT();
-    const locale = useLocale();
     const router = useRouter();
     const fmt = useFormatDateTime();
-    const planName = (key: string | null) => {
-        const p = plans.find((x) => x.key === key);
-        return p ? (locale === 'tr' ? p.name_tr : p.name_en) : (key ?? '—');
-    };
+    const planName = usePlanName(plans);
     const columns: AdminColumn<Tenant>[] = [
         {
             id: 'name',
@@ -171,61 +201,6 @@ export function TenantList({
                     },
                 ],
             ]}
-            toolbar={
-                <>
-                    <SearchBox placeholder={t('platform.tenants.search')} />
-                    <StatusChips
-                        allLabel={t('platform.tenants.allStatuses')}
-                        chips={[
-                            {
-                                value: 'active',
-                                label: t('platform.tenants.status.active'),
-                                tone: 'good',
-                            },
-                            {
-                                value: 'suspended',
-                                label: t('platform.tenants.status.suspended'),
-                                tone: 'bad',
-                            },
-                            {
-                                value: 'deleted',
-                                label: t('platform.tenants.status.deleted'),
-                                tone: 'muted',
-                            },
-                        ]}
-                    />
-                    <FilterSelect
-                        param="subscription_status"
-                        label={t('admin.tenants.allSubscriptions')}
-                        options={SUBS.map((s) => ({
-                            value: s,
-                            label: t(`platform.tenants.subscription.${s}`),
-                        }))}
-                    />
-                    <FilterSelect
-                        param="plan"
-                        label={t('admin.tenants.allPlans')}
-                        options={[
-                            ...plans.map((p) => ({
-                                value: p.key,
-                                label: planName(p.key),
-                            })),
-                            { value: 'none', label: t('admin.tenants.noPlan') },
-                        ]}
-                    />
-                    <DateRange />
-                    <ClearFilters
-                        keys={[
-                            'q',
-                            'status',
-                            'plan',
-                            'subscription_status',
-                            'from',
-                            'to',
-                        ]}
-                    />
-                </>
-            }
             empty={
                 <EmptyState
                     icon={<Building2 />}

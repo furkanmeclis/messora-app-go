@@ -1,13 +1,11 @@
 import type { Messages } from '../en';
 
 const acquisition: Messages['acquisition'] = {
-    nav: 'Acquisition',
     title: 'Acquisition',
     description:
         'D’où viennent les nouvelles entreprises : le premier point de contact marketing de chaque inscription, la confirmation de l’e-mail et le passage à l’offre payante.',
     from: 'Du',
     to: 'Au',
-    apply: 'Afficher',
     export: 'Exporter en CSV',
     truncated:
         'Seules les {count} inscriptions les plus récentes sont affichées. Choisissez une période plus courte.',
@@ -49,7 +47,7 @@ const acquisition: Messages['acquisition'] = {
     none: 'Aucun',
     empty: 'Aucune entreprise n’a été ouverte sur cette période.',
     invalidRange:
-        'La date de début ne doit pas être postérieure à la date de fin.',
+        'La date de début ne doit pas être postérieure à la date de fin, et la période ne peut dépasser deux ans. La période par défaut est affichée.',
 };
 
 export default acquisition;

@@ -2,9 +2,7 @@ import type { Messages } from '../en';
 
 const mobileApp: Messages['mobileApp'] = {
     nav: {
-        group: 'App móvil',
         versions: 'Versiones',
-        errors: 'Errores de la app',
         sourceMaps: 'Source maps',
     },
     platform: { ios: 'iOS', android: 'Android' },

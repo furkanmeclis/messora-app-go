@@ -97,6 +97,14 @@ func (h *Handler) GetOpsOverview(w http.ResponseWriter, r *http.Request, params 
 				out.Alerts = alertsToAPI(a)
 				return nil
 			})
+		case SectionPulse:
+			g.Go(func() error {
+				x, err := h.svc.PulseSection(gctx, p, out.GeneratedAt)
+				if err == nil {
+					out.Pulse = pulseToAPI(x)
+				}
+				return err
+			})
 		}
 	}
 	if err := g.Wait(); err != nil {
@@ -218,4 +226,21 @@ func alertsToAPI(a Alerts) *api.OpsAlerts {
 		out.AiBudget = &api.AIBudget{Limit: &limit, Spent: b.Spent, MonthStart: b.MonthStart.UTC(), Exceeded: b.Exceeded}
 	}
 	return out
+}
+
+// pulseToAPI is nil when no figure is left (e.g. a campaigns.read-only
+// caller in a workspace that sent no campaign): the section is left out,
+// as for a caller who may not read it.
+func pulseToAPI(x Pulse) *api.OpsPulse {
+	if x == (Pulse{}) {
+		return nil
+	}
+	m := func(v *Metric) *api.OpsMetric {
+		if v == nil {
+			return nil
+		}
+		return &api.OpsMetric{Value: v.Value, Previous: v.Previous}
+	}
+	return &api.OpsPulse{WindowDays: pulseDays, Inbound: m(x.Inbound), FirstResponseSeconds: m(x.FirstResponse),
+		CampaignReadRate: m(x.ReadRate), CampaignSent: m(x.Sent), AiOnly: m(x.AIOnly), Closed: m(x.Closed)}
 }

@@ -7,6 +7,7 @@ import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
 import { Stat } from '../billing-ui';
 import { Heading } from '../heading';
+import { DailyActivity } from './daily-activity';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -15,12 +16,16 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** Recurring revenue, collections and what waits for the admin. */
 export default async function BillingOverviewPage() {
-    const [t, locale, o] = await Promise.all([
+    const [t, locale, o, platform] = await Promise.all([
         getT(),
         getLocale(),
         papi<Schemas['PlatformBillingOverview']>(
             '/platform/billing/overview',
         ).then((r) => r.data),
+        // The platform's period by day (moved here from the home).
+        papi<Schemas['PlatformOverview']>('/platform/overview')
+            .then((r) => r.data)
+            .catch(() => null),
     ]);
     const money = (v: string) => formatMoney(v, 'USD', locale);
     // Lira (buyers in Türkiye), next to the dollars and never added.
@@ -96,6 +101,11 @@ export default async function BillingOverviewPage() {
                     </Link>
                 ))}
             </div>
+            {platform && (
+                <div className="mt-8">
+                    <DailyActivity overview={platform} />
+                </div>
+            )}
         </>
     );
 }

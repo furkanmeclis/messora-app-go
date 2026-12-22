@@ -3333,7 +3333,7 @@ export interface paths {
         };
         /**
          * The operations center
-         * @description What needs attention now, in one call. Each section is present only when the caller may read it: `campaigns` with campaigns.read (counts by state, the active, paused and scheduled campaigns with progress, rate, estimated time left, cost so far and spam signals, and the send queue per number); `conversations` with conversations.read or conversations.read_all, limited to the conversations the caller may open (escalations no one accepted, unassigned conversations waiting, conversations waiting for a reply, the AI's open conversations, the newest messages); `activity` (messages per hour of the last 24 hours) with conversations.read_all; `automations` with automations.read (runs in progress and runs that failed in the last 24 hours); `alerts` with settings.read (failed jobs, Meta account and number problems, the AI budget). `sections` limits the answer to some of them (the page re-reads a section when a realtime event says it changed). Lists are bounded; `*_total` fields count everything.
+         * @description What needs attention now, in one call. Each section is present only when the caller may read it: `campaigns` with campaigns.read (counts by state, the active, paused and scheduled campaigns with progress, rate, estimated time left, cost so far and spam signals, and the send queue per number); `conversations` with conversations.read or conversations.read_all, limited to the conversations the caller may open (escalations no one accepted, unassigned conversations waiting, conversations waiting for a reply, the AI's open conversations, the newest messages); `activity` (messages per hour of the last 24 hours) with conversations.read_all; `automations` with automations.read (runs in progress and runs that failed in the last 24 hours); `alerts` with settings.read (failed jobs, Meta account and number problems, the AI budget); `pulse` with conversations.read_all or campaigns.read (the last 7 days against the 7 before: incoming messages, median first response, conversations answered only by the AI and conversations closed with conversations.read_all, the read rate of campaign messages with campaigns.read; a figure is left out when the caller may not read it or it has nothing to measure, and the section when no figure is left). `sections` limits the answer to some of them (the page re-reads a section when a realtime event says it changed). Lists are bounded; `*_total` fields count everything.
          */
         get: operations["getOpsOverview"];
         put?: never;
@@ -10590,6 +10590,18 @@ export interface components {
             /** @description WhatsApp username without "@", an empty string when there is none. */
             wa_username?: string;
         };
+        OpsMetric: {
+            /**
+             * Format: int64
+             * @description The 7 days before.
+             */
+            previous: number;
+            /**
+             * Format: int64
+             * @description The last 7 days.
+             */
+            value: number;
+        };
         OpsNumberAlert: {
             /** Format: uuid */
             account_id: string;
@@ -10608,10 +10620,28 @@ export interface components {
             conversations?: components["schemas"]["OpsConversations"];
             /** Format: date-time */
             generated_at: string;
+            pulse?: components["schemas"]["OpsPulse"];
         };
         OpsOverviewResponse: {
             data: components["schemas"]["OpsOverview"];
             meta: components["schemas"]["Meta"];
+        };
+        /** @description Trend figures of the last 7 days (`value`) against the 7 days before (`previous`), as rolling 24-hour days up to `generated_at`. A figure is left out when the caller may not read its source or it has nothing to measure; with no figure left the section is left out. */
+        OpsPulse: {
+            /** @description Conversations the AI answered in the period with no reply by a person and no handoff raised in it. Only when the workspace has AI switched on; with conversations.read_all. */
+            ai_only?: components["schemas"]["OpsMetric"];
+            /** @description Share of campaign messages sent in the period that were read, in basis points (0–10000). Left out, with campaign_sent, when no campaign message was sent in either period. With campaigns.read. */
+            campaign_read_rate?: components["schemas"]["OpsMetric"];
+            /** @description Campaign messages sent in the period (the base of the read rate). With campaigns.read. */
+            campaign_sent?: components["schemas"]["OpsMetric"];
+            /** @description Conversations closed in the period. With conversations.read_all. */
+            closed?: components["schemas"]["OpsMetric"];
+            /** @description Median seconds from a customer's message that opens a wait to the next reply (campaign messages are not replies; waits over 7 days are ignored). Left out when no wait was answered in the last 7 days; `previous` is 0 when none was before. With conversations.read_all. */
+            first_response_seconds?: components["schemas"]["OpsMetric"];
+            /** @description Messages received from customers (imported history, reactions and system notices not counted). With conversations.read_all. */
+            inbound?: components["schemas"]["OpsMetric"];
+            /** @description Days in each period (7). */
+            window_days: number;
         };
         OpsWaitingConversation: {
             /** Format: uuid */
@@ -18767,7 +18797,7 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description Comma-separated sections to return (default all the caller may read). */
-                sections?: ("campaigns" | "conversations" | "activity" | "automations" | "alerts")[];
+                sections?: ("campaigns" | "conversations" | "activity" | "automations" | "alerts" | "pulse")[];
                 /** @description IANA time zone that starts "today" (default UTC). */
                 tz?: string;
             };

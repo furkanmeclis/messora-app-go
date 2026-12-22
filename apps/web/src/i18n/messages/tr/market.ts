@@ -244,6 +244,13 @@ const market: Messages['market'] = {
         workspaceIds: 'Çalışma alanı kimlikleri',
         workspaceIdsHint: 'Her satıra bir çalışma alanı kimliği.',
         workspacesCount: '{count} çalışma alanı',
+        search: 'Eklenti adı veya anahtarı',
+        columns: {
+            name: 'Eklenti',
+            kind: 'Tür',
+            runtime: 'Çalışma şekli',
+            live: 'Yayındaki sürüm',
+        },
         save: 'Kaydet',
         saved: 'Eklenti güncellendi.',
         stateSaved: 'Sürümün durumu değiştirildi.',

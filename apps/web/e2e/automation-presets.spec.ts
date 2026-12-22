@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { homeHeading } from './regexp';
 
 /**
  * Preset library: a manager opens "Ready-made automations", installs one
@@ -73,7 +74,7 @@ test.beforeAll(async ({ browser }) => {
     await page.getByLabel('Password', { exact: true }).fill(MANAGER.password);
     await page.getByRole('button', { name: 'Join' }).click();
     await expect(
-        page.getByRole('heading', { name: 'Welcome, Pia' }),
+        page.getByRole('heading', { name: homeHeading('Pia') }),
     ).toBeVisible();
 });
 

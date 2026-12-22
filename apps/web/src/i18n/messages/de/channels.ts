@@ -191,6 +191,14 @@ const channels: Messages['channels'] = {
             gap: 'Der Chatverlauf wird einmal übertragen. Wenn Sie die Verbindung trennen und die Nummer erneut verbinden, werden die in der Zwischenzeit auf dem Telefon gesendeten und empfangenen Nachrichten nicht in Messora importiert. Sie finden sie in WhatsApp auf dem Telefon.',
         },
     },
+    capacity: {
+        title: 'Sendekapazität pro Nummer',
+        description:
+            'Nummern mit sendenden oder wartenden Kampagnen: die aktuelle Rate gegenüber der Obergrenze von Meta, der Anteil für Kampagnen und das Nachrichtenlimit.',
+        line: '{rate} von {ceiling} Nachr./s · Kampagnen erhalten {capacity}/s',
+        limit: 'Nachrichtenlimit {used}/{limit} in 24 Std.',
+        noLimit: 'Kein Nachrichtenlimit',
+    },
     numbers: {
         title: 'Telefonnummern',
         description:

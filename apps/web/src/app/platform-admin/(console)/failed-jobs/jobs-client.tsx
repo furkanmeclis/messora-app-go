@@ -17,19 +17,10 @@ import {
     EmptyState,
     Facts,
     ServerTable,
-    StatusChips,
     type AdminColumn,
 } from '../admin-table';
 
 type Job = Schemas['PlatformFailedJob'];
-const QUEUES = [
-    'critical',
-    'campaigns',
-    'ai',
-    'default',
-    'bulk',
-    'extensions',
-] as const;
 
 /** Background jobs of every company that ran out of retries. */
 export function JobsList({
@@ -219,16 +210,6 @@ export function JobsList({
                         </Button>
                     );
                 }}
-                toolbar={
-                    <StatusChips
-                        param="queue"
-                        allLabel={t('failedJobs.allQueues')}
-                        chips={QUEUES.map((q) => ({
-                            value: q,
-                            label: t(`failedJobs.queues.${q}`),
-                        }))}
-                    />
-                }
                 empty={
                     <EmptyState
                         icon={<ShieldCheck />}

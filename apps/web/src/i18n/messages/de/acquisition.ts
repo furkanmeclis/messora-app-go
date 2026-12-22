@@ -1,13 +1,11 @@
 import type { Messages } from '../en';
 
 const acquisition: Messages['acquisition'] = {
-    nav: 'Akquise',
     title: 'Akquise',
     description:
         'Woher neue Unternehmen kommen: der erste Marketing-Kontaktpunkt jeder Registrierung, die E-Mail-Bestätigung und die Umwandlung in zahlende Kunden.',
     from: 'Von',
     to: 'Bis',
-    apply: 'Anzeigen',
     export: 'CSV exportieren',
     truncated:
         'Nur die neuesten {count} Registrierungen werden angezeigt. Wählen Sie einen kürzeren Zeitraum.',
@@ -48,7 +46,8 @@ const acquisition: Messages['acquisition'] = {
     direct: 'Direkt',
     none: 'Keine',
     empty: 'In diesem Zeitraum wurde kein Unternehmen eröffnet.',
-    invalidRange: 'Das Startdatum darf nicht nach dem Enddatum liegen.',
+    invalidRange:
+        'Das Startdatum darf nicht nach dem Enddatum liegen, und der Zeitraum darf höchstens zwei Jahre umfassen. Der Standardzeitraum wird angezeigt.',
 };
 
 export default acquisition;

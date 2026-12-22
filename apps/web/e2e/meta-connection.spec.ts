@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
+import { homeHeading } from './regexp';
 
 /**
  * Settings → WhatsApp / Meta: the company's own Meta app.
@@ -42,7 +43,7 @@ async function signIn(page: Page) {
     await page.getByLabel('Password', { exact: true }).fill(USER.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(
-        page.getByRole('heading', { name: 'Welcome, Mira' }),
+        page.getByRole('heading', { name: homeHeading('Mira') }),
     ).toBeVisible();
 }
 

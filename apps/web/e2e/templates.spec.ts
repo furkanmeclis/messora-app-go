@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
+import { homeHeading } from './regexp';
 
 /**
  * The template builder and time-limited offers. Needs identity.spec.ts to
@@ -51,7 +52,7 @@ async function signIn(page: Page) {
     await page.getByLabel('Password', { exact: true }).fill(USER.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(
-        page.getByRole('heading', { name: 'Welcome, Tina' }),
+        page.getByRole('heading', { name: homeHeading('Tina') }),
     ).toBeVisible();
 }
 

@@ -3,13 +3,18 @@ import { Gift } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
-import { Heading } from '../heading';
+import { AdminListPage } from '../list-page';
 import {
     REFERRAL_STATUSES,
     REFERRAL_TABS,
     type ReferralTab,
 } from '@/lib/referrals';
-import { ReferralsAdmin } from './referrals-client';
+import {
+    ReferralSelects,
+    ReferralStats,
+    ReferralViews,
+    ReferralsAdmin,
+} from './referrals-client';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -79,24 +84,44 @@ export default async function ReferralsPage({
                 : Promise.resolve([] as string[]),
         ]);
     return (
-        <>
-            <Heading
-                icon={<Gift />}
-                title={t('referrals.admin.title')}
-                description={t('referrals.admin.description')}
-            />
+        <AdminListPage
+            icon={<Gift />}
+            title={t('referrals.admin.title')}
+            description={t('referrals.admin.description')}
+            intro={
+                <div className="grid gap-6">
+                    <ReferralStats stats={stats} />
+                    <ReferralViews tab={tab} review={stats.review} />
+                </div>
+            }
+            filters={
+                tab === 'all'
+                    ? {
+                          search: {
+                              placeholder: t('referrals.admin.filters.search'),
+                          },
+                          selects: <ReferralSelects />,
+                          selectParams: ['status', 'flagged'],
+                      }
+                    : tab === 'codes'
+                      ? {
+                            search: {
+                                placeholder: t(
+                                    'referrals.admin.filters.search',
+                                ),
+                            },
+                        }
+                      : undefined
+            }
+        >
             <ReferralsAdmin
                 tab={tab}
-                status={q.get('status') ?? 'all'}
-                flagged={sp.flagged === '1'}
-                search={search}
-                stats={stats}
                 settings={settings}
                 referrals={referrals}
                 rewards={rewards}
                 codes={codes}
                 features={plans}
             />
-        </>
+        </AdminListPage>
     );
 }

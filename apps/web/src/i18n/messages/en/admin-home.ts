@@ -1,15 +1,22 @@
 /** The first page of the platform admin panel. */
 const adminHome = {
-    description: 'What waits today and how the business moves.',
+    heading: {
+        waiting:
+            '{count} thing is waiting for you|{count} things are waiting for you',
+        calm: 'Nothing is waiting for you',
+    },
+    summary: {
+        overdueTickets:
+            '{count} ticket past its deadline is waiting for a reply.|{count} tickets past their deadline are waiting for a reply.',
+        failedCards:
+            '{count} failed card payment is waiting for you.|{count} failed card payments are waiting for you.',
+        errors: '{count} open error is waiting for you.|{count} open errors are waiting for you.',
+    },
     attention: {
         title: 'Needs your attention',
         empty: 'Nothing is waiting',
         emptyHint: 'Payments, tickets, errors and requests show up here.',
-        level: {
-            critical: 'Urgent',
-            warning: 'Important',
-            info: 'In the queue',
-        },
+        row: '{label}: {count}',
         kind: {
             failed_cards: 'Failed card payments',
             overdue_tickets: 'Tickets past their deadline',
@@ -27,44 +34,53 @@ const adminHome = {
             pending_invoices: 'Invoices to issue',
             trials_ending: 'Trials ending within 7 days',
             feedback: 'Unread feedback',
+            my_tickets: 'Open tickets assigned to you',
+            mobile_errors: 'Open mobile app errors',
         },
         nextDue: 'First one: {time}',
         lastSeen: 'Last seen: {time}',
     },
-    business: {
+    actions: {
+        tickets: 'Open tickets',
+        errors: 'Open errors',
+        payments: 'Open payments',
+        subscriptions: 'Open subscriptions',
+        review: 'Review',
+    },
+    figures: {
         title: 'Last {count} days',
-        revenue: 'Money received',
+        compare: 'Compared with the {count} days before',
         signups: 'New companies',
+        revenue: 'Money received',
         messages: 'Messages',
         companies: 'Companies with messages',
+    },
+    daily: {
+        title: 'Daily activity',
+        period: 'Last {count} days, compared with the {count} days before',
+        revenue: 'Money received',
+        messages: 'Messages',
+        signups: 'New companies',
+        failed: 'Not delivered',
         perDay: {
             revenue: 'Money received per day',
-            signups: 'New companies per day',
             messages: 'Messages per day',
+            signups: 'New companies per day',
         },
-        inbound: 'Received',
-        outbound: 'Sent',
-        failed: 'Not delivered',
-        failedNote: 'Not delivered: {count}',
-        of: 'Companies in total: {count}',
         empty: {
             revenue: 'No money received in this period',
-            signups: 'No new company in this period',
             messages: 'No messages in this period',
+            signups: 'No new company in this period',
         },
         emptyHint: 'The chart appears with the first entry.',
         counted: 'Messages are counted every 15 minutes.',
     },
-    companies: {
-        title: 'Companies',
-        total: 'In total',
-        mrr: 'Monthly recurring revenue',
-        suspended: 'Suspended',
-        users: 'Accounts',
-        sessions: 'Open support sessions',
+    business: {
+        inbound: 'Received',
+        outbound: 'Sent',
+        failed: 'Not delivered',
     },
     system: {
-        title: 'System',
         ok: 'Everything works',
         problem: 'Problem: {names}',
         unknown: 'The system state could not be read',

@@ -2,17 +2,23 @@ import type { Messages } from '../en';
 
 /** The first page of the platform admin panel. */
 const adminHome: Messages['adminHome'] = {
-    description: 'Ce qui attend aujourd’hui et comment évolue l’activité.',
+    heading: {
+        waiting: '{count} chose vous attend|{count} choses vous attendent',
+        calm: 'Rien ne vous attend',
+    },
+    summary: {
+        overdueTickets:
+            '{count} ticket en retard attend votre réponse.|{count} tickets en retard attendent votre réponse.',
+        failedCards:
+            '{count} paiement par carte échoué vous attend.|{count} paiements par carte échoués vous attendent.',
+        errors: '{count} erreur ouverte vous attend.|{count} erreurs ouvertes vous attendent.',
+    },
     attention: {
         title: 'À traiter',
         empty: 'Rien en attente',
         emptyHint:
             'Les paiements, tickets, erreurs et demandes s’affichent ici.',
-        level: {
-            critical: 'Urgent',
-            warning: 'Important',
-            info: 'Dans la file',
-        },
+        row: '{label}: {count}',
         kind: {
             failed_cards: 'Paiements par carte refusés',
             overdue_tickets: 'Tickets hors délai',
@@ -30,44 +36,53 @@ const adminHome: Messages['adminHome'] = {
             pending_invoices: 'Factures à émettre',
             trials_ending: 'Essais se terminant sous 7 jours',
             feedback: 'Retours non lus',
+            my_tickets: 'Tickets ouverts qui vous sont attribués',
+            mobile_errors: "Erreurs ouvertes de l'application mobile",
         },
         nextDue: 'Première échéance : {time}',
         lastSeen: 'Dernière fois : {time}',
     },
-    business: {
+    actions: {
+        tickets: 'Ouvrir les tickets',
+        errors: 'Ouvrir les erreurs',
+        payments: 'Ouvrir les paiements',
+        subscriptions: 'Ouvrir les abonnements',
+        review: 'Examiner',
+    },
+    figures: {
         title: '{count} derniers jours',
-        revenue: 'Encaissements',
+        compare: 'Par rapport aux {count} jours précédents',
         signups: 'Nouvelles entreprises',
+        revenue: 'Encaissements',
         messages: 'Messages',
         companies: 'Entreprises avec des messages',
+    },
+    daily: {
+        title: 'Activité quotidienne',
+        period: '{count} derniers jours, par rapport aux {count} jours précédents',
+        revenue: 'Encaissements',
+        messages: 'Messages',
+        signups: 'Nouvelles entreprises',
+        failed: 'Non distribués',
         perDay: {
             revenue: 'Encaissements par jour',
-            signups: 'Nouvelles entreprises par jour',
             messages: 'Messages par jour',
+            signups: 'Nouvelles entreprises par jour',
         },
-        inbound: 'Reçus',
-        outbound: 'Envoyés',
-        failed: 'Non distribués',
-        failedNote: 'Non distribués : {count}',
-        of: 'Entreprises au total : {count}',
         empty: {
             revenue: 'Aucun encaissement sur cette période',
-            signups: 'Aucune nouvelle entreprise sur cette période',
             messages: 'Aucun message sur cette période',
+            signups: 'Aucune nouvelle entreprise sur cette période',
         },
         emptyHint: 'Le graphique apparaît dès la première donnée.',
         counted: 'Les messages sont comptés toutes les 15 minutes.',
     },
-    companies: {
-        title: 'Entreprises',
-        total: 'Au total',
-        mrr: 'Revenu mensuel récurrent',
-        suspended: 'Suspendues',
-        users: 'Comptes',
-        sessions: 'Sessions d’assistance ouvertes',
+    business: {
+        inbound: 'Reçus',
+        outbound: 'Envoyés',
+        failed: 'Non distribués',
     },
     system: {
-        title: 'Système',
         ok: 'Tout fonctionne',
         problem: 'Problème : {names}',
         unknown: 'L’état du système n’a pas pu être lu',

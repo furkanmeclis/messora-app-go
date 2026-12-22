@@ -1,18 +1,8 @@
 'use client';
 
-import Link from 'next/link';
-import {
-    AlertTriangle,
-    ArrowLeft,
-    Building2,
-    Coins,
-    Receipt,
-    Send,
-    Users,
-} from 'lucide-react';
+import { AlertTriangle, Coins, Receipt, Send, Users } from 'lucide-react';
 import { ClientDataTable } from '@/components/client-data-table';
 import { CostValue, Kpi, SendsChart } from '@/components/partner-usage';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useNumbers, useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
@@ -26,24 +16,8 @@ export function ProviderDetailReport({ report }: { report: Report }) {
     const t = useT();
     const { number: fmtNumber } = useNumbers();
     const p = report.provider;
-    const range = `from=${report.from}&to=${report.to}&group_by=${report.group_by}`;
     return (
         <div className="space-y-6" data-testid="provider-report-detail">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <Link
-                    href={`/providers/report?${range}`}
-                    className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-                >
-                    <ArrowLeft className="size-4" />
-                    {t('provider.admin.back')}
-                </Link>
-                <Button variant="outline" size="sm" asChild>
-                    <Link href={`/tenants/${p.tenant_id}`}>
-                        <Building2 />
-                        {t('provider.admin.detail.company')}
-                    </Link>
-                </Button>
-            </div>
             <RangeControls
                 base={`/providers/report/${p.tenant_id}`}
                 from={report.from}

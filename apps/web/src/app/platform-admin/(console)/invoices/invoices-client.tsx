@@ -19,13 +19,9 @@ import { useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import { recordInvoiceAction } from '../../billing-actions';
 import {
-    ClearFilters,
     CsvButton,
-    DateRange,
     DetailSheet,
     EmptyState,
-    SearchBox,
-    StatusChips,
     type AdminClientColumn,
 } from '../admin-table';
 
@@ -171,32 +167,11 @@ export function InvoicesTable({
                 ]}
                 toolbar={
                     showTenant ? (
-                        <>
-                            <SearchBox
-                                placeholder={t('admin.invoices.search')}
-                            />
-                            <StatusChips
-                                allLabel={t('billing.admin.invoices.all')}
-                                allValue="all"
-                                fallback="pending"
-                                chips={(['pending', 'issued'] as const).map(
-                                    (s) => ({
-                                        value: s,
-                                        label: t(
-                                            `billing.docs.invoiceState.${s}`,
-                                        ),
-                                        tone: s === 'issued' ? 'good' : 'warn',
-                                    }),
-                                )}
-                            />
-                            <DateRange />
-                            <ClearFilters keys={['q', 'from', 'to']} />
-                            <CsvButton
-                                rows={rows}
-                                columns={columns}
-                                name="invoices"
-                            />
-                        </>
+                        <CsvButton
+                            rows={rows}
+                            columns={columns}
+                            name="invoices"
+                        />
                     ) : undefined
                 }
                 empty={

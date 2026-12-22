@@ -3,7 +3,8 @@ import { Users } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
-import { Heading } from '../heading';
+import { FilterSelect } from '../admin-table';
+import { AdminListPage } from '../list-page';
 import { apiQuery, pageParams } from '../table-params';
 import { UserList } from './user-list';
 
@@ -37,12 +38,62 @@ export default async function UsersPage({
         papi<Schemas['PlatformUser'][]>(`/platform/users?${q}`),
     ]);
     return (
-        <>
-            <Heading
-                icon={<Users />}
-                title={t('platform.users.title')}
-                description={t('platform.users.description')}
-            />
+        <AdminListPage
+            icon={<Users />}
+            title={t('platform.users.title')}
+            description={t('platform.users.description')}
+            filters={{
+                search: { placeholder: t('platform.users.search') },
+                chips: {
+                    allLabel: t('admin.table.all'),
+                    chips: [
+                        {
+                            value: 'active',
+                            label: t('platform.users.active'),
+                            tone: 'good',
+                        },
+                        {
+                            value: 'disabled',
+                            label: t('platform.users.disabled'),
+                            tone: 'bad',
+                        },
+                    ],
+                },
+                selects: (
+                    <>
+                        <FilterSelect
+                            param="mfa"
+                            label={t('admin.users.anyMfa')}
+                            options={[
+                                {
+                                    value: 'true',
+                                    label: t('admin.users.mfaOn'),
+                                },
+                                {
+                                    value: 'false',
+                                    label: t('admin.users.mfaOff'),
+                                },
+                            ]}
+                        />
+                        <FilterSelect
+                            param="platform_admin"
+                            label={t('admin.users.anyRole')}
+                            options={[
+                                {
+                                    value: 'true',
+                                    label: t('platform.users.admin'),
+                                },
+                                {
+                                    value: 'false',
+                                    label: t('admin.users.notAdmin'),
+                                },
+                            ]}
+                        />
+                    </>
+                ),
+                selectParams: ['mfa', 'platform_admin'],
+            }}
+        >
             <UserList
                 rows={list.data}
                 total={list.total ?? list.data.length}
@@ -50,6 +101,6 @@ export default async function UsersPage({
                 pageSize={limit}
                 sort={sort}
             />
-        </>
+        </AdminListPage>
     );
 }

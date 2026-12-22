@@ -6,15 +6,7 @@ import { Copy, Eye, Mail, Users } from 'lucide-react';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
-import {
-    ClearFilters,
-    EmptyState,
-    FilterSelect,
-    SearchBox,
-    ServerTable,
-    StatusChips,
-    type AdminColumn,
-} from '../admin-table';
+import { EmptyState, ServerTable, type AdminColumn } from '../admin-table';
 import { UserBadges } from './user-badges';
 
 type User = Schemas['PlatformUser'];
@@ -143,48 +135,6 @@ export function UserList({
                     },
                 ],
             ]}
-            toolbar={
-                <>
-                    <SearchBox placeholder={t('platform.users.search')} />
-                    <StatusChips
-                        allLabel={t('admin.table.all')}
-                        chips={[
-                            {
-                                value: 'active',
-                                label: t('platform.users.active'),
-                                tone: 'good',
-                            },
-                            {
-                                value: 'disabled',
-                                label: t('platform.users.disabled'),
-                                tone: 'bad',
-                            },
-                        ]}
-                    />
-                    <FilterSelect
-                        param="mfa"
-                        label={t('admin.users.anyMfa')}
-                        options={[
-                            { value: 'true', label: t('admin.users.mfaOn') },
-                            { value: 'false', label: t('admin.users.mfaOff') },
-                        ]}
-                    />
-                    <FilterSelect
-                        param="platform_admin"
-                        label={t('admin.users.anyRole')}
-                        options={[
-                            { value: 'true', label: t('platform.users.admin') },
-                            {
-                                value: 'false',
-                                label: t('admin.users.notAdmin'),
-                            },
-                        ]}
-                    />
-                    <ClearFilters
-                        keys={['q', 'status', 'mfa', 'platform_admin']}
-                    />
-                </>
-            }
             empty={
                 <EmptyState
                     icon={<Users />}

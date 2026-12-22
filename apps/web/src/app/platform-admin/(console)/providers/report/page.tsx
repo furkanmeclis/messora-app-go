@@ -4,7 +4,6 @@ import { getT } from '@/i18n/server';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
 import { Heading } from '../../heading';
-import { ProvidersTabs } from '../providers-tabs';
 import { reportQuery } from './range';
 import { ProviderReport } from './report-client';
 
@@ -36,7 +35,6 @@ export default async function ProviderReportPage({
                 title={t('provider.admin.title')}
                 description={t('provider.admin.description')}
             />
-            <ProvidersTabs />
             <ProviderReport report={report} plans={plans} />
         </>
     );

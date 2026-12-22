@@ -182,6 +182,14 @@ const channels = {
             gap: 'The chat history is transferred once. If you disconnect and connect the number again, messages sent and received on the phone in between are not imported into Messora; you find them in WhatsApp on the phone.',
         },
     },
+    capacity: {
+        title: 'Send capacity per number',
+        description:
+            'Numbers with campaigns sending or waiting: the current rate against Meta’s ceiling, the share left for campaigns, and the messaging limit.',
+        line: '{rate} of {ceiling} msg/s · campaigns get {capacity}/s',
+        limit: 'Messaging limit {used}/{limit} in 24 h',
+        noLimit: 'No messaging limit',
+    },
     numbers: {
         title: 'Phone numbers',
         description:

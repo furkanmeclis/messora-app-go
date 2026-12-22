@@ -255,7 +255,6 @@ const support: Messages['support'] = {
             anyAssignee: 'Cualquiera',
             me: 'Asignadas a mí',
             none: 'Sin asignar',
-            apply: 'Filtrar',
             anySource: 'Cualquier origen',
             source: {
                 panel: 'Panel',
@@ -332,6 +331,7 @@ const support: Messages['support'] = {
                 rating: 'Valoración',
                 message: 'Comentario',
                 company: 'Empresa',
+                person: 'Enviado por',
                 page: 'Página',
                 tags: 'Etiquetas',
                 status: 'Estado',
@@ -345,6 +345,7 @@ const support: Messages['support'] = {
             tags: 'Etiquetas',
             tagsHint: 'Separadas por comas',
             markReviewed: 'Marcar como revisado',
+            anyRating: 'Cualquier valoración',
             convert: 'Convertir en solicitud',
             converted: 'Solicitud creada',
             saved: 'Guardado',

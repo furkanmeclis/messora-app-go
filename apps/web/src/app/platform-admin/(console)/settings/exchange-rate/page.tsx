@@ -3,7 +3,7 @@ import { DollarSign } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
-import { Heading } from '../heading';
+import { Heading } from '../../heading';
 import { ExchangeRate } from './exchange-rate-client';
 
 export async function generateMetadata(): Promise<Metadata> {

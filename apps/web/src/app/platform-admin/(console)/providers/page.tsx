@@ -4,10 +4,9 @@ import { getT } from '@/i18n/server';
 import { PARTNER_APPLICATION_STATUSES } from '@/lib/partners';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
-import { Heading } from '../heading';
+import { AdminListPage } from '../list-page';
 import { apiQuery } from '../table-params';
 import { ProvidersAdmin } from './providers-client';
-import { ProvidersTabs } from './providers-tabs';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -50,19 +49,44 @@ export default async function ProvidersPage({
             : Promise.resolve(null),
     ]);
     return (
-        <>
-            <Heading
-                icon={<Handshake />}
-                title={t('partners.admin.title')}
-                description={t('partners.admin.description')}
-            />
-            <ProvidersTabs />
+        <AdminListPage
+            icon={<Handshake />}
+            title={t('partners.admin.title')}
+            description={t('partners.admin.description')}
+            filters={{
+                search: { placeholder: t('partners.admin.search') },
+                chips: {
+                    allLabel: t('partners.admin.all'),
+                    allValue: 'all',
+                    fallback: 'pending',
+                    chips: [
+                        {
+                            value: 'pending',
+                            label: t('partners.statuses.pending'),
+                            tone: 'warn',
+                            count: list.counts.pending,
+                        },
+                        {
+                            value: 'approved',
+                            label: t('partners.statuses.approved'),
+                            tone: 'good',
+                            count: list.counts.approved,
+                        },
+                        {
+                            value: 'rejected',
+                            label: t('partners.statuses.rejected'),
+                            tone: 'muted',
+                            count: list.counts.rejected,
+                        },
+                    ],
+                },
+            }}
+        >
             <ProvidersAdmin
                 applications={list.applications}
-                counts={list.counts}
                 plans={plans}
                 selected={selected}
             />
-        </>
+        </AdminListPage>
     );
 }

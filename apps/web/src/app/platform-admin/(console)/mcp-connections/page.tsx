@@ -3,7 +3,7 @@ import { Plug } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
-import { Heading } from '../heading';
+import { AdminListPage } from '../list-page';
 import { apiQuery, pageParams } from '../table-params';
 import { McpConnectionList } from './mcp-client';
 
@@ -33,12 +33,11 @@ export default async function McpConnectionsPage({
         tool_calls: 0,
     }) as Schemas['PlatformMCPConnectionListResponse']['summary'];
     return (
-        <>
-            <Heading
-                icon={<Plug />}
-                title={t('mcp.admin.title')}
-                description={t('mcp.admin.description')}
-            />
+        <AdminListPage
+            icon={<Plug />}
+            title={t('mcp.admin.title')}
+            description={t('mcp.admin.description')}
+        >
             <McpConnectionList
                 rows={list.data}
                 total={list.total ?? list.data.length}
@@ -46,6 +45,6 @@ export default async function McpConnectionsPage({
                 pageSize={limit}
                 summary={summary}
             />
-        </>
+        </AdminListPage>
     );
 }

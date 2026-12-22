@@ -1,11 +1,9 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { LifeBuoy } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { ApiError } from '@/lib/server/api';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
-import { Heading } from '../../heading';
 import { AdminTicket } from './ticket-admin-client';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -59,19 +57,14 @@ export default async function AdminTicketPage({
         ),
     ]);
     return (
-        <>
-            <Heading
-                icon={<LifeBuoy />}
-                title={ticket.subject}
-                description={`${ticket.number} · ${ticket.tenant?.name ?? ticket.requester?.email ?? ''}`}
-            />
-            <AdminTicket
-                ticket={ticket}
-                settings={settings}
-                admins={admins}
-                canned={canned}
-                siblings={siblings}
-            />
-        </>
+        <AdminTicket
+            ticket={ticket}
+            title={ticket.subject}
+            description={`${ticket.number} · ${ticket.tenant?.name ?? ticket.requester?.email ?? ''}`}
+            settings={settings}
+            admins={admins}
+            canned={canned}
+            siblings={siblings}
+        />
     );
 }

@@ -1,12 +1,9 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, Bug } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { ApiError } from '@/lib/server/api';
 import { papi, requirePlatformMe } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
-import { Heading } from '../../heading';
 import { ErrorDetail } from './error-detail';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -38,20 +35,11 @@ export default async function ErrorGroupPage({
         throw err;
     }
     return (
-        <>
-            <Link
-                href="/errors"
-                className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-            >
-                <ArrowLeft className="size-4" />
-                {t('ops.errors.detail.back')}
-            </Link>
-            <Heading
-                icon={<Bug />}
-                title={t(`ops.errors.source.${group.source}`)}
-                description={group.route || undefined}
-            />
-            <ErrorDetail group={group} />
-        </>
+        <ErrorDetail
+            group={group}
+            title={t(`ops.errors.source.${group.source}`)}
+            description={group.route || undefined}
+            back={{ href: '/errors', label: t('ops.errors.detail.back') }}
+        />
     );
 }

@@ -1,22 +1,26 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, Building2, PauseCircle } from 'lucide-react';
+import { Building2, PauseCircle } from 'lucide-react';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Card, CardContent } from '@/components/ui/card';
 import { getT } from '@/i18n/server';
-import { companySignals, companyTab, type CompanyTab } from '@/lib/company';
+import {
+    COMPANY_TABS,
+    companySignals,
+    companyTab,
+    type CompanyTab,
+} from '@/lib/company';
 import { ApiError } from '@/lib/server/api';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
 import { AuditList } from '../../audit/audit-list';
 import { SubscriptionBadge, TenantStatusBadge } from '../../badges';
+import { AdminDetailPage } from '../../detail-page';
 import { pageParams } from '../../table-params';
 import { CompanyFacts } from './company-facts';
 import {
     AccountsSection,
     ActivityCard,
-    CompanyTabs,
     FailuresCard,
     PeopleCard,
     PlanCard,
@@ -200,40 +204,32 @@ export default async function TenantPage({
     };
 
     return (
-        <>
-            <Link
-                href="/tenants"
-                className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-            >
-                <ArrowLeft className="size-4" /> {t('platform.tenant.back')}
-            </Link>
-            <header className="mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
-                <div className="flex min-w-0 items-start gap-4">
-                    <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-primary/20 to-primary/5 text-primary ring-1 ring-primary/15 [&_svg]:size-5">
-                        <Building2 />
-                    </span>
-                    <div className="grid min-w-0 gap-1.5">
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                            <h1 className="text-2xl font-semibold tracking-tight break-words">
-                                {tenant.name}
-                            </h1>
-                            {tenant.status !== 'active' && (
-                                <TenantStatusBadge status={tenant.status} />
-                            )}
-                            <SubscriptionBadge
-                                status={tenant.subscription_status}
-                            />
-                        </div>
-                        <CompanyFacts
-                            tenant={tenant}
-                            plan={plan?.overview ?? null}
-                        />
-                    </div>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                    <TenantActions tenant={tenant} />
-                </div>
-            </header>
+        <AdminDetailPage
+            back={{ href: '/tenants', label: t('platform.tenant.back') }}
+            icon={<Building2 />}
+            title={tenant.name}
+            status={
+                <>
+                    {tenant.status !== 'active' && (
+                        <TenantStatusBadge status={tenant.status} />
+                    )}
+                    <SubscriptionBadge status={tenant.subscription_status} />
+                </>
+            }
+            description={
+                <CompanyFacts tenant={tenant} plan={plan?.overview ?? null} />
+            }
+            actions={<TenantActions tenant={tenant} />}
+            tabsLabel={t('company.tabs.label')}
+            tabs={COMPANY_TABS.map((x) => ({
+                href: `/tenants/${id}${x === 'overview' ? '' : `?tab=${x}`}`,
+                label: t(`company.tabs.${x}`),
+                active: x === tab,
+                mark: marks[x] && marks[x] !== 'info' ? marks[x] : undefined,
+                scroll: false,
+                testId: `company-tab-${x}`,
+            }))}
+        >
             {tenant.status === 'suspended' && (
                 <Alert variant="destructive" className="mb-5">
                     <PauseCircle />
@@ -244,10 +240,9 @@ export default async function TenantPage({
                     </AlertTitle>
                 </Alert>
             )}
-            <CompanyTabs id={id} current={tab} marks={marks} />
             <div key={tab} data-testid={`company-${tab}`}>
                 {await sections[tab]()}
             </div>
-        </>
+        </AdminDetailPage>
     );
 }

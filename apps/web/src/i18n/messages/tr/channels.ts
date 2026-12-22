@@ -185,6 +185,14 @@ const channels: Messages['channels'] = {
             gap: 'Sohbet geçmişi bir kez aktarılır. Bağlantıyı kesip numarayı yeniden bağlarsanız, aradaki sürede telefonda yazılan ve gelen mesajlar Messora’ya aktarılmaz; onları telefondaki WhatsApp’ta görürsünüz.',
         },
     },
+    capacity: {
+        title: 'Numara başına gönderim kapasitesi',
+        description:
+            'Kampanyası gönderen ya da bekleyen numaralar: Meta’nın üst sınırına göre anlık hız, kampanyalara kalan pay ve mesajlaşma limiti.',
+        line: 'Hız {rate}/{ceiling} mesaj/sn · kampanyalara {capacity}/sn',
+        limit: '24 saatte mesajlaşma limiti {used}/{limit}',
+        noLimit: 'Mesajlaşma limiti yok',
+    },
     numbers: {
         title: 'Telefon numaraları',
         description:

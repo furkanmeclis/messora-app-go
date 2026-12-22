@@ -13,6 +13,11 @@ export type TabNavItem = {
     tone?: string;
     active: boolean;
     count?: number;
+    /** A dot after the label: something waits behind the tab. */
+    mark?: 'critical' | 'warning';
+    /** false keeps the scroll position (tabs of one record). */
+    scroll?: boolean;
+    testId?: string;
 };
 
 /** Underlined section tabs with icons, shared by list pages. */
@@ -38,6 +43,8 @@ export function TabNav({
                     <li key={i.href} className="shrink-0">
                         <Link
                             href={i.href}
+                            scroll={i.scroll}
+                            data-testid={i.testId}
                             aria-current={i.active ? 'page' : undefined}
                             className={cn(
                                 'group relative flex items-center gap-1.5 px-2.5 pt-2 pb-3 text-sm whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
@@ -59,6 +66,17 @@ export function TabNav({
                                 <span className="rounded-full bg-muted px-1.5 text-[11px] text-muted-foreground tabular-nums">
                                     {i.count}
                                 </span>
+                            )}
+                            {i.mark && (
+                                <span
+                                    className={cn(
+                                        'size-1.5 rounded-full',
+                                        i.mark === 'critical'
+                                            ? 'bg-destructive'
+                                            : 'bg-warning',
+                                    )}
+                                    aria-hidden
+                                />
                             )}
                             <span
                                 className={cn(

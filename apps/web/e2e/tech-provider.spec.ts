@@ -2,6 +2,7 @@ import { createHmac } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
 import { signInAdmin } from './platform';
+import { homeHeading } from './regexp';
 
 /**
  * Settings → WhatsApp / Meta → "Connect with Meta": Messora
@@ -119,7 +120,7 @@ async function signIn(page: Page) {
     await page.getByLabel('Password', { exact: true }).fill(USER.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(
-        page.getByRole('heading', { name: 'Welcome, Tess' }),
+        page.getByRole('heading', { name: homeHeading('Tess') }),
     ).toBeVisible();
 }
 

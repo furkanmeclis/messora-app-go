@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { PLATFORM, signInAdmin } from './platform';
+import { homeHeading } from './regexp';
 
 /**
  * A number that stays in the WhatsApp Business app (coexistence): the
@@ -144,7 +145,7 @@ test.beforeAll(async ({ browser }) => {
     await page.getByLabel('Password', { exact: true }).fill(USER.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(
-        page.getByRole('heading', { name: 'Welcome, Cora' }),
+        page.getByRole('heading', { name: homeHeading('Cora') }),
     ).toBeVisible();
 });
 

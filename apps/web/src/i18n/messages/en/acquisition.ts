@@ -1,11 +1,9 @@
 const acquisition = {
-    nav: 'Acquisition',
     title: 'Acquisition',
     description:
         'Where new companies come from: the first marketing touch of every sign-up, e-mail confirmation and conversion to paying.',
     from: 'From',
     to: 'To',
-    apply: 'Show',
     export: 'Export CSV',
     truncated:
         'Only the newest {count} sign-ups are shown. Choose a shorter range.',
@@ -46,7 +44,8 @@ const acquisition = {
     direct: 'Direct',
     none: 'None',
     empty: 'No company was opened in this range.',
-    invalidRange: 'The start date must not be after the end date.',
+    invalidRange:
+        'The start date must not be after the end date, and the range can be at most two years. Showing the default range.',
 };
 
 export default acquisition;

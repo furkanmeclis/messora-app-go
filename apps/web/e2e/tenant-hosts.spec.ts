@@ -1,6 +1,6 @@
 import { request as httpRequest } from 'node:http';
 import { expect, test } from '@playwright/test';
-import { escapeRegExp } from './regexp';
+import { escapeRegExp, homeHeading } from './regexp';
 
 /**
  * Companies on their own sub-domains, through the edge exactly as in
@@ -81,7 +81,7 @@ test('a session belongs to the company address that issued it', async ({
     await page.getByLabel('Password', { exact: true }).fill(AGENT.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(
-        page.getByRole('heading', { name: 'Welcome, Ari' }),
+        page.getByRole('heading', { name: homeHeading('Ari') }),
     ).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`^http://${escapeRegExp(A)}/`));
 
@@ -105,7 +105,7 @@ test('a session belongs to the company address that issued it', async ({
     await page.goto(`http://${B}/`);
     await expect(page).toHaveURL(/\/login/);
     await expect(
-        page.getByRole('heading', { name: 'Welcome, Ari' }),
+        page.getByRole('heading', { name: homeHeading('Ari') }),
     ).toHaveCount(0);
 
     // A's credentials do not open B either.
@@ -120,7 +120,7 @@ test('a session belongs to the company address that issued it', async ({
     // And A's own address still has its session.
     await page.goto(`http://${A}/`);
     await expect(
-        page.getByRole('heading', { name: 'Welcome, Ari' }),
+        page.getByRole('heading', { name: homeHeading('Ari') }),
     ).toBeVisible();
 });
 
