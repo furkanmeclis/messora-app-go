@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { getT } from '@/i18n/server';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
-import { Heading } from '../heading';
+import { AdminListPage } from '../list-page';
 import { AcquisitionClient } from './acquisition-client';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -36,25 +36,29 @@ export default async function AcquisitionPage({
     ]);
     const range = `from=${data.from}&to=${data.to}`;
     return (
-        <>
-            <Heading
-                icon={<Megaphone />}
-                title={t('acquisition.title')}
-                description={t('acquisition.description')}
-                actions={
-                    <Button asChild variant="outline">
-                        <a
-                            href={`/bff/acquisition/export?${range}`}
-                            download
-                            data-testid="acquisition-export"
-                        >
-                            <Download aria-hidden />
-                            {t('acquisition.export')}
-                        </a>
-                    </Button>
-                }
-            />
+        <AdminListPage
+            icon={<Megaphone />}
+            title={t('acquisition.title')}
+            description={t('acquisition.description')}
+            actions={
+                <Button asChild variant="outline">
+                    <a
+                        href={`/bff/acquisition/export?${range}`}
+                        download
+                        data-testid="acquisition-export"
+                    >
+                        <Download aria-hidden />
+                        {t('acquisition.export')}
+                    </a>
+                </Button>
+            }
+            filters={{
+                dateRange: {
+                    label: `${data.from} – ${data.to}`,
+                },
+            }}
+        >
             <AcquisitionClient data={data} plans={plans} />
-        </>
+        </AdminListPage>
     );
 }

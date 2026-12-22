@@ -9,34 +9,37 @@ import { useFormatDate } from '@/components/display-preferences';
 import { useLocale, useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import {
-    ClearFilters,
     CsvButton,
     EmptyState,
     FilterSelect,
-    SearchBox,
-    StatusChips,
     type AdminClientColumn,
 } from '../admin-table';
 import { SubscriptionBadge } from '../badges';
 
 type Sub = Schemas['PlatformSubscription'];
 
-const STATUSES = [
-    'trial',
-    'active',
-    'past_due',
-    'read_only',
-    'canceled',
-] as const;
-
-/** Every company's subscription. */
-export function SubscriptionsList({
-    rows,
+/** The plan filter of the list (the page's filter bar). */
+export function PlanSelect({
     plans,
 }: {
-    rows: Sub[];
     plans: Pick<Schemas['PlatformPlan'], 'key' | 'name_tr' | 'name_en'>[];
 }) {
+    const t = useT();
+    const locale = useLocale();
+    return (
+        <FilterSelect
+            param="plan"
+            label={t('admin.tenants.allPlans')}
+            options={plans.map((p) => ({
+                value: p.key,
+                label: locale === 'tr' ? p.name_tr : p.name_en,
+            }))}
+        />
+    );
+}
+
+/** Every company's subscription. */
+export function SubscriptionsList({ rows }: { rows: Sub[] }) {
     const t = useT();
     const locale = useLocale();
     const money = useMoney();
@@ -161,38 +164,11 @@ export function SubscriptionsList({
                     ],
                 ]}
                 toolbar={
-                    <>
-                        <SearchBox placeholder={t('platform.tenants.search')} />
-                        <StatusChips
-                            allLabel={t('billing.admin.subs.all')}
-                            chips={STATUSES.map((s) => ({
-                                value: s,
-                                label: t(`billing.status.${s}`),
-                                tone:
-                                    s === 'active'
-                                        ? 'good'
-                                        : s === 'trial'
-                                          ? 'default'
-                                          : s === 'canceled'
-                                            ? 'muted'
-                                            : 'bad',
-                            }))}
-                        />
-                        <FilterSelect
-                            param="plan"
-                            label={t('admin.tenants.allPlans')}
-                            options={plans.map((p) => ({
-                                value: p.key,
-                                label: locale === 'tr' ? p.name_tr : p.name_en,
-                            }))}
-                        />
-                        <ClearFilters keys={['q', 'status', 'plan']} />
-                        <CsvButton
-                            rows={rows}
-                            columns={columns}
-                            name="subscriptions"
-                        />
-                    </>
+                    <CsvButton
+                        rows={rows}
+                        columns={columns}
+                        name="subscriptions"
+                    />
                 }
                 empty={
                     <EmptyState

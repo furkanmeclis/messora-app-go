@@ -1,6 +1,8 @@
 'use client';
 
+import Link from 'next/link';
 import { useT } from '@/i18n/client';
+import { cn } from '@/lib/utils';
 import {
     ClearFilters,
     DateRange,
@@ -101,5 +103,53 @@ export function AdminListPage({
                 {children}
             </div>
         </div>
+    );
+}
+
+/**
+ * The views of one list page (a page's own sub-lists, not nav tabs): links
+ * styled like the status chips, the active one marked.
+ */
+export function ViewChips({
+    label,
+    items,
+}: {
+    label: string;
+    items: {
+        href: string;
+        label: React.ReactNode;
+        active: boolean;
+        count?: number;
+        testId?: string;
+    }[];
+}) {
+    return (
+        <nav
+            aria-label={label}
+            className="flex max-w-full flex-wrap items-center gap-1.5"
+        >
+            {items.map((i) => (
+                <Link
+                    key={i.href}
+                    href={i.href}
+                    scroll={false}
+                    aria-current={i.active ? 'page' : undefined}
+                    data-testid={i.testId}
+                    className={cn(
+                        'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium whitespace-nowrap transition-colors',
+                        i.active
+                            ? 'border-primary/40 bg-primary/10 text-foreground'
+                            : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground',
+                    )}
+                >
+                    {i.label}
+                    {!!i.count && (
+                        <span className="rounded-full bg-muted px-1.5 text-[10px] tabular-nums">
+                            {i.count}
+                        </span>
+                    )}
+                </Link>
+            ))}
+        </nav>
     );
 }

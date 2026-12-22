@@ -3,7 +3,7 @@ import { Gem } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
-import { Heading } from '../heading';
+import { AdminListPage } from '../list-page';
 import { PlansClient } from './plans-client';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -18,13 +18,12 @@ export default async function PlatformPlansPage() {
         papi<Schemas['PlatformPlan'][]>('/platform/plans').then((r) => r.data),
     ]);
     return (
-        <>
-            <Heading
-                icon={<Gem />}
-                title={t('plans.admin.plans.title')}
-                description={t('plans.admin.plans.description')}
-            />
+        <AdminListPage
+            icon={<Gem />}
+            title={t('plans.admin.plans.title')}
+            description={t('plans.admin.plans.description')}
+        >
             <PlansClient plans={plans} />
-        </>
+        </AdminListPage>
     );
 }

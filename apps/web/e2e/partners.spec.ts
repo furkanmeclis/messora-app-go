@@ -154,9 +154,11 @@ test('the platform admin rejects the other with a reason', async ({ page }) => {
         name: 'Reject this application?',
     });
     // A reason is required.
-    await expect(dialog.getByTestId('partner-reject-confirm')).toBeDisabled();
+    await expect(
+        dialog.getByTestId('partner-application-reject-confirm'),
+    ).toBeDisabled();
     await dialog.getByLabel('Reason').fill('Not a software company.');
-    await dialog.getByTestId('partner-reject-confirm').click();
+    await dialog.getByTestId('partner-application-reject-confirm').click();
     await expect(page.getByText('The application was rejected.')).toBeVisible();
     await expect(
         sheet.getByTestId('partner-application-status').first(),

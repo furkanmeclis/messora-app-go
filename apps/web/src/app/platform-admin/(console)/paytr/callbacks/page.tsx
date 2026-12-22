@@ -3,7 +3,8 @@ import { Webhook } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
-import { Heading } from '../../heading';
+import { AdminListPage } from '../../list-page';
+import { apiQuery } from '../../table-params';
 import { CallbacksTable } from './callbacks-client';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,22 +12,58 @@ export async function generateMetadata(): Promise<Metadata> {
     return { title: t('cards.admin.callbacks.title') };
 }
 
+const OUTCOMES = [
+    'processed',
+    'duplicate',
+    'rejected',
+    'failed',
+    'unknown_order',
+] as const;
+
 /** Every PayTR callback with its hash check and outcome. */
-export default async function CallbacksPage() {
+export default async function CallbacksPage({
+    searchParams,
+}: {
+    searchParams: Promise<Record<string, string | undefined>>;
+}) {
+    const sp = await searchParams;
+    const outcome = OUTCOMES.find((o) => o === sp.outcome);
+    const q = apiQuery(sp, ['merchant_oid'], { outcome });
     const [t, rows] = await Promise.all([
         getT(),
         papi<Schemas['PaytrCallback'][]>(
-            '/platform/billing/paytr/callbacks',
+            `/platform/billing/paytr/callbacks?${q}`,
         ).then((r) => r.data),
     ]);
     return (
-        <>
-            <Heading
-                icon={<Webhook />}
-                title={t('cards.admin.callbacks.title')}
-                description={t('cards.admin.callbacks.description')}
-            />
-            <CallbacksTable rows={rows} />
-        </>
+        <AdminListPage
+            icon={<Webhook />}
+            title={t('cards.admin.callbacks.title')}
+            description={t('cards.admin.callbacks.description')}
+            filters={{
+                search: {
+                    placeholder: t('cards.admin.callbacks.order'),
+                    param: 'merchant_oid',
+                },
+                chips: {
+                    param: 'outcome',
+                    allLabel: t('cards.admin.callbacks.all'),
+                    chips: OUTCOMES.map((o) => ({
+                        value: o,
+                        label: t(`cards.admin.callbacks.outcomes.${o}`),
+                        tone:
+                            o === 'processed'
+                                ? 'good'
+                                : o === 'duplicate'
+                                  ? 'muted'
+                                  : o === 'rejected'
+                                    ? 'bad'
+                                    : 'warn',
+                    })),
+                },
+            }}
+        >
+            <CallbacksTable key={q.toString()} rows={rows} />
+        </AdminListPage>
     );
 }

@@ -132,14 +132,12 @@ test('the platform admin approves a referral from the review queue', async ({
 }) => {
     await signInAdmin(page);
     await page.goto(PLATFORM.adminUrl + '/referrals');
-    const row = page.locator(
-        '[data-testid="admin-referral"][data-referee="theta"]',
-    );
+    const row = page.getByTestId('admin-referral').filter({ hasText: 'theta' });
     await expect(row).toBeVisible();
     await expect(row).toContainText('Address used by another invitee');
     await row.getByTestId('admin-referral-approve').click();
     await page.getByLabel('Note (optional)').fill('Different companies');
-    await page.getByTestId('admin-referral-confirm').click();
+    await page.getByTestId('admin-referral-approve-confirm').click();
     await expect(page.getByText('Referral approved.')).toBeVisible();
     await expect(row).toHaveCount(0);
     expect(

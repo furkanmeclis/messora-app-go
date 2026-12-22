@@ -145,6 +145,10 @@ const cards: Messages['cards'] = {
                 'PayTR: {state} · tahsil edilen {collected} · iade {refunded}',
             paidState: 'ödendi',
             notPaidState: 'ödenmedi',
+            all: 'Tüm ödemeler',
+            kindLabel: 'Tür',
+            failedReason: 'Başarısızlık nedeni',
+            nextAttemptLabel: 'Sonraki deneme',
         },
         fx: {
             title: 'Döviz kuru',

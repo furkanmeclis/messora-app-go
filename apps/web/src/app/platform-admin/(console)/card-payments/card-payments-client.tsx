@@ -29,6 +29,7 @@ import {
     cardPaymentStatusAction,
     refundCardPaymentAction,
 } from '../../card-actions';
+import { DetailSheet, Facts } from '../admin-table';
 
 type Row = Schemas['CardPayment'];
 
@@ -46,6 +47,16 @@ export function CardPaymentsTable({ rows }: { rows: Row[] }) {
     const router = useRouter();
     const [pending, start] = useTransition();
     const [refund, setRefund] = useState<Row | null>(null);
+    const [open, setOpen] = useState<Row | null>(null);
+    const refundable = (r: Row) =>
+        r.status === 'paid' &&
+        Number(r.refunded) < Number(r.collected ?? r.amount);
+    const startRefund = (r: Row) => {
+        setAmount(r.collected ?? r.amount);
+        setReason('');
+        setOpen(null);
+        setRefund(r);
+    };
     const [amount, setAmount] = useState('');
     const [reason, setReason] = useState('');
     const ask = (r: Row) =>
@@ -175,6 +186,7 @@ export function CardPaymentsTable({ rows }: { rows: Row[] }) {
                     `${r.merchant_oid} ${r.proforma_number} ${r.tenant?.name ?? ''}`
                 }
                 rowTestId="card-payment"
+                onRowClick={setOpen}
                 rowActions={(r) => (
                     <div className="flex gap-1">
                         <Button
@@ -185,25 +197,135 @@ export function CardPaymentsTable({ rows }: { rows: Row[] }) {
                         >
                             {t('cards.admin.payments.inquiry')}
                         </Button>
-                        {r.status === 'paid' &&
-                            Number(r.refunded) <
-                                Number(r.collected ?? r.amount) && (
-                                <Button
-                                    size="xs"
-                                    variant="outline"
-                                    onClick={() => {
-                                        setAmount(r.collected ?? r.amount);
-                                        setReason('');
-                                        setRefund(r);
-                                    }}
-                                    data-testid="refund-card-payment"
-                                >
-                                    {t('cards.admin.payments.refund')}
-                                </Button>
-                            )}
+                        {refundable(r) && (
+                            <Button
+                                size="xs"
+                                variant="outline"
+                                onClick={() => startRefund(r)}
+                                data-testid="refund-card-payment"
+                            >
+                                {t('cards.admin.payments.refund')}
+                            </Button>
+                        )}
                     </div>
                 )}
             />
+            <DetailSheet
+                open={open !== null}
+                onOpenChange={(o) => !o && setOpen(null)}
+                title={open?.proforma_number}
+                description={open?.tenant?.name}
+                footer={
+                    open && (
+                        <>
+                            <Button
+                                variant="outline"
+                                disabled={pending}
+                                onClick={() => ask(open)}
+                            >
+                                {t('cards.admin.payments.inquiry')}
+                            </Button>
+                            {refundable(open) && (
+                                <Button onClick={() => startRefund(open)}>
+                                    {t('cards.admin.payments.refund')}
+                                </Button>
+                            )}
+                        </>
+                    )
+                }
+            >
+                {open && (
+                    <Facts
+                        items={[
+                            {
+                                label: t('cards.admin.callbacks.outcome'),
+                                value: (
+                                    <Badge
+                                        variant="outline"
+                                        className={cn(TONE[open.status])}
+                                    >
+                                        {t(
+                                            `cards.admin.payments.status.${open.status}`,
+                                        )}
+                                    </Badge>
+                                ),
+                            },
+                            {
+                                label: t('cards.admin.callbacks.order'),
+                                value: open.merchant_oid,
+                                mono: true,
+                            },
+                            {
+                                label: t('cards.admin.payments.kindLabel'),
+                                value:
+                                    t(
+                                        `cards.admin.payments.kind.${open.kind}`,
+                                    ) +
+                                    (open.kind === 'recurring'
+                                        ? ' · ' +
+                                          t('cards.admin.payments.attempt', {
+                                              n: String(open.attempt),
+                                          })
+                                        : ''),
+                            },
+                            {
+                                label: t('cards.admin.callbacks.amount'),
+                                value: money(
+                                    open.collected ?? open.amount,
+                                    open.currency,
+                                ),
+                            },
+                            ...(Number(open.refunded) > 0
+                                ? [
+                                      {
+                                          label: t(
+                                              'cards.admin.payments.refund',
+                                          ),
+                                          value: money(
+                                              open.refunded,
+                                              open.currency,
+                                          ),
+                                      },
+                                  ]
+                                : []),
+                            {
+                                label: t('cards.admin.callbacks.received'),
+                                value: fmt(open.created_at),
+                            },
+                            ...(open.next_attempt_at
+                                ? [
+                                      {
+                                          label: t(
+                                              'cards.admin.payments.nextAttemptLabel',
+                                          ),
+                                          value: fmt(open.next_attempt_at),
+                                      },
+                                  ]
+                                : []),
+                            ...(open.failed_reason
+                                ? [
+                                      {
+                                          label: t(
+                                              'cards.admin.payments.failedReason',
+                                          ),
+                                          value: open.failed_reason,
+                                      },
+                                  ]
+                                : []),
+                            ...(open.test_mode
+                                ? [
+                                      {
+                                          label: t(
+                                              'cards.admin.paytr.testMode',
+                                          ),
+                                          value: '✓',
+                                      },
+                                  ]
+                                : []),
+                        ]}
+                    />
+                )}
+            </DetailSheet>
             <Dialog
                 open={refund !== null}
                 onOpenChange={(o) => !o && setRefund(null)}

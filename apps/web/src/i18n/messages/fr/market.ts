@@ -243,6 +243,13 @@ const market: Messages['market'] = {
         workspaceIds: 'Identifiants des espaces de travail',
         workspaceIdsHint: 'Un identifiant d’espace de travail par ligne.',
         workspacesCount: '{count} espaces de travail',
+        search: 'Nom ou clé de l’extension',
+        columns: {
+            name: 'Extension',
+            kind: 'Type',
+            runtime: 'Exécution',
+            live: 'Version en ligne',
+        },
         save: 'Enregistrer',
         saved: 'Extension mise à jour.',
         stateSaved: 'État de la version modifié.',

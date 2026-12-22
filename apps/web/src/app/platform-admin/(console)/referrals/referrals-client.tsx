@@ -1,9 +1,9 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Check, Gift, Plus, Power, Trash2, Undo2, X } from 'lucide-react';
+import { ClientDataTable } from '@/components/client-data-table';
 import { useFormatDate } from '@/components/display-preferences';
 import { notify } from '@/components/notify';
 import {
@@ -13,20 +13,6 @@ import {
 } from '@/components/referrals';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
-import {
-    Empty,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from '@/components/ui/empty';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { NumberField } from '@/components/ui/number-field';
@@ -39,15 +25,6 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
-import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
 import {
@@ -64,113 +41,29 @@ import {
     saveReferralSettingsAction,
     setReferralCodeAction,
 } from '../../referral-actions';
+import {
+    CsvButton,
+    DetailSheet,
+    EmptyState,
+    Facts,
+    FilterSelect,
+    useUrlParams,
+    type AdminClientColumn,
+} from '../admin-table';
+import { ConfirmReason } from '../confirm-reason';
+import { ViewChips } from '../list-page';
 
 type Referral = Schemas['PlatformReferral'];
 type Reward = Schemas['PlatformReferralReward'];
 type Code = Schemas['PlatformReferralCode'];
 type Settings = Schemas['ReferralSettings'];
 
-function href(tab: string, extra: Record<string, string> = {}) {
-    const q = new URLSearchParams({ tab, ...extra });
-    return `/referrals?${q}`;
-}
-
-function Chip({
-    to,
-    active,
-    children,
-    testId,
+/** The programme's totals (above the views). */
+export function ReferralStats({
+    stats: s,
 }: {
-    to: string;
-    active: boolean;
-    children: React.ReactNode;
-    testId?: string;
-}) {
-    return (
-        <Link
-            href={to}
-            data-testid={testId}
-            className={cn(
-                'rounded-full border px-3 py-1 text-sm',
-                active
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'text-muted-foreground hover:text-foreground',
-            )}
-        >
-            {children}
-        </Link>
-    );
-}
-
-export function ReferralsAdmin({
-    tab,
-    status,
-    flagged,
-    search,
-    stats,
-    settings,
-    referrals,
-    rewards,
-    codes,
-    features,
-}: {
-    tab: ReferralTab;
-    status: string;
-    flagged: boolean;
-    search: string;
     stats: Schemas['ReferralStats'];
-    settings: Settings;
-    referrals: Referral[];
-    rewards: Reward[];
-    codes: Code[];
-    features: string[];
 }) {
-    const t = useT();
-    return (
-        <div className="grid gap-6">
-            <Stats stats={stats} />
-            <nav
-                className="flex flex-wrap gap-2"
-                aria-label={t('referrals.admin.title')}
-            >
-                {REFERRAL_TABS.map((x) => (
-                    <Chip
-                        key={x}
-                        to={href(x)}
-                        active={tab === x}
-                        testId={`referrals-tab-${x}`}
-                    >
-                        {t(`referrals.admin.tabs.${x}` as MessageKey)}
-                        {x === 'review' && stats.review > 0 && (
-                            <Badge variant="secondary" className="ml-1.5">
-                                {stats.review}
-                            </Badge>
-                        )}
-                    </Chip>
-                ))}
-            </nav>
-            {(tab === 'review' || tab === 'all') && (
-                <>
-                    {tab === 'all' && (
-                        <Filters
-                            status={status}
-                            flagged={flagged}
-                            search={search}
-                        />
-                    )}
-                    <ReferralTable referrals={referrals} />
-                </>
-            )}
-            {tab === 'rewards' && <RewardTable rewards={rewards} />}
-            {tab === 'codes' && <CodeTable codes={codes} search={search} />}
-            {tab === 'settings' && (
-                <SettingsForm settings={settings} features={features} />
-            )}
-        </div>
-    );
-}
-
-function Stats({ stats: s }: { stats: Schemas['ReferralStats'] }) {
     const t = useT();
     const items: [MessageKey, number][] = [
         ['referrals.admin.stats.signups', s.signups],
@@ -197,83 +90,87 @@ function Stats({ stats: s }: { stats: Schemas['ReferralStats'] }) {
     );
 }
 
-function Filters({
-    status,
-    flagged,
-    search,
+/** The programme's views: queue, referrals, rewards, codes, settings. */
+export function ReferralViews({
+    tab,
+    review,
 }: {
-    status: string;
-    flagged: boolean;
-    search: string;
+    tab: ReferralTab;
+    review: number;
 }) {
     const t = useT();
-    const router = useRouter();
-    const [q, setQ] = useState(search);
-    const go = (next: { status?: string; flagged?: boolean; q?: string }) => {
-        const p: Record<string, string> = {};
-        const st = next.status ?? status;
-        if (st !== 'all') p.status = st;
-        if (next.flagged ?? flagged) p.flagged = '1';
-        const s = (next.q ?? q).trim();
-        if (s) p.q = s;
-        router.push(href('all', p));
-    };
     return (
-        <div className="flex flex-wrap items-center gap-2">
-            <form
-                onSubmit={(e) => {
-                    e.preventDefault();
-                    go({ q });
-                }}
-            >
-                <Input
-                    value={q}
-                    onChange={(e) => setQ(e.target.value)}
-                    placeholder={t('referrals.admin.filters.search')}
-                    aria-label={t('referrals.admin.filters.search')}
-                    className="w-56"
-                />
-            </form>
-            <Select value={status} onValueChange={(v) => go({ status: v })}>
-                <SelectTrigger
-                    className="w-48"
-                    aria-label={t('referrals.admin.filters.status')}
-                >
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="all">
-                        {t('referrals.admin.filters.all')}
-                    </SelectItem>
-                    {REFERRAL_STATUSES.map((s) => (
-                        <SelectItem key={s} value={s}>
-                            {t(`referrals.statuses.${s}` as MessageKey)}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-            <label className="flex items-center gap-2 text-sm">
-                <Switch
-                    checked={flagged}
-                    onCheckedChange={(c) => go({ flagged: c })}
-                />
-                {t('referrals.admin.filters.flagged')}
-            </label>
-        </div>
+        <ViewChips
+            label={t('referrals.admin.title')}
+            items={REFERRAL_TABS.map((x) => ({
+                href: `/referrals?tab=${x}`,
+                label: t(`referrals.admin.tabs.${x}` as MessageKey),
+                active: tab === x,
+                count: x === 'review' ? review : undefined,
+                testId: `referrals-tab-${x}`,
+            }))}
+        />
     );
 }
 
-function EmptyState() {
+/** The status and flagged filters of the referrals view. */
+export function ReferralSelects() {
+    const t = useT();
+    const { params, set } = useUrlParams();
+    return (
+        <>
+            <FilterSelect
+                param="status"
+                label={t('referrals.admin.filters.all')}
+                options={REFERRAL_STATUSES.map((s) => ({
+                    value: s,
+                    label: t(`referrals.statuses.${s}` as MessageKey),
+                }))}
+            />
+            <label className="flex items-center gap-2 text-sm">
+                <Switch
+                    checked={params.get('flagged') === '1'}
+                    onCheckedChange={(c) => set({ flagged: c ? '1' : null })}
+                />
+                {t('referrals.admin.filters.flagged')}
+            </label>
+        </>
+    );
+}
+
+export function ReferralsAdmin({
+    tab,
+    settings,
+    referrals,
+    rewards,
+    codes,
+    features,
+}: {
+    tab: ReferralTab;
+    settings: Settings;
+    referrals: Referral[];
+    rewards: Reward[];
+    codes: Code[];
+    features: string[];
+}) {
+    return (
+        <>
+            {(tab === 'review' || tab === 'all') && (
+                <ReferralTable referrals={referrals} />
+            )}
+            {tab === 'rewards' && <RewardTable rewards={rewards} />}
+            {tab === 'codes' && <CodeTable codes={codes} />}
+            {tab === 'settings' && (
+                <SettingsForm settings={settings} features={features} />
+            )}
+        </>
+    );
+}
+
+function Empty() {
     const t = useT();
     return (
-        <Empty className="rounded-lg border py-12">
-            <EmptyHeader>
-                <EmptyMedia variant="icon">
-                    <Gift />
-                </EmptyMedia>
-                <EmptyTitle>{t('referrals.admin.table.empty')}</EmptyTitle>
-            </EmptyHeader>
-        </Empty>
+        <EmptyState icon={<Gift />} title={t('referrals.admin.table.empty')} />
     );
 }
 
@@ -288,265 +185,258 @@ function Company({ c }: { c: Schemas['TenantRef'] }) {
     );
 }
 
-type Decision = { id: string; mode: 'approve' | 'reject' | 'revoke' };
+/** Runs a reason action, then reloads the page's data. */
+function useReasonRun() {
+    const router = useRouter();
+    return async (r: Parameters<typeof notify>[0]) => {
+        const ok = notify(r);
+        if (ok) router.refresh();
+        return ok;
+    };
+}
+
+/** The decisions a referral allows (approve, reject, revoke). */
+function ReferralActions({
+    r,
+    size = 'xs',
+}: {
+    r: Referral;
+    size?: 'xs' | 'sm';
+}) {
+    const t = useT();
+    const run = useReasonRun();
+    const decide = (mode: 'approve' | 'reject' | 'revoke') => (
+        <ConfirmReason
+            key={mode}
+            size={size}
+            variant={mode === 'approve' ? 'default' : 'outline'}
+            icon={
+                mode === 'approve' ? (
+                    <Check />
+                ) : mode === 'reject' ? (
+                    <X />
+                ) : (
+                    <Undo2 />
+                )
+            }
+            label={t(`referrals.admin.actions.${mode}`)}
+            title={t(`referrals.admin.actions.${mode}Title`)}
+            description={t(`referrals.admin.actions.${mode}Body`)}
+            reasonLabel={
+                mode === 'approve'
+                    ? t('referrals.admin.actions.reasonOptional')
+                    : t('referrals.admin.actions.reason')
+            }
+            minLength={mode === 'approve' ? 0 : 3}
+            destructive={mode !== 'approve'}
+            testId={`admin-referral-${mode}`}
+            onConfirm={async (reason) =>
+                run(await decideReferralAction(r.id, mode, reason))
+            }
+        />
+    );
+    return (
+        <div className="flex justify-end gap-1">
+            {r.status === 'review' && decide('approve')}
+            {['signed_up', 'on_hold', 'review'].includes(r.status) &&
+                decide('reject')}
+            {r.status === 'qualified' && decide('revoke')}
+        </div>
+    );
+}
 
 function ReferralTable({ referrals }: { referrals: Referral[] }) {
     const t = useT();
     const date = useFormatDate();
-    const [decision, setDecision] = useState<Decision | null>(null);
-    if (referrals.length === 0) return <EmptyState />;
+    const [open, setOpen] = useState<string | null>(null);
+    const shown = referrals.find((r) => r.id === open) ?? null;
+    const flags = (r: Referral) => (
+        <div className="flex flex-wrap gap-1">
+            {r.flags.map((f) => (
+                <Badge
+                    key={f}
+                    variant="outline"
+                    className="border-warning/50 text-warning"
+                >
+                    {t(`referrals.admin.flags.${f}` as MessageKey)}
+                </Badge>
+            ))}
+        </div>
+    );
+    const columns: AdminClientColumn<Referral>[] = [
+        {
+            id: 'referrer',
+            header: t('referrals.admin.table.referrer'),
+            hideable: false,
+            sortValue: (r) => r.referrer.name,
+            csv: (r) => r.referrer.name,
+            cell: (r) => (
+                <div>
+                    <Company c={r.referrer} />
+                    <div className="font-mono text-xs text-muted-foreground">
+                        {r.code}
+                    </div>
+                </div>
+            ),
+        },
+        {
+            id: 'referee',
+            header: t('referrals.admin.table.referee'),
+            sortValue: (r) => r.referee.name,
+            csv: (r) => r.referee.name,
+            cell: (r) => <Company c={r.referee} />,
+        },
+        {
+            id: 'status',
+            header: t('referrals.admin.table.status'),
+            sortValue: (r) => r.status,
+            csv: (r) => r.status,
+            cell: (r) => (
+                <div>
+                    <ReferralStatusBadge status={r.status} />
+                    {r.reason && (
+                        <div
+                            className="mt-1 max-w-56 truncate text-xs text-muted-foreground"
+                            title={r.reason}
+                        >
+                            {r.reason}
+                        </div>
+                    )}
+                </div>
+            ),
+        },
+        {
+            id: 'flags',
+            header: t('referrals.admin.table.flags'),
+            csv: (r) => r.flags.join(' '),
+            cell: flags,
+        },
+        {
+            id: 'signedUp',
+            header: t('referrals.admin.table.signedUp'),
+            sortValue: (r) => r.created_at,
+            csv: (r) => r.created_at,
+            cell: (r) => date(r.created_at),
+        },
+        {
+            id: 'paid',
+            header: t('referrals.admin.table.paid'),
+            sortValue: (r) => r.first_paid_at,
+            csv: (r) => r.first_paid_at,
+            cell: (r) => (
+                <div>
+                    {r.first_paid_at ? date(r.first_paid_at) : '—'}
+                    {r.status === 'on_hold' && r.hold_until && (
+                        <div className="text-xs text-muted-foreground">
+                            {t('referrals.admin.table.hold')}:{' '}
+                            {date(r.hold_until)}
+                        </div>
+                    )}
+                </div>
+            ),
+        },
+        {
+            id: 'ip',
+            header: t('referrals.admin.table.ip'),
+            csv: (r) => r.signup_ip,
+            cell: (r) => (
+                <div className="font-mono text-xs">
+                    {r.signup_ip ?? '—'}
+                    {r.email_domain && (
+                        <div className="text-muted-foreground">
+                            @{r.email_domain}
+                        </div>
+                    )}
+                </div>
+            ),
+        },
+    ];
     return (
         <>
-            <Table>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>
-                            {t('referrals.admin.table.referrer')}
-                        </TableHead>
-                        <TableHead>
-                            {t('referrals.admin.table.referee')}
-                        </TableHead>
-                        <TableHead>
-                            {t('referrals.admin.table.status')}
-                        </TableHead>
-                        <TableHead>
-                            {t('referrals.admin.table.flags')}
-                        </TableHead>
-                        <TableHead>
-                            {t('referrals.admin.table.signedUp')}
-                        </TableHead>
-                        <TableHead>{t('referrals.admin.table.paid')}</TableHead>
-                        <TableHead>{t('referrals.admin.table.ip')}</TableHead>
-                        <TableHead className="text-right">
-                            {t('referrals.admin.table.actions')}
-                        </TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {referrals.map((r) => (
-                        <TableRow
-                            key={r.id}
-                            data-testid="admin-referral"
-                            data-referee={r.referee.slug}
-                        >
-                            <TableCell>
-                                <Company c={r.referrer} />
-                                <div className="font-mono text-xs text-muted-foreground">
-                                    {r.code}
-                                </div>
-                            </TableCell>
-                            <TableCell>
-                                <Company c={r.referee} />
-                            </TableCell>
-                            <TableCell>
-                                <ReferralStatusBadge status={r.status} />
-                                {r.reason && (
-                                    <div
-                                        className="mt-1 max-w-56 truncate text-xs text-muted-foreground"
-                                        title={r.reason}
-                                    >
-                                        {r.reason}
-                                    </div>
-                                )}
-                            </TableCell>
-                            <TableCell>
-                                <div className="flex flex-wrap gap-1">
-                                    {r.flags.map((f) => (
-                                        <Badge
-                                            key={f}
-                                            variant="outline"
-                                            className="border-warning/50 text-warning"
-                                        >
-                                            {t(
-                                                `referrals.admin.flags.${f}` as MessageKey,
-                                            )}
-                                        </Badge>
-                                    ))}
-                                </div>
-                            </TableCell>
-                            <TableCell>{date(r.created_at)}</TableCell>
-                            <TableCell>
-                                {r.first_paid_at ? date(r.first_paid_at) : '—'}
-                                {r.status === 'on_hold' && r.hold_until && (
-                                    <div className="text-xs text-muted-foreground">
-                                        {t('referrals.admin.table.hold')}:{' '}
-                                        {date(r.hold_until)}
-                                    </div>
-                                )}
-                            </TableCell>
-                            <TableCell className="font-mono text-xs">
-                                {r.signup_ip ?? '—'}
-                                {r.email_domain && (
-                                    <div className="text-muted-foreground">
-                                        @{r.email_domain}
-                                    </div>
-                                )}
-                            </TableCell>
-                            <TableCell className="text-right">
-                                <div className="flex justify-end gap-1">
-                                    {r.status === 'review' && (
-                                        <Button
-                                            size="xs"
-                                            onClick={() =>
-                                                setDecision({
-                                                    id: r.id,
-                                                    mode: 'approve',
-                                                })
-                                            }
-                                            data-testid="admin-referral-approve"
-                                        >
-                                            <Check />
-                                            {t(
-                                                'referrals.admin.actions.approve',
-                                            )}
-                                        </Button>
-                                    )}
-                                    {[
-                                        'signed_up',
-                                        'on_hold',
-                                        'review',
-                                    ].includes(r.status) && (
-                                        <Button
-                                            size="xs"
-                                            variant="outline"
-                                            onClick={() =>
-                                                setDecision({
-                                                    id: r.id,
-                                                    mode: 'reject',
-                                                })
-                                            }
-                                            data-testid="admin-referral-reject"
-                                        >
-                                            <X />
-                                            {t(
-                                                'referrals.admin.actions.reject',
-                                            )}
-                                        </Button>
-                                    )}
-                                    {r.status === 'qualified' && (
-                                        <Button
-                                            size="xs"
-                                            variant="outline"
-                                            onClick={() =>
-                                                setDecision({
-                                                    id: r.id,
-                                                    mode: 'revoke',
-                                                })
-                                            }
-                                            data-testid="admin-referral-revoke"
-                                        >
-                                            <Undo2 />
-                                            {t(
-                                                'referrals.admin.actions.revoke',
-                                            )}
-                                        </Button>
-                                    )}
-                                </div>
-                            </TableCell>
-                        </TableRow>
-                    ))}
-                </TableBody>
-            </Table>
-            {decision && (
-                <ReasonDialog
-                    title={t(
-                        `referrals.admin.actions.${decision.mode}Title` as MessageKey,
-                    )}
-                    body={t(
-                        `referrals.admin.actions.${decision.mode}Body` as MessageKey,
-                    )}
-                    optional={decision.mode === 'approve'}
-                    destructive={decision.mode !== 'approve'}
-                    confirm={t(
-                        `referrals.admin.actions.${decision.mode}` as MessageKey,
-                    )}
-                    onClose={() => setDecision(null)}
-                    run={(reason) =>
-                        decideReferralAction(decision.id, decision.mode, reason)
-                    }
-                />
-            )}
+            <ClientDataTable
+                rows={referrals}
+                columns={columns}
+                rowId={(r) => r.id}
+                storageKey="admin:referrals"
+                initialSort="-signedUp"
+                rowTestId="admin-referral"
+                onRowClick={(r) => setOpen(r.id)}
+                rowActions={(r) => <ReferralActions r={r} />}
+                toolbar={
+                    <CsvButton
+                        rows={referrals}
+                        columns={columns}
+                        name="referrals"
+                    />
+                }
+                empty={<Empty />}
+            />
+            <DetailSheet
+                open={shown !== null}
+                onOpenChange={(o) => !o && setOpen(null)}
+                title={shown?.referee.name}
+                description={
+                    shown && <ReferralStatusBadge status={shown.status} />
+                }
+                footer={shown && <ReferralActions r={shown} size="sm" />}
+            >
+                {shown && (
+                    <Facts
+                        items={[
+                            {
+                                label: t('referrals.admin.table.referrer'),
+                                value: <Company c={shown.referrer} />,
+                            },
+                            {
+                                label: t('referrals.admin.table.code'),
+                                value: shown.code,
+                                mono: true,
+                            },
+                            {
+                                label: t('referrals.admin.table.referee'),
+                                value: <Company c={shown.referee} />,
+                            },
+                            {
+                                label: t('referrals.admin.table.reason'),
+                                value: shown.reason || null,
+                            },
+                            {
+                                label: t('referrals.admin.table.flags'),
+                                value: shown.flags.length ? flags(shown) : null,
+                            },
+                            {
+                                label: t('referrals.admin.table.signedUp'),
+                                value: date(shown.created_at),
+                            },
+                            {
+                                label: t('referrals.admin.table.paid'),
+                                value: shown.first_paid_at
+                                    ? date(shown.first_paid_at)
+                                    : null,
+                            },
+                            {
+                                label: t('referrals.admin.table.hold'),
+                                value: shown.hold_until
+                                    ? date(shown.hold_until)
+                                    : null,
+                            },
+                            {
+                                label: t('referrals.admin.table.ip'),
+                                value:
+                                    [
+                                        shown.signup_ip,
+                                        shown.email_domain &&
+                                            `@${shown.email_domain}`,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · ') || null,
+                                mono: true,
+                            },
+                        ]}
+                    />
+                )}
+            </DetailSheet>
         </>
-    );
-}
-
-function ReasonDialog({
-    title,
-    body,
-    confirm,
-    optional,
-    destructive,
-    onClose,
-    run,
-}: {
-    title: string;
-    body: string;
-    confirm: string;
-    optional?: boolean;
-    destructive?: boolean;
-    onClose: () => void;
-    run: (reason: string) => Promise<Parameters<typeof notify>[0]>;
-}) {
-    const t = useT();
-    const router = useRouter();
-    const [text, setText] = useState('');
-    const [pending, start] = useTransition();
-    const valid = optional || text.trim().length >= 3;
-    return (
-        <Dialog open onOpenChange={(o) => !o && onClose()}>
-            <DialogContent className="sm:max-w-md">
-                <form
-                    className="grid gap-4"
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        start(async () => {
-                            if (notify(await run(text))) {
-                                onClose();
-                                router.refresh();
-                            }
-                        });
-                    }}
-                >
-                    <DialogHeader>
-                        <DialogTitle>{title}</DialogTitle>
-                        <DialogDescription>{body}</DialogDescription>
-                    </DialogHeader>
-                    <Field>
-                        <FieldLabel htmlFor="referral-reason">
-                            {optional
-                                ? t('referrals.admin.actions.reasonOptional')
-                                : t('referrals.admin.actions.reason')}
-                        </FieldLabel>
-                        <Textarea
-                            id="referral-reason"
-                            rows={3}
-                            maxLength={500}
-                            required={!optional}
-                            value={text}
-                            onChange={(e) => setText(e.target.value)}
-                        />
-                    </Field>
-                    <DialogFooter>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={onClose}
-                        >
-                            {t('common.cancel')}
-                        </Button>
-                        <Button
-                            type="submit"
-                            disabled={!valid || pending}
-                            variant={destructive ? 'destructive' : 'default'}
-                            data-testid="admin-referral-confirm"
-                        >
-                            {pending && <Spinner />}
-                            {confirm}
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
     );
 }
 
@@ -554,223 +444,229 @@ function RewardTable({ rewards }: { rewards: Reward[] }) {
     const t = useT();
     const date = useFormatDate();
     const summary = useRewardSummary();
-    const [revoke, setRevoke] = useState<string | null>(null);
-    if (rewards.length === 0) return <EmptyState />;
-    return (
-        <>
-            <Table>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>
-                            {t('referrals.admin.rewards.company')}
-                        </TableHead>
-                        <TableHead>
-                            {t('referrals.admin.rewards.tier')}
-                        </TableHead>
-                        <TableHead>
-                            {t('referrals.admin.rewards.reward')}
-                        </TableHead>
-                        <TableHead>
-                            {t('referrals.admin.rewards.status')}
-                        </TableHead>
-                        <TableHead>
-                            {t('referrals.admin.rewards.granted')}
-                        </TableHead>
-                        <TableHead>
-                            {t('referrals.admin.rewards.attempts')}
-                        </TableHead>
-                        <TableHead className="text-right">
-                            {t('referrals.admin.table.actions')}
-                        </TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {rewards.map((w) => (
-                        <TableRow
-                            key={w.id}
-                            data-testid="admin-referral-reward"
+    const run = useReasonRun();
+    const columns: AdminClientColumn<Reward>[] = [
+        {
+            id: 'company',
+            header: t('referrals.admin.rewards.company'),
+            hideable: false,
+            sortValue: (w) => w.tenant.name,
+            csv: (w) => w.tenant.name,
+            cell: (w) => <Company c={w.tenant} />,
+        },
+        {
+            id: 'tier',
+            header: t('referrals.admin.rewards.tier'),
+            sortValue: (w) => w.tier,
+            csv: (w) => w.tier,
+            cell: (w) => <span className="tabular-nums">{w.tier}</span>,
+        },
+        {
+            id: 'reward',
+            header: t('referrals.admin.rewards.reward'),
+            csv: (w) => summary(w.reward),
+            cell: (w) => summary(w.reward),
+        },
+        {
+            id: 'status',
+            header: t('referrals.admin.rewards.status'),
+            sortValue: (w) => w.status,
+            csv: (w) => w.status,
+            cell: (w) => (
+                <div>
+                    <RewardStatusBadge status={w.status} />
+                    {(w.last_error || w.revoke_reason) && (
+                        <div
+                            className="mt-1 max-w-64 truncate text-xs text-muted-foreground"
+                            title={w.revoke_reason || w.last_error}
                         >
-                            <TableCell>
-                                <Company c={w.tenant} />
-                            </TableCell>
-                            <TableCell className="tabular-nums">
-                                {w.tier}
-                            </TableCell>
-                            <TableCell>{summary(w.reward)}</TableCell>
-                            <TableCell>
-                                <RewardStatusBadge status={w.status} />
-                                {(w.last_error || w.revoke_reason) && (
-                                    <div
-                                        className="mt-1 max-w-64 truncate text-xs text-muted-foreground"
-                                        title={w.revoke_reason || w.last_error}
-                                    >
-                                        {w.revoke_reason || w.last_error}
-                                    </div>
-                                )}
-                            </TableCell>
-                            <TableCell>
-                                {w.granted_at ? date(w.granted_at) : '—'}
-                            </TableCell>
-                            <TableCell className="tabular-nums">
-                                {w.attempts}
-                            </TableCell>
-                            <TableCell className="text-right">
-                                {w.status !== 'revoked' && (
-                                    <Button
-                                        size="xs"
-                                        variant="outline"
-                                        onClick={() => setRevoke(w.id)}
-                                    >
-                                        <Undo2 />
-                                        {t('referrals.admin.rewards.revoke')}
-                                    </Button>
-                                )}
-                            </TableCell>
-                        </TableRow>
-                    ))}
-                </TableBody>
-            </Table>
-            {revoke && (
-                <ReasonDialog
-                    title={t('referrals.admin.rewards.revokeTitle')}
-                    body={t('referrals.admin.rewards.revokeBody')}
-                    confirm={t('referrals.admin.rewards.revoke')}
-                    destructive
-                    onClose={() => setRevoke(null)}
-                    run={(reason) => revokeReferralRewardAction(revoke, reason)}
+                            {w.revoke_reason || w.last_error}
+                        </div>
+                    )}
+                </div>
+            ),
+        },
+        {
+            id: 'granted',
+            header: t('referrals.admin.rewards.granted'),
+            sortValue: (w) => w.granted_at,
+            csv: (w) => w.granted_at,
+            cell: (w) => (w.granted_at ? date(w.granted_at) : '—'),
+        },
+        {
+            id: 'attempts',
+            header: t('referrals.admin.rewards.attempts'),
+            sortValue: (w) => w.attempts,
+            csv: (w) => w.attempts,
+            cell: (w) => <span className="tabular-nums">{w.attempts}</span>,
+        },
+    ];
+    return (
+        <ClientDataTable
+            rows={rewards}
+            columns={columns}
+            rowId={(w) => w.id}
+            storageKey="admin:referral-rewards"
+            initialSort="-granted"
+            rowTestId="admin-referral-reward"
+            searchText={(w) => `${w.tenant.name} ${w.tenant.slug}`}
+            rowActions={(w) =>
+                w.status !== 'revoked' && (
+                    <ConfirmReason
+                        size="xs"
+                        icon={<Undo2 />}
+                        label={t('referrals.admin.rewards.revoke')}
+                        title={t('referrals.admin.rewards.revokeTitle')}
+                        description={t('referrals.admin.rewards.revokeBody')}
+                        reasonLabel={t('referrals.admin.actions.reason')}
+                        destructive
+                        testId="admin-referral-reward-revoke"
+                        onConfirm={async (reason) =>
+                            run(await revokeReferralRewardAction(w.id, reason))
+                        }
+                    />
+                )
+            }
+            toolbar={
+                <CsvButton
+                    rows={rewards}
+                    columns={columns}
+                    name="referral-rewards"
                 />
-            )}
-        </>
+            }
+            empty={<Empty />}
+            noMatch={<EmptyState title={t('table.noMatch')} />}
+        />
     );
 }
 
-function CodeTable({ codes, search }: { codes: Code[]; search: string }) {
+function CodeTable({ codes }: { codes: Code[] }) {
     const t = useT();
     const router = useRouter();
     const date = useFormatDate();
-    const [q, setQ] = useState(search);
-    const [off, setOff] = useState<string | null>(null);
+    const run = useReasonRun();
     const [pending, start] = useTransition();
+    const columns: AdminClientColumn<Code>[] = [
+        {
+            id: 'company',
+            header: t('referrals.admin.codes.company'),
+            hideable: false,
+            sortValue: (c) => c.tenant.name,
+            csv: (c) => c.tenant.name,
+            cell: (c) => <Company c={c.tenant} />,
+        },
+        {
+            id: 'code',
+            header: t('referrals.admin.codes.code'),
+            sortValue: (c) => c.code,
+            csv: (c) => c.code,
+            cell: (c) => <span className="font-mono">{c.code}</span>,
+        },
+        {
+            id: 'state',
+            header: t('referrals.admin.codes.state'),
+            csv: (c) => (c.active ? 'on' : 'off'),
+            cell: (c) => (
+                <Badge
+                    variant="outline"
+                    className={cn(
+                        c.active
+                            ? 'border-success/40 text-success'
+                            : 'border-destructive/40 text-destructive',
+                    )}
+                    title={c.disabled_reason || undefined}
+                >
+                    {c.active
+                        ? t('referrals.admin.codes.on')
+                        : t('referrals.admin.codes.off')}
+                </Badge>
+            ),
+        },
+        {
+            id: 'referrals',
+            header: t('referrals.admin.codes.referrals'),
+            sortValue: (c) => c.referrals,
+            csv: (c) => c.referrals,
+            cell: (c) => <span className="tabular-nums">{c.referrals}</span>,
+        },
+        {
+            id: 'qualified',
+            header: t('referrals.admin.codes.qualified'),
+            sortValue: (c) => c.qualified,
+            csv: (c) => c.qualified,
+            cell: (c) => <span className="tabular-nums">{c.qualified}</span>,
+        },
+        {
+            id: 'created',
+            header: t('referrals.admin.table.signedUp'),
+            sortValue: (c) => c.created_at,
+            csv: (c) => c.created_at,
+            cell: (c) => date(c.created_at),
+        },
+    ];
     return (
-        <div className="grid gap-3">
-            <form
-                onSubmit={(e) => {
-                    e.preventDefault();
-                    router.push(href('codes', q.trim() ? { q: q.trim() } : {}));
-                }}
-            >
-                <Input
-                    value={q}
-                    onChange={(e) => setQ(e.target.value)}
-                    placeholder={t('referrals.admin.filters.search')}
-                    aria-label={t('referrals.admin.filters.search')}
-                    className="w-56"
+        <ClientDataTable
+            rows={codes}
+            columns={columns}
+            rowId={(c) => c.tenant.id}
+            storageKey="admin:referral-codes"
+            initialSort="company"
+            rowTestId="admin-referral-code"
+            rowActions={(c) =>
+                c.active ? (
+                    <ConfirmReason
+                        size="xs"
+                        icon={<Power />}
+                        label={t('referrals.admin.codes.disable')}
+                        title={t('referrals.admin.codes.disableTitle')}
+                        description={t('referrals.admin.codes.disableBody')}
+                        reasonLabel={t('referrals.admin.actions.reason')}
+                        destructive
+                        testId="admin-referral-code-disable"
+                        onConfirm={async (reason) =>
+                            run(
+                                await setReferralCodeAction(
+                                    c.tenant.id,
+                                    false,
+                                    reason,
+                                ),
+                            )
+                        }
+                    />
+                ) : (
+                    <Button
+                        size="xs"
+                        variant="outline"
+                        disabled={pending}
+                        onClick={() =>
+                            start(async () => {
+                                if (
+                                    notify(
+                                        await setReferralCodeAction(
+                                            c.tenant.id,
+                                            true,
+                                            '',
+                                        ),
+                                    )
+                                )
+                                    router.refresh();
+                            })
+                        }
+                    >
+                        <Power />
+                        {t('referrals.admin.codes.enable')}
+                    </Button>
+                )
+            }
+            toolbar={
+                <CsvButton
+                    rows={codes}
+                    columns={columns}
+                    name="referral-codes"
                 />
-            </form>
-            {codes.length === 0 ? (
-                <EmptyState />
-            ) : (
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>
-                                {t('referrals.admin.codes.company')}
-                            </TableHead>
-                            <TableHead>
-                                {t('referrals.admin.codes.code')}
-                            </TableHead>
-                            <TableHead>
-                                {t('referrals.admin.codes.state')}
-                            </TableHead>
-                            <TableHead>
-                                {t('referrals.admin.codes.referrals')}
-                            </TableHead>
-                            <TableHead>
-                                {t('referrals.admin.codes.qualified')}
-                            </TableHead>
-                            <TableHead>
-                                {t('referrals.admin.table.signedUp')}
-                            </TableHead>
-                            <TableHead className="text-right">
-                                {t('referrals.admin.table.actions')}
-                            </TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {codes.map((c) => (
-                            <TableRow key={c.tenant.id}>
-                                <TableCell>
-                                    <Company c={c.tenant} />
-                                </TableCell>
-                                <TableCell className="font-mono">
-                                    {c.code}
-                                </TableCell>
-                                <TableCell>
-                                    <Badge
-                                        variant="outline"
-                                        className={cn(
-                                            c.active
-                                                ? 'border-success/40 text-success'
-                                                : 'border-destructive/40 text-destructive',
-                                        )}
-                                        title={c.disabled_reason || undefined}
-                                    >
-                                        {c.active
-                                            ? t('referrals.admin.codes.on')
-                                            : t('referrals.admin.codes.off')}
-                                    </Badge>
-                                </TableCell>
-                                <TableCell className="tabular-nums">
-                                    {c.referrals}
-                                </TableCell>
-                                <TableCell className="tabular-nums">
-                                    {c.qualified}
-                                </TableCell>
-                                <TableCell>{date(c.created_at)}</TableCell>
-                                <TableCell className="text-right">
-                                    <Button
-                                        size="xs"
-                                        variant="outline"
-                                        disabled={pending}
-                                        onClick={() =>
-                                            c.active
-                                                ? setOff(c.tenant.id)
-                                                : start(async () => {
-                                                      if (
-                                                          notify(
-                                                              await setReferralCodeAction(
-                                                                  c.tenant.id,
-                                                                  true,
-                                                                  '',
-                                                              ),
-                                                          )
-                                                      )
-                                                          router.refresh();
-                                                  })
-                                        }
-                                    >
-                                        <Power />
-                                        {c.active
-                                            ? t('referrals.admin.codes.disable')
-                                            : t('referrals.admin.codes.enable')}
-                                    </Button>
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            )}
-            {off && (
-                <ReasonDialog
-                    title={t('referrals.admin.codes.disableTitle')}
-                    body={t('referrals.admin.codes.disableBody')}
-                    confirm={t('referrals.admin.codes.disable')}
-                    destructive
-                    onClose={() => setOff(null)}
-                    run={(reason) => setReferralCodeAction(off, false, reason)}
-                />
-            )}
-        </div>
+            }
+            empty={<Empty />}
+        />
     );
 }
 

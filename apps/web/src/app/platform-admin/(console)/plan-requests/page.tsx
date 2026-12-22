@@ -3,7 +3,7 @@ import { Inbox } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
-import { Heading } from '../heading';
+import { AdminListPage } from '../list-page';
 import { apiQuery } from '../table-params';
 import { RequestsClient } from './requests-client';
 
@@ -37,13 +37,38 @@ export default async function PlanRequestsPage({
             .catch(() => [] as Schemas['PlatformPlan'][]),
     ]);
     return (
-        <>
-            <Heading
-                icon={<Inbox />}
-                title={t('plans.admin.requests.title')}
-                description={t('plans.admin.requests.description')}
-            />
+        <AdminListPage
+            icon={<Inbox />}
+            title={t('plans.admin.requests.title')}
+            description={t('plans.admin.requests.description')}
+            filters={{
+                search: { placeholder: t('admin.requests.search') },
+                chips: {
+                    allLabel: t('plans.admin.requests.all'),
+                    allValue: 'all',
+                    fallback: 'open',
+                    chips: [
+                        {
+                            value: 'open',
+                            label: t('plans.admin.requests.status.open'),
+                            tone: 'warn',
+                        },
+                        {
+                            value: 'done',
+                            label: t('plans.admin.requests.status.done'),
+                            tone: 'good',
+                        },
+                        {
+                            value: 'declined',
+                            label: t('plans.admin.requests.status.declined'),
+                            tone: 'muted',
+                        },
+                    ],
+                },
+                dateRange: true,
+            }}
+        >
             <RequestsClient requests={requests} plans={plans} />
-        </>
+        </AdminListPage>
     );
 }

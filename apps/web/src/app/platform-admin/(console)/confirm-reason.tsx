@@ -22,22 +22,31 @@ import { useT } from '@/i18n/client';
 export function ConfirmReason({
     label,
     title,
+    description,
+    icon,
     reasonLabel,
     minLength = 3,
     maxLength = 500,
     variant = 'outline',
+    size = 'sm',
     destructive = false,
     testId,
     onConfirm,
 }: {
     label: string;
     title: string;
+    /** A line above the length hint (what happens next). */
+    description?: string;
+    /** An icon before the label on the button that opens the dialog. */
+    icon?: React.ReactNode;
     /** The label of the text box (default: the title). */
     reasonLabel?: string;
     minLength?: number;
     maxLength?: number;
     /** The look of the button that opens the dialog. */
-    variant?: 'outline' | 'ghost' | 'destructive';
+    variant?: 'default' | 'outline' | 'ghost' | 'destructive';
+    /** The size of the button that opens the dialog. */
+    size?: 'xs' | 'sm';
     /** The confirm button in the dialog is red. */
     destructive?: boolean;
     testId?: string;
@@ -52,11 +61,12 @@ export function ConfirmReason({
     return (
         <>
             <Button
-                size="sm"
+                size={size}
                 variant={variant}
                 onClick={() => setOpen(true)}
                 data-testid={testId}
             >
+                {icon}
                 {label}
             </Button>
             <Dialog open={open} onOpenChange={setOpen}>
@@ -64,9 +74,12 @@ export function ConfirmReason({
                     <DialogHeader>
                         <DialogTitle>{title}</DialogTitle>
                         <DialogDescription>
-                            {t('admin.table.reasonHint', {
-                                min: String(minLength),
-                            })}
+                            {description}
+                            {description && minLength > 0 && ' '}
+                            {minLength > 0 &&
+                                t('admin.table.reasonHint', {
+                                    min: String(minLength),
+                                })}
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-2">

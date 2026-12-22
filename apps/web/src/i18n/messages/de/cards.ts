@@ -155,6 +155,10 @@ const cards: Messages['cards'] = {
                 'PayTR: {state} · eingezogen {collected} · erstattet {refunded}',
             paidState: 'bezahlt',
             notPaidState: 'nicht bezahlt',
+            all: 'Alle Zahlungen',
+            kindLabel: 'Art',
+            failedReason: 'Fehlergrund',
+            nextAttemptLabel: 'Nächster Versuch',
         },
         fx: {
             title: 'Wechselkurs',

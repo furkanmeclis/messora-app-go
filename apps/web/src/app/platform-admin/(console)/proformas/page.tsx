@@ -3,7 +3,7 @@ import { FileText } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
-import { Heading } from '../heading';
+import { AdminListPage } from '../list-page';
 import { apiQuery } from '../table-params';
 import { ProformasTable } from './proformas-client';
 
@@ -30,13 +30,30 @@ export default async function ProformasPage({
         ),
     ]);
     return (
-        <>
-            <Heading
-                icon={<FileText />}
-                title={t('billing.admin.proformas.title')}
-                description={t('billing.admin.proformas.description')}
-            />
+        <AdminListPage
+            icon={<FileText />}
+            title={t('billing.admin.proformas.title')}
+            description={t('billing.admin.proformas.description')}
+            filters={{
+                search: { placeholder: t('admin.proformas.search') },
+                chips: {
+                    allLabel: t('billing.admin.proformas.all'),
+                    chips: STATUSES.map((s) => ({
+                        value: s,
+                        label: t(`billing.proforma.state.${s}`),
+                        tone:
+                            s === 'paid'
+                                ? 'good'
+                                : s === 'void'
+                                  ? 'muted'
+                                  : 'warn',
+                    })),
+                },
+                dateRange: true,
+                selectParams: ['tenant_id'],
+            }}
+        >
             <ProformasTable key={q.toString()} rows={rows} />
-        </>
+        </AdminListPage>
     );
 }

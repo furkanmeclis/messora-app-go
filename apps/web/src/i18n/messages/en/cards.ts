@@ -143,6 +143,10 @@ const cards = {
                 'PayTR: {state} · collected {collected} · refunded {refunded}',
             paidState: 'paid',
             notPaidState: 'not paid',
+            all: 'All payments',
+            kindLabel: 'Type',
+            failedReason: 'Failure reason',
+            nextAttemptLabel: 'Next attempt',
         },
         fx: {
             title: 'Exchange rate',

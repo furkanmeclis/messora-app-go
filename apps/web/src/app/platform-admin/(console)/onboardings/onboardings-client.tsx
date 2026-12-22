@@ -30,13 +30,9 @@ import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { onboardingAction, readOnboardingAction } from '../../admin-actions';
 import {
-    ClearFilters,
-    DateRange,
     EmptyState,
     Facts,
-    SearchBox,
     ServerTable,
-    StatusChips,
     type AdminColumn,
 } from '../admin-table';
 
@@ -249,7 +245,7 @@ export function StatCards({ stats }: { stats: Stats }) {
         { key: 'cancelled', tone: 'text-muted-foreground' },
     ];
     return (
-        <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {cards.map((c) => (
                 <div
                     key={c.key}
@@ -279,13 +275,11 @@ export function OnboardingList({
     total,
     page,
     pageSize,
-    stats,
 }: {
     rows: Onboarding[];
     total: number;
     page: number;
     pageSize: number;
-    stats: Stats;
 }) {
     const t = useT();
     const router = useRouter();
@@ -389,88 +383,41 @@ export function OnboardingList({
         },
     ];
     return (
-        <>
-            <StatCards stats={stats} />
-            <ServerTable
-                rows={rows}
-                total={total}
-                page={page}
-                pageSize={pageSize}
-                columns={columns}
-                rowId={(o) => o.id}
-                storageKey="onboardings"
-                csvName="onboardings"
-                rowTestId="onboarding-row"
-                onRowClick={(o) => router.push(`/onboardings/${o.id}`)}
-                rowMenu={(o) => [
-                    [
-                        {
-                            id: 'open',
-                            label: t('admin.table.details'),
-                            icon: Eye,
-                            run: () => router.push(`/onboardings/${o.id}`),
-                        },
-                        {
-                            id: 'tenant',
-                            label: t('admin.onboardings.openCompany'),
-                            icon: Building2,
-                            run: () => router.push(`/tenants/${o.tenant.id}`),
-                        },
-                    ],
-                ]}
-                toolbar={
-                    <>
-                        <SearchBox
-                            placeholder={t('admin.onboardings.search')}
-                        />
-                        <StatusChips
-                            allLabel={t('admin.table.all')}
-                            chips={[
-                                {
-                                    value: 'failed',
-                                    label: t('admin.onboardings.status.failed'),
-                                    tone: 'bad',
-                                    count: stats.failed,
-                                },
-                                {
-                                    value: 'running',
-                                    label: t(
-                                        'admin.onboardings.status.running',
-                                    ),
-                                    tone: 'default',
-                                    count: stats.running,
-                                },
-                                {
-                                    value: 'completed',
-                                    label: t(
-                                        'admin.onboardings.status.completed',
-                                    ),
-                                    tone: 'good',
-                                    count: stats.completed,
-                                },
-                                {
-                                    value: 'cancelled',
-                                    label: t(
-                                        'admin.onboardings.status.cancelled',
-                                    ),
-                                    tone: 'muted',
-                                    count: stats.cancelled,
-                                },
-                            ]}
-                        />
-                        <DateRange />
-                        <ClearFilters keys={['q', 'status', 'from', 'to']} />
-                    </>
-                }
-                empty={
-                    <EmptyState
-                        icon={<Workflow />}
-                        title={t('admin.onboardings.empty')}
-                        hint={t('admin.onboardings.emptyHint')}
-                    />
-                }
-            />
-        </>
+        <ServerTable
+            rows={rows}
+            total={total}
+            page={page}
+            pageSize={pageSize}
+            columns={columns}
+            rowId={(o) => o.id}
+            storageKey="onboardings"
+            csvName="onboardings"
+            rowTestId="onboarding-row"
+            onRowClick={(o) => router.push(`/onboardings/${o.id}`)}
+            rowMenu={(o) => [
+                [
+                    {
+                        id: 'open',
+                        label: t('admin.table.details'),
+                        icon: Eye,
+                        run: () => router.push(`/onboardings/${o.id}`),
+                    },
+                    {
+                        id: 'tenant',
+                        label: t('admin.onboardings.openCompany'),
+                        icon: Building2,
+                        run: () => router.push(`/tenants/${o.tenant.id}`),
+                    },
+                ],
+            ]}
+            empty={
+                <EmptyState
+                    icon={<Workflow />}
+                    title={t('admin.onboardings.empty')}
+                    hint={t('admin.onboardings.emptyHint')}
+                />
+            }
+        />
     );
 }
 

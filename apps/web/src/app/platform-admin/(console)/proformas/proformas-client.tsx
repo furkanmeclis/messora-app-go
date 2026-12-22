@@ -12,15 +12,7 @@ import { useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import { voidProformaAction } from '../../billing-actions';
 import { ConfirmReason } from '../confirm-reason';
-import {
-    ClearFilters,
-    CsvButton,
-    DateRange,
-    EmptyState,
-    SearchBox,
-    StatusChips,
-    type AdminClientColumn,
-} from '../admin-table';
+import { CsvButton, EmptyState, type AdminClientColumn } from '../admin-table';
 
 type Proforma = Schemas['Proforma'];
 
@@ -190,40 +182,11 @@ export function ProformasTable({
                 ]}
                 toolbar={
                     showTenant ? (
-                        <>
-                            <SearchBox
-                                placeholder={t('admin.proformas.search')}
-                            />
-                            <StatusChips
-                                allLabel={t('billing.admin.proformas.all')}
-                                chips={(
-                                    [
-                                        'open',
-                                        'partially_paid',
-                                        'paid',
-                                        'void',
-                                    ] as const
-                                ).map((s) => ({
-                                    value: s,
-                                    label: t(`billing.proforma.state.${s}`),
-                                    tone:
-                                        s === 'paid'
-                                            ? 'good'
-                                            : s === 'void'
-                                              ? 'muted'
-                                              : 'warn',
-                                }))}
-                            />
-                            <DateRange />
-                            <ClearFilters
-                                keys={['q', 'status', 'from', 'to']}
-                            />
-                            <CsvButton
-                                rows={rows}
-                                columns={columns}
-                                name="proformas"
-                            />
-                        </>
+                        <CsvButton
+                            rows={rows}
+                            columns={columns}
+                            name="proformas"
+                        />
                     ) : undefined
                 }
                 empty={
