@@ -97,8 +97,8 @@ export function isPulseRejected(err: unknown) {
 
 /**
  * Reads the overview with these sections. When `pulse` is asked for and the
- * server rejects the list, asks once more without it and calls `onNoPulse`,
- * so the home shows no figures but the rest (the waiting strip included)
+ * server rejects the list, asks once more without it and, when that works,
+ * calls `onNoPulse`, so the home shows no figures but the rest (the waiting strip included)
  * still works. Any other error, or one on the second request, is thrown.
  */
 export async function readOverview<T>(
@@ -111,9 +111,12 @@ export async function readOverview<T>(
         return { data: await get([...sections]), pulse };
     } catch (err) {
         if (!pulse || !isPulseRejected(err)) throw err;
-        onNoPulse();
         const rest = sections.filter((s) => s !== 'pulse');
-        return { data: await get(rest), pulse: false };
+        const data = await get(rest);
+        // Only a retry that works shows the server lacks `pulse`; a failed
+        // one may be anything (offline, a bad time zone), so ask again later.
+        onNoPulse();
+        return { data, pulse: false };
     }
 }
 

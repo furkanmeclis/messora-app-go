@@ -84,5 +84,37 @@ describe('readOverview', () => {
             readOverview(OPS_SECTIONS, get, onNoPulse),
         ).rejects.toThrow(ApiError);
         expect(get).toHaveBeenCalledTimes(2);
+        expect(onNoPulse).not.toHaveBeenCalled();
+    });
+
+    it('remembers the workspace only after the retry works', async () => {
+        const noPulse = new Set<string>();
+        const order: string[] = [];
+        const get = jest.fn(async (s: OpsSection[]) => {
+            order.push(s.includes('pulse') ? 'with' : 'without');
+            if (s.includes('pulse')) throw rejected(422);
+            expect(noPulse.has('ws-1')).toBe(false);
+            return { sections: s };
+        });
+        await readOverview(OPS_SECTIONS, get, () => {
+            order.push('memo');
+            noPulse.add('ws-1');
+        });
+        expect(order).toEqual(['with', 'without', 'memo']);
+        expect(noPulse.has('ws-1')).toBe(true);
+    });
+
+    it('leaves the memo unset when the retry fails', async () => {
+        const noPulse = new Set<string>();
+        const get = jest.fn(async (s: OpsSection[]) => {
+            throw s.includes('pulse')
+                ? rejected(422)
+                : new TypeError('Network request failed');
+        });
+        await expect(
+            readOverview(OPS_SECTIONS, get, () => noPulse.add('ws-1')),
+        ).rejects.toThrow(TypeError);
+        expect(get).toHaveBeenCalledTimes(2);
+        expect(noPulse.has('ws-1')).toBe(false);
     });
 });
