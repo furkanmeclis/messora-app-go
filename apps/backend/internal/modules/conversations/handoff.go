@@ -408,29 +408,60 @@ func (s *Service) SetContactAI(ctx context.Context, p *principal.Principal, cont
 // AddNote adds an internal note. Notes never reach the customer; with
 // forAI the AI reads it as an instruction from the team.
 func (s *Service) AddNote(ctx context.Context, p *principal.Principal, id uuid.UUID, body string, forAI bool) (db.ConversationNote, error) {
-	body = strings.TrimSpace(body)
+	return s.AddNoteFor(ctx, p, id, NoteInput{Body: body, ForAI: forAI})
+}
+
+// NoteInput is a new internal note. Audience "department" keeps it within
+// the conversation's department while departments-notes is active (it is
+// ignored otherwise).
+type NoteInput struct {
+	Body     string
+	ForAI    bool
+	Audience string
+}
+
+// AddNoteFor adds an internal note with its audience.
+func (s *Service) AddNoteFor(ctx context.Context, p *principal.Principal, id uuid.UUID, in NoteInput) (db.ConversationNote, error) {
+	body := strings.TrimSpace(in.Body)
 	if body == "" || len([]rune(body)) > 4000 {
 		return db.ConversationNote{}, apperr.Validation("body", "A note has 1 to 4000 characters.")
 	}
+	notes, err := s.notesActive(ctx)
+	if err != nil {
+		return db.ConversationNote{}, err
+	}
 	var n db.ConversationNote
-	err := s.withTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+	err = s.withTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		c, err := s.load(ctx, q, p, id, AccessFull)
 		if err != nil {
 			return err
+		}
+		audience, dept := "company", (*uuid.UUID)(nil)
+		if notes && in.Audience == "department" {
+			if c.DepartmentID == nil {
+				return apperr.Validation("audience", "A department note needs a conversation in a department.")
+			}
+			audience, dept = "department", c.DepartmentID
 		}
 		authorType, author := "system", (*uuid.UUID)(nil)
 		if p.Kind == principal.KindUser {
 			authorType, author = "user", &p.ID
 		}
 		if n, err = q.InsertConversationNote(ctx, db.InsertConversationNoteParams{ConversationID: id, AuthorType: authorType, AuthorID: author,
-			Body: body, ForAi: forAI}); err != nil {
+			Body: body, ForAi: in.ForAI, Audience: &audience, DepartmentID: dept}); err != nil {
 			return err
 		}
-		if _, err = activity.Record(ctx, tx, q, id, activity.NoteAdded, activity.Of(p), activity.Data{"note_id": n.ID, "for_ai": forAI,
+		if _, err = activity.Record(ctx, tx, q, id, activity.NoteAdded, activity.Of(p), activity.Data{"note_id": n.ID, "for_ai": in.ForAI,
 			"preview": activity.Preview(body, 140)}); err != nil {
 			return err
 		}
-		return s.notifyMentions(ctx, tx, q, p, c, n)
+		if err := s.notifyMentions(ctx, tx, q, p, c, n); err != nil {
+			return err
+		}
+		if notes {
+			return s.notifyDepartmentMentions(ctx, tx, q, p, c, n)
+		}
+		return nil
 	})
 	return n, err
 }
@@ -440,7 +471,11 @@ func (s *Service) Notes(ctx context.Context, p *principal.Principal, id uuid.UUI
 	if _, err := s.load(ctx, s.q, p, id, AccessReadOnly); err != nil {
 		return nil, err
 	}
-	return s.q.ListConversationNotes(ctx, db.ListConversationNotesParams{ConversationID: id, Lim: 100})
+	rows, err := s.q.ListConversationNotes(ctx, db.ListConversationNotesParams{ConversationID: id, Lim: 100})
+	if err != nil {
+		return nil, err
+	}
+	return s.visibleNotes(ctx, p, rows)
 }
 
 // Handoffs lists a conversation's handoffs, newest first.

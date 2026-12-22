@@ -72,6 +72,7 @@ const notifications: Messages['notifications'] = {
             'Il classificatore esterno smette di rispondere',
         'conversation.transferred_in':
             'Una conversazione viene trasferita al mio reparto o a me',
+        'note.department_mention': 'Una nota menziona il mio reparto',
     },
     channels: {
         in_app: 'Nel pannello',

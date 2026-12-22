@@ -22807,7 +22807,7 @@ components:
         meta: { $ref: "#/components/schemas/Meta" }
     ConversationNote:
       type: object
-      required: [id, author_type, author, body, for_ai, created_at]
+      required: [id, author_type, author, body, for_ai, audience, created_at]
       properties:
         id: { type: string, format: uuid }
         author_type: { type: string, enum: [user, system, ai] }
@@ -22817,21 +22817,51 @@ components:
             - { type: "null" }
         body: { type: string }
         for_ai: { type: boolean, description: Given to the AI as an instruction from the team. }
+        audience: { $ref: "#/components/schemas/NoteAudience" }
+        department:
+          description: >-
+            The department of a department note (departments-notes). Only its
+            members and members who read every conversation see such a note
+            while the extension is active.
+          oneOf:
+            - { $ref: "#/components/schemas/DepartmentRef" }
+            - { type: "null" }
         created_at: { type: string, format: date-time }
       example:
         id: "0195f0c2-6b1e-7c4a-9d3e-2f1a4b5c6d7e"
         author_type: user
         author: { id: "0195f0c2-0000-7000-8000-000000000001", name: "Ayşe" }
-        body: "Müşteri VIP; kargo ücretini sorarsa ücretsiz olduğunu söyle."
+        body: "Müşteri VIP; kargo ücretini sorarsa ücretsiz olduğunu söyle. @satis"
         for_ai: true
+        audience: company
+        department: null
         created_at: "2026-11-25T14:30:00Z"
+    NoteAudience:
+      type: string
+      description: >-
+        Who sees an internal note: everyone who can read the conversation
+        (company) or the conversation's department (department, with the
+        departments-notes extension).
+      enum: [company, department]
     CreateConversationNoteRequest:
       type: object
       additionalProperties: false
       required: [body]
       properties:
-        body: { type: string, minLength: 1, maxLength: 4000 }
+        body:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          description: >-
+            "@name" mentions a member; with the departments-notes extension
+            "@code" mentions a department, whose members who can read the
+            conversation are notified.
         for_ai: { type: boolean, default: false }
+        audience:
+          description: >-
+            department keeps the note within the conversation's department
+            (departments-notes); ignored without the extension.
+          allOf: [{ $ref: "#/components/schemas/NoteAudience" }]
     ConversationNoteResponse:
       type: object
       required: [data, meta]

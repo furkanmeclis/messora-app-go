@@ -70,6 +70,7 @@ const notifications: Messages['notifications'] = {
         'classifier.unavailable': 'El clasificador externo deja de responder',
         'conversation.transferred_in':
             'Se transfiere una conversación a mi departamento o a mí',
+        'note.department_mention': 'Una nota menciona a mi departamento',
     },
     channels: {
         in_app: 'En el panel',

@@ -70,6 +70,7 @@ const notifications: Messages['notifications'] = {
         'classifier.unavailable': 'Le classificateur externe ne répond plus',
         'conversation.transferred_in':
             'Une conversation est transférée à mon département ou à moi',
+        'note.department_mention': 'Une note mentionne mon département',
     },
     channels: {
         in_app: 'Dans le panneau',

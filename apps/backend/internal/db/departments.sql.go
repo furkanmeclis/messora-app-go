@@ -223,6 +223,48 @@ func (q *Queries) DeleteDepartmentIfUnused(ctx context.Context, id uuid.UUID) (i
 	return result.RowsAffected(), nil
 }
 
+const departmentMemberIDs = `-- name: DepartmentMemberIDs :one
+SELECT coalesce(array_agg(user_id ORDER BY user_id), '{}')::uuid[] FROM department_members WHERE department_id = $1
+`
+
+func (q *Queries) DepartmentMemberIDs(ctx context.Context, departmentID uuid.UUID) ([]uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, departmentMemberIDs, departmentID)
+	var column_1 []uuid.UUID
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const departmentsByCodes = `-- name: DepartmentsByCodes :many
+SELECT id, code, name FROM departments WHERE code = ANY ($1::text[]) AND status = 'active' ORDER BY code
+`
+
+type DepartmentsByCodesRow struct {
+	ID   uuid.UUID
+	Code string
+	Name string
+}
+
+// Departments (active) named by their codes (department mentions).
+func (q *Queries) DepartmentsByCodes(ctx context.Context, codes []string) ([]DepartmentsByCodesRow, error) {
+	rows, err := q.db.Query(ctx, departmentsByCodes, codes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DepartmentsByCodesRow{}
+	for rows.Next() {
+		var i DepartmentsByCodesRow
+		if err := rows.Scan(&i.ID, &i.Code, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getDefaultDepartment = `-- name: GetDefaultDepartment :one
 SELECT id, tenant_id, name, code, description, is_default, assignment_mode, member_cap, business_hours, reopen_rule, reopen_days, ai_profile_id, rr_cursor, status, archived_at, created_at, updated_at FROM departments WHERE is_default
 `
@@ -477,6 +519,27 @@ func (q *Queries) InsertConversationTransfer(ctx context.Context, arg InsertConv
 		&i.CreatedAt,
 	)
 	return i, err
+}
+
+const insertNoteMention = `-- name: InsertNoteMention :exec
+INSERT INTO note_mentions (note_kind, note_id, user_id, department_id) VALUES ($1, $2, $3, $4)
+`
+
+type InsertNoteMentionParams struct {
+	NoteKind     string
+	NoteID       uuid.UUID
+	UserID       *uuid.UUID
+	DepartmentID *uuid.UUID
+}
+
+func (q *Queries) InsertNoteMention(ctx context.Context, arg InsertNoteMentionParams) error {
+	_, err := q.db.Exec(ctx, insertNoteMention,
+		arg.NoteKind,
+		arg.NoteID,
+		arg.UserID,
+		arg.DepartmentID,
+	)
+	return err
 }
 
 const isDepartmentLead = `-- name: IsDepartmentLead :one

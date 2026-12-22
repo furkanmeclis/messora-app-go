@@ -97,6 +97,7 @@ const notifications: Messages['notifications'] = {
             'Il classificatore esterno smette di rispondere',
         conversation_transferred_in:
             'Una conversazione viene trasferita al mio reparto o a me',
+        note_department_mention: 'Una nota menziona il mio reparto',
     },
     channelsTitle: 'Dove La raggiunge',
 };

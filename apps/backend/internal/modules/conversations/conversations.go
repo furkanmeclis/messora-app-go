@@ -69,6 +69,8 @@ type Service struct {
 	take     TakeFunc
 	// autoDepts is Departments mode for automation steps (nil: none).
 	autoDepts AutomationDepartments
+	// deptNotes is departments-notes (nil: none).
+	deptNotes DepartmentNotes
 	// templateCheck is Departments mode's template rule (nil: none).
 	templateCheck TemplateCheck
 	// memberPrincipal loads a member's principal (SetMemberPrincipal).

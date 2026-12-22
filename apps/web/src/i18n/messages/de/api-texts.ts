@@ -946,6 +946,8 @@ const apiTexts: ApiTexts = {
             'Diese Vorlage ist für die Abteilung des Gesprächs nicht freigegeben.',
         'At most 100 departments.': 'Höchstens 100 Abteilungen.',
         'Choose active departments.': 'Wählen Sie aktive Abteilungen.',
+        'A department note needs a conversation in a department.':
+            'Eine Abteilungsnotiz braucht ein Gespräch in einer Abteilung.',
     },
     stored: {
         'The uploaded file is missing.': 'Die hochgeladene Datei fehlt.',

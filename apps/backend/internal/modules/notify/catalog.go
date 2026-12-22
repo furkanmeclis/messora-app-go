@@ -41,13 +41,17 @@ const (
 	// ConversationTransferredIn: a conversation was transferred to the
 	// person's department (its leads) or to them.
 	ConversationTransferredIn Kind = "conversation.transferred_in"
+	// NoteDepartmentMention: an internal note mentions the person's
+	// department (@code, departments-notes).
+	NoteDepartmentMention Kind = "note.department_mention"
 )
 
 // SixLanguageKinds are the kinds whose words exist in all six languages
 // of the panel and the app (tr, en, de, es, fr, it). Every kind added
 // from the departments release on is listed here; the older kinds speak
 // Turkish and English, other languages read English.
-var SixLanguageKinds = []Kind{ApprovalRequested, ApprovalDecided, AIAccessLost, ClassifierUnavailable, ConversationTransferredIn}
+var SixLanguageKinds = []Kind{ApprovalRequested, ApprovalDecided, AIAccessLost, ClassifierUnavailable, ConversationTransferredIn,
+	NoteDepartmentMention}
 
 // Channel is a way a notification reaches a person.
 type Channel string
@@ -139,6 +143,14 @@ var defs = []Def{
 	{Kind: NoteMention, Category: "inbox", Defaults: Channels{true, true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
 		TR: Words{Title: "{actor} bir notta sizden bahsetti", TitleMany: "{actor} notlarda sizden {count} kez bahsetti", Body: "{preview}"},
 		EN: Words{Title: "{actor} mentioned you in a note", TitleMany: "{actor} mentioned you in {count} notes", Body: "{preview}"}},
+	// A note mentions the person's department (@code).
+	{Kind: NoteDepartmentMention, Category: "inbox", Defaults: Channels{true, true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
+		TR: Words{Title: "{actor} bir notta {department} departmanından bahsetti", TitleMany: "{actor} notlarda {department} departmanından {count} kez bahsetti", Body: "{preview}"},
+		EN: Words{Title: "{actor} mentioned {department} in a note", TitleMany: "{actor} mentioned {department} in {count} notes", Body: "{preview}"},
+		DE: Words{Title: "{actor} hat {department} in einer Notiz erwähnt", TitleMany: "{actor} hat {department} in {count} Notizen erwähnt", Body: "{preview}"},
+		ES: Words{Title: "{actor} mencionó a {department} en una nota", TitleMany: "{actor} mencionó a {department} en {count} notas", Body: "{preview}"},
+		FR: Words{Title: "{actor} a mentionné {department} dans une note", TitleMany: "{actor} a mentionné {department} dans {count} notes", Body: "{preview}"},
+		IT: Words{Title: "{actor} ha menzionato {department} in una nota", TitleMany: "{actor} ha menzionato {department} in {count} note", Body: "{preview}"}},
 	{Kind: HandoffToMe, Category: "inbox", Defaults: Channels{true, true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
 		TR: Words{Title: "Bir konuşma size devredildi", Body: "{contact}"},
 		EN: Words{Title: "A conversation was handed over to you", Body: "{contact}"}},

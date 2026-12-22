@@ -70,6 +70,7 @@ const notifications: Messages['notifications'] = {
         'classifier.unavailable': 'Harici sınıflandırıcı yanıt vermez',
         'conversation.transferred_in':
             'Departmanıma ya da bana bir konuşma aktarılır',
+        'note.department_mention': 'Bir not departmanımdan bahseder',
     },
     channels: {
         in_app: 'Panelde',

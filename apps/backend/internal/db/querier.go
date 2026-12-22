@@ -598,10 +598,13 @@ type Querier interface {
 	// The department of the contact's first tag rule (by position).
 	DepartmentForContactTags(ctx context.Context, contactID uuid.UUID) (uuid.UUID, error)
 	DepartmentForNumber(ctx context.Context, phoneNumberID uuid.UUID) (uuid.UUID, error)
+	DepartmentMemberIDs(ctx context.Context, departmentID uuid.UUID) ([]uuid.UUID, error)
 	// A department's members with their status and their open conversations
 	// in it.
 	DepartmentPresence(ctx context.Context, departmentID uuid.UUID) ([]DepartmentPresenceRow, error)
 	DepartmentTemplateIDs(ctx context.Context, departmentID uuid.UUID) ([]uuid.UUID, error)
+	// Departments (active) named by their codes (department mentions).
+	DepartmentsByCodes(ctx context.Context, codes []string) ([]DepartmentsByCodesRow, error)
 	// Switches an active endpoint off; 0 rows when it already was off (so the
 	// admins are told once).
 	DisableWebhookEndpoint(ctx context.Context, arg DisableWebhookEndpointParams) (int64, error)
@@ -1192,6 +1195,7 @@ type Querier interface {
 	InsertMetaOnboarding(ctx context.Context, arg InsertMetaOnboardingParams) (MetaOnboarding, error)
 	// ── User preferences ────────────────────────────────────────────────────────
 	InsertMetaUserPreference(ctx context.Context, arg InsertMetaUserPreferenceParams) (MetaUserPreference, error)
+	InsertNoteMention(ctx context.Context, arg InsertNoteMentionParams) error
 	InsertNotification(ctx context.Context, arg InsertNotificationParams) (Notification, error)
 	InsertNotificationReceipt(ctx context.Context, arg InsertNotificationReceiptParams) (int64, error)
 	InsertNumberRule(ctx context.Context, arg InsertNumberRuleParams) error

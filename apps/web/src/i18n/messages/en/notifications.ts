@@ -68,6 +68,7 @@ const notifications = {
         'classifier.unavailable': 'The external classifier stops answering',
         'conversation.transferred_in':
             'A conversation is transferred to my department or to me',
+        'note.department_mention': 'A note mentions my department',
     },
     channels: {
         in_app: 'In the panel',

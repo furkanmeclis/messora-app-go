@@ -95,6 +95,7 @@ const notifications: Messages['notifications'] = {
         classifier_unavailable: 'Le classificateur externe ne répond plus',
         conversation_transferred_in:
             'Une conversation est transférée à mon département ou à moi',
+        note_department_mention: 'Une note mentionne mon département',
     },
     channelsTitle: 'Où vous recevez cette notification',
 };

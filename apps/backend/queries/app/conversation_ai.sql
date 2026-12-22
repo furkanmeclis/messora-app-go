@@ -58,14 +58,16 @@ WHERE u.status = 'active' AND rp.permission_key IN ('conversations.read', 'conve
 -- ── Notes ──────────────────────────────────────────────────────────────────
 
 -- name: InsertConversationNote :one
-INSERT INTO conversation_notes (conversation_id, author_type, author_id, body, for_ai)
-VALUES (@conversation_id, @author_type, sqlc.narg(author_id), @body, @for_ai)
+INSERT INTO conversation_notes (conversation_id, author_type, author_id, body, for_ai, audience, department_id)
+VALUES (@conversation_id, @author_type, sqlc.narg(author_id), @body, @for_ai, coalesce(sqlc.narg(audience)::text, 'company'),
+    sqlc.narg(department_id))
 RETURNING *;
 
 -- name: ListConversationNotes :many
-SELECT n.*, u.name AS author_name
+SELECT n.*, u.name AS author_name, d.code AS department_code, d.name AS department_name
 FROM conversation_notes n
 LEFT JOIN users u ON u.id = n.author_id
+LEFT JOIN departments d ON d.id = n.department_id
 WHERE n.conversation_id = @conversation_id
 ORDER BY n.id DESC
 LIMIT @lim;

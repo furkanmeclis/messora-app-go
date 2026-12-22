@@ -940,6 +940,8 @@ const apiTexts: ApiTexts = {
             'Esta plantilla no está abierta al departamento de la conversación.',
         'At most 100 departments.': 'Como máximo 100 departamentos.',
         'Choose active departments.': 'Elija departamentos activos.',
+        'A department note needs a conversation in a department.':
+            'Una nota de departamento necesita una conversación en un departamento.',
     },
     stored: {
         'The uploaded file is missing.': 'Falta el archivo subido.',

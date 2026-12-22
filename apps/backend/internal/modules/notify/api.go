@@ -126,7 +126,7 @@ func (s *Service) MarkRead(ctx context.Context, p *principal.Principal, id *uuid
 // ConversationKinds are the notifications that point at one conversation
 // (GroupKey = its id): opening the conversation answers all of them, so
 // reading it reads them (ReadConversation).
-var ConversationKinds = []Kind{ConversationMessage, ConversationAssigned, HandoffToMe, NoteMention}
+var ConversationKinds = []Kind{ConversationMessage, ConversationAssigned, HandoffToMe, NoteMention, NoteDepartmentMention}
 
 // ReadConversation marks user's unread in-app notifications about
 // conversation read, in tx (the transaction that reads the conversation),

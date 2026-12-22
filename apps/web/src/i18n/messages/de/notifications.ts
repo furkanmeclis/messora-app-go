@@ -71,6 +71,7 @@ const notifications: Messages['notifications'] = {
             'Der externe Klassifikator antwortet nicht mehr',
         'conversation.transferred_in':
             'Ein Gespräch wird an meine Abteilung oder an mich übergeben',
+        'note.department_mention': 'Eine Notiz erwähnt meine Abteilung',
     },
     channels: {
         in_app: 'Im Panel',

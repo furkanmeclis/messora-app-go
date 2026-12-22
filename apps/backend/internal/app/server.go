@@ -557,6 +557,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	})
 	inbox.SetAutomationDepartments(out.departments)
 	inbox.SetTemplateCheck(out.departments.TemplateAllowed)
+	inbox.SetDepartmentNotes(out.departments)
 	inbox.SetTake(func(ctx context.Context, p *principal.Principal, id uuid.UUID) error {
 		_, err := out.departments.Take(ctx, p, id)
 		return err

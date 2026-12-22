@@ -979,6 +979,8 @@ type ConversationNote struct {
 	ForAi          bool
 	CreatedAt      pgtype.Timestamptz
 	TenantID       pgtype.UUID
+	Audience       string
+	DepartmentID   pgtype.UUID
 }
 
 type ConversationTransfer struct {
@@ -1858,6 +1860,16 @@ type MobileSourceMap struct {
 	StorageKey  string
 	Size        int64
 	UploadedAt  pgtype.Timestamptz
+}
+
+type NoteMention struct {
+	ID           pgtype.UUID
+	TenantID     pgtype.UUID
+	NoteKind     string
+	NoteID       pgtype.UUID
+	UserID       pgtype.UUID
+	DepartmentID pgtype.UUID
+	CreatedAt    pgtype.Timestamptz
 }
 
 type Notification struct {

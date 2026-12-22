@@ -92,6 +92,7 @@ const notifications = {
         classifier_unavailable: 'The external classifier stops answering',
         conversation_transferred_in:
             'A conversation is transferred to my department or to me',
+        note_department_mention: 'A note mentions my department',
     },
     channelsTitle: 'Where this reaches you',
 };

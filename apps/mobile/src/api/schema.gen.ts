@@ -8682,24 +8682,29 @@ export interface components {
         };
         /**
          * @example {
+         *       "audience": "company",
          *       "author": {
          *         "id": "0195f0c2-0000-7000-8000-000000000001",
          *         "name": "Ayşe"
          *       },
          *       "author_type": "user",
-         *       "body": "Müşteri VIP; kargo ücretini sorarsa ücretsiz olduğunu söyle.",
+         *       "body": "Müşteri VIP; kargo ücretini sorarsa ücretsiz olduğunu söyle. @satis",
          *       "created_at": "2026-11-25T14:30:00Z",
+         *       "department": null,
          *       "for_ai": true,
          *       "id": "0195f0c2-6b1e-7c4a-9d3e-2f1a4b5c6d7e"
          *     }
          */
         ConversationNote: {
+            audience: components['schemas']['NoteAudience'];
             author: components['schemas']['UserRef'] | null;
             /** @enum {string} */
             author_type: 'user' | 'system' | 'ai';
             body: string;
             /** Format: date-time */
             created_at: string;
+            /** @description The department of a department note (departments-notes). Only its members and members who read every conversation see such a note while the extension is active. */
+            department?: components['schemas']['DepartmentRef'] | null;
             /** @description Given to the AI as an instruction from the team. */
             for_ai: boolean;
             /** Format: uuid */
@@ -8882,6 +8887,9 @@ export interface components {
             phone: string;
         };
         CreateConversationNoteRequest: {
+            /** @description department keeps the note within the conversation's department (departments-notes); ignored without the extension. */
+            audience?: components['schemas']['NoteAudience'];
+            /** @description "@name" mentions a member; with the departments-notes extension "@code" mentions a department, whose members who can read the conversation are notified. */
             body: string;
             /** @default false */
             for_ai: boolean;
@@ -11338,6 +11346,11 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        /**
+         * @description Who sees an internal note: everyone who can read the conversation (company) or the conversation's department (department, with the departments-notes extension).
+         * @enum {string}
+         */
+        NoteAudience: 'company' | 'department';
         NoteListResponse: {
             data: components['schemas']['Note'][];
             meta: components['schemas']['Meta'];

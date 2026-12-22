@@ -81,8 +81,12 @@ func (h *Handler) ListConversationHandoffs(w http.ResponseWriter, r *http.Reques
 }
 
 func noteToAPI(id uuid.UUID, authorType string, author *uuid.UUID, authorName *string, body string, forAI bool, n db.ConversationNote) api.ConversationNote {
+	audience := api.NoteAudienceCompany
+	if n.Audience == "department" {
+		audience = api.NoteAudienceDepartment
+	}
 	return api.ConversationNote{Id: id, AuthorType: api.ConversationNoteAuthorType(authorType), Author: userRef(author, authorName),
-		Body: body, ForAi: forAI, CreatedAt: n.CreatedAt}
+		Body: body, ForAi: forAI, Audience: audience, CreatedAt: n.CreatedAt}
 }
 
 // ListConversationNotes implements api.ServerInterface.
@@ -94,7 +98,10 @@ func (h *Handler) ListConversationNotes(w http.ResponseWriter, r *http.Request, 
 	}
 	out := make([]api.ConversationNote, len(rows))
 	for i, n := range rows {
-		out[i] = noteToAPI(n.ID, n.AuthorType, n.AuthorID, n.AuthorName, n.Body, n.ForAi, db.ConversationNote{CreatedAt: n.CreatedAt})
+		out[i] = noteToAPI(n.ID, n.AuthorType, n.AuthorID, n.AuthorName, n.Body, n.ForAi, db.ConversationNote{CreatedAt: n.CreatedAt, Audience: n.Audience})
+		if n.DepartmentID != nil && n.DepartmentCode != nil && n.DepartmentName != nil {
+			out[i].Department = &api.DepartmentRef{Id: *n.DepartmentID, Code: *n.DepartmentCode, Name: *n.DepartmentName}
+		}
 	}
 	httpx.JSON(w, r, http.StatusOK, out)
 }
@@ -107,7 +114,11 @@ func (h *Handler) CreateConversationNote(w http.ResponseWriter, r *http.Request,
 		return
 	}
 	p := principal.From(r.Context())
-	n, err := h.svc.AddNote(r.Context(), p, id, req.Body, req.ForAi != nil && *req.ForAi)
+	in := NoteInput{Body: req.Body, ForAI: req.ForAi != nil && *req.ForAi}
+	if req.Audience != nil {
+		in.Audience = string(*req.Audience)
+	}
+	n, err := h.svc.AddNoteFor(r.Context(), p, id, in)
 	if err != nil {
 		h.fail(w, r, err)
 		return
@@ -116,7 +127,9 @@ func (h *Handler) CreateConversationNote(w http.ResponseWriter, r *http.Request,
 	if p.Kind == principal.KindUser && p.Name != "" {
 		name = &p.Name
 	}
-	httpx.JSON(w, r, http.StatusCreated, noteToAPI(n.ID, n.AuthorType, n.AuthorID, name, n.Body, n.ForAi, n))
+	out := noteToAPI(n.ID, n.AuthorType, n.AuthorID, name, n.Body, n.ForAi, n)
+	out.Department = h.svc.noteDepartment(r.Context(), n.DepartmentID)
+	httpx.JSON(w, r, http.StatusCreated, out)
 }
 
 // ListConversationActivity implements api.ServerInterface.

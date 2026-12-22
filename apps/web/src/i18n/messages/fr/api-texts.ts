@@ -943,6 +943,8 @@ const apiTexts: ApiTexts = {
             'Ce modèle n’est pas ouvert au département de la conversation.',
         'At most 100 departments.': '100 départements au maximum.',
         'Choose active departments.': 'Choisissez des départements actifs.',
+        'A department note needs a conversation in a department.':
+            'Une note de département nécessite une conversation dans un département.',
     },
     stored: {
         'The uploaded file is missing.': 'Le fichier importé est introuvable.',

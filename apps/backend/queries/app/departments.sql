@@ -265,3 +265,13 @@ SELECT id FROM conversations
 WHERE department_id = @department_id AND status = 'open' AND assignee_id IS NULL AND routing_state = 'placed'
 ORDER BY created_at, id
 LIMIT @max;
+
+-- name: DepartmentsByCodes :many
+-- Departments (active) named by their codes (department mentions).
+SELECT id, code, name FROM departments WHERE code = ANY (@codes::text[]) AND status = 'active' ORDER BY code;
+
+-- name: InsertNoteMention :exec
+INSERT INTO note_mentions (note_kind, note_id, user_id, department_id) VALUES (@note_kind, @note_id, sqlc.narg(user_id), sqlc.narg(department_id));
+
+-- name: DepartmentMemberIDs :one
+SELECT coalesce(array_agg(user_id ORDER BY user_id), '{}')::uuid[] FROM department_members WHERE department_id = @department_id;

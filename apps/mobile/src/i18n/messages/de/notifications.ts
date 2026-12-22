@@ -97,6 +97,7 @@ const notifications: Messages['notifications'] = {
             'Der externe Klassifikator antwortet nicht mehr',
         conversation_transferred_in:
             'Ein Gespräch wird an meine Abteilung oder an mich übergeben',
+        note_department_mention: 'Eine Notiz erwähnt meine Abteilung',
     },
     channelsTitle: 'Wo Sie das erreicht',
 };

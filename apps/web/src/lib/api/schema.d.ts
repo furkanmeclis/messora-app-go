@@ -18696,8 +18696,10 @@ export interface components {
          *         "id": "0195f0c2-0000-7000-8000-000000000001",
          *         "name": "Ayşe"
          *       },
-         *       "body": "Müşteri VIP; kargo ücretini sorarsa ücretsiz olduğunu söyle.",
+         *       "body": "Müşteri VIP; kargo ücretini sorarsa ücretsiz olduğunu söyle. @satis",
          *       "for_ai": true,
+         *       "audience": "company",
+         *       "department": null,
          *       "created_at": "2026-11-25T14:30:00Z"
          *     }
          */
@@ -18710,13 +18712,24 @@ export interface components {
             body: string;
             /** @description Given to the AI as an instruction from the team. */
             for_ai: boolean;
+            audience: components['schemas']['NoteAudience'];
+            /** @description The department of a department note (departments-notes). Only its members and members who read every conversation see such a note while the extension is active. */
+            department?: components['schemas']['DepartmentRef'] | null;
             /** Format: date-time */
             created_at: string;
         };
+        /**
+         * @description Who sees an internal note: everyone who can read the conversation (company) or the conversation's department (department, with the departments-notes extension).
+         * @enum {string}
+         */
+        NoteAudience: 'company' | 'department';
         CreateConversationNoteRequest: {
+            /** @description "@name" mentions a member; with the departments-notes extension "@code" mentions a department, whose members who can read the conversation are notified. */
             body: string;
             /** @default false */
             for_ai: boolean;
+            /** @description department keeps the note within the conversation's department (departments-notes); ignored without the extension. */
+            audience?: components['schemas']['NoteAudience'];
         };
         ConversationNoteResponse: {
             data: components['schemas']['ConversationNote'];

@@ -929,6 +929,8 @@ const apiTexts: ApiTexts = {
             'Questo modello non è aperto al reparto della conversazione.',
         'At most 100 departments.': 'Al massimo 100 reparti.',
         'Choose active departments.': 'Scegli reparti attivi.',
+        'A department note needs a conversation in a department.':
+            'Una nota di reparto richiede una conversazione in un reparto.',
     },
     stored: {
         'The uploaded file is missing.':

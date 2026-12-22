@@ -981,6 +981,8 @@ type ConversationNote struct {
 	ForAi          bool
 	CreatedAt      time.Time
 	TenantID       uuid.UUID
+	Audience       string
+	DepartmentID   *uuid.UUID
 }
 
 type ConversationTransfer struct {
@@ -1860,6 +1862,16 @@ type MobileSourceMap struct {
 	StorageKey  string
 	Size        int64
 	UploadedAt  time.Time
+}
+
+type NoteMention struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	NoteKind     string
+	NoteID       uuid.UUID
+	UserID       *uuid.UUID
+	DepartmentID *uuid.UUID
+	CreatedAt    time.Time
 }
 
 type Notification struct {

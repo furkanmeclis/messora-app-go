@@ -310,9 +310,10 @@ func (q *Queries) InsertConversationHandoff(ctx context.Context, arg InsertConve
 
 const insertConversationNote = `-- name: InsertConversationNote :one
 
-INSERT INTO conversation_notes (conversation_id, author_type, author_id, body, for_ai)
-VALUES ($1, $2, $3, $4, $5)
-RETURNING id, conversation_id, author_type, author_id, body, visibility, for_ai, created_at, tenant_id
+INSERT INTO conversation_notes (conversation_id, author_type, author_id, body, for_ai, audience, department_id)
+VALUES ($1, $2, $3, $4, $5, coalesce($6::text, 'company'),
+    $7)
+RETURNING id, conversation_id, author_type, author_id, body, visibility, for_ai, created_at, tenant_id, audience, department_id
 `
 
 type InsertConversationNoteParams struct {
@@ -321,6 +322,8 @@ type InsertConversationNoteParams struct {
 	AuthorID       *uuid.UUID
 	Body           string
 	ForAi          bool
+	Audience       *string
+	DepartmentID   *uuid.UUID
 }
 
 // ── Notes ──────────────────────────────────────────────────────────────────
@@ -331,6 +334,8 @@ func (q *Queries) InsertConversationNote(ctx context.Context, arg InsertConversa
 		arg.AuthorID,
 		arg.Body,
 		arg.ForAi,
+		arg.Audience,
+		arg.DepartmentID,
 	)
 	var i ConversationNote
 	err := row.Scan(
@@ -343,6 +348,8 @@ func (q *Queries) InsertConversationNote(ctx context.Context, arg InsertConversa
 		&i.ForAi,
 		&i.CreatedAt,
 		&i.TenantID,
+		&i.Audience,
+		&i.DepartmentID,
 	)
 	return i, err
 }
@@ -462,7 +469,7 @@ func (q *Queries) ListAIDrafts(ctx context.Context, arg ListAIDraftsParams) ([]C
 }
 
 const listAINotes = `-- name: ListAINotes :many
-SELECT id, conversation_id, author_type, author_id, body, visibility, for_ai, created_at, tenant_id FROM conversation_notes
+SELECT id, conversation_id, author_type, author_id, body, visibility, for_ai, created_at, tenant_id, audience, department_id FROM conversation_notes
 WHERE conversation_id = $1 AND for_ai
 ORDER BY id DESC
 LIMIT $2
@@ -493,6 +500,8 @@ func (q *Queries) ListAINotes(ctx context.Context, arg ListAINotesParams) ([]Con
 			&i.ForAi,
 			&i.CreatedAt,
 			&i.TenantID,
+			&i.Audience,
+			&i.DepartmentID,
 		); err != nil {
 			return nil, err
 		}
@@ -716,9 +725,10 @@ func (q *Queries) ListConversationHandoffs(ctx context.Context, arg ListConversa
 }
 
 const listConversationNotes = `-- name: ListConversationNotes :many
-SELECT n.id, n.conversation_id, n.author_type, n.author_id, n.body, n.visibility, n.for_ai, n.created_at, n.tenant_id, u.name AS author_name
+SELECT n.id, n.conversation_id, n.author_type, n.author_id, n.body, n.visibility, n.for_ai, n.created_at, n.tenant_id, n.audience, n.department_id, u.name AS author_name, d.code AS department_code, d.name AS department_name
 FROM conversation_notes n
 LEFT JOIN users u ON u.id = n.author_id
+LEFT JOIN departments d ON d.id = n.department_id
 WHERE n.conversation_id = $1
 ORDER BY n.id DESC
 LIMIT $2
@@ -739,7 +749,11 @@ type ListConversationNotesRow struct {
 	ForAi          bool
 	CreatedAt      time.Time
 	TenantID       uuid.UUID
+	Audience       string
+	DepartmentID   *uuid.UUID
 	AuthorName     *string
+	DepartmentCode *string
+	DepartmentName *string
 }
 
 func (q *Queries) ListConversationNotes(ctx context.Context, arg ListConversationNotesParams) ([]ListConversationNotesRow, error) {
@@ -761,7 +775,11 @@ func (q *Queries) ListConversationNotes(ctx context.Context, arg ListConversatio
 			&i.ForAi,
 			&i.CreatedAt,
 			&i.TenantID,
+			&i.Audience,
+			&i.DepartmentID,
 			&i.AuthorName,
+			&i.DepartmentCode,
+			&i.DepartmentName,
 		); err != nil {
 			return nil, err
 		}

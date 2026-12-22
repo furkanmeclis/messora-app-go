@@ -924,4 +924,6 @@ export const validationMessages: Record<string, string> = {
         'Bu şablon görüşmenin departmanına açık değil.',
     'At most 100 departments.': 'En fazla 100 departman.',
     'Choose active departments.': 'Etkin departmanlar seçin.',
+    'A department note needs a conversation in a department.':
+        'Departman notu için görüşmenin bir departmanda olması gerekir.',
 };

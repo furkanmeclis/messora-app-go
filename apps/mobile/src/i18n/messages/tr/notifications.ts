@@ -94,6 +94,7 @@ const notifications: Messages['notifications'] = {
         classifier_unavailable: 'Harici sınıflandırıcı yanıt vermez',
         conversation_transferred_in:
             'Departmanıma ya da bana bir konuşma aktarılır',
+        note_department_mention: 'Bir not departmanımdan bahseder',
     },
     channelsTitle: 'Bu bildirim size nereden ulaşsın',
 };

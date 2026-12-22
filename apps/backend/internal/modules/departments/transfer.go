@@ -290,8 +290,17 @@ func (s *Service) transfer(ctx context.Context, tx pgx.Tx, q *db.Queries, p *pri
 		if actor.Type == "user" {
 			authorType, author = "user", actor.ID
 		}
+		// With departments-notes the note is for the receiving department.
+		var audience *string
+		var dept *uuid.UUID
+		if ok, err := s.gate.Active(ctx, KeyNotes); err != nil {
+			return TransferResult{}, err
+		} else if ok {
+			a := "department"
+			audience, dept = &a, &to.ID
+		}
 		if _, err := q.InsertConversationNote(ctx, db.InsertConversationNoteParams{ConversationID: c.ID, AuthorType: authorType, AuthorID: author,
-			Body: in.Note}); err != nil {
+			Body: in.Note, Audience: audience, DepartmentID: dept}); err != nil {
 			return TransferResult{}, err
 		}
 	}

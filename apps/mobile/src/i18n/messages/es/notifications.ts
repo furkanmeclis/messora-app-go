@@ -96,6 +96,7 @@ const notifications: Messages['notifications'] = {
         classifier_unavailable: 'El clasificador externo deja de responder',
         conversation_transferred_in:
             'Se transfiere una conversación a mi departamento o a mí',
+        note_department_mention: 'Una nota menciona a mi departamento',
     },
     channelsTitle: 'Dónde le llega este aviso',
 };
