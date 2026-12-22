@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/furkanmeclis/messora-app-go/internal/modules/extensions"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
@@ -305,5 +306,168 @@ func TestMatrixIncludesWhatItRequires(t *testing.T) {
 	}
 	if n := h.ownerCount(`SELECT count(*) FROM extension_plan_rules WHERE plan_key = 'starter' AND extension_key = 'mcp-ai-profiles' AND state = 'purchasable'`); n != 1 {
 		t.Fatal("starter still includes mcp-ai-profiles")
+	}
+}
+
+// Owner's answer O-2 (2026-12-22): `extensions-report --install` plans,
+// per workspace, the listed built-ins the plan offers, in requires order;
+// without --yes it changes nothing. With --yes it installs exactly those
+// through InstallIncluded, writes a platform audit entry for each (source
+// extensions-report, the workspace, the reasons) and no consent row, and
+// leaves purchasable and hidden ones to the owner. A second run changes
+// nothing.
+func TestExtensionsReportInstall(t *testing.T) {
+	m := newMarketCase(t) // growth, the platform switches on
+	h := m.h
+	ctx := context.Background()
+	// A: growth without the built-ins its features and usage need.
+	h.uninstall("public-api", "webhooks", "ai-agents", "mcp", "mcp-contacts", "ai-assistant")
+	// B: starter, webhooks taken away by the admin (hidden) although an
+	// active flow calls a URL; nothing installed.
+	b := h.tenant("hand-starter")
+	h.setPlan(b.tenantID, "starter", `{"features": {"webhooks": false}}`)
+	h.ownerExec(`DELETE FROM extension_installations WHERE tenant_id = $1`, b.tenantID)
+	h.ownerExec(`INSERT INTO automations (tenant_id, name, active, trigger_type, steps, program)
+		VALUES ($1, 'flow', true, 'message_received', '[]', $2)`, b.tenantID,
+		`[{"op":"action","step":{"type":"http_request","url":"https://crm.example.com/h"}}]`)
+
+	open := func(readOnly bool) *pgxpool.Pool {
+		p, err := database.Open(ctx, database.PoolOptions{DSN: h.pool.Config().ConnString(), MaxConns: 2, TenantScoped: true, ReadOnly: readOnly},
+			30*time.Second, testutil.DiscardLogger())
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(p.Close)
+		return p
+	}
+	ro, rw := open(true), open(false)
+	installedKeys := func(id uuid.UUID) []string {
+		rows, err := h.owner.Query(ctx, `SELECT extension_key FROM extension_installations WHERE tenant_id = $1 ORDER BY 1`, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		keys, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil {
+			t.Fatal(err)
+		}
+		return keys
+	}
+	run := func(yes bool) (extensions.HandInstallRun, string, error) {
+		t.Helper()
+		r := reportRun{RO: ro, Install: true, JSON: true}
+		if yes {
+			r.RW = rw
+		}
+		var out bytes.Buffer
+		err := extensionsReport(ctx, r, &out)
+		var got extensions.HandInstallRun
+		if jerr := json.Unmarshal(out.Bytes(), &got); jerr != nil {
+			t.Fatalf("json: %v\n%s", jerr, out.String())
+		}
+		r.JSON = false
+		r.RW = nil
+		var text bytes.Buffer
+		_ = extensionsReport(ctx, r, &text)
+		return got, text.String(), err
+	}
+	beforeA, beforeB := installedKeys(h.tenantID), installedKeys(b.tenantID)
+
+	// The dry run.
+	snap := h.reportSnapshot()
+	plan, text, err := run(false)
+	if err != nil || !plan.DryRun {
+		t.Fatalf("dry run: %v %+v", err, plan)
+	}
+	if after := h.reportSnapshot(); after != snap {
+		t.Fatalf("the dry run changed the database: %s → %s", snap, after)
+	}
+	t.Logf("dry run:\n%s", text)
+	if !strings.Contains(text, "dry run") || !strings.Contains(text, "needs the owner") {
+		t.Fatalf("dry run text:\n%s", text)
+	}
+	want := map[uuid.UUID][]string{}
+	pos := map[string]int{}
+	owner := 0
+	for i, s := range plan.Steps {
+		switch s.Outcome {
+		case extensions.HandWouldInstall:
+			if s.Offer != entitlements.OfferIncluded && s.Offer != entitlements.OfferOwned {
+				t.Fatalf("plans to install %+v", s)
+			}
+			want[s.TenantID] = append(want[s.TenantID], s.Extension)
+			pos[s.TenantID.String()+s.Extension] = i
+		case extensions.HandNeedsOwner:
+			owner++
+		default:
+			t.Fatalf("dry run step %+v", s)
+		}
+	}
+	for _, k := range []string{"public-api", "webhooks", "ai-agents", "mcp"} {
+		if !slices.Contains(want[h.tenantID], k) {
+			t.Fatalf("A: %s not planned: %+v", k, plan.Steps)
+		}
+	}
+	// Requires order: mcp before what requires it.
+	for _, k := range []string{"mcp-contacts", "ai-assistant"} {
+		if p, ok := pos[h.tenantID.String()+k]; ok && p < pos[h.tenantID.String()+"mcp"] {
+			t.Fatalf("A: %s before mcp", k)
+		}
+	}
+	if slices.Contains(want[b.tenantID], "webhooks") || owner == 0 {
+		t.Fatalf("B: hidden webhooks planned (%d need the owner): %+v", owner, plan.Steps)
+	}
+
+	// --yes.
+	consents := h.ownerCount(`SELECT count(*) FROM extension_consents`)
+	audits := h.ownerCount(`SELECT count(*) FROM platform_audit_logs WHERE action = 'extension.install'`)
+	done, text, err := run(true)
+	if err != nil || done.DryRun || done.Failed() != 0 {
+		t.Fatalf("--yes: %v %+v", err, done)
+	}
+	t.Logf("the plan after --yes:\n%s", text)
+	total := 0
+	for _, s := range done.Steps {
+		if s.Outcome == extensions.HandInstalled {
+			total++
+		}
+	}
+	for id, before := range map[uuid.UUID][]string{h.tenantID: beforeA, b.tenantID: beforeB} {
+		exp := append(slices.Clone(before), want[id]...)
+		slices.Sort(exp)
+		if got := installedKeys(id); !slices.Equal(got, exp) {
+			t.Fatalf("%s: installed %v, want %v", id, got, exp)
+		}
+	}
+	if total != len(want[h.tenantID])+len(want[b.tenantID]) {
+		t.Fatalf("installed %d steps, planned %v", total, want)
+	}
+	if n := h.ownerCount(`SELECT count(*) FROM extension_consents`); n != consents {
+		t.Fatalf("consent rows written: %d → %d", consents, n)
+	}
+	if n := h.ownerCount(`SELECT count(*) FROM platform_audit_logs WHERE action = 'extension.install'`); n != audits+total {
+		t.Fatalf("audit entries: %d → %d for %d installs", audits, n, total)
+	}
+	for id, keys := range want {
+		for _, k := range keys {
+			if n := h.ownerCount(`SELECT count(*) FROM platform_audit_logs WHERE action = 'extension.install' AND tenant_id = $1
+				AND changes->>'extension' = $2 AND changes->>'source' = 'extensions-report' AND jsonb_array_length(changes->'because') > 0`, id, k); n != 1 {
+				t.Fatalf("%s %s: %d audit entries", id, k, n)
+			}
+		}
+	}
+
+	// A second run installs nothing more.
+	snap = h.reportSnapshot()
+	again, _, err := run(true)
+	if err != nil || again.Failed() != 0 {
+		t.Fatalf("second run: %v %+v", err, again)
+	}
+	for _, s := range again.Steps {
+		if s.Outcome != extensions.HandNeedsOwner {
+			t.Fatalf("second run step %+v", s)
+		}
+	}
+	if after := h.reportSnapshot(); after != snap {
+		t.Fatalf("the second run changed the database: %s → %s", snap, after)
 	}
 }

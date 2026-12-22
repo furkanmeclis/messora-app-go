@@ -235,7 +235,14 @@ All notable changes to this project are documented here. The format follows
   MCP connections are refused and the assistant is locked. HTTP request and
   AI steps of automations fail with `extension_not_active` (the flow stays
   on). `messora admin extensions-report` lists, read-only, what each
-  workspace would have to install to keep what it uses.
+  workspace would have to install to keep what it uses; with `--install`
+  it shows the installs the plans allow, and with `--install --yes` it
+  makes them (audited, no consent recorded for anyone).
+- **The assistant installs only ready content packs.** It never installs a
+  built-in or a non-content extension (`MARKET_ONLY`), refuses a content
+  pack while an extension it requires is not active (`REQUIRES_INACTIVE`)
+  and does not list such a pack. It no longer has the ready-made
+  automation tools; connected apps keep them.
 - **Search through connected apps (MCP) follows the granted tool packs.** A
   connection finds a type of record only with the pack whose tools show it
   (docs/MCP.md); members are never found (AI profiles, support tickets and

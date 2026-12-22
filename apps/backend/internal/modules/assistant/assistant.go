@@ -169,11 +169,12 @@ func member(p *principal.Principal) error {
 	return nil
 }
 
-// ToolSet is the catalogue's tools the member may use now.
+// ToolSet is the catalogue's tools the member may use now. Tools for
+// connected apps only (the ready-made automations) are left out.
 func (s *Service) ToolSet(p *principal.Principal, plan *entitlements.Plan) []*mcp.Tool {
 	var out []*mcp.Tool
 	for _, t := range s.o.Tools.Catalogue().Tools() {
-		if t.Usable(p, plan) {
+		if !t.NotForAssistant && t.Usable(p, plan) {
 			out = append(out, t)
 		}
 	}

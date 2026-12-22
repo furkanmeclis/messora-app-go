@@ -445,7 +445,8 @@ func (s *Service) featured(ctx context.Context, q *db.Queries) map[string]bool {
 }
 
 // List is the market for the workspace in lang: featured first, then by
-// name.
+// name. The in-panel assistant does not see a content pack whose
+// requirements are not all active (owner's answer O-1).
 func (s *Service) List(ctx context.Context, l string) ([]api.Extension, error) {
 	l = lang(l)
 	vs, err := s.visible(ctx, s.q)
@@ -462,8 +463,12 @@ func (s *Service) List(ctx context.Context, l string) ([]api.Extension, error) {
 	}
 	featured := s.featured(ctx, s.q)
 	ws := s.marketWorkspace(ctx)
+	assistant := forAssistant(ctx)
 	out := make([]api.Extension, 0, len(vs))
 	for _, v := range vs {
+		if assistant && ws.hidesFromAssistant(v.row.Kind, v.manifest.Requires) {
+			continue
+		}
 		e := api.Extension{Key: v.row.Key, Version: v.row.Version, Kind: api.ExtensionKind(v.row.Kind), Categories: v.row.Categories,
 			Name: v.text(l, v.manifest.Name), Summary: v.text(l, v.manifest.Summary), IconSvg: v.row.Icon,
 			Featured: featured[v.row.Key], Free: v.free(), Offer: ws.offer(v)}

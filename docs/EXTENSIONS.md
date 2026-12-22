@@ -797,6 +797,34 @@ Install refusals (409): `EXTENSION_NOT_OFFERED` (`extension`,
 install a built-in: `install_extension` refuses it with `MARKET_ONLY`
 (docs/ASSISTANT.md).
 
+What the assistant may install (owner's answer O-1, 2026-12-22):
+
+- **Never a built-in**, whichever one, even when the Market calls it free
+  (`MARKET_ONLY`).
+- **Only content packs** (`kind: content`). A free integration, add-on or
+  service is refused with `MARKET_ONLY`: a member installs it in the
+  Market.
+- **Only a ready pack.** Every extension the pack `requires` must be
+  installed and active in the workspace (entitlements state `active`).
+  Otherwise `mcp.Service.Prepare` refuses the call with
+  `REQUIRES_INACTIVE`, before the approval card and again when an approved
+  call runs. The details are `missing` (the keys), `state` (key → state:
+  `not_installed`, `not_entitled`, `paused`, `requires_inactive`) and
+  `market_url` (the first missing one's Market page).
+- **Only after the member approves it** on the approval card, as before.
+- **The assistant does not see a pack that is not ready.** `GET /extensions`
+  and the search's Market hits leave such a pack out when the in-panel
+  assistant asks (`principal.Assistant`). Leaving it out, rather than
+  marking it unavailable, means the model can neither install nor suggest
+  it, and the API keeps its shape. Members see the Market unchanged. A
+  workspace whose plan cannot be read hides every pack that requires
+  anything from the assistant. A plan without the extension system (the
+  default plan, self-host) has no states and hides nothing.
+- **No ready-made automations.** `list_automation_presets` and
+  `install_automation_preset` are not in the assistant's tool set
+  (`mcp.Tool.NotForAssistant`). Connected apps and the HTTP endpoints keep
+  them until the presets move to the Market as content packs (Task 3.4).
+
 ### 15.3 Activity
 
 For a workspace on a catalogue plan, a moved feature is on exactly when its
@@ -843,7 +871,7 @@ the extensions from the Market. The operator sees who needs what with
 messora admin extensions-report [--tenant <id or slug>] [--json]
 ```
 
-It runs on a read-only pool (every transaction read-only), changes nothing
+Without `--install` it runs on a read-only pool (every transaction read-only), changes nothing
 and exits 0. Per workspace that is not deleted: the plan, whether it is a
 partner (notification provider), and each built-in it has **not installed**
 but uses, with the offer (`included`/`owned` install from the Market;
@@ -862,4 +890,47 @@ but uses, with the offer (`included`/`owned` install from the Market;
 Usage counts are printed for every workspace. Hold a deployment of the
 change to an environment with real companies until the owner has the
 report and the installs are done.
+
+#### One-shot hand install (owner's answer O-2, 2026-12-22)
+
+```sh
+messora admin extensions-report --install [--tenant <id or slug>] [--json]        # dry run
+messora admin extensions-report --install --yes [--tenant <id or slug>] [--json]  # installs
+```
+
+`--install` takes, per workspace, the built-ins the report lists:
+
+- **Order:** each extension comes after the ones it `requires` (mcp before
+  its packs and the assistant).
+- **What installs:** the plan's offer must be `included` or `owned`.
+- **What is left to the owner:** `purchasable` and `hidden` extensions,
+  and anything that requires one of them, are printed as "needs the owner".
+  They are never installed.
+
+Without `--yes` it is a dry run: it reads on the read-only pool, prints the
+plan and changes nothing. `--yes` alone, without `--install`, is a usage
+error.
+
+With `--yes` the command opens a second, writable pool. The report itself
+is still read on the read-only one. Each install:
+
+- goes through `extensions.Service.InstallIncluded`: the installations
+  lock, the offer check and the platform switches, the same as the
+  partner approval;
+- writes **no consent row**: nobody accepted a privacy declaration;
+- gets one platform audit entry: `extension.install`, the workspace as
+  `tenant_id`, and `changes` = `extension`, `source: extensions-report`,
+  `offer` and `because` (the report's reasons).
+
+An extension whose requirement failed fails without being tried. After the
+run the command drops its plan cache (`InvalidateAll`). Other processes
+follow within their 30 s cache (§15.3).
+
+The command prints a summary (installed, already installed, needs the
+owner, failed) and exits non-zero when any install, audit entry or
+workspace read failed. A second run installs nothing more.
+
+The installs and their audit entries are separate transactions. If an
+audit entry fails, the step is reported failed although the extension is
+installed. Check `platform_audit_logs` before running the command again.
 

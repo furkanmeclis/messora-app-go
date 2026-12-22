@@ -363,3 +363,25 @@ func TestOfferOf(t *testing.T) {
 		t.Fatalf("Plan.Offer: %v", p.Offers)
 	}
 }
+
+// Owner's answer O-1 (2026-12-22): a content pack is ready for the
+// assistant only when everything it requires is installed and active. A
+// plan without the extension system has no states: nothing is inactive.
+func TestInactiveRequires(t *testing.T) {
+	p := Default()
+	if got := p.InactiveRequires([]string{"webhooks"}); got != nil {
+		t.Fatalf("no extension system: %v", got)
+	}
+	p.Extensions = map[string]ExtState{"webhooks": ExtActive, "ai-agents": ExtPaused, "mcp": ExtNotEntitled}
+	if got := p.InactiveRequires(nil); got != nil {
+		t.Fatalf("nothing required: %v", got)
+	}
+	if got := p.InactiveRequires([]string{"webhooks"}); got != nil {
+		t.Fatalf("active: %v", got)
+	}
+	got := p.InactiveRequires([]string{"mcp", "webhooks", "ai-agents", "public-api"})
+	want := []RequiredState{{"mcp", ExtNotEntitled}, {"ai-agents", ExtPaused}, {"public-api", ExtNotInstalled}}
+	if !slices.Equal(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+}

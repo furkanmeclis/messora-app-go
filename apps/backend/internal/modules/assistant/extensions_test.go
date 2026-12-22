@@ -74,3 +74,30 @@ func TestRefusalNamesTheExtension(t *testing.T) {
 		t.Fatalf("bare: %+v", e)
 	}
 }
+
+// Owner's answer O-1.3 (2026-12-22): ready-made automations move to the
+// Market (Task 3.4); until then the assistant has no tool to list or
+// install them. Connected apps and the HTTP endpoints keep them.
+func TestAssistantHasNoPresetTools(t *testing.T) {
+	h, sess := newHarness(t)
+	for _, plan := range []*entitlements.Plan{nil, activePlan("mcp", "ai-assistant", "mcp-automations")} {
+		names := map[string]bool{}
+		for _, tool := range h.svc.ToolSet(sess.p, plan) {
+			names[tool.Name] = true
+		}
+		if !names["list_automations"] {
+			t.Fatalf("no automation tools at all: %v", names)
+		}
+		for _, n := range []string{"list_automation_presets", "install_automation_preset"} {
+			if names[n] {
+				t.Errorf("the assistant has %s", n)
+			}
+		}
+	}
+	for _, n := range []string{"list_automation_presets", "install_automation_preset"} {
+		tool, ok := h.tools.cat.Tool(n)
+		if !ok || !tool.NotForAssistant {
+			t.Errorf("%s: missing from the catalogue or not marked for connected apps only", n)
+		}
+	}
+}

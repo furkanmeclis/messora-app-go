@@ -145,6 +145,28 @@ func (p Plan) Extension(key string) ExtState {
 	return ExtNotInstalled
 }
 
+// RequiredState is an extension another one requires, with its state.
+type RequiredState struct {
+	Key   string
+	State ExtState
+}
+
+// InactiveRequires are the extensions of requires that are not active in
+// the workspace, in requires' order (nil when all are). A plan without
+// the extension system has no states and so none: features decide there.
+func (p Plan) InactiveRequires(requires []string) []RequiredState {
+	if p.Extensions == nil {
+		return nil
+	}
+	var out []RequiredState
+	for _, r := range requires {
+		if st := p.Extension(r); st != ExtActive {
+			out = append(out, RequiredState{r, st})
+		}
+	}
+	return out
+}
+
 // ErrExtension is the 403 EXTENSION_NOT_ACTIVE for extension key in state
 // st. With a feature the old detail {field: feature, code: <feature>}
 // comes first (store app 1.0.1 reads it); the extension and the state

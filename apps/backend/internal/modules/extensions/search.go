@@ -26,19 +26,28 @@ type itemText struct{ name, summary string }
 // guards against one that did.
 type textKey struct{ key, version, hash string }
 
+// cachedVersion is what the search keeps of a live version: its texts by
+// language, and its kind and requires (the assistant leaves out a content
+// pack whose requirements are not active).
+type cachedVersion struct {
+	texts    map[string]itemText
+	kind     string
+	requires []string
+}
+
 // textCache keeps the texts of the live versions, by language: reading and
 // decoding the whole catalogue at every keystroke is slow. It holds nothing
-// that decides who sees an extension. A version that does not decode is
-// kept as nil. It never holds more than the live versions: every reload
-// replaces it.
+// that decides who sees an extension by itself. A version that does not
+// decode is kept as nil. It never holds more than the live versions: every
+// reload replaces it.
 type textCache struct {
 	mu sync.Mutex
-	m  map[textKey]map[string]itemText
+	m  map[textKey]*cachedVersion
 }
 
 // liveTexts returns the texts of rows, reading the catalogue when one is
 // missing.
-func (s *Service) liveTexts(ctx context.Context, rows []db.ListLiveExtensionKeysRow) (map[textKey]map[string]itemText, error) {
+func (s *Service) liveTexts(ctx context.Context, rows []db.ListLiveExtensionKeysRow) (map[textKey]*cachedVersion, error) {
 	s.texts.mu.Lock()
 	m := s.texts.m
 	s.texts.mu.Unlock()
@@ -53,7 +62,7 @@ func (s *Service) liveTexts(ctx context.Context, rows []db.ListLiveExtensionKeys
 		return nil, err
 	}
 	// A new map: searches that run now still read the old one.
-	fresh := make(map[textKey]map[string]itemText, len(full))
+	fresh := make(map[textKey]*cachedVersion, len(full))
 	for _, row := range full {
 		k := textKey{row.Key, row.Version, row.ContentHash}
 		if t, ok := m[k]; ok {
@@ -70,7 +79,7 @@ func (s *Service) liveTexts(ctx context.Context, rows []db.ListLiveExtensionKeys
 		for _, l := range registry.Languages {
 			t[l] = itemText{v.text(l, v.manifest.Name), v.text(l, v.manifest.Summary)}
 		}
-		fresh[k] = t
+		fresh[k] = &cachedVersion{texts: t, kind: row.Kind, requires: v.manifest.Requires}
 	}
 	s.texts.mu.Lock()
 	s.texts.m = fresh
@@ -81,7 +90,9 @@ func (s *Service) liveTexts(ctx context.Context, rows []db.ListLiveExtensionKeys
 // ForSearch is the market of List with the texts the search matches, in
 // the same order. Who sees what (state, rollout, platform switches) and
 // what is installed is read every time; the texts come from memory. An
-// extension the plan does not offer is listed, as in the market.
+// extension the plan does not offer is listed, as in the market; the
+// in-panel assistant does not find a content pack whose requirements are
+// not all active (owner's answer O-1), as in List.
 func (s *Service) ForSearch(ctx context.Context, l string) ([]SearchItem, error) {
 	l = lang(l)
 	rows, err := s.q.ListLiveExtensionKeys(ctx)
@@ -104,15 +115,26 @@ func (s *Service) ForSearch(ctx context.Context, l string) ([]SearchItem, error)
 	if err != nil {
 		return nil, err
 	}
+	assistant := forAssistant(ctx)
+	var ws workspace
+	if assistant {
+		// The plan only (no upgrade hint); a failed read hides the packs
+		// that require anything.
+		if ws, err = s.workspaceOf(ctx, s.q, false); err != nil {
+			s.log.ErrorContext(ctx, "extensions: the plan could not be read for the assistant's search", "err", err)
+			ws = workspace{known: true, fallback: true}
+		}
+	}
 	out := make([]SearchItem, 0, len(rows))
 	for _, r := range rows {
 		if len(out) > 0 && out[len(out)-1].Key == r.Key {
 			continue // newest first per key
 		}
-		t := texts[textKey{r.Key, r.Version, r.ContentHash}]
-		if t == nil || !g.shows(ctx, r.Key) {
+		c := texts[textKey{r.Key, r.Version, r.ContentHash}]
+		if c == nil || !g.shows(ctx, r.Key) || assistant && ws.hidesFromAssistant(c.kind, c.requires) {
 			continue
 		}
+		t := c.texts
 		out = append(out, SearchItem{Key: r.Key, Name: t[l].name, Summary: t[l].summary, EnglishName: t[registry.Fallback].name,
 			EnglishSummary: t[registry.Fallback].summary, Categories: r.Categories, Installed: installed[r.Key]})
 	}

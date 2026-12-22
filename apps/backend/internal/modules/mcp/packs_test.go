@@ -169,7 +169,7 @@ func TestPaidExtensionInstallRefused(t *testing.T) {
 		case r.Method == http.MethodGet && r.URL.Path == "/api/v1/extensions/crm-sync":
 			_, _ = w.Write([]byte(`{"data":{"key":"crm-sync","name":"CRM Sync","version":"1.2.0","free":false,"privacy":{"version":3}}}`))
 		case r.Method == http.MethodGet && r.URL.Path == "/api/v1/extensions/welcome-pack":
-			_, _ = w.Write([]byte(`{"data":{"key":"welcome-pack","name":"Welcome pack","version":"1.0.0","free":true,` +
+			_, _ = w.Write([]byte(`{"data":{"key":"welcome-pack","name":"Welcome pack","version":"1.0.0","kind":"content","free":true,` +
 				`"privacy":{"version":2,"flows":[],"stored":[]}}}`))
 		case r.Method == http.MethodGet:
 			w.WriteHeader(http.StatusNotFound)

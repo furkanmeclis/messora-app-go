@@ -27,7 +27,8 @@ Commands:
   admin create        Make an account a platform admin (--email, --name, --password-stdin)
   admin extensions-report
                       List the built-in extensions each workspace would have to install by hand
-                      (--tenant <id or slug>, --json; read-only)
+                      (--tenant <id or slug>, --json; read-only); --install plans installing
+                      the ones the plan offers, --install --yes installs them
   tech-provider       Show, change or test Messora's Meta Tech Provider set-up
   search reindex      Rebuild the search documents (--tenant <id or slug>; default every workspace)
   status-page         Serve the public status page (status.<base domain>; STATUS_* variables)

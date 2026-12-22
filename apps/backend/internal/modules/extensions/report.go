@@ -104,6 +104,9 @@ type TenantReport struct {
 type Report struct {
 	GeneratedAt time.Time      `json:"generated_at"`
 	Tenants     []TenantReport `json:"tenants"`
+	// requires is each live extension's requires (InstallPlan orders by
+	// them).
+	requires map[string][]string
 }
 
 // HandInstallReport builds the report for every workspace that is not
@@ -119,6 +122,7 @@ func HandInstallReport(ctx context.Context, pool *pgxpool.Pool, plans entitlemen
 	if err != nil {
 		return rep, err
 	}
+	rep.requires = requires
 	for _, t := range tenants {
 		if err := t.fill(ctx, pool, plans, requires, now); err != nil {
 			t.Error = err.Error()
