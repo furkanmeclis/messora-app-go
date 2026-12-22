@@ -1319,6 +1319,7 @@ const ACTIONS: [string, string, string][] = [
         'Department settings changed',
         'Departman ayarları değiştirildi',
     ],
+    ['department.routing', 'Routing changed', 'Yönlendirme değiştirildi'],
 ];
 
 const BY_CODE = new Map(ACTIONS.map(([code, en, tr]) => [code, { en, tr }]));

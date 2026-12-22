@@ -252,6 +252,8 @@ type services struct {
 	// departments is the Departmanlar extension package (departments,
 	// members and leads, the package's settings).
 	departments *departments.Service
+	// router places conversations in departments (Departments mode).
+	router *departments.Router
 }
 
 // planOf is the services' plan provider as it is at call time.
@@ -517,6 +519,12 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// Conversation and message events reach department channels in the
 	// mode (process-wide: published from many modules).
 	realtime.SetAudience(out.departments.Audience)
+	// Routing of Departments mode: the inbound hook holds a new
+	// conversation's automations and AI turn until it has a department.
+	out.router = departments.NewRouter(out.departments, departments.NumberMethod{}, departments.TagMethod{})
+	out.router.SetResume(msg.ResumeInbound)
+	msg.SetRoutingHook(out.router.HandleInbound)
+	camp.SetReplyDepartmentCheck(out.departments.ReplyDepartmentCheck)
 	// Mentions and push previews follow the inbox's visibility (D22).
 	inbox.SetMemberPrincipal(idsvc.MemberPrincipal)
 	notes.SetConversationCheck(inbox.CanUserRead)

@@ -137,6 +137,8 @@ const webhooks: Messages['webhooks'] = {
         department_updated:
             'Bir departmanın alanları, üyeleri ya da varsayılan işareti değişti.',
         department_archived: 'Bir departman arşivlendi.',
+        conversation_routed:
+            'Bir konuşma yönlendirmeyle bir departmana yerleştirildi.',
     },
     form: {
         steps: {

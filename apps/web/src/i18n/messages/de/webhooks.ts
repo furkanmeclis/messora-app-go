@@ -145,6 +145,8 @@ const webhooks: Messages['webhooks'] = {
         department_updated:
             'Felder, Mitglieder oder Standardkennzeichen einer Abteilung haben sich geändert.',
         department_archived: 'Eine Abteilung wurde archiviert.',
+        conversation_routed:
+            'Ein Gespräch wurde durch das Routing einer Abteilung zugewiesen.',
     },
     form: {
         steps: {

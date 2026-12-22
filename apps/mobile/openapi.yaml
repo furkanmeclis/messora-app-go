@@ -3338,6 +3338,19 @@ components:
           $ref: '#/components/schemas/CampaignPriority'
         reaction_map:
           $ref: '#/components/schemas/ReactionMap'
+        reply_department_id:
+          description: 'Departments mode: replies to the campaign go to this department
+            while the reply window runs.'
+          format: uuid
+          type:
+            - string
+            - "null"
+        reply_window_hours:
+          description: Hours after a message of the campaign reached the customer
+            during which a reply goes to reply_department_id.
+          maximum: 720
+          minimum: 1
+          type: integer
         resume_at:
           description: When it resumes by itself (limit frees up, or a scheduled resume).
           format: date-time
@@ -7763,6 +7776,16 @@ components:
           $ref: '#/components/schemas/CampaignPriority'
         reaction_map:
           $ref: '#/components/schemas/ReactionMap'
+        reply_department_id:
+          description: 'Departments mode only (422 otherwise): replies go to this
+            active department.'
+          format: uuid
+          type: string
+        reply_window_hours:
+          description: How long replies go to reply_department_id (default 72).
+          maximum: 720
+          minimum: 1
+          type: integer
         template_language:
           maxLength: 15
           minLength: 2
@@ -17959,6 +17982,9 @@ components:
         clear_offer:
           description: Unlink the offer.
           type: boolean
+        clear_reply_department:
+          description: Replies follow the normal routing again.
+          type: boolean
         max_mps:
           exclusiveMinimum: 0
           format: double
@@ -17979,6 +18005,15 @@ components:
           $ref: '#/components/schemas/CampaignPriority'
         reaction_map:
           $ref: '#/components/schemas/ReactionMap'
+        reply_department_id:
+          description: 'Departments mode only (422 otherwise): replies go to this
+            active department.'
+          format: uuid
+          type: string
+        reply_window_hours:
+          maximum: 720
+          minimum: 1
+          type: integer
         template_language:
           maxLength: 15
           minLength: 2

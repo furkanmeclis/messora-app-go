@@ -146,6 +146,8 @@ const webhooks: Messages['webhooks'] = {
         department_updated:
             'Cambiaron los campos, los miembros o la marca de predeterminado de un departamento.',
         department_archived: 'Se archivó un departamento.',
+        conversation_routed:
+            'Una conversación fue asignada a un departamento por el enrutamiento.',
     },
     form: {
         steps: {

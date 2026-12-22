@@ -890,6 +890,20 @@ const apiTexts: ApiTexts = {
             'Die Sichtbarkeit nach Übergabe ist nobody, transferrer oder old_department.',
         'Unknown AI profile.': 'Unbekanntes KI-Profil.',
         'Unknown action type.': 'Unbekannte Aktionsart.',
+        'The routing methods are number, tag, ai and external.':
+            'Die Routing-Methoden sind number, tag, ai und external.',
+        'Each routing method is listed once.':
+            'Jede Routing-Methode wird einmal aufgeführt.',
+        'Each number is listed once.': 'Jede Nummer wird einmal aufgeführt.',
+        'Each tag is listed once.': 'Jedes Tag wird einmal aufgeführt.',
+        'Rules can name active departments only.':
+            'Regeln können nur aktive Abteilungen nennen.',
+        'A rule names an unknown number or tag.':
+            'Eine Regel nennt eine unbekannte Nummer oder ein unbekanntes Tag.',
+        'Replies go to a department only while Departments mode runs.':
+            'Antworten gehen nur im Abteilungsmodus an eine Abteilung.',
+        'The reply window is 1 to 720 hours.':
+            'Das Antwortfenster beträgt 1 bis 720 Stunden.',
     },
     stored: {
         'The uploaded file is missing.': 'Die hochgeladene Datei fehlt.',
@@ -1291,6 +1305,7 @@ const apiTexts: ApiTexts = {
         'department.default': 'Standardabteilung geändert',
         'department.members': 'Abteilungsmitglieder geändert',
         'department.settings': 'Abteilungseinstellungen geändert',
+        'department.routing': 'Routing geändert',
     },
     schema: {
         'minimum string length is 1': 'Dieses Feld ist erforderlich.',

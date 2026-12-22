@@ -237,7 +237,7 @@ func TestApprovalWebhookTypesKnown(t *testing.T) {
 }
 
 func TestDepartmentWebhookTypesKnown(t *testing.T) {
-	for _, typ := range []string{TypeDepartmentCreated, TypeDepartmentUpdated, TypeDepartmentArchived} {
+	for _, typ := range []string{TypeDepartmentCreated, TypeDepartmentUpdated, TypeDepartmentArchived, TypeConversationRouted} {
 		if !Known(typ) {
 			t.Fatalf("%s unknown", typ)
 		}

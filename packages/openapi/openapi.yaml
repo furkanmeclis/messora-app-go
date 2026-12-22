@@ -2592,6 +2592,54 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /departments/routing:
+    get:
+      operationId: getDepartmentRouting
+      tags: [departments]
+      summary: The routing chain of Departments mode
+      description: >-
+        How a new customer conversation finds its department: the methods in their order (number, tag, ai,
+        external) with whether each is on, the number and tag rules, and the AI confidence threshold. A
+        conversation goes through the enabled methods in order; the first match places it, otherwise the
+        default department takes it. A reply to a campaign with a reply department, and a conversation
+        reopened within its department's reopen window, skip the chain.
+      security: [{ session: [departments.read] }, { apiKey: [departments.read] }]
+      responses:
+        "200":
+          description: The routing settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentRoutingResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updateDepartmentRouting
+      tags: [departments]
+      summary: Change the routing chain
+      description: >-
+        Owners and admins replace the routing settings. `methods` is the order (each method at most once;
+        methods left out are added after them, off); the rules lists replace the current rules and may name
+        active departments only. `ai_threshold` is optional and keeps its value when left out.
+      security: [{ session: [departments.manage] }, { apiKey: [departments.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DepartmentRoutingInput" }
+      responses:
+        "200":
+          description: The routing settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentRoutingResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /departments/{departmentId}:
     get:
       operationId: getDepartment
@@ -19135,6 +19183,86 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/DepartmentSettings" }, meta: { $ref: "#/components/schemas/Meta" } }
+    DepartmentRoutingMethod:
+      type: string
+      enum: [number, tag, ai, external]
+    DepartmentRouting:
+      type: object
+      required: [methods, number_rules, tag_rules, ai_threshold]
+      example:
+        methods: [{ method: number, enabled: true }, { method: tag, enabled: true }, { method: ai, enabled: false }, { method: external, enabled: false }]
+        number_rules: [{ phone_number_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d, department_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6e }]
+        tag_rules: [{ tag_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c70, department_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f }]
+        ai_threshold: 0.7
+      properties:
+        methods:
+          type: array
+          description: Every method, in the order they run.
+          items:
+            type: object
+            required: [method, enabled]
+            properties:
+              method: { $ref: "#/components/schemas/DepartmentRoutingMethod" }
+              enabled: { type: boolean }
+        number_rules:
+          type: array
+          items:
+            type: object
+            required: [phone_number_id, department_id]
+            properties:
+              phone_number_id: { type: string, format: uuid }
+              department_id: { type: string, format: uuid }
+        tag_rules:
+          type: array
+          description: In order; a contact with several of these tags goes by the first.
+          items:
+            type: object
+            required: [tag_id, department_id]
+            properties:
+              tag_id: { type: string, format: uuid }
+              department_id: { type: string, format: uuid }
+        ai_threshold: { type: number, minimum: 0, maximum: 1 }
+    DepartmentRoutingInput:
+      type: object
+      required: [methods, number_rules, tag_rules]
+      example:
+        methods: [{ method: tag, enabled: true }, { method: number, enabled: true }]
+        number_rules: []
+        tag_rules: [{ tag_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c70, department_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f }]
+        ai_threshold: 0.8
+      properties:
+        methods:
+          type: array
+          maxItems: 4
+          items:
+            type: object
+            required: [method, enabled]
+            properties:
+              method: { $ref: "#/components/schemas/DepartmentRoutingMethod" }
+              enabled: { type: boolean }
+        number_rules:
+          type: array
+          maxItems: 500
+          items:
+            type: object
+            required: [phone_number_id, department_id]
+            properties:
+              phone_number_id: { type: string, format: uuid }
+              department_id: { type: string, format: uuid }
+        tag_rules:
+          type: array
+          maxItems: 500
+          items:
+            type: object
+            required: [tag_id, department_id]
+            properties:
+              tag_id: { type: string, format: uuid }
+              department_id: { type: string, format: uuid }
+        ai_threshold: { type: number, minimum: 0, maximum: 1 }
+    DepartmentRoutingResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/DepartmentRouting" }, meta: { $ref: "#/components/schemas/Meta" } }
     QuickReplyResponse:
       type: object
       required: [data, meta]
@@ -21846,6 +21974,8 @@ components:
         send_rate: { type: [number, "null"], format: double, description: Measured rate in messages per second. }
         eta_seconds: { type: [integer, "null"], format: int64, description: Estimated time left at the measured rate. }
         reaction_map: { $ref: "#/components/schemas/ReactionMap" }
+        reply_department_id: { type: [string, "null"], format: uuid, description: "Departments mode: replies to the campaign go to this department while the reply window runs." }
+        reply_window_hours: { type: integer, minimum: 1, maximum: 720, description: "Hours after a message of the campaign reached the customer during which a reply goes to reply_department_id." }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
 
@@ -21880,6 +22010,8 @@ components:
         priority: { $ref: "#/components/schemas/CampaignPriority" }
         max_mps: { type: number, format: double, exclusiveMinimum: 0, maximum: 1000, description: Rate cap in messages per second. }
         reaction_map: { $ref: "#/components/schemas/ReactionMap" }
+        reply_department_id: { type: string, format: uuid, description: "Departments mode only (422 otherwise): replies go to this active department." }
+        reply_window_hours: { type: integer, minimum: 1, maximum: 720, description: "How long replies go to reply_department_id (default 72)." }
 
     UpdateCampaignRequest:
       example:
@@ -21902,6 +22034,9 @@ components:
         max_mps: { type: number, format: double, exclusiveMinimum: 0, maximum: 1000 }
         clear_max_mps: { type: boolean }
         reaction_map: { $ref: "#/components/schemas/ReactionMap" }
+        reply_department_id: { type: string, format: uuid, description: "Departments mode only (422 otherwise): replies go to this active department." }
+        clear_reply_department: { type: boolean, description: Replies follow the normal routing again. }
+        reply_window_hours: { type: integer, minimum: 1, maximum: 720 }
 
     CampaignEventItem:
       example:
@@ -23224,12 +23359,12 @@ components:
       enum: [message.received, message.status, conversation.assigned, conversation.closed, conversation.reopened,
              campaign.completed, campaign.failed, campaign.cancelled, contact.created, contact.updated,
              contact.opted_out, contact.opted_in, template.status, approval.requested, approval.decided,
-             department.created, department.updated, department.archived]
+             department.created, department.updated, department.archived, conversation.routed]
       x-enum-varnames: [WebhookMessageReceived, WebhookMessageStatus, WebhookConversationAssigned, WebhookConversationClosed,
                         WebhookConversationReopened, WebhookCampaignCompleted, WebhookCampaignFailed, WebhookCampaignCancelled,
                         WebhookContactCreated, WebhookContactUpdated, WebhookContactOptedOut, WebhookContactOptedIn,
                         WebhookTemplateStatus, WebhookApprovalRequested, WebhookApprovalDecided, WebhookDepartmentCreated,
-                        WebhookDepartmentUpdated, WebhookDepartmentArchived]
+                        WebhookDepartmentUpdated, WebhookDepartmentArchived, WebhookConversationRouted]
 
     WebhookEventTypeInfo:
       example:

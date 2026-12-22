@@ -159,6 +159,10 @@ var policies = map[string]Policy{
 	// for the next change after its interval; one retry covers a lost
 	// connection before the claim.
 	"notify:widget_refresh": {Default, 1},
+	// Departments mode: one conversation's routing chain (a placed
+	// conversation is left alone, so retries are safe; the routing
+	// deadline places it if every try fails).
+	"departments:route": {Critical, 5},
 }
 
 // campaignAware task types move to the Campaigns queue when their payload

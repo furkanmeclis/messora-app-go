@@ -40,12 +40,14 @@ func (h *Handler) toAPI(r *http.Request, c db.Campaign) (api.Campaign, error) {
 	}
 	rm := api.ReactionMap{}
 	_ = json.Unmarshal(c.ReactionMap, &rm)
+	window := int(c.ReplyWindowHours)
 	return api.Campaign{ReactionMap: &rm, Id: c.ID, Name: c.Name, Status: api.CampaignStatus(c.Status), PhoneNumberId: c.PhoneNumberID,
 		TemplateName: c.TemplateName, TemplateLanguage: c.TemplateLanguage, TemplateParams: params, Audience: aud,
 		WindowSize: int(c.WindowSize), TotalRecipients: c.TotalRecipients, Counts: counts, ScheduledAt: c.ScheduledAt,
 		StartedAt: c.StartedAt, FinishedAt: c.FinishedAt, LastError: c.LastError, EndReason: c.EndReason, CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
 		OfferId: c.OfferID, Priority: api.CampaignPriority(c.Priority), MaxMps: c.MaxMps, PausedReason: c.PausedReason,
-		PausedAt: c.PausedAt, PausedBy: c.PausedBy, ResumeAt: c.ResumeAt, SendRate: c.SendRate, EtaSeconds: eta(c, counts)}, nil
+		PausedAt: c.PausedAt, PausedBy: c.PausedBy, ResumeAt: c.ResumeAt, SendRate: c.SendRate, EtaSeconds: eta(c, counts),
+		ReplyDepartmentId: c.ReplyDepartmentID, ReplyWindowHours: &window}, nil
 }
 
 func (h *Handler) write(w http.ResponseWriter, r *http.Request, status int, c db.Campaign, err error) {
@@ -79,13 +81,17 @@ func input(body any) (Input, error) {
 		MaxMPS           *float64           `json:"max_mps"`
 		ClearMaxMPS      bool               `json:"clear_max_mps"`
 		ReactionMap      *map[string]string `json:"reaction_map"`
+		ReplyDepartment  *uuid.UUID         `json:"reply_department_id"`
+		ClearReply       bool               `json:"clear_reply_department"`
+		ReplyWindowHours *int32             `json:"reply_window_hours"`
 	}
 	if err := json.Unmarshal(raw, &b); err != nil {
 		return Input{}, apperr.Validation("", "Invalid campaign.")
 	}
 	return Input{Name: b.Name, PhoneNumberID: b.PhoneNumberID, TemplateName: b.TemplateName, TemplateLanguage: b.TemplateLanguage,
 		Params: b.TemplateParams, Audience: b.Audience, WindowSize: b.WindowSize, OfferID: b.OfferID, ClearOffer: b.ClearOffer,
-		Priority: b.Priority, MaxMPS: b.MaxMPS, ClearMaxMPS: b.ClearMaxMPS, ReactionMap: b.ReactionMap}, nil
+		Priority: b.Priority, MaxMPS: b.MaxMPS, ClearMaxMPS: b.ClearMaxMPS, ReactionMap: b.ReactionMap,
+		ReplyDepartmentID: b.ReplyDepartment, ClearReplyDepartment: b.ClearReply, ReplyWindowHours: b.ReplyWindowHours}, nil
 }
 
 func actor(r *http.Request) *uuid.UUID {

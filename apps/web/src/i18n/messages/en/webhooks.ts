@@ -136,6 +136,8 @@ const webhooks = {
         department_updated:
             'A department’s fields, members or default flag changed.',
         department_archived: 'A department was archived.',
+        conversation_routed:
+            'A conversation was placed in a department by routing.',
     },
     form: {
         steps: {

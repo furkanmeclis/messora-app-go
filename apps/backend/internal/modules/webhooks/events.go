@@ -36,6 +36,7 @@ const (
 	TypeDepartmentCreated    = "department.created"
 	TypeDepartmentUpdated    = "department.updated"
 	TypeDepartmentArchived   = "department.archived"
+	TypeConversationRouted   = "conversation.routed"
 	// TypeTest is sent by "send test event" to one endpoint; it cannot be
 	// subscribed to.
 	TypeTest = "webhook.test"
@@ -67,6 +68,7 @@ var Catalogue = []EventType{
 	{TypeDepartmentCreated, "A department was created (Departmanlar extension)."},
 	{TypeDepartmentUpdated, "A department's fields, members or default flag changed (Departmanlar extension)."},
 	{TypeDepartmentArchived, "A department was archived (Departmanlar extension)."},
+	{TypeConversationRouted, "A conversation was placed in a department by routing, with the method that decided (Departmanlar extension)."},
 }
 
 // The Partner API's events (docs/PARTNERS.md "Webhook events"): only a
@@ -477,4 +479,44 @@ func Department(ctx context.Context, tx outbox.DBTX, typ string, d DepartmentDat
 		d.Changed = []string{}
 	}
 	return emit(ctx, tx, typ, func(*db.Queries) (any, error) { return d, nil })
+}
+
+// DepartmentRef names a department in a payload.
+type DepartmentRef struct {
+	ID   uuid.UUID `json:"id"`
+	Code string    `json:"code"`
+	Name string    `json:"name"`
+}
+
+// ConversationRoutedData is the payload of conversation.routed.
+type ConversationRoutedData struct {
+	ConversationID uuid.UUID      `json:"conversation_id"`
+	Contact        ContactRef     `json:"contact"`
+	PhoneNumberID  uuid.UUID      `json:"phone_number_id"`
+	Department     DepartmentRef  `json:"department"`
+	RoutingReason  string         `json:"routing_reason"`
+	Detail         map[string]any `json:"detail"`
+	OccurredAt     time.Time      `json:"occurred_at"`
+}
+
+// ConversationRouted emits conversation.routed: routing placed c in d for
+// reason (the method, default, sticky or campaign); detail lists what was
+// tried.
+func ConversationRouted(ctx context.Context, tx outbox.DBTX, c db.Conversation, d db.Department, reason string, detail map[string]any) error {
+	return emit(ctx, tx, TypeConversationRouted, func(q *db.Queries) (any, error) {
+		ct, err := q.GetContact(ctx, c.ContactID)
+		if err != nil {
+			return nil, err
+		}
+		ref, err := contactRef(ctx, q, ct)
+		if err != nil {
+			return nil, err
+		}
+		if detail == nil {
+			detail = map[string]any{}
+		}
+		return ConversationRoutedData{ConversationID: c.ID, Contact: ref, PhoneNumberID: c.PhoneNumberID,
+			Department: DepartmentRef{ID: d.ID, Code: d.Code, Name: d.Name}, RoutingReason: reason, Detail: detail,
+			OccurredAt: time.Now().UTC()}, nil
+	})
 }

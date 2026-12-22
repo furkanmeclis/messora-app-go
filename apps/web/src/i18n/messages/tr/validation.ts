@@ -872,4 +872,17 @@ export const validationMessages: Record<string, string> = {
         'Aktarım görünürlüğü nobody, transferrer ya da old_department olmalıdır.',
     'Unknown AI profile.': 'Bilinmeyen AI profili.',
     'Unknown action type.': 'Bilinmeyen işlem türü.',
+    'The routing methods are number, tag, ai and external.':
+        "Yönlendirme yöntemleri number, tag, ai ve external'dır.",
+    'Each routing method is listed once.':
+        'Her yönlendirme yöntemi bir kez listelenir.',
+    'Each number is listed once.': 'Her numara bir kez listelenir.',
+    'Each tag is listed once.': 'Her etiket bir kez listelenir.',
+    'Rules can name active departments only.':
+        'Kurallar yalnızca etkin departmanları gösterebilir.',
+    'A rule names an unknown number or tag.':
+        'Bir kural bilinmeyen bir numarayı ya da etiketi gösteriyor.',
+    'Replies go to a department only while Departments mode runs.':
+        'Yanıtlar yalnızca Departman modu açıkken bir departmana gider.',
+    'The reply window is 1 to 720 hours.': 'Yanıt süresi 1–720 saattir.',
 };

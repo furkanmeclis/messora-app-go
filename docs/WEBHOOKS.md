@@ -376,6 +376,25 @@ empty in `department.created`.
 }
 ```
 
+### `conversation.routed`
+
+Departments mode placed a conversation in a department (Departmanlar
+extension): the routing chain matched (`routing_reason` is the method:
+`number`, `tag`, `ai`, `external`), nothing matched (`default`), a reply to a
+campaign with a reply department (`campaign`) or a conversation reopened
+within its department's window (`sticky`). `detail.tried` lists the methods
+tried with their outcome (`matched`, `no_match`, `skipped`, `error`,
+`inactive_department`).
+
+```json
+{
+  "conversation_id": "01a2…", "contact": {"id": "01a3…", "phone": "+905321234567", "name": "Ayşe"},
+  "phone_number_id": "01a4…", "department": {"id": "01a5…", "code": "support", "name": "Destek"},
+  "routing_reason": "number", "detail": {"tried": [{"method": "number", "outcome": "matched"}]},
+  "occurred_at": "2026-12-22T09:30:04Z"
+}
+```
+
 ### `webhook.test`
 
 Sent by "send test event"; cannot be subscribed to.

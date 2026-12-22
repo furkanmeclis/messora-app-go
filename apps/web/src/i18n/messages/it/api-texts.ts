@@ -875,6 +875,20 @@ const apiTexts: ApiTexts = {
             'La visibilità dopo il trasferimento è nobody, transferrer o old_department.',
         'Unknown AI profile.': 'Profilo IA sconosciuto.',
         'Unknown action type.': 'Tipo di azione sconosciuto.',
+        'The routing methods are number, tag, ai and external.':
+            'I metodi di instradamento sono number, tag, ai ed external.',
+        'Each routing method is listed once.':
+            'Ogni metodo di instradamento compare una sola volta.',
+        'Each number is listed once.': 'Ogni numero compare una sola volta.',
+        'Each tag is listed once.': 'Ogni tag compare una sola volta.',
+        'Rules can name active departments only.':
+            'Le regole possono indicare solo reparti attivi.',
+        'A rule names an unknown number or tag.':
+            'Una regola indica un numero o un tag sconosciuto.',
+        'Replies go to a department only while Departments mode runs.':
+            'Le risposte vanno a un reparto solo mentre è attiva la modalità Reparti.',
+        'The reply window is 1 to 720 hours.':
+            'La finestra di risposta è da 1 a 720 ore.',
     },
     stored: {
         'The uploaded file is missing.':
@@ -1288,6 +1302,7 @@ const apiTexts: ApiTexts = {
         'department.default': 'Reparto predefinito cambiato',
         'department.members': 'Membri del reparto modificati',
         'department.settings': 'Impostazioni dei reparti modificate',
+        'department.routing': 'Instradamento modificato',
     },
     schema: {
         'minimum string length is 1': 'Questo campo è obbligatorio.',

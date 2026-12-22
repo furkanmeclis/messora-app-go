@@ -1081,6 +1081,20 @@ type DepartmentMember struct {
 	CreatedAt    pgtype.Timestamptz
 }
 
+type DepartmentNumberRule struct {
+	TenantID      pgtype.UUID
+	PhoneNumberID pgtype.UUID
+	DepartmentID  pgtype.UUID
+}
+
+type DepartmentRoutingMethod struct {
+	TenantID  pgtype.UUID
+	Method    string
+	Position  int32
+	Enabled   bool
+	UpdatedAt pgtype.Timestamptz
+}
+
 type DepartmentSetting struct {
 	TenantID           pgtype.UUID
 	TransferVisibility string
@@ -1088,6 +1102,13 @@ type DepartmentSetting struct {
 	SetupCompletedAt   pgtype.Timestamptz
 	AiReplyChoice      *string
 	UpdatedAt          pgtype.Timestamptz
+}
+
+type DepartmentTagRule struct {
+	TenantID     pgtype.UUID
+	TagID        pgtype.UUID
+	DepartmentID pgtype.UUID
+	Position     int32
 }
 
 type EmailVerificationToken struct {

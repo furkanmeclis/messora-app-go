@@ -146,6 +146,8 @@ const webhooks: Messages['webhooks'] = {
         department_updated:
             'Les champs, les membres ou l’indicateur par défaut d’un département ont changé.',
         department_archived: 'Un département a été archivé.',
+        conversation_routed:
+            'Une conversation a été placée dans un département par le routage.',
     },
     form: {
         steps: {

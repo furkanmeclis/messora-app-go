@@ -5873,6 +5873,13 @@ export interface components {
             priority: components['schemas']['CampaignPriority'];
             reaction_map?: components['schemas']['ReactionMap'];
             /**
+             * Format: uuid
+             * @description Departments mode: replies to the campaign go to this department while the reply window runs.
+             */
+            reply_department_id?: string | null;
+            /** @description Hours after a message of the campaign reached the customer during which a reply goes to reply_department_id. */
+            reply_window_hours?: number;
+            /**
              * Format: date-time
              * @description When it resumes by itself (limit frees up, or a scheduled resume).
              */
@@ -8526,6 +8533,13 @@ export interface components {
             phone_number_id?: string;
             priority?: components['schemas']['CampaignPriority'];
             reaction_map?: components['schemas']['ReactionMap'];
+            /**
+             * Format: uuid
+             * @description Departments mode only (422 otherwise): replies go to this active department.
+             */
+            reply_department_id?: string;
+            /** @description How long replies go to reply_department_id (default 72). */
+            reply_window_hours?: number;
             template_language: string;
             template_name: string;
             template_params?: components['schemas']['CampaignParams'];
@@ -13516,6 +13530,8 @@ export interface components {
             clear_max_mps?: boolean;
             /** @description Unlink the offer. */
             clear_offer?: boolean;
+            /** @description Replies follow the normal routing again. */
+            clear_reply_department?: boolean;
             /** Format: double */
             max_mps?: number;
             name?: string;
@@ -13528,6 +13544,12 @@ export interface components {
             phone_number_id?: string;
             priority?: components['schemas']['CampaignPriority'];
             reaction_map?: components['schemas']['ReactionMap'];
+            /**
+             * Format: uuid
+             * @description Departments mode only (422 otherwise): replies go to this active department.
+             */
+            reply_department_id?: string;
+            reply_window_hours?: number;
             template_language?: string;
             template_name?: string;
             template_params?: components['schemas']['CampaignParams'];

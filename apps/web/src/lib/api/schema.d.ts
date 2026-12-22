@@ -1805,6 +1805,30 @@ export interface paths {
         patch: operations['updateDepartmentSettings'];
         trace?: never;
     };
+    '/departments/routing': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The routing chain of Departments mode
+         * @description How a new customer conversation finds its department: the methods in their order (number, tag, ai, external) with whether each is on, the number and tag rules, and the AI confidence threshold. A conversation goes through the enabled methods in order; the first match places it, otherwise the default department takes it. A reply to a campaign with a reply department, and a conversation reopened within its department's reopen window, skip the chain.
+         */
+        get: operations['getDepartmentRouting'];
+        /**
+         * Change the routing chain
+         * @description Owners and admins replace the routing settings. `methods` is the order (each method at most once; methods left out are added after them, off); the rules lists replace the current rules and may name active departments only. `ai_threshold` is optional and keeps its value when left out.
+         */
+        put: operations['updateDepartmentRouting'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/departments/{departmentId}': {
         parameters: {
             query?: never;
@@ -14831,6 +14855,109 @@ export interface components {
             data: components['schemas']['DepartmentSettings'];
             meta: components['schemas']['Meta'];
         };
+        /** @enum {string} */
+        DepartmentRoutingMethod: 'number' | 'tag' | 'ai' | 'external';
+        /**
+         * @example {
+         *       "methods": [
+         *         {
+         *           "method": "number",
+         *           "enabled": true
+         *         },
+         *         {
+         *           "method": "tag",
+         *           "enabled": true
+         *         },
+         *         {
+         *           "method": "ai",
+         *           "enabled": false
+         *         },
+         *         {
+         *           "method": "external",
+         *           "enabled": false
+         *         }
+         *       ],
+         *       "number_rules": [
+         *         {
+         *           "phone_number_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d",
+         *           "department_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6e"
+         *         }
+         *       ],
+         *       "tag_rules": [
+         *         {
+         *           "tag_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c70",
+         *           "department_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f"
+         *         }
+         *       ],
+         *       "ai_threshold": 0.7
+         *     }
+         */
+        DepartmentRouting: {
+            /** @description Every method, in the order they run. */
+            methods: {
+                method: components['schemas']['DepartmentRoutingMethod'];
+                enabled: boolean;
+            }[];
+            number_rules: {
+                /** Format: uuid */
+                phone_number_id: string;
+                /** Format: uuid */
+                department_id: string;
+            }[];
+            /** @description In order; a contact with several of these tags goes by the first. */
+            tag_rules: {
+                /** Format: uuid */
+                tag_id: string;
+                /** Format: uuid */
+                department_id: string;
+            }[];
+            ai_threshold: number;
+        };
+        /**
+         * @example {
+         *       "methods": [
+         *         {
+         *           "method": "tag",
+         *           "enabled": true
+         *         },
+         *         {
+         *           "method": "number",
+         *           "enabled": true
+         *         }
+         *       ],
+         *       "number_rules": [],
+         *       "tag_rules": [
+         *         {
+         *           "tag_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c70",
+         *           "department_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f"
+         *         }
+         *       ],
+         *       "ai_threshold": 0.8
+         *     }
+         */
+        DepartmentRoutingInput: {
+            methods: {
+                method: components['schemas']['DepartmentRoutingMethod'];
+                enabled: boolean;
+            }[];
+            number_rules: {
+                /** Format: uuid */
+                phone_number_id: string;
+                /** Format: uuid */
+                department_id: string;
+            }[];
+            tag_rules: {
+                /** Format: uuid */
+                tag_id: string;
+                /** Format: uuid */
+                department_id: string;
+            }[];
+            ai_threshold?: number;
+        };
+        DepartmentRoutingResponse: {
+            data: components['schemas']['DepartmentRouting'];
+            meta: components['schemas']['Meta'];
+        };
         QuickReplyResponse: {
             data: components['schemas']['QuickReply'];
             meta: components['schemas']['Meta'];
@@ -17837,6 +17964,13 @@ export interface components {
              */
             eta_seconds?: number | null;
             reaction_map?: components['schemas']['ReactionMap'];
+            /**
+             * Format: uuid
+             * @description Departments mode: replies to the campaign go to this department while the reply window runs.
+             */
+            reply_department_id?: string | null;
+            /** @description Hours after a message of the campaign reached the customer during which a reply goes to reply_department_id. */
+            reply_window_hours?: number;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -17879,6 +18013,13 @@ export interface components {
              */
             max_mps?: number;
             reaction_map?: components['schemas']['ReactionMap'];
+            /**
+             * Format: uuid
+             * @description Departments mode only (422 otherwise): replies go to this active department.
+             */
+            reply_department_id?: string;
+            /** @description How long replies go to reply_department_id (default 72). */
+            reply_window_hours?: number;
         };
         /**
          * @example {
@@ -17909,6 +18050,14 @@ export interface components {
             max_mps?: number;
             clear_max_mps?: boolean;
             reaction_map?: components['schemas']['ReactionMap'];
+            /**
+             * Format: uuid
+             * @description Departments mode only (422 otherwise): replies go to this active department.
+             */
+            reply_department_id?: string;
+            /** @description Replies follow the normal routing again. */
+            clear_reply_department?: boolean;
+            reply_window_hours?: number;
         };
         /**
          * @example {
@@ -19882,7 +20031,8 @@ export interface components {
             | 'approval.decided'
             | 'department.created'
             | 'department.updated'
-            | 'department.archived';
+            | 'department.archived'
+            | 'conversation.routed';
         /**
          * @example {
          *       "type": "message.received",
@@ -29525,6 +29675,59 @@ export interface operations {
             401: components['responses']['Unauthorized'];
             403: components['responses']['Forbidden'];
             409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getDepartmentRouting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The routing settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentRoutingResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    updateDepartmentRouting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['DepartmentRoutingInput'];
+            };
+        };
+        responses: {
+            /** @description The routing settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentRoutingResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
             422: components['responses']['ValidationFailed'];
             429: components['responses']['RateLimited'];
             default: components['responses']['Error'];

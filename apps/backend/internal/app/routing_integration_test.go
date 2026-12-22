@@ -4,9 +4,11 @@ package app
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
@@ -38,7 +40,6 @@ func newRoutingEnv(t *testing.T) *routingEnv {
 		env.inputs = append(env.inputs, in)
 		return env.deferred, nil
 	})
-	t.Cleanup(func() { h.svc.messaging.SetRoutingHook(nil) })
 	return env
 }
 
@@ -120,5 +121,113 @@ func TestHookSeesReopen(t *testing.T) {
 	in := env.inputs[1]
 	if !in.Reopened || in.PrevClosedAt == nil || !in.PrevClosedAt.Equal(closed) || in.NewContact {
 		t.Fatalf("reopen input: %+v", in)
+	}
+}
+
+// routingMode is a workspace in Departments mode with Sales (the default)
+// and Support, an active message_received automation and the routing
+// hook of the router.
+func routingMode(t *testing.T) (h *harness, owner, sales, support, number string) {
+	h = newHarness(t)
+	owner, _ = h.connect()
+	sales = h.createDepartment(owner, "Satış", "sales")
+	support = h.createDepartment(owner, "Destek", "support")
+	h.enterDepartmentsMode(owner)
+	h.automation(owner, map[string]any{"name": "Price", "active": true, "trigger_type": "message_received",
+		"trigger": map[string]any{"match": "contains", "keywords": []string{"fiyat"}},
+		"steps":   []any{map[string]any{"type": "add_tag", "tag": "asked-price"}}})
+	if err := h.pool.QueryRow(h.ctx(), `SELECT id::text FROM phone_numbers LIMIT 1`).Scan(&number); err != nil {
+		t.Fatal(err)
+	}
+	return h, owner, sales, support, number
+}
+
+func (h *harness) evaluations() int {
+	return h.countRows(`SELECT count(*) FROM outbox_events WHERE topic = 'task:automation:evaluate'`)
+}
+
+func TestRoutingPlacesByNumberAndResumes(t *testing.T) {
+	h, owner, _, support, number := routingMode(t)
+	r := h.do(call{method: "PUT", path: "/api/v1/departments/routing", token: owner, body: map[string]any{
+		"methods":      []map[string]any{{"method": "number", "enabled": true}},
+		"number_rules": []map[string]any{{"phone_number_id": number, "department_id": support}}, "tag_rules": []any{}}})
+	h.expect(r, 200, "")
+	if m := r.data()["methods"].([]any); len(m) != 4 || m[0].(map[string]any)["method"] != "number" || m[1].(map[string]any)["enabled"] != false {
+		t.Fatalf("routing: %s", r.raw)
+	}
+	h.inbound(testCustomer, "wamid.route1", "fiyat nedir?", time.Now())
+	conv := h.conversationOf(testCustomer)
+	if n := h.count(`SELECT count(*) FROM conversations WHERE id = $1 AND routing_state = 'pending'`, conv); n != 1 {
+		t.Fatal("not pending")
+	}
+	if n := h.evaluations(); n != 0 {
+		t.Fatalf("automations ran before routing: %d", n)
+	}
+	h.pump(h.ctx(), 2)
+	if n := h.count(`SELECT count(*) FROM conversations WHERE id = $1 AND routing_state = 'placed' AND routing_reason = 'number' AND department_id = $2`,
+		conv, support); n != 1 {
+		t.Fatal("not placed by number")
+	}
+	if n := h.count(`SELECT count(*) FROM messages WHERE wamid = 'wamid.route1' AND department_id = $1`, support); n != 1 {
+		t.Fatal("message department not filled")
+	}
+	if n := h.evaluations(); n != 1 {
+		t.Fatalf("automations after routing: %d", n)
+	}
+	transfers := func() int {
+		return h.count(`SELECT count(*) FROM conversation_transfers WHERE conversation_id = $1 AND kind = 'route' AND detail ? 'tried'`, conv)
+	}
+	if transfers() != 1 {
+		t.Fatal("transfer row")
+	}
+
+	// Placing is idempotent: the task again changes nothing.
+	payload := []byte(`{"conversation_id":"` + conv + `","message_id":"` + uuid.Nil.String() + `"}`)
+	if err := h.svc.router.HandleRoute(h.ctx(), payload); err != nil || transfers() != 1 {
+		t.Fatalf("second route: %v, %d transfers", err, transfers())
+	}
+	// A next message of the open conversation keeps its department.
+	h.inbound(testCustomer, "wamid.route2", "fiyat?", time.Now())
+	if n := h.evaluations(); n != 2 || h.count(`SELECT count(*) FROM conversations WHERE id = $1 AND routing_state = 'placed'`, conv) != 1 {
+		t.Fatalf("second message: %d evaluations", n)
+	}
+	// Rules name active departments only.
+	h.expect(h.do(call{method: "PUT", path: "/api/v1/departments/routing", token: owner, body: map[string]any{
+		"methods": []any{}, "number_rules": []map[string]any{{"phone_number_id": number, "department_id": uuid.NewString()}}, "tag_rules": []any{}}}),
+		422, "VALIDATION_ERROR")
+}
+
+func TestRoutingDefaultAndCampaignReply(t *testing.T) {
+	h, owner, sales, support, number := routingMode(t)
+	h.inbound(testCustomer, "wamid.def1", "merhaba", time.Now().Add(-time.Hour))
+	h.pump(h.ctx(), 2)
+	conv := h.conversationOf(testCustomer)
+	if n := h.count(`SELECT count(*) FROM conversations WHERE id = $1 AND routing_reason = 'default' AND department_id = $2`, conv, sales); n != 1 {
+		t.Fatal("not placed in the default")
+	}
+	// A campaign with Support as its reply department reached the
+	// customer: the reply goes to Support at once, without routing.
+	h.ownerExec(`UPDATE conversations SET status = 'closed', closed_at = now() WHERE id = $1`, conv)
+	cid := h.campaignReached(number, "Promo", time.Now().Add(-time.Hour))
+	h.ownerExec(`UPDATE campaigns SET reply_department_id = $2, reply_window_hours = 72 WHERE id = $1`, cid, support)
+	h.inbound(testCustomer, "wamid.camp1", "kampanya için yazıyorum", time.Now())
+	if n := h.count(`SELECT count(*) FROM conversations WHERE id = $1 AND routing_state = 'placed' AND routing_reason = 'campaign' AND department_id = $2`,
+		conv, support); n != 1 {
+		t.Fatal("campaign reply not in Support")
+	}
+	r := h.do(call{method: "GET", path: "/api/v1/campaigns/" + cid, token: owner})
+	h.expect(r, 200, "")
+	if r.data()["reply_department_id"] != support || r.data()["reply_window_hours"] != float64(72) {
+		t.Fatalf("campaign: %s", r.raw)
+	}
+	// Outside Departments mode a campaign cannot name a reply department.
+	h.expect(h.do(call{method: "PATCH", path: "/api/v1/departments/settings", token: owner, body: map[string]any{"setup_completed": false}}), 200, "")
+	r = h.do(call{method: "POST", path: "/api/v1/tags", token: owner, body: map[string]any{"name": "vip"}})
+	h.expect(r, 201, "")
+	r = h.do(call{method: "POST", path: "/api/v1/campaigns", token: owner, body: map[string]any{"name": "Promo 2", "template_name": "order_update",
+		"template_language": "en", "audience": map[string]any{"tag_id": r.data()["id"]}, "reply_department_id": support}})
+	h.expect(r, 422, "VALIDATION_ERROR")
+	if !strings.Contains(string(r.raw), "extension_inactive") {
+		t.Fatalf("refusal: %s", r.raw)
 	}
 }

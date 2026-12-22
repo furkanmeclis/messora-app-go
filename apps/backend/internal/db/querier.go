@@ -53,6 +53,7 @@ type Querier interface {
 	// Campaigns that are sending (or about to) through the account's numbers.
 	ActiveCampaignsOfAccount(ctx context.Context, accountID uuid.UUID) ([]ActiveCampaignsOfAccountRow, error)
 	ActiveCreditTotals(ctx context.Context, now time.Time) (ActiveCreditTotalsRow, error)
+	ActiveDepartments(ctx context.Context) ([]Department, error)
 	// The platform admin panel's overview and a company's insight
 	// (internal/modules/platform: overview.go, insight.go). Days are calendar
 	// days in Europe/Istanbul. A time that may be missing comes as 'epoch' (sqlc
@@ -518,6 +519,7 @@ type Querier interface {
 	DeleteMediaOfMessage(ctx context.Context, messageID *uuid.UUID) ([]*string, error)
 	// Its sessions and refresh tokens go with it (ON DELETE CASCADE).
 	DeleteMobileDevice(ctx context.Context, arg DeleteMobileDeviceParams) (int64, error)
+	DeleteNumberRules(ctx context.Context) error
 	DeleteOffer(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteOldExtensionDeliveries(ctx context.Context) (int64, error)
 	DeleteOldIdempotencyKeys(ctx context.Context) (int64, error)
@@ -547,6 +549,7 @@ type Querier interface {
 	// The person ended the authorization at the provider. A link made after
 	// that (they came back) stays.
 	DeleteRevokedIdentity(ctx context.Context, arg DeleteRevokedIdentityParams) (uuid.UUID, error)
+	DeleteRoutingMethods(ctx context.Context) error
 	DeleteSavedCard(ctx context.Context, id uuid.UUID) (SavedCard, error)
 	DeleteSegment(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteSetting(ctx context.Context, key string) error
@@ -560,6 +563,7 @@ type Querier interface {
 	DeleteSupportAttachment(ctx context.Context, id uuid.UUID) error
 	DeleteSupportCannedResponse(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteTag(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteTagRules(ctx context.Context) error
 	DeleteTaxRate(ctx context.Context, id uuid.UUID) (TaxRate, error)
 	DeleteTemplate(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteTemplateDraft(ctx context.Context, id uuid.UUID) (int64, error)
@@ -574,6 +578,9 @@ type Querier interface {
 	// from before the deletion is not processed yet.
 	DeleteWebhookForget(ctx context.Context, arg DeleteWebhookForgetParams) error
 	DeleteWhatsAppAccount(ctx context.Context, id uuid.UUID) (int64, error)
+	// The department of the contact's first tag rule (by position).
+	DepartmentForContactTags(ctx context.Context, contactID uuid.UUID) (uuid.UUID, error)
+	DepartmentForNumber(ctx context.Context, phoneNumberID uuid.UUID) (uuid.UUID, error)
 	// Switches an active endpoint off; 0 rows when it already was off (so the
 	// admins are told once).
 	DisableWebhookEndpoint(ctx context.Context, arg DisableWebhookEndpointParams) (int64, error)
@@ -1156,6 +1163,7 @@ type Querier interface {
 	InsertMetaUserPreference(ctx context.Context, arg InsertMetaUserPreferenceParams) (MetaUserPreference, error)
 	InsertNotification(ctx context.Context, arg InsertNotificationParams) (Notification, error)
 	InsertNotificationReceipt(ctx context.Context, arg InsertNotificationReceiptParams) (int64, error)
+	InsertNumberRule(ctx context.Context, arg InsertNumberRuleParams) error
 	// The MCP server's OAuth 2.1 authorization server
 	// (docs/MCP.md). Clients are global; grants, codes and tokens belong to a
 	// tenant (row-level security).
@@ -1232,6 +1240,7 @@ type Querier interface {
 	// panel). A second trial of the same extension violates
 	// tenant_extension_rights_one_trial.
 	InsertRight(ctx context.Context, arg InsertRightParams) (TenantExtensionRight, error)
+	InsertRoutingMethod(ctx context.Context, arg InsertRoutingMethodParams) error
 	InsertSegment(ctx context.Context, arg InsertSegmentParams) (Segment, error)
 	InsertSettingIfAbsent(ctx context.Context, arg InsertSettingIfAbsentParams) (int64, error)
 	// A taken code (or an existing row) inserts nothing; the caller retries
@@ -1256,6 +1265,7 @@ type Querier interface {
 	// ── Exchange rates (platform) ───────────────────────────────────────────────
 	// One row per bulletin day and currency: a bulletin fetched again adds nothing.
 	InsertTCMBRate(ctx context.Context, arg InsertTCMBRateParams) (int64, error)
+	InsertTagRule(ctx context.Context, arg InsertTagRuleParams) error
 	InsertTaxRate(ctx context.Context, arg InsertTaxRateParams) (TaxRate, error)
 	// ── Tech Provider / Embedded Signup ────────────────────────────────────────
 	// The account of an Embedded Signup; disabled until the onboarding finishes.
@@ -1313,6 +1323,9 @@ type Querier interface {
 	LatestAccountDeletion(ctx context.Context, userID uuid.UUID) (AccountDeletion, error)
 	// The reference rate: the newest one applied (TCMB's or set by hand).
 	LatestAppliedRate(ctx context.Context, currency string) (LatestAppliedRateRow, error)
+	// The reply department of the latest campaign message that reached the
+	// contact on the number, while its reply window runs (D21).
+	LatestCampaignReplyDepartment(ctx context.Context, arg LatestCampaignReplyDepartmentParams) (uuid.UUID, error)
 	// ── Campaign attribution ────────────────────────────────────────────────────
 	// The latest campaign message that reached the contact on the number at or
 	// before @at (accepted by Meta, not failed). Attribution then applies the
@@ -1548,6 +1561,7 @@ type Querier interface {
 	// The onboarding each coexistence number is connected with. It has the
 	// state of both syncs, those of earlier onboardings included.
 	ListNumberOnboardings(ctx context.Context) ([]ListNumberOnboardingsRow, error)
+	ListNumberRules(ctx context.Context) ([]ListNumberRulesRow, error)
 	// Coexistence numbers connected in the last quarter of an hour whose
 	// is_on_biz_app Meta did not know yet. Later the hourly signal sync reads it.
 	ListNumbersWithoutBizAppState(ctx context.Context) ([]ListNumbersWithoutBizAppStateRow, error)
@@ -1671,6 +1685,9 @@ type Querier interface {
 	ListRolePermissions(ctx context.Context) ([]ListRolePermissionsRow, error)
 	// ── Roles ───────────────────────────────────────────────────────────────────
 	ListRoles(ctx context.Context) ([]Role, error)
+	// Routing of Departments mode (internal/modules/departments, migration
+	// 00138).
+	ListRoutingMethods(ctx context.Context) ([]ListRoutingMethodsRow, error)
 	// ── Stored cards ────────────────────────────────────────────────────────────
 	ListSavedCards(ctx context.Context) ([]SavedCard, error)
 	// ── Segments ────────────────────────────────────────────────────────────────
@@ -1695,6 +1712,7 @@ type Querier interface {
 	ListSupportTicketEmailIDs(ctx context.Context, ticketID uuid.UUID) ([]string, error)
 	// The workspace's tickets, latest activity first.
 	ListSupportTickets(ctx context.Context, arg ListSupportTicketsParams) ([]ListSupportTicketsRow, error)
+	ListTagRules(ctx context.Context) ([]ListTagRulesRow, error)
 	// ── Tags ────────────────────────────────────────────────────────────────────
 	ListTags(ctx context.Context) ([]ListTagsRow, error)
 	// ── Taxes ───────────────────────────────────────────────────────────────────
@@ -1776,6 +1794,7 @@ type Querier interface {
 	LockConversation(ctx context.Context, id uuid.UUID) (Conversation, error)
 	// ── Conversations (inbox) ───────────────────────────────────────────────────
 	LockConversationByThread(ctx context.Context, arg LockConversationByThreadParams) (Conversation, error)
+	LockConversationForRouting(ctx context.Context, id uuid.UUID) (Conversation, error)
 	LockConversationsOfContact(ctx context.Context, contactID uuid.UUID) ([]Conversation, error)
 	LockExtensionConnection(ctx context.Context, id uuid.UUID) (ExtensionConnection, error)
 	// Serialises two uploads of the same content in one tenant.
@@ -2292,6 +2311,7 @@ type Querier interface {
 	SetCampaignOffer(ctx context.Context, arg SetCampaignOfferParams) error
 	SetCampaignPauseInfo(ctx context.Context, arg SetCampaignPauseInfoParams) (Campaign, error)
 	SetCampaignReactionMap(ctx context.Context, arg SetCampaignReactionMapParams) (Campaign, error)
+	SetCampaignReplyDepartment(ctx context.Context, arg SetCampaignReplyDepartmentParams) error
 	SetCampaignResumeAt(ctx context.Context, arg SetCampaignResumeAtParams) (Campaign, error)
 	// Generic transition guarded by the allowed source states.
 	SetCampaignStatus(ctx context.Context, arg SetCampaignStatusParams) (Campaign, error)

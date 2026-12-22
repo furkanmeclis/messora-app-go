@@ -146,6 +146,8 @@ const webhooks: Messages['webhooks'] = {
         department_updated:
             'Sono cambiati i campi, i membri o l’indicatore predefinito di un reparto.',
         department_archived: 'Un reparto è stato archiviato.',
+        conversation_routed:
+            'Una conversazione è stata assegnata a un reparto dall’instradamento.',
     },
     form: {
         steps: {

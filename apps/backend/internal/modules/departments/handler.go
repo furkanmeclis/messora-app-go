@@ -5,6 +5,8 @@ import (
 	"log/slog"
 	"net/http"
 
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
@@ -208,4 +210,69 @@ func (h *Handler) UpdateDepartmentSettings(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	httpx.JSON(w, r, http.StatusOK, settingsToAPI(s))
+}
+
+func routingToAPI(rt Routing) api.DepartmentRouting {
+	var out api.DepartmentRouting
+	out.AiThreshold = float32(rt.AIThreshold)
+	for _, m := range rt.Methods {
+		out.Methods = append(out.Methods, struct {
+			Enabled bool                        `json:"enabled"`
+			Method  api.DepartmentRoutingMethod `json:"method"`
+		}{Enabled: m.Enabled, Method: api.DepartmentRoutingMethod(m.Method)})
+	}
+	out.NumberRules = make([]struct {
+		DepartmentId  openapi_types.UUID `json:"department_id"`
+		PhoneNumberId openapi_types.UUID `json:"phone_number_id"`
+	}, len(rt.NumberRules))
+	for i, r := range rt.NumberRules {
+		out.NumberRules[i].DepartmentId, out.NumberRules[i].PhoneNumberId = r.DepartmentID, r.PhoneNumberID
+	}
+	out.TagRules = make([]struct {
+		DepartmentId openapi_types.UUID `json:"department_id"`
+		TagId        openapi_types.UUID `json:"tag_id"`
+	}, len(rt.TagRules))
+	for i, r := range rt.TagRules {
+		out.TagRules[i].DepartmentId, out.TagRules[i].TagId = r.DepartmentID, r.TagID
+	}
+	return out
+}
+
+// GetDepartmentRouting implements api.ServerInterface.
+func (h *Handler) GetDepartmentRouting(w http.ResponseWriter, r *http.Request) {
+	rt, err := h.svc.Routing(r.Context())
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, routingToAPI(rt))
+}
+
+// UpdateDepartmentRouting implements api.ServerInterface.
+func (h *Handler) UpdateDepartmentRouting(w http.ResponseWriter, r *http.Request) {
+	var req api.DepartmentRoutingInput
+	if err := httpx.Decode(r, &req); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	in := RoutingInput{}
+	for _, m := range req.Methods {
+		in.Methods = append(in.Methods, MethodState{Method: string(m.Method), Enabled: m.Enabled})
+	}
+	for _, n := range req.NumberRules {
+		in.NumberRules = append(in.NumberRules, NumberRule{PhoneNumberID: n.PhoneNumberId, DepartmentID: n.DepartmentId})
+	}
+	for _, t := range req.TagRules {
+		in.TagRules = append(in.TagRules, TagRule{TagID: t.TagId, DepartmentID: t.DepartmentId})
+	}
+	if req.AiThreshold != nil {
+		v := float64(*req.AiThreshold)
+		in.AIThreshold = &v
+	}
+	rt, err := h.svc.UpdateRouting(r.Context(), principal.From(r.Context()), in)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, routingToAPI(rt))
 }

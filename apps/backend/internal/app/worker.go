@@ -24,6 +24,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/departments"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/google"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
@@ -284,6 +285,7 @@ func RunWorker(ctx context.Context) error {
 	})
 
 	registerSearch(mux, svc.indexer, sysPool, log)
+	registerDepartments(mux, svc.router)
 	// Changed records reach the search engine through search_outbox
 	// (triggers) and this relay; tasks are tenant-tagged, so the fair share
 	// above applies to indexing too.
@@ -692,6 +694,19 @@ func opsFailedJobHint(pool *pgxpool.Pool, log *slog.Logger) func(context.Context
 }
 
 // registerNotify handles the notification tasks (docs/NOTIFICATIONS.md).
+// registerDepartments wires the routing tasks of Departments mode.
+func registerDepartments(mux *asynq.ServeMux, r *departments.Router) {
+	skip := func(err error) error {
+		if errors.Is(err, departments.ErrBadPayload) {
+			return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
+		}
+		return err
+	}
+	mux.HandleFunc(departments.TypeRoute, func(ctx context.Context, t *asynq.Task) error {
+		return skip(r.HandleRoute(ctx, t.Payload()))
+	})
+}
+
 func registerNotify(mux *asynq.ServeMux, n *notify.Service, log *slog.Logger) {
 	skip := func(err error) error {
 		if errors.Is(err, notify.ErrBadPayload) {
