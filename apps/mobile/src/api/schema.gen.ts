@@ -12831,6 +12831,8 @@ export interface components {
             name: string;
         };
         UpdateMeRequest: {
+            /** @description The person's region; language and time zone stay as they are. */
+            country?: string;
             locale?: string;
             name?: components["schemas"]["PersonName"];
             timezone?: string;
@@ -12901,6 +12903,8 @@ export interface components {
             meta: components["schemas"]["Meta"];
         };
         User: {
+            /** @description Where the person works (ISO 3166-1 alpha-2). It suggests their language and time zone and picks the legal texts they are shown (KVKK in Türkiye); it never changes how the company is billed. */
+            country?: string;
             /** Format: date-time */
             created_at: string;
             email: string;

@@ -16,6 +16,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/crypto"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer/templates"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/ratelimit"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/region"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
@@ -517,17 +518,24 @@ func (s *Service) UpdateMe(ctx context.Context, p *principal.Principal, req api.
 		}
 		req.Name = &n
 	}
+	// The region only suggests a language and time zone (the clients offer
+	// them); nothing else of the profile changes with it.
+	if req.Country != nil && !region.Valid(*req.Country) {
+		return api.Me{}, errCountry
+	}
 	err := s.tx(ctx, func(q *db.Queries) error {
 		before, err := q.GetUserByID(ctx, p.ID)
 		if err != nil {
 			return err
 		}
-		after, err := q.UpdateProfile(ctx, db.UpdateProfileParams{ID: p.ID, Name: req.Name, Locale: req.Locale, Timezone: req.Timezone})
+		after, err := q.UpdateProfile(ctx, db.UpdateProfileParams{ID: p.ID, Name: req.Name, Locale: req.Locale, Timezone: req.Timezone,
+			Country: req.Country})
 		if err != nil {
 			return err
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: "user.profile_update", EntityType: "user", EntityID: uuidPtr(p.ID),
-			Changes: diff(map[string][2]any{"name": {before.Name, after.Name}, "locale": {before.Locale, after.Locale}, "timezone": {before.Timezone, after.Timezone}})})
+			Changes: diff(map[string][2]any{"name": {before.Name, after.Name}, "locale": {before.Locale, after.Locale}, "timezone": {before.Timezone, after.Timezone},
+				"country": {before.Country, after.Country}})})
 	})
 	if err != nil {
 		return api.Me{}, err

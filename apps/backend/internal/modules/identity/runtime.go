@@ -65,4 +65,8 @@ func (s *Service) PublicLinks(ctx context.Context, c *api.AuthCapabilities) {
 		help = rt.Branding.SupportURL
 	}
 	c.Links.Privacy, c.Links.Terms, c.Links.Help, c.Links.Support = rt.Legal.PrivacyURL, rt.Legal.TermsURL, help, rt.Branding.SupportURL
+	if rt.Legal.KVKKURL != "" {
+		kvkk := rt.Legal.KVKKURL
+		c.Links.Kvkk = &kvkk
+	}
 }

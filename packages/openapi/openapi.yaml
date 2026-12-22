@@ -16433,6 +16433,12 @@ components:
         mfa_enabled: { type: boolean }
         locale: { type: string }
         timezone: { type: string }
+        country:
+          type: string
+          description: >-
+            Where the person works (ISO 3166-1 alpha-2). It suggests their
+            language and time zone and picks the legal texts they are shown
+            (KVKK in Türkiye); it never changes how the company is billed.
         last_login_at: { type: [string, "null"], format: date-time }
         created_at: { type: string, format: date-time }
 
@@ -16580,6 +16586,7 @@ components:
             terms: { type: string }
             help: { type: string }
             support: { type: string }
+            kvkk: { type: string, description: "The KVKK disclosure, shown to people in Türkiye." }
         passkeys:
           type: boolean
           description: Passkeys work at this address (the platform's own hosts; not custom domains).
@@ -16598,6 +16605,10 @@ components:
         name: { $ref: "#/components/schemas/PersonName" }
         locale: { type: string, pattern: '^[a-z]{2}(-[A-Z]{2})?$' }
         timezone: { type: string, minLength: 1, maxLength: 64 }
+        country:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: The person's region; language and time zone stay as they are.
 
     ChangePasswordRequest:
       type: object
@@ -23933,6 +23944,7 @@ components:
         locked_until: { type: [string, "null"], format: date-time }
         last_login_at: { type: [string, "null"], format: date-time }
         created_at: { type: string, format: date-time }
+        country: { type: string, description: "The person's region (ISO 3166-1 alpha-2)." }
 
     PlatformAdminAccount:
       type: object
@@ -24624,6 +24636,7 @@ components:
         terms_url: { type: string, maxLength: 500 }
         cookies_url: { type: string, maxLength: 500 }
         data_request_url: { type: string, maxLength: 500 }
+        kvkk_url: { type: string, maxLength: 500, description: The KVKK disclosure shown to people in Türkiye; empty hides the link. }
     PlatformRuntimeSettings:
       type: object
       required: [signup, fairness, media, branding, legal, flags, catalogue]

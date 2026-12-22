@@ -262,12 +262,12 @@ func (s *Service) UserPage(ctx context.Context, p api.ListPlatformUsersParams) (
 		w.add("(u.totp_confirmed_at IS NOT NULL) = $?", *p.Mfa)
 	}
 	cols := `u.id, u.email, u.name, u.status, u.totp_confirmed_at, u.locked_until, u.last_login_at, u.created_at, u.email_verified_at,
-		u.is_platform_admin, u.password_reset_required, (SELECT count(*) FROM tenant_memberships m WHERE m.user_id = u.id)`
+		u.is_platform_admin, u.password_reset_required, (SELECT count(*) FROM tenant_memberships m WHERE m.user_id = u.id), u.country`
 	return runPage(ctx, s, "users u", w, order, lim, offset, after, numbered, cols, func(r pgx.Rows) (api.PlatformUser, uuid.UUID, error) {
 		var u db.User
 		var n int64
 		if err := r.Scan(&u.ID, &u.Email, &u.Name, &u.Status, &u.TotpConfirmedAt, &u.LockedUntil, &u.LastLoginAt, &u.CreatedAt,
-			&u.EmailVerifiedAt, &u.IsPlatformAdmin, &u.PasswordResetRequired, &n); err != nil {
+			&u.EmailVerifiedAt, &u.IsPlatformAdmin, &u.PasswordResetRequired, &n, &u.Country); err != nil {
 			return api.PlatformUser{}, uuid.Nil, err
 		}
 		return userView(u, n), u.ID, nil

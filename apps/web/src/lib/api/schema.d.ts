@@ -12269,6 +12269,8 @@ export interface components {
             mfa_enabled: boolean;
             locale: string;
             timezone: string;
+            /** @description Where the person works (ISO 3166-1 alpha-2). It suggests their language and time zone and picks the legal texts they are shown (KVKK in Türkiye); it never changes how the company is billed. */
+            country?: string;
             /** Format: date-time */
             last_login_at?: string | null;
             /** Format: date-time */
@@ -12367,6 +12369,8 @@ export interface components {
                 terms: string;
                 help: string;
                 support: string;
+                /** @description The KVKK disclosure, shown to people in Türkiye. */
+                kvkk?: string;
             };
             /** @description Passkeys work at this address (the platform's own hosts; not custom domains). */
             passkeys?: boolean;
@@ -12379,6 +12383,8 @@ export interface components {
             name?: components['schemas']['PersonName'];
             locale?: string;
             timezone?: string;
+            /** @description The person's region; language and time zone stay as they are. */
+            country?: string;
         };
         ChangePasswordRequest: {
             current_password: string;
@@ -20568,6 +20574,8 @@ export interface components {
             last_login_at: string | null;
             /** Format: date-time */
             created_at: string;
+            /** @description The person's region (ISO 3166-1 alpha-2). */
+            country?: string;
         };
         PlatformAdminAccount: {
             /** Format: uuid */
@@ -21429,6 +21437,8 @@ export interface components {
             terms_url: string;
             cookies_url: string;
             data_request_url: string;
+            /** @description The KVKK disclosure shown to people in Türkiye; empty hides the link. */
+            kvkk_url?: string;
         };
         PlatformRuntimeSettings: {
             signup: components['schemas']['PlatformSignupSettings'];

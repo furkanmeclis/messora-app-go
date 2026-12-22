@@ -275,3 +275,57 @@ func TestMeCarriesTenantCountry(t *testing.T) {
 		t.Fatalf("me: %s", r.raw)
 	}
 }
+
+func TestUpdateMeSetsCountry(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.setupOwner()
+	r := h.do(call{method: "PATCH", path: "/api/v1/me", token: owner, body: map[string]any{"country": "DE"}})
+	h.expect(r, 200, "")
+	u := r.data()["user"].(map[string]any)
+	// The language and time zone stay: the clients only suggest the region's.
+	if u["country"] != "DE" || u["locale"] == "de" {
+		t.Fatalf("me: %s", r.raw)
+	}
+	var ch map[string]any
+	if err := h.owner.QueryRow(context.Background(), `SELECT changes FROM audit_logs WHERE tenant_id = $1 AND action = 'user.profile_update' ORDER BY occurred_at DESC LIMIT 1`,
+		h.tenantID).Scan(&ch); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := ch["country"]; !ok {
+		t.Fatalf("audit %v", ch)
+	}
+	r = h.do(call{method: "GET", path: "/api/v1/users", token: owner})
+	h.expect(r, 200, "")
+}
+
+// The store app 1.0.1 sends no country: it stays.
+func TestUpdateMeWithoutCountryKeepsIt(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.setupOwner()
+	h.expect(h.do(call{method: "PATCH", path: "/api/v1/me", token: owner, body: map[string]any{"country": "FR"}}), 200, "")
+	r := h.do(call{method: "PATCH", path: "/api/v1/me", token: owner, body: map[string]any{"name": "Ayşe"}})
+	h.expect(r, 200, "")
+	if u := r.data()["user"].(map[string]any); u["country"] != "FR" || u["name"] != "Ayşe" {
+		t.Fatalf("me: %s", r.raw)
+	}
+}
+
+func TestUpdateMeInvalidCountry(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.setupOwner()
+	for _, c := range []string{"de", "XX"} {
+		r := h.do(call{method: "PATCH", path: "/api/v1/me", token: owner, body: map[string]any{"country": c}})
+		if r.status != 422 || !fieldError(r, "country") {
+			t.Errorf("%s: %d %s", c, r.status, r.raw)
+		}
+	}
+}
+
+func TestCapabilitiesKVKKLink(t *testing.T) {
+	h := newHarness(t)
+	r := h.do(call{host: platformHost, method: "GET", path: "/api/v1/auth/capabilities"})
+	h.expect(r, 200, "")
+	if l := r.data()["links"].(map[string]any); l["kvkk"] != "https://messora.tech/legal/kvkk" {
+		t.Fatalf("links: %v", l)
+	}
+}

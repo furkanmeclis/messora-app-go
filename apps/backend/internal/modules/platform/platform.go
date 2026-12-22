@@ -737,7 +737,8 @@ func (s *Service) DeleteDomain(ctx context.Context, id uuid.UUID) error {
 func userView(u db.User, memberships int64) api.PlatformUser {
 	return api.PlatformUser{Id: u.ID, Email: u.Email, Name: u.Name, Status: api.PlatformUserStatus(u.Status), IsPlatformAdmin: u.IsPlatformAdmin,
 		MfaEnabled: u.TotpConfirmedAt != nil, EmailVerified: u.EmailVerifiedAt != nil, PasswordResetRequired: u.PasswordResetRequired,
-		MembershipCount: memberships, LockedUntil: u.LockedUntil, LastLoginAt: u.LastLoginAt, CreatedAt: u.CreatedAt}
+		MembershipCount: memberships, LockedUntil: u.LockedUntil, LastLoginAt: u.LastLoginAt, CreatedAt: u.CreatedAt,
+		Country: &u.Country}
 }
 
 // User returns an account with its memberships.
