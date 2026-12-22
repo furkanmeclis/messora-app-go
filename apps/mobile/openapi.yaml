@@ -7523,6 +7523,23 @@ components:
         - data
         - meta
       type: object
+    CountrySource:
+      description: 'Who set the company''s region: chosen at sign-up, derived from
+        the sign-up language (no choice sent), the owner in Settings, the platform
+        admin, or the region migration.'
+      enum:
+        - signup
+        - derived
+        - owner
+        - admin
+        - backfill
+      type: string
+      x-enum-varnames:
+        - CountrySourceSignup
+        - CountrySourceDerived
+        - CountrySourceOwner
+        - CountrySourceAdmin
+        - CountrySourceBackfill
     CreateAIProviderRequest:
       additionalProperties: false
       properties:
@@ -10194,6 +10211,10 @@ components:
               description: The workspace's own public API base URL (url + /api/v1).
                 API keys of this workspace work only there; there is no shared API
                 host.
+              type: string
+            country:
+              description: The company's region (ISO 3166-1 alpha-2); it decides how
+                the company is billed.
               type: string
             id:
               format: uuid
@@ -18036,6 +18057,55 @@ components:
         - scopes
         - checked_at
         - warning
+      type: object
+    WorkspaceRegion:
+      properties:
+        billing:
+          $ref: '#/components/schemas/WorkspaceRegionBilling'
+        country:
+          pattern: ^[A-Z]{2}$
+          type: string
+        locked:
+          description: The company has billing documents; only Messora support can
+            change the region.
+          type: boolean
+        source:
+          $ref: '#/components/schemas/CountrySource'
+      required:
+        - country
+        - source
+        - locked
+        - billing
+      type: object
+    WorkspaceRegionBilling:
+      description: What the region means for payment.
+      properties:
+        currency:
+          $ref: '#/components/schemas/BillingCurrency'
+        provider:
+          description: The card payment provider.
+          enum:
+            - paytr
+          type: string
+          x-enum-varnames:
+            - RegionProviderPaytr
+        tax_included_name:
+          description: The tax on the company's documents (e.g. KDV); absent when
+            no rate applies.
+          type: string
+      required:
+        - currency
+        - provider
+      type: object
+    WorkspaceRegionResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/WorkspaceRegion'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
       type: object
   securitySchemes:
     apiKey:
@@ -25958,6 +26028,30 @@ paths:
         - session:
             - settings.update
       summary: Change the workspace quiet hours
+      tags:
+        - settings
+      x-mobile: true
+  /settings/region:
+    get:
+      description: 'The company''s country (ISO 3166-1 alpha-2). It decides how the
+        company is billed (Türkiye: TL with KDV; every other country: US dollars)
+        and is the region the İYS module reads; every other feature is open to every
+        region. `locked` is true once the company has a proforma or an invoice: then
+        only Messora support can change it.'
+      operationId: getWorkspaceRegion
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceRegionResponse'
+          description: Region
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - settings.read
+      summary: The company's region and what it means for billing
       tags:
         - settings
       x-mobile: true

@@ -149,7 +149,8 @@ func strPtr(v string) *string {
 func tenantView(t db.Tenant) api.PlatformTenant {
 	return api.PlatformTenant{Id: t.ID, Slug: t.Slug, Name: t.Name, PlanKey: t.PlanKey, Status: api.TenantStatus(t.Status),
 		SubscriptionStatus: api.SubscriptionStatus(t.SubscriptionStatus), TrialEndsAt: t.TrialEndsAt,
-		SuspendedAt: t.SuspendedAt, SuspendedReason: t.SuspendedReason, CreatedAt: t.CreatedAt}
+		SuspendedAt: t.SuspendedAt, SuspendedReason: t.SuspendedReason, CreatedAt: t.CreatedAt,
+		Country: &t.Country, CountrySource: (*api.CountrySource)(&t.CountrySource)}
 }
 
 func (s *Service) domainView(ctx context.Context, d db.TenantDomain) api.PlatformDomain {
@@ -200,7 +201,7 @@ func (s *Service) Tenant(ctx context.Context, id uuid.UUID) (api.PlatformTenantD
 	v := tenantView(t)
 	out := api.PlatformTenantDetail{Id: v.Id, Slug: v.Slug, Name: v.Name, PlanKey: v.PlanKey, Status: v.Status, SubscriptionStatus: v.SubscriptionStatus,
 		TrialEndsAt: v.TrialEndsAt, SuspendedAt: v.SuspendedAt, SuspendedReason: v.SuspendedReason, CreatedAt: v.CreatedAt,
-		MemberCount: members, Domains: make([]api.PlatformDomain, 0, len(domains))}
+		MemberCount: members, Domains: make([]api.PlatformDomain, 0, len(domains)), Country: v.Country, CountrySource: v.CountrySource}
 	out.Owners = make([]struct {
 		Email string    `json:"email"`
 		Id    uuid.UUID `json:"id"`
@@ -420,6 +421,8 @@ type TenantPatch struct {
 	SetTrial     bool
 	TrialEndsAt  *time.Time
 	Subscription *string
+	// Country changes the region (source admin), with CountryReason.
+	Country, CountryReason *string
 }
 
 // UpdateTenant renames a company or changes its trial.
@@ -430,6 +433,14 @@ func (s *Service) UpdateTenant(ctx context.Context, id uuid.UUID, p TenantPatch)
 			return api.PlatformTenantDetail{}, apperr.Validation("name", "Enter the company's name")
 		}
 		p.Name = &n
+	}
+	if p.Country != nil {
+		if !region.Valid(*p.Country) {
+			return api.PlatformTenantDetail{}, apperr.Validation("country", "Choose a country")
+		}
+		if p.CountryReason == nil || strings.TrimSpace(*p.CountryReason) == "" {
+			return api.PlatformTenantDetail{}, apperr.Validation("country_reason", "Say why the region changes")
+		}
 	}
 	err := s.inTenant(ctx, id, func(q *db.Queries) error {
 		before, err := q.GetTenantForUpdate(pctx(ctx), id)
@@ -453,6 +464,15 @@ func (s *Service) UpdateTenant(ctx context.Context, id uuid.UUID, p TenantPatch)
 		}
 		if before.SubscriptionStatus != after.SubscriptionStatus {
 			changes["subscription_status"] = []string{before.SubscriptionStatus, after.SubscriptionStatus}
+		}
+		// The region: issued documents keep their currency, new proformas
+		// follow the new region (docs/BILLING.md "Currency").
+		if p.Country != nil {
+			if after, err = q.SetTenantCountry(pctx(ctx), db.SetTenantCountryParams{ID: id, Country: *p.Country, CountrySource: "admin"}); err != nil {
+				return err
+			}
+			changes["country"] = []string{before.Country, after.Country}
+			changes["country_reason"] = strings.TrimSpace(*p.CountryReason)
 		}
 		if err := audit.RecordInTenant(pctx(ctx), q, audit.Entry{Action: "tenant.update", EntityType: "tenant", EntityID: &id, Changes: changes}); err != nil {
 			return err

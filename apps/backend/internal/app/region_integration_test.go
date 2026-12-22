@@ -4,7 +4,9 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -165,4 +167,111 @@ func TestPlatformCreateTenantCountry(t *testing.T) {
 		t.Errorf("default company region %s", got)
 	}
 	h.expect(h.admin(admin, "POST", "/tenants", map[string]any{"name": "Xx", "slug": "xx-ltd", "country": "XX"}), 422, "VALIDATION_ERROR")
+}
+
+// openProforma gives the harness's tenant its first billing document.
+func (h *harness) openProforma(owner string) string {
+	h.t.Helper()
+	h.setupSeller()
+	trialEnd := time.Now().Add(3 * 24 * time.Hour)
+	h.setSubscription("trial", &trialEnd, "growth")
+	h.billingProfile(owner)
+	return h.choosePlan(owner, "growth")["id"].(string)
+}
+
+// auditChanges is the changes of the newest entry of action in the
+// company's (platform false) or the platform's audit log.
+func (h *harness) auditChanges(platform bool, action string) map[string]any {
+	h.t.Helper()
+	q := `SELECT changes FROM audit_logs WHERE tenant_id = $1 AND action = $2 ORDER BY occurred_at DESC LIMIT 1`
+	if platform {
+		q = `SELECT changes FROM platform_audit_logs WHERE tenant_id = $1 AND action = $2 ORDER BY occurred_at DESC LIMIT 1`
+	}
+	var ch map[string]any
+	if err := h.owner.QueryRow(context.Background(), q, h.tenantID, action).Scan(&ch); err != nil {
+		h.t.Fatalf("%s: %v", action, err)
+	}
+	return ch
+}
+
+func TestRegionLockedAfterDocuments(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.setupOwner()
+	r := h.do(call{method: "GET", path: "/api/v1/settings/region", token: owner})
+	h.expect(r, 200, "")
+	if r.data()["country"] != "TR" || r.data()["locked"] != false || r.data()["billing"].(map[string]any)["currency"] != "TRY" {
+		t.Fatalf("region: %s", r.raw)
+	}
+	h.expect(h.do(call{method: "PUT", path: "/api/v1/settings/region", token: owner, body: map[string]any{"country": "XX"}}), 422, "VALIDATION_ERROR")
+	r = h.do(call{method: "PUT", path: "/api/v1/settings/region", token: owner, body: map[string]any{"country": "DE"}})
+	h.expect(r, 200, "")
+	if r.data()["country"] != "DE" || r.data()["source"] != "owner" || r.data()["billing"].(map[string]any)["currency"] != "USD" {
+		t.Fatalf("changed: %s", r.raw)
+	}
+	if got := h.tenantRegion(h.tenantID); got != "DE/owner" {
+		t.Fatalf("stored %s", got)
+	}
+	if ch := h.auditChanges(false, "tenant.region_update"); fmt.Sprint(ch["country"]) != "[TR DE]" {
+		t.Fatalf("audit %v", ch)
+	}
+	// Back to TR, then a proforma locks it.
+	h.expect(h.do(call{method: "PUT", path: "/api/v1/settings/region", token: owner, body: map[string]any{"country": "TR"}}), 200, "")
+	h.openProforma(owner)
+	r = h.do(call{method: "GET", path: "/api/v1/settings/region", token: owner})
+	h.expect(r, 200, "")
+	if r.data()["locked"] != true {
+		t.Fatalf("not locked: %s", r.raw)
+	}
+	h.expect(h.do(call{method: "PUT", path: "/api/v1/settings/region", token: owner, body: map[string]any{"country": "DE"}}), 409, "REGION_LOCKED")
+	if got := h.tenantRegion(h.tenantID); got != "TR/owner" {
+		t.Fatalf("locked region changed: %s", got)
+	}
+}
+
+func TestPlatformRegionChangeAudited(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.setupOwner()
+	h.openProforma(owner)
+	admin := h.platformAdmin("ops@messora.test")
+	id := h.tenantID.String()
+	h.expect(h.admin(admin, "PATCH", "/tenants/"+id, map[string]any{"country": "DE"}), 422, "VALIDATION_ERROR")
+	r := h.admin(admin, "PATCH", "/tenants/"+id, map[string]any{"country": "DE", "country_reason": "Moved HQ"})
+	h.expect(r, 200, "")
+	if r.data()["country"] != "DE" || r.data()["country_source"] != "admin" {
+		t.Fatalf("detail %s", r.raw)
+	}
+	for _, platform := range []bool{false, true} {
+		ch := h.auditChanges(platform, "tenant.update")
+		if fmt.Sprint(ch["country"]) != "[TR DE]" || ch["country_reason"] != "Moved HQ" {
+			t.Errorf("platform log %v: %v", platform, ch)
+		}
+	}
+	// The list filters by region and by who set it.
+	r = h.admin(admin, "GET", "/tenants?country=DE&country_source=admin", nil)
+	h.expect(r, 200, "")
+	if len(r.list()) != 1 || r.list()[0].(map[string]any)["id"] != id {
+		t.Fatalf("filter %s", r.raw)
+	}
+	r = h.admin(admin, "GET", "/tenants?country_source=derived&country_source=backfill", nil)
+	h.expect(r, 200, "")
+	for _, row := range r.list() {
+		if row.(map[string]any)["id"] == id {
+			t.Fatalf("an admin-set region is not to review: %s", r.raw)
+		}
+	}
+	// The owner cannot change it back: there are documents.
+	h.expect(h.do(call{method: "PUT", path: "/api/v1/settings/region", token: owner, body: map[string]any{"country": "TR"}}), 409, "REGION_LOCKED")
+}
+
+func TestMeCarriesTenantCountry(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.setupOwner()
+	if _, err := h.owner.Exec(context.Background(), `UPDATE tenants SET country = 'IT' WHERE id = $1`, h.tenantID); err != nil {
+		t.Fatal(err)
+	}
+	r := h.do(call{method: "GET", path: "/api/v1/me", token: owner})
+	h.expect(r, 200, "")
+	if r.data()["tenant"].(map[string]any)["country"] != "IT" {
+		t.Fatalf("me: %s", r.raw)
+	}
 }

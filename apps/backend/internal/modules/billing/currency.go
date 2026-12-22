@@ -40,6 +40,27 @@ func CurrencyOf(country string) string {
 	return USD
 }
 
+// RegionBilling is what a company's region means for payment: its
+// currency, the card provider (PayTR in both currencies) and the tax on its
+// documents (nil when no rate applies).
+func (p Pricing) RegionBilling(country string, now time.Time) api.WorkspaceRegionBilling {
+	out := api.WorkspaceRegionBilling{Currency: api.BillingCurrency(CurrencyOf(country)), Provider: api.RegionProviderPaytr}
+	if t, ok := p.TaxFor(country, now); ok {
+		name := t.Name
+		out.TaxIncludedName = &name
+	}
+	return out
+}
+
+// RegionBilling is Pricing.RegionBilling with the current settings.
+func (s *Service) RegionBilling(ctx context.Context, country string) (api.WorkspaceRegionBilling, error) {
+	_, pricing, err := s.settings(ctx)
+	if err != nil {
+		return api.WorkspaceRegionBilling{}, err
+	}
+	return pricing.RegionBilling(country, s.now()), nil
+}
+
 // Rounding of TL list prices (api.TryRounding).
 const (
 	RoundKurus   = "kurus"

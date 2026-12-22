@@ -475,12 +475,13 @@ func (s *Service) Me(ctx context.Context, p *principal.Principal) (api.Me, error
 	if t, err := s.q.GetTenant(ctx, p.TenantID); err == nil {
 		me.Tenant = &struct {
 			ApiBaseUrl *string     `json:"api_base_url,omitempty"`
+			Country    *string     `json:"country,omitempty"`
 			Id         uuid.UUID   `json:"id"`
 			Name       string      `json:"name"`
 			Plan       *api.MePlan `json:"plan,omitempty"`
 			Slug       string      `json:"slug"`
 			Url        *string     `json:"url,omitempty"`
-		}{Id: t.ID, Name: t.Name, Slug: t.Slug}
+		}{Id: t.ID, Name: t.Name, Slug: t.Slug, Country: &t.Country}
 		if s.mePlan != nil {
 			me.Tenant.Plan = s.mePlan(ctx, t.ID)
 		}

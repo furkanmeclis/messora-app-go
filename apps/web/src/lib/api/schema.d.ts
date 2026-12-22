@@ -1057,6 +1057,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/settings/region': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The company's region and what it means for billing
+         * @description The company's country (ISO 3166-1 alpha-2). It decides how the company is billed (Türkiye: TL with KDV; every other country: US dollars) and is the region the İYS module reads; every other feature is open to every region. `locked` is true once the company has a proforma or an invoice: then only Messora support can change it.
+         */
+        get: operations['getWorkspaceRegion'];
+        /**
+         * Change the company's region
+         * @description Allowed until the company's first proforma or invoice; after that 409 REGION_LOCKED (Messora support changes it). Written to the audit log as tenant.region_update.
+         */
+        put: operations['updateWorkspaceRegion'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/settings/quiet-hours': {
         parameters: {
             query?: never;
@@ -12289,6 +12313,8 @@ export interface components {
                 /** @description The workspace's own public API base URL (url + /api/v1). API keys of this workspace work only there; there is no shared API host. */
                 api_base_url?: string;
                 plan?: components['schemas']['MePlan'];
+                /** @description The company's region (ISO 3166-1 alpha-2); it decides how the company is billed. */
+                country?: string;
             };
             support?: components['schemas']['SupportInfo'] | null;
         };
@@ -15874,6 +15900,36 @@ export interface components {
         ConsentSettingsResponse: {
             data: components['schemas']['ConsentSettings'];
             meta: components['schemas']['Meta'];
+        };
+        /**
+         * @description Who set the company's region: chosen at sign-up, derived from the sign-up language (no choice sent), the owner in Settings, the platform admin, or the region migration.
+         * @enum {string}
+         */
+        CountrySource: 'signup' | 'derived' | 'owner' | 'admin' | 'backfill';
+        WorkspaceRegion: {
+            country: string;
+            source: components['schemas']['CountrySource'];
+            /** @description The company has billing documents; only Messora support can change the region. */
+            locked: boolean;
+            billing: components['schemas']['WorkspaceRegionBilling'];
+        };
+        /** @description What the region means for payment. */
+        WorkspaceRegionBilling: {
+            currency: components['schemas']['BillingCurrency'];
+            /**
+             * @description The card payment provider.
+             * @enum {string}
+             */
+            provider: 'paytr';
+            /** @description The tax on the company's documents (e.g. KDV); absent when no rate applies. */
+            tax_included_name?: string;
+        };
+        WorkspaceRegionResponse: {
+            data: components['schemas']['WorkspaceRegion'];
+            meta: components['schemas']['Meta'];
+        };
+        UpdateWorkspaceRegionRequest: {
+            country: string;
         };
         /** @enum {string} */
         QuietHoursDay: 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
@@ -20375,6 +20431,9 @@ export interface components {
             url: string | null;
             /** Format: date-time */
             created_at: string;
+            /** @description The company's region (ISO 3166-1 alpha-2). */
+            country?: string;
+            country_source?: components['schemas']['CountrySource'];
         };
         PlatformDomain: {
             /** Format: uuid */
@@ -20461,6 +20520,10 @@ export interface components {
             /** Format: date-time */
             trial_ends_at?: string | null;
             subscription_status?: components['schemas']['SubscriptionStatus'];
+            /** @description The company's region; needs country_reason. Allowed with billing documents: issued documents keep their currency, new proformas use the new region's currency and tax. The same country confirms a derived or backfilled region (source becomes admin). */
+            country?: string;
+            /** @description Why the region changes (both audit logs). */
+            country_reason?: string;
         };
         SuspendTenantRequest: {
             reason: string;
@@ -27757,6 +27820,52 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    getWorkspaceRegion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Region */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['WorkspaceRegionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updateWorkspaceRegion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdateWorkspaceRegionRequest'];
+            };
+        };
+        responses: {
+            /** @description Region */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['WorkspaceRegionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
     getQuietHours: {
         parameters: {
             query?: never;
@@ -34365,6 +34474,10 @@ export interface operations {
                 /** @description Plan key; `none` = companies without a plan. */
                 plan?: string;
                 subscription_status?: components['schemas']['SubscriptionStatus'];
+                /** @description The company's region. */
+                country?: string;
+                /** @description Who set the region; repeat for several (derived and backfill are the regions to review). */
+                country_source?: components['schemas']['CountrySource'][];
                 /** @description Created (or occurred) at or after this date (UTC). */
                 from?: components['parameters']['PlatformFrom'];
                 /** @description Created (or occurred) on or before this date (UTC). */

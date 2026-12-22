@@ -173,6 +173,26 @@ func (s *Service) TenantPage(ctx context.Context, p api.ListPlatformTenantsParam
 			after = nil
 		}
 	}
+	w := tenantWhere(p)
+	const from = `(SELECT t.*, (SELECT count(*) FROM tenant_memberships m WHERE m.tenant_id = t.id AND m.status = 'active') AS member_count,
+		coalesce((SELECT d.hostname FROM tenant_domains d WHERE d.tenant_id = t.id AND d.is_primary), '') AS primary_host FROM tenants t) t`
+	cols := "t.id, t.slug, t.name, t.status, t.suspended_at, t.created_at, t.subscription_status, t.trial_ends_at, t.suspended_reason, t.plan_key, t.member_count, t.primary_host, t.country, t.country_source"
+	return runPage(ctx, s, from, w, order, lim, offset, after, numbered, cols, func(r pgx.Rows) (api.PlatformTenant, uuid.UUID, error) {
+		var t db.Tenant
+		var members int64
+		var host string
+		if err := r.Scan(&t.ID, &t.Slug, &t.Name, &t.Status, &t.SuspendedAt, &t.CreatedAt, &t.SubscriptionStatus, &t.TrialEndsAt,
+			&t.SuspendedReason, &t.PlanKey, &members, &host, &t.Country, &t.CountrySource); err != nil {
+			return api.PlatformTenant{}, uuid.Nil, err
+		}
+		v := tenantView(t)
+		v.MemberCount, v.PrimaryHost, v.Url = members, strPtr(host), s.linksURL(ctx, t.ID, host)
+		return v, t.ID, nil
+	}, "t.id")
+}
+
+// tenantWhere builds the conditions of the company list's filters.
+func tenantWhere(p api.ListPlatformTenantsParams) *where {
 	w := &where{}
 	if q := trimmed(p.Q); q != "" {
 		w.like(`(t.slug ILIKE $? OR t.name ILIKE $? OR EXISTS (SELECT 1 FROM tenant_domains d WHERE d.tenant_id = t.id AND d.hostname ILIKE $?))`, q)
@@ -190,22 +210,18 @@ func (s *Service) TenantPage(ctx context.Context, p api.ListPlatformTenantsParam
 	default:
 		w.add("t.plan_key = $?", plan)
 	}
-	w.dateRange("t.created_at", p.From, p.To)
-	const from = `(SELECT t.*, (SELECT count(*) FROM tenant_memberships m WHERE m.tenant_id = t.id AND m.status = 'active') AS member_count,
-		coalesce((SELECT d.hostname FROM tenant_domains d WHERE d.tenant_id = t.id AND d.is_primary), '') AS primary_host FROM tenants t) t`
-	cols := "t.id, t.slug, t.name, t.status, t.suspended_at, t.created_at, t.subscription_status, t.trial_ends_at, t.suspended_reason, t.plan_key, t.member_count, t.primary_host"
-	return runPage(ctx, s, from, w, order, lim, offset, after, numbered, cols, func(r pgx.Rows) (api.PlatformTenant, uuid.UUID, error) {
-		var t db.Tenant
-		var members int64
-		var host string
-		if err := r.Scan(&t.ID, &t.Slug, &t.Name, &t.Status, &t.SuspendedAt, &t.CreatedAt, &t.SubscriptionStatus, &t.TrialEndsAt,
-			&t.SuspendedReason, &t.PlanKey, &members, &host); err != nil {
-			return api.PlatformTenant{}, uuid.Nil, err
+	if c := trimmed(p.Country); c != "" {
+		w.add("t.country = $?", c)
+	}
+	if p.CountrySource != nil && len(*p.CountrySource) > 0 {
+		sources := make([]string, len(*p.CountrySource))
+		for i, s := range *p.CountrySource {
+			sources[i] = string(s)
 		}
-		v := tenantView(t)
-		v.MemberCount, v.PrimaryHost, v.Url = members, strPtr(host), s.linksURL(ctx, t.ID, host)
-		return v, t.ID, nil
-	}, "t.id")
+		w.add("t.country_source = ANY($?)", sources)
+	}
+	w.dateRange("t.created_at", p.From, p.To)
+	return w
 }
 
 // ── Accounts ───────────────────────────────────────────────────────────────
