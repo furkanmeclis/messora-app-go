@@ -1194,6 +1194,11 @@ const ACTIONS: [string, string, string][] = [
         'Firmanın destek talebi değiştirildi',
     ],
     ['tenant.unsuspend', 'Company restored', 'Firma yeniden açıldı'],
+    [
+        'tenant.region_update',
+        'Company region changed',
+        'Firma bölgesi değiştirildi',
+    ],
     ['tenant.update', 'Company changed', 'Firma değiştirildi'],
     ['user.device_revoke', 'Device signed out', 'Cihazın oturumu kapatıldı'],
     ['user.disable', 'User disabled', 'Kullanıcı devre dışı bırakıldı'],

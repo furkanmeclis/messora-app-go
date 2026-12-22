@@ -932,6 +932,8 @@ type Querier interface {
 	GetTenantAttribution(ctx context.Context, tenantID uuid.UUID) (TenantAttribution, error)
 	// The tenant registry row with its plan (readable without a tenant).
 	GetTenantBilling(ctx context.Context, id uuid.UUID) (GetTenantBillingRow, error)
+	// The region of the connection's tenant: it decides how the company is billed.
+	GetTenantCountry(ctx context.Context) (string, error)
 	GetTenantDomain(ctx context.Context, id uuid.UUID) (TenantDomain, error)
 	GetTenantForUpdate(ctx context.Context, id uuid.UUID) (Tenant, error)
 	// The setup wizard's sector and the template drafts of the
@@ -2340,6 +2342,8 @@ type Querier interface {
 	SetSupportTicketStatus(ctx context.Context, arg SetSupportTicketStatusParams) (SupportTicket, error)
 	SetTechProviderAccountToken(ctx context.Context, arg SetTechProviderAccountTokenParams) (WhatsappAccount, error)
 	SetTemplateQualityByMetaID(ctx context.Context, arg SetTemplateQualityByMetaIDParams) (int64, error)
+	// Platform work (the tenants table): the owner in Settings or the platform admin.
+	SetTenantCountry(ctx context.Context, arg SetTenantCountryParams) (Tenant, error)
 	// Platform transaction (messora_app cannot write the registry): the
 	// settings handler names the company of the request.
 	SetTenantIndustry(ctx context.Context, arg SetTenantIndustryParams) (int64, error)
@@ -2448,6 +2452,9 @@ type Querier interface {
 	TakePendingEmails(ctx context.Context, arg TakePendingEmailsParams) ([]Notification, error)
 	TenantActivity(ctx context.Context, arg TenantActivityParams) ([]TenantActivityRow, error)
 	TenantAttributionOf(ctx context.Context, tenantID uuid.UUID) (TenantAttribution, error)
+	// Whether the connection's tenant has a proforma or an invoice: after the
+	// first one the company's region is locked for the owner.
+	TenantHasBillingDocuments(ctx context.Context) (bool, error)
 	TenantLastMessageDay(ctx context.Context, tenantID uuid.UUID) (pgtype.Date, error)
 	TenantMCPConnections(ctx context.Context, tenantID uuid.UUID) (TenantMCPConnectionsRow, error)
 	TenantOwners(ctx context.Context, tenantID uuid.UUID) ([]TenantOwnersRow, error)

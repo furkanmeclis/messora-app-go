@@ -1,17 +1,20 @@
 import { RNHostView } from '@expo/ui';
 import * as Application from 'expo-application';
 import * as Updates from 'expo-updates';
+import * as WebBrowser from 'expo-web-browser';
 import {
     CircleAlert,
     CircleCheck,
     Download,
+    ExternalLink,
     RefreshCw,
 } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { useTheme } from '@/design/theme';
-import { useT } from '@/i18n/i18n';
+import { useMe } from '@/api/use-api';
+import { useI18n } from '@/i18n/i18n';
 import {
     Form,
     FormItem,
@@ -22,6 +25,7 @@ import {
 import { MessoraMark } from '@/ui/logo';
 
 import { InfoRow, SettingsPage } from './common';
+import { legalLinksFor, siteLegalLinks } from './region';
 
 type Check = 'idle' | 'checking' | 'current' | 'ready' | 'failed';
 
@@ -31,9 +35,12 @@ type Check = 'idle' | 'checking' | 'current' | 'ready' | 'failed';
  * a downloaded one starts after a restart.
  */
 export function AboutScreen() {
-    const t = useT();
+    const { t, locale } = useI18n();
     const { colors } = useTheme();
+    const me = useMe();
     const [check, setCheck] = useState<Check>('idle');
+    // The legal pages of the person's region (Türkiye adds KVKK).
+    const legal = legalLinksFor(me.data?.user.country, siteLegalLinks(locale));
     const enabled = Updates.isEnabled && !__DEV__;
 
     const run = () => {
@@ -115,6 +122,24 @@ export function AboutScreen() {
                                 : (Updates.updateId?.slice(0, 8) ?? '–')
                         }
                     />
+                </FormSection>
+                <FormSection title={t('settings.legal')}>
+                    {legal.map((l) => (
+                        <FormItem
+                            key={l.kind}
+                            testID={`about-legal-${l.kind}`}
+                            title={t(`settings.legalLinks.${l.kind}`)}
+                            trailing={
+                                <ExternalLink
+                                    color={colors.textMuted}
+                                    size={16}
+                                />
+                            }
+                            onPress={() =>
+                                void WebBrowser.openBrowserAsync(l.href)
+                            }
+                        />
+                    ))}
                 </FormSection>
                 <FormSection
                     footer={enabled ? undefined : t('settings.updatesDisabled')}

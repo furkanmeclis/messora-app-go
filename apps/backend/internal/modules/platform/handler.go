@@ -101,7 +101,7 @@ func (h *Handler) UpdatePlatformTenant(w http.ResponseWriter, r *http.Request, i
 		h.fail(w, r, apperr.Validation("", "Request body is not valid JSON for this operation"))
 		return
 	}
-	p := TenantPatch{Name: req.Name}
+	p := TenantPatch{Name: req.Name, Country: req.Country, CountryReason: req.CountryReason}
 	if req.SubscriptionStatus != nil {
 		v := string(*req.SubscriptionStatus)
 		p.Subscription = &v

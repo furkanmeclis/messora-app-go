@@ -3871,6 +3871,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/settings/region": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The company's region and what it means for billing
+         * @description The company's country (ISO 3166-1 alpha-2). It decides how the company is billed (Türkiye: TL with KDV; every other country: US dollars) and is the region the İYS module reads; every other feature is open to every region. `locked` is true once the company has a proforma or an invoice: then only Messora support can change it.
+         */
+        get: operations["getWorkspaceRegion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/settings/smtp": {
         parameters: {
             query?: never;
@@ -8190,6 +8210,11 @@ export interface components {
             data: components["schemas"]["Count"];
             meta: components["schemas"]["Meta"];
         };
+        /**
+         * @description Who set the company's region: chosen at sign-up, derived from the sign-up language (no choice sent), the owner in Settings, the platform admin, or the region migration.
+         * @enum {string}
+         */
+        CountrySource: "signup" | "derived" | "owner" | "admin" | "backfill";
         CreateAIProviderRequest: {
             api_key: string;
             base_url?: string;
@@ -9440,6 +9465,8 @@ export interface components {
             tenant?: {
                 /** @description The workspace's own public API base URL (url + /api/v1). API keys of this workspace work only there; there is no shared API host. */
                 api_base_url?: string;
+                /** @description The company's region (ISO 3166-1 alpha-2); it decides how the company is billed. */
+                country?: string;
                 /** Format: uuid */
                 id: string;
                 name: string;
@@ -12964,6 +12991,8 @@ export interface components {
             };
         };
         UpdateMeRequest: {
+            /** @description The person's region; language and time zone stay as they are. */
+            country?: string;
             locale?: string;
             name?: components["schemas"]["PersonName"];
             timezone?: string;
@@ -13034,6 +13063,8 @@ export interface components {
             meta: components["schemas"]["Meta"];
         };
         User: {
+            /** @description Where the person works (ISO 3166-1 alpha-2). It suggests their language and time zone and picks the legal texts they are shown (KVKK in Türkiye); it never changes how the company is billed. */
+            country?: string;
             /** Format: date-time */
             created_at: string;
             email: string;
@@ -13121,6 +13152,28 @@ export interface components {
             /** @description SYSTEM_USER (never expires), USER, … — null when Meta could not be asked. */
             type: string | null;
             warning: string | null;
+        };
+        WorkspaceRegion: {
+            billing: components["schemas"]["WorkspaceRegionBilling"];
+            country: string;
+            /** @description The company has billing documents; only Messora support can change the region. */
+            locked: boolean;
+            source: components["schemas"]["CountrySource"];
+        };
+        /** @description What the region means for payment. */
+        WorkspaceRegionBilling: {
+            currency: components["schemas"]["BillingCurrency"];
+            /**
+             * @description The card payment provider.
+             * @enum {string}
+             */
+            provider: "paytr";
+            /** @description The tax on the company's documents (e.g. KDV); absent when no rate applies. */
+            tax_included_name?: string;
+        };
+        WorkspaceRegionResponse: {
+            data: components["schemas"]["WorkspaceRegion"];
+            meta: components["schemas"]["Meta"];
         };
     };
     responses: {
@@ -20016,6 +20069,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QuietHoursResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getWorkspaceRegion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Region */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceRegionResponse"];
                 };
             };
             default: components["responses"]["Error"];

@@ -28,6 +28,28 @@ const settings: Messages['settings'] = {
     timezoneDevice: 'Usar la del teléfono: {timezone}',
     accountLanguage: 'Idioma de correos y notificaciones',
     profileSaved: 'Perfil guardado',
+    region: 'Su región',
+    regionHint:
+        'Sugiere su idioma y zona horaria y determina qué avisos legales ve. La facturación sigue la región de la empresa.',
+    regionNone: 'Sin definir',
+    regionDefaults: 'Usar también {language} y la hora de {timezone}',
+    countrySearch: 'Buscar país',
+    countryNone: 'Ningún país coincide.',
+    companyRegion: 'Región de la empresa',
+    companyRegionCountry: 'País',
+    companyRegionBilling: 'Facturación',
+    companyRegionHint:
+        'El propietario puede cambiarla en el panel web hasta la primera factura.',
+    companyRegionLocked:
+        'La empresa tiene documentos de facturación; solo el soporte de Messora puede cambiar la región.',
+    billingTry: 'Liras turcas con {tax}',
+    billingUsd: 'Dólares estadounidenses',
+    legal: 'Legal',
+    legalLinks: {
+        terms: 'Términos del servicio',
+        privacy: 'Política de privacidad',
+        kvkk: 'Aviso KVKK',
+    },
     appLock: 'Bloqueo de la app',
     appLockTitle: 'Desbloquear con {method}',
     appLockHint:

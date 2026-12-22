@@ -1,8 +1,8 @@
 -- ── Users (global) and memberships (per tenant) ─────────────────────────────
 
 -- name: CreateUser :one
-INSERT INTO users (email, name, password_hash, locale, timezone, email_verified_at)
-VALUES (@email, @name, @password_hash, @locale, @timezone, sqlc.narg(email_verified_at))
+INSERT INTO users (email, name, password_hash, locale, timezone, email_verified_at, country)
+VALUES (@email, @name, @password_hash, @locale, @timezone, sqlc.narg(email_verified_at), @country)
 RETURNING *;
 
 -- name: CreateMembership :exec
@@ -99,6 +99,7 @@ UPDATE users SET
     name = coalesce(sqlc.narg(name), name),
     locale = coalesce(sqlc.narg(locale), locale),
     timezone = coalesce(sqlc.narg(timezone), timezone),
+    country = coalesce(sqlc.narg(country), country),
     updated_at = now()
 WHERE id = @id
 RETURNING *;

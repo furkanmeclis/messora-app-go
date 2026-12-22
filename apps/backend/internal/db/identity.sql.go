@@ -345,9 +345,9 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) (U
 
 const createUser = `-- name: CreateUser :one
 
-INSERT INTO users (email, name, password_hash, locale, timezone, email_verified_at)
-VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, email, name, password_hash, status, totp_secret_enc, totp_confirmed_at, locale, timezone, failed_logins, locked_until, last_login_at, created_at, updated_at, email_verified_at, is_platform_admin, password_reset_required, platform_admin_since
+INSERT INTO users (email, name, password_hash, locale, timezone, email_verified_at, country)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id, email, name, password_hash, status, totp_secret_enc, totp_confirmed_at, locale, timezone, failed_logins, locked_until, last_login_at, created_at, updated_at, email_verified_at, is_platform_admin, password_reset_required, platform_admin_since, country
 `
 
 type CreateUserParams struct {
@@ -357,6 +357,7 @@ type CreateUserParams struct {
 	Locale          string
 	Timezone        string
 	EmailVerifiedAt *time.Time
+	Country         string
 }
 
 // ── Users (global) and memberships (per tenant) ─────────────────────────────
@@ -368,6 +369,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		arg.Locale,
 		arg.Timezone,
 		arg.EmailVerifiedAt,
+		arg.Country,
 	)
 	var i User
 	err := row.Scan(
@@ -389,6 +391,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.IsPlatformAdmin,
 		&i.PasswordResetRequired,
 		&i.PlatformAdminSince,
+		&i.Country,
 	)
 	return i, err
 }
@@ -589,7 +592,7 @@ func (q *Queries) GetRoleByKey(ctx context.Context, key string) (Role, error) {
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, name, password_hash, status, totp_secret_enc, totp_confirmed_at, locale, timezone, failed_logins, locked_until, last_login_at, created_at, updated_at, email_verified_at, is_platform_admin, password_reset_required, platform_admin_since FROM users WHERE email = $1
+SELECT id, email, name, password_hash, status, totp_secret_enc, totp_confirmed_at, locale, timezone, failed_logins, locked_until, last_login_at, created_at, updated_at, email_verified_at, is_platform_admin, password_reset_required, platform_admin_since, country FROM users WHERE email = $1
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -614,12 +617,13 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.IsPlatformAdmin,
 		&i.PasswordResetRequired,
 		&i.PlatformAdminSince,
+		&i.Country,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, name, password_hash, status, totp_secret_enc, totp_confirmed_at, locale, timezone, failed_logins, locked_until, last_login_at, created_at, updated_at, email_verified_at, is_platform_admin, password_reset_required, platform_admin_since FROM users WHERE id = $1
+SELECT id, email, name, password_hash, status, totp_secret_enc, totp_confirmed_at, locale, timezone, failed_logins, locked_until, last_login_at, created_at, updated_at, email_verified_at, is_platform_admin, password_reset_required, platform_admin_since, country FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
@@ -644,12 +648,13 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.IsPlatformAdmin,
 		&i.PasswordResetRequired,
 		&i.PlatformAdminSince,
+		&i.Country,
 	)
 	return i, err
 }
 
 const getUserForUpdate = `-- name: GetUserForUpdate :one
-SELECT id, email, name, password_hash, status, totp_secret_enc, totp_confirmed_at, locale, timezone, failed_logins, locked_until, last_login_at, created_at, updated_at, email_verified_at, is_platform_admin, password_reset_required, platform_admin_since FROM users WHERE id = $1 FOR UPDATE
+SELECT id, email, name, password_hash, status, totp_secret_enc, totp_confirmed_at, locale, timezone, failed_logins, locked_until, last_login_at, created_at, updated_at, email_verified_at, is_platform_admin, password_reset_required, platform_admin_since, country FROM users WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetUserForUpdate(ctx context.Context, id uuid.UUID) (User, error) {
@@ -674,6 +679,7 @@ func (q *Queries) GetUserForUpdate(ctx context.Context, id uuid.UUID) (User, err
 		&i.IsPlatformAdmin,
 		&i.PasswordResetRequired,
 		&i.PlatformAdminSince,
+		&i.Country,
 	)
 	return i, err
 }
@@ -1282,15 +1288,17 @@ UPDATE users SET
     name = coalesce($1, name),
     locale = coalesce($2, locale),
     timezone = coalesce($3, timezone),
+    country = coalesce($4, country),
     updated_at = now()
-WHERE id = $4
-RETURNING id, email, name, password_hash, status, totp_secret_enc, totp_confirmed_at, locale, timezone, failed_logins, locked_until, last_login_at, created_at, updated_at, email_verified_at, is_platform_admin, password_reset_required, platform_admin_since
+WHERE id = $5
+RETURNING id, email, name, password_hash, status, totp_secret_enc, totp_confirmed_at, locale, timezone, failed_logins, locked_until, last_login_at, created_at, updated_at, email_verified_at, is_platform_admin, password_reset_required, platform_admin_since, country
 `
 
 type UpdateProfileParams struct {
 	Name     *string
 	Locale   *string
 	Timezone *string
+	Country  *string
 	ID       uuid.UUID
 }
 
@@ -1299,6 +1307,7 @@ func (q *Queries) UpdateProfile(ctx context.Context, arg UpdateProfileParams) (U
 		arg.Name,
 		arg.Locale,
 		arg.Timezone,
+		arg.Country,
 		arg.ID,
 	)
 	var i User
@@ -1321,6 +1330,7 @@ func (q *Queries) UpdateProfile(ctx context.Context, arg UpdateProfileParams) (U
 		&i.IsPlatformAdmin,
 		&i.PasswordResetRequired,
 		&i.PlatformAdminSince,
+		&i.Country,
 	)
 	return i, err
 }

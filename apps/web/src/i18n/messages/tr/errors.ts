@@ -150,6 +150,10 @@ const errors: Messages['errors'] = {
         'Bu kur yürürlüğe girdiği için değiştirilemez ya da silinemez. Bunun yerine yeni bir kur girin.',
     TCMB_RATE_MISSING:
         'Henüz kayıtlı TCMB bülteni yok. Kuru elle girin ya da önce TCMB kurlarını çekin.',
+    REGION_LOCKED:
+        'Bölge faturalandırmayı belirler ve bu firmanın fatura belgeleri var; değiştirmek için Messora desteğine yazın.',
+    BILLING_COUNTRY_MISMATCH:
+        'Fatura ülkesi firmanın bölgesi olmalı. Önce Ayarlar › Dil ve saat bölümünden bölgeyi değiştirin.',
     BILLING_PROFILE_REQUIRED: 'Önce fatura bilgilerini girin.',
     CURRENCY_MISMATCH:
         'Havale ile proforma farklı para birimlerinde. Havaleyi firmayla eşleştirin; tutar kendi para biriminde alacak olarak kaydedilir.',

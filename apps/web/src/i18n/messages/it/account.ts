@@ -16,6 +16,12 @@ const account: Messages['account'] = {
         regionalHint:
             'Date e orari in tutto il pannello seguono queste impostazioni.',
         localTime: 'Il Suo orario locale: {time}',
+        country: 'La Sua regione',
+        countryPlaceholder: 'Scelga un Paese',
+        countryHint:
+            'Suggerisce lingua e fuso orario e determina quali note legali vede. La fatturazione segue la regione dell’azienda.',
+        useRegionDefaults: 'Usare anche {language} e l’ora di {timezone}?',
+        useRegionDefaultsAction: 'Usa',
         memberSince: 'Membro dal {date}',
         lastSignIn: 'Ultimo accesso {date}',
         twoFactorOn: 'Due fattori attiva',

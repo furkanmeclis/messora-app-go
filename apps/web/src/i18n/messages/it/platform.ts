@@ -94,6 +94,26 @@ const platform: Messages['platform'] = {
             'Ogni spazio di lavoro della piattaforma, dal più recente.',
         search: 'Cerca per nome, indirizzo o dominio',
         allStatuses: 'Tutti gli stati',
+        region: {
+            source: {
+                owner: 'scelta dal titolare',
+                signup: 'scelta alla registrazione',
+                derived: 'dedotta dalla lingua',
+                admin: 'impostata da un admin',
+                backfill: 'compilata automaticamente',
+            },
+            allRegions: 'Tutte le regioni',
+            allSources: 'Qualsiasi origine',
+            needsReview: 'Da verificare',
+            change: 'Modifica',
+            confirm: 'Conferma',
+            title: 'Modifica la regione dell’azienda',
+            warning:
+                'La regione determina valuta e imposta. I documenti esistenti mantengono la loro valuta; le nuove fatture proforma usano valuta e imposta della nuova regione. Entrambi i registri di audit registrano la modifica e il motivo.',
+            country: 'Paese',
+            reason: 'Motivo',
+            save: 'Modifica regione',
+        },
         create: 'Nuova azienda',
         empty: 'Nessuna azienda corrispondente.',
         more: 'Carica altro',
@@ -104,6 +124,7 @@ const platform: Messages['platform'] = {
             subscription: 'Abbonamento',
             members: 'Membri',
             created: 'Creata',
+            region: 'Regione',
         },
         status: {
             active: 'Attiva',
@@ -216,6 +237,7 @@ const platform: Messages['platform'] = {
         members: '{count} membro|{count} membri',
     },
     users: {
+        region: 'Regione',
         title: 'Account',
         description: 'Le persone di tutte le aziende.',
         search: 'Cerca per e-mail o nome',

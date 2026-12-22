@@ -173,6 +173,26 @@ func (s *Service) TenantPage(ctx context.Context, p api.ListPlatformTenantsParam
 			after = nil
 		}
 	}
+	w := tenantWhere(p)
+	const from = `(SELECT t.*, (SELECT count(*) FROM tenant_memberships m WHERE m.tenant_id = t.id AND m.status = 'active') AS member_count,
+		coalesce((SELECT d.hostname FROM tenant_domains d WHERE d.tenant_id = t.id AND d.is_primary), '') AS primary_host FROM tenants t) t`
+	cols := "t.id, t.slug, t.name, t.status, t.suspended_at, t.created_at, t.subscription_status, t.trial_ends_at, t.suspended_reason, t.plan_key, t.member_count, t.primary_host, t.country, t.country_source"
+	return runPage(ctx, s, from, w, order, lim, offset, after, numbered, cols, func(r pgx.Rows) (api.PlatformTenant, uuid.UUID, error) {
+		var t db.Tenant
+		var members int64
+		var host string
+		if err := r.Scan(&t.ID, &t.Slug, &t.Name, &t.Status, &t.SuspendedAt, &t.CreatedAt, &t.SubscriptionStatus, &t.TrialEndsAt,
+			&t.SuspendedReason, &t.PlanKey, &members, &host, &t.Country, &t.CountrySource); err != nil {
+			return api.PlatformTenant{}, uuid.Nil, err
+		}
+		v := tenantView(t)
+		v.MemberCount, v.PrimaryHost, v.Url = members, strPtr(host), s.linksURL(ctx, t.ID, host)
+		return v, t.ID, nil
+	}, "t.id")
+}
+
+// tenantWhere builds the conditions of the company list's filters.
+func tenantWhere(p api.ListPlatformTenantsParams) *where {
 	w := &where{}
 	if q := trimmed(p.Q); q != "" {
 		w.like(`(t.slug ILIKE $? OR t.name ILIKE $? OR EXISTS (SELECT 1 FROM tenant_domains d WHERE d.tenant_id = t.id AND d.hostname ILIKE $?))`, q)
@@ -190,22 +210,18 @@ func (s *Service) TenantPage(ctx context.Context, p api.ListPlatformTenantsParam
 	default:
 		w.add("t.plan_key = $?", plan)
 	}
-	w.dateRange("t.created_at", p.From, p.To)
-	const from = `(SELECT t.*, (SELECT count(*) FROM tenant_memberships m WHERE m.tenant_id = t.id AND m.status = 'active') AS member_count,
-		coalesce((SELECT d.hostname FROM tenant_domains d WHERE d.tenant_id = t.id AND d.is_primary), '') AS primary_host FROM tenants t) t`
-	cols := "t.id, t.slug, t.name, t.status, t.suspended_at, t.created_at, t.subscription_status, t.trial_ends_at, t.suspended_reason, t.plan_key, t.member_count, t.primary_host"
-	return runPage(ctx, s, from, w, order, lim, offset, after, numbered, cols, func(r pgx.Rows) (api.PlatformTenant, uuid.UUID, error) {
-		var t db.Tenant
-		var members int64
-		var host string
-		if err := r.Scan(&t.ID, &t.Slug, &t.Name, &t.Status, &t.SuspendedAt, &t.CreatedAt, &t.SubscriptionStatus, &t.TrialEndsAt,
-			&t.SuspendedReason, &t.PlanKey, &members, &host); err != nil {
-			return api.PlatformTenant{}, uuid.Nil, err
+	if c := trimmed(p.Country); c != "" {
+		w.add("t.country = $?", c)
+	}
+	if p.CountrySource != nil && len(*p.CountrySource) > 0 {
+		sources := make([]string, len(*p.CountrySource))
+		for i, s := range *p.CountrySource {
+			sources[i] = string(s)
 		}
-		v := tenantView(t)
-		v.MemberCount, v.PrimaryHost, v.Url = members, strPtr(host), s.linksURL(ctx, t.ID, host)
-		return v, t.ID, nil
-	}, "t.id")
+		w.add("t.country_source = ANY($?)", sources)
+	}
+	w.dateRange("t.created_at", p.From, p.To)
+	return w
 }
 
 // ── Accounts ───────────────────────────────────────────────────────────────
@@ -246,12 +262,12 @@ func (s *Service) UserPage(ctx context.Context, p api.ListPlatformUsersParams) (
 		w.add("(u.totp_confirmed_at IS NOT NULL) = $?", *p.Mfa)
 	}
 	cols := `u.id, u.email, u.name, u.status, u.totp_confirmed_at, u.locked_until, u.last_login_at, u.created_at, u.email_verified_at,
-		u.is_platform_admin, u.password_reset_required, (SELECT count(*) FROM tenant_memberships m WHERE m.user_id = u.id)`
+		u.is_platform_admin, u.password_reset_required, (SELECT count(*) FROM tenant_memberships m WHERE m.user_id = u.id), u.country`
 	return runPage(ctx, s, "users u", w, order, lim, offset, after, numbered, cols, func(r pgx.Rows) (api.PlatformUser, uuid.UUID, error) {
 		var u db.User
 		var n int64
 		if err := r.Scan(&u.ID, &u.Email, &u.Name, &u.Status, &u.TotpConfirmedAt, &u.LockedUntil, &u.LastLoginAt, &u.CreatedAt,
-			&u.EmailVerifiedAt, &u.IsPlatformAdmin, &u.PasswordResetRequired, &n); err != nil {
+			&u.EmailVerifiedAt, &u.IsPlatformAdmin, &u.PasswordResetRequired, &n, &u.Country); err != nil {
 			return api.PlatformUser{}, uuid.Nil, err
 		}
 		return userView(u, n), u.ID, nil

@@ -90,6 +90,26 @@ const platform = {
         description: 'Every workspace on the platform, newest first.',
         search: 'Search by name, address or domain',
         allStatuses: 'All statuses',
+        region: {
+            source: {
+                owner: 'chosen by the owner',
+                signup: 'chosen at sign-up',
+                derived: 'derived from the language',
+                admin: 'set by an admin',
+                backfill: 'filled in automatically',
+            },
+            allRegions: 'All regions',
+            allSources: 'Any origin',
+            needsReview: 'Needs review',
+            change: 'Change',
+            confirm: 'Confirm',
+            title: 'Change the company region',
+            warning:
+                'The region decides the currency and tax. Existing documents keep their currency; new proformas use the new region’s currency and tax. Both audit logs record the change and the reason.',
+            country: 'Country',
+            reason: 'Reason',
+            save: 'Change region',
+        },
         create: 'New company',
         empty: 'No companies match.',
         more: 'Load more',
@@ -100,6 +120,7 @@ const platform = {
             subscription: 'Subscription',
             members: 'Members',
             created: 'Created',
+            region: 'Region',
         },
         status: {
             active: 'Active',
@@ -212,6 +233,7 @@ const platform = {
         members: '{count} member|{count} members',
     },
     users: {
+        region: 'Region',
         title: 'Accounts',
         description: 'People across every company.',
         search: 'Search by e-mail or name',

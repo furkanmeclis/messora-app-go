@@ -146,6 +146,10 @@ const errors: Messages['errors'] = {
         'Este tipo ya está en vigor y queda en el historial. Fije un tipo nuevo en su lugar.',
     TCMB_RATE_MISSING:
         'Aún no hay ningún boletín del TCMB guardado. Escriba el tipo u obtenga primero los tipos del TCMB.',
+    REGION_LOCKED:
+        'La región determina la facturación y esta empresa ya tiene documentos de facturación; pida al soporte de Messora que la cambie.',
+    BILLING_COUNTRY_MISMATCH:
+        'El país de facturación debe ser la región de la empresa. Cambie primero la región en Ajustes › Idioma y hora.',
     BILLING_PROFILE_REQUIRED: 'Introduzca primero los datos de facturación.',
     CURRENCY_MISMATCH:
         'La transferencia y la proforma están en monedas distintas. Asóciela a la empresa: se conserva como saldo en su propia moneda.',

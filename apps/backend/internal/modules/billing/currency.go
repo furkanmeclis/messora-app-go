@@ -40,6 +40,27 @@ func CurrencyOf(country string) string {
 	return USD
 }
 
+// RegionBilling is what a company's region means for payment: its
+// currency, the card provider (PayTR in both currencies) and the tax on its
+// documents (nil when no rate applies).
+func (p Pricing) RegionBilling(country string, now time.Time) api.WorkspaceRegionBilling {
+	out := api.WorkspaceRegionBilling{Currency: api.BillingCurrency(CurrencyOf(country)), Provider: api.RegionProviderPaytr}
+	if t, ok := p.TaxFor(country, now); ok {
+		name := t.Name
+		out.TaxIncludedName = &name
+	}
+	return out
+}
+
+// RegionBilling is Pricing.RegionBilling with the current settings.
+func (s *Service) RegionBilling(ctx context.Context, country string) (api.WorkspaceRegionBilling, error) {
+	_, pricing, err := s.settings(ctx)
+	if err != nil {
+		return api.WorkspaceRegionBilling{}, err
+	}
+	return pricing.RegionBilling(country, s.now()), nil
+}
+
 // Rounding of TL list prices (api.TryRounding).
 const (
 	RoundKurus   = "kurus"
@@ -158,11 +179,8 @@ func errNoTryRate() error {
 
 // buyerPrices are the prices of the context tenant's buyer for a proforma:
 // its invoice details decide the currency (required).
-func (s *Service) buyerPrices(ctx context.Context, q *db.Queries) (Prices, error) {
-	prof, err := q.GetBillingProfile(ctx)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return Prices{}, apperr.Conflict(CodeProfileRequired, "Enter the invoice details (company or person, tax number, address) first.")
-	}
+func (s *Service) buyerPrices(ctx context.Context, q buyerQuerier) (Prices, error) {
+	currency, err := buyerCurrency(ctx, q)
 	if err != nil {
 		return Prices{}, err
 	}
@@ -170,38 +188,54 @@ func (s *Service) buyerPrices(ctx context.Context, q *db.Queries) (Prices, error
 	if err != nil {
 		return Prices{}, err
 	}
-	p, ok := pricing.PricesIn(CurrencyOf(prof.Country), s.now())
+	p, ok := pricing.PricesIn(currency, s.now())
 	if !ok {
 		return p, errNoTryRate()
 	}
 	return p, nil
 }
 
-// viewPrices are the prices to show the context tenant: its invoice
-// details' currency, else (none yet) TL for a member whose language is
-// Turkish and dollars otherwise. ok is false for TL without a rate.
+// regionQuerier reads the context tenant's region.
+type regionQuerier interface {
+	GetTenantCountry(ctx context.Context) (string, error)
+}
+
+// buyerQuerier reads the context tenant's region and invoice details.
+type buyerQuerier interface {
+	regionQuerier
+	GetBillingProfile(ctx context.Context) (db.BillingProfile, error)
+}
+
+// buyerCurrency is the currency the context tenant is charged in: its
+// region's (docs/BILLING.md "Currency"), never its invoice address's or a
+// member's. A document needs the invoice details first.
+func buyerCurrency(ctx context.Context, q buyerQuerier) (string, error) {
+	if _, err := q.GetBillingProfile(ctx); errors.Is(err, pgx.ErrNoRows) {
+		return "", apperr.Conflict(CodeProfileRequired, "Enter the invoice details (company or person, tax number, address) first.")
+	} else if err != nil {
+		return "", err
+	}
+	country, err := q.GetTenantCountry(ctx)
+	if err != nil {
+		return "", err
+	}
+	return CurrencyOf(country), nil
+}
+
+// viewPrices are the prices to show the context tenant: its region's
+// currency. ok is false for TL without a rate.
 func (s *Service) viewPrices(ctx context.Context, q *db.Queries, pricing Pricing) (Prices, bool, error) {
 	return ViewPrices(ctx, q, pricing, s.now())
 }
 
 // ViewPrices are the prices to show the context tenant at now (see
 // viewPrices); other modules (the plan comparison) use it too.
-func ViewPrices(ctx context.Context, q *db.Queries, pricing Pricing, now time.Time) (Prices, bool, error) {
-	currency := USD
-	prof, err := q.GetBillingProfile(ctx)
-	switch {
-	case err == nil:
-		currency = CurrencyOf(prof.Country)
-	case !errors.Is(err, pgx.ErrNoRows):
+func ViewPrices(ctx context.Context, q regionQuerier, pricing Pricing, now time.Time) (Prices, bool, error) {
+	country, err := q.GetTenantCountry(ctx)
+	if err != nil {
 		return Prices{}, false, err
-	default:
-		if p := principal.From(ctx); p != nil && p.Kind == principal.KindUser && p.ID != uuid.Nil {
-			if u, err := q.GetUserByID(tenant.System(ctx), p.ID); err == nil && strings.HasPrefix(u.Locale, "tr") {
-				currency = TRY
-			}
-		}
 	}
-	pr, ok := pricing.PricesIn(currency, now)
+	pr, ok := pricing.PricesIn(CurrencyOf(country), now)
 	return pr, ok, nil
 }
 

@@ -41,6 +41,20 @@ const settings: Messages['settings'] = {
         removed: 'Logotipo quitado',
         remove: 'Quitar logotipo',
     },
+    region: {
+        title: 'Región de la empresa',
+        description:
+            'El país en el que está registrada su empresa. Determina la moneda y el impuesto de sus facturas; el idioma y la zona horaria de su equipo son independientes.',
+        country: 'País',
+        billingTry:
+            'Facturación: liras turcas con {tax}, con tarjeta a través de PayTR o por transferencia.',
+        billingUsd: 'Facturación: dólares estadounidenses.',
+        locked: 'Su empresa ya tiene documentos de facturación, por lo que la región ya no puede cambiarse aquí.',
+        contactSupport: 'Contacte con el soporte de Messora',
+        changeNote:
+            'Las nuevas facturas proforma usan la moneda y el impuesto de la nueva región.',
+        saved: 'Región de la empresa guardada.',
+    },
     general: {
         organization: 'Organización',
         organizationName: 'Nombre de la organización',
