@@ -50,6 +50,8 @@ const (
 	// AIProfileChanged: the department it moved to brought its AI profile.
 	Transferred      = "transferred"
 	AIProfileChanged = "ai_profile_changed"
+	// AutomationRefused: Departments mode refused an automation step.
+	AutomationRefused = "automation_refused"
 )
 
 // Actor types.

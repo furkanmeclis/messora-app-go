@@ -384,6 +384,10 @@ const automations: Messages['automations'] = {
             label: 'Interne Notiz',
             hint: 'Eine Notiz für das Team; wird nie an den Kunden gesendet.',
         },
+        transfer_to_department: {
+            label: 'An eine Abteilung übergeben',
+            hint: 'Verschiebt das Gespräch in eine andere Abteilung (Abteilungsmodus).',
+        },
         ai_generate_message: {
             label: 'KI: Nachricht schreiben',
             hint: 'Die KI schreibt eine Nachricht nach Ihrer Anweisung.',
@@ -436,6 +440,7 @@ const automations: Messages['automations'] = {
         conversation_window_open: '24-Stunden-Fenster offen',
         conversation_replied_from_phone:
             'Letzte Kundennachricht am Handy beantwortet',
+        conversation_department: 'Abteilung des Gesprächs (Code)',
         event_tag: 'Hinzugefügter Tag (Auslöser)',
         event_status: 'Nachrichtenstatus (Auslöser)',
         event_subscription: 'Abo-Anfrage (Auslöser)',
@@ -797,6 +802,11 @@ const automations: Messages['automations'] = {
         reasons: {
             no_conversation: 'Der Kontakt hat keine Unterhaltung.',
             assignee_unavailable: 'Die Person ist nicht mehr aktiv.',
+            assignee_not_in_department:
+                'Die Person gehört nicht zur Abteilung des Gesprächs.',
+            extension_inactive: 'Die Erweiterung Abteilungen ist nicht aktiv.',
+            department_archived: 'Die Abteilung ist archiviert.',
+            same_department: 'Das Gespräch ist bereits in dieser Abteilung.',
             email_not_configured: 'E-Mail (SMTP) ist nicht konfiguriert.',
             http_not_configured: 'HTTP-Anfragen sind nicht konfiguriert.',
             inbox_unavailable: 'Der Posteingang ist nicht verfügbar.',

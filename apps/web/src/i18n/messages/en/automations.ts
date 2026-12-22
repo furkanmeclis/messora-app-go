@@ -367,6 +367,10 @@ const automations = {
             label: 'Internal note',
             hint: 'A note for the team; never sent to the customer.',
         },
+        transfer_to_department: {
+            label: 'Transfer to a department',
+            hint: 'Move the conversation to another department (Departments mode).',
+        },
         ai_generate_message: {
             label: 'AI: write a message',
             hint: 'The AI writes a message from your instruction.',
@@ -419,6 +423,7 @@ const automations = {
         conversation_window_open: '24-hour window open',
         conversation_replied_from_phone:
             'Last customer message answered from the phone',
+        conversation_department: 'Conversation department (code)',
         event_tag: 'Added tag (trigger)',
         event_status: 'Message status (trigger)',
         event_subscription: 'Subscription request (trigger)',
@@ -767,6 +772,11 @@ const automations = {
         reasons: {
             no_conversation: 'The contact has no conversation.',
             assignee_unavailable: 'The person is not active any more.',
+            assignee_not_in_department:
+                'The person is not a member of the conversation’s department.',
+            extension_inactive: 'The Departments extension is not active.',
+            department_archived: 'The department is archived.',
+            same_department: 'The conversation is already in this department.',
             email_not_configured: 'E-mail (SMTP) is not configured.',
             http_not_configured: 'HTTP requests are not configured.',
             inbox_unavailable: 'The inbox is not available.',

@@ -15809,7 +15809,7 @@ export interface components {
         DepartmentClassifierSecretResponse: {
             /**
              * @example {
-             *       "secret": "mcls_3f9a1c7e2b8d4a6f0e5c9b1d7a3e8f2c4b6d0a9e1f7c3b5d",
+             *       "secret": "mcls_example-signing-secret",
              *       "classifier": {
              *         "url": "https://crm.example.com/messora/route",
              *         "mode": "direct",
@@ -15818,7 +15818,7 @@ export interface components {
              *         "send_phone": true,
              *         "contact_fields": [],
              *         "secret_set": true,
-             *         "secret_preview": "3b5d",
+             *         "secret_preview": "cret",
              *         "breaker_open_until": null
              *       }
              *     }
@@ -18573,7 +18573,8 @@ export interface components {
             | 'contact_ai_enabled'
             | 'profile_completed'
             | 'transferred'
-            | 'ai_profile_changed';
+            | 'ai_profile_changed'
+            | 'automation_refused';
         /**
          * @example {
          *       "id": "0195f0c2-6b1e-7c4a-9d3e-2f1a4b5c6d7e",
@@ -20780,7 +20781,7 @@ export interface components {
             };
             cooldown_seconds?: number;
         };
-        /** @description One step: reply, send_template, add_tag, remove_tag, add_to_group, set_field, condition (with if/then/else), http_request, send_email, delay, assign, close_conversation, mute, handoff_to_ai, handoff_to_human, add_internal_note, and the AI steps ai_generate_message, ai_analyze_message, ai_detect_intent, ai_extract_fields, ai_classify_segment, ai_auto_reply, ai_route_to_agent, ai_build_profile, and extension_action (extension, action, connection_id, params: an installed extension acts in the third party; omitted connection_id = the store of the event that started the run). HTTP, e-mail, message and AI steps accept retry {max, backoff}. Text values accept placeholders such as {{name}}, {{first_name}}, {{var1}}, {{message}}, {{var:<name>}} (run variables AI steps produce) and {{event:<key>}} (the values of an extension event). See docs/AUTOMATIONS.md. */
+        /** @description One step: reply, send_template, add_tag, remove_tag, add_to_group, set_field, condition (with if/then/else), http_request, send_email, delay, assign, close_conversation, mute, handoff_to_ai, handoff_to_human, add_internal_note, transfer_to_department (department_id, note; Departments mode: the conversation moves as a transfer by the automation; without the extension the step fails with extension_inactive), and the AI steps ai_generate_message, ai_analyze_message, ai_detect_intent, ai_extract_fields, ai_classify_segment, ai_auto_reply, ai_route_to_agent, ai_build_profile, and extension_action (extension, action, connection_id, params: an installed extension acts in the third party; omitted connection_id = the store of the event that started the run). HTTP, e-mail, message and AI steps accept retry {max, backoff}. Text values accept placeholders such as {{name}}, {{first_name}}, {{var1}}, {{message}}, {{var:<name>}} (run variables AI steps produce) and {{event:<key>}} (the values of an extension event). See docs/AUTOMATIONS.md. In Departments mode an assign step naming somebody outside the conversation's department fails with assignee_not_in_department and changes nothing; conditions can test conversation.department (equals / not_equals a department code). */
         AutomationStep: {
             type: string;
             /** @description Stable id of the step (unique within the automation; "trigger" is reserved). Optional: the server assigns one to steps without it. The canvas layout and run traces refer to steps by this id. */

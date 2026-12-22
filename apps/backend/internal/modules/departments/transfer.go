@@ -258,6 +258,10 @@ func (s *Service) transfer(ctx context.Context, tx pgx.Tx, q *db.Queries, p *pri
 		}
 	}
 	act := activity.Actor{Type: actor.Type, ID: actor.ID}
+	if actor.Type == ActorAutomation.Type {
+		// The timeline has no automation actor: the system, by automation.
+		act = activity.System
+	}
 	if to.AiProfileID != nil && (updated.AiProfileID == nil || *updated.AiProfileID != *to.AiProfileID) {
 		prev := updated.AiProfileID
 		if updated, err = q.SetConversationAIProfile(ctx, db.SetConversationAIProfileParams{ID: c.ID, AiProfileID: to.AiProfileID}); err != nil {
@@ -269,6 +273,9 @@ func (s *Service) transfer(ctx context.Context, tx pgx.Tx, q *db.Queries, p *pri
 		}
 	}
 	data := activity.Data{"transfer_id": t.ID, "to": map[string]any{"id": to.ID, "code": to.Code, "name": to.Name}, "note": in.Note}
+	if actor.Type == ActorAutomation.Type {
+		data["by"] = "automation"
+	}
 	if from != nil {
 		data["from"] = map[string]any{"id": from.ID, "code": from.Code, "name": from.Name}
 	}

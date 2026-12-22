@@ -381,6 +381,10 @@ const automations: Messages['automations'] = {
             label: 'Note interne',
             hint: 'Une note pour l’équipe ; jamais envoyée au client.',
         },
+        transfer_to_department: {
+            label: 'Transférer à un département',
+            hint: 'Déplace la conversation vers un autre département (mode Départements).',
+        },
         ai_generate_message: {
             label: 'IA : rédiger un message',
             hint: 'L’IA rédige un message à partir de votre instruction.',
@@ -433,6 +437,7 @@ const automations: Messages['automations'] = {
         conversation_window_open: 'Fenêtre de 24 heures ouverte',
         conversation_replied_from_phone:
             'Dernier message du client traité depuis le téléphone',
+        conversation_department: 'Département de la conversation (code)',
         event_tag: 'Étiquette ajoutée (déclencheur)',
         event_status: 'Statut du message (déclencheur)',
         event_subscription: 'Demande d’abonnement (déclencheur)',
@@ -797,6 +802,11 @@ const automations: Messages['automations'] = {
         reasons: {
             no_conversation: 'Le contact n’a pas de conversation.',
             assignee_unavailable: 'La personne n’est plus active.',
+            assignee_not_in_department:
+                'La personne n’est pas membre du département de la conversation.',
+            extension_inactive: 'L’extension Départements n’est pas active.',
+            department_archived: 'Le département est archivé.',
+            same_department: 'La conversation est déjà dans ce département.',
             email_not_configured: 'L’e-mail (SMTP) n’est pas configuré.',
             http_not_configured: 'Les requêtes HTTP ne sont pas configurées.',
             inbox_unavailable: 'La boîte de réception n’est pas disponible.',

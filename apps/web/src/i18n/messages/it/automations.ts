@@ -384,6 +384,10 @@ const automations: Messages['automations'] = {
             label: 'Nota interna',
             hint: 'Una nota per il team; mai inviata al cliente.',
         },
+        transfer_to_department: {
+            label: 'Trasferisci a un reparto',
+            hint: 'Sposta la conversazione in un altro reparto (modalità Reparti).',
+        },
         ai_generate_message: {
             label: 'IA: scrivi un messaggio',
             hint: 'L’IA scrive un messaggio in base alla Sua istruzione.',
@@ -436,6 +440,7 @@ const automations: Messages['automations'] = {
         conversation_window_open: 'Finestra di 24 ore aperta',
         conversation_replied_from_phone:
             'Ultimo messaggio del cliente con risposta dal telefono',
+        conversation_department: 'Reparto della conversazione (codice)',
         event_tag: 'Tag aggiunto (trigger)',
         event_status: 'Stato del messaggio (trigger)',
         event_subscription: 'Richiesta di iscrizione (trigger)',
@@ -799,6 +804,11 @@ const automations: Messages['automations'] = {
         reasons: {
             no_conversation: 'Il contatto non ha una conversazione.',
             assignee_unavailable: 'La persona non è più attiva.',
+            assignee_not_in_department:
+                'La persona non fa parte del reparto della conversazione.',
+            extension_inactive: 'L’estensione Reparti non è attiva.',
+            department_archived: 'Il reparto è archiviato.',
+            same_department: 'La conversazione è già in questo reparto.',
             email_not_configured: 'L’e-mail (SMTP) non è configurata.',
             http_not_configured: 'Le richieste HTTP non sono configurate.',
             inbox_unavailable: 'La posta in arrivo non è disponibile.',

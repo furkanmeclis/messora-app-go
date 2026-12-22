@@ -2,11 +2,13 @@ package automation
 
 import (
 	"context"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
 // Inbox is what the handoff, note and conversation-aware AI steps need
@@ -29,6 +31,13 @@ type Inbox interface {
 	// ComposeSummary is the handoff summary of the conversation (AI, or
 	// built from the messages when the AI cannot).
 	ComposeSummary(ctx context.Context, conversationID, runID uuid.UUID) (Summary, error)
+	// AutomationTransfer moves the conversation to another department in
+	// the run's transaction (Departments mode); an inactive extension is
+	// an apperr with code EXTENSION_NOT_ACTIVE.
+	AutomationTransfer(ctx context.Context, tx pgx.Tx, q *db.Queries, conversationID, departmentID uuid.UUID, note string) error
+	// AutomationAssignAllowed reports whether the conversation may go to
+	// assignee (Departments mode: members of its department only).
+	AutomationAssignAllowed(ctx context.Context, q *db.Queries, c db.Conversation, assignee uuid.UUID) (bool, error)
 }
 
 // HandoffRequest is a handoff an automation step makes.
@@ -107,4 +116,36 @@ type FieldOrigin struct {
 // AI field steps fail.
 type FieldWriter interface {
 	SetFieldsWithSource(ctx context.Context, tx pgx.Tx, q *db.Queries, contactID uuid.UUID, fields map[string]string, origin FieldOrigin) error
+}
+
+// transferStep runs transfer_to_department: the conversation moves to the
+// department as a transfer by the automation. A refusal fails the step
+// (the run's error names it; the flow stays on).
+func (s *Service) transferStep(ctx context.Context, tx pgx.Tx, q *db.Queries, st *Step, rc runCtx) stepResult {
+	next := rc.pc + 1
+	if s.inbox == nil {
+		return stepResult{outcome: "skipped", next: next, detail: map[string]any{"reason": "inbox_unavailable"}}
+	}
+	conv, err := s.conversation(ctx, q, rc.ev, rc.contact)
+	if err != nil {
+		return stepResult{err: err}
+	}
+	if conv == nil {
+		return stepResult{outcome: "skipped", next: next, detail: map[string]any{"reason": "no_conversation"}}
+	}
+	if err := s.inbox.AutomationTransfer(ctx, tx, q, conv.ID, *st.DepartmentID, truncateRunes(strings.TrimSpace(rc.fill(st.Note)), 2000)); err != nil {
+		e, ok := apperr.As(err)
+		if !ok {
+			return stepResult{err: err}
+		}
+		code := strings.ToLower(e.Code)
+		switch {
+		case e.Code == "EXTENSION_NOT_ACTIVE":
+			code = CodeExtensionInactive
+		case len(e.Details) > 0 && e.Details[0].Code != "":
+			code = e.Details[0].Code
+		}
+		return stepResult{err: &StepError{Code: code, Message: e.Message}, detail: map[string]any{"reason": code}}
+	}
+	return stepResult{outcome: "ok", next: next, detail: map[string]any{"department_id": st.DepartmentID}}
 }

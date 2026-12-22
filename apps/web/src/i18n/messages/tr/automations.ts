@@ -378,6 +378,10 @@ const automations: Messages['automations'] = {
             label: 'İç not',
             hint: 'Ekip için bir not; müşteriye asla gönderilmez.',
         },
+        transfer_to_department: {
+            label: 'Departmana aktar',
+            hint: 'Görüşmeyi başka bir departmana taşır (Departman modu).',
+        },
         ai_generate_message: {
             label: 'AI: mesaj yaz',
             hint: 'AI talimatınıza göre bir mesaj yazar.',
@@ -430,6 +434,7 @@ const automations: Messages['automations'] = {
         conversation_window_open: '24 saatlik pencere açık',
         conversation_replied_from_phone:
             'Son müşteri mesajı telefondan yanıtlandı',
+        conversation_department: 'Görüşmenin departmanı (kod)',
         event_tag: 'Eklenen etiket (tetikleyici)',
         event_status: 'Mesaj durumu (tetikleyici)',
         event_subscription: 'Abonelik talebi (tetikleyici)',
@@ -782,6 +787,10 @@ const automations: Messages['automations'] = {
         reasons: {
             no_conversation: 'Kişinin konuşması yok.',
             assignee_unavailable: 'Kişi artık etkin değil.',
+            assignee_not_in_department: 'Kişi görüşmenin departmanında değil.',
+            extension_inactive: 'Departmanlar eklentisi etkin değil.',
+            department_archived: 'Departman arşivlenmiş.',
+            same_department: 'Görüşme zaten bu departmanda.',
             email_not_configured: 'E-posta (SMTP) yapılandırılmamış.',
             http_not_configured: 'HTTP istekleri yapılandırılmamış.',
             inbox_unavailable: 'Gelen kutusu kullanılamıyor.',

@@ -551,6 +551,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		}
 		return api.ConversationTransfer{}, errors.New("departments: the transfer row is missing")
 	})
+	inbox.SetAutomationDepartments(out.departments)
 	inbox.SetTake(func(ctx context.Context, p *principal.Principal, id uuid.UUID) error {
 		_, err := out.departments.Take(ctx, p, id)
 		return err

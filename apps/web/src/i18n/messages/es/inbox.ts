@@ -329,6 +329,8 @@ const inbox: Messages['inbox'] = {
             contact_ai_enabled: 'Se ha permitido la IA para el contacto.',
             transferred: 'Transferida de {from} a {to}.',
             ai_profile_changed: 'El perfil de IA de {to} tomó el relevo.',
+            automation_refused:
+                'Una automatización intentó asignarla a alguien fuera del departamento; no cambió nada.',
             profile_completed:
                 'La IA ha recopilado todos los datos obligatorios del nuevo cliente.',
             field_invalid:

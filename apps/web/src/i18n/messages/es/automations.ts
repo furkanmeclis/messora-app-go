@@ -377,6 +377,10 @@ const automations: Messages['automations'] = {
             label: 'Nota interna',
             hint: 'Una nota para el equipo; nunca se envía al cliente.',
         },
+        transfer_to_department: {
+            label: 'Transferir a un departamento',
+            hint: 'Mueve la conversación a otro departamento (modo Departamentos).',
+        },
         ai_generate_message: {
             label: 'IA: redactar un mensaje',
             hint: 'La IA redacta un mensaje a partir de su instrucción.',
@@ -429,6 +433,7 @@ const automations: Messages['automations'] = {
         conversation_window_open: 'Ventana de 24 horas abierta',
         conversation_replied_from_phone:
             'Último mensaje del cliente respondido desde el teléfono',
+        conversation_department: 'Departamento de la conversación (código)',
         event_tag: 'Etiqueta añadida (disparador)',
         event_status: 'Estado del mensaje (disparador)',
         event_subscription: 'Solicitud de suscripción (disparador)',
@@ -788,6 +793,11 @@ const automations: Messages['automations'] = {
         reasons: {
             no_conversation: 'El contacto no tiene ninguna conversación.',
             assignee_unavailable: 'La persona ya no está activa.',
+            assignee_not_in_department:
+                'La persona no es miembro del departamento de la conversación.',
+            extension_inactive: 'La extensión Departamentos no está activa.',
+            department_archived: 'El departamento está archivado.',
+            same_department: 'La conversación ya está en este departamento.',
             email_not_configured:
                 'El correo electrónico (SMTP) no está configurado.',
             http_not_configured: 'Las solicitudes HTTP no están configuradas.',

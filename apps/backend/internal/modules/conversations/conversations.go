@@ -67,6 +67,8 @@ type Service struct {
 	// offered).
 	transfer TransferFunc
 	take     TakeFunc
+	// autoDepts is Departments mode for automation steps (nil: none).
+	autoDepts AutomationDepartments
 	// memberPrincipal loads a member's principal (SetMemberPrincipal).
 	memberPrincipal func(ctx context.Context, userID uuid.UUID) (*principal.Principal, error)
 }

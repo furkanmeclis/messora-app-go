@@ -287,3 +287,30 @@ func (s *Service) Take(ctx context.Context, p *principal.Principal, id uuid.UUID
 	r, err := s.q.GetConversationRow(ctx, id)
 	return db.ListConversationsRow(r), AccessFull, err
 }
+
+// AutomationDepartments is what automation steps need from Departments
+// mode (the departments wiring).
+type AutomationDepartments interface {
+	TransferTx(ctx context.Context, tx pgx.Tx, q *db.Queries, conversationID, departmentID uuid.UUID, note string) error
+	AssigneeAllowed(ctx context.Context, q *db.Queries, c db.Conversation, assignee uuid.UUID) (bool, error)
+}
+
+// SetAutomationDepartments installs the departments side of the
+// automation steps.
+func (s *Service) SetAutomationDepartments(d AutomationDepartments) { s.autoDepts = d }
+
+// AutomationTransfer implements automation.Inbox.
+func (s *Service) AutomationTransfer(ctx context.Context, tx pgx.Tx, q *db.Queries, conversationID, departmentID uuid.UUID, note string) error {
+	if s.autoDepts == nil {
+		return apperr.Forbidden("EXTENSION_NOT_ACTIVE", "The departments extension is not active.")
+	}
+	return s.autoDepts.TransferTx(ctx, tx, q, conversationID, departmentID, note)
+}
+
+// AutomationAssignAllowed implements automation.Inbox.
+func (s *Service) AutomationAssignAllowed(ctx context.Context, q *db.Queries, c db.Conversation, assignee uuid.UUID) (bool, error) {
+	if s.autoDepts == nil {
+		return true, nil
+	}
+	return s.autoDepts.AssigneeAllowed(ctx, q, c, assignee)
+}

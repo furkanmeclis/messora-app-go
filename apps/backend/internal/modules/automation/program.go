@@ -91,6 +91,9 @@ type Step struct {
 	ForAI bool `json:"for_ai,omitempty"`
 	// handoff_to_ai: auto_reply (default) or awaiting_approval
 	Mode string `json:"mode,omitempty"`
+	// transfer_to_department: the department and an optional note
+	DepartmentID *uuid.UUID `json:"department_id,omitempty"`
+	Note         string     `json:"note,omitempty"`
 
 	// AI steps. Prompt is the instruction (with placeholders) of
 	// ai_generate_message and an optional extra instruction elsewhere.
@@ -252,11 +255,11 @@ var EscalationReasons = []string{"customer_request", "no_answer", "low_confidenc
 
 var (
 	fields        = map[string]bool{"name": true, "email": true, "var1": true, "var2": true, "var3": true, "var4": true, "var5": true}
-	condFields    = regexp.MustCompile(`^(message\.(body|type)|contact\.(name|email|phone|var[1-5]|tag|opted_out|came_from_ad|ad_source_id)|conversation\.(window_open|replied_from_phone)|event\.(tag|status|subscription|reaction|reason)|event\.data\.[a-z][a-z0-9_]{0,39}|var\.[a-z][a-z0-9_]{0,39})$`)
+	condFields    = regexp.MustCompile(`^(message\.(body|type)|contact\.(name|email|phone|var[1-5]|tag|opted_out|came_from_ad|ad_source_id)|conversation\.(window_open|replied_from_phone|department)|event\.(tag|status|subscription|reaction|reason)|event\.data\.[a-z][a-z0-9_]{0,39}|var\.[a-z][a-z0-9_]{0,39})$`)
 	condOperators = map[string]bool{"contains": true, "not_contains": true, "equals": true, "not_equals": true, "starts_with": true, "is_set": true, "is_not_set": true, "is_true": true, "is_false": true}
 	actionTypes   = map[string]bool{"reply": true, "send_template": true, "add_tag": true, "remove_tag": true, "add_to_group": true, "set_field": true,
 		"http_request": true, "send_email": true, "delay": true, "assign": true, "close_conversation": true, "mute": true,
-		"handoff_to_ai": true, "handoff_to_human": true, "add_internal_note": true, ExtensionAction: true}
+		"handoff_to_ai": true, "handoff_to_human": true, "add_internal_note": true, "transfer_to_department": true, ExtensionAction: true}
 	triggerMatches = map[string]bool{"": true, "any": true, "contains": true, "exact": true, "starts_with": true}
 	variableRe     = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
 	extensionKeyRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,39}$`)
@@ -545,6 +548,13 @@ func validateAction(s *Step, p string) error {
 	case "handoff_to_human":
 		if len([]rune(s.Text)) > 500 {
 			return bad(p+".text", "The handoff note is limited to 500 characters.")
+		}
+	case "transfer_to_department":
+		if s.DepartmentID == nil {
+			return bad(p+".department_id", "Choose the department.")
+		}
+		if len([]rune(s.Note)) > 2000 {
+			return bad(p+".note", "A transfer note has at most 2000 characters.")
 		}
 	case "handoff_to_ai":
 		if s.Mode != "" && s.Mode != "auto_reply" && s.Mode != "awaiting_approval" {

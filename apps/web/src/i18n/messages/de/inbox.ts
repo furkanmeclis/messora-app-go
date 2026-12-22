@@ -335,6 +335,8 @@ const inbox: Messages['inbox'] = {
             contact_ai_enabled: 'KI wurde für den Kontakt erlaubt.',
             transferred: 'Von {from} an {to} übergeben.',
             ai_profile_changed: 'Das KI-Profil von {to} hat übernommen.',
+            automation_refused:
+                'Eine Automatisierung wollte es jemandem außerhalb der Abteilung zuweisen; nichts wurde geändert.',
             profile_completed:
                 'Die KI hat alle erforderlichen Angaben des neuen Kunden erfasst.',
             field_invalid:

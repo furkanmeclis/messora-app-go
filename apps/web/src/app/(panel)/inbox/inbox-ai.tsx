@@ -703,6 +703,8 @@ export function activityText(t: Translate, a: ConversationActivity): string {
             return t('inbox.ai.activity.ai_profile_changed', {
                 to: deptName(d.to_department) || '—',
             });
+        case 'automation_refused':
+            return t('inbox.ai.activity.automation_refused');
     }
     return a.kind;
 }
