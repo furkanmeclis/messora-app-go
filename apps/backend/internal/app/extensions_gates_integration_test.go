@@ -274,3 +274,30 @@ func TestPartnerApprovalInstallsPublicAPI(t *testing.T) {
 		t.Fatalf("audit: %d", n)
 	}
 }
+
+// A provider plan whose matrix rows were written straight into the table
+// (a seed, or SQL until the matrix has an editor) while the plans were
+// cached: the approval reads the matrix fresh, and so must the install
+// it does (the e2e partners.spec approval failed with a 30-second-old
+// matrix).
+func TestPartnerApprovalReadsAFreshMatrix(t *testing.T) {
+	h := newHarness(t)
+	h.platformSession()
+	// Warm the shared matrix cache before the seed writes the rows.
+	if _, err := h.svc.plans.Limits(context.Background(), h.tenantID); err != nil {
+		t.Fatal(err)
+	}
+	h.ownerExec(`INSERT INTO plans (key, name_tr, name_en, limits, features, price_monthly_cents, public)
+		VALUES ('seeded', 'seeded', 'seeded', '{}', '{"partner": true, "public_api": true}', 6900, false)`)
+	h.ownerExec(`INSERT INTO extension_plan_rules (plan_key, extension_key, state) VALUES ('seeded', 'public-api', 'included')`)
+	h.expect(h.apply(providerApplication("ayse@seeded.com.tr", "Seeded")), 202, "")
+	r := h.adminDo(call{method: "GET", path: "/partner-applications?status=pending"})
+	id := r.data()["applications"].([]any)[0].(map[string]any)["id"].(string)
+	r = h.adminDo(call{method: "POST", path: "/partner-applications/" + id + "/approve",
+		body: map[string]any{"plan_key": "seeded", "workspace": map[string]any{"mode": "new"}}})
+	h.expect(r, 200, "")
+	ws := uuid.MustParse(r.data()["application"].(map[string]any)["workspace"].(map[string]any)["id"].(string))
+	if n := h.ownerCount(`SELECT count(*) FROM extension_installations WHERE tenant_id = $1 AND extension_key = 'public-api'`, ws); n != 1 {
+		t.Fatalf("installations: %d", n)
+	}
+}

@@ -565,6 +565,11 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		},
 		PlanFeatures: out.plansSvc.PlanFeatures,
 		InstallPublicAPI: func(ctx context.Context, id uuid.UUID) (bool, error) {
+			// The approval read the plan matrix fresh (PlanFeatures); the
+			// install decides on the cached plans, so drop them first: a
+			// matrix changed in the database within the cache TTL would
+			// otherwise refuse what the approval accepted.
+			planDB.InvalidateAll()
 			return out.market.InstallIncluded(ctx, id, "public-api")
 		}})
 	// Partner API sends settle their credits and reach the provider's
