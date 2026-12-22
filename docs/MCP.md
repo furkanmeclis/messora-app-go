@@ -235,8 +235,9 @@ support team are never part of a ticket, and the support team's side
 stay in the panel; tickets get no attachments through a tool. An AI client
 (a connected app or the assistant) reads no member's e-mail in a ticket (the
 creator's, and the one stored with the ticket's context), and the support
-team's replies are signed "Messora", without the agent's name or id; the
-panel keeps the full view (`TestTicketsForAIClients`, `TestMCPNewPacks`).
+team's replies are signed "Messora", without the agent's name or id, and
+system events (a status, priority or category change, a merge) name nobody;
+the panel keeps the full view (`TestTicketsForAIClients`, `TestMCPNewPacks`).
 Reading a ticket through a tool marks its replies read for its creator, as in
 the panel.
 

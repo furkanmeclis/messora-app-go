@@ -201,7 +201,8 @@ All notable changes to this project are documented here. The format follows
   install (`UPDATE_REQUIRED` with the Market link; the version its device
   last reported counts when the request carries none), and an approval runs
   only the declaration the card showed. AI clients read no member's e-mail
-  in support tickets, and the support team's replies are signed "Messora".
+  in support tickets, the support team's replies are signed "Messora", and
+  system events in a ticket name nobody.
 - `AssistantPart.extension`, the `market`, `ai_profiles` and `support`
   `MCPCategory` values and the `mcp_market`, `mcp_ai_profiles` and
   `mcp_support` plan features.
