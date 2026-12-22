@@ -13,13 +13,10 @@ import { useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import { endSupportAction } from '../../actions';
 import {
-    ClearFilters,
     CsvButton,
-    DateRange,
     DetailSheet,
     EmptyState,
     Facts,
-    StatusChips,
     type AdminClientColumn,
 } from '../admin-table';
 import { EndSupport } from './end-support';
@@ -139,30 +136,11 @@ export function SupportList({ rows }: { rows: Grant[] }) {
                     </Button>
                 )}
                 toolbar={
-                    <>
-                        <StatusChips
-                            allLabel={t('admin.table.all')}
-                            chips={[
-                                {
-                                    value: 'active',
-                                    label: t('platform.support.active'),
-                                    tone: 'good',
-                                },
-                                {
-                                    value: 'ended',
-                                    label: t('admin.support.ended'),
-                                    tone: 'muted',
-                                },
-                            ]}
-                        />
-                        <DateRange />
-                        <ClearFilters keys={['status', 'from', 'to']} />
-                        <CsvButton
-                            rows={rows}
-                            columns={columns}
-                            name="support-sessions"
-                        />
-                    </>
+                    <CsvButton
+                        rows={rows}
+                        columns={columns}
+                        name="support-sessions"
+                    />
                 }
                 empty={
                     <EmptyState

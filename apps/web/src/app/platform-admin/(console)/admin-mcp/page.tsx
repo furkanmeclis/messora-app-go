@@ -5,7 +5,7 @@ import { getT } from '@/i18n/server';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
 import { CopyField } from '../copy-field';
-import { Heading } from '../heading';
+import { AdminListPage } from '../list-page';
 import { AdminMcpConnections } from './connections';
 import { AdminToolGroups } from './tool-groups';
 
@@ -24,12 +24,11 @@ export default async function AdminMcpPage() {
         ),
     ]);
     return (
-        <>
-            <Heading
-                icon={<BotMessageSquare />}
-                title={t('mcp.gate.title')}
-                description={t('mcp.gate.description')}
-            />
+        <AdminListPage
+            icon={<BotMessageSquare />}
+            title={t('mcp.gate.title')}
+            description={t('mcp.gate.description')}
+        >
             <div className="grid gap-6">
                 <section className="rounded-2xl border bg-card p-5 shadow-xs">
                     <h2 className="text-sm font-semibold">
@@ -62,6 +61,6 @@ export default async function AdminMcpPage() {
                     <AdminMcpConnections rows={list.data} />
                 </section>
             </div>
-        </>
+        </AdminListPage>
     );
 }

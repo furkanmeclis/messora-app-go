@@ -5,11 +5,16 @@ import { useRouter } from 'next/navigation';
 import {
     Eye,
     EyeOff,
+    Megaphone,
     MessageSquarePlus,
     Pencil,
     Plus,
     Trash2,
 } from 'lucide-react';
+import {
+    ClientDataTable,
+    type ClientColumn,
+} from '@/components/client-data-table';
 import { useConfirm } from '@/components/confirm';
 import {
     useDisplayPrefs,
@@ -18,13 +23,6 @@ import {
 import { notify } from '@/components/notify';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DateTimePicker } from '@/components/ui/date-picker';
 import {
@@ -55,6 +53,7 @@ import {
     deleteIncidentAction,
     updateIncidentAction,
 } from '../../ops-actions';
+import { DetailSheet, EmptyState, Facts } from '../admin-table';
 import { ToneBadge } from '../ops-ui';
 
 type Incident = Schemas['StatusIncident'];
@@ -82,35 +81,257 @@ const IMPACTS: Impact[] = [
     'maintenance',
 ];
 
+/** The "new incident" button of the page header, with its dialog. */
+export function NewIncident() {
+    const t = useT();
+    const [open, setOpen] = useState(false);
+    return (
+        <>
+            <Button onClick={() => setOpen(true)}>
+                <Plus />
+                {t('ops.incidents.create')}
+            </Button>
+            {open && (
+                <IncidentDialog
+                    incident={null}
+                    onClose={() => setOpen(false)}
+                />
+            )}
+        </>
+    );
+}
+
+/**
+ * The incidents as a table: publish and delete on the row, the timeline,
+ * edit and "post update" in the side panel a row opens.
+ */
 export function IncidentList({ incidents }: { incidents: Incident[] }) {
     const t = useT();
-    const [editing, setEditing] = useState<Incident | 'new' | null>(null);
+    const locale = useLocale();
+    const fmt = useFormatDateTime();
+    const [open, setOpen] = useState<Incident | null>(null);
+    const [editing, setEditing] = useState<Incident | null>(null);
     const [updating, setUpdating] = useState<Incident | null>(null);
+    const text = (v: { tr: string; en: string }) =>
+        locale === 'tr' ? v.tr : v.en;
+    // The side panel follows the list after a refresh.
+    const shown = open && (incidents.find((i) => i.id === open.id) ?? open);
+    const columns: ClientColumn<Incident>[] = [
+        {
+            id: 'title',
+            header: t('ops.incidents.columns.title'),
+            hideable: false,
+            sortValue: (i) => text(i.title),
+            cell: (i) => (
+                <div className="flex min-w-48 flex-wrap items-center gap-1.5">
+                    <span className="font-medium">{text(i.title)}</span>
+                    {i.published ? (
+                        <Badge variant="secondary">
+                            {t('ops.incidents.published')}
+                        </Badge>
+                    ) : (
+                        <Badge variant="outline" data-testid="draft">
+                            {t('ops.incidents.draft')}
+                        </Badge>
+                    )}
+                    {i.auto && (
+                        <Badge variant="outline">
+                            {t('ops.incidents.auto')}
+                        </Badge>
+                    )}
+                </div>
+            ),
+        },
+        {
+            id: 'kind',
+            header: t('ops.incidents.fields.kind'),
+            sortValue: (i) => i.kind,
+            cell: (i) => (
+                <Badge variant="outline">
+                    {t(`ops.incidents.kind.${i.kind}`)}
+                </Badge>
+            ),
+        },
+        {
+            id: 'status',
+            header: t('ops.incidents.columns.status'),
+            sortValue: (i) => i.status,
+            cell: (i) => (
+                <ToneBadge level={i.status}>
+                    {t(`ops.incidents.status.${i.status}`)}
+                </ToneBadge>
+            ),
+        },
+        {
+            id: 'impact',
+            header: t('ops.incidents.columns.impact'),
+            sortValue: (i) => i.impact,
+            cell: (i) => (
+                <ToneBadge level={i.impact}>
+                    {t(`ops.incidents.impact.${i.impact}`)}
+                </ToneBadge>
+            ),
+        },
+        {
+            id: 'components',
+            header: t('ops.incidents.columns.components'),
+            cell: (i) => (
+                <span className="text-sm text-muted-foreground">
+                    {i.components
+                        .map((c) => t(`ops.components.${c}`))
+                        .join(', ')}
+                </span>
+            ),
+        },
+        {
+            id: 'starts',
+            header: t('ops.incidents.columns.starts'),
+            sortValue: (i) => new Date(i.starts_at),
+            cell: (i) => (
+                <span className="text-sm whitespace-nowrap text-muted-foreground">
+                    {fmt(i.starts_at)}
+                    {i.ends_at && ` → ${fmt(i.ends_at)}`}
+                </span>
+            ),
+        },
+    ];
     return (
-        <div className="grid gap-4" data-testid="status-incidents">
-            <div>
-                <Button onClick={() => setEditing('new')}>
-                    <Plus />
-                    {t('ops.incidents.create')}
-                </Button>
-            </div>
-            {incidents.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                    {t('ops.incidents.empty')}
-                </p>
-            ) : (
-                incidents.map((i) => (
-                    <IncidentCard
-                        key={i.id}
-                        incident={i}
-                        onEdit={() => setEditing(i)}
-                        onUpdate={() => setUpdating(i)}
+        <div data-testid="status-incidents">
+            <ClientDataTable
+                rows={incidents}
+                columns={columns}
+                rowId={(i) => i.id}
+                storageKey="admin:status-incidents"
+                initialSort="-starts"
+                rowTestId="incident"
+                onRowClick={setOpen}
+                rowActions={(i) => <RowActions incident={i} />}
+                rowMenu={(i) => [
+                    [
+                        {
+                            id: 'open',
+                            label: t('admin.table.details'),
+                            icon: Eye,
+                            run: () => setOpen(i),
+                        },
+                        {
+                            id: 'update',
+                            label: t('ops.incidents.actions.update'),
+                            icon: MessageSquarePlus,
+                            run: () => setUpdating(i),
+                        },
+                        {
+                            id: 'edit',
+                            label: t('ops.incidents.actions.edit'),
+                            icon: Pencil,
+                            run: () => setEditing(i),
+                        },
+                    ],
+                ]}
+                empty={
+                    <EmptyState
+                        icon={<Megaphone />}
+                        title={t('ops.incidents.empty')}
                     />
-                ))
-            )}
+                }
+            />
+            <DetailSheet
+                open={shown !== null}
+                onOpenChange={(o) => !o && setOpen(null)}
+                title={shown && text(shown.title)}
+                description={
+                    shown && (
+                        <>
+                            {fmt(shown.starts_at)}
+                            {shown.ends_at && ` → ${fmt(shown.ends_at)}`}
+                        </>
+                    )
+                }
+                footer={
+                    shown && (
+                        <>
+                            <Button
+                                variant="outline"
+                                onClick={() => setEditing(shown)}
+                            >
+                                <Pencil />
+                                {t('ops.incidents.actions.edit')}
+                            </Button>
+                            <Button onClick={() => setUpdating(shown)}>
+                                <MessageSquarePlus />
+                                {t('ops.incidents.actions.update')}
+                            </Button>
+                        </>
+                    )
+                }
+            >
+                {shown && (
+                    <>
+                        <Facts
+                            items={[
+                                {
+                                    label: t('ops.incidents.fields.kind'),
+                                    value: t(
+                                        `ops.incidents.kind.${shown.kind}`,
+                                    ),
+                                },
+                                {
+                                    label: t('ops.incidents.columns.status'),
+                                    value: (
+                                        <ToneBadge level={shown.status}>
+                                            {t(
+                                                `ops.incidents.status.${shown.status}`,
+                                            )}
+                                        </ToneBadge>
+                                    ),
+                                },
+                                {
+                                    label: t('ops.incidents.columns.impact'),
+                                    value: t(
+                                        `ops.incidents.impact.${shown.impact}`,
+                                    ),
+                                },
+                                {
+                                    label: t(
+                                        'ops.incidents.columns.components',
+                                    ),
+                                    value: shown.components
+                                        .map((c) => t(`ops.components.${c}`))
+                                        .join(', '),
+                                },
+                                {
+                                    label: t('ops.incidents.published'),
+                                    value: shown.published
+                                        ? t('ops.incidents.published')
+                                        : t('ops.incidents.draft'),
+                                },
+                            ]}
+                        />
+                        {shown.updates.length > 0 && (
+                            <ol className="grid gap-2 border-l pl-4">
+                                {shown.updates.map((u, n) => (
+                                    <li key={n} className="text-sm">
+                                        <span className="font-medium">
+                                            {t(
+                                                `ops.incidents.status.${u.status}`,
+                                            )}
+                                        </span>{' '}
+                                        <span className="text-muted-foreground">
+                                            · {fmt(u.created_at)}
+                                        </span>
+                                        <p className="whitespace-pre-wrap">
+                                            {text(u.body)}
+                                        </p>
+                                    </li>
+                                ))}
+                            </ol>
+                        )}
+                    </>
+                )}
+            </DetailSheet>
             {editing && (
                 <IncidentDialog
-                    incident={editing === 'new' ? null : editing}
+                    incident={editing}
                     onClose={() => setEditing(null)}
                 />
             )}
@@ -124,23 +345,12 @@ export function IncidentList({ incidents }: { incidents: Incident[] }) {
     );
 }
 
-function IncidentCard({
-    incident: i,
-    onEdit,
-    onUpdate,
-}: {
-    incident: Incident;
-    onEdit: () => void;
-    onUpdate: () => void;
-}) {
+/** Publish (or hide) and delete, on the incident's row. */
+function RowActions({ incident: i }: { incident: Incident }) {
     const t = useT();
-    const locale = useLocale();
-    const fmt = useFormatDateTime();
     const router = useRouter();
     const ask = useConfirm();
     const [pending, start] = useTransition();
-    const text = (v: { tr: string; en: string }) =>
-        locale === 'tr' ? v.tr : v.en;
     const publish = (published: boolean) =>
         start(async () => {
             if (notify(await updateIncidentAction(i.id, { published })))
@@ -158,104 +368,28 @@ function IncidentCard({
         });
     };
     return (
-        <Card data-testid="incident" data-incident-id={i.id}>
-            <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
-                <div className="grid gap-1.5">
-                    <CardTitle className="flex flex-wrap items-center gap-2 text-base">
-                        {text(i.title)}
-                        <Badge variant="outline">
-                            {t(`ops.incidents.kind.${i.kind}`)}
-                        </Badge>
-                        <ToneBadge level={i.status}>
-                            {t(`ops.incidents.status.${i.status}`)}
-                        </ToneBadge>
-                        <ToneBadge level={i.impact}>
-                            {t(`ops.incidents.impact.${i.impact}`)}
-                        </ToneBadge>
-                        {i.published ? (
-                            <Badge variant="secondary">
-                                {t('ops.incidents.published')}
-                            </Badge>
-                        ) : (
-                            <Badge variant="outline" data-testid="draft">
-                                {t('ops.incidents.draft')}
-                            </Badge>
-                        )}
-                        {i.auto && (
-                            <Badge variant="outline">
-                                {t('ops.incidents.auto')}
-                            </Badge>
-                        )}
-                    </CardTitle>
-                    <CardDescription>
-                        {i.components
-                            .map((c) => t(`ops.components.${c}`))
-                            .join(', ')}{' '}
-                        · {fmt(i.starts_at)}
-                        {i.ends_at && ` → ${fmt(i.ends_at)}`}
-                    </CardDescription>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={pending}
-                        onClick={() => publish(!i.published)}
-                    >
-                        {i.published ? <EyeOff /> : <Eye />}
-                        {i.published
-                            ? t('ops.incidents.actions.unpublish')
-                            : t('ops.incidents.actions.publish')}
-                    </Button>
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={pending}
-                        onClick={onUpdate}
-                    >
-                        <MessageSquarePlus />
-                        {t('ops.incidents.actions.update')}
-                    </Button>
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={pending}
-                        onClick={onEdit}
-                    >
-                        <Pencil />
-                        {t('ops.incidents.actions.edit')}
-                    </Button>
-                    <Button
-                        size="sm"
-                        variant="ghost"
-                        disabled={pending}
-                        onClick={remove}
-                        aria-label={t('ops.incidents.actions.delete')}
-                    >
-                        <Trash2 />
-                    </Button>
-                </div>
-            </CardHeader>
-            {i.updates.length > 0 && (
-                <CardContent>
-                    <ol className="grid gap-2 border-l pl-4">
-                        {i.updates.map((u, n) => (
-                            <li key={n} className="text-sm">
-                                <span className="font-medium">
-                                    {t(`ops.incidents.status.${u.status}`)}
-                                </span>{' '}
-                                <span className="text-muted-foreground">
-                                    · {fmt(u.created_at)}
-                                </span>
-                                <p className="whitespace-pre-wrap">
-                                    {text(u.body)}
-                                </p>
-                            </li>
-                        ))}
-                    </ol>
-                </CardContent>
-            )}
-        </Card>
+        <div className="flex justify-end gap-1">
+            <Button
+                size="sm"
+                variant="outline"
+                disabled={pending}
+                onClick={() => publish(!i.published)}
+            >
+                {i.published ? <EyeOff /> : <Eye />}
+                {i.published
+                    ? t('ops.incidents.actions.unpublish')
+                    : t('ops.incidents.actions.publish')}
+            </Button>
+            <Button
+                size="sm"
+                variant="ghost"
+                disabled={pending}
+                onClick={remove}
+                aria-label={t('ops.incidents.actions.delete')}
+            >
+                <Trash2 />
+            </Button>
+        </div>
     );
 }
 

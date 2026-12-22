@@ -3,7 +3,7 @@ import { ShieldAlert } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
-import { Heading } from '../heading';
+import { AdminListPage } from '../list-page';
 import { apiQuery, pageParams } from '../table-params';
 import { JobsList } from './jobs-client';
 
@@ -50,12 +50,21 @@ export default async function FailedJobsPage({
         ),
     );
     return (
-        <>
-            <Heading
-                icon={<ShieldAlert />}
-                title={t('failedJobs.title')}
-                description={t('failedJobs.description')}
-            />
+        <AdminListPage
+            icon={<ShieldAlert />}
+            title={t('failedJobs.title')}
+            description={t('failedJobs.description')}
+            filters={{
+                chips: {
+                    param: 'queue',
+                    allLabel: t('failedJobs.allQueues'),
+                    chips: QUEUES.map((q) => ({
+                        value: q,
+                        label: t(`failedJobs.queues.${q}`),
+                    })),
+                },
+            }}
+        >
             <JobsList
                 rows={list.data}
                 total={list.total ?? list.data.length}
@@ -63,6 +72,6 @@ export default async function FailedJobsPage({
                 pageSize={limit}
                 tenants={tenants}
             />
-        </>
+        </AdminListPage>
     );
 }

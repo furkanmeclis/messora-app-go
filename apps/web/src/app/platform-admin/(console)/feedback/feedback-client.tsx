@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Check, Tag, TicketPlus } from 'lucide-react';
+import { Check, Eye, MessageSquareHeart, Tag, TicketPlus } from 'lucide-react';
 import { ClientDataTable } from '@/components/client-data-table';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { notify } from '@/components/notify';
@@ -30,11 +30,11 @@ import { Spinner } from '@/components/ui/spinner';
 import { useLocale, useNumbers, useT } from '@/i18n/client';
 import { RATING_EMOJI } from '@/lib/support';
 import type { Schemas } from '@/lib/types';
-import { cn } from '@/lib/utils';
 import {
     convertFeedbackAction,
     updateFeedbackAction,
 } from '../../support-actions';
+import { DetailSheet, EmptyState, Facts } from '../admin-table';
 import { categoryLabelOf } from '../tickets/inbox-client';
 
 type Item = Schemas['PlatformFeedbackItem'];
@@ -42,17 +42,16 @@ type Item = Schemas['PlatformFeedbackItem'];
 export function FeedbackBoard({
     items,
     categories,
-    status,
 }: {
     items: Item[];
     categories: Schemas['SupportCategory'][];
-    status: string;
 }) {
     const t = useT();
     const { number } = useNumbers();
     const router = useRouter();
     const fmt = useFormatDateTime();
     const [editing, setEditing] = useState<Item | null>(null);
+    const [open, setOpen] = useState<Item | null>(null);
     const [pending, start] = useTransition();
     const avg = items.length
         ? items.reduce((s, i) => s + i.rating, 0) / items.length
@@ -61,40 +60,13 @@ export function FeedbackBoard({
         start(async () => {
             if (
                 notify(await updateFeedbackAction(i.id, { status: 'reviewed' }))
-            )
+            ) {
+                setOpen(null);
                 router.refresh();
+            }
         });
     return (
-        <div className="grid gap-4">
-            <div className="flex flex-wrap items-center gap-2">
-                {(['all', 'new', 'reviewed', 'converted'] as const).map((s) => (
-                    <Link
-                        key={s}
-                        href={
-                            s === 'all' ? '/feedback' : `/feedback?status=${s}`
-                        }
-                        className={cn(
-                            'rounded-full border px-3 py-1 text-sm',
-                            status === s
-                                ? 'border-primary bg-primary/10 text-primary'
-                                : 'text-muted-foreground hover:text-foreground',
-                        )}
-                    >
-                        {s === 'all'
-                            ? t('support.admin.feedback.all')
-                            : t(`support.admin.feedback.status.${s}`)}
-                    </Link>
-                ))}
-                {items.length > 0 && (
-                    <span
-                        className="ml-auto text-sm text-muted-foreground"
-                        data-testid="feedback-average"
-                    >
-                        {RATING_EMOJI[Math.max(0, Math.round(avg) - 1)]}{' '}
-                        {number(avg, 1)} / 5 · {items.length}
-                    </span>
-                )}
-            </div>
+        <>
             <ClientDataTable
                 rows={items}
                 rowId={(x) => x.id}
@@ -105,11 +77,34 @@ export function FeedbackBoard({
                     `${x.message} ${x.tenant.name} ${x.tags.join(' ')}`
                 }
                 searchPlaceholder={t('table.search')}
-                empty={
-                    <p className="p-10 text-center text-sm text-muted-foreground">
-                        {t('support.admin.feedback.empty')}
-                    </p>
+                onRowClick={setOpen}
+                toolbar={
+                    items.length > 0 && (
+                        <span
+                            className="text-sm text-muted-foreground"
+                            data-testid="feedback-average"
+                        >
+                            {RATING_EMOJI[Math.max(0, Math.round(avg) - 1)]}{' '}
+                            {number(avg, 1)} / 5 · {items.length}
+                        </span>
+                    )
                 }
+                empty={
+                    <EmptyState
+                        icon={<MessageSquareHeart />}
+                        title={t('support.admin.feedback.empty')}
+                    />
+                }
+                rowMenu={(x) => [
+                    [
+                        {
+                            id: 'open',
+                            label: t('admin.table.details'),
+                            icon: Eye,
+                            run: () => setOpen(x),
+                        },
+                    ],
+                ]}
                 rowActions={(x) => (
                     <div className="flex justify-end gap-1">
                         {x.status === 'new' && (
@@ -185,6 +180,7 @@ export function FeedbackBoard({
                                 <Link
                                     href={`/tenants/${x.tenant.id}`}
                                     className="hover:underline"
+                                    onClick={(e) => e.stopPropagation()}
                                 >
                                     {x.tenant.name}
                                 </Link>
@@ -241,6 +237,125 @@ export function FeedbackBoard({
                     },
                 ]}
             />
+            <DetailSheet
+                open={open !== null}
+                onOpenChange={(o) => !o && setOpen(null)}
+                title={
+                    open && (
+                        <>
+                            {RATING_EMOJI[open.rating - 1]} {open.tenant.name}
+                        </>
+                    )
+                }
+                description={open ? fmt(open.created_at) : undefined}
+                footer={
+                    open && (
+                        <>
+                            {open.status === 'new' && (
+                                <Button
+                                    variant="outline"
+                                    disabled={pending}
+                                    onClick={() => review(open)}
+                                >
+                                    <Check />
+                                    {t('support.admin.feedback.markReviewed')}
+                                </Button>
+                            )}
+                            {open.ticket_id ? (
+                                <Button asChild>
+                                    <Link href={`/tickets/${open.ticket_id}`}>
+                                        {t('support.admin.feedback.openTicket')}
+                                    </Link>
+                                </Button>
+                            ) : (
+                                <Button
+                                    onClick={() => {
+                                        setEditing(open);
+                                        setOpen(null);
+                                    }}
+                                >
+                                    <Tag />
+                                    {t('support.admin.feedback.tags')}
+                                </Button>
+                            )}
+                        </>
+                    )
+                }
+            >
+                {open && (
+                    <>
+                        <p className="text-sm whitespace-pre-line">
+                            {open.message || '—'}
+                        </p>
+                        {open.attachments.length > 0 && (
+                            <div className="flex flex-wrap gap-1">
+                                {open.attachments.map((a) => (
+                                    <AttachmentChip
+                                        key={a.id}
+                                        a={a}
+                                        href={`/bff/support/attachments/${a.id}`}
+                                    />
+                                ))}
+                            </div>
+                        )}
+                        <Facts
+                            items={[
+                                {
+                                    label: t(
+                                        'support.admin.feedback.columns.status',
+                                    ),
+                                    value: t(
+                                        `support.admin.feedback.status.${open.status}`,
+                                    ),
+                                },
+                                {
+                                    label: t(
+                                        'support.admin.feedback.columns.company',
+                                    ),
+                                    value: (
+                                        <Link
+                                            href={`/tenants/${open.tenant.id}`}
+                                            className="hover:underline"
+                                        >
+                                            {open.tenant.name}
+                                        </Link>
+                                    ),
+                                },
+                                {
+                                    label: t(
+                                        'support.admin.feedback.columns.person',
+                                    ),
+                                    value: open.created_by
+                                        ? open.created_by.name
+                                        : null,
+                                },
+                                {
+                                    label: t(
+                                        'support.admin.feedback.columns.page',
+                                    ),
+                                    value: open.page_url || null,
+                                    mono: true,
+                                },
+                                {
+                                    label: t(
+                                        'support.admin.feedback.columns.tags',
+                                    ),
+                                    value: open.tags.length
+                                        ? open.tags.join(', ')
+                                        : null,
+                                },
+                                ...Object.entries(open.context).map(
+                                    ([k, v]) => ({
+                                        label: k,
+                                        value: v,
+                                        mono: true,
+                                    }),
+                                ),
+                            ]}
+                        />
+                    </>
+                )}
+            </DetailSheet>
             {editing && (
                 <EditDialog
                     item={editing}
@@ -248,7 +363,7 @@ export function FeedbackBoard({
                     onClose={() => setEditing(null)}
                 />
             )}
-        </div>
+        </>
     );
 }
 
