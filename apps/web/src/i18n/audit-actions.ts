@@ -481,6 +481,11 @@ const ACTIONS: [string, string, string][] = [
     ],
     ['extension.install', 'Extension installed', 'Eklenti kuruldu'],
     [
+        'extension.late_payment_credit',
+        'Late extension payment turned into account credit',
+        'Geç eklenti ödemesi hesap alacağına çevrildi',
+    ],
+    [
         'extension.restore',
         'Extension items restored',
         'Eklenti ögeleri geri yüklendi',
