@@ -204,6 +204,7 @@ let quickReplies: object[] = [];
 let assetStatus = 200;
 let engine = 'meilisearch';
 let requests: Request[] = [];
+let ops: object | null = null;
 
 function mockApi() {
     requests = [];
@@ -226,6 +227,7 @@ function mockApi() {
                 },
                 meta,
             });
+        if (p === '/ops/overview' && ops) return json({ data: ops, meta });
         if (p === '/templates') return json({ data: templates, meta });
         if (p === '/quick-replies') return json({ data: quickReplies, meta });
         if (p === '/library/assets/as1')
@@ -371,6 +373,7 @@ beforeEach(async () => {
     templates = [];
     offers = [];
     engine = 'meilisearch';
+    ops = null;
     outbox.update(() => []);
     await writeSession(WS, {
         origin: 'https://app.messora.tech',
@@ -394,6 +397,44 @@ test('lists conversations with unread badges and opens one on phones', async () 
     expect(
         requests.every((r) => r.headers.get('Authorization') === 'Bearer tok'),
     ).toBe(true);
+});
+
+test('the waiting strip counts what waits and opens the overview', async () => {
+    mockWidth = 390;
+    // A person awaited, nobody assigned, failed jobs: three things.
+    ops = {
+        generated_at: '2026-11-29T12:00:00Z',
+        conversations: {
+            awaiting_human: [],
+            awaiting_human_total: 1,
+            unassigned: [],
+            unassigned_total: 2,
+            waiting_reply: [],
+            waiting_reply_total: 0,
+            ai_active: 0,
+            recent_inbound: [],
+            recent_outbound: [],
+        },
+        alerts: { failed_jobs: 1, accounts: [], numbers: [], events: [] },
+    };
+    await render(wrap(<InboxScreen />));
+    const strip = await screen.findByTestId('waiting-strip');
+    expect(screen.getByText('3 things are waiting for you')).toBeTruthy();
+    await fireEvent.press(strip);
+    expect(mockPush).toHaveBeenCalledWith('/(app)/(tabs)/(more)/overview');
+});
+
+test('the waiting strip stays hidden when nothing waits', async () => {
+    mockWidth = 390;
+    ops = { generated_at: '2026-11-29T12:00:00Z' };
+    await render(wrap(<InboxScreen />));
+    expect(await screen.findByText('Ayşe Yılmaz')).toBeTruthy();
+    await waitFor(() =>
+        expect(requests.some((r) => r.url.includes('/ops/overview'))).toBe(
+            true,
+        ),
+    );
+    expect(screen.queryByTestId('waiting-strip')).toBeNull();
 });
 
 test('tablets show the list and the conversation side by side', async () => {

@@ -3,15 +3,20 @@ import type { Segment } from '@/ui/charts';
 
 export type OpsOverview = Schemas['OpsOverview'];
 export type OpsCampaign = Schemas['OpsCampaign'];
+export type OpsPulse = Schemas['OpsPulse'];
+/**
+ * The sections the app reads. The hourly `activity` is left out: the home
+ * shows the week's figures (`pulse`) instead.
+ */
 export type OpsSection =
-    'campaigns' | 'conversations' | 'activity' | 'automations' | 'alerts';
+    'campaigns' | 'conversations' | 'automations' | 'alerts' | 'pulse';
 
 export const OPS_SECTIONS: readonly OpsSection[] = [
     'campaigns',
     'conversations',
-    'activity',
     'automations',
     'alerts',
+    'pulse',
 ];
 
 type Counts = Record<string, number>;
@@ -134,36 +139,6 @@ export function isSending(o: OpsOverview | undefined): boolean {
             (c) => c.status === 'running' || c.status === 'preparing',
         ) ?? false
     );
-}
-
-/** Messages per hour of the last 24 hours, every hour present. */
-export function activitySeries(
-    hours: Schemas['OpsActivityHour'][],
-    now: Date,
-    intl: string,
-): {
-    outbound: { label: string; value: number }[];
-    inbound: { label: string; value: number }[];
-} {
-    const byHour = new Map<number, Schemas['OpsActivityHour']>();
-    for (const h of hours) {
-        const t = new Date(h.hour);
-        t.setMinutes(0, 0, 0);
-        byHour.set(t.getTime(), h);
-    }
-    const end = new Date(now);
-    end.setMinutes(0, 0, 0);
-    const fmt = new Intl.DateTimeFormat(intl, { hour: '2-digit' });
-    const outbound: { label: string; value: number }[] = [];
-    const inbound: { label: string; value: number }[] = [];
-    for (let i = 23; i >= 0; i--) {
-        const at = end.getTime() - i * 3_600_000;
-        const h = byHour.get(at);
-        const label = fmt.format(new Date(at));
-        outbound.push({ label, value: h?.outbound ?? 0 });
-        inbound.push({ label, value: h?.inbound ?? 0 });
-    }
-    return { outbound, inbound };
 }
 
 /** "2 h 5 min", "45 s": a short duration. */

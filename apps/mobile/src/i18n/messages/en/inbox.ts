@@ -1,5 +1,7 @@
 const inbox = {
     title: 'Inbox',
+    waitingStrip:
+        '{count} thing is waiting for you|{count} things are waiting for you',
     filters: {
         label: 'Filters',
         mine: 'Mine',

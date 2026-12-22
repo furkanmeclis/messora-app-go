@@ -4,14 +4,18 @@ import {
     Bot,
     CheckCircle2,
     FileText,
-    Inbox,
     Info,
     Megaphone,
+    Minus,
     Phone,
     ServerCrash,
+    Settings2,
     ShieldAlert,
     Signal,
+    TrendingDown,
+    TrendingUp,
     UserRoundX,
+    Users,
     Workflow,
     type LucideIcon,
 } from 'lucide-react-native';
@@ -19,25 +23,22 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
-import { useCan, useMe } from '@/api/use-api';
+import { useApi, useCan, useMe } from '@/api/use-api';
 import { useLayout } from '@/design/layout';
 import { useTheme } from '@/design/theme';
 import { formatWhen } from '@/features/notifications/center';
+import { openWeb } from '@/features/settings/common';
 import { useI18n } from '@/i18n/i18n';
-import { en } from '@/i18n/messages/en';
-import type { MessageKey } from '@/i18n/translate';
 import { ModuleTiles } from '@/navigation/module-tiles';
 import type { ModuleKey } from '@/navigation/modules';
 import { useModules } from '@/navigation/use-modules';
 import { useRealtimeState } from '@/realtime/realtime';
-import { LineChart, StackedBar } from '@/ui/charts';
+import { StackedBar } from '@/ui/charts';
 import { OfflineBanner } from '@/ui/error-boundary';
 import { useTimeZone } from '@/ui/date';
 import {
-    Avatar,
     BoxRow,
     BoxRows,
-    CountBadge,
     GroupBox,
     MAX_FONT_SCALE,
     NativeButton,
@@ -49,20 +50,22 @@ import {
     useToast,
     hasLargeTitle,
 } from '@/ui/kit';
+import { useAppearance } from '@/workspace/brand';
 
 import { useOpsLive, useOpsOverview, usePauseCampaign } from './api';
 import {
     attentionOf,
-    waitingCustomers,
+    dayPart,
+    summaryClause,
+    waitingCount,
     type AttentionItem,
     type NewsItem,
 } from './attention';
+import { figureView, homeFigures, type Figure } from './figures';
 import {
-    activitySeries,
     formatDuration,
     progressSegments,
     summarize,
-    waitingFor,
     type OpsCampaign,
     type OpsOverview,
 } from './model';
@@ -157,20 +160,46 @@ function useFew<T>(items: T[], testID: string) {
 }
 
 /**
- * The overview: first what someone has to act on, then the inbox and the
- * campaigns at a glance, who is waiting, what is being sent, and the day's
- * messages. Empty sections are left out. Two columns on wide windows.
+ * The overview, aligned with the web home: a heading that says how many
+ * things wait and one sentence about the day, then what waits (danger,
+ * warning, then the 2FA and setup reminders), the week's figures, the
+ * campaigns being sent and Meta's news. Two columns on wide windows.
  */
 export function DashboardScreen() {
     const { t, locale, intl } = useI18n();
     const me = useMe();
+    const { ws } = useApi();
+    const tz = useTimeZone();
     const ops = useOpsOverview();
     useOpsLive();
+    const appearance = useAppearance(ws);
+    const now = useNow();
     const { colors, spacing } = useTheme();
     const { width } = useLayout();
     const wide = width >= 900;
     const firstName = me.data?.user.name.split(' ')[0] ?? '';
     const data = ops.data;
+    const owner = me.data?.user.role.key === 'owner';
+    const attention = data
+        ? attentionOf(t, locale, data, (iso) => formatWhen(iso, intl), {
+              mfaEnabled: me.data?.user.mfa_enabled ?? true,
+              // The owner finishes the setup, in the web panel.
+              setupCompleted: owner
+                  ? (appearance.data?.setup_completed ?? null)
+                  : null,
+              now,
+          })
+        : undefined;
+    const waiting = attention ? waitingCount(attention.items) : 0;
+    const greeting = t(`dashboard.greeting.${dayPart(now, tz.zone)}`, {
+        name: firstName,
+    });
+    const heading = !data
+        ? t('dashboard.title')
+        : waiting > 0
+          ? t('dashboard.heading.waiting', { greeting, count: waiting })
+          : t('dashboard.heading.calm', { greeting });
+    const summary = data ? summaryClause(data, t, now) : null;
 
     const body = (() => {
         if (ops.isPending) return <StateView kind="loading" />;
@@ -183,10 +212,7 @@ export function DashboardScreen() {
                     onRetry={() => void ops.refetch()}
                 />
             );
-        if (!data) return null;
-        const { items, news } = attentionOf(t, locale, data, (iso) =>
-            formatWhen(iso, intl),
-        );
+        if (!data || !attention) return null;
         const nothing =
             !data.campaigns &&
             !data.conversations &&
@@ -194,24 +220,17 @@ export function DashboardScreen() {
             !data.alerts;
         const left = (
             <>
-                <Attention
-                    items={items}
-                    protect={Boolean(me.data && !me.data.user.mfa_enabled)}
-                    calm={!nothing}
-                />
+                <Attention items={attention.items} calm={!nothing} />
                 {nothing ? (
                     <Body muted>{t('dashboard.nothingToShow')}</Body>
                 ) : null}
-                <Glance data={data} />
+                <Figures figures={homeFigures(data.pulse)} />
                 {data.campaigns ? <Campaigns data={data} /> : null}
-                {data.activity ? <Activity data={data} /> : null}
             </>
         );
         const right = (
             <>
-                <Waiting data={data} />
-                {data.automations ? <Automations data={data} /> : null}
-                <News items={news} />
+                <News items={attention.news} />
                 <Shortcuts />
             </>
         );
@@ -254,15 +273,26 @@ export function DashboardScreen() {
                 >
                     <View style={{ gap: 4 }}>
                         <Text
+                            testID="dashboard-heading"
                             role="heading"
-                            numberOfLines={2}
+                            numberOfLines={3}
                             maxFontSizeMultiplier={MAX_FONT_SCALE}
                             style={[systemType.title, { color: colors.text }]}
                         >
-                            {firstName
-                                ? t('dashboard.welcome', { name: firstName })
-                                : t('dashboard.title')}
+                            {heading}
                         </Text>
+                        {summary ? (
+                            <Text
+                                testID="dashboard-summary"
+                                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                style={[
+                                    systemType.subhead,
+                                    { color: colors.textMuted },
+                                ]}
+                            >
+                                {summary}
+                            </Text>
+                        ) : null}
                         <LiveLine />
                     </View>
                     <OfflineBanner />
@@ -315,66 +345,58 @@ function LiveLine() {
 
 const ATTENTION_ICONS: Record<AttentionItem['kind'], LucideIcon> = {
     people: UserRoundX,
+    unassigned: Users,
     account: Phone,
     quality: Signal,
     template: FileText,
+    budget: Bot,
+    campaign: Megaphone,
+    runs: Workflow,
     jobs: ServerCrash,
-    ai: Bot,
-    run: Workflow,
+    mfa: ShieldAlert,
+    setup: Settings2,
 };
 
+const TONE_ICON = {
+    danger: 'danger',
+    warning: 'warning',
+    info: 'primary',
+} as const;
+
+/**
+ * What waits, ranked like the web home. Without a danger or warning row a
+ * calm line says so above the reminders (2FA, setup), which never count.
+ */
 function Attention({
     items,
-    protect,
     calm,
 }: {
     items: AttentionItem[];
-    /** The member has no second step yet. */
-    protect: boolean;
     /** Say so when there is nothing to act on. */
     calm: boolean;
 }) {
     const { t } = useI18n();
     const router = useRouter();
-    const open = new Set(useModules().map((m) => m.key));
+    const { ws } = useApi();
+    const open = new Set<ModuleKey>(useModules().map((m) => m.key));
     const few = useFew(items, 'dashboard-attention-all');
-    if (!items.length && !protect && !calm) return null;
+    const quiet = waitingCount(items) === 0;
+    if (!items.length && !calm) return null;
+    const press = (x: AttentionItem) => {
+        if (x.web) return () => void openWeb(ws, x.web!);
+        if (x.to && !open.has(x.to)) return undefined;
+        if (x.to) return () => router.navigate((x.path ?? `/${x.to}`) as never);
+        return x.path ? () => router.push(x.path as never) : undefined;
+    };
     return (
         <GroupBox
             testID="dashboard-attention"
-            title={
-                items.length || protect
-                    ? t('dashboard.attention.title')
-                    : undefined
-            }
+            title={items.length ? t('dashboard.attention.title') : undefined}
             padded={false}
             right={few.toggle}
         >
             <BoxRows>
-                {few.rows.map((x) => {
-                    const to = x.to && open.has(x.to) ? x.to : undefined;
-                    return (
-                        <BoxRow
-                            key={x.key}
-                            testID={`attention-${x.key}`}
-                            strong
-                            title={x.title}
-                            note={x.note}
-                            leading={
-                                <SheetIcon
-                                    icon={ATTENTION_ICONS[x.kind]}
-                                    tone={x.tone}
-                                />
-                            }
-                            onPress={
-                                to
-                                    ? () => router.navigate(`/${to}` as never)
-                                    : undefined
-                            }
-                        />
-                    );
-                })}
-                {!items.length && calm ? (
+                {quiet && calm ? (
                     <BoxRow
                         testID="dashboard-calm"
                         strong
@@ -385,175 +407,125 @@ function Attention({
                         }
                     />
                 ) : null}
-                {protect ? (
+                {few.rows.map((x) => (
                     <BoxRow
-                        testID="dashboard-protect"
+                        key={x.key}
+                        testID={`attention-${x.key}`}
                         strong
-                        title={t('dashboard.protect.title')}
-                        note={t('dashboard.protect.body')}
-                        noteLines={3}
-                        leading={<SheetIcon icon={ShieldAlert} />}
-                        onPress={() =>
-                            router.push('/settings/security' as never)
+                        title={x.title}
+                        note={x.note}
+                        noteLines={x.tone === 'info' ? 3 : undefined}
+                        leading={
+                            <SheetIcon
+                                icon={ATTENTION_ICONS[x.kind]}
+                                tone={TONE_ICON[x.tone]}
+                            />
                         }
+                        onPress={press(x)}
                     />
-                ) : null}
+                ))}
             </BoxRows>
         </GroupBox>
     );
 }
 
-/** The inbox and the campaigns in one big figure each, with the rest below. */
-function Glance({ data }: { data: OpsOverview }) {
+/** The week's figures against the week before; zeros are left out. */
+function Figures({ figures }: { figures: Figure[] }) {
     const { t } = useI18n();
     const { spacing } = useTheme();
-    const router = useRouter();
-    const c = data.campaigns?.counts;
-    const v = data.conversations;
-    if (!c && !v) return null;
+    if (!figures.length) return null;
     return (
-        <View
-            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}
+        <GroupBox
+            testID="dashboard-figures"
+            title={t('dashboard.figures.title')}
+            footer={t('dashboard.figures.compare')}
+            padded={false}
         >
-            {v ? (
-                <GlanceCard
-                    testID="glance-inbox"
-                    icon={Inbox}
-                    title={t('nav.inbox')}
-                    value={v.waiting_reply_total}
-                    label={t('dashboard.glance.waitingReply')}
-                    rest={[
-                        [v.awaiting_human_total, 'dashboard.glance.person'],
-                        [v.unassigned_total, 'dashboard.glance.unassigned'],
-                        [v.ai_active, 'dashboard.glance.ai'],
-                    ]}
-                    onPress={() => router.navigate('/inbox' as never)}
-                />
-            ) : null}
-            {c ? (
-                <GlanceCard
-                    testID="glance-campaigns"
-                    icon={Megaphone}
-                    title={t('nav.campaigns')}
-                    value={c.running + c.preparing}
-                    label={t('dashboard.glance.sending')}
-                    rest={[
-                        [c.scheduled, 'dashboard.glance.scheduled'],
-                        [c.paused, 'dashboard.glance.paused'],
-                        [c.completed_today, 'dashboard.glance.finished'],
-                    ]}
-                    onPress={() => router.navigate('/campaigns' as never)}
-                />
-            ) : null}
-        </View>
+            <View
+                style={{
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    gap: spacing.md,
+                    padding: spacing.md,
+                }}
+            >
+                {figures.map((f) => (
+                    <FigureTile key={f.key} f={f} />
+                ))}
+            </View>
+        </GroupBox>
     );
 }
 
-function GlanceCard({
-    icon: Icon,
-    title,
-    value,
-    label,
-    rest,
-    onPress,
-    testID,
-}: {
-    icon: LucideIcon;
-    title: string;
-    value: number;
-    label: string;
-    /** Further figures; zeros are left out. */
-    rest: [number, MessageKey][];
-    onPress: () => void;
-    testID: string;
-}) {
+function FigureTile({ f }: { f: Figure }) {
     const { t, intl } = useI18n();
     const { colors, spacing } = useTheme();
-    const n = new Intl.NumberFormat(intl);
-    const more = rest.filter(([x]) => x > 0);
-    const ios = Platform.OS === 'ios';
+    const v = figureView(f, t, intl, (s) =>
+        formatDuration(s, {
+            s: t('dashboard.units.s'),
+            m: t('dashboard.units.m'),
+            h: t('dashboard.units.h'),
+        }),
+    );
+    const label = t(`dashboard.figures.${f.key}`);
+    const color =
+        v.tone === 'good'
+            ? colors.success
+            : v.tone === 'bad'
+              ? colors.danger
+              : colors.textMuted;
+    const Arrow =
+        v.direction === 'up'
+            ? TrendingUp
+            : v.direction === 'down'
+              ? TrendingDown
+              : Minus;
     return (
-        <Pressable
-            testID={testID}
-            role="button"
-            accessibilityLabel={[
-                title,
-                `${n.format(value)} ${label}`,
-                ...more.map(([x, k]) => `${n.format(x)} ${t(k)}`),
-            ].join(', ')}
-            onPress={onPress}
-            android_ripple={{ color: colors.border }}
-            style={({ pressed }) => ({
-                flexGrow: 1,
-                flexBasis: 150,
-                gap: 2,
-                padding: spacing.lg,
-                borderRadius: ios ? 12 : 16,
-                borderWidth: ios ? 0 : 1,
-                borderColor: colors.border,
-                backgroundColor: colors.surface,
-                overflow: 'hidden',
-                opacity: pressed && ios ? 0.6 : 1,
-            })}
+        <View
+            testID={`figure-${f.key}`}
+            accessible
+            accessibilityLabel={[label, v.value, v.change]
+                .filter(Boolean)
+                .join(', ')}
+            style={{ flexGrow: 1, flexBasis: 140, gap: 2, padding: spacing.sm }}
         >
-            <View
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
-            >
-                <Icon color={colors.primary} size={16} />
-                <Text
-                    numberOfLines={1}
-                    maxFontSizeMultiplier={MAX_FONT_SCALE}
-                    style={[
-                        systemType.footnote,
-                        { flex: 1, color: colors.textMuted, fontWeight: '600' },
-                    ]}
-                >
-                    {title}
-                </Text>
-            </View>
             <Text
+                numberOfLines={2}
                 maxFontSizeMultiplier={MAX_FONT_SCALE}
-                style={{
-                    fontSize: 34,
-                    lineHeight: 42,
-                    fontWeight: '700',
-                    fontVariant: ['tabular-nums'],
-                    color: value > 0 ? colors.text : colors.textMuted,
-                }}
-            >
-                {n.format(value)}
-            </Text>
-            <Text
-                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                style={[systemType.subhead, { color: colors.text }]}
+                style={[systemType.footnote, { color: colors.textMuted }]}
             >
                 {label}
             </Text>
-            {more.length ? (
-                <View style={{ gap: 2, marginTop: spacing.sm }}>
-                    {more.map(([x, k]) => (
-                        <Text
-                            key={k}
-                            maxFontSizeMultiplier={MAX_FONT_SCALE}
-                            style={[
-                                systemType.footnote,
-                                { color: colors.textMuted },
-                            ]}
-                        >
-                            <Text
-                                style={{
-                                    color: colors.text,
-                                    fontWeight: '600',
-                                }}
-                            >
-                                {n.format(x)}
-                            </Text>{' '}
-                            {t(k)}
-                        </Text>
-                    ))}
+            <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={{
+                    fontSize: 28,
+                    lineHeight: 34,
+                    fontWeight: '700',
+                    fontVariant: ['tabular-nums'],
+                    color: colors.text,
+                }}
+            >
+                {v.value}
+            </Text>
+            {v.change ? (
+                <View
+                    style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 4,
+                    }}
+                >
+                    <Arrow color={color} size={14} />
+                    <Text
+                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                        style={[systemType.footnote, { color }]}
+                    >
+                        {v.change}
+                    </Text>
                 </View>
             ) : null}
-        </Pressable>
+        </View>
     );
 }
 
@@ -724,176 +696,6 @@ function CampaignRow({ c }: { c: OpsCampaign }) {
                 </View>
             ) : null}
         </View>
-    );
-}
-
-function Activity({ data }: { data: OpsOverview }) {
-    const { t, intl } = useI18n();
-    const now = useNow(60_000);
-    const series = activitySeries(data.activity!.hours, new Date(now), intl);
-    const sent = series.outbound.reduce((a, p) => a + p.value, 0);
-    const received = series.inbound.reduce((a, p) => a + p.value, 0);
-    // An empty day needs no chart.
-    if (sent + received === 0) return null;
-    return (
-        <GroupBox
-            testID="dashboard-activity"
-            title={t('dashboard.activity.title')}
-            footer={t('dashboard.activity.totals', { sent, received })}
-        >
-            <LineChart
-                label={t('dashboard.activity.title')}
-                series={[
-                    {
-                        label: t('dashboard.activity.outbound'),
-                        tone: 'primary',
-                        data: series.outbound,
-                    },
-                    {
-                        label: t('dashboard.activity.inbound'),
-                        tone: 'ai',
-                        data: series.inbound,
-                    },
-                ]}
-            />
-        </GroupBox>
-    );
-}
-
-/** Why the AI handed over (HandoffReason), as far as there are texts. */
-const reasons = Object.keys(en.dashboard.reasons);
-
-/** Who is waiting, whatever for: one list, each conversation once. */
-function Waiting({ data }: { data: OpsOverview }) {
-    const { t } = useI18n();
-    const router = useRouter();
-    const now = useNow();
-    const list = waitingCustomers(t, data);
-    const few = useFew(list, 'dashboard-waiting-all');
-    if (!list.length) return null;
-    const units = {
-        m: t('dashboard.units.m'),
-        h: t('dashboard.units.h'),
-        d: t('dashboard.units.d'),
-    };
-    return (
-        <GroupBox
-            testID="dashboard-waiting"
-            title={t('dashboard.waiting.title')}
-            padded={false}
-            right={few.toggle}
-        >
-            <BoxRows inset={68}>
-                {few.rows.map((x) => {
-                    const reason = `dashboard.reasons.${x.reason}`;
-                    const why =
-                        x.why === 'person'
-                            ? t(
-                                  (reasons.includes(x.reason ?? '')
-                                      ? reason
-                                      : 'dashboard.glance.person') as MessageKey,
-                              )
-                            : x.why === 'unassigned'
-                              ? t('dashboard.waiting.unassigned')
-                              : x.assignee
-                                ? t('dashboard.waiting.with', {
-                                      name: x.assignee,
-                                  })
-                                : t('dashboard.waiting.reply');
-                    return (
-                        <BoxRow
-                            key={x.id}
-                            testID={`waiting-${x.id}`}
-                            title={x.name}
-                            titleLines={1}
-                            strong
-                            note={`${why} · ${waitingFor(x.since, now, units)}`}
-                            leading={<Avatar name={x.name} size={40} />}
-                            trailing={
-                                x.unread ? (
-                                    <CountBadge count={x.unread} />
-                                ) : undefined
-                            }
-                            onPress={() =>
-                                router.push(`/inbox/${x.id}` as never)
-                            }
-                        />
-                    );
-                })}
-            </BoxRows>
-        </GroupBox>
-    );
-}
-
-const RUN_CODES = [
-    'ai_disabled',
-    'ai_not_configured',
-    'ai_not_allowed',
-    'ai_no_profile',
-    'ai_error',
-    'ai_credits_exhausted',
-    'ai_not_in_plan',
-    'retries_exhausted',
-    'step_failed',
-];
-
-function Automations({ data }: { data: OpsOverview }) {
-    const { t, intl } = useI18n();
-    const router = useRouter();
-    const a = data.automations!;
-    const open = (id: string) => router.push(`/automations/${id}` as never);
-    return (
-        <>
-            <GroupBox
-                testID="dashboard-automations-failed"
-                title={t('dashboard.automations.failed')}
-                padded={false}
-            >
-                {a.failed.length ? (
-                    <BoxRows>
-                        {a.failed.slice(0, 5).map((r) => (
-                            <BoxRow
-                                key={r.id}
-                                title={r.automation_name}
-                                note={`${t(
-                                    `dashboard.automations.codes.${
-                                        r.error_code &&
-                                        RUN_CODES.includes(r.error_code)
-                                            ? r.error_code
-                                            : 'step_failed'
-                                    }` as MessageKey,
-                                )} · ${formatWhen(r.at, intl)}`}
-                                leading={
-                                    <SheetIcon icon={Workflow} tone="danger" />
-                                }
-                                onPress={() => open(r.automation_id)}
-                            />
-                        ))}
-                    </BoxRows>
-                ) : null}
-            </GroupBox>
-            <GroupBox
-                testID="dashboard-automations-running"
-                title={t('dashboard.automations.running')}
-                padded={false}
-            >
-                {a.running.length ? (
-                    <BoxRows>
-                        {a.running.slice(0, 5).map((r) => (
-                            <BoxRow
-                                key={r.id}
-                                title={r.automation_name}
-                                note={`${t('dashboard.automations.steps', {
-                                    count: r.steps_done ?? 0,
-                                })} · ${formatWhen(r.at, intl)}`}
-                                leading={<SheetIcon icon={Workflow} />}
-                                onPress={() => open(r.automation_id)}
-                            />
-                        ))}
-                    </BoxRows>
-                ) : null}
-            </GroupBox>
-        </>
     );
 }
 

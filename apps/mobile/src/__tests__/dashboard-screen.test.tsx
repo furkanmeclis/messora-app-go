@@ -146,6 +146,7 @@ const alerts = {
 };
 
 let withAlerts = false;
+let extra: Record<string, unknown> = {};
 let calls: Request[] = [];
 let permissions = ['campaigns.read', 'campaigns.pause', 'conversations.read'];
 
@@ -173,7 +174,11 @@ function mockApi() {
                 });
             case '/api/v1/ops/overview':
                 return json({
-                    data: withAlerts ? { ...overview, alerts } : overview,
+                    data: {
+                        ...overview,
+                        ...(withAlerts && { alerts }),
+                        ...extra,
+                    },
                     meta,
                 });
             case '/api/v1/campaigns/camp1/pause':
@@ -232,6 +237,7 @@ function wrap(children: ReactNode) {
 
 beforeEach(async () => {
     withAlerts = false;
+    extra = {};
     mockPush.mockClear();
     permissions = ['campaigns.read', 'campaigns.pause', 'conversations.read'];
     await writeSession(WS, {
@@ -243,34 +249,86 @@ beforeEach(async () => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-test('shows KPIs, live campaign progress and the waiting customers', async () => {
+test('says what waits, live campaign progress and asks only for its sections', async () => {
     await render(wrap(<DashboardScreen />));
-    expect(await screen.findByText('Hello, Furkan')).toBeTruthy();
+    // One unassigned conversation: one thing waits.
+    expect(
+        await screen.findByText(
+            /^Good (morning|afternoon|evening), Furkan\. 1 thing is waiting for you$/,
+        ),
+    ).toBeTruthy();
     expect(await screen.findByText('Winter sale')).toBeTruthy();
-    // The member's time zone starts "today".
+    // The member's time zone starts "today"; no hourly activity any more.
     const ops = calls.find((r) => r.url.includes('/ops/overview'))!;
-    expect(new URL(ops.url).searchParams.get('tz')).toBe('Europe/Istanbul');
+    const query = new URL(ops.url).searchParams;
+    expect(query.get('tz')).toBe('Europe/Istanbul');
+    expect(query.get('sections')).toBe(
+        'campaigns,conversations,automations,alerts,pulse',
+    );
     expect(
         screen.getByText(
             '50% · 50 of 100 · +90 212 555 01 23 · 8/s · 2 min left',
         ),
     ).toBeTruthy();
-    expect(screen.getByText('Ayşe Yılmaz')).toBeTruthy();
+    // The sending campaign is the summary under the heading.
+    expect(screen.getByText('“Winter sale” is at 50%.')).toBeTruthy();
     // The live state is a line of text, not a header button.
     expect(screen.getByTestId('dashboard-live')).toBeTruthy();
-    // No billing or credits anywhere.
+    // No billing or credits anywhere; the old glance cards are gone.
     expect(screen.queryByText(/billing|invoice|credit/i)).toBeNull();
+    expect(screen.queryByTestId('glance-inbox')).toBeNull();
+    expect(screen.queryByTestId('dashboard-waiting')).toBeNull();
 
-    await fireEvent.press(screen.getByText('Ayşe Yılmaz'));
-    expect(mockPush).toHaveBeenCalledWith('/inbox/conv1');
+    await fireEvent.press(screen.getByTestId('attention-unassigned'));
+    expect(mockPush).toHaveBeenCalledWith('/inbox?filter=unassigned');
     await fireEvent.press(screen.getByTestId('ops-campaign-camp1'));
     expect(mockPush).toHaveBeenCalledWith('/campaigns/camp1');
 });
 
+test('shows four figures from the pulse and none when both weeks are zero', async () => {
+    extra = {
+        pulse: {
+            window_days: 7,
+            inbound: { value: 120, previous: 100 },
+            first_response_seconds: { value: 60, previous: 120 },
+            campaign_read_rate: { value: 6400, previous: 6700 },
+            ai_only: { value: 3, previous: 1 },
+            closed: { value: 9, previous: 7 },
+        },
+    };
+    await render(wrap(<DashboardScreen />));
+    expect(await screen.findByTestId('dashboard-figures')).toBeTruthy();
+    for (const key of ['inbound', 'firstResponse', 'readRate', 'aiOnly'])
+        expect(screen.getByTestId(`figure-${key}`)).toBeTruthy();
+    expect(screen.queryByTestId('figure-closed')).toBeNull();
+    expect(screen.getByText('Answered by the AI alone')).toBeTruthy();
+    expect(screen.getByText('+20%')).toBeTruthy();
+    expect(screen.getByText('64%')).toBeTruthy();
+});
+
+test('an all-zero pulse shows no figures', async () => {
+    const zero = { value: 0, previous: 0 };
+    extra = {
+        pulse: {
+            window_days: 7,
+            inbound: zero,
+            first_response_seconds: zero,
+            campaign_read_rate: zero,
+            ai_only: zero,
+            closed: zero,
+        },
+    };
+    await render(wrap(<DashboardScreen />));
+    expect(await screen.findByText('Winter sale')).toBeTruthy();
+    expect(screen.queryByTestId('dashboard-figures')).toBeNull();
+    expect(screen.queryByTestId(/^figure-/)).toBeNull();
+});
+
 test('pauses a sending campaign and reminds about 2FA', async () => {
     await render(wrap(<DashboardScreen />));
-    expect(await screen.findByTestId('dashboard-protect')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('dashboard-protect'));
+    // 2FA is an info row: it never counts as waiting.
+    expect(await screen.findByTestId('attention-mfa')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('attention-mfa'));
     expect(mockPush).toHaveBeenCalledWith('/settings/security');
 
     await fireEvent(
@@ -313,7 +371,19 @@ test('says what Meta reported in sentences, and apart from it the good news', as
 });
 
 test('a calm day says so instead of listing zeros', async () => {
+    extra = {
+        conversations: {
+            ...overview.conversations,
+            unassigned: [],
+            unassigned_total: 0,
+        },
+    };
     await render(wrap(<DashboardScreen />));
     expect(await screen.findByTestId('dashboard-calm')).toBeTruthy();
+    expect(
+        screen.getByText(
+            /^Good (morning|afternoon|evening), Furkan\. Nothing is waiting for you$/,
+        ),
+    ).toBeTruthy();
     expect(screen.queryByTestId('dashboard-activity')).toBeNull();
 });

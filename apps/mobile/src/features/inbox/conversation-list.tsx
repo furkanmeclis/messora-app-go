@@ -18,7 +18,7 @@ import {
     Video,
     type LucideIcon,
 } from 'lucide-react-native';
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Platform, ScrollView, Text, View } from 'react-native';
 
 import type { Schemas } from '@/api/client';
@@ -405,6 +405,7 @@ export function ConversationList({
     onSelect,
     onInfo,
     query = '',
+    top,
 }: {
     selectedId?: string;
     /** A link's chip (widgets, the panel's inbox filters); a new one replaces the pick. */
@@ -412,6 +413,8 @@ export function ConversationList({
     onSelect: (c: Conversation) => void;
     onInfo?: (c: Conversation) => void;
     query?: string;
+    /** Above the chips, scrolling with the list (the waiting strip). */
+    top?: ReactNode;
 }) {
     const { t } = useI18n();
     const { colors, spacing } = useTheme();
@@ -607,6 +610,7 @@ export function ConversationList({
                 ListHeaderComponent={
                     <View>
                         {refresh.indicator}
+                        {top}
                         {header}
                     </View>
                 }

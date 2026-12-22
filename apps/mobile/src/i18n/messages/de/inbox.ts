@@ -2,6 +2,7 @@ import type { Messages } from '../en';
 
 const inbox: Messages['inbox'] = {
     title: 'Posteingang',
+    waitingStrip: '{count} Sache wartet auf Sie|{count} Dinge warten auf Sie',
     filters: {
         label: 'Filter',
         mine: 'Meine',

@@ -2,7 +2,34 @@ import type { Messages } from '../en';
 
 const dashboard: Messages['dashboard'] = {
     title: 'Übersicht',
-    welcome: 'Hallo, {name}',
+    greeting: {
+        morning: 'Guten Morgen, {name}',
+        afternoon: 'Guten Tag, {name}',
+        evening: 'Guten Abend, {name}',
+    },
+    heading: {
+        waiting:
+            '{greeting}. {count} Sache wartet auf Sie|{greeting}. {count} Dinge warten auf Sie',
+        calm: '{greeting}. Nichts wartet auf Sie',
+    },
+    summary: {
+        campaign: '„{name}“ steht bei {percent} %.',
+        aiOnly: 'In den letzten 7 Tagen hat die KI {count} Unterhaltung allein beantwortet.|In den letzten 7 Tagen hat die KI {count} Unterhaltungen allein beantwortet.',
+        waiting: '{name} wartet seit {age}.',
+    },
+    figures: {
+        title: 'Letzte 7 Tage',
+        compare: 'Im Vergleich zu den 7 Tagen davor',
+        inbound: 'Eingehende Nachrichten',
+        firstResponse: 'Zeit bis zur ersten Antwort',
+        readRate: 'Leserate der Kampagnen',
+        aiOnly: 'Allein von der KI beantwortet',
+        closed: 'Geschlossene Unterhaltungen',
+        points: '{points} Pkt.',
+        faster: '{percent} schneller',
+        slower: '{percent} langsamer',
+        same: 'Unverändert',
+    },
     live: {
         connected: 'Aktuell, live',
         connecting: 'Verbindung wird hergestellt…',
@@ -60,44 +87,8 @@ const dashboard: Messages['dashboard'] = {
             skipped: 'Übersprungen',
         },
     },
-    activity: {
-        title: 'Nachrichten, letzte 24 Stunden',
-        outbound: 'Gesendet',
-        inbound: 'Empfangen',
-        totals: '{sent} gesendet · {received} empfangen',
-    },
-    automations: {
-        running: 'Laufende Automatisierungen',
-        failed: 'Fehlgeschlagene Automatisierungen, letzte 24 Stunden',
-        steps: '{count} Schritt erledigt|{count} Schritte erledigt',
-        codes: {
-            ai_disabled: 'KI ist aus',
-            ai_not_configured: 'KI ist nicht eingerichtet',
-            ai_not_allowed: 'Das KI-Profil erlaubt es nicht',
-            ai_no_profile: 'Kein KI-Profil auf der Nummer',
-            ai_error: 'Die KI ist fehlgeschlagen',
-            ai_credits_exhausted: 'KI-Credits sind aufgebraucht',
-            ai_not_in_plan: 'KI ist nicht im Tarif',
-            retries_exhausted: 'Wiederholungen aufgebraucht',
-            step_failed: 'Ein Schritt ist fehlgeschlagen',
-        },
-    },
     shortcuts: 'Verknüpfungen',
     units: { s: 's', m: 'Min.', h: 'Std.', d: 'T' },
-    reasons: {
-        customer_request: 'Der Kunde hat nach einer Person gefragt',
-        no_answer: 'Die KI konnte nicht antworten',
-        low_confidence: 'Die KI war unsicher',
-        critical_intent: 'Kritisches Thema',
-        unauthorized_action: 'Eine Aktion, die die KI nicht ausführen darf',
-        window_closed: 'Das 24-Stunden-Fenster ist geschlossen',
-        ai_error: 'Die KI ist fehlgeschlagen',
-        manual: 'Von einer Person übergeben',
-        ai_budget: 'Das monatliche KI-Budget ist aufgebraucht',
-        ai_credits: 'KI-Credits aufgebraucht',
-        profile_complete: 'Die Angaben des neuen Kunden sind erfasst',
-        automation: 'Von einer Automatisierung übergeben',
-    },
     showAll: 'Alle anzeigen ({count})',
     showFewer: 'Weniger anzeigen',
     times: '{count}-mal',
@@ -110,22 +101,14 @@ const dashboard: Messages['dashboard'] = {
             '{count} Kunde wartet auf eine Person|{count} Kunden warten auf eine Person',
         failedRuns:
             '{count} Automationslauf ist in den letzten 24 Stunden fehlgeschlagen|{count} Automationsläufe sind in den letzten 24 Stunden fehlgeschlagen',
-    },
-    glance: {
-        waitingReply: 'warten auf Antwort',
-        person: 'warten auf eine Person',
-        unassigned: 'nicht zugewiesen',
-        ai: 'bei der KI',
-        sending: 'werden gesendet',
-        scheduled: 'geplant',
-        paused: 'pausiert',
-        finished: 'heute abgeschlossen',
-    },
-    waiting: {
-        title: 'Wartende Kunden',
-        unassigned: 'Niemandem zugewiesen',
-        with: 'Bei {name}',
-        reply: 'Wartet auf eine Antwort',
+        unassigned:
+            '{count} Unterhaltung ist niemandem zugewiesen|{count} Unterhaltungen sind niemandem zugewiesen',
+        longest: 'Am längsten wartet jemand seit {age}',
+        campaignPaused: 'Kampagne „{name}“ ist pausiert',
+        campaignsFailed:
+            '{count} Kampagne ist heute fehlgeschlagen|{count} Kampagnen sind heute fehlgeschlagen',
+        setup: 'Einrichtung des Arbeitsbereichs abschließen',
+        setupWhere: 'Im Web-Panel fortsetzen',
     },
 };
 export default dashboard;
