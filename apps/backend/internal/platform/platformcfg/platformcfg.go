@@ -141,7 +141,7 @@ func Defaults() Settings {
 			SupportURL: "https://messora.tech/contact", HelpURL: "https://messora.tech/help"},
 		Legal: Legal{PrivacyURL: "https://messora.tech/legal/privacy-policy", TermsURL: "https://messora.tech/legal/terms",
 			CookiesURL: "https://messora.tech/legal/cookie-policy", DataRequestURL: "https://messora.tech/data-request",
-			KVKKURL: "https://messora.tech/legal/kvkk"},
+			KVKKURL: "https://messora.tech/legal/kvkk-notice"},
 		Flags: fl,
 	}
 }

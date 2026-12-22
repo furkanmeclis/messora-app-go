@@ -436,10 +436,10 @@ func (s *Service) UpdateTenant(ctx context.Context, id uuid.UUID, p TenantPatch)
 	}
 	if p.Country != nil {
 		if !region.Valid(*p.Country) {
-			return api.PlatformTenantDetail{}, apperr.Validation("country", "Choose a country")
+			return api.PlatformTenantDetail{}, apperr.Validation("country", "Choose a country.")
 		}
 		if p.CountryReason == nil || strings.TrimSpace(*p.CountryReason) == "" {
-			return api.PlatformTenantDetail{}, apperr.Validation("country_reason", "Say why the region changes")
+			return api.PlatformTenantDetail{}, apperr.Validation("country_reason", "Say why the region changes.")
 		}
 	}
 	err := s.inTenant(ctx, id, func(q *db.Queries) error {

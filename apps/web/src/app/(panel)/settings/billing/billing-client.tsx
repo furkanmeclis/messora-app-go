@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
     AlertTriangle,
@@ -22,7 +23,6 @@ import { notify } from '@/components/notify';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Combobox } from '@/components/ui/combobox';
 import { Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
 import {
@@ -42,7 +42,7 @@ import {
 } from '@/components/ui/table';
 import { useLocale, useT } from '@/i18n/client';
 import { fromMinor, toMinor, withTax } from '@/lib/billing';
-import { countryOptions } from '@/lib/countries';
+import { countryName } from '@/lib/countries';
 import { formatCredits } from '@/lib/plan';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -70,12 +70,15 @@ export function BillingPage({
     invoices,
     redemptions,
     canManage,
+    region,
 }: {
     overview: Overview;
     proformas: Schemas['Proforma'][];
     invoices: Schemas['Invoice'][];
     redemptions: Schemas['PromoRedemption'][];
     canManage: boolean;
+    /** The company's region: the invoice country. */
+    region: string;
 }) {
     const t = useT();
     const s = o.subscription;
@@ -113,7 +116,12 @@ export function BillingPage({
                 </Alert>
             )}
             {!o.profile && canManage && (
-                <ProfileForm profile={null} canManage={canManage} prominent />
+                <ProfileForm
+                    profile={null}
+                    canManage={canManage}
+                    region={region}
+                    prominent
+                />
             )}
             <Section title={t('billing.proforma.open')}>
                 {o.open_proformas.length === 0 ? (
@@ -159,7 +167,11 @@ export function BillingPage({
             <RedeemCodes redemptions={redemptions} canManage={canManage} />
             <Documents proformas={proformas} invoices={invoices} />
             {o.profile && (
-                <ProfileForm profile={o.profile} canManage={canManage} />
+                <ProfileForm
+                    profile={o.profile}
+                    canManage={canManage}
+                    region={region}
+                />
             )}
         </div>
     );
@@ -966,19 +978,22 @@ function Documents({
 function ProfileForm({
     profile,
     canManage,
+    region,
     prominent,
 }: {
     profile: Schemas['BillingProfile'] | null;
     canManage: boolean;
+    region: string;
     prominent?: boolean;
 }) {
     const t = useT();
     const router = useRouter();
     const [pending, start] = useTransition();
     const locale = useLocale();
-    const countries = useMemo(() => countryOptions(locale), [locale]);
     const initial = {
-        country: profile?.country || 'TR',
+        // The invoice country is the company's region (Settings › Language
+        // and time); a stored profile from before a region change follows it.
+        country: region,
         kind: (profile?.kind ?? 'company') as 'company' | 'individual',
         title: profile?.title ?? '',
         tax_office: profile?.tax_office ?? '',
@@ -1065,15 +1080,25 @@ function ProfileForm({
                 <Row
                     label={t('billing.profile.country')}
                     htmlFor="bp-country"
-                    hint={errors.country ?? t('billing.profile.countryHint')}
+                    hint={
+                        errors.country ?? (
+                            <>
+                                {t('billing.profile.countryHint')}{' '}
+                                <Link
+                                    href="/settings/regional"
+                                    className="font-medium text-primary underline underline-offset-2"
+                                >
+                                    {t('billing.profile.countryChange')}
+                                </Link>
+                            </>
+                        )
+                    }
                 >
-                    <Combobox
+                    <Input
                         id="bp-country"
-                        options={countries}
-                        value={v.country}
-                        onValueChange={(country) => setV({ ...v, country })}
-                        disabled={!canManage}
-                        aria-label={t('billing.profile.country')}
+                        value={countryName(v.country, locale)}
+                        readOnly
+                        className="text-muted-foreground"
                     />
                 </Row>
                 <div className="grid gap-4 md:grid-cols-2">

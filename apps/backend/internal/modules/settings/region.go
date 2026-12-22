@@ -27,7 +27,7 @@ import (
 var ErrRegionLocked = &apperr.Error{Status: http.StatusConflict, Code: "REGION_LOCKED",
 	Message: "The region decides billing and this company already has billing documents; ask Messora support to change it."}
 
-var errRegionCountry = apperr.Validation("country", "Choose a country")
+var errRegionCountry = apperr.Validation("country", "Choose a country.")
 
 // RegionBilling tells what a region means for payment (billing.Service
 // RegionBilling; settings cannot import billing).

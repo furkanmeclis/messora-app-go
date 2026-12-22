@@ -144,6 +144,10 @@ const errors: Messages['errors'] = {
         'Ce taux est entré en vigueur et reste dans l’historique. Fixez plutôt un nouveau taux.',
     TCMB_RATE_MISSING:
         'Aucun bulletin de la TCMB n’est encore enregistré. Saisissez le taux ou récupérez d’abord les taux de la TCMB.',
+    REGION_LOCKED:
+        'La région détermine la facturation et cette entreprise a déjà des documents de facturation ; demandez au support Messora de la modifier.',
+    BILLING_COUNTRY_MISMATCH:
+        'Le pays de facturation doit être la région de l’entreprise. Modifiez d’abord la région dans Paramètres › Langue et heure.',
     BILLING_PROFILE_REQUIRED:
         'Saisissez d’abord les informations de facturation.',
     CURRENCY_MISMATCH:

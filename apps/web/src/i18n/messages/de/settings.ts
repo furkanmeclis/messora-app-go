@@ -41,6 +41,20 @@ const settings: Messages['settings'] = {
         removed: 'Logo entfernt',
         remove: 'Logo entfernen',
     },
+    region: {
+        title: 'Region des Unternehmens',
+        description:
+            'Das Land, in dem Ihr Unternehmen registriert ist. Es bestimmt Währung und Steuer Ihrer Rechnungen; Sprache und Zeitzone Ihres Teams bleiben davon getrennt.',
+        country: 'Land',
+        billingTry:
+            'Abrechnung: türkische Lira mit {tax}, per Karte über PayTR oder per Überweisung.',
+        billingUsd: 'Abrechnung: US-Dollar.',
+        locked: 'Ihr Unternehmen hat bereits Abrechnungsbelege, daher kann die Region hier nicht mehr geändert werden.',
+        contactSupport: 'Messora-Support fragen',
+        changeNote:
+            'Neue Proformarechnungen verwenden Währung und Steuer der neuen Region.',
+        saved: 'Region des Unternehmens gespeichert.',
+    },
     general: {
         organization: 'Organisation',
         organizationName: 'Name der Organisation',

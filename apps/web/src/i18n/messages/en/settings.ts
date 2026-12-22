@@ -39,6 +39,19 @@ const settings = {
         removed: 'Logo removed',
         remove: 'Remove logo',
     },
+    region: {
+        title: 'Company region',
+        description:
+            'The country your company is registered in. It decides the currency and tax of your invoices; your team’s language and time zone stay separate.',
+        country: 'Country',
+        billingTry:
+            'Billing: Turkish lira with {tax}, by card through PayTR or bank transfer.',
+        billingUsd: 'Billing: US dollars.',
+        locked: 'Your company has billing documents, so the region can no longer be changed here.',
+        contactSupport: 'Ask Messora support',
+        changeNote: 'New proformas use the currency and tax of the new region.',
+        saved: 'Company region saved.',
+    },
     general: {
         organization: 'Organisation',
         organizationName: 'Organisation name',

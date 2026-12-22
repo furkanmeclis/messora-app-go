@@ -325,7 +325,7 @@ func TestCapabilitiesKVKKLink(t *testing.T) {
 	h := newHarness(t)
 	r := h.do(call{host: platformHost, method: "GET", path: "/api/v1/auth/capabilities"})
 	h.expect(r, 200, "")
-	if l := r.data()["links"].(map[string]any); l["kvkk"] != "https://messora.tech/legal/kvkk" {
+	if l := r.data()["links"].(map[string]any); l["kvkk"] != "https://messora.tech/legal/kvkk-notice" {
 		t.Fatalf("links: %v", l)
 	}
 }

@@ -39,7 +39,7 @@ var (
 	errSignupDisabled = apperr.Forbidden("SIGNUP_DISABLED", "Sign-up is closed at the moment.")
 	errSlugTaken      = &apperr.Error{Status: http.StatusConflict, Code: "SLUG_TAKEN", Message: "This address is already taken", Field: "workspace_slug"}
 	errSlugReserved   = &apperr.Error{Status: http.StatusUnprocessableEntity, Code: "SLUG_RESERVED", Message: "This address is reserved", Field: "workspace_slug"}
-	errCountry        = apperr.Validation("country", "Choose a country")
+	errCountry        = apperr.Validation("country", "Choose a country.")
 	errEmailTaken     = &apperr.Error{Status: http.StatusConflict, Code: "EMAIL_TAKEN", Message: "An account with this e-mail address already exists. Sign in, or reset your password.", Field: "email"}
 
 	errVerifyInvalid = &apperr.Error{Status: http.StatusBadRequest, Code: "VERIFICATION_TOKEN_INVALID", Message: "This verification link is invalid or was already used."}
