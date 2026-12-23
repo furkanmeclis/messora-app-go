@@ -121,6 +121,10 @@ export const NAV: NavGroup[] = [
                 pages: [
                     {
                         href: '/providers',
+                        label: 'provider.admin.active.tab',
+                    },
+                    {
+                        href: '/providers/applications',
                         label: 'provider.admin.applications',
                     },
                     {

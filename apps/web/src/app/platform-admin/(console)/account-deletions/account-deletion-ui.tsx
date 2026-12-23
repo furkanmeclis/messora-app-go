@@ -2,16 +2,17 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Eye, UserRoundX } from 'lucide-react';
+import { Eye, UserRound, UserRoundX } from 'lucide-react';
 import { ClientDataTable } from '@/components/client-data-table';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
 import type { Schemas } from '@/lib/types';
 import {
     CsvButton,
-    DetailSheet,
+    DetailDialog,
     EmptyState,
     type AdminClientColumn,
 } from '../admin-table';
@@ -19,7 +20,7 @@ import {
 type Deletion = Schemas['AccountDeletion'];
 type Row = Schemas['PlatformAccountDeletion'];
 
-/** The deletions as a table; a row opens its details in a side panel. */
+/** The deletions as a table; a row opens its details in a dialog. */
 export function AccountDeletionList({ rows }: { rows: Row[] }) {
     const t = useT();
     const fmt = useFormatDateTime();
@@ -134,15 +135,32 @@ export function AccountDeletionList({ rows }: { rows: Row[] }) {
                 }
                 noMatch={<EmptyState title={t('table.noMatch')} />}
             />
-            <DetailSheet
+            <DetailDialog
                 open={open !== null}
                 onOpenChange={(o) => !o && setOpen(null)}
-                title={open && person(open)}
+                title={
+                    open && (
+                        <span className="flex flex-wrap items-center gap-2">
+                            {person(open)}
+                            <AccountDeletionBadge status={open.status} />
+                        </span>
+                    )
+                }
                 description={open?.email ?? undefined}
+                footer={
+                    open &&
+                    open.status !== 'completed' && (
+                        <Button size="sm" variant="outline" asChild>
+                            <Link href={`/users/${open.user_id}`}>
+                                <UserRound />
+                                {t('privacy.accounts.openAccount')}
+                            </Link>
+                        </Button>
+                    )
+                }
             >
                 {open && (
                     <>
-                        <AccountDeletionBadge status={open.status} />
                         <AccountDeletionDetails deletion={open} />
                         {open.reason && (
                             <p className="text-sm text-muted-foreground">
@@ -159,7 +177,7 @@ export function AccountDeletionList({ rows }: { rows: Row[] }) {
                         )}
                     </>
                 )}
-            </DetailSheet>
+            </DetailDialog>
         </>
     );
 }

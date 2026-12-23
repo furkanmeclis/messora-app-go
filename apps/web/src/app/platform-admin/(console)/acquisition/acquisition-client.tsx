@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { Building2 } from 'lucide-react';
 import type { MessageKey } from '@/i18n/translate';
 import { usePlanKeyName } from '@/components/plan-usage';
 import { ClientDataTable } from '@/components/client-data-table';
@@ -11,6 +12,7 @@ import { useLocale, useT } from '@/i18n/client';
 import type { Translate } from '@/i18n/translate';
 import { intlLocale } from '@/i18n/config';
 import type { Schemas } from '@/lib/types';
+import { EmptyState } from '../admin-table';
 
 type Data = Schemas['PlatformAcquisition'];
 type Row = Schemas['PlatformAcquisitionRow'];
@@ -140,15 +142,12 @@ export function AcquisitionClient({
                 }
                 searchPlaceholder={t('table.search')}
                 empty={
-                    <p className="py-10 text-center text-sm text-muted-foreground">
-                        {t('acquisition.empty')}
-                    </p>
+                    <EmptyState
+                        icon={<Building2 />}
+                        title={t('acquisition.empty')}
+                    />
                 }
-                noMatch={
-                    <p className="p-8 text-center text-sm text-muted-foreground">
-                        {t('table.noMatch')}
-                    </p>
-                }
+                noMatch={<EmptyState title={t('table.noMatch')} />}
                 columns={[
                     {
                         id: 'date',

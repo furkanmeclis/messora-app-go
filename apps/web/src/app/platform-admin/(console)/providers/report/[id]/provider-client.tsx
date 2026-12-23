@@ -1,11 +1,19 @@
 'use client';
 
-import { AlertTriangle, Coins, Receipt, Send, Users } from 'lucide-react';
+import {
+    AlertTriangle,
+    CircleCheck,
+    Coins,
+    Receipt,
+    Send,
+    Users,
+} from 'lucide-react';
 import { ClientDataTable } from '@/components/client-data-table';
 import { CostValue, Kpi, SendsChart } from '@/components/partner-usage';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useNumbers, useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
+import { EmptyState } from '../../../admin-table';
 import { RangeControls } from '../report-client';
 
 type Report = Schemas['PlatformPartnerProviderReport'];
@@ -85,9 +93,10 @@ export function ProviderDetailReport({ report }: { report: Report }) {
                         pageSize={10}
                         rowTestId="provider-top-row"
                         empty={
-                            <p className="py-8 text-center text-sm text-muted-foreground">
-                                {t('provider.admin.detail.topEmpty')}
-                            </p>
+                            <EmptyState
+                                icon={<Users />}
+                                title={t('provider.admin.detail.topEmpty')}
+                            />
                         }
                         columns={[
                             {
@@ -175,9 +184,10 @@ export function ProviderDetailReport({ report }: { report: Report }) {
                         pageSize={10}
                         rowTestId="provider-failure-row"
                         empty={
-                            <p className="py-8 text-center text-sm text-muted-foreground">
-                                {t('provider.admin.detail.failuresEmpty')}
-                            </p>
+                            <EmptyState
+                                icon={<CircleCheck />}
+                                title={t('provider.admin.detail.failuresEmpty')}
+                            />
                         }
                         columns={[
                             {

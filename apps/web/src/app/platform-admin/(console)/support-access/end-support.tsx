@@ -7,7 +7,13 @@ import { Button } from '@/components/ui/button';
 import { useT } from '@/i18n/client';
 import { endSupportAction } from '../../actions';
 
-export function EndSupport({ id }: { id: string }) {
+export function EndSupport({
+    id,
+    onEnded,
+}: {
+    id: string;
+    onEnded?: () => void;
+}) {
     const t = useT();
     const router = useRouter();
     const [pending, start] = useTransition();
@@ -18,7 +24,9 @@ export function EndSupport({ id }: { id: string }) {
             disabled={pending}
             onClick={() =>
                 start(async () => {
-                    if (notify(await endSupportAction(id))) router.refresh();
+                    if (!notify(await endSupportAction(id))) return;
+                    onEnded?.();
+                    router.refresh();
                 })
             }
         >

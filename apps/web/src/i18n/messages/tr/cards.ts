@@ -118,6 +118,9 @@ const cards: Messages['cards'] = {
             reprocess: 'Yeniden işle',
             reprocessed: 'Yeniden işlendi: {outcome}.',
             all: 'Tüm sonuçlar',
+            empty: 'Henüz PayTR bildirimi yok.',
+            emptyHint:
+                'PayTR bir ödemenin sonucunu bildirdiğinde burada görünür.',
         },
         payments: {
             title: 'Kart ödemeleri',
@@ -130,6 +133,7 @@ const cards: Messages['cards'] = {
                 failed: 'Başarısız',
             },
             attempt: '{n}. deneme',
+            empty: 'Henüz kart ödemesi yok.',
             nextAttempt: 'Sonraki deneme {date}',
             refunded: '{amount} iade edildi',
             refundedLabel: 'İade edilen',

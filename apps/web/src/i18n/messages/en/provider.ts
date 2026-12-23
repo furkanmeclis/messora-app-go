@@ -376,6 +376,17 @@ const provider = {
         back: 'Provider report',
         applications: 'Applications',
         report: 'Report',
+        active: {
+            tab: 'Providers',
+            description:
+                'The providers that send for their own customers through Messora.',
+            waiting: 'Applications waiting for a decision: {count}.',
+            review: 'Review applications',
+            usage: 'Open usage',
+            search: 'Search providers',
+            status: 'Status',
+            emptyAction: 'Go to applications',
+        },
         empty: 'No providers yet.',
         emptyHint:
             'Approved applications and workspaces with the provider feature appear here.',

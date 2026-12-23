@@ -82,6 +82,7 @@ test('every admin page, light and dark, 1440 and 390', async ({ page }) => {
             ['onboardings', '/onboardings'],
             ['onboarding-detail', onboardingHref ?? '/onboardings'],
             ['providers', '/providers'],
+            ['providers-applications', '/providers/applications?status=all'],
             ['providers-report', '/providers/report'],
             // Support
             ['tickets', '/tickets'],

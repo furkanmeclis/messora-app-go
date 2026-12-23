@@ -150,6 +150,15 @@ const ops: Messages['ops'] = {
         },
         dialog: {
             createTitle: 'Neue Störung oder Wartung',
+            createHint:
+                'Wählen Sie die betroffenen Dienste; die Texte werden automatisch vorgeschlagen.',
+            texts: 'Text auf der Statusseite',
+            textsHint:
+                'Aus Ihrer Auswahl erstellt; Sie können ihn frei ändern.',
+            startsHint: 'Leer: jetzt.',
+            endsHint: 'Optional.',
+            saveDraft: 'Als Entwurf speichern',
+            publishNow: 'Jetzt veröffentlichen',
             editTitle: 'Störung bearbeiten',
             updateTitle: 'Update posten',
             updateDescription:

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Eye, LifeBuoy, Power } from 'lucide-react';
+import { Building2, Eye, LifeBuoy, Power } from 'lucide-react';
 import { ClientDataTable } from '@/components/client-data-table';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { notify } from '@/components/notify';
@@ -14,7 +14,7 @@ import type { Schemas } from '@/lib/types';
 import { endSupportAction } from '../../actions';
 import {
     CsvButton,
-    DetailSheet,
+    DetailDialog,
     EmptyState,
     Facts,
     type AdminClientColumn,
@@ -150,16 +150,47 @@ export function SupportList({ rows }: { rows: Grant[] }) {
                 }
                 noMatch={<EmptyState title={t('table.noMatch')} />}
             />
-            <DetailSheet
+            <DetailDialog
                 open={open !== null}
                 onOpenChange={(o) => !o && setOpen(null)}
                 title={open?.tenant.name}
                 description={open?.reason}
-                footer={open?.active ? <EndSupport id={open.id} /> : undefined}
+                footer={
+                    open && (
+                        <>
+                            <Button size="sm" variant="ghost" asChild>
+                                <Link href={`/tenants/${open.tenant.id}`}>
+                                    <Building2 />
+                                    {t('support.admin.ticket.openCompany')}
+                                </Link>
+                            </Button>
+                            {open.active && (
+                                <EndSupport
+                                    id={open.id}
+                                    onEnded={() => setOpen(null)}
+                                />
+                            )}
+                        </>
+                    )
+                }
             >
                 {open && (
                     <Facts
                         items={[
+                            {
+                                label: t('support.admin.ticket.status'),
+                                value: (
+                                    <Badge
+                                        variant={
+                                            open.active ? 'default' : 'outline'
+                                        }
+                                    >
+                                        {open.active
+                                            ? t('platform.support.active')
+                                            : t('admin.support.ended')}
+                                    </Badge>
+                                ),
+                            },
                             {
                                 label: t('platform.support.columns.admin'),
                                 value: `${open.admin.name} · ${open.admin.email}`,
@@ -178,16 +209,18 @@ export function SupportList({ rows }: { rows: Grant[] }) {
                                 label: t('admin.support.expires'),
                                 value: fmt(open.expires_at),
                             },
-                            {
-                                label: t('admin.support.ended'),
-                                value: open.ended_at
-                                    ? fmt(open.ended_at)
-                                    : null,
-                            },
+                            ...(open.ended_at
+                                ? [
+                                      {
+                                          label: t('admin.support.ended'),
+                                          value: fmt(open.ended_at),
+                                      },
+                                  ]
+                                : []),
                         ]}
                     />
                 )}
-            </DetailSheet>
+            </DetailDialog>
         </>
     );
 }

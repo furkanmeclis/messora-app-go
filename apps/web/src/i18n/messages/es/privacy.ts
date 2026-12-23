@@ -180,6 +180,7 @@ const privacy: Messages['privacy'] = {
         empty: 'No hay eliminaciones de cuenta.',
         card: 'Eliminación de la cuenta',
         erased: 'Cuenta borrada',
+        openAccount: 'Abrir cuenta',
         columns: {
             person: 'Persona',
             status: 'Estado',

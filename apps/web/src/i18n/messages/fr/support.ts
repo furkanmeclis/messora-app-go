@@ -91,6 +91,12 @@ const support: Messages['support'] = {
         internal: 'Note interne',
         attachments: 'Pièces jointes',
     },
+    preview: {
+        previous: 'Image précédente',
+        next: 'Image suivante',
+        download: 'Télécharger',
+        newTab: 'Ouvrir dans un nouvel onglet',
+    },
     events: {
         status: 'Statut : {to}',
         priority: 'Priorité : {to}',
@@ -282,6 +288,17 @@ const support: Messages['support'] = {
         ticket: {
             company: 'Entreprise',
             openCompany: 'Ouvrir l’entreprise',
+            sections: {
+                customer: 'Client',
+                handling: 'Demande',
+                sla: 'Délais de réponse',
+                rating: 'Note du client',
+                conversation: 'Conversation',
+                answer: 'Rédiger une réponse',
+                duplicate: 'Demande en double',
+                duplicateHint:
+                    'Si le même sujet est ouvert dans une autre demande, fusionnez les deux.',
+            },
             creator: 'Ouverte par',
             assignee: 'Attribuée à',
             unassigned: 'Non attribuée',
@@ -340,6 +357,7 @@ const support: Messages['support'] = {
             tags: 'Étiquettes',
             tagsHint: 'Séparées par des virgules',
             markReviewed: 'Marquer comme examiné',
+            markNew: 'Marquer comme nouveau',
             anyRating: 'Toutes les notes',
             convert: 'Transformer en demande',
             converted: 'Demande créée',
