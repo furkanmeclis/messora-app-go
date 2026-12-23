@@ -171,6 +171,20 @@ func (h *Handler) SetDepartmentMembers(w http.ResponseWriter, r *http.Request, i
 	h.write(w, r, http.StatusOK, d, err)
 }
 
+// ListDepartmentMemberCandidates implements api.ServerInterface.
+func (h *Handler) ListDepartmentMemberCandidates(w http.ResponseWriter, r *http.Request, id api.DepartmentId) {
+	rows, err := h.svc.MemberCandidates(r.Context(), principal.From(r.Context()), id)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	out := make([]api.DepartmentMemberCandidate, len(rows))
+	for i, m := range rows {
+		out[i] = api.DepartmentMemberCandidate{UserId: m.UserID, Name: m.Name}
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
 // SetDefaultDepartment implements api.ServerInterface.
 func (h *Handler) SetDefaultDepartment(w http.ResponseWriter, r *http.Request, id api.DepartmentId) {
 	d, err := h.svc.SetDefault(r.Context(), principal.From(r.Context()), id)
