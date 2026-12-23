@@ -26,6 +26,7 @@ env:
   APP_SHARDS: "10"
   # Shards each of those machines runs side by side (scripts/go-shard.sh).
   APP_JOBS: "2"
+  GO_TEST_ARGS: -test.v
 
 jobs:
   # Pull requests run only the jobs their files need. Pushes to main and
