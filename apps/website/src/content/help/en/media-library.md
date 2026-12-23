@@ -29,7 +29,7 @@ The media library is your workspace's shared file store. Upload campaign images,
 
 Open **Library** in the sidebar (the page title is **Media library**).
 
-{{shot:library|The media library page: folders, filters, and image, video and document files in the grid view.}}
+{{shot:library|The media library page: folders, filters, and files in the grid view.}}
 
 It works like the file manager on your computer:
 
@@ -76,7 +76,7 @@ Wherever you choose a file in the panel (campaigns, templates, the inbox, automa
   - **Share with the team**: everyone in the workspace can pick the saved file. Its starting value comes from the library setting.
 - **Library**: search the library, pick a file and click **Use this file**.
 
-> **Tip:** Owners, admins and managers can switch **Share new uploads with the team by default** on or off with the gear button (**Library settings**) on the library page. Everyone can still keep their own file private.
+> **Tip:** Owners, admins and managers can switch **Share new uploads with the team by default** on or off with the settings button (**Library settings**) at the top of the library page. Everyone can still keep their own file private.
 
 ## Where you can use the library
 

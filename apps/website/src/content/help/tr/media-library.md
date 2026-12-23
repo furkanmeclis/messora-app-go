@@ -29,7 +29,7 @@ Medya kütüphanesi, çalışma alanınızın ortak dosya deposudur. Kampanya g�
 
 Kenar çubuğundan **Kütüphane**'yi açın (sayfa başlığı **Medya kütüphanesi**).
 
-{{shot:library|Medya kütüphanesi sayfası: klasörler, filtreler ve ızgara görünümünde görsel, video ve belge dosyaları.}}
+{{shot:library|Medya kütüphanesi sayfası: klasörler, filtreler ve ızgara görünümünde dosyalar.}}
 
 Bilgisayarınızdaki dosya yöneticisi gibi çalışır:
 
@@ -76,7 +76,7 @@ Panelin dosya seçtiğiniz yerlerinde (kampanya, şablon, gelen kutusu, otomasyo
   - **Ekiple paylaş**: kaydedilen dosyayı çalışma alanındaki herkes seçebilir. Başlangıç değeri kütüphane ayarından gelir.
 - **Kütüphane**: kütüphanede arayıp bir dosya seçin ve **Bu dosyayı kullan**'a tıklayın.
 
-> **İpucu:** Sahip, Yönetici ve Müdür, kütüphane sayfasındaki dişli simgesinden (**Kütüphane ayarları**) **Yeni yüklemeler varsayılan olarak ekiple paylaşılsın** ayarını açıp kapatabilir. Herkes yine de kendi dosyasını özel tutabilir.
+> **İpucu:** Sahip, Yönetici ve Müdür, kütüphane sayfasının üstündeki ayar simgesinden (**Kütüphane ayarları**) **Yeni yüklemeler varsayılan olarak ekiple paylaşılsın** ayarını açıp kapatabilir. Herkes yine de kendi dosyasını özel tutabilir.
 
 ## Kütüphaneyi nerelerde kullanabilirsiniz?
 

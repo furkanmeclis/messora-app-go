@@ -19,4 +19,5 @@ ALTER TABLE media_folders FORCE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON media_folders USING (tenant_id = app_tenant_id()) WITH CHECK (tenant_id = app_tenant_id());
 
 -- +goose Down
-DROP TABLE media_folders;
+-- squawk-ignore ban-drop-table
+DROP TABLE IF EXISTS media_folders;
