@@ -536,7 +536,7 @@ const channels: Messages['channels'] = {
             disconnect: 'Trennen',
             disconnectTitle: '{name} von Messora trennen?',
             disconnectBody:
-                'Die App von Messora empfängt keine Ereignisse dieses Kontos mehr, und es wird nichts mehr darüber gesendet. Unterhaltungen und Verlauf bleiben erhalten. Sie können es erneut mit Meta oder mit Ihrer eigenen App verbinden.',
+                'Die App von Messora empfängt keine Ereignisse dieses Kontos mehr, und es wird nichts mehr darüber gesendet. Unterhaltungen und Verlauf bleiben erhalten. Sie können es erneut mit Meta verbinden.',
             disconnected: 'Von der Meta-App von Messora getrennt.',
             errors: {
                 code_required:

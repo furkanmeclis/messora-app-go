@@ -521,7 +521,7 @@ const channels = {
             disconnect: 'Disconnect',
             disconnectTitle: 'Disconnect {name} from Messora?',
             disconnectBody:
-                "Messora's app stops receiving this account's events and nothing is sent from it any more. Conversations and history stay. You can connect it again with Meta, or with your own app.",
+                "Messora's app stops receiving this account's events and nothing is sent from it any more. Conversations and history stay. You can connect it again with Meta.",
             disconnected: "Disconnected from Messora's Meta app.",
             errors: {
                 code_required:

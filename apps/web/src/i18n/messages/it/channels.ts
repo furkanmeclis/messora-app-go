@@ -533,7 +533,7 @@ const channels: Messages['channels'] = {
             disconnect: 'Scollega',
             disconnectTitle: 'Scollegare {name} da Messora?',
             disconnectBody:
-                'L’app di Messora smette di ricevere gli eventi di questo account e da esso non viene più inviato nulla. Conversazioni e storico restano. Può ricollegarlo con Meta o con la Sua app.',
+                'L’app di Messora smette di ricevere gli eventi di questo account e da esso non viene più inviato nulla. Conversazioni e storico restano. Può ricollegarlo con Meta.',
             disconnected: 'Scollegato dall’app Meta di Messora.',
             errors: {
                 code_required:

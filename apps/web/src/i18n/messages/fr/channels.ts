@@ -537,7 +537,7 @@ const channels: Messages['channels'] = {
             disconnect: 'Déconnecter',
             disconnectTitle: 'Déconnecter {name} de Messora ?',
             disconnectBody:
-                'L’application de Messora cesse de recevoir les événements de ce compte et plus rien n’est envoyé depuis celui-ci. Les conversations et l’historique sont conservés. Vous pouvez le reconnecter avec Meta ou avec votre propre application.',
+                'L’application de Messora cesse de recevoir les événements de ce compte et plus rien n’est envoyé depuis celui-ci. Les conversations et l’historique sont conservés. Vous pouvez le reconnecter avec Meta.',
             disconnected: 'Déconnecté de l’application Meta de Messora.',
             errors: {
                 code_required:

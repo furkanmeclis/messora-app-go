@@ -529,7 +529,7 @@ const channels: Messages['channels'] = {
             disconnect: 'Bağlantıyı kes',
             disconnectTitle: "{name} Messora'dan ayrılsın mı?",
             disconnectBody:
-                "Messora'nın uygulaması bu hesabın olaylarını almayı bırakır ve hesaptan artık gönderim yapılmaz. Konuşmalar ve geçmiş kalır. Hesabı yeniden Meta ile ya da kendi uygulamanızla bağlayabilirsiniz.",
+                "Messora'nın uygulaması bu hesabın olaylarını almayı bırakır ve hesaptan artık gönderim yapılmaz. Konuşmalar ve geçmiş kalır. Hesabı yeniden Meta ile bağlayabilirsiniz.",
             disconnected: "Messora'nın Meta uygulamasıyla bağlantı kesildi.",
             errors: {
                 code_required:
