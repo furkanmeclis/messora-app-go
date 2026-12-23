@@ -10266,6 +10266,72 @@ paths:
               schema: { $ref: "#/components/schemas/PlatformPlanExtensionsResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /platform/limit-templates:
+    get:
+      operationId: listPlatformLimitTemplates
+      tags: [platform]
+      summary: The templates of company limits, by name
+      description: Reusable sets of `overrides` (setPlatformTenantPlan). A company keeps its own copy.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Templates
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformLimitTemplateListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createPlatformLimitTemplate
+      tags: [platform]
+      summary: Save limits as a template
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlatformLimitTemplateInput" }
+      responses:
+        "201":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformLimitTemplateResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/limit-templates/{limitTemplateId}:
+    parameters: [{ $ref: "#/components/parameters/LimitTemplateId" }]
+    put:
+      operationId: updatePlatformLimitTemplate
+      tags: [platform]
+      summary: Replace a template
+      description: Companies filled from it keep their limits.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlatformLimitTemplateInput" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformLimitTemplateResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deletePlatformLimitTemplate
+      tags: [platform]
+      summary: Delete a template
+      description: Companies filled from it keep their limits.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "204": { description: Deleted }
+        default: { $ref: "#/components/responses/Error" }
+
   /platform/tenants/{tenantId}/plan:
     parameters: [{ $ref: "#/components/parameters/TenantId" }]
     get:
@@ -16117,6 +16183,11 @@ components:
       schema: { type: string, format: uuid }
     TransferId:
       name: transferId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    LimitTemplateId:
+      name: limitTemplateId
       in: path
       required: true
       schema: { type: string, format: uuid }
@@ -28261,6 +28332,32 @@ components:
           type: object
           description: 'Limits (PlanLimitsInput keys) and a "features" object (PlanFeaturesInput) of this company only.'
           additionalProperties: true
+
+    PlatformLimitTemplate:
+      type: object
+      required: [id, name, overrides, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        overrides: { type: object, additionalProperties: true, description: The same shape as SetTenantPlanRequest.overrides. }
+        updated_at: { type: string, format: date-time }
+    PlatformLimitTemplateInput:
+      type: object
+      additionalProperties: false
+      required: [name, overrides]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        overrides: { type: object, minProperties: 1, additionalProperties: true }
+    PlatformLimitTemplateResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformLimitTemplate" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformLimitTemplateListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PlatformLimitTemplate" } }
+        meta: { $ref: "#/components/schemas/Meta" }
 
     PlatformAIProvider:
       allOf:

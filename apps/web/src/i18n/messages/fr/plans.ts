@@ -293,10 +293,6 @@ const plans: Messages['plans'] = {
             description:
                 'Le forfait de l’entreprise, son utilisation et ses crédits IA.',
             plan: 'Forfait',
-            overrides: 'Limites propres (JSON)',
-            overridesHint:
-                'Limites et fonctionnalités qui remplacent celles du forfait pour cette entreprise, par ex. {"users": 50, "features": {"custom_smtp": true}}. Vide ou {} = celles du forfait.',
-            overridesInvalid: 'Les surcharges ne sont pas valides : {error}',
             assign: 'Enregistrer le forfait',
             assigned: 'Forfait enregistré.',
             downgradeHint:
@@ -322,6 +318,41 @@ const plans: Messages['plans'] = {
             grantNote: 'Motif',
             granted_: 'Crédits attribués.',
             submitGrant: 'Attribuer',
+        },
+        limits: {
+            title: 'Limites propres',
+            description:
+                'Limites et fonctionnalités qui remplacent celles du forfait pour cette entreprise.',
+            none: 'Aucune limite propre. Les valeurs du forfait s’appliquent.',
+            edit: 'Modifier',
+            dialogHint:
+                'Une ligne activée remplace la valeur du forfait. Une ligne désactivée suit le forfait.',
+            limitsTab: 'Limites',
+            template: 'Modèle',
+            pickTemplate: 'Remplir depuis un modèle',
+            noTemplates: 'Aucun modèle pour l’instant',
+            templateName: 'Nom du modèle',
+            saveTemplate: 'Enregistrer comme modèle',
+            updateTemplate: 'Mettre à jour le modèle',
+            deleteTemplate: 'Supprimer le modèle',
+            deleteConfirm:
+                'Supprimer {name} ? Les limites des entreprises remplies avec ce modèle ne changent pas.',
+            templateHint:
+                'Le modèle est copié dans l’entreprise. Le modifier ensuite ne change aucune entreprise.',
+            templateSaved: 'Modèle enregistré.',
+            templateDeleted: 'Modèle supprimé.',
+            planValue: 'Dans le forfait : {value}',
+            useOwn: '{name} : valeur propre',
+            asPlanOn: 'Dans le forfait : activé',
+            asPlanOff: 'Dans le forfait : désactivé',
+            plan: 'Forfait',
+            on: 'Oui',
+            off: 'Non',
+            clear: 'Tout remettre au forfait',
+            save: 'Enregistrer les limites',
+            saved: 'Limites propres enregistrées.',
+            count: '{count} valeurs propres',
+            needPlan: 'Attribuez d’abord un forfait à l’entreprise.',
         },
         tenants: { plan: 'Forfait' },
         aiKeys: {

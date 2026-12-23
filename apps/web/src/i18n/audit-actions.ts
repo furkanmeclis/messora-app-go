@@ -634,6 +634,21 @@ const ACTIONS: [string, string, string][] = [
         'Plan değişikliği istendi',
     ],
     ['plan.create', 'Plan created', 'Plan oluşturuldu'],
+    [
+        'limit_template.create',
+        'Limit template created',
+        'Limit şablonu oluşturuldu',
+    ],
+    [
+        'limit_template.update',
+        'Limit template changed',
+        'Limit şablonu değiştirildi',
+    ],
+    [
+        'limit_template.delete',
+        'Limit template deleted',
+        'Limit şablonu silindi',
+    ],
     ['plan.update', 'Plan details changed', 'Plan bilgileri değiştirildi'],
     [
         'platform.admin_create',

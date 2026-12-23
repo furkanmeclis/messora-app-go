@@ -63,6 +63,41 @@ async function assignPlan(page: Page, name: string) {
 }
 
 /**
+ * Gives the open company its own user limit through the dialog, keeps it as
+ * a template, then follows the plan again.
+ */
+async function ownLimits(page: Page) {
+    const users = page.getByTestId('own-limit-users');
+    await page.getByTestId('tenant-limits-edit').click();
+    await users.getByRole('switch').first().click();
+    await users
+        .getByRole('spinbutton')
+        .or(users.getByRole('textbox'))
+        .fill('7');
+    await page.getByLabel('Save as template').fill('E2E limits');
+    await page.getByTestId('limits-template-save').click();
+    await expect(page.getByText('Template saved.')).toBeVisible();
+    await page.getByTestId('limits-save').click();
+    await expect(page.getByTestId('limits-dialog')).toHaveCount(0);
+    await expect(page.getByTestId('tenant-limits-own')).toContainText('7');
+
+    await page.getByTestId('tenant-limits-edit').click();
+    await page.getByTestId('limits-clear').click();
+    await page.getByTestId('limits-template').click();
+    await page.getByRole('option', { name: 'E2E limits' }).click();
+    await expect(users.getByRole('switch').first()).toBeChecked();
+    await page.getByTestId('limits-template-delete').click();
+    await page
+        .getByRole('alertdialog')
+        .getByRole('button', { name: 'Delete template' })
+        .click();
+    await expect(page.getByText('Template deleted.')).toBeVisible();
+    await page.getByTestId('limits-clear').click();
+    await page.getByTestId('limits-save').click();
+    await expect(page.getByTestId('tenant-limits-own')).toHaveCount(0);
+}
+
+/**
  * Opens beta's panel through read-only support access: at its own address
  * on Enterprise, at the shared app host on other plans. Paths are opened at the origin the panel opened on.
  */
@@ -205,6 +240,7 @@ test("own SMTP and AI keys appear only on beta's Enterprise plan", async ({
     // Enterprise: the company's own server and keys, at its own address
     // (beta stays on Enterprise: tenant-hosts.spec.ts visits that address).
     await page.reload();
+    await ownLimits(page);
     await assignPlan(page, 'Enterprise');
     panel = await supportPanel(page, ctx, workspaceUrl('beta'));
     await panel.goto(workspaceUrl('beta') + '/settings/email');

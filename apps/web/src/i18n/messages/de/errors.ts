@@ -361,6 +361,7 @@ const errors: Messages['errors'] = {
     PAYTR_UNAVAILABLE:
         'PayTR hat nicht geantwortet. Versuchen Sie es später erneut.',
     PLAN_EXISTS: 'Ein Tarif mit diesem Schlüssel existiert bereits.',
+    TEMPLATE_EXISTS: 'Eine Vorlage mit diesem Namen existiert bereits.',
     PLAN_REQUEST_CLOSED: 'Die Anfrage ist bereits geschlossen.',
     PROVIDER_EXISTS:
         'Messora hat bereits einen Schlüssel für diesen Anbieter; bearbeiten Sie stattdessen diesen.',

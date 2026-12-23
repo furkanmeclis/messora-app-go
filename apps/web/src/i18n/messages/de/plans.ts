@@ -292,10 +292,6 @@ const plans: Messages['plans'] = {
             description:
                 'Der Tarif des Unternehmens, seine Nutzung und KI-Credits.',
             plan: 'Tarif',
-            overrides: 'Eigene Limits (JSON)',
-            overridesHint:
-                'Limits und Funktionen, die die des Tarifs für dieses Unternehmen ersetzen, z. B. {"users": 50, "features": {"custom_smtp": true}}. Leer oder {} = die des Tarifs.',
-            overridesInvalid: 'Die Überschreibungen sind ungültig: {error}',
             assign: 'Tarif speichern',
             assigned: 'Tarif gespeichert.',
             downgradeHint:
@@ -317,6 +313,41 @@ const plans: Messages['plans'] = {
             grantNote: 'Grund',
             granted_: 'Credits gewährt.',
             submitGrant: 'Gewähren',
+        },
+        limits: {
+            title: 'Eigene Limits',
+            description:
+                'Limits und Funktionen, die für dieses Unternehmen die des Tarifs ersetzen.',
+            none: 'Keine eigenen Limits. Es gelten die Werte des Tarifs.',
+            edit: 'Bearbeiten',
+            dialogHint:
+                'Eine eingeschaltete Zeile ersetzt den Wert des Tarifs. Eine ausgeschaltete folgt dem Tarif.',
+            limitsTab: 'Limits',
+            template: 'Vorlage',
+            pickTemplate: 'Aus Vorlage füllen',
+            noTemplates: 'Noch keine Vorlagen',
+            templateName: 'Name der Vorlage',
+            saveTemplate: 'Als Vorlage speichern',
+            updateTemplate: 'Vorlage aktualisieren',
+            deleteTemplate: 'Vorlage löschen',
+            deleteConfirm:
+                '{name} löschen? Die Limits der damit gefüllten Unternehmen bleiben unverändert.',
+            templateHint:
+                'Eine Vorlage wird in das Unternehmen kopiert. Spätere Änderungen an der Vorlage ändern keine Unternehmen.',
+            templateSaved: 'Vorlage gespeichert.',
+            templateDeleted: 'Vorlage gelöscht.',
+            planValue: 'Im Tarif: {value}',
+            useOwn: '{name}: eigener Wert',
+            asPlanOn: 'Im Tarif: ein',
+            asPlanOff: 'Im Tarif: aus',
+            plan: 'Tarif',
+            on: 'Ein',
+            off: 'Aus',
+            clear: 'Alles auf den Tarif zurücksetzen',
+            save: 'Limits speichern',
+            saved: 'Eigene Limits gespeichert.',
+            count: '{count} eigene Werte',
+            needPlan: 'Geben Sie dem Unternehmen zuerst einen Tarif.',
         },
         tenants: { plan: 'Tarif' },
         aiKeys: {

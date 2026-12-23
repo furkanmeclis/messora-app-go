@@ -6819,6 +6819,53 @@ export interface paths {
         patch: operations['updatePlatformPlanExtensions'];
         trace?: never;
     };
+    '/platform/limit-templates': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The templates of company limits, by name
+         * @description Reusable sets of `overrides` (setPlatformTenantPlan). A company keeps its own copy.
+         */
+        get: operations['listPlatformLimitTemplates'];
+        put?: never;
+        /** Save limits as a template */
+        post: operations['createPlatformLimitTemplate'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/limit-templates/{limitTemplateId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                limitTemplateId: components['parameters']['LimitTemplateId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace a template
+         * @description Companies filled from it keep their limits.
+         */
+        put: operations['updatePlatformLimitTemplate'];
+        post?: never;
+        /**
+         * Delete a template
+         * @description Companies filled from it keep their limits.
+         */
+        delete: operations['deletePlatformLimitTemplate'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/tenants/{tenantId}/plan': {
         parameters: {
             query?: never;
@@ -24865,6 +24912,31 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        PlatformLimitTemplate: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description The same shape as SetTenantPlanRequest.overrides. */
+            overrides: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            updated_at: string;
+        };
+        PlatformLimitTemplateInput: {
+            name: string;
+            overrides: {
+                [key: string]: unknown;
+            };
+        };
+        PlatformLimitTemplateResponse: {
+            data: components['schemas']['PlatformLimitTemplate'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformLimitTemplateListResponse: {
+            data: components['schemas']['PlatformLimitTemplate'][];
+            meta: components['schemas']['Meta'];
+        };
         PlatformAIProvider: components['schemas']['AIProvider'] & {
             /** Format: int64 */
             model_count: number;
@@ -29293,6 +29365,7 @@ export interface components {
         ProformaId: string;
         InvoiceId: string;
         TransferId: string;
+        LimitTemplateId: string;
         TenantId: string;
         DomainId: string;
         IncidentId: string;
@@ -40890,6 +40963,100 @@ export interface operations {
                 content: {
                     'application/json': components['schemas']['PlatformPlanExtensionsResponse'];
                 };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformLimitTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Templates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformLimitTemplateListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createPlatformLimitTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PlatformLimitTemplateInput'];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformLimitTemplateResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformLimitTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                limitTemplateId: components['parameters']['LimitTemplateId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PlatformLimitTemplateInput'];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformLimitTemplateResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    deletePlatformLimitTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                limitTemplateId: components['parameters']['LimitTemplateId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components['responses']['Error'];
         };

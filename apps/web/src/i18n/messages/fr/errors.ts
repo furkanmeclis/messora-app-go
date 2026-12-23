@@ -351,6 +351,7 @@ const errors: Messages['errors'] = {
         'Choisissez un nouveau mot de passe via « Mot de passe oublié » pour continuer.',
     PAYTR_UNAVAILABLE: 'PayTR n’a pas répondu. Réessayez plus tard.',
     PLAN_EXISTS: 'Un forfait avec cette clé existe déjà.',
+    TEMPLATE_EXISTS: 'Un modèle avec ce nom existe déjà.',
     PLAN_REQUEST_CLOSED: 'La demande est déjà clôturée.',
     PROVIDER_EXISTS:
         'Messora a déjà une clé pour ce fournisseur ; modifiez-la plutôt.',

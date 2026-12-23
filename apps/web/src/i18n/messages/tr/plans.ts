@@ -287,10 +287,6 @@ const plans: Messages['plans'] = {
             title: 'Plan',
             description: 'Firmanın planı, kullanımı ve AI kredisi.',
             plan: 'Plan',
-            overrides: 'Özel limitler (JSON)',
-            overridesHint:
-                'Bu firma için planın yerine geçen limitler ve özellikler, ör. {"users": 50, "features": {"custom_smtp": true}}. Boş ya da {} = planınki.',
-            overridesInvalid: 'Özel limitler geçersiz: {error}',
             assign: 'Planı kaydet',
             assigned: 'Plan kaydedildi.',
             downgradeHint:
@@ -312,6 +308,41 @@ const plans: Messages['plans'] = {
             grantNote: 'Gerekçe',
             granted_: 'Kredi verildi.',
             submitGrant: 'Ver',
+        },
+        limits: {
+            title: 'Özel limitler',
+            description:
+                'Bu firma için planın yerine geçen limitler ve özellikler.',
+            none: 'Özel limit yok. Plandaki değerler geçerli.',
+            edit: 'Düzenle',
+            dialogHint:
+                'Açtığınız satır plandaki değerin yerine geçer. Kapalı satırda planın değeri geçerlidir.',
+            limitsTab: 'Limitler',
+            template: 'Şablon',
+            pickTemplate: 'Şablondan doldur',
+            noTemplates: 'Henüz şablon yok',
+            templateName: 'Şablon adı',
+            saveTemplate: 'Şablon olarak kaydet',
+            updateTemplate: 'Şablonu güncelle',
+            deleteTemplate: 'Şablonu sil',
+            deleteConfirm:
+                '{name} silinsin mi? Bu şablonla doldurulan firmaların limitleri değişmez.',
+            templateHint:
+                'Şablon firmaya kopyalanır. Şablonu sonradan değiştirmek firmaları etkilemez.',
+            templateSaved: 'Şablon kaydedildi.',
+            templateDeleted: 'Şablon silindi.',
+            planValue: 'Planda: {value}',
+            useOwn: '{name}: özel değer',
+            asPlanOn: 'Planda: açık',
+            asPlanOff: 'Planda: kapalı',
+            plan: 'Plan',
+            on: 'Açık',
+            off: 'Kapalı',
+            clear: 'Hepsini plana döndür',
+            save: 'Limitleri kaydet',
+            saved: 'Özel limitler kaydedildi.',
+            count: '{count} özel değer',
+            needPlan: 'Önce firmaya bir plan verin.',
         },
         tenants: { plan: 'Plan' },
         aiKeys: {

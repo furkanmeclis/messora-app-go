@@ -293,10 +293,6 @@ const plans: Messages['plans'] = {
             description:
                 'Il piano dell’azienda, il suo utilizzo e i crediti IA.',
             plan: 'Piano',
-            overrides: 'Limiti propri (JSON)',
-            overridesHint:
-                'Limiti e funzionalità che sostituiscono quelli del piano per questa azienda, ad es. {"users": 50, "features": {"custom_smtp": true}}. Vuoto o {} = quelli del piano.',
-            overridesInvalid: 'Le personalizzazioni non sono valide: {error}',
             assign: 'Salva piano',
             assigned: 'Piano salvato.',
             downgradeHint:
@@ -322,6 +318,41 @@ const plans: Messages['plans'] = {
             grantNote: 'Motivo',
             granted_: 'Crediti concessi.',
             submitGrant: 'Concedi',
+        },
+        limits: {
+            title: 'Limiti propri',
+            description:
+                'Limiti e funzionalità che sostituiscono quelli del piano per questa azienda.',
+            none: 'Nessun limite proprio. Valgono i valori del piano.',
+            edit: 'Modifica',
+            dialogHint:
+                'Una riga attivata sostituisce il valore del piano. Una riga disattivata segue il piano.',
+            limitsTab: 'Limiti',
+            template: 'Modello',
+            pickTemplate: 'Compila da un modello',
+            noTemplates: 'Ancora nessun modello',
+            templateName: 'Nome del modello',
+            saveTemplate: 'Salva come modello',
+            updateTemplate: 'Aggiorna modello',
+            deleteTemplate: 'Elimina modello',
+            deleteConfirm:
+                'Eliminare {name}? I limiti delle aziende compilate con questo modello non cambiano.',
+            templateHint:
+                'Il modello viene copiato nell’azienda. Modificarlo in seguito non cambia le aziende.',
+            templateSaved: 'Modello salvato.',
+            templateDeleted: 'Modello eliminato.',
+            planValue: 'Nel piano: {value}',
+            useOwn: '{name}: valore proprio',
+            asPlanOn: 'Nel piano: attivo',
+            asPlanOff: 'Nel piano: non attivo',
+            plan: 'Piano',
+            on: 'Sì',
+            off: 'No',
+            clear: 'Riporta tutto al piano',
+            save: 'Salva limiti',
+            saved: 'Limiti propri salvati.',
+            count: '{count} valori propri',
+            needPlan: 'Assegna prima un piano all’azienda.',
         },
         tenants: { plan: 'Piano' },
         aiKeys: {

@@ -287,10 +287,6 @@ const plans = {
             title: 'Plan',
             description: 'The company’s plan, its usage and AI credits.',
             plan: 'Plan',
-            overrides: 'Own limits (JSON)',
-            overridesHint:
-                'Limits and features that replace the plan’s for this company, e.g. {"users": 50, "features": {"custom_smtp": true}}. Empty or {} = the plan’s.',
-            overridesInvalid: 'The overrides are not valid: {error}',
             assign: 'Save plan',
             assigned: 'Plan saved.',
             downgradeHint:
@@ -312,6 +308,41 @@ const plans = {
             grantNote: 'Reason',
             granted_: 'Credits granted.',
             submitGrant: 'Grant',
+        },
+        limits: {
+            title: 'Own limits',
+            description:
+                'Limits and features that replace the plan’s for this company.',
+            none: 'No own limits. The plan’s values apply.',
+            edit: 'Edit',
+            dialogHint:
+                'A row you turn on replaces the plan’s value. A row that is off follows the plan.',
+            limitsTab: 'Limits',
+            template: 'Template',
+            pickTemplate: 'Fill from a template',
+            noTemplates: 'No templates yet',
+            templateName: 'Template name',
+            saveTemplate: 'Save as template',
+            updateTemplate: 'Update template',
+            deleteTemplate: 'Delete template',
+            deleteConfirm:
+                'Delete {name}? The limits of companies filled from it stay as they are.',
+            templateHint:
+                'A template is copied to the company. Changing the template later does not change companies.',
+            templateSaved: 'Template saved.',
+            templateDeleted: 'Template deleted.',
+            planValue: 'In the plan: {value}',
+            useOwn: '{name}: own value',
+            asPlanOn: 'In the plan: on',
+            asPlanOff: 'In the plan: off',
+            plan: 'Plan',
+            on: 'On',
+            off: 'Off',
+            clear: 'Reset all to the plan',
+            save: 'Save limits',
+            saved: 'Own limits saved.',
+            count: '{count} own values',
+            needPlan: 'Give the company a plan first.',
         },
         tenants: { plan: 'Plan' },
         aiKeys: {

@@ -467,6 +467,7 @@ type Querier interface {
 	CreateImportedContact(ctx context.Context, arg CreateImportedContactParams) (uuid.UUID, error)
 	// ── Invitations ─────────────────────────────────────────────────────────────
 	CreateInvitation(ctx context.Context, arg CreateInvitationParams) (CreateInvitationRow, error)
+	CreateLimitTemplate(ctx context.Context, arg CreateLimitTemplateParams) (PlanLimitTemplate, error)
 	// Adds the user to the connection's tenant with role_key.
 	CreateMembership(ctx context.Context, arg CreateMembershipParams) error
 	// Adds the user to tenant_id (platform role: sign-up and tenant creation).
@@ -541,6 +542,7 @@ type Querier interface {
 	DeleteExtensionInstallation(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteIdentity(ctx context.Context, arg DeleteIdentityParams) (UserIdentity, error)
 	DeleteIysExemption(ctx context.Context, tenantID uuid.UUID) (int64, error)
+	DeleteLimitTemplate(ctx context.Context, id uuid.UUID) (PlanLimitTemplate, error)
 	DeleteMediaAsset(ctx context.Context, id uuid.UUID) (MediaAsset, error)
 	DeleteMediaAssetMeta(ctx context.Context, arg DeleteMediaAssetMetaParams) error
 	DeleteMediaOfMessage(ctx context.Context, messageID *uuid.UUID) ([]*string, error)
@@ -1602,6 +1604,8 @@ type Querier interface {
 	// Reports waiting for approval that are due before a moment and were not
 	// escalated yet.
 	ListIysReportsDueSoon(ctx context.Context, dueBefore time.Time) ([]IysReport, error)
+	// ── Limit templates (a company's own limits, reusable) ──────────────────────
+	ListLimitTemplates(ctx context.Context) ([]PlanLimitTemplate, error)
 	// The usable previews of a page of messages.
 	ListLinkPreviews(ctx context.Context, urlHashes []string) ([]LinkPreview, error)
 	// The same versions in the same order, without their texts: the search asks
@@ -2786,6 +2790,7 @@ type Querier interface {
 	// trial length of an extension.
 	UpdateExtensionSettings(ctx context.Context, arg UpdateExtensionSettingsParams) (ExtensionSetting, error)
 	UpdateFeedbackItem(ctx context.Context, arg UpdateFeedbackItemParams) (FeedbackItem, error)
+	UpdateLimitTemplate(ctx context.Context, arg UpdateLimitTemplateParams) (PlanLimitTemplate, error)
 	UpdateMediaAsset(ctx context.Context, arg UpdateMediaAssetParams) (MediaAsset, error)
 	UpdateMergedContact(ctx context.Context, arg UpdateMergedContactParams) error
 	UpdateMobileDevice(ctx context.Context, arg UpdateMobileDeviceParams) (MobileDevice, error)

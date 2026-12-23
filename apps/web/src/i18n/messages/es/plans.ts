@@ -292,10 +292,6 @@ const plans: Messages['plans'] = {
             title: 'Plan',
             description: 'El plan de la empresa, su uso y sus créditos de IA.',
             plan: 'Plan',
-            overrides: 'Límites propios (JSON)',
-            overridesHint:
-                'Límites y funciones que sustituyen a los del plan para esta empresa, p. ej., {"users": 50, "features": {"custom_smtp": true}}. Vacío o {} = los del plan.',
-            overridesInvalid: 'Las sustituciones no son válidas: {error}',
             assign: 'Guardar plan',
             assigned: 'Plan guardado.',
             downgradeHint:
@@ -317,6 +313,41 @@ const plans: Messages['plans'] = {
             grantNote: 'Motivo',
             granted_: 'Créditos concedidos.',
             submitGrant: 'Conceder',
+        },
+        limits: {
+            title: 'Límites propios',
+            description:
+                'Límites y funciones que sustituyen a los del plan para esta empresa.',
+            none: 'Sin límites propios. Se aplican los valores del plan.',
+            edit: 'Editar',
+            dialogHint:
+                'Una fila activada sustituye el valor del plan. Una fila desactivada sigue el plan.',
+            limitsTab: 'Límites',
+            template: 'Plantilla',
+            pickTemplate: 'Rellenar con una plantilla',
+            noTemplates: 'Aún no hay plantillas',
+            templateName: 'Nombre de la plantilla',
+            saveTemplate: 'Guardar como plantilla',
+            updateTemplate: 'Actualizar plantilla',
+            deleteTemplate: 'Eliminar plantilla',
+            deleteConfirm:
+                '¿Eliminar {name}? Los límites de las empresas rellenadas con ella no cambian.',
+            templateHint:
+                'La plantilla se copia en la empresa. Cambiarla después no afecta a las empresas.',
+            templateSaved: 'Plantilla guardada.',
+            templateDeleted: 'Plantilla eliminada.',
+            planValue: 'En el plan: {value}',
+            useOwn: '{name}: valor propio',
+            asPlanOn: 'En el plan: activado',
+            asPlanOff: 'En el plan: desactivado',
+            plan: 'Plan',
+            on: 'Sí',
+            off: 'No',
+            clear: 'Volver todo al plan',
+            save: 'Guardar límites',
+            saved: 'Límites propios guardados.',
+            count: '{count} valores propios',
+            needPlan: 'Primero asigne un plan a la empresa.',
         },
         tenants: { plan: 'Plan' },
         aiKeys: {

@@ -331,6 +331,7 @@ const errors: Messages['errors'] = {
         'Scelga una nuova password con “Password dimenticata” per continuare.',
     PAYTR_UNAVAILABLE: 'PayTR non ha risposto. Riprovi più tardi.',
     PLAN_EXISTS: 'Esiste già un piano con questa chiave.',
+    TEMPLATE_EXISTS: 'Esiste già un modello con questo nome.',
     PLAN_REQUEST_CLOSED: 'La richiesta è già chiusa.',
     PROVIDER_EXISTS:
         'Messora ha già una chiave per questo fornitore; la modifichi invece.',

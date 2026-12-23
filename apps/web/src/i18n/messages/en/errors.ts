@@ -307,6 +307,7 @@ const errors = {
         'Choose a new password with “Forgot password” to continue.',
     PAYTR_UNAVAILABLE: 'PayTR did not answer. Try again later.',
     PLAN_EXISTS: 'A plan with this key already exists.',
+    TEMPLATE_EXISTS: 'A template with this name already exists.',
     PLAN_REQUEST_CLOSED: 'The request is already closed.',
     PROVIDER_EXISTS:
         'Messora already has a key for this provider; edit it instead.',

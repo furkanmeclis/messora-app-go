@@ -303,6 +303,7 @@ const errors: Messages['errors'] = {
         'Devam etmek için “Şifremi unuttum” ile yeni bir şifre belirleyin.',
     PAYTR_UNAVAILABLE: 'PayTR yanıt vermedi. Daha sonra tekrar deneyin.',
     PLAN_EXISTS: 'Bu anahtara sahip bir plan zaten var.',
+    TEMPLATE_EXISTS: 'Bu adda bir şablon zaten var.',
     PLAN_REQUEST_CLOSED: 'Talep zaten kapatıldı.',
     PROVIDER_EXISTS:
         'Messora’nın bu sağlayıcı için zaten bir anahtarı var; onu düzenleyin.',
