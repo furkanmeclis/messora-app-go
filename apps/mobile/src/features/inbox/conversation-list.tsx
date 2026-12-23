@@ -27,6 +27,8 @@ import { useApi, useCan, useMe, useTags } from '@/api/use-api';
 import { useHaptics } from '@/design/haptics';
 import { useTheme } from '@/design/theme';
 import { contactLabel } from '@/features/contacts/label';
+import { useDepartmentsMode } from '@/features/departments/api';
+import { DepartmentPicker } from '@/features/departments/department-picker';
 import { useI18n } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
 import { queueMessage } from '@/outbox/runner';
@@ -44,6 +46,7 @@ import {
     StateView,
     SwipeCell,
     MAX_FONT_SCALE,
+    Pill,
     systemType,
     useToast,
     useBrandRefresh,
@@ -133,7 +136,10 @@ const Row = memo(function Row({
     me,
     can,
     now,
+    departments = false,
 }: {
+    /** Departments mode: the department badge, and "Take" on pool rows. */
+    departments?: boolean;
     c: Conversation;
     selected: boolean;
     onPress: (c: Conversation) => void;
@@ -166,7 +172,22 @@ const Row = memo(function Row({
             ? { label: t('inbox.swipe.close'), kind: 'close' as const }
             : { label: t('inbox.swipe.reopen'), kind: 'reopen' as const };
 
-    const take = can.assign && me && !mine;
+    // Departments mode: a waiting row of a department is taken from the
+    // pool (the server checks membership); otherwise assign it to me.
+    const pool = departments && !c.assignee && Boolean(c.department);
+    const take = (pool || can.assign) && me && !mine;
+    const takeAction = () =>
+        pool
+            ? action.mutate(
+                  { kind: 'take' },
+                  {
+                      onSuccess: () =>
+                          toast.show(t('departments.inbox.taken'), 'success'),
+                      onError: (err) =>
+                          toast.show(errorMessage(t, err), 'error'),
+                  },
+              )
+            : run({ kind: 'assign', assigneeId: me! });
 
     // As in WhatsApp: right for the quick thing (read, else take it), left
     // for "more" and closing.
@@ -184,10 +205,12 @@ const Row = memo(function Row({
           ? [
                 {
                     key: 'mine',
-                    label: t('inbox.swipe.mine'),
+                    label: pool
+                        ? t('departments.inbox.take')
+                        : t('inbox.swipe.mine'),
                     icon: UserCheck,
                     color: '#0F766E',
-                    onPress: () => run({ kind: 'assign', assigneeId: me }),
+                    onPress: takeAction,
                 },
             ]
           : [];
@@ -217,7 +240,7 @@ const Row = memo(function Row({
         },
         {
             id: 'mine',
-            title: t('inbox.swipe.mine'),
+            title: pool ? t('departments.inbox.take') : t('inbox.swipe.mine'),
             icon: 'person.crop.circle.badge.checkmark',
             hidden: !take,
         },
@@ -255,7 +278,7 @@ const Row = memo(function Row({
     ];
     const onMenu = (id: string) => {
         if (id === 'read') run({ kind: 'read' });
-        else if (id === 'mine' && me) run({ kind: 'assign', assigneeId: me });
+        else if (id === 'mine' && me) takeAction();
         else if (id === 'info') onInfo?.(c);
         else if (id === 'toggle') run({ kind: toggle.kind });
         else if (id === 'assign' || id === 'handoff' || id === 'labels')
@@ -269,6 +292,10 @@ const Row = memo(function Row({
         c.owner_type === 'ai' ? t('inbox.list.ai') : '',
         c.assignee ? t('inbox.list.assignedTo', { name: c.assignee.name }) : '',
         c.pending_handoff_id ? t('inbox.list.waitingHuman') : '',
+        departments && c.department ? c.department.name : '',
+        departments && c.routing_state === 'pending'
+            ? t('departments.inbox.routing')
+            : '',
         c.status === 'closed' ? t('inbox.list.closed') : '',
         timeLabel(t, c.last_message_at, now, intl),
     ]
@@ -306,6 +333,14 @@ const Row = memo(function Row({
     );
     const accessories = (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            {departments && c.routing_state === 'pending' ? (
+                <Pill label={t('departments.inbox.routing')} tone="warning" />
+            ) : departments && c.department ? (
+                <Pill label={c.department.name} />
+            ) : null}
+            {departments && c.access === 'read_only' ? (
+                <Pill label={t('departments.inbox.readOnly')} />
+            ) : null}
             {c.pending_handoff_id ? (
                 <Hand color={colors.warning} size={16} />
             ) : null}
@@ -435,7 +470,12 @@ export function ConversationList({
     const chip = picked && chips.includes(picked) ? picked : chips[0]!;
     const [status, setStatus] = useState<Status>('open');
     const [tagId, setTagId] = useState<string | undefined>();
-    const f = chipFilters(chip, { readAll, status, tagId, q: query });
+    const mode = useDepartmentsMode();
+    const [departmentId, setDepartmentId] = useState<string | undefined>();
+    const f = {
+        ...chipFilters(chip, { readAll, status, tagId, q: query }),
+        ...(mode && departmentId ? { departmentId } : {}),
+    };
     const list = useConversations({ ...f, tagId: undefined });
     const tagContacts = useTagContacts(tagId);
     const [now] = useState(() => Date.now());
@@ -485,6 +525,19 @@ export function ConversationList({
                         onPress={() => setChip(c)}
                     />
                 ))}
+                {mode ? (
+                    <DepartmentPicker
+                        departments={
+                            readAll
+                                ? mode.departments
+                                : mode.departments.filter((d) =>
+                                      mode.mine.includes(d.id),
+                                  )
+                        }
+                        value={departmentId}
+                        onChange={setDepartmentId}
+                    />
+                ) : null}
                 <ActionMenu
                     label={t('inbox.chips.labels')}
                     title={t('inbox.chips.labels')}
@@ -591,10 +644,16 @@ export function ConversationList({
             onActions={openActions}
             can={rights}
             now={now}
+            departments={Boolean(mode)}
         />
     );
 
-    const filtered = chip !== chips[0] || status !== 'open' || tagId || query;
+    const filtered =
+        chip !== chips[0] ||
+        status !== 'open' ||
+        tagId ||
+        query ||
+        (mode && departmentId);
     const refresh = useBrandRefresh({
         refreshing: list.isRefetching && !list.isFetchingNextPage,
         onRefresh: () => void list.refetch(),

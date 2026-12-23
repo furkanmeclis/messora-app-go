@@ -3,12 +3,19 @@ import { useEffect, useMemo } from 'react';
 
 import { qk } from '@/api/keys';
 import { useApi } from '@/api/use-api';
+import { useDepartmentsMode } from '@/features/departments/api';
 import {
     RESYNCED,
     useRealtimeChannel,
     useRealtimeEvents,
 } from '@/realtime/realtime';
 import { isInboxChannel } from '@/realtime/sync';
+
+import {
+    purgeConversation,
+    visibleAfterEvent,
+    type VisibilityEvent,
+} from './list-logic';
 
 /** Runs fn at most once per `ms`, after the last call. */
 export function debounce(fn: () => void, ms: number) {
@@ -76,9 +83,23 @@ export function useInboxLive() {
         [queryClient, ws.id],
     );
     useEffect(() => () => lists.cancel(), [lists]);
+    const mode = useDepartmentsMode();
     useRealtimeEvents((channel, e) => {
         if (!isInboxChannel(channel) && !channel.startsWith('conversation:'))
             return;
+        // Departments mode: a conversation that left my scope leaves the
+        // device at once (rows, messages, notes); the server decides again
+        // on the next read.
+        if (mode && e.type === 'conversation.updated') {
+            const ev = e as unknown as VisibilityEvent;
+            if (
+                typeof ev.conversation_id === 'string' &&
+                !visibleAfterEvent({ id: ev.conversation_id }, ev, mode.me)
+            ) {
+                purgeConversation(queryClient, ws.id, ev.conversation_id);
+                return;
+            }
+        }
         const id =
             typeof e.conversation_id === 'string'
                 ? e.conversation_id
@@ -113,8 +134,23 @@ export function useConversationChannel(id: string | undefined) {
     useRealtimeChannel(id ? `conversation:${id}` : undefined);
 }
 
+/**
+ * Departments mode: members who do not read everything follow their
+ * departments' channels (the waiting pool and transfers in).
+ */
+function DepartmentChannel({ id }: { id: string }) {
+    useRealtimeChannel(`inbox:department:${id}`);
+    return null;
+}
+
+function DepartmentChannels() {
+    const mode = useDepartmentsMode();
+    if (!mode || mode.me.readAll) return null;
+    return mode.mine.map((id) => <DepartmentChannel key={id} id={id} />);
+}
+
 /** Mounted once in the shell. */
 export function InboxLive() {
     useInboxLive();
-    return null;
+    return <DepartmentChannels />;
 }

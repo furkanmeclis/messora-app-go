@@ -171,6 +171,7 @@ describe('thread timeline', () => {
                         author_type: 'user',
                         body: 'note',
                         for_ai: false,
+                        audience: 'company',
                         created_at: '2026-11-29T09:30:00Z',
                     },
                     // Older than every loaded message: waits for its page.
@@ -180,6 +181,7 @@ describe('thread timeline', () => {
                         author_type: 'system',
                         body: 'old',
                         for_ai: false,
+                        audience: 'company',
                         created_at: '2026-11-01T09:30:00Z',
                     },
                 ],

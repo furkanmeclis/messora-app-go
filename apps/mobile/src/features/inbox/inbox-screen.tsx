@@ -7,6 +7,8 @@ import { View } from 'react-native';
 import { useApi } from '@/api/use-api';
 import { useLayout } from '@/design/layout';
 import { useTheme } from '@/design/theme';
+import { useDepartmentsMode } from '@/features/departments/api';
+import { StatusButton } from '@/features/departments/status-sheet';
 import { browserUrl, type Target } from '@/features/search/search-logic';
 import { useDebounced } from '@/features/search/use-search';
 import { useI18n } from '@/i18n/i18n';
@@ -53,6 +55,7 @@ export function InboxScreen({
     const [q, setQ] = useState('');
     const debounced = useDebounced(q);
     const current = selected ?? initialId;
+    const mode = useDepartmentsMode();
 
     const all = (
         <ConversationList
@@ -95,6 +98,7 @@ export function InboxScreen({
                         placeholder: t('inbox.filters.searchPlaceholder'),
                         onChange: setQ,
                     }),
+                    headerLeft: mode ? () => <StatusButton /> : undefined,
                     headerRight: () => (
                         <HeaderButton
                             testID="inbox-new"

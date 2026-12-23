@@ -126,11 +126,14 @@ export function HeaderButton({
     label,
     onPress,
     testID,
+    color,
 }: {
     icon: LucideIcon;
     label: string;
     onPress: () => void;
     testID?: string;
+    /** The icon's colour (a status dot); the primary colour otherwise. */
+    color?: string;
 }) {
     const { colors } = useTheme();
     return (
@@ -147,7 +150,7 @@ export function HeaderButton({
                 justifyContent: 'center',
             }}
         >
-            <Icon color={colors.primary} size={22} />
+            <Icon color={color ?? colors.primary} size={22} />
         </Pressable>
     );
 }

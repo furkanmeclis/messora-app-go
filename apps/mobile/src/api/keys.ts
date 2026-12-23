@@ -15,6 +15,8 @@ export type ConversationFilters = {
     window?: 'closing';
     q?: string;
     tagId?: string;
+    /** Departments mode: only this department's conversations. */
+    departmentId?: string;
 };
 
 export function normalizeFilters<T extends Record<string, unknown>>(
@@ -72,4 +74,11 @@ export const qk = {
     sessions: (ws: string) => wsKey(ws, 'sessions'),
     mobileDevice: (ws: string) => wsKey(ws, 'mobile-device'),
     appearance: (ws: string) => wsKey(ws, 'appearance'),
+    departments: (ws: string) => wsKey(ws, 'departments'),
+    departmentSettings: (ws: string) => wsKey(ws, 'departments', 'settings'),
+    myStatus: (ws: string) => wsKey(ws, 'my-status'),
+    tickets: (ws: string, f?: Record<string, unknown>) =>
+        f ? wsKey(ws, 'tickets', normalizeFilters(f)) : wsKey(ws, 'tickets'),
+    ticket: (ws: string, id: string) => wsKey(ws, 'ticket', id),
+    myApprovals: (ws: string) => wsKey(ws, 'approvals', 'mine'),
 };
