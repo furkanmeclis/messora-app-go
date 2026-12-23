@@ -92,6 +92,12 @@ const support: Messages['support'] = {
         internal: 'Interne Notiz',
         attachments: 'Anhänge',
     },
+    preview: {
+        previous: 'Vorheriges Bild',
+        next: 'Nächstes Bild',
+        download: 'Herunterladen',
+        newTab: 'In neuem Tab öffnen',
+    },
     events: {
         status: 'Status: {to}',
         priority: 'Priorität: {to}',
@@ -352,6 +358,7 @@ const support: Messages['support'] = {
             tags: 'Tags',
             tagsHint: 'Durch Kommas getrennt',
             markReviewed: 'Als geprüft markieren',
+            markNew: 'Als neu markieren',
             anyRating: 'Alle Bewertungen',
             convert: 'In Anfrage umwandeln',
             converted: 'Anfrage erstellt',

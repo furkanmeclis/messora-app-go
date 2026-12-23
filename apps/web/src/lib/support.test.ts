@@ -6,6 +6,7 @@ import {
     languageFor,
     browserOS,
     formatBytes,
+    isPreviewable,
     parseInline,
     parseMarkdown,
     readClientContext,
@@ -137,4 +138,11 @@ test('texts follow the reader’s language, then English, then Turkish', () => {
     assert.equal(categoryName(bug, 'es'), 'Bug');
     assert.equal(categoryName({ ...bug, label_es: 'Error' }, 'es'), 'Error');
     assert.equal(categoryName(bug, 'tr'), 'Hata');
+});
+
+test('only pictures the browser shows open in the preview', () => {
+    for (const type of ['image/png', 'image/jpeg', 'image/webp', 'image/gif'])
+        assert.equal(isPreviewable(type), true, type);
+    for (const type of ['image/svg+xml', 'application/pdf', 'text/html', ''])
+        assert.equal(isPreviewable(type), false, type);
 });

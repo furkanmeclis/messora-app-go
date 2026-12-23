@@ -92,6 +92,12 @@ const support: Messages['support'] = {
         internal: 'İç not',
         attachments: 'Ekler',
     },
+    preview: {
+        previous: 'Önceki resim',
+        next: 'Sonraki resim',
+        download: 'İndir',
+        newTab: 'Yeni sekmede aç',
+    },
     events: {
         status: 'Durum: {to}',
         priority: 'Öncelik: {to}',
@@ -353,6 +359,7 @@ const support: Messages['support'] = {
             tags: 'Etiketler',
             tagsHint: 'Virgülle ayırın',
             markReviewed: 'İncelendi olarak işaretle',
+            markNew: 'Yeni olarak işaretle',
             anyRating: 'Tüm puanlar',
             convert: 'Talebe dönüştür',
             converted: 'Talep oluşturuldu',

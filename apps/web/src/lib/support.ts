@@ -204,3 +204,8 @@ export function categoryLabels(
         es: c.label_es,
     };
 }
+
+/** Whether an attachment is a picture the browser can show on the page. */
+export function isPreviewable(contentType: string): boolean {
+    return /^image\/(png|jpeg|webp|gif)$/.test(contentType);
+}

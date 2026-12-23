@@ -253,6 +253,13 @@ test('the feedback widget sends feedback to the admin board', async ({
         .filter({ hasText: `The new inbox is great ${TAG}` });
     await expect(row).toBeVisible();
     await shoot(admin, 'admin-feedback');
+    // One labelled click marks it as reviewed.
+    await row.getByRole('button', { name: 'Mark reviewed' }).click();
+    await expect(row.getByTestId('feedback-status')).toHaveAttribute(
+        'data-status',
+        'reviewed',
+    );
+    await expect(row.getByTestId('feedback-review')).toHaveCount(0);
     await admin.goto(PLATFORM.adminUrl + '/settings/support');
     await expect(admin.getByTestId('support-settings')).toBeVisible();
     await shoot(admin, 'admin-settings');

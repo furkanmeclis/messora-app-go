@@ -6,8 +6,9 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { useLocale, useT } from '@/i18n/client';
-import { allowedType, formatBytes } from '@/lib/support';
+import { allowedType, formatBytes, isPreviewable } from '@/lib/support';
 import type { Schemas } from '@/lib/types';
+import { cn } from '@/lib/utils';
 
 export type Limits = Schemas['SupportAttachmentLimits'];
 
@@ -296,25 +297,25 @@ export function AttachmentPicker({
     );
 }
 
-/** A sent attachment: an image thumbnail or a file chip, opening the file. */
+/**
+ * A sent attachment: an image thumbnail or a file chip, opening the file;
+ * with `onPreview` it opens a preview on the page instead.
+ */
 export function AttachmentChip({
     a,
     href,
+    onPreview,
 }: {
     a: Schemas['SupportAttachment'];
     href: string;
+    onPreview?: () => void;
 }) {
     const locale = useLocale();
-    const image = /^image\/(png|jpeg|webp|gif)$/.test(a.content_type);
-    return (
-        <a
-            href={href}
-            target="_blank"
-            rel="noopener"
-            className="flex items-center gap-2 rounded-lg border bg-background p-1.5 pr-3 text-xs hover:bg-muted"
-            data-testid="support-attachment"
-        >
-            {image ? (
+    const className =
+        'flex items-center gap-2 rounded-lg border bg-background p-1.5 pr-3 text-left text-xs hover:bg-muted';
+    const content = (
+        <>
+            {isPreviewable(a.content_type) ? (
                 // Same-origin BFF download of an uploaded image.
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -332,6 +333,26 @@ export function AttachmentChip({
                     {formatBytes(a.size_bytes, locale)}
                 </span>
             </span>
+        </>
+    );
+    return onPreview ? (
+        <button
+            type="button"
+            onClick={onPreview}
+            className={cn(className, 'cursor-zoom-in')}
+            data-testid="support-attachment"
+        >
+            {content}
+        </button>
+    ) : (
+        <a
+            href={href}
+            target="_blank"
+            rel="noopener"
+            className={className}
+            data-testid="support-attachment"
+        >
+            {content}
         </a>
     );
 }
