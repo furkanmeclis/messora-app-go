@@ -98,6 +98,7 @@ export function InboxFilters({
             </div>
             <Segmented
                 fill
+                className="[&_button]:px-1.5 [&_button]:text-xs"
                 aria-label={t('inbox.filters.assignee')}
                 value={filters.assignee || EVERYONE}
                 onValueChange={(v) =>
