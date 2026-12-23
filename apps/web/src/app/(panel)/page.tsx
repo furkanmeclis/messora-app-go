@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { intlLocale } from '@/i18n/config';
-import { getLocale, getT } from '@/i18n/server';
+import { getT } from '@/i18n/server';
 import type { Translate } from '@/i18n/translate';
 import { api, ApiError } from '@/lib/server/api';
 import { errorMessage } from '@/lib/server/actions';
@@ -38,21 +37,6 @@ function greeting(t: Translate, hour: number, name: string): string {
     return t('overview.home.greeting.evening', { name });
 }
 
-function today(locale: string, timeZone: string, at: Date): string {
-    const opts: Intl.DateTimeFormatOptions = {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-    };
-    try {
-        return new Intl.DateTimeFormat(locale, { ...opts, timeZone }).format(
-            at,
-        );
-    } catch {
-        return new Intl.DateTimeFormat(locale, opts).format(at);
-    }
-}
-
 /**
  * Whether the sector-guide row may show: the user can create templates and
  * the workspace has none yet. A failed read shows no row.
@@ -65,15 +49,15 @@ async function sectorEligible(manage: boolean): Promise<boolean> {
 }
 
 /**
- * The workspace home: what waits for the user, ranked, with the week's
- * figures, then campaigns sending now and Meta's news (home-client.tsx).
+ * The workspace home: the figures of a period, what waits for the user,
+ * campaigns sending now and Meta's news (home-client.tsx).
  * The health of the installation is not shown to workspaces: it is the
  * platform admin panel's (System health) and, in coarse form, the public
  * status page's.
  */
 export default async function OverviewPage() {
     const me = await requireMe();
-    const [t, locale] = await Promise.all([getT(), getLocale()]);
+    const t = await getT();
     const tz = me.user.timezone || 'UTC';
     const isOwner = me.user.role.key === 'owner';
 
@@ -111,7 +95,6 @@ export default async function OverviewPage() {
             timezone={tz}
             tenantId={me.tenant?.id ?? ''}
             greeting={greeting(t, hourIn(tz, now), firstName)}
-            date={today(intlLocale(locale), tz, now)}
             mfaEnabled={me.user.mfa_enabled}
             // The owner finishes the setup; a support session does not.
             setupCompleted={
@@ -127,6 +110,10 @@ export default async function OverviewPage() {
             perms={{
                 pause: can(me, 'campaigns.pause'),
                 start: can(me, 'campaigns.start'),
+            }}
+            figures={{
+                conversations: can(me, 'conversations.read_all'),
+                campaigns: can(me, 'campaigns.read'),
             }}
         />
     );

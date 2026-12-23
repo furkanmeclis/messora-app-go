@@ -224,12 +224,14 @@ for (const [name, path] of routes) {
 }
 
 test('failed jobs page is reachable and lists the dead letter', async () => {
+    // Not in the main menu: the page belongs to the settings.
     await page.goto('/');
-    await page
-        .getByRole('link', { name: 'Failed jobs', exact: true })
-        .first()
-        .click();
-    await expect(page).toHaveURL(/\/system\/failed-jobs$/);
+    await expect(
+        page
+            .locator('[data-sidebar="sidebar"]')
+            .getByRole('link', { name: 'Failed jobs', exact: true }),
+    ).toHaveCount(0);
+    await page.goto('/system/failed-jobs');
     await expect(page.locator('main h1').first()).toHaveText('Failed jobs');
     // Either the empty state or rows; a fresh stack has no failed jobs.
     await expect(

@@ -249,7 +249,8 @@ export function Topbar({
 
     return (
         <header
-            className="sticky top-0 z-30 h-(--topbar-h) shrink-0 px-2 pt-2"
+            // Sized by its own width: the page narrows beside the assistant.
+            className="@container sticky top-0 z-30 h-(--topbar-h) shrink-0 px-2 pt-2"
             data-testid="topbar"
             data-realtime={state}
             data-scrolled={scrolled || undefined}
@@ -276,7 +277,7 @@ export function Topbar({
                 <button
                     type="button"
                     onClick={() => setPalette(true)}
-                    className="mx-auto hidden h-9 w-full max-w-sm items-center gap-2 rounded-xl border bg-muted/40 px-3 text-sm text-muted-foreground transition-colors hover:bg-muted md:flex"
+                    className="mx-auto hidden h-9 w-full max-w-sm items-center gap-2 rounded-xl border bg-muted/40 px-3 text-sm text-muted-foreground transition-colors hover:bg-muted @2xl:flex"
                 >
                     <Search className="size-4" />
                     <span className="truncate">{t('topbar.search')}</span>
@@ -285,12 +286,12 @@ export function Topbar({
                     </kbd>
                 </button>
 
-                <div className="ml-auto flex items-center gap-1 md:ml-0">
+                <div className="ml-auto flex items-center gap-1 @2xl:ml-0">
                     <button
                         type="button"
                         aria-label={t('topbar.search')}
                         onClick={() => setPalette(true)}
-                        className={cn(iconButton, 'md:hidden')}
+                        className={cn(iconButton, '@2xl:hidden')}
                     >
                         <Search className="size-4" />
                     </button>

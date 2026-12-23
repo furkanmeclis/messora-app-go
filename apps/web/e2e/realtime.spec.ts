@@ -30,20 +30,15 @@ test('the panel reconnects after Centrifugo restarts', async ({ page }) => {
         page.getByRole('heading', { name: homeHeading('Ari') }),
     ).toBeVisible();
 
-    const state = page.getByTestId('realtime-state');
-    await expect(state).toHaveText('Live');
-    // Record every state the badge shows; reconnecting can be quick.
-    await state.evaluate((el) => {
+    const bar = page.getByTestId('topbar');
+    await expect(bar).toHaveAttribute('data-realtime', 'connected');
+    // Record every state the panel goes through; reconnecting can be quick.
+    await bar.evaluate((el) => {
         const seen: string[] = [];
         (window as unknown as { rtSeen: string[] }).rtSeen = seen;
-        new MutationObserver(() => seen.push(el.textContent ?? '')).observe(
-            el,
-            {
-                childList: true,
-                characterData: true,
-                subtree: true,
-            },
-        );
+        new MutationObserver(() =>
+            seen.push(el.getAttribute('data-realtime') ?? ''),
+        ).observe(el, { attributeFilter: ['data-realtime'] });
     });
 
     execFileSync(
@@ -65,7 +60,11 @@ test('the panel reconnects after Centrifugo restarts', async ({ page }) => {
                 timeout: 30_000,
             },
         )
-        .toContain('Connecting…');
-    await expect(state).toHaveText('Live', { timeout: 60_000 });
+        .toContain('connecting');
+    await expect(bar).toHaveAttribute('data-realtime', 'connected', {
+        timeout: 60_000,
+    });
+    // The home says so only while the connection is down.
+    await expect(page.getByTestId('realtime-state')).toHaveCount(0);
     expect(errors, 'browser errors').toEqual([]);
 });
