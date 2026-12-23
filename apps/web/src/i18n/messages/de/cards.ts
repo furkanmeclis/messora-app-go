@@ -187,6 +187,7 @@ const cards: Messages['cards'] = {
             applied: 'Kurs angewendet.',
             settingsSaved: 'Wechselkurseinstellungen gespeichert.',
             history: 'Verlauf',
+            historyEmpty: 'Noch keine Kurse.',
             day: 'Tag',
             currency: 'Währung',
             source: 'Quelle',

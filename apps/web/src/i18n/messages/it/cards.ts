@@ -186,6 +186,7 @@ const cards: Messages['cards'] = {
             applied: 'Tasso applicato.',
             settingsSaved: 'Impostazioni del tasso di cambio salvate.',
             history: 'Cronologia',
+            historyEmpty: 'Ancora nessun tasso.',
             day: 'Giorno',
             currency: 'Valuta',
             source: 'Fonte',

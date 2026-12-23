@@ -176,6 +176,7 @@ const cards: Messages['cards'] = {
             applied: 'Kur uygulandı.',
             settingsSaved: 'Döviz kuru ayarları kaydedildi.',
             history: 'Geçmiş',
+            historyEmpty: 'Henüz kur kaydı yok.',
             day: 'Gün',
             currency: 'Para birimi',
             source: 'Kaynak',

@@ -183,6 +183,7 @@ const cards: Messages['cards'] = {
             applied: 'Taux appliqué.',
             settingsSaved: 'Paramètres du taux de change enregistrés.',
             history: 'Historique',
+            historyEmpty: 'Aucun taux pour le moment.',
             day: 'Jour',
             currency: 'Devise',
             source: 'Source',

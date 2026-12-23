@@ -27,6 +27,7 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { useNumbers, useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
+import { EmptyState } from '../../admin-table';
 import {
     fetchFXAction,
     manualFXAction,
@@ -250,6 +251,9 @@ export function ExchangeRate({ fx }: { fx: Schemas['FXOverview'] }) {
                     rowId={(r) => r.id}
                     storageKey="admin-fx-history"
                     initialSort="-created"
+                    empty={
+                        <EmptyState title={t('cards.admin.fx.historyEmpty')} />
+                    }
                 />
             </section>
         </div>

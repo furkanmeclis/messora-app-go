@@ -174,6 +174,7 @@ const cards = {
             applied: 'Rate applied.',
             settingsSaved: 'Exchange rate settings saved.',
             history: 'History',
+            historyEmpty: 'No rates yet.',
             day: 'Day',
             currency: 'Currency',
             source: 'Source',

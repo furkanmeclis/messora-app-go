@@ -182,6 +182,7 @@ const cards: Messages['cards'] = {
             applied: 'Tipo aplicado.',
             settingsSaved: 'Configuración del tipo de cambio guardada.',
             history: 'Historial',
+            historyEmpty: 'Aún no hay tipos de cambio.',
             day: 'Día',
             currency: 'Divisa',
             source: 'Origen',

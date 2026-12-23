@@ -40,6 +40,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
 import type { Schemas } from '@/lib/types';
+import { EmptyState } from '../../admin-table';
 import {
     sendTestAlertAction,
     updateAlertSettingsAction,
@@ -466,9 +467,7 @@ export function AlertSettingsForm({
                 </CardHeader>
                 <CardContent className="overflow-x-auto">
                     {events.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">
-                            {t('ops.alerts.eventsEmpty')}
-                        </p>
+                        <EmptyState title={t('ops.alerts.eventsEmpty')} />
                     ) : (
                         <Table data-testid="alert-events">
                             <TableHeader>
