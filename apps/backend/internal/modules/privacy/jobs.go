@@ -19,6 +19,8 @@ type TickResult struct {
 	Started, Retried, Failed, Expired, Alerted int
 	// Accounts is what the account erasures did.
 	Accounts AccountTickResult
+	// Purges are the purge runs started, LostPurges the ones given up.
+	Purges, LostPurges int
 }
 
 // Tick is the platform job: lost jobs are started again (or fail), due
@@ -82,6 +84,9 @@ func (s *Service) Tick(ctx context.Context) (TickResult, error) {
 		res.Alerted++
 	}
 	if res.Accounts, err = s.AccountTick(ctx); err != nil {
+		return res, err
+	}
+	if res.Purges, res.LostPurges, err = s.purgeTick(ctx); err != nil {
 		return res, err
 	}
 	return res, nil

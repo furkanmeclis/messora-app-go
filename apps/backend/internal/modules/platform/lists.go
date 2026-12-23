@@ -13,6 +13,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
@@ -194,6 +195,8 @@ func (s *Service) TenantPage(ctx context.Context, p api.ListPlatformTenantsParam
 // tenantWhere builds the conditions of the company list's filters.
 func tenantWhere(p api.ListPlatformTenantsParams) *where {
 	w := &where{}
+	// The installation's own company is no customer: it is not listed.
+	w.add("t.id <> $?", tenant.DefaultID)
 	if q := trimmed(p.Q); q != "" {
 		w.like(`(t.slug ILIKE $? OR t.name ILIKE $? OR EXISTS (SELECT 1 FROM tenant_domains d WHERE d.tenant_id = t.id AND d.hostname ILIKE $?))`, q)
 	}

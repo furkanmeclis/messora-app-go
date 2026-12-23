@@ -6190,7 +6190,10 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Remove a custom domain */
+        /**
+         * Remove an address of a company
+         * @description A custom domain or the company's own sub-domain (turned on again with setPlatformTenantSubdomain). When it was the main address another verified one takes over. The first company's main address is refused (409 DOMAIN_REQUIRED).
+         */
         delete: operations['deletePlatformDomain'];
         options?: never;
         head?: never;
@@ -10909,6 +10912,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/purges': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check or start the permanent purge of a company or an account
+         * @description Runs in the background; read it with getPlatformPurge. Without `execute` it only counts what would be deleted. With it everything is deleted for good: rows, files, search documents and, for an account, its Sign in with Apple authorization. `confirm` is then required: the company's address or the account's e-mail (`report.confirm` of the check). The first company, active companies, companies with issued invoices or received payments, platform admins and a company's only owner are refused. Errors: 409 COMPANY_ACTIVE, PURGE_REFUSED or PURGE_RUNNING.
+         */
+        post: operations['createPlatformPurge'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/purges/{purgeId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purgeId: string;
+            };
+            cookie?: never;
+        };
+        /** A purge or its check */
+        get: operations['getPlatformPurge'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/data-requests': {
         parameters: {
             query?: never;
@@ -11411,6 +11453,91 @@ export interface components {
         };
         PlatformAccountDeletionListResponse: {
             data: components['schemas']['PlatformAccountDeletion'][];
+            meta: components['schemas']['Meta'];
+        };
+        /** @enum {string} */
+        PlatformPurgeKind: 'company' | 'account';
+        CreatePlatformPurgeRequest: {
+            kind: components['schemas']['PlatformPurgeKind'];
+            /** Format: uuid */
+            target_id: string;
+            /**
+             * @description Delete; otherwise only count.
+             * @default false
+             */
+            execute: boolean;
+            /**
+             * @description Also purge the accounts whose only company is this one.
+             * @default false
+             */
+            include_accounts: boolean;
+            /** @description The company's address or the account's e-mail (with `execute`). */
+            confirm?: string;
+        };
+        PlatformPurgeBlocker: {
+            /** @enum {string} */
+            code:
+                | 'first_company'
+                | 'company_active'
+                | 'issued_invoices'
+                | 'received_payments'
+                | 'platform_admin'
+                | 'sole_owner';
+            /**
+             * Format: int64
+             * @description Records that block; 0 when it is not about records.
+             */
+            count: number;
+        };
+        PlatformPurgeReport: {
+            /** @description Rows per table. */
+            tables: {
+                [key: string]: number;
+            };
+            /** Format: int64 */
+            rows: number;
+            /** Format: int64 */
+            file_count: number;
+            /** Format: int64 */
+            file_bytes: number;
+            /**
+             * Format: int64
+             * @description Absent without a search engine.
+             */
+            search_documents?: number;
+            /**
+             * Format: int64
+             * @description Accounts purged.
+             */
+            accounts: number;
+            /**
+             * Format: int64
+             * @description Accounts whose only company is this one.
+             */
+            sole_accounts: number;
+            blockers: components['schemas']['PlatformPurgeBlocker'][];
+            /** @description What to type to confirm (a check only). */
+            confirm?: string;
+        };
+        PlatformPurgeRun: {
+            /** Format: uuid */
+            id: string;
+            kind: components['schemas']['PlatformPurgeKind'];
+            execute: boolean;
+            include_accounts: boolean;
+            /** Format: uuid */
+            target_id: string;
+            /** @enum {string} */
+            status: 'queued' | 'running' | 'completed' | 'refused' | 'failed';
+            report?: components['schemas']['PlatformPurgeReport'];
+            error?: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+        };
+        PlatformPurgeRunResponse: {
+            data: components['schemas']['PlatformPurgeRun'];
             meta: components['schemas']['Meta'];
         };
         /**
@@ -47413,6 +47540,54 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformAccountDeletionListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createPlatformPurge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CreatePlatformPurgeRequest'];
+            };
+        };
+        responses: {
+            /** @description Waiting for the worker */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformPurgeRunResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformPurge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purgeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The run */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformPurgeRunResponse'];
                 };
             };
             default: components['responses']['Error'];

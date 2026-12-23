@@ -658,7 +658,6 @@ func TestPlatformTenantsDomainsAndSuspension(t *testing.T) {
 		t.Fatalf("routing record %s", r.raw)
 	}
 	h.expect(h.admin(admin, "POST", "/domains/"+dom["id"].(string)+"/primary", nil), 200, "")
-	h.expect(h.admin(admin, "DELETE", "/domains/"+dom["id"].(string), nil), 409, "DOMAIN_PRIMARY")
 
 	// Switching the main address back and forth between two verified
 	// domains (the one-primary index is checked row by row).
@@ -684,6 +683,32 @@ func TestPlatformTenantsDomainsAndSuspension(t *testing.T) {
 	if err := h.owner.QueryRow(context.Background(), `SELECT count(*) FROM tenant_domains WHERE tenant_id = $1 AND is_primary`, id).Scan(&primaries); err != nil || primaries != 1 {
 		t.Fatalf("primaries = %d, %v", primaries, err)
 	}
+
+	// Addresses are removed one by one, the main one hands over to another
+	// verified one; the company's own sub-domain goes like the others.
+	for left := 3; left > 0; left-- {
+		var main string
+		if err := h.owner.QueryRow(context.Background(), `SELECT id FROM tenant_domains WHERE tenant_id = $1 AND is_primary`, id).Scan(&main); err != nil {
+			t.Fatalf("%d addresses, no main one: %v", left, err)
+		}
+		h.expect(h.admin(admin, "DELETE", "/domains/"+main, nil), 204, "")
+	}
+	r = h.admin(admin, "GET", "/tenants/"+id, nil)
+	h.expect(r, 200, "")
+	if n := h.countRows(`SELECT count(*) FROM tenant_domains WHERE tenant_id = $1`, id); n != 0 {
+		t.Fatalf("%d addresses left: %s", n, r.raw)
+	}
+	r = h.admin(admin, "PUT", "/tenants/"+id+"/subdomain", map[string]any{})
+	h.expect(r, 200, "")
+	if n := h.countRows(`SELECT count(*) FROM tenant_domains WHERE tenant_id = $1 AND is_primary AND kind = 'subdomain'`, id); n != 1 {
+		t.Fatalf("sub-domain not back: %s", r.raw)
+	}
+	// The first company keeps its main address.
+	var first string
+	if err := h.owner.QueryRow(context.Background(), `SELECT id FROM tenant_domains WHERE tenant_id = $1 AND is_primary`, h.tenantID).Scan(&first); err != nil {
+		t.Fatal(err)
+	}
+	h.expect(h.admin(admin, "DELETE", "/domains/"+first, nil), 409, "DOMAIN_REQUIRED")
 }
 
 func contains(list []string, v string) bool {

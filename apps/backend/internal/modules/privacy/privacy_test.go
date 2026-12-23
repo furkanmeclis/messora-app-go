@@ -161,7 +161,7 @@ func TestEncryptedZip(t *testing.T) {
 }
 
 func TestTaskNames(t *testing.T) {
-	if TypeTick != queue.TypePrivacyTick || TypeRun != queue.TypePrivacyRun {
+	if TypeTick != queue.TypePrivacyTick || TypeRun != queue.TypePrivacyRun || TypePurge != queue.TypePrivacyPurge {
 		t.Fatal("task types differ from the queue's allowlist")
 	}
 	if !queue.IsPlatformTask(TypeTick) || !queue.IsPlatformTask(TypeRun) {

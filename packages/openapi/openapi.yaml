@@ -9491,7 +9491,12 @@ paths:
     delete:
       operationId: deletePlatformDomain
       tags: [platform]
-      summary: Remove a custom domain
+      summary: Remove an address of a company
+      description: >-
+        A custom domain or the company's own sub-domain (turned on again with
+        setPlatformTenantSubdomain). When it was the main address another
+        verified one takes over. The first company's main address is refused
+        (409 DOMAIN_REQUIRED).
       security: [{ platform: [] }]
       x-messora-host: platform
       responses:
@@ -15744,6 +15749,53 @@ paths:
               schema: { $ref: "#/components/schemas/PlatformAccountDeletionListResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /platform/purges:
+    post:
+      operationId: createPlatformPurge
+      tags: [platform]
+      summary: Check or start the permanent purge of a company or an account
+      description: >-
+        Runs in the background; read it with getPlatformPurge. Without
+        `execute` it only counts what would be deleted. With it everything is
+        deleted for good: rows, files, search documents and, for an account,
+        its Sign in with Apple authorization. `confirm` is then required: the
+        company's address or the account's e-mail (`report.confirm` of the
+        check). The first company, active companies, companies with issued
+        invoices or received payments, platform admins and a company's only
+        owner are refused. Errors: 409 COMPANY_ACTIVE, PURGE_REFUSED or
+        PURGE_RUNNING.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreatePlatformPurgeRequest" }
+      responses:
+        "202":
+          description: Waiting for the worker
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformPurgeRunResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/purges/{purgeId}:
+    parameters:
+      - { name: purgeId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getPlatformPurge
+      tags: [platform]
+      summary: A purge or its check
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: The run
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformPurgeRunResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /platform/data-requests:
     get:
       operationId: listPlatformDataRequests
@@ -16770,6 +16822,63 @@ components:
       required: [data, meta]
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/PlatformAccountDeletion" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    PlatformPurgeKind:
+      type: string
+      enum: [company, account]
+    CreatePlatformPurgeRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, target_id]
+      properties:
+        kind: { $ref: "#/components/schemas/PlatformPurgeKind" }
+        target_id: { type: string, format: uuid }
+        execute: { type: boolean, default: false, description: "Delete; otherwise only count." }
+        include_accounts: { type: boolean, default: false, description: Also purge the accounts whose only company is this one. }
+        confirm: { type: string, maxLength: 254, description: The company's address or the account's e-mail (with `execute`). }
+    PlatformPurgeBlocker:
+      type: object
+      required: [code, count]
+      properties:
+        code:
+          type: string
+          enum: [first_company, company_active, issued_invoices, received_payments, platform_admin, sole_owner]
+        count: { type: integer, format: int64, description: Records that block; 0 when it is not about records. }
+    PlatformPurgeReport:
+      type: object
+      required: [tables, rows, file_count, file_bytes, accounts, sole_accounts, blockers]
+      properties:
+        tables:
+          type: object
+          description: Rows per table.
+          additionalProperties: { type: integer, format: int64 }
+        rows: { type: integer, format: int64 }
+        file_count: { type: integer, format: int64 }
+        file_bytes: { type: integer, format: int64 }
+        search_documents: { type: integer, format: int64, description: Absent without a search engine. }
+        accounts: { type: integer, format: int64, description: Accounts purged. }
+        sole_accounts: { type: integer, format: int64, description: Accounts whose only company is this one. }
+        blockers: { type: array, items: { $ref: "#/components/schemas/PlatformPurgeBlocker" } }
+        confirm: { type: string, description: What to type to confirm (a check only). }
+    PlatformPurgeRun:
+      type: object
+      required: [id, kind, execute, include_accounts, target_id, status, created_at, finished_at]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/PlatformPurgeKind" }
+        execute: { type: boolean }
+        include_accounts: { type: boolean }
+        target_id: { type: string, format: uuid }
+        status: { type: string, enum: [queued, running, completed, refused, failed] }
+        report: { $ref: "#/components/schemas/PlatformPurgeReport" }
+        error: { type: string }
+        created_at: { type: string, format: date-time }
+        finished_at: { type: [string, "null"], format: date-time }
+    PlatformPurgeRunResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/PlatformPurgeRun" }
         meta: { $ref: "#/components/schemas/Meta" }
     # ── Market (docs/EXTENSIONS.md) ──────────────────────────────────────────
     ExtensionKind:

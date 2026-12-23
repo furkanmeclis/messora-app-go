@@ -9,7 +9,8 @@ The privacy policy (§10) links to that page.
 
 This deletes the **person's account**. A company's own data requests
 (export, anonymization, deletion of a workspace) stay on Settings → Data and
-privacy (`internal/modules/privacy`, the `data_requests` table).
+privacy (`internal/modules/privacy`, the `data_requests` table). A platform
+admin's permanent purge is in [PURGE.md](PURGE.md).
 
 ## The rules
 

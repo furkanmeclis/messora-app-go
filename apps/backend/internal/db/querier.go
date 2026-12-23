@@ -206,6 +206,7 @@ type Querier interface {
 	// phone is its own, even when the trigger left it on another contact (a
 	// number that changed hands).
 	ClaimPhoneIdentity(ctx context.Context, arg ClaimPhoneIdentityParams) error
+	ClaimPurgeRun(ctx context.Context, id uuid.UUID) (PurgeRun, error)
 	// Written before Meta is asked for the contacts or (history) the chat
 	// history: at most one request at a time, five minutes apart, and the
 	// history only after the contacts. In the last three hours Meta takes
@@ -556,6 +557,8 @@ type Querier interface {
 	DeleteOldNotifications(ctx context.Context, arg DeleteOldNotificationsParams) (int64, error)
 	// Retention; deliveries go with their event.
 	DeleteOldOutgoingWebhookEvents(ctx context.Context, arg DeleteOldOutgoingWebhookEventsParams) (int64, error)
+	// A check names its target in the report; it is of no use after a day.
+	DeleteOldPurgeChecks(ctx context.Context, before time.Time) error
 	// One batch of the raw webhooks that are old enough to go, those that were
 	// never processed later. One that a worker has at this moment stays.
 	DeleteOldWebhookEvents(ctx context.Context, arg DeleteOldWebhookEventsParams) (int64, error)
@@ -722,6 +725,7 @@ type Querier interface {
 	// API and partner messages do not wait: their sender is told now.
 	FailDisconnectedMessage(ctx context.Context, arg FailDisconnectedMessageParams) (Message, error)
 	FailExtensionDeliveryAttempt(ctx context.Context, arg FailExtensionDeliveryAttemptParams) error
+	FailLostPurgeRuns(ctx context.Context, before *time.Time) (int64, error)
 	FailMetaOnboarding(ctx context.Context, arg FailMetaOnboardingParams) (MetaOnboarding, error)
 	// The token works, so the refusal was about this message.
 	FailRefusedMessage(ctx context.Context, arg FailRefusedMessageParams) (Message, error)
@@ -769,6 +773,7 @@ type Querier interface {
 	FinishGoogleIndexRun(ctx context.Context, arg FinishGoogleIndexRunParams) error
 	// A request made while the run was going on stays for the next one.
 	FinishGoogleSync(ctx context.Context, arg FinishGoogleSyncParams) error
+	FinishPurgeRun(ctx context.Context, arg FinishPurgeRunParams) error
 	FinishReplyClassification(ctx context.Context, arg FinishReplyClassificationParams) error
 	// Meta accepted the request (request_id is NULL when its answer was lost),
 	// or says that another app had made it (elsewhere).
@@ -973,6 +978,7 @@ type Querier interface {
 	GetPromoCode(ctx context.Context, id uuid.UUID) (PromoCode, error)
 	GetPromoCodeByCode(ctx context.Context, code string) (GetPromoCodeByCodeRow, error)
 	GetPromoRedemptionForUpdate(ctx context.Context, id uuid.UUID) (PromoRedemption, error)
+	GetPurgeRun(ctx context.Context, id uuid.UUID) (PurgeRun, error)
 	GetQuickReply(ctx context.Context, id uuid.UUID) (QuickReply, error)
 	GetReferralByReferee(ctx context.Context, refereeTenantID uuid.UUID) (Referral, error)
 	GetReferralByRefereeForUpdate(ctx context.Context, refereeTenantID uuid.UUID) (Referral, error)
@@ -1282,6 +1288,7 @@ type Querier interface {
 	// A taken code inserts nothing.
 	InsertPromoCode(ctx context.Context, arg InsertPromoCodeParams) (PromoCode, error)
 	InsertPromoRedemption(ctx context.Context, arg InsertPromoRedemptionParams) (PromoRedemption, error)
+	InsertPurgeRun(ctx context.Context, arg InsertPurgeRunParams) (PurgeRun, error)
 	InsertQuickReply(ctx context.Context, arg InsertQuickReplyParams) (QuickReply, error)
 	// Each phone once per campaign; a contact without a phone (NULL) once too.
 	InsertRecipient(ctx context.Context, arg InsertRecipientParams) (int64, error)
@@ -2221,7 +2228,8 @@ type Querier interface {
 	// without activity since @before are closed.
 	PlatformAutoCloseEmailTickets(ctx context.Context, before time.Time) ([]SupportTicket, error)
 	PlatformCountOAuthGrants(ctx context.Context, arg PlatformCountOAuthGrantsParams) (PlatformCountOAuthGrantsRow, error)
-	PlatformCounts(ctx context.Context) (PlatformCountsRow, error)
+	// @first is the installation's own company: it is no customer.
+	PlatformCounts(ctx context.Context, first uuid.UUID) (PlatformCountsRow, error)
 	PlatformGetDataRequest(ctx context.Context, id uuid.UUID) (PlatformGetDataRequestRow, error)
 	PlatformGetReferral(ctx context.Context, id uuid.UUID) (PlatformGetReferralRow, error)
 	PlatformGetSupportTicket(ctx context.Context, id uuid.UUID) (PlatformGetSupportTicketRow, error)
@@ -2270,9 +2278,13 @@ type Querier interface {
 	PromoteExtensionVersion(ctx context.Context, arg PromoteExtensionVersionParams) (int64, error)
 	// After the default card is deleted the newest card becomes the default.
 	PromoteNewestCard(ctx context.Context) error
+	// What a request to purge a company is checked against before the worker
+	// takes it; confirm is what the admin types.
+	PurgeTargetStatus(ctx context.Context, id uuid.UUID) (PurgeTargetStatusRow, error)
 	// Tried again from its start after retry_seconds.
 	PutOffCoexistenceEvent(ctx context.Context, arg PutOffCoexistenceEventParams) error
 	QueueContactImport(ctx context.Context, arg QueueContactImportParams) (ContactImport, error)
+	QueuedPurgeRuns(ctx context.Context) ([]uuid.UUID, error)
 	RateSupportTicket(ctx context.Context, arg RateSupportTicketParams) (SupportTicket, error)
 	// Whether a customer already counts against the limit (another template to
 	// them within the day costs no extra capacity).

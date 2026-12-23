@@ -47,6 +47,8 @@ var platformTasks = map[string]bool{
 	// an erasure).
 	TypePrivacyTick: true,
 	TypePrivacyRun:  true,
+	// The permanent purge of a company or account (system pool).
+	TypePrivacyPurge: true,
 	// The referral programme (referrals module): holds that ended are
 	// decided and pending rewards granted, each in a transaction scoped to
 	// the inviting company.
@@ -85,12 +87,13 @@ const TypePartnersExpire = "partners:expire"
 // TypeReferralsTick is the referral programme's job (referrals.TypeTick).
 const TypeReferralsTick = "referrals:tick"
 
-// TypePrivacyTick and TypePrivacyRun are the data request jobs
-// (privacy.TypeTick, privacy.TypeRun; named here so the allowlist does
+// TypePrivacyTick, TypePrivacyRun and TypePrivacyPurge are the data
+// request and purge jobs (privacy.TypeTick, TypeRun, TypePurge; named here so the allowlist does
 // not import privacy).
 const (
-	TypePrivacyTick = "privacy:tick"
-	TypePrivacyRun  = "privacy:run"
+	TypePrivacyTick  = "privacy:tick"
+	TypePrivacyRun   = "privacy:run"
+	TypePrivacyPurge = "privacy:purge"
 )
 
 // TypeTenantActivity counts the companies' messages per day

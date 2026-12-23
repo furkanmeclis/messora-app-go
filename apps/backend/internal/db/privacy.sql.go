@@ -114,6 +114,31 @@ func (q *Queries) ClaimDataRequest(ctx context.Context, arg ClaimDataRequestPara
 	return i, err
 }
 
+const claimPurgeRun = `-- name: ClaimPurgeRun :one
+UPDATE purge_runs SET status = 'running', started_at = now() WHERE id = $1 AND status = 'queued'
+RETURNING id, kind, execute, include_accounts, target_id, status, report, error, requested_by, created_at, started_at, finished_at
+`
+
+func (q *Queries) ClaimPurgeRun(ctx context.Context, id uuid.UUID) (PurgeRun, error) {
+	row := q.db.QueryRow(ctx, claimPurgeRun, id)
+	var i PurgeRun
+	err := row.Scan(
+		&i.ID,
+		&i.Kind,
+		&i.Execute,
+		&i.IncludeAccounts,
+		&i.TargetID,
+		&i.Status,
+		&i.Report,
+		&i.Error,
+		&i.RequestedBy,
+		&i.CreatedAt,
+		&i.StartedAt,
+		&i.FinishedAt,
+	)
+	return i, err
+}
+
 const completeDataRequest = `-- name: CompleteDataRequest :one
 UPDATE data_requests SET status = 'completed', completed_at = now(), updated_at = now()
 WHERE id = $1 AND status = 'running'
@@ -304,6 +329,16 @@ func (q *Queries) DecideDataRequest(ctx context.Context, arg DecideDataRequestPa
 		&i.AccountDeletionID,
 	)
 	return i, err
+}
+
+const deleteOldPurgeChecks = `-- name: DeleteOldPurgeChecks :exec
+DELETE FROM purge_runs WHERE NOT execute AND created_at < $1
+`
+
+// A check names its target in the report; it is of no use after a day.
+func (q *Queries) DeleteOldPurgeChecks(ctx context.Context, before time.Time) error {
+	_, err := q.db.Exec(ctx, deleteOldPurgeChecks, before)
+	return err
 }
 
 const dueDataRequests = `-- name: DueDataRequests :many
@@ -531,6 +566,19 @@ func (q *Queries) FailDataRequest(ctx context.Context, arg FailDataRequestParams
 	return i, err
 }
 
+const failLostPurgeRuns = `-- name: FailLostPurgeRuns :execrows
+UPDATE purge_runs SET status = 'failed', error = 'The job did not finish; start it again.', finished_at = now()
+WHERE status = 'running' AND started_at < $1
+`
+
+func (q *Queries) FailLostPurgeRuns(ctx context.Context, before *time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, failLostPurgeRuns, before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const finishDataExport = `-- name: FinishDataExport :one
 UPDATE data_requests SET status = 'ready', file_key = $1, file_size = $2, password_enc = $3,
     expires_at = $4, completed_at = now(), updated_at = now()
@@ -594,6 +642,27 @@ func (q *Queries) FinishDataExport(ctx context.Context, arg FinishDataExportPara
 	return i, err
 }
 
+const finishPurgeRun = `-- name: FinishPurgeRun :exec
+UPDATE purge_runs SET status = $1, report = $2, error = $3, finished_at = now() WHERE id = $4
+`
+
+type FinishPurgeRunParams struct {
+	Status string
+	Report []byte
+	Error  string
+	ID     uuid.UUID
+}
+
+func (q *Queries) FinishPurgeRun(ctx context.Context, arg FinishPurgeRunParams) error {
+	_, err := q.db.Exec(ctx, finishPurgeRun,
+		arg.Status,
+		arg.Report,
+		arg.Error,
+		arg.ID,
+	)
+	return err
+}
+
 const getDataRequest = `-- name: GetDataRequest :one
 SELECT id, tenant_id, kind, status, note, requested_by, requester_email, requester_name, requester_locale, declarations, declaration_version, declared_at, declared_ip, declared_user_agent, auto_approved, decided_by, decided_at, decision_reason, due_at, alerted_at, run_after, started_at, completed_at, cancelled_at, attempts, error, file_key, file_size, password_enc, expires_at, download_count, created_at, updated_at, account_deletion_id FROM data_requests WHERE id = $1
 `
@@ -636,6 +705,30 @@ func (q *Queries) GetDataRequest(ctx context.Context, id uuid.UUID) (DataRequest
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.AccountDeletionID,
+	)
+	return i, err
+}
+
+const getPurgeRun = `-- name: GetPurgeRun :one
+SELECT id, kind, execute, include_accounts, target_id, status, report, error, requested_by, created_at, started_at, finished_at FROM purge_runs WHERE id = $1
+`
+
+func (q *Queries) GetPurgeRun(ctx context.Context, id uuid.UUID) (PurgeRun, error) {
+	row := q.db.QueryRow(ctx, getPurgeRun, id)
+	var i PurgeRun
+	err := row.Scan(
+		&i.ID,
+		&i.Kind,
+		&i.Execute,
+		&i.IncludeAccounts,
+		&i.TargetID,
+		&i.Status,
+		&i.Report,
+		&i.Error,
+		&i.RequestedBy,
+		&i.CreatedAt,
+		&i.StartedAt,
+		&i.FinishedAt,
 	)
 	return i, err
 }
@@ -759,6 +852,46 @@ func (q *Queries) InsertDataRequestEvent(ctx context.Context, arg InsertDataRequ
 		arg.Note,
 	)
 	return err
+}
+
+const insertPurgeRun = `-- name: InsertPurgeRun :one
+INSERT INTO purge_runs (kind, execute, include_accounts, target_id, requested_by)
+VALUES ($1, $2, $3, $4, $5)
+RETURNING id, kind, execute, include_accounts, target_id, status, report, error, requested_by, created_at, started_at, finished_at
+`
+
+type InsertPurgeRunParams struct {
+	Kind            string
+	Execute         bool
+	IncludeAccounts bool
+	TargetID        uuid.UUID
+	RequestedBy     *uuid.UUID
+}
+
+func (q *Queries) InsertPurgeRun(ctx context.Context, arg InsertPurgeRunParams) (PurgeRun, error) {
+	row := q.db.QueryRow(ctx, insertPurgeRun,
+		arg.Kind,
+		arg.Execute,
+		arg.IncludeAccounts,
+		arg.TargetID,
+		arg.RequestedBy,
+	)
+	var i PurgeRun
+	err := row.Scan(
+		&i.ID,
+		&i.Kind,
+		&i.Execute,
+		&i.IncludeAccounts,
+		&i.TargetID,
+		&i.Status,
+		&i.Report,
+		&i.Error,
+		&i.RequestedBy,
+		&i.CreatedAt,
+		&i.StartedAt,
+		&i.FinishedAt,
+	)
+	return i, err
 }
 
 const listDataRequestEvents = `-- name: ListDataRequestEvents :many
@@ -993,6 +1126,49 @@ func (q *Queries) PlatformListDataRequests(ctx context.Context, arg PlatformList
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const purgeTargetStatus = `-- name: PurgeTargetStatus :one
+SELECT t.status, coalesce((SELECT d.hostname FROM tenant_domains d WHERE d.tenant_id = t.id AND d.is_primary), t.slug)::text AS confirm
+FROM tenants t WHERE t.id = $1
+`
+
+type PurgeTargetStatusRow struct {
+	Status  string
+	Confirm string
+}
+
+// What a request to purge a company is checked against before the worker
+// takes it; confirm is what the admin types.
+func (q *Queries) PurgeTargetStatus(ctx context.Context, id uuid.UUID) (PurgeTargetStatusRow, error) {
+	row := q.db.QueryRow(ctx, purgeTargetStatus, id)
+	var i PurgeTargetStatusRow
+	err := row.Scan(&i.Status, &i.Confirm)
+	return i, err
+}
+
+const queuedPurgeRuns = `-- name: QueuedPurgeRuns :many
+SELECT id FROM purge_runs WHERE status = 'queued' ORDER BY created_at LIMIT 20
+`
+
+func (q *Queries) QueuedPurgeRuns(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, queuedPurgeRuns)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

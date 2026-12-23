@@ -93,6 +93,9 @@ var platformTables = []string{
 	// Self-service account deletions: the account is global, like
 	// users; the record outlives it.
 	"account_deletions",
+	// Purges a platform admin asked for: the target is gone afterwards,
+	// the record outlives it.
+	"purge_runs",
 	// İYS exemptions: the platform admin's decision about a company,
 	// written by messora_platform only, read by the app for its own
 	// tenant (docs/IYS.md).

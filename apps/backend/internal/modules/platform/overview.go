@@ -153,7 +153,7 @@ func (s *Service) Overview(ctx context.Context, adminID uuid.UUID) (api.Platform
 	)
 	g, gctx := errgroup.WithContext(ctx)
 	g.SetLimit(3) // a page view does not take the pool's connections
-	g.Go(func() (err error) { counts, err = s.q.PlatformCounts(gctx); return })
+	g.Go(func() (err error) { counts, err = s.q.PlatformCounts(gctx, tenant.DefaultID); return })
 	g.Go(func() (err error) { waiting, err = s.q.OverviewAttention(gctx, adminID); return })
 	g.Go(func() (err error) { signups, err = s.q.SignupsByDay(gctx, startOf(before)); return })
 	g.Go(func() (err error) { revenue, err = s.q.RevenueByDay(gctx, pgDate(before)); return })

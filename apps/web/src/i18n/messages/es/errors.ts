@@ -283,8 +283,10 @@ const errors: Messages['errors'] = {
     DATA_REQUEST_NOT_CANCELLABLE: 'La solicitud ya no se puede cancelar.',
     DECLARATIONS_CHANGED: 'Las declaraciones han cambiado. Vuelva a leerlas.',
     DOMAIN_NOT_VERIFIED: 'Verifique primero el dominio.',
-    DOMAIN_PRIMARY: 'Convierta primero otro dominio en la dirección principal.',
-    DOMAIN_REQUIRED: 'No se puede quitar el subdominio propio de la empresa.',
+    DOMAIN_REQUIRED: 'No se puede quitar la dirección principal de la primera empresa.',
+    COMPANY_ACTIVE: 'La empresa está activa. Suspéndala primero.',
+    PURGE_REFUSED: 'Esto no se puede eliminar definitivamente.',
+    PURGE_RUNNING: 'Ya hay una eliminación en curso.',
     DOMAIN_TAKEN: 'Este dominio ya está en uso.',
     EMAIL_CHANGE_INVALID:
         'Este enlace de confirmación no es válido o ha caducado.',

@@ -2572,6 +2572,21 @@ type PromoRedemption struct {
 	DiscountCents int64
 }
 
+type PurgeRun struct {
+	ID              pgtype.UUID
+	Kind            string
+	Execute         bool
+	IncludeAccounts bool
+	TargetID        pgtype.UUID
+	Status          string
+	Report          []byte
+	Error           string
+	RequestedBy     pgtype.UUID
+	CreatedAt       pgtype.Timestamptz
+	StartedAt       pgtype.Timestamptz
+	FinishedAt      pgtype.Timestamptz
+}
+
 type PushSubscription struct {
 	ID         pgtype.UUID
 	TenantID   pgtype.UUID

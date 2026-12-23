@@ -245,8 +245,10 @@ const errors = {
     DATA_REQUEST_NOT_CANCELLABLE: 'The request can no longer be cancelled.',
     DECLARATIONS_CHANGED: 'The declarations changed. Read them again.',
     DOMAIN_NOT_VERIFIED: 'Verify the domain first.',
-    DOMAIN_PRIMARY: 'Make another domain the main address first.',
-    DOMAIN_REQUIRED: 'The company’s own sub-domain cannot be removed.',
+    DOMAIN_REQUIRED: 'The first company’s main address cannot be removed.',
+    COMPANY_ACTIVE: 'The company is active. Suspend it first.',
+    PURGE_REFUSED: 'This cannot be purged.',
+    PURGE_RUNNING: 'A purge of this is already running.',
     DOMAIN_TAKEN: 'This domain is already in use.',
     EMAIL_CHANGE_INVALID: 'This confirmation link is invalid or has expired.',
     EMAIL_NOT_VERIFIED:

@@ -716,33 +716,54 @@ func (s *Service) SetPrimaryDomain(ctx context.Context, id uuid.UUID) (api.Platf
 	return s.domainView(ctx, d), nil
 }
 
-// DeleteDomain removes a custom domain (not the primary one).
+// DeleteDomain removes one of a company's addresses, its own sub-domain
+// too (it is turned on again with SetSubdomain; the slug stays). When it was
+// the main address the oldest other verified one takes over; without one the
+// company works at the shared app host only.
 func (s *Service) DeleteDomain(ctx context.Context, id uuid.UUID) error {
-	d, err := s.q.GetTenantDomain(pctx(ctx), id)
+	c := pctx(ctx)
+	d, err := s.q.GetTenantDomain(c, id)
 	if isNoRows(err) {
 		return errDomainNotFound
 	}
 	if err != nil {
 		return err
 	}
-	if d.Kind != "custom" {
-		return apperr.Conflict("DOMAIN_REQUIRED", "The company's own sub-domain cannot be removed")
+	if d.TenantID == tenant.DefaultID && d.IsPrimary {
+		return apperr.Conflict("DOMAIN_REQUIRED", "The first company's main address cannot be removed")
 	}
-	if d.IsPrimary {
-		return apperr.Conflict("DOMAIN_PRIMARY", "Make another domain the main address first")
-	}
+	next := ""
 	err = s.inTenant(ctx, d.TenantID, func(q *db.Queries) error {
-		if _, err := q.DeleteTenantDomain(pctx(ctx), id); err != nil {
+		if _, err := q.DeleteTenantDomain(c, id); err != nil {
 			return err
+		}
+		if d.IsPrimary {
+			others, err := q.ListTenantDomains(c, d.TenantID)
+			if err != nil {
+				return err
+			}
+			for _, o := range others {
+				if o.VerifiedAt == nil {
+					continue
+				}
+				if err := q.SetPrimaryDomain(c, db.SetPrimaryDomainParams{ID: o.ID, TenantID: d.TenantID}); err != nil {
+					return err
+				}
+				next = o.Hostname
+				break
+			}
 		}
 		ch := map[string]any{"hostname": d.Hostname}
-		if err := audit.RecordInTenant(pctx(ctx), q, audit.Entry{Action: "domain.remove", EntityType: "tenant_domain", EntityID: &id, Changes: ch}); err != nil {
+		if next != "" {
+			ch["new_main_hostname"] = next
+		}
+		if err := audit.RecordInTenant(c, q, audit.Entry{Action: "domain.remove", EntityType: "tenant_domain", EntityID: &id, Changes: ch}); err != nil {
 			return err
 		}
-		return audit.Record(pctx(ctx), q, audit.Entry{Action: "domain.remove", EntityType: "tenant_domain", EntityID: &id, Tenant: &d.TenantID, Changes: ch})
+		return audit.Record(c, q, audit.Entry{Action: "domain.remove", EntityType: "tenant_domain", EntityID: &id, Tenant: &d.TenantID, Changes: ch})
 	})
 	if err == nil {
-		s.o.Invalidate(d.Hostname)
+		s.o.Invalidate(d.Hostname, next)
 	}
 	return err
 }

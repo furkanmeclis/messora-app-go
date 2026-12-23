@@ -5,6 +5,8 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/google/uuid"
+
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
@@ -180,5 +182,21 @@ func (h *Handler) ListPlatformAccountDeletions(w http.ResponseWriter, r *http.Re
 		status = &v
 	}
 	v, err := h.svc.PlatformAccountDeletions(r.Context(), status)
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// CreatePlatformPurge implements api.ServerInterface.
+func (h *Handler) CreatePlatformPurge(w http.ResponseWriter, r *http.Request) {
+	req, ok := decode[api.CreatePlatformPurgeRequest](h, w, r)
+	if !ok {
+		return
+	}
+	v, err := h.svc.StartPurge(r.Context(), req)
+	respond(h, w, r, http.StatusAccepted, v, err)
+}
+
+// GetPlatformPurge implements api.ServerInterface.
+func (h *Handler) GetPlatformPurge(w http.ResponseWriter, r *http.Request, id uuid.UUID) {
+	v, err := h.svc.PurgeRun(r.Context(), id)
 	respond(h, w, r, http.StatusOK, v, err)
 }
