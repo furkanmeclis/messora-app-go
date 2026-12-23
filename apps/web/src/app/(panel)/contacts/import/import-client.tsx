@@ -27,13 +27,6 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import {
-    Empty,
-    EmptyDescription,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from '@/components/ui/empty';
-import {
     Field,
     FieldDescription,
     FieldLabel,
@@ -70,6 +63,7 @@ import {
 } from '../actions';
 import { TagsInput } from '../tags-input';
 import { ClientDataTable } from '@/components/client-data-table';
+import { TableEmpty } from '@/components/table-empty';
 
 const MAX_BYTES = 50 * 1024 * 1024;
 
@@ -330,21 +324,6 @@ export function ImportList({ imports }: { imports: ContactImport[] }) {
     const { number } = useNumbers();
     const router = useRouter();
     const formatDateTime = useFormatDateTime();
-    if (imports.length === 0) {
-        return (
-            <Empty className="py-10">
-                <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                        <FileSpreadsheet />
-                    </EmptyMedia>
-                    <EmptyTitle>{t('contacts.imports.none')}</EmptyTitle>
-                    <EmptyDescription>
-                        {t('contacts.imports.noneHint')}
-                    </EmptyDescription>
-                </EmptyHeader>
-            </Empty>
-        );
-    }
     return (
         <ClientDataTable
             rows={imports}
@@ -354,10 +333,12 @@ export function ImportList({ imports }: { imports: ContactImport[] }) {
             pageSize={10}
             searchText={(i) => i.filename}
             searchPlaceholder={t('table.search')}
-            noMatch={
-                <p className="p-8 text-center text-sm text-muted-foreground">
-                    {t('table.noMatch')}
-                </p>
+            empty={
+                <TableEmpty
+                    icon={FileSpreadsheet}
+                    title={t('contacts.imports.none')}
+                    hint={t('contacts.imports.noneHint')}
+                ></TableEmpty>
             }
             columns={[
                 {

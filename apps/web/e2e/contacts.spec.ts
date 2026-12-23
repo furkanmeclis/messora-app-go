@@ -260,7 +260,8 @@ test('a CSV file is imported through the wizard', async () => {
 
 test('contacts are added to a group in bulk', async () => {
     await page.goto('/contacts/groups');
-    await page.getByRole('button', { name: 'New group' }).click();
+    // An empty table offers the same button in its body.
+    await page.getByRole('button', { name: 'New group' }).first().click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Name', { exact: true }).fill(`Newsletter ${RUN}`);
     await dialog.getByRole('button', { name: 'Create group' }).click();

@@ -47,7 +47,8 @@ export function ClientDataTable<T>({
     rowMenu,
     onRowClick,
     empty,
-    noMatch,
+    filtered = false,
+    onClearFilters,
     rowTestId,
     paging,
     highlightId,
@@ -71,7 +72,12 @@ export function ClientDataTable<T>({
     rowMenu?: (row: T) => MenuGroup[];
     onRowClick?: (row: T) => void;
     empty?: React.ReactNode;
-    /** Shown when the search matches nothing (rows exist). */
+    /** A filter of the page's own (`toolbar`) is on; the search box counts
+     * by itself. Without rows the body then offers to clear them. */
+    filtered?: boolean;
+    /** Clears the page's own filters (with the search). */
+    onClearFilters?: () => void;
+    /** @deprecated The table words "nothing matches" itself. */
     noMatch?: React.ReactNode;
     rowTestId?: string;
     /** Rows beyond `rows` can be loaded (see useCursorRows). */
@@ -101,7 +107,7 @@ export function ClientDataTable<T>({
         if (ensure && hasMore && rows.length < want) ensure(want);
     }, [ensure, hasMore, rows.length, want]);
 
-    const filtered = useMemo(() => {
+    const matching = useMemo(() => {
         const needle = fold(q.trim());
         let out =
             needle && searchText
@@ -137,19 +143,19 @@ export function ClientDataTable<T>({
     if (highlightId !== shownFor) {
         setShownFor(highlightId);
         const i = highlightId
-            ? filtered.findIndex((r) => rowId(r) === highlightId)
+            ? matching.findIndex((r) => rowId(r) === highlightId)
             : -1;
         if (i >= 0) setPage(pageOf(i, pageSize));
     }
 
-    const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+    const pages = Math.max(1, Math.ceil(matching.length / pageSize));
     const current = Math.min(page, pages);
-    const shown = filtered.slice((current - 1) * pageSize, current * pageSize);
+    const shown = matching.slice((current - 1) * pageSize, current * pageSize);
 
     const resolve = (s: Selection) => {
         if (s.mode === 'ids') return s.ids;
         const ex = new Set(s.exclude);
-        return filtered.map(rowId).filter((id) => !ex.has(id));
+        return matching.map(rowId).filter((id) => !ex.has(id));
     };
 
     return (
@@ -160,7 +166,7 @@ export function ClientDataTable<T>({
                 sort: sortValue ? { asc: c.id, desc: `-${c.id}` } : undefined,
             }))}
             rowId={rowId}
-            total={filtered.length}
+            total={matching.length}
             page={current}
             pageSize={pageSize}
             sort={sort}
@@ -174,7 +180,17 @@ export function ClientDataTable<T>({
             rowActions={rowActions}
             rowMenu={rowMenu}
             onRowClick={onRowClick}
-            empty={q && rows.length > 0 ? (noMatch ?? empty) : empty}
+            empty={empty}
+            filtered={filtered || (searching && rows.length > 0)}
+            onClearFilters={
+                searching || onClearFilters
+                    ? () => {
+                          setQ('');
+                          setPage(1);
+                          onClearFilters?.();
+                      }
+                    : undefined
+            }
             storageKey={storageKey}
             rowTestId={rowTestId}
             highlightId={highlightId}
