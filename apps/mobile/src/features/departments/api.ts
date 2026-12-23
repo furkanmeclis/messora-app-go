@@ -80,3 +80,48 @@ export function useSetMyStatus() {
 export function backAt(minutes: number, now = Date.now()): string {
     return new Date(now + minutes * 60_000).toISOString();
 }
+
+/** Who is in a department and how they are (the transfer's person list). */
+export function useDepartmentPresence(id: string | undefined) {
+    const { api, ws } = useApi();
+    return useQuery({
+        queryKey: [...qk.departments(ws.id), id, 'presence'],
+        enabled: Boolean(id),
+        retry: false,
+        queryFn: async () =>
+            (
+                await unwrap(
+                    api.GET('/departments/{departmentId}/presence', {
+                        params: { path: { departmentId: id! } },
+                    }),
+                )
+            ).data,
+    });
+}
+
+export type TransferInput = Schemas['TransferConversationInput'];
+
+/**
+ * Transfers a conversation. The answer is the API's real result: a
+ * refusal is an error (never a 200); on success the conversation is
+ * written to the caches, and lists are read again.
+ */
+export function useTransfer(conversationId: string) {
+    const { api, ws } = useApi();
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async (body: TransferInput) =>
+            (
+                await unwrap(
+                    api.POST('/conversations/{conversationId}/transfer', {
+                        params: { path: { conversationId } },
+                        body,
+                    }),
+                )
+            ).data,
+        onSuccess: () =>
+            void queryClient.invalidateQueries({
+                queryKey: qk.conversations(ws.id),
+            }),
+    });
+}

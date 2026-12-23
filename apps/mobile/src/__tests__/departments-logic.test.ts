@@ -1,6 +1,11 @@
 import { QueryClient } from '@tanstack/react-query';
 
+import { ApiError } from '@/api/errors';
 import { qk } from '@/api/keys';
+import {
+    transferErrorCode,
+    transferErrorKey,
+} from '@/features/departments/transfer-logic';
 import {
     purgeConversation,
     visibleAfterEvent,
@@ -92,5 +97,36 @@ describe('purgeConversation', () => {
                 )
                 ?.pages[0]?.data.map((c) => c.id),
         ).toEqual(['c2']);
+    });
+});
+
+describe('transferErrorKey', () => {
+    it('maps the API codes to messages', () => {
+        expect(transferErrorKey('assignee_not_member')).toBe(
+            'departments.transfer.errors.assigneeNotMember',
+        );
+        expect(transferErrorKey('same_department')).toBe(
+            'departments.transfer.errors.sameDepartment',
+        );
+        expect(transferErrorKey('department_archived')).toBe(
+            'departments.transfer.errors.departmentArchived',
+        );
+        expect(transferErrorKey('EXTENSION_NOT_ACTIVE')).toBe(
+            'departments.transfer.errors.notActive',
+        );
+        expect(transferErrorKey('something_else')).toBe(
+            'departments.transfer.errors.generic',
+        );
+    });
+
+    it('reads the code from the error details first', () => {
+        const err = new ApiError(422, 'VALIDATION_ERROR', 'x', undefined, [
+            { field: 'department_id', code: 'same_department' },
+        ]);
+        expect(transferErrorCode(err)).toBe('same_department');
+        expect(transferErrorCode(new ApiError(409, 'CONFLICT', 'x'))).toBe(
+            'CONFLICT',
+        );
+        expect(transferErrorCode(new Error('x'))).toBe('');
     });
 });
