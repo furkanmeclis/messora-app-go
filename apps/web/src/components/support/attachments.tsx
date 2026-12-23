@@ -25,15 +25,29 @@ export type Pending = {
  * browser offers it) as a PNG. Throws when the browser cannot capture.
  */
 export async function captureScreen(): Promise<Blob> {
+    const stream = await openCapture();
+    try {
+        return await grabFrame(stream);
+    } finally {
+        stream.getTracks().forEach((t) => t.stop());
+    }
+}
+
+/** Asks which screen to share; the stream gives any number of pictures. */
+export async function openCapture(): Promise<MediaStream> {
     const md = navigator.mediaDevices;
     if (!md?.getDisplayMedia) throw new Error('unsupported');
-    const stream = await md.getDisplayMedia({
+    return md.getDisplayMedia({
         video: true,
         audio: false,
         preferCurrentTab: true,
     } as DisplayMediaStreamOptions);
+}
+
+/** A picture of what the stream shows now, as a PNG. */
+export async function grabFrame(stream: MediaStream): Promise<Blob> {
+    const video = document.createElement('video');
     try {
-        const video = document.createElement('video');
         video.srcObject = stream;
         video.muted = true;
         await video.play();
@@ -49,8 +63,14 @@ export async function captureScreen(): Promise<Blob> {
             ),
         );
     } finally {
-        stream.getTracks().forEach((t) => t.stop());
+        video.srcObject = null;
     }
+}
+
+/** "screenshot-2026-01-31-10-20-30.png" */
+export function screenshotName(ext = 'png'): string {
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+    return `screenshot-${stamp}.${ext}`;
 }
 
 export function canCapture(): boolean {
@@ -61,51 +81,36 @@ export function canCapture(): boolean {
 }
 
 /**
- * Attachment controls: "Add screenshot" (screen capture where supported,
- * else an image file) and "Attach file", with the platform's limits. Files
- * upload at once to `uploadUrl` (a BFF route); the ids go with the send.
+ * Uploads files at once to `uploadUrl` with the platform's limits and adds
+ * them to `value`. The ids go with the send.
  */
-export function AttachmentPicker({
+export function useUploads({
     uploadUrl,
     limits,
     value,
     onChange,
     max,
-    screenshotLabel,
-    pasteRef,
 }: {
     uploadUrl: string;
-    limits: Limits;
+    limits: Limits | null;
     value: Pending[];
     onChange: (v: Pending[]) => void;
-    /** Fewer files than the platform allows (feedback: 3). */
     max?: number;
-    screenshotLabel?: string;
-    /**
-     * Receives a function that uploads files pasted or dropped elsewhere
-     * (the editor's onPasteFiles), with the same checks as picked files.
-     */
-    pasteRef?: React.Ref<((files: File[]) => void) | null>;
 }) {
     const t = useT();
     const locale = useLocale();
     const [busy, setBusy] = useState(false);
-    const limit = Math.min(max ?? limits.max_files, limits.max_files);
-    const size = formatBytes(limits.max_bytes, locale);
+    const limit = limits
+        ? Math.min(max ?? limits.max_files, limits.max_files)
+        : 0;
+    const size = formatBytes(limits?.max_bytes ?? 0, locale);
     const current = useRef(value);
     useEffect(() => {
         current.current = value;
     }, [value]);
 
-    useEffect(
-        () => () =>
-            current.current.forEach(
-                (p) => p.preview && URL.revokeObjectURL(p.preview),
-            ),
-        [],
-    );
-
     const upload = async (files: { blob: Blob; name: string }[]) => {
+        if (!limits) return;
         const room = limit - current.current.length;
         if (files.length > room) {
             toast.error(t('support.form.tooMany', { count: limit }));
@@ -159,18 +164,75 @@ export function AttachmentPicker({
         }
     };
 
+    return { upload, busy, limit, size, current };
+}
+
+/**
+ * Attachment controls: "Add screenshot" (screen capture where supported,
+ * else an image file) and "Attach file", with the platform's limits. Files
+ * upload at once to `uploadUrl` (a BFF route); the ids go with the send.
+ */
+export function AttachmentPicker({
+    uploadUrl,
+    limits,
+    value,
+    onChange,
+    max,
+    screenshotLabel,
+    pasteRef,
+    onScreenshot,
+    keepPreviews = false,
+}: {
+    uploadUrl: string;
+    limits: Limits;
+    value: Pending[];
+    onChange: (v: Pending[]) => void;
+    /** Fewer files than the platform allows (feedback: 3). */
+    max?: number;
+    screenshotLabel?: string;
+    /**
+     * Receives a function that uploads files pasted or dropped elsewhere
+     * (the editor's onPasteFiles), with the same checks as picked files.
+     */
+    pasteRef?: React.Ref<((files: File[]) => void) | null>;
+    /** Takes the screenshot over, where the browser can capture. */
+    onScreenshot?: () => void;
+    /** The caller keeps `value` past this picker and frees the previews. */
+    keepPreviews?: boolean;
+}) {
+    const t = useT();
+    const locale = useLocale();
+    const { upload, busy, limit, size, current } = useUploads({
+        uploadUrl,
+        limits,
+        value,
+        onChange,
+        max,
+    });
+
+    useEffect(
+        () => () => {
+            if (keepPreviews) return;
+            current.current.forEach(
+                (p) => p.preview && URL.revokeObjectURL(p.preview),
+            );
+        },
+        [current, keepPreviews],
+    );
+
     useImperativeHandle(pasteRef, () => (list: File[]) => {
-        const stamp = new Date()
-            .toISOString()
-            .slice(0, 19)
-            .replace(/[:T]/g, '-');
         void upload(
             list.map((f) => ({
                 blob: f,
                 // A pasted screenshot arrives as "image.png".
                 name:
                     !f.name || /^image\.(png|jpe?g|gif|webp)$/i.test(f.name)
-                        ? `screenshot-${stamp}.${(f.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`
+                        ? screenshotName(
+                              (f.type.split('/')[1] || 'png').replace(
+                                  'jpeg',
+                                  'jpg',
+                              ),
+                          )
                         : f.name,
             })),
         );
@@ -182,15 +244,15 @@ export function AttachmentPicker({
             choose('image/*', false);
             return;
         }
+        if (onScreenshot) {
+            onScreenshot();
+            return;
+        }
         const id = toast.loading(t('support.form.capturing'));
         try {
             const blob = await captureScreen();
             toast.dismiss(id);
-            const stamp = new Date()
-                .toISOString()
-                .slice(0, 19)
-                .replace(/[:T]/g, '-');
-            await upload([{ blob, name: `screenshot-${stamp}.png` }]);
+            await upload([{ blob, name: screenshotName() }]);
         } catch {
             toast.dismiss(id);
             toast.error(t('support.form.captureFailed'));

@@ -31,6 +31,7 @@ const assistant: Messages['assistant'] = {
     welcome: {
         title: 'Hallo {name}, wie kann ich helfen?',
         body: 'Ich kann Dinge in Ihrem Workspace nachschlagen und Änderungen vorbereiten, die Sie genehmigen.',
+        short: 'Fragen Sie, ich sehe nach. Änderungen laufen nach Ihrer Freigabe.',
     },
     suggestions: {
         unread: {
@@ -114,6 +115,7 @@ const assistant: Messages['assistant'] = {
             'Zu viele Fragen in einer Minute. Bitte warten Sie einen Moment.',
         ASSISTANT_NOT_CONFIGURED: 'Der Assistent hat noch kein KI-Modell.',
         network: 'Die Verbindung wurde unterbrochen. Versuchen Sie es erneut.',
+        gone: 'Diesen Chat gibt es nicht mehr.',
         generic:
             'Der Assistent konnte nicht antworten. Versuchen Sie es erneut.',
     },

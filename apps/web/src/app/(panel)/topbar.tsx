@@ -32,7 +32,7 @@ import { activeNav } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 import { CommandPalette } from './command-palette';
 import { NotificationCenter } from '@/components/notification-center';
-import { openAssistant } from '@/components/assistant/assistant-sheet';
+import { toggleAssistant } from '@/components/assistant/events';
 import { LanguageMenu } from './language-menu';
 
 type FeedItem = {
@@ -301,7 +301,7 @@ export function Topbar({
                                 <button
                                     type="button"
                                     aria-label={t('assistant.open')}
-                                    onClick={() => openAssistant()}
+                                    onClick={() => toggleAssistant()}
                                     className={cn(iconButton, 'text-primary')}
                                     data-testid="topbar-assistant"
                                 >

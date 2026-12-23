@@ -237,6 +237,46 @@ test('the feedback widget sends feedback to the admin board', async ({
         .getByTestId('feedback-message')
         .fill(`The new inbox is great ${TAG}`);
     await shoot(page, 'tenant-feedback');
+
+    // Screenshots: the form gives way to a bar, the person goes anywhere and
+    // captures; the browser asks for the screen once and the text stays.
+    await page.evaluate(() => {
+        const w = window as Window & { asked?: number };
+        w.asked = 0;
+        navigator.mediaDevices.getDisplayMedia = async () => {
+            w.asked! += 1;
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = 32;
+            const draw = canvas.getContext('2d')!;
+            setInterval(() => draw.fillRect(0, 0, 32, 32), 30);
+            return canvas.captureStream();
+        };
+    });
+    await dialog.getByTestId('support-screenshot').click();
+    await expect(dialog).toBeHidden();
+    const bar = page.getByTestId('feedback-bar');
+    await bar.getByTestId('feedback-capture').click();
+    await expect(bar).toContainText('1 added');
+    await page
+        .locator('[data-sidebar="sidebar"]')
+        .getByRole('link', { name: 'Contacts' })
+        .click();
+    await expect(page).toHaveURL(/\/contacts$/);
+    await bar.getByTestId('feedback-capture').click();
+    await expect(bar).toContainText('2 added');
+    expect(
+        await page.evaluate(
+            () => (window as Window & { asked?: number }).asked,
+        ),
+    ).toBe(1);
+    await shoot(page, 'tenant-feedback-capture');
+    await bar.getByTestId('feedback-back').click();
+    await expect(dialog.getByTestId('feedback-message')).toHaveValue(
+        `The new inbox is great ${TAG}`,
+    );
+    await expect(
+        dialog.getByTestId('support-pending').getByRole('listitem'),
+    ).toHaveCount(2);
     await dialog.getByTestId('feedback-submit').click();
     await expect(page.getByText('Thank you for your feedback!')).toBeVisible();
     await expect(dialog).toBeHidden();

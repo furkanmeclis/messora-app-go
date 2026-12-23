@@ -11,21 +11,18 @@ import {
     SheetDescription,
     SheetTitle,
 } from '@/components/ui/sheet';
+import { useBeside, useDock } from '@/hooks/use-dock';
+import { useStoredFlag } from '@/hooks/use-stored-flag';
 import { useT } from '@/i18n/client';
 import { AssistantChat } from './assistant-chat';
-
-/** The window event that opens the assistant (top bar, ⌘K). */
-export const OPEN_EVENT = 'messora:assistant-open';
-
-/** Opens the assistant's side panel, optionally with a first question. */
-export function openAssistant(prompt?: string) {
-    window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: { prompt } }));
-}
+import { OPEN_EVENT, type OpenDetail } from './events';
 
 /**
- * The assistant as a side panel over any page of the panel (full width on
- * phones). ⌘J toggles it. With the plan lacking the assistant, opening it
- * goes to /assistant, which shows the feature's intro.
+ * The assistant beside any page of the panel. On wide screens it is pinned
+ * to the right edge, the page makes room, and it stays open from page to
+ * page and across reloads (kept in this browser); on small ones it covers
+ * the screen until closed. ⌘J toggles it. With the plan lacking the
+ * assistant, opening it goes to /assistant, which shows the feature's intro.
  */
 export function AssistantSheet({
     userName,
@@ -36,32 +33,38 @@ export function AssistantSheet({
 }) {
     const t = useT();
     const router = useRouter();
-    const pathname = usePathname();
-    const [open, setOpen] = useState(false);
+    const onPage = usePathname() === '/assistant';
+    const beside = useBeside();
+    const [pinned, setPinned] = useStoredFlag('messora:assistant-open', false);
+    const [covering, setCovering] = useState(false);
     const [prompt, setPrompt] = useState<string | null>(null);
-    // The chat mounts on first open (no request before the member asks).
-    const [mounted, setMounted] = useState(false);
+    // The field takes the focus when the person opens the panel, not when a
+    // page loads with it open.
+    const [asked, setAsked] = useState(false);
+    const [el, setEl] = useState<HTMLElement | null>(null);
+    useDock('assistant', el, true);
+
+    // The full page has the assistant already.
+    const open = !locked && !onPage && (beside ? pinned : covering);
+    const setOpen = beside ? setPinned : setCovering;
 
     useEffect(() => {
-        const onOpen = (e: Event) => {
+        const show = ({ prompt: p, toggle }: OpenDetail) => {
             if (locked) {
                 router.push('/assistant');
                 return;
             }
-            const p = (e as CustomEvent<{ prompt?: string }>).detail?.prompt;
-            setPrompt(p ?? null);
-            setMounted(true);
-            setOpen(true);
+            if (onPage) return; // the page listens itself
+            setAsked(true);
+            if (p) setPrompt(p);
+            setOpen(toggle ? !open : true);
         };
+        const onOpen = (e: Event) =>
+            show((e as CustomEvent<OpenDetail>).detail ?? {});
         const onKey = (e: KeyboardEvent) => {
             if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
                 e.preventDefault();
-                if (locked) {
-                    router.push('/assistant');
-                    return;
-                }
-                setMounted(true);
-                setOpen((o) => !o);
+                show({ toggle: true });
             }
         };
         window.addEventListener(OPEN_EVENT, onOpen);
@@ -70,18 +73,69 @@ export function AssistantSheet({
             window.removeEventListener(OPEN_EVENT, onOpen);
             window.removeEventListener('keydown', onKey);
         };
-    }, [locked, router]);
+    }, [locked, router, onPage, open, setOpen]);
 
-    // The full page has the assistant already.
-    const onPage = pathname === '/assistant';
-    if (onPage && open) setOpen(false);
+    const chat = (
+        <AssistantChat
+            compact
+            focus={asked}
+            userName={userName}
+            initialPrompt={prompt}
+            onPromptUsed={() => setPrompt(null)}
+            header={(threads) => (
+                <div className="flex h-14 shrink-0 items-center gap-1 border-b px-3">
+                    <span className="mr-1 flex size-8 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-primary to-chart-5 text-primary-foreground">
+                        <Sparkles className="size-4" />
+                    </span>
+                    {threads}
+                    <Button
+                        asChild
+                        variant="ghost"
+                        size="icon"
+                        className="ml-auto"
+                        title={t('assistant.fullPage')}
+                    >
+                        <Link
+                            href="/assistant"
+                            aria-label={t('assistant.fullPage')}
+                            onClick={() => setCovering(false)}
+                        >
+                            <Maximize2 />
+                        </Link>
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={t('assistant.close')}
+                        onClick={() => setOpen(false)}
+                        data-testid="assistant-close"
+                    >
+                        <X />
+                    </Button>
+                </div>
+            )}
+        />
+    );
 
+    if (beside) {
+        if (!open) return null;
+        return (
+            <aside
+                ref={setEl}
+                aria-label={t('assistant.title')}
+                data-testid="assistant-sheet"
+                className="fixed inset-y-2 right-2 z-40 flex w-[26rem] flex-col overflow-hidden rounded-xl border bg-card text-sm text-card-foreground shadow-sm xl:w-[28rem]"
+            >
+                {chat}
+            </aside>
+        );
+    }
     return (
-        <Sheet open={open} onOpenChange={setOpen}>
+        <Sheet open={open} onOpenChange={setCovering}>
             <SheetContent
                 side="right"
                 showCloseButton={false}
-                className="w-full gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[30rem]"
+                className="w-full gap-0 bg-card p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[30rem]"
                 data-testid="assistant-sheet"
             >
                 <SheetTitle className="sr-only">
@@ -90,46 +144,7 @@ export function AssistantSheet({
                 <SheetDescription className="sr-only">
                     {t('assistant.subtitle')}
                 </SheetDescription>
-                {mounted && (
-                    <AssistantChat
-                        compact
-                        userName={userName}
-                        initialPrompt={prompt}
-                        onPromptUsed={() => setPrompt(null)}
-                        header={(threads) => (
-                            <div className="flex items-center gap-1 border-b px-3 py-2">
-                                <span className="mr-1 flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                                    <Sparkles className="size-4" />
-                                </span>
-                                {threads}
-                                <Button
-                                    asChild
-                                    variant="ghost"
-                                    size="icon"
-                                    className="ml-auto"
-                                    aria-label={t('assistant.fullPage')}
-                                    title={t('assistant.fullPage')}
-                                >
-                                    <Link
-                                        href="/assistant"
-                                        onClick={() => setOpen(false)}
-                                    >
-                                        <Maximize2 />
-                                    </Link>
-                                </Button>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    aria-label={t('assistant.close')}
-                                    onClick={() => setOpen(false)}
-                                    data-testid="assistant-close"
-                                >
-                                    <X />
-                                </Button>
-                            </div>
-                        )}
-                    />
-                )}
+                {chat}
             </SheetContent>
         </Sheet>
     );

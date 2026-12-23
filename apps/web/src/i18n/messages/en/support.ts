@@ -144,6 +144,11 @@ const support = {
         submit: 'Send',
         sent: 'Thank you for your feedback!',
         pickRating: 'Choose how you feel.',
+        captureTitle: 'Go to the page you want to show',
+        captureHint: 'Your text is kept. This bar is not in the picture.',
+        capture: 'Capture',
+        captured: '{count} added',
+        back: 'Back to the form',
     },
     help: {
         menu: 'Help & support',

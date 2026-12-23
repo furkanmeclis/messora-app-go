@@ -23,6 +23,7 @@ import { prefsFor } from '@/lib/format';
 import { myMemberships } from '@/lib/server/memberships';
 import { lockOf, locksFor } from '@/lib/feature-gates';
 import { AssistantSheet } from '@/components/assistant/assistant-sheet';
+import { Feedback } from '@/components/support/feedback';
 import { NAV } from '@/lib/navigation';
 import { partnerEnabled } from '@/lib/server/partner';
 
@@ -179,6 +180,7 @@ export default async function PanelLayout({
                                                     }
                                                 />
                                             )}
+                                            {!me.mfa_required && <Feedback />}
                                         </DisplayPreferences>
                                     </div>
                                 </ConfirmProvider>

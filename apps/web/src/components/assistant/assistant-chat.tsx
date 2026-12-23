@@ -27,21 +27,30 @@ import remarkGfm from 'remark-gfm';
 import {
     ArrowUp,
     Ban,
+    BookUser,
+    Bot,
     Check,
     ChevronDown,
+    FileText,
     History,
+    Inbox,
+    LifeBuoy,
     Lock,
+    Megaphone,
     MessageSquarePlus,
     MoreHorizontal,
     Pencil,
+    Puzzle,
     ShieldAlert,
     ShieldCheck,
     Sparkles,
     Square,
     Trash2,
     TriangleAlert,
+    Users,
     Wrench,
     X,
+    type LucideIcon,
 } from 'lucide-react';
 import { useConfirm } from '@/components/confirm';
 import { notify } from '@/components/notify';
@@ -79,6 +88,7 @@ import {
     type AssistantPart,
     type AssistantThread,
     type LiveState,
+    type SuggestionKey,
 } from '@/lib/assistant';
 import { formatCredits } from '@/lib/plan';
 import { cn } from '@/lib/utils';
@@ -90,6 +100,7 @@ import {
     listAssistantThreadsAction,
     renameAssistantThreadAction,
 } from './actions';
+import { OPEN_EVENT, type OpenDetail } from './events';
 import { contentLocale } from '@/i18n/config';
 
 // ── Context for the tool cards ─────────────────────────────────────────────
@@ -509,6 +520,49 @@ const UNAVAILABLE_LINK: Record<string, string> = {
     not_in_plan: '/settings/plan',
 };
 
+const THREAD_KEY = 'messora:assistant-thread';
+const THREAD_PARAM = 'chat';
+
+/** The page keeps the open chat in its address, both views in the browser. */
+function rememberThread(id: string | null, inAddress: boolean) {
+    try {
+        if (id) localStorage.setItem(THREAD_KEY, id);
+        else localStorage.removeItem(THREAD_KEY);
+    } catch {
+        // storage unavailable: the address still has it
+    }
+    if (!inAddress) return;
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set(THREAD_PARAM, id);
+    else url.searchParams.delete(THREAD_PARAM);
+    window.history.replaceState(null, '', url);
+}
+
+function rememberedThread(fromAddress: boolean): string | null {
+    const named = fromAddress
+        ? new URLSearchParams(window.location.search).get(THREAD_PARAM)
+        : null;
+    if (named) return named;
+    try {
+        return localStorage.getItem(THREAD_KEY);
+    } catch {
+        return null;
+    }
+}
+
+const SUGGESTION_ICONS: Record<SuggestionKey, LucideIcon> = {
+    unread: Inbox,
+    contacts: BookUser,
+    templates: FileText,
+    campaigns: Megaphone,
+    extensions: Puzzle,
+    installedExtensions: Puzzle,
+    aiProfiles: Bot,
+    aiProfileHandoff: Users,
+    supportTickets: LifeBuoy,
+    supportWaiting: LifeBuoy,
+};
+
 /**
  * The assistant: chats of the member, a streamed answer with markdown and
  * tool cards, approve/deny for write tools, suggested first questions. It
@@ -517,12 +571,15 @@ const UNAVAILABLE_LINK: Record<string, string> = {
 export function AssistantChat({
     userName,
     compact = false,
+    focus = true,
     initialPrompt,
     onPromptUsed,
     header,
 }: {
     userName: string;
     compact?: boolean;
+    /** Puts the cursor in the field when the chat appears. */
+    focus?: boolean;
     /** A question to send right away (the command palette). */
     initialPrompt?: string | null;
     onPromptUsed?: () => void;
@@ -541,6 +598,8 @@ export function AssistantChat({
         error: null,
     });
     const [running, setRunning] = useState(false);
+    // The open chat is being read: nothing can be sent into it yet.
+    const [loading, setLoading] = useState(false);
     const [renaming, setRenaming] = useState<AssistantThread | null>(null);
     const abort = useRef<AbortController | null>(null);
 
@@ -564,20 +623,51 @@ export function AssistantChat({
         };
     }, [loadThreads]);
 
-    const openThread = useCallback(async (id: string | null) => {
-        abort.current?.abort();
-        setThreadId(id);
-        setLive({ messages: [], streaming: null, error: null });
-        if (!id) return;
-        const r = await getAssistantThreadAction(id);
-        if (r.ok)
-            setLive({
-                messages: r.data.messages,
-                streaming: null,
-                error: null,
-            });
-        else notify(r);
-    }, []);
+    /** Makes a chat the open one; a reload and the other view find it. */
+    const select = useCallback(
+        (id: string | null) => {
+            setThreadId(id);
+            rememberThread(id, !compact);
+        },
+        [compact],
+    );
+
+    const opening = useRef(0);
+    const openThread = useCallback(
+        async (id: string | null, restored = false) => {
+            const turn = ++opening.current;
+            abort.current?.abort();
+            select(id);
+            setLive({ messages: [], streaming: null, error: null });
+            setLoading(!!id);
+            if (!id) return;
+            const r = await getAssistantThreadAction(id);
+            if (turn !== opening.current) return; // another chat since
+            setLoading(false);
+            if (r.ok) {
+                setLive({
+                    messages: r.data.messages,
+                    streaming: null,
+                    error: null,
+                });
+                return;
+            }
+            // A remembered chat may be deleted, or another workspace's or
+            // person's: start a new one without a word.
+            if (r.code === 'NOT_FOUND') select(null);
+            if (!restored) notify(r);
+        },
+        [select],
+    );
+
+    // The chat that was open before a reload, or in the other view.
+    const restore = useRef(!initialPrompt);
+    useEffect(() => {
+        if (!restore.current) return;
+        restore.current = false;
+        const id = rememberedThread(!compact);
+        if (id) queueMicrotask(() => void openThread(id, true));
+    }, [compact, openThread]);
 
     /** Runs one request of the assistant and folds its events in. */
     const stream = useCallback(async (url: string, body: unknown) => {
@@ -636,15 +726,15 @@ export function AssistantChat({
     }, []);
 
     const send = useCallback(
-        async (text: string) => {
+        async (text: string, fresh = false) => {
             const body = text.trim();
-            if (!body || running) return;
-            let id = threadId;
+            if (!body || (!fresh && (running || loading))) return;
+            let id = fresh ? null : threadId;
             if (!id) {
                 const r = await createAssistantThreadAction();
                 if (!notify(r)) return;
                 id = r.data.id;
-                setThreadId(id);
+                select(id);
             }
             setLive((s) => ({
                 ...s,
@@ -675,7 +765,16 @@ export function AssistantChat({
             });
             void loadThreads();
         },
-        [running, threadId, stream, locale, pathname, loadThreads],
+        [
+            running,
+            loading,
+            threadId,
+            select,
+            stream,
+            locale,
+            pathname,
+            loadThreads,
+        ],
     );
 
     const decide = useCallback(
@@ -707,16 +806,27 @@ export function AssistantChat({
         )
             return;
         sent.current = initialPrompt;
-        void openThread(null).then(() => send(initialPrompt));
+        void openThread(null).then(() => send(initialPrompt, true));
         onPromptUsed?.();
     }, [initialPrompt, info, openThread, send, onPromptUsed]);
+
+    // The page answers the palette itself (the side panel is not there).
+    useEffect(() => {
+        if (compact || !info?.available) return;
+        const onOpen = (e: Event) => {
+            const p = (e as CustomEvent<OpenDetail>).detail?.prompt;
+            if (p) void openThread(null).then(() => send(p, true));
+        };
+        window.addEventListener(OPEN_EVENT, onOpen);
+        return () => window.removeEventListener(OPEN_EVENT, onOpen);
+    }, [compact, info, openThread, send]);
 
     const converter = useMemo(() => convert(live.streaming), [live.streaming]);
     const runtime = useExternalStoreRuntime<AssistantMessage>({
         messages: live.messages,
         convertMessage: converter,
         isRunning: running,
-        isDisabled: !info?.available,
+        isDisabled: !info?.available || loading,
         onNew: async (m: AppendMessage) => {
             const text = m.content
                 .map((c) => (c.type === 'text' ? c.text : ''))
@@ -740,7 +850,7 @@ export function AssistantChat({
         }
     };
 
-    const suggestions = info ? suggestionsFor(info.tools) : [];
+    const suggestions = info ? suggestionsFor(info.tools, compact) : [];
     const title = (th: AssistantThread) =>
         threadTitle(th, t('assistant.untitled'));
     const current = threads.find((x) => x.id === threadId);
@@ -892,56 +1002,54 @@ export function AssistantChat({
                         )}
                         <ThreadPrimitive.Viewport className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pt-4">
                             <ThreadPrimitive.Empty>
-                                <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-5 py-6">
-                                    <div className="grid gap-2 text-center">
-                                        <span className="mx-auto flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                                            <Sparkles className="size-5" />
-                                        </span>
-                                        <h2 className="text-lg font-semibold">
-                                            {t('assistant.welcome.title', {
-                                                name:
-                                                    userName.split(' ')[0] ??
-                                                    userName,
-                                            })}
-                                        </h2>
-                                        <p className="text-sm text-muted-foreground">
-                                            {t('assistant.welcome.body')}
-                                        </p>
+                                {loading ? (
+                                    <div className="flex flex-1 items-center justify-center">
+                                        <Spinner className="size-5 text-muted-foreground" />
                                     </div>
-                                    {info?.available &&
-                                        suggestions.length > 0 && (
-                                            <div
-                                                className={cn(
-                                                    'grid gap-2',
-                                                    !compact &&
-                                                        'sm:grid-cols-2',
-                                                )}
-                                            >
-                                                {suggestions.map((k) => (
-                                                    <ThreadPrimitive.Suggestion
-                                                        key={k}
-                                                        prompt={t(
-                                                            `assistant.suggestions.${k}.prompt` as MessageKey,
-                                                        )}
-                                                        send
-                                                        data-testid="assistant-suggestion"
-                                                        className="rounded-xl border bg-background px-3 py-2.5 text-left text-sm transition-colors hover:bg-accent"
-                                                    >
-                                                        <span className="block font-medium">
-                                                            {t(
-                                                                `assistant.suggestions.${k}.title` as MessageKey,
-                                                            )}
-                                                        </span>
-                                                        <span className="block text-xs text-muted-foreground">
-                                                            {t(
-                                                                `assistant.suggestions.${k}.prompt` as MessageKey,
-                                                            )}
-                                                        </span>
-                                                    </ThreadPrimitive.Suggestion>
-                                                ))}
-                                            </div>
+                                ) : (
+                                    <div
+                                        className={cn(
+                                            'mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 py-6',
+                                            compact
+                                                ? 'justify-end'
+                                                : 'justify-center',
                                         )}
-                                </div>
+                                    >
+                                        <div
+                                            className={cn(
+                                                'grid gap-2',
+                                                !compact && 'text-center',
+                                            )}
+                                        >
+                                            {!compact && (
+                                                <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-linear-to-br from-primary to-chart-5 text-primary-foreground">
+                                                    <Sparkles className="size-5" />
+                                                </span>
+                                            )}
+                                            <h2 className="text-xl font-semibold tracking-tight text-balance">
+                                                {t('assistant.welcome.title', {
+                                                    name:
+                                                        userName.split(
+                                                            ' ',
+                                                        )[0] ?? userName,
+                                                })}
+                                            </h2>
+                                            <p className="text-sm text-muted-foreground">
+                                                {t(
+                                                    compact
+                                                        ? 'assistant.welcome.short'
+                                                        : 'assistant.welcome.body',
+                                                )}
+                                            </p>
+                                        </div>
+                                        {info?.available && (
+                                            <Suggestions
+                                                keys={suggestions}
+                                                compact={compact}
+                                            />
+                                        )}
+                                    </div>
+                                )}
                             </ThreadPrimitive.Empty>
                             <div className="mx-auto w-full max-w-3xl">
                                 <ThreadPrimitive.Messages>
@@ -1025,7 +1133,7 @@ export function AssistantChat({
                                 ) : (
                                     <ComposerPrimitive.Root className="flex items-end gap-2 rounded-2xl border bg-background p-2 shadow-xs focus-within:ring-3 focus-within:ring-ring/30">
                                         <ComposerPrimitive.Input
-                                            autoFocus
+                                            autoFocus={focus}
                                             rows={1}
                                             maxRows={8}
                                             maxLength={
@@ -1089,6 +1197,73 @@ export function AssistantChat({
                 />
             </AssistantRuntimeProvider>
         </Ctx.Provider>
+    );
+}
+
+/**
+ * First questions. The side panel shows them as short labels side by side
+ * (the question is the tooltip), the page as cards with the question.
+ */
+function Suggestions({
+    keys,
+    compact,
+}: {
+    keys: SuggestionKey[];
+    compact: boolean;
+}) {
+    const t = useT();
+    if (keys.length === 0) return null;
+    return (
+        <div
+            className={
+                compact ? 'flex flex-wrap gap-1.5' : 'grid gap-2 sm:grid-cols-2'
+            }
+        >
+            {keys.map((k) => {
+                const Icon = SUGGESTION_ICONS[k];
+                const title = t(
+                    `assistant.suggestions.${k}.title` as MessageKey,
+                );
+                const prompt = t(
+                    `assistant.suggestions.${k}.prompt` as MessageKey,
+                );
+                return (
+                    <ThreadPrimitive.Suggestion
+                        key={k}
+                        prompt={prompt}
+                        send
+                        title={compact ? prompt : undefined}
+                        data-testid="assistant-suggestion"
+                        className={cn(
+                            'border bg-background text-left transition-colors hover:border-primary/40 hover:bg-accent',
+                            compact
+                                ? 'inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium'
+                                : 'flex items-start gap-3 rounded-xl p-3 text-sm',
+                        )}
+                    >
+                        <Icon
+                            className={cn(
+                                'shrink-0 text-primary',
+                                compact ? 'size-3.5' : 'mt-0.5 size-4',
+                            )}
+                            aria-hidden
+                        />
+                        {compact ? (
+                            title
+                        ) : (
+                            <span>
+                                <span className="block font-medium">
+                                    {title}
+                                </span>
+                                <span className="block text-xs text-muted-foreground">
+                                    {prompt}
+                                </span>
+                            </span>
+                        )}
+                    </ThreadPrimitive.Suggestion>
+                );
+            })}
+        </div>
     );
 }
 

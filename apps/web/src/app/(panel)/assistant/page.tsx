@@ -40,7 +40,7 @@ export default async function AssistantPage() {
         }
     }
     return (
-        <div className="flex h-[calc(100dvh-7rem)] min-h-[28rem] flex-col md:h-[calc(100dvh-8.5rem)]">
+        <div className="flex h-[calc(100dvh-var(--topbar-h)-2rem)] min-h-[28rem] flex-col md:h-[calc(100dvh-var(--topbar-h)-3rem)]">
             <PageHeading
                 icon={<Sparkles />}
                 title={t('assistant.title')}

@@ -28,6 +28,7 @@ const assistant = {
     welcome: {
         title: 'Hello {name}, how can I help?',
         body: 'I can look things up in your workspace and prepare changes for you to approve.',
+        short: 'Ask and I will look. Changes run once you approve them.',
     },
     suggestions: {
         unread: {
@@ -109,6 +110,7 @@ const assistant = {
             'Too many questions in a minute. Wait a moment.',
         ASSISTANT_NOT_CONFIGURED: 'The assistant has no AI model yet.',
         network: 'The connection was lost. Try again.',
+        gone: 'This chat no longer exists.',
         generic: 'The assistant could not answer. Try again.',
     },
     unavailable: {
