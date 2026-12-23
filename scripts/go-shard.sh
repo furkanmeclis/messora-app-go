@@ -36,7 +36,7 @@ MOD="$ROOT/apps/backend"
 PKG=./internal/app
 PKG_DIR="$MOD/internal/app"
 WEIGHTS="$ROOT/scripts/go-shard-weights.txt"
-DEFAULT_WEIGHT=10
+DEFAULT_WEIGHT=13
 
 usage() {
   sed -n '2,8p' "$0" >&2

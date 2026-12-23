@@ -85,12 +85,16 @@ To run a single CI shard:
 make cover-shard SHARD=app INDEX=2 TOTAL=10 JOBS=2
 ```
 
-When the shards drift out of balance, refresh the weights from a verbose
-run. Paste the `--- PASS: TestX (12.34s)` lines through:
+When the shards drift out of balance, refresh the weights: run CI once with
+`GO_TEST_ARGS: -test.v` in the workflow's `env`, download the logs of the app
+jobs and put their `--- PASS: TestX (12.34s)` lines through:
 
 ```bash
-cd apps/backend && go test -race -tags=integration -v ./internal/app/ | awk '/^--- (PASS|FAIL): /{gsub(/[()s]/,"",$4); print $3, int($4+0.5)}' | sort > ../../scripts/go-shard-weights.txt
+cat *.log | grep -oE -e '--- (PASS|SKIP): Test[A-Za-z0-9_]+ \([0-9.]+s\)' | awk '{gsub(/[()s]/,"",$4); print $3, int($4+0.5)}' | sort -u > scripts/go-shard-weights.txt
 ```
+
+The first test of each shard also starts the containers; give it an ordinary
+weight.
 
 ### The load test
 
