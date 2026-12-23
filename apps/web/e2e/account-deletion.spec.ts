@@ -118,7 +118,7 @@ test('the platform admin sees the scheduled deletion', async ({ page }) => {
     );
     await expect(row).toContainText('Echo E2E');
     // The details open in a dialog.
-    await row.getByText('Echo E2E').click();
+    await row.getByTestId('account-deletion-status').click();
     const details = page.getByTestId('detail-dialog');
     await expect(details).toContainText(USER.email);
     await expect(
