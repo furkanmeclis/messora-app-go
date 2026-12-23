@@ -141,6 +141,13 @@ test('a tab outside its item address still finds the item and the tab', () => {
     assert.equal(report?.item.href, '/providers');
     assert.equal(report?.tab?.href, '/providers/report');
 
+    // The providers come first; their applications are the second tab.
+    assert.equal(activeItem('/providers', ALL)?.tab?.href, '/providers');
+    assert.equal(
+        activeItem('/providers/applications', ALL)?.tab?.href,
+        '/providers/applications',
+    );
+
     const own = activeItem('/payments', ALL);
     assert.equal(own?.item.href, '/payments');
     assert.equal(own?.tab?.href, '/payments');

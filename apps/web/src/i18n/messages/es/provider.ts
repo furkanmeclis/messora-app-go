@@ -383,6 +383,17 @@ const provider: Messages['provider'] = {
         back: 'Informe de proveedores',
         applications: 'Solicitudes',
         report: 'Informe',
+        active: {
+            tab: 'Proveedores',
+            description:
+                'Los proveedores que envían para sus propios clientes a través de Messora.',
+            waiting: 'Solicitudes pendientes de decisión: {count}.',
+            review: 'Revisar solicitudes',
+            usage: 'Abrir uso',
+            search: 'Buscar proveedores',
+            status: 'Estado',
+            emptyAction: 'Ir a las solicitudes',
+        },
         empty: 'Aún no hay proveedores.',
         emptyHint:
             'Aquí aparecen las solicitudes aprobadas y los espacios de trabajo con la función de proveedor.',

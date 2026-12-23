@@ -102,10 +102,16 @@ test('the platform admin approves one with a provider plan', async ({
     page,
 }) => {
     await signInAdmin(page);
+    // The page opens on the providers and announces the waiting ones.
     await page.goto(PLATFORM.adminUrl + '/providers');
     await expect(
         page.getByRole('heading', { name: 'Providers' }).first(),
     ).toBeVisible();
+    await page
+        .getByTestId('providers-pending')
+        .getByRole('link', { name: 'Review applications' })
+        .click();
+    await expect(page).toHaveURL(/\/providers\/applications/);
     await page
         .getByTestId('partner-application-row')
         .filter({ hasText: APPROVED.company })
@@ -154,9 +160,17 @@ test('the platform admin approves one with a provider plan', async ({
     ).toBe('1');
 });
 
-test('the platform admin rejects the other with a reason', async ({ page }) => {
+test('the approved provider is on the providers page', async ({ page }) => {
     await signInAdmin(page);
     await page.goto(PLATFORM.adminUrl + '/providers');
+    await expect(
+        page.getByTestId('provider-row').filter({ hasText: APPROVED.company }),
+    ).toBeVisible();
+});
+
+test('the platform admin rejects the other with a reason', async ({ page }) => {
+    await signInAdmin(page);
+    await page.goto(PLATFORM.adminUrl + '/providers/applications');
     await page
         .getByTestId('partner-application-row')
         .filter({ hasText: REJECTED.company })

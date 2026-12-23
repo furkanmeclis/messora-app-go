@@ -617,8 +617,10 @@ apps (MCP) and the AI assistant read the usage report with
 `get_partner_usage` (docs/MCP.md, `insights` pack, JSON only); grants,
 adjustments and the rest of the Partner API are never tools.
 
-The platform admin's **Providers** area has the provider report: the
-overview (`/providers/report`) and one provider's (`/providers/report/{tenantId}`).
+The platform admin's **Providers** area opens on the providers, the active
+ones first (`/providers`); the applications have a page of their own
+(`/providers/applications`), and so has the provider report: the overview
+(`/providers/report`) and one provider's (`/providers/report/{tenantId}`).
 
 ## Data requests
 
