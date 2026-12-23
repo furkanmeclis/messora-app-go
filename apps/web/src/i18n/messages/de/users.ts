@@ -56,6 +56,10 @@ const users: Messages['users'] = {
         agent: 'Beantwortet Kundenanfragen im Posteingang.',
     },
     areas: {
+        approvals: 'Freigaben',
+        departments: 'Abteilungen',
+        quick_replies: 'Schnellantworten',
+        tickets: 'Tickets',
         iys: 'İYS',
         ai: 'KI',
         api_keys: 'API-Schlüssel',

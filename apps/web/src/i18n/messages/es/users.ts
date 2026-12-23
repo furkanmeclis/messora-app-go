@@ -57,6 +57,10 @@ const users: Messages['users'] = {
         agent: 'Atiende a los clientes en la bandeja de entrada.',
     },
     areas: {
+        approvals: 'Aprobaciones',
+        departments: 'Departamentos',
+        quick_replies: 'Respuestas rápidas',
+        tickets: 'Tickets',
         iys: 'İYS',
         ai: 'IA',
         api_keys: 'Claves de API',

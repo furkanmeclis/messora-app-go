@@ -109,6 +109,8 @@ All notable changes to this project are documented here. The format follows
   them from the Market: `/me` listed only the extensions that replaced a
   plan feature. It now lists every built-in extension. The Market page of
   Departments also links to its setup.
+- **Role cards** (Settings → Team and roles) name every permission area again:
+  approvals, departments, quick replies and tickets showed their internal key.
 - **An app approved again with fewer permissions loses the rest at once.** The
   access and refresh tokens a connected app (MCP) already held kept the packs
   they were issued with, and every refresh carried them on. A connection now
