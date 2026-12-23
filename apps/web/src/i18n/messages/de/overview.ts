@@ -4,7 +4,6 @@ const overview: Messages['overview'] = {
     title: 'Übersicht',
     refresh: 'Aktualisieren',
     live: {
-        connected: 'Live',
         connecting: 'Verbindung wird hergestellt…',
         disconnected: 'Offline',
         // Raw API values, shown as they are in English.
@@ -57,9 +56,6 @@ const overview: Messages['overview'] = {
             dismiss: 'Ausblenden',
         },
         figures: {
-            title: 'Letzte 7 Tage',
-            compare: 'Im Vergleich zu den 7 Tagen davor',
-            inbound: 'Eingehende Nachrichten',
             firstResponse: 'Zeit bis zur ersten Antwort',
             campaignSent: 'Kampagnennachrichten',
             readRate: 'Leserate der Kampagnen',
@@ -81,7 +77,6 @@ const overview: Messages['overview'] = {
                 lastMonth: 'Letzter Monat',
             },
             period: 'Zeitraum',
-            custom: 'Eigener Zeitraum',
             customHint: 'Wählen Sie den ersten und den letzten Tag.',
             compare: 'Mit dem Zeitraum davor vergleichen',
             versus: 'Davor: {range}',

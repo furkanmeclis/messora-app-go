@@ -217,6 +217,7 @@ export function PeriodBar({
                 </PopoverTrigger>
                 <PopoverContent
                     align="end"
+                    collisionPadding={8}
                     className="flex w-auto max-w-[calc(100vw-1rem)] flex-col gap-3 sm:flex-row"
                 >
                     <div

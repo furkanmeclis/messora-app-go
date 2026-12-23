@@ -4,7 +4,6 @@ const overview: Messages['overview'] = {
     title: 'Genel bakış',
     refresh: 'Yenile',
     live: {
-        connected: 'Canlı',
         connecting: 'Bağlanıyor…',
         disconnected: 'Çevrim dışı',
         kinds: {
@@ -56,9 +55,6 @@ const overview: Messages['overview'] = {
             dismiss: 'Gizle',
         },
         figures: {
-            title: 'Son 7 gün',
-            compare: 'Önceki 7 günle karşılaştırma',
-            inbound: 'Gelen mesajlar',
             firstResponse: 'İlk yanıt süresi',
             campaignSent: 'Kampanya mesajı',
             readRate: 'Kampanya okunma oranı',
@@ -80,7 +76,6 @@ const overview: Messages['overview'] = {
                 lastMonth: 'Geçen ay',
             },
             period: 'Dönem',
-            custom: 'Tarih aralığı',
             customHint: 'İlk ve son günü seçin.',
             compare: 'Önceki dönemle karşılaştır',
             versus: 'Önceki dönem: {range}',

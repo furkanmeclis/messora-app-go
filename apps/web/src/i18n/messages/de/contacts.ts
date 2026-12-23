@@ -50,10 +50,7 @@ const contacts: Messages['contacts'] = {
         submit: 'Kontakt hinzufügen',
     },
     table: {
-        noMatches: 'Keine passenden Kontakte',
         empty: 'Noch keine Kontakte',
-        noMatchesHint:
-            'Versuchen Sie eine andere Suche oder setzen Sie die Filter zurück.',
         emptyHintCreate:
             'Fügen Sie einen Kontakt hinzu oder importieren Sie eine CSV- oder Excel-Datei. Kunden, die Ihnen schreiben, werden automatisch hinzugefügt.',
         emptyHint: 'Kunden, die Ihnen schreiben, erscheinen hier automatisch.',

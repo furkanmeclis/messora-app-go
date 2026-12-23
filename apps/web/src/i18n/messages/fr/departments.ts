@@ -203,7 +203,6 @@ const departments: Messages['departments'] = {
         break: 'En pause',
         offline: 'Hors ligne',
         backAt: 'De retour à',
-        backIn: 'De retour dans {minutes} min',
         breakFor: 'De retour quand ?',
         minutes: '{minutes} min',
         until: 'De retour à {time}',

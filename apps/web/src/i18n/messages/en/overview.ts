@@ -2,7 +2,6 @@ const overview = {
     title: 'Overview',
     refresh: 'Refresh',
     live: {
-        connected: 'Live',
         connecting: 'Connecting…',
         disconnected: 'Offline',
         // Raw API values, shown as they are in English.
@@ -55,9 +54,6 @@ const overview = {
             dismiss: 'Hide',
         },
         figures: {
-            title: 'Last 7 days',
-            compare: 'Compared with the 7 days before',
-            inbound: 'Incoming messages',
             firstResponse: 'First response time',
             campaignSent: 'Campaign messages',
             readRate: 'Campaign read rate',
@@ -79,7 +75,6 @@ const overview = {
                 lastMonth: 'Last month',
             },
             period: 'Period',
-            custom: 'Date range',
             customHint: 'Pick the first and the last day.',
             compare: 'Compare with the period before',
             versus: 'Before: {range}',
