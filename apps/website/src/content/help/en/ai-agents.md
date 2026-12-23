@@ -4,7 +4,7 @@ seoTitle: "How to set up a WhatsApp AI agent | Messora"
 description: "Set up Messora AI agents: instructions per number, auto reply or suggestions, handoff rules, information collection, AI credits and what your plan includes."
 category: "ai"
 order: 1
-updated: 2026-11-29
+updated: 2026-12-23
 howto:
   name: "How to set up an AI agent for a WhatsApp number in Messora"
   steps:
@@ -47,6 +47,8 @@ On the **AI profiles** page, click **New profile**. Each number has at most one 
 ### Instructions
 
 The **Instructions (system prompt)** field is the agent's source of knowledge: who it is, what it knows about the business (products, pricing policy, opening hours, return terms, frequent questions) and its tone. There is no separate document upload; write everything the agent needs to know here. Messora adds the platform rules itself, such as handoff, disclosure and information collection.
+
+Format the text with headings, lists and bold in the **Editor** view, or write it plainly in the **Markdown text** view. Headings and short lists help the agent follow long instructions. Very long texts open in the Markdown view only.
 
 > **Tip:** In the inbox you can add a **Note for AI** to a conversation to give instructions for that conversation only (for example "Shipping is free for this customer"). The AI reads the note as an instruction and never quotes it to the customer.
 

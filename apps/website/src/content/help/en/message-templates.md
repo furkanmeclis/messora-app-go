@@ -4,7 +4,7 @@ seoTitle: "Creating WhatsApp message templates"
 description: "Build WhatsApp templates in Messora's template builder: categories, components, variable examples, a media header from the library and Meta's approval statuses."
 category: "messaging"
 order: 1
-updated: 2026-11-29
+updated: 2026-12-23
 howto:
   name: "How to create a WhatsApp message template in Messora and submit it for approval"
   steps:
@@ -61,6 +61,7 @@ Click **New template**. The builder shows the fields and the template's **Previe
 - **Template type:** **Standard** (header, body, footer and up to 10 buttons), **Carousel** (marketing: one message and 2–10 swipeable cards), **Limited-time offer** (marketing: countdown and coupon) or **One-time password** (verification codes with a copy or autofill button).
 - **Category** and **Language** (e.g. `tr` or `en_US`).
 - **Name:** lower-case letters, digits and underscores, e.g. `order_status`.
+- **Departments:** with departments on, which of them may use the template. If you choose none, only owners and admins see it. See [Departments](/en/help/departments).
 
 ### 2. Header
 

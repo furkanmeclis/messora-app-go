@@ -4,7 +4,7 @@ seoTitle: "WhatsApp AI ajanı nasıl kurulur | Messora"
 description: "Messora AI ajanlarını kurun: numara başına talimatlar, otomatik yanıt ya da öneri, insana devir kuralları, bilgi toplama, AI kredisi ve plan bağımlılığı."
 category: "ai"
 order: 1
-updated: 2026-11-29
+updated: 2026-12-23
 howto:
   name: "Messora'da bir WhatsApp numarası için AI ajanı nasıl kurulur"
   steps:
@@ -47,6 +47,8 @@ AI ayarlarını ve profilleri **Sahip**, **Yönetici** ve **Müdür** görebilir
 ### Talimatlar
 
 **Talimatlar (sistem promptu)** alanı ajanın bilgi kaynağıdır: kim olduğu, işletme hakkında bildikleri (ürünler, fiyat politikası, çalışma saatleri, iade koşulları, sık sorulan sorular) ve üslubu. Ayrı bir belge yükleme alanı yoktur; ajanın bilmesi gereken her şeyi buraya yazın. Devir, bilgilendirme ve bilgi toplama gibi platform kurallarını Messora kendisi ekler.
+
+Metni **Düzenleyici** görünümünde başlık, liste ve kalın yazıyla biçimlendirebilir ya da **Markdown metni** görünümünde düz yazabilirsiniz. Başlıklar ve kısa listeler, ajanın uzun talimatları daha doğru izlemesine yardım eder. Çok uzun metinler yalnızca Markdown görünümünde açılır.
 
 > **İpucu:** Gelen kutusunda bir görüşmeye **AI’a not** ekleyerek o görüşmeye özel talimat verebilirsiniz (örneğin "Bu müşteriye kargo ücretsiz"). AI notu talimat olarak okur ve müşteriye asla aktarmaz.
 

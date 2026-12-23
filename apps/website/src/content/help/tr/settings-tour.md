@@ -4,7 +4,7 @@ seoTitle: "Messora ayarları: gruplar ve sayfalar"
 description: "Messora ayarlar alanının grupları, her sayfada neyi değiştirebileceğiniz, kilitli modüller, kaydet çubuğu ve kaydedilmemiş değişiklik uyarısı."
 category: "workspace"
 order: 1
-updated: 2026-12-22
+updated: 2026-12-23
 faq:
   - q: "Neden bazı ayar sayfalarını göremiyorum?"
     a: "Ayar menüsü yalnızca rolünüzün yetki verdiği sayfaları gösterir. Örneğin Ekip ve roller sayfası kullanıcı yönetme yetkisi olan rollere, API anahtarları sayfası API anahtarı yönetme yetkisi olan rollere açıktır."
@@ -50,7 +50,6 @@ Menüde yalnızca rolünüzün açabildiği sayfalar listelenir. Bir grubun hiç
 |---|---|
 | **İzin ve abonelikten çıkma** | Durdurma ve yeniden başlatma kelimeleri, onay mesajları ve izni bilinmeyen kişilere nasıl davranılacağı. |
 | **Kampanya koruması** | Çalışan bir kampanyanın numaranızı korumak için kendini ne zaman durduracağı. |
-| **Medya kütüphanesi** | Yeni yüklenen dosyaların varsayılan olarak bütün ekiple paylaşılıp paylaşılmayacağı. Bkz. [Medya kütüphanesi](/help/media-library). |
 
 ### Yapay zekâ
 

@@ -4,7 +4,7 @@ seoTitle: "Messora settings: groups and pages"
 description: "The groups of the Messora settings area, what you can change on each page, locked plan modules, the sticky save bar and the unsaved-changes warning."
 category: "workspace"
 order: 1
-updated: 2026-12-22
+updated: 2026-12-23
 faq:
   - q: "Why can't I see some settings pages?"
     a: "The settings menu only shows the pages your role is allowed to open. For example, Team and roles is open to roles that can manage users, and API keys to roles that can manage API keys."
@@ -50,7 +50,6 @@ The menu lists only the pages your role can open. If you have access to none of 
 |---|---|
 | **Consent and opt-out** | Stop and resume words, confirmation messages and how contacts with unknown consent are treated. |
 | **Campaign protection** | When a running campaign pauses itself to protect your number. |
-| **Media library** | Whether new uploads are shared with the whole team by default. See [Media library](/en/help/media-library). |
 
 ### AI
 

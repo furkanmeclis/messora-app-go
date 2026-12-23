@@ -121,6 +121,17 @@
     }
   },
   {
+    "slug": "departments",
+    "tr": {
+      "title": "Departmanlar: görüşmeleri doğru ekibe yönlendirin",
+      "description": "Messora'da satış, destek ve muhasebe departmanları kurun: görüşmeleri numaraya, etikete ya da yapay zekâya göre yönlendirin, ekipler arasında aktarın."
+    },
+    "en": {
+      "title": "Departments: route conversations to the right team",
+      "description": "Set up sales, support and billing departments in Messora: route conversations by number, tag or AI, assign them and transfer them between teams."
+    }
+  },
+  {
     "slug": "discount-and-bonus-codes",
     "tr": {
       "title": "İndirim ve bonus kodları",
@@ -173,6 +184,17 @@
     "en": {
       "title": "İYS: what is checked, and when",
       "description": "Messora's İYS extension works only on marketing templates to the +90 numbers of customers in Türkiye. Learn when İYS is asked, how opt-outs are reported and what Messora does not do."
+    }
+  },
+  {
+    "slug": "market",
+    "tr": {
+      "title": "Market: eklentileri ve hazır paketleri kurun",
+      "description": "Messora Market'te eklenti bulma, paketlerin parçalarını seçme, gizlilik beyanı, kurma, satın alma, deneme ve kaldırma adımları."
+    },
+    "en": {
+      "title": "Market: install extensions and ready-made packs",
+      "description": "Find extensions in the Messora Market, choose the parts of a package, read the privacy declaration, and install, buy, try or remove them."
     }
   },
   {
@@ -305,6 +327,28 @@
     "en": {
       "title": "Team inbox: conversations, assignment, notes and templates",
       "description": "Assign and close conversations in the Messora inbox, mention teammates with @ in internal notes, and send templates outside the 24-hour window."
+    }
+  },
+  {
+    "slug": "tickets",
+    "tr": {
+      "title": "Talepler: takip gerektiren müşteri işlerini yönetin",
+      "description": "Messora'da müşteri konuşmasından talep açın, öncelik ve sorumlu atayın, durumunu izleyin ve talebin içinden müşteriye WhatsApp'tan yazın."
+    },
+    "en": {
+      "title": "Tickets: manage customer work that needs follow-up",
+      "description": "Open a ticket from a customer conversation in Messora, set its priority and assignee, follow its status and write to the customer on WhatsApp from it."
+    }
+  },
+  {
+    "slug": "woocommerce",
+    "tr": {
+      "title": "WooCommerce mağazanızı WhatsApp'a bağlama",
+      "description": "WooCommerce mağazanızı Messora'ya bağlayın: sipariş onayı, kargo, teslimat ve ödeme hatırlatması mesajlarını WhatsApp'tan otomatik gönderin."
+    },
+    "en": {
+      "title": "Connecting your WooCommerce store to WhatsApp",
+      "description": "Connect your WooCommerce store to Messora and send order confirmations, shipping and delivery updates and payment reminders on WhatsApp automatically."
     }
   }
 ]

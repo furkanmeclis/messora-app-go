@@ -4,7 +4,7 @@ seoTitle: "MCP: Claude, ChatGPT, Cursor bağlama | Messora"
 description: "Messora MCP adresiyle Claude, ChatGPT, Cursor ve VS Code'u çalışma alanınıza bağlayın: izin ekranı, araç paketleri, yetkiler ve bağlı uygulamaları yönetme."
 category: "developers"
 order: 2
-updated: 2026-12-16
+updated: 2026-12-23
 howto:
   name: "Bir yapay zekâ uygulamasını Messora MCP sunucusuna bağlama"
   steps:
@@ -37,6 +37,10 @@ Kendi adresi olan Kurumsal çalışma alanlarında adres o adresin sonuna `/mcp`
 {{shot:connected-apps|Bağlı uygulamalar sayfası: MCP adresi, uygulama başına bağlanma adımları, araç paketleri ve bağlı uygulamalar listesi.}}
 
 > **Not:** MCP sunucusu Büyüme ve üstü planlarda vardır. Planınız içermiyorsa sayfa kilitli görünür ve izin ekranı bunu belirtir.
+
+## Parçaları seçme
+
+MCP, Market'te bir pakettir. Sahip ya da Yönetici **Market → MCP** sayfasında uygulamaların kullanacağı parçaları (kişiler, gelen kutusu, kampanyalar gibi) işaretleyip **Seçilenleri kur**'a tıklar. Temel parça kendiliğinden seçilir. Kurulu olmayan bir parçanın araçları hiçbir uygulamada görünmez. Planınızda olmayan parçaların bazılarını ayrıca satın alabilirsiniz; ayrıntılar için bkz. [Market](/help/market).
 
 ## Uygulamanızı bağlama
 
