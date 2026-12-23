@@ -48,17 +48,19 @@ these are keyed by tenant ID or set once per process:
 
 A trial run with `t.Parallel()` found a data race on the opt-out observer.
 It also found a rate-limit check that missed its limit on a loaded machine.
-So the parallelism comes from processes instead. CI runs six app shards as
-separate jobs, and `make cover APP_SHARDS=6 APP_JOBS=2` runs shards side by
+So the parallelism comes from processes instead. CI runs the app tests
+on ten machines, two shards side by side on each, and `make cover APP_SHARDS=20 APP_JOBS=2` runs shards side by
 side locally. Each shard is its own binary with its own containers. Making
 those caches per service would allow `t.Parallel()` later.
 
 ### Shards and the coverage gate
 
-CI runs the Go suite as five jobs:
+CI runs the Go suite as eleven jobs:
 
 - `rest`: every package except `./internal/app`, in one `go test`.
-- `app 1/4` to `app 4/4`: `./internal/app`, split by `scripts/go-shard.sh`.
+- `app 1/10` to `app 10/10`: `./internal/app`, split by `scripts/go-shard.sh`
+  into twenty shards. Each job runs two of them side by side (`JOBS=2`), from
+  one binary, with a process and containers per shard.
 
 `scripts/go-shard.sh run INDEX TOTAL` builds the race-instrumented test
 binary once. It lists the tests and assigns them to shards greedily, longest
@@ -75,20 +77,24 @@ exactly one shard. The gate then merges `coverage-rest.out` with every
 `coverage-app-*.out` and enforces `COVERAGE_MIN`.
 
 Locally, `make cover` runs a single app shard (`APP_SHARDS=1`).
-`make cover APP_SHARDS=6` reproduces the CI split, and `APP_JOBS=2` runs two
+`make cover APP_SHARDS=20` reproduces the CI split, and `APP_JOBS=2` runs two
 shards at a time.
 To run a single CI shard:
 
 ```bash
-make cover-shard SHARD=app INDEX=2 TOTAL=4
+make cover-shard SHARD=app INDEX=2 TOTAL=10 JOBS=2
 ```
 
-When the shards drift out of balance, refresh the weights from a verbose
-run. Paste the `--- PASS: TestX (12.34s)` lines through:
+When the shards drift out of balance, refresh the weights: run CI once with
+`GO_TEST_ARGS: -test.v` in the workflow's `env`, download the logs of the app
+jobs and put their `--- PASS: TestX (12.34s)` lines through:
 
 ```bash
-cd apps/backend && go test -race -tags=integration -v ./internal/app/ | awk '/^--- (PASS|FAIL): /{gsub(/[()s]/,"",$4); print $3, int($4+0.5)}' | sort > ../../scripts/go-shard-weights.txt
+cat *.log | grep -oE -e '--- (PASS|SKIP): Test[A-Za-z0-9_]+ \([0-9.]+s\)' | awk '{gsub(/[()s]/,"",$4); print $3, int($4+0.5)}' | sort -u > scripts/go-shard-weights.txt
 ```
+
+The first test of each shard also starts the containers; give it an ordinary
+weight.
 
 ### The load test
 
@@ -134,7 +140,7 @@ runs it in every shard, so each shard works on its own stack.
 
 | Job | Needs | Notes |
 | --- | --- | --- |
-| Go tests (rest, app 1/6 to 6/6) | none | race detector; build cache per shard, saved by `main` |
+| Go tests (rest, app 1/10 to 10/10) | none | race detector; build cache per shard, saved by `main` |
 | Go coverage gate | Go tests | every app test in exactly one shard; merged coverage ≥ `COVERAGE_MIN` |
 | Go static | none | golangci-lint with its caches (`LINT_CACHE`) persisted |
 | Images | none | builds all four images with per-image layer caches, scans them, uploads them as an artifact |
