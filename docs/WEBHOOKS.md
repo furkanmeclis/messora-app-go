@@ -227,6 +227,16 @@ a committed change always produces its event.
 > stays the same when the number becomes known. Answer such a customer with
 > `POST /messages` and `contact_id` in place of `to`.
 
+> **Departments mode.** While the Departmanlar extension is active,
+> `message.*` and `conversation.*` payloads also carry `department`
+> (`{id, code, name}`) and `routing_reason` (the routing method, `transfer`,
+> `sticky` …) of the conversation; the fields are absent otherwise. The
+> extensions' own events (`department.*`, `conversation.routed`,
+> `conversation.transferred`, `conversation.routing_requested`) are listed
+> with `"extension": "departments"`; while it is not active they show
+> `"available": false`, nothing emits them and endpoints keep the
+> subscription (paused) until it is active again.
+
 ### `message.received`
 
 A customer sent a message.
@@ -337,6 +347,144 @@ one; both are `null` otherwise. `source` is `meta` for Meta's webhook and
 new status. Only actual changes are sent; the status a new template gets
 when it is submitted is in the `POST /templates` response, not an event.
 
+### `approval.requested`, `approval.decided`
+
+A member asked the company's approval for an action, and an owner or admin
+decided it (docs: "Approvals"). `action_type` is `template.create` today: a
+member with the "create templates" permission (managers, department leads)
+submitted a template that waits for approval. `status` is `pending` in
+`approval.requested`; in `approval.decided` it is `approved`, `rejected`, or
+`failed` when the approved action itself failed (the template was refused).
+
+```json
+{
+  "approval_id": "01a2…", "action_type": "template.create", "status": "approved",
+  "summary": "order_update (tr)",
+  "requester": { "id": "01a2…", "name": "Ayşe Yılmaz" },
+  "decided_by": { "id": "01a2…", "name": "Mehmet Demir" },
+  "reason": null, "occurred_at": "2026-12-22T09:30:04Z"
+}
+```
+
+`decided_by` and `reason` are `null` in `approval.requested`; `reason` is the
+decider's note when they gave one. `requester.id` is `null` once the member's
+account is gone.
+
+### `department.created`, `department.updated`, `department.archived`
+
+A department of the Departmanlar extension was created, changed (its fields,
+its members or which department is the default) or archived. Sent only while
+the extension is active. `changed` names the fields that changed
+(`members`, `is_default`, `status`, or a field name such as `name`); it is
+empty in `department.created`.
+
+```json
+{
+  "department_id": "01a2…", "name": "Satış", "code": "sales", "is_default": true,
+  "status": "active", "assignment_mode": "round_robin", "member_count": 3,
+  "changed": ["members"], "archived_at": null, "occurred_at": "2026-12-22T09:30:04Z"
+}
+```
+
+### `conversation.routed`
+
+Departments mode placed a conversation in a department (Departmanlar
+extension): the routing chain matched (`routing_reason` is the method:
+`number`, `tag`, `ai`, `external`), nothing matched (`default`), a reply to a
+campaign with a reply department (`campaign`) or a conversation reopened
+within its department's window (`sticky`). `detail.tried` lists the methods
+tried with their outcome (`matched`, `no_match`, `skipped`, `error`,
+`inactive_department`).
+
+```json
+{
+  "conversation_id": "01a2…", "contact": {"id": "01a3…", "phone": "+905321234567", "name": "Ayşe"},
+  "phone_number_id": "01a4…", "department": {"id": "01a5…", "code": "support", "name": "Destek"},
+  "routing_reason": "number", "detail": {"tried": [{"method": "number", "outcome": "matched"}]},
+  "occurred_at": "2026-12-22T09:30:04Z"
+}
+```
+
+### `conversation.transferred`
+
+A conversation moved to another department (Departmanlar extension) by a
+member, an API key, an automation or the AI. `from` is null for a
+conversation that had no department; `assignee_id` is the member of the new
+department it went to, if the transfer named one; `note` is the transfer
+note. A refused transfer sends nothing.
+
+```json
+{
+  "conversation_id": "01a2…", "contact": {"id": "01a3…", "phone": "+905321234567", "name": "Ayşe"},
+  "phone_number_id": "01a4…", "from": {"id": "01a5…", "code": "sales", "name": "Satış"},
+  "to": {"id": "01a6…", "code": "billing", "name": "Muhasebe"}, "assignee_id": null,
+  "actor": {"type": "user", "id": "01a7…"}, "note": "Fatura sorusu", "transfer_id": "01a8…",
+  "occurred_at": "2026-12-22T09:30:04Z"
+}
+```
+
+### `ticket.created`, `ticket.updated`, `ticket.status_changed`
+
+Tickets of the departments-tickets extension (listed with `"extension":
+"departments-tickets"`). `ticket.updated` names the changed fields in
+`changed` (`subject`, `priority`, `department`, `assignee`);
+`ticket.status_changed` carries `previous_status`. `department`,
+`assignee_id` and `conversation_id` are absent when the ticket has none.
+
+```json
+{
+  "ticket": {"id": "01b1…", "number": 1001, "subject": "Kargo hasarlı geldi", "status": "waiting_customer",
+    "priority": "high", "department": {"id": "01a5…", "code": "support", "name": "Destek"},
+    "assignee_id": "01a7…", "contact": {"id": "01a3…", "phone": "+905321234567", "name": "Ayşe"},
+    "conversation_id": "01a2…"},
+  "previous_status": "open",
+  "occurred_at": "2026-12-22T09:30:04Z"
+}
+```
+
+### `sla.warning`, `sla.breached`
+
+SLA clocks of the departments-sla extension (listed with `"extension":
+"departments-sla"`). `kind` is `first_response`, `next_response` or
+`resolution`; `subject_kind` is `conversation` or `ticket`. Due times count
+in the department's business hours in the workspace time zone (around the
+clock without them); a clock pauses while its conversation is closed or its
+ticket waits for the customer. `sla.warning` fires once,
+`warn_before_minutes` before `due_at`; `sla.breached` fires once when the
+target passes, and the breach stays.
+
+```json
+{
+  "clock_id": "01b4…", "kind": "first_response", "subject_kind": "conversation", "subject_id": "01a2…",
+  "department": {"id": "01a5…", "code": "support", "name": "Destek"},
+  "assignee_id": "01a7…", "due_at": "2026-12-22T09:40:00Z", "occurred_at": "2026-12-22T09:25:00Z"
+}
+```
+
+### `conversation.routing_requested`
+
+The departments classifier in webhook mode (Departmanlar extension, with the
+webhooks and public API extensions active): the routing chain reached the
+`external` method and asks for the department. The body is the classifier
+request (see "The departments classifier" below) plus `answer_before`.
+Answer with `POST /conversations/{conversationId}/route` (scope
+`conversations.route`) and a body like the direct-mode answer. Until then
+the conversation waits (`routing_state: pending`); with no answer by
+`answer_before` (`wait_seconds`, 10–300, default 60) the chain goes on with
+the next method and the call is logged as `timeout`. A later answer gets
+409 `ROUTING_NOT_PENDING` and is logged as `late`; an unknown department is
+422 `unknown_department`.
+
+```json
+{
+  "messages": [{"id": "01b1…", "text": "Faturam yanlış geldi", "type": "text", "media_type": null}],
+  "conversation": {"id": "01a2…", "receiving_number": "+90 850 123 45 67", "reopened": false, "last_closed_at": null},
+  "contact": {"id": "01a3…", "name": "Ayşe", "phone": "+905321234567", "tags": [], "custom_fields": {}, "language": null},
+  "previous_departments": [], "departments": [{"id": "01a5…", "code": "billing", "name": "Muhasebe"}],
+  "answer_before": "2026-12-22T09:31:04Z"
+}
+```
+
 ### `webhook.test`
 
 Sent by "send test event"; cannot be subscribed to.
@@ -360,6 +508,39 @@ payload names the sub-customer. The events of this page (for example
 `standard_event_types`. `GET /webhook-endpoints` lists only the
 events of this page. Payloads and rules: docs/PARTNERS.md "Webhook
 events".
+
+## The departments classifier
+
+Departments mode's routing chain can ask the company's own service which
+department a new conversation belongs to (the `external` method, set at
+`PUT /departments/classifier`, owners and admins). Messora POSTs the
+request below to the classifier's HTTPS URL, signed like webhook deliveries
+(`Messora-Signature: t=…,v1=…`; verify it with the secret from
+`POST /departments/classifier/rotate-secret`, which for 24 hours after a
+rotation also signs with the previous secret). The phone is left out when
+`send_phone` is off; `custom_fields` holds only the contact fields named in
+`contact_fields`.
+
+```json
+{
+  "messages": [{"id": "01b1…", "text": "Faturam yanlış geldi", "type": "text", "media_type": null}],
+  "conversation": {"id": "01a2…", "receiving_number": "+90 850 123 45 67", "reopened": false, "last_closed_at": null},
+  "contact": {"id": "01a3…", "name": "Ayşe", "phone": "+905321234567", "tags": ["vip"], "custom_fields": {"customer_no": "C-7"}, "language": "tr"},
+  "previous_departments": [{"department": {"id": "01a5…", "code": "sales", "name": "Satış"}, "from": "2026-11-02T10:00:00Z", "to": "2026-11-03T08:00:00Z"}],
+  "departments": [{"id": "01a5…", "code": "sales", "name": "Satış"}, {"id": "01a6…", "code": "billing", "name": "Muhasebe"}]
+}
+```
+
+In direct mode the response, within `timeout_ms` (500–5000, default 3000),
+is the answer: `{"department": "billing", "assignee": "ayse@example.com",
+"note": "invoice question"}`. `department` is a code or id of an active
+department; `assignee` (a user id or e-mail) is kept only when that person is
+a member of the department (otherwise the conversation is placed without
+one and `detail.assignee_ignored` is set); `note` is kept on the routing
+record. A timeout, a non-2xx status or a body that is not JSON goes on to
+the next method; five such failures in a row skip the classifier for five
+minutes and tell the department managers once (`classifier.unavailable`).
+Every call is in `GET /departments/classifier/calls` for 30 days.
 
 ## For operators
 

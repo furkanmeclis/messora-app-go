@@ -1,0 +1,70 @@
+import type { Messages } from '../en';
+
+const tickets: Messages['tickets'] = {
+    title: 'Tickets',
+    description: 'Demandes à suivre, avec ou sans conversation.',
+    notInstalled:
+        'Installez l’extension Tickets dans le Market pour utiliser les tickets.',
+    empty: 'Aucun ticket.',
+    new: 'Ouvrir un ticket',
+    created: 'Ticket n° {number} ouvert.',
+    saved: 'Ticket enregistré.',
+    ofConversation: 'Tickets de cette conversation',
+    all: 'Tous',
+    mine: 'Les miens',
+    fields: {
+        number: 'N°',
+        subject: 'Objet',
+        status: 'Statut',
+        priority: 'Priorité',
+        department: 'Service',
+        assignee: 'Responsable',
+        contact: 'Client',
+        updated: 'Mis à jour',
+        nobody: 'Personne',
+        noDepartment: 'Aucun service',
+    },
+    statuses: {
+        open: 'Ouvert',
+        waiting_customer: 'En attente du client',
+        waiting_internal: 'En attente en interne',
+        resolved: 'Résolu',
+        closed: 'Fermé',
+    },
+    priorities: {
+        low: 'Basse',
+        normal: 'Normale',
+        high: 'Haute',
+        urgent: 'Urgente',
+    },
+    write: {
+        title: 'Écrire au client',
+        text: 'Message',
+        template: 'Modèle (hors de la fenêtre de 24 heures)',
+        number: 'Depuis le numéro',
+        send: 'Envoyer',
+        sent: 'Message envoyé.',
+        windowClosed:
+            'La fenêtre de 24 heures est fermée : seul un modèle peut être envoyé.',
+    },
+    notes: {
+        title: 'Notes',
+        add: 'Ajouter une note',
+        empty: 'Aucune note pour l’instant.',
+    },
+    events: {
+        title: 'Historique',
+        created: 'a ouvert le ticket',
+        status_changed: 'a changé le statut',
+        priority_changed: 'a changé la priorité',
+        assignee_changed: 'a changé le responsable',
+        department_changed: 'a déplacé le ticket',
+        subject_changed: 'a changé l’objet',
+        messages_linked: 'a lié des messages',
+        message_sent: 'a écrit au client',
+        note_added: 'a ajouté une note',
+        archive_moved: 'déplacé depuis un service archivé',
+        system: 'Messora',
+    },
+};
+export default tickets;

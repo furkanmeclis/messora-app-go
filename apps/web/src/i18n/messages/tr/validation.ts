@@ -863,4 +863,132 @@ export const validationMessages: Record<string, string> = {
         'Dolar faturası için 1 doların kaç TL olduğunu girin, örneğin 42.38.',
     'The credit is less than a cent at this rate.':
         'Bu kurla alacak bir sentin altında kalıyor.',
+    "A member's role is lead or member.":
+        'Üyenin rolü lead ya da member olmalıdır.',
+    'Choose the manager or agent role (owners and admins never need approval).':
+        'Yönetici ya da temsilci rolünü seçin (sahipler ve yöneticiler hiç onay gerektirmez).',
+    'Each member is listed once.': 'Her üye bir kez listelenir.',
+    'Every member must be an active member of the workspace.':
+        'Her üye çalışma alanının etkin bir üyesi olmalıdır.',
+    'Name either a member or a role.': 'Ya bir üye ya da bir rol belirtin.',
+    'No such member in this workspace.':
+        'Bu çalışma alanında böyle bir üye yok.',
+    'The AI reply choice is on or off.':
+        'AI yanıt seçimi on ya da off olmalıdır.',
+    'The AI threshold is between 0 and 1.':
+        'AI eşiği 0 ile 1 arasında olmalıdır.',
+    'The assignment mode is pool, round_robin or least_busy.':
+        'Atama yöntemi pool, round_robin ya da least_busy olmalıdır.',
+    'The business hours are a JSON object of at most 8 KB.':
+        "Çalışma saatleri en fazla 8 KB'lık bir JSON nesnesidir.",
+    'The code is 2 to 32 lowercase letters, digits, _ or -, starting with a letter or digit.':
+        'Kod, harf ya da rakamla başlayan 2–32 küçük harf, rakam, _ ya da - karakterinden oluşur.',
+    'The description is at most 500 characters.':
+        'Açıklama en fazla 500 karakter olabilir.',
+    'The member cap is at least 1.': 'Üye sınırı en az 1 olmalıdır.',
+    'The name is 1 to 80 characters.': 'Ad 1–80 karakter olmalıdır.',
+    'The reason is at most 1000 characters.':
+        'Gerekçe en fazla 1000 karakter olabilir.',
+    'The reopen rule is window, same or reroute.':
+        'Yeniden açılma kuralı window, same ya da reroute olmalıdır.',
+    'The reopen window is 1 to 365 days.':
+        'Yeniden açılma süresi 1–365 gündür.',
+    'The status is active or archived.':
+        'Durum active ya da archived olmalıdır.',
+    'Transfer visibility is nobody, transferrer or old_department.':
+        'Aktarım görünürlüğü nobody, transferrer ya da old_department olmalıdır.',
+    'Unknown AI profile.': 'Bilinmeyen AI profili.',
+    'Unknown action type.': 'Bilinmeyen işlem türü.',
+    'The routing methods are number, tag, ai and external.':
+        "Yönlendirme yöntemleri number, tag, ai ve external'dır.",
+    'Each routing method is listed once.':
+        'Her yönlendirme yöntemi bir kez listelenir.',
+    'Each number is listed once.': 'Her numara bir kez listelenir.',
+    'Each tag is listed once.': 'Her etiket bir kez listelenir.',
+    'Rules can name active departments only.':
+        'Kurallar yalnızca etkin departmanları gösterebilir.',
+    'A rule names an unknown number or tag.':
+        'Bir kural bilinmeyen bir numarayı ya da etiketi gösteriyor.',
+    'Replies go to a department only while Departments mode runs.':
+        'Yanıtlar yalnızca Departman modu açıkken bir departmana gider.',
+    'The reply window is 1 to 720 hours.': 'Yanıt süresi 1–720 saattir.',
+    'The default department must be an active department.':
+        'Varsayılan departman etkin bir departman olmalıdır.',
+    'Group by model, provider, purpose, campaign, department or day.':
+        'Model, sağlayıcı, amaç, kampanya, departman ya da güne göre gruplayın.',
+    'Unknown purpose.': 'Bilinmeyen amaç.',
+    'A department AI profile needs AI access.':
+        'Departman AI profili için yapay zekâ erişimi gerekir.',
+    'The classifier needs a public HTTPS address.':
+        'Sınıflandırıcı herkese açık bir HTTPS adresi ister.',
+    'The classifier mode is direct or webhook.':
+        "Sınıflandırıcı modu direct ya da webhook'tur.",
+    'The timeout is 500 to 5000 ms.': "Zaman aşımı 500–5000 ms'dir.",
+    'The waiting time is 10 to 300 seconds.':
+        'Bekleme süresi 10–300 saniyedir.',
+    'The limit is 1 to 100.': "Sınır 1–100'dür.",
+    'The answer names no active department.':
+        'Yanıt etkin bir departman göstermiyor.',
+    'The sample message is 1 to 1000 characters.':
+        'Örnek mesaj 1–1000 karakterdir.',
+    "Set the classifier's address and secret first.":
+        'Önce sınıflandırıcının adresini ve anahtarını ayarlayın.',
+    'A transfer note has at most 2000 characters.':
+        'Aktarma notu en fazla 2000 karakterdir.',
+    'Choose an active department.': 'Etkin bir departman seçin.',
+    'The department is archived.': 'Departman arşivlenmiş.',
+    'The conversation is already in this department.':
+        'Konuşma zaten bu departmanda.',
+    'The assignee is not a member of the department.':
+        'Atanan kişi departmanın üyesi değil.',
+    'The status is available, busy, break or offline.':
+        'Durum available, busy, break ya da offline olur.',
+    'The return time is in the future.': 'Dönüş zamanı ileride olmalı.',
+    'The range is up to 93 days and ends after it starts.':
+        'Aralık en fazla 93 gündür ve başladıktan sonra biter.',
+    "This template is not opened to the conversation's department.":
+        'Bu şablon görüşmenin departmanına açık değil.',
+    'At most 100 departments.': 'En fazla 100 departman.',
+    'Choose active departments.': 'Etkin departmanlar seçin.',
+    'A department note needs a conversation in a department.':
+        'Departman notu için görüşmenin bir departmanda olması gerekir.',
+    'Choose an active member of the workspace.':
+        'Çalışma alanının etkin bir üyesini seçin.',
+    'A subject has 1 to 200 characters.':
+        'Konu 1 ile 200 karakter arasında olmalı.',
+    'Choose low, normal, high or urgent.':
+        'Düşük, normal, yüksek ya da acil seçin.',
+    'Choose a contact of the workspace.': 'Çalışma alanından bir kişi seçin.',
+    "Choose a conversation of the ticket's contact.":
+        'Talebin kişisine ait bir görüşme seçin.',
+    'Choose open, waiting_customer, waiting_internal, resolved or closed.':
+        'Açık, müşteri bekleniyor, ekip bekleniyor, çözüldü ya da kapalı seçin.',
+    'A closed ticket can only be opened again.':
+        'Kapalı bir talep yalnızca yeniden açılabilir.',
+    'Link 1 to 100 messages.': '1 ile 100 arasında mesaj bağlayın.',
+    "Only messages of the ticket's contact can be linked.":
+        'Yalnızca talebin kişisine ait mesajlar bağlanabilir.',
+    'Use me, unassigned or a user ID.':
+        'me, unassigned ya da bir kullanıcı kimliği kullanın.',
+    'Choose a phone number of the workspace.':
+        'Çalışma alanının bir telefon numarasını seçin.',
+    'A ticket without a conversation needs the number to write from.':
+        'Görüşmesi olmayan bir talep için yazılacak numara gerekir.',
+    'A department note needs a ticket in a department.':
+        'Departman notu için talebin bir departmanda olması gerekir.',
+    'At most 5 targets: one per ticket priority and one without.':
+        'En fazla 5 hedef: her talep önceliği için bir ve önceliksiz bir tane.',
+    'The priority is low, normal, high or urgent.':
+        'Öncelik low, normal, high ya da urgent olur.',
+    'Each ticket priority has at most one target row.':
+        'Her talep önceliğinin en fazla bir hedef satırı olur.',
+    'A target is 1 to 525600 minutes.':
+        'Bir hedef 1 ile 525600 dakika arasındadır.',
+    'The warning comes 0 to 10080 minutes before the target.':
+        'Uyarı hedeften 0 ile 10080 dakika önce gelir.',
+    'The range ends after it starts and spans at most 93 days.':
+        'Aralık başladıktan sonra biter ve en fazla 93 gün sürer.',
+    'Choose another, active department.': 'Başka, etkin bir departman seçin.',
+    'Business hours name days mon to sun, each with at most 3 HH:MM spans that end after they start and do not overlap.':
+        'Çalışma saatleri mon–sun günlerini adlandırır; her gün en fazla 3 SS:DD aralığı olur, her aralık başladıktan sonra biter ve aralıklar çakışmaz.',
 };

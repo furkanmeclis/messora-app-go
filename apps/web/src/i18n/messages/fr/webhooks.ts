@@ -1,6 +1,7 @@
 import type { Messages } from '../en';
 
 const webhooks: Messages['webhooks'] = {
+    pausedEvent: 'en pause',
     title: 'Webhooks',
     description:
         'Messora envoie des requêtes HTTPS signées à ces URL lorsque des événements se produisent. Vérifiez l’en-tête Messora-Signature avec le secret du point de terminaison.',
@@ -138,8 +139,32 @@ const webhooks: Messages['webhooks'] = {
             'Un destinataire s’est désinscrit (mot d’arrêt ou API).',
         reply_received:
             'Un destinataire a répondu ; la réponse indique le sous-client auquel elle appartient.',
+        approval_requested:
+            'Un membre a demandé l’approbation de l’entreprise (créer un modèle).',
+        approval_decided:
+            'Une demande d’approbation a été approuvée, refusée, ou approuvée mais son action a échoué.',
+        department_created: 'Un département a été créé.',
+        department_updated:
+            'Les champs, les membres ou l’indicateur par défaut d’un département ont changé.',
+        department_archived: 'Un département a été archivé.',
+        conversation_routed:
+            'Une conversation a été placée dans un département par le routage.',
+        conversation_routing_requested:
+            'Le routage demande à votre classificateur le département d’une nouvelle conversation.',
+        conversation_transferred:
+            'Une conversation a été transférée à un autre département.',
+        ticket_created: 'Un ticket a été ouvert.',
+        ticket_updated:
+            'L’objet, la priorité, le département ou le responsable d’un ticket a changé.',
+        ticket_status_changed: 'Le statut d’un ticket a changé.',
+        sla_warning:
+            'Un objectif de réponse ou de résolution approche (extension SLA).',
+        sla_breached:
+            'Un objectif de réponse ou de résolution est dépassé (extension SLA).',
     },
     form: {
+        unavailable:
+            'Non envoyé tant que l’extension {extension} n’est pas active.',
         steps: {
             address: 'Adresse',
             events: 'Événements',

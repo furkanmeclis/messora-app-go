@@ -1,0 +1,11 @@
+{
+  "name": "Abteilungen: SLA",
+  "summary": "Antwort- und Lösungsziele pro Abteilung, mit Warnungen.",
+  "description": "Legen Sie Ziele für Erstantwort und Lösung pro Abteilung und Priorität fest, sehen Sie, was nahe am Limit ist, und werden Sie gewarnt, bevor ein Ziel verfehlt wird. Teil des Abteilungen-Pakets: Installieren Sie zuerst Abteilungen.",
+  "privacy.purpose.stored": "Ziele, die für jedes Gespräch gemessenen Zeiten und Verstöße, gespeichert bis Sie sie löschen, auch nach dem Entfernen der Erweiterung.",
+  "setting.sla_targets": "Antwort- und Lösungsziele",
+  "privacy.role": "Sie sind Verantwortlicher für die Daten Ihres Workspace; Messora verarbeitet sie in Ihrem Auftrag, wie den Rest Ihres Workspace.",
+  "privacy.not.sell": "Messora verkauft Ihre Daten nie und gibt sie nicht zu Werbezwecken weiter.",
+  "privacy.not.train": "Messora verwendet Ihre Daten nicht zum Trainieren von KI-Modellen.",
+  "privacy.responsibility.sub": "Wer was sieht, folgt Ihren Abteilungen und Rollen: Halten Sie die Mitgliedschaften aktuell."
+}

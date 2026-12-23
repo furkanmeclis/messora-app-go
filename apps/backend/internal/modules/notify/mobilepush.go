@@ -132,8 +132,21 @@ func (s *Service) expo(ctx context.Context) (*expopush.Client, error) {
 
 // neutral is the line of a push without previews.
 func neutral(locale string) (title, body string) {
-	if strings.HasPrefix(strings.ToLower(locale), "tr") {
+	l := strings.ToLower(locale)
+	if len(l) > 2 {
+		l = l[:2]
+	}
+	switch l {
+	case "tr":
 		return "Messora", "Yeni bir bildiriminiz var"
+	case "de":
+		return "Messora", "Sie haben eine neue Benachrichtigung"
+	case "es":
+		return "Messora", "Tienes una nueva notificación"
+	case "fr":
+		return "Messora", "Vous avez une nouvelle notification"
+	case "it":
+		return "Messora", "Hai una nuova notifica"
 	}
 	return "Messora", "You have a new notification"
 }
@@ -179,10 +192,11 @@ func (s *Service) HandleMobilePush(ctx context.Context, raw []byte) error {
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
-	link := n.Link
-	if link == "" {
-		link = "/notifications"
+	hidden, err := s.hidden(ctx, n)
+	if err != nil {
+		return err
 	}
+	_, _, link := pushText(n, "", previews, hidden)
 	data := map[string]string{"notification_id": n.ID.String(), "kind": n.Kind, "category": n.Category,
 		"tenant_id": tenant.ID(ctx).String(), "path": link, "url": s.link(ctx, link)}
 	collapse := n.Kind + ":" + n.GroupKey
@@ -191,10 +205,7 @@ func (s *Service) HandleMobilePush(ctx context.Context, raw []byte) error {
 	}
 	msgs := make([]expopush.Message, 0, len(targets))
 	for _, t := range targets {
-		title, body := neutral(t.Locale)
-		if previews {
-			title, body = n.Title, n.Body
-		}
+		title, body, _ := pushText(n, t.Locale, previews, hidden)
 		msgs = append(msgs, expopush.Message{To: t.PushToken, Title: title, Body: body, Data: data, Sound: "default",
 			Priority: "high", TTL: int((12 * time.Hour).Seconds()), ChannelID: "notifications", CollapseID: topic(collapse), ThreadID: n.Category})
 	}

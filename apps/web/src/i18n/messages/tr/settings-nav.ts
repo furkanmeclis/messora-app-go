@@ -14,6 +14,7 @@ const settingsNav: Messages['settingsNav'] = {
         notifications: 'Bildirimler',
     },
     items: {
+        approvals: 'Onaylar',
         iys: 'İYS',
         general: 'Genel',
         regional: 'Dil ve saat',
@@ -46,6 +47,10 @@ const settingsNav: Messages['settingsNav'] = {
         notifications: 'Bildirim varsayılanları',
     },
     pages: {
+        approvals: {
+            title: 'Onaylar',
+            description: 'Sahip ya da yönetici bekleyen şablon talepleri.',
+        },
         iys: {
             title: 'İYS',
             description:

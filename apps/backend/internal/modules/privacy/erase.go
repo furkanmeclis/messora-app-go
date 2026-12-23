@@ -80,6 +80,12 @@ var personalTables = []string{
 	"contact_identities",
 	// Contacts as they were before a merge or a number change.
 	"contact_merge_snapshots",
+	// Department routing and transfers of a conversation, with the
+	// transferrer's free-text note.
+	"conversation_transfers",
+	// Ticket notes are free text about the customer; ticket events carry
+	// old and new subjects.
+	"ticket_notes", "ticket_events",
 	// Last: the search queue the statements above filled (the company's
 	// documents are purged instead).
 	"search_outbox",
@@ -111,6 +117,8 @@ var anonymizeStatements = []string{
 	`UPDATE contact_referrals SET source_url = '', headline = '', body = '', image_url = '', video_url = '', thumbnail_url = '',
 		ctwa_clid = '', welcome_text = '' WHERE tenant_id = $1`,
 	`UPDATE conversation_notes SET body = '' WHERE tenant_id = $1`,
+	// Tickets keep their number, status, priority, department and times.
+	`UPDATE tickets SET subject = 'Anonymized', updated_at = now() WHERE tenant_id = $1`,
 	`UPDATE conversation_handoffs SET reason_detail = '', summary = '', detected_need = '', suggested_next_action = '',
 		collected_fields = '{}'::jsonb WHERE tenant_id = $1`,
 	`UPDATE conversation_ai_drafts SET body = '' WHERE tenant_id = $1`,

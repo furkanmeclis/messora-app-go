@@ -86,6 +86,50 @@ type Service struct {
 	quiet QuietHours
 	// unreadable remembers the messaging limits already logged as such.
 	unreadable sync.Map
+	// replyDepartment validates a reply department (Departments mode;
+	// nil: refused).
+	replyDepartment func(ctx context.Context, id uuid.UUID) error
+}
+
+// SetReplyDepartmentCheck installs the check of a campaign's reply
+// department (departments.Service.ReplyDepartmentCheck).
+func (s *Service) SetReplyDepartmentCheck(fn func(ctx context.Context, id uuid.UUID) error) {
+	s.replyDepartment = fn
+}
+
+// checkReply validates the reply department and window of in.
+func (s *Service) checkReply(ctx context.Context, in Input) error {
+	if in.ReplyWindowHours != nil && (*in.ReplyWindowHours < 1 || *in.ReplyWindowHours > 720) {
+		return apperr.Validation("reply_window_hours", "The reply window is 1 to 720 hours.")
+	}
+	if in.ReplyDepartmentID == nil {
+		return nil
+	}
+	if s.replyDepartment == nil {
+		return apperr.Validation("reply_department_id", "Replies go to a department only while Departments mode runs.")
+	}
+	return s.replyDepartment(ctx, *in.ReplyDepartmentID)
+}
+
+// setReply stores the reply department and window when in changes them.
+func setReply(ctx context.Context, q *db.Queries, c db.Campaign, in Input) (db.Campaign, error) {
+	if in.ReplyDepartmentID == nil && !in.ClearReplyDepartment && in.ReplyWindowHours == nil {
+		return c, nil
+	}
+	dept, hours := c.ReplyDepartmentID, c.ReplyWindowHours
+	if in.ClearReplyDepartment {
+		dept = nil
+	}
+	if in.ReplyDepartmentID != nil {
+		dept = in.ReplyDepartmentID
+	}
+	if in.ReplyWindowHours != nil {
+		hours = *in.ReplyWindowHours
+	}
+	if err := q.SetCampaignReplyDepartment(ctx, db.SetCampaignReplyDepartmentParams{ID: c.ID, ReplyDepartmentID: dept, WindowHours: hours}); err != nil {
+		return c, err
+	}
+	return q.GetCampaign(ctx, c.ID)
 }
 
 // QuietHours reports whether the context tenant is inside its quiet hours
@@ -263,6 +307,11 @@ type Input struct {
 	ClearMaxMPS bool
 	// ReactionMap maps quick reply buttons to positive/negative/neutral.
 	ReactionMap *map[string]string
+	// ReplyDepartmentID sends replies to a department for ReplyWindowHours
+	// (Departments mode); ClearReplyDepartment (edits) removes it.
+	ReplyDepartmentID    *uuid.UUID
+	ClearReplyDepartment bool
+	ReplyWindowHours     *int32
 }
 
 // Create stores a draft.
@@ -287,6 +336,9 @@ func (s *Service) Create(ctx context.Context, in Input, actor *uuid.UUID) (db.Ca
 		return db.Campaign{}, apperr.Validation("audience", "Audience is required.")
 	}
 	if err := s.validate(ctx, in); err != nil {
+		return db.Campaign{}, err
+	}
+	if err := s.checkReply(ctx, in); err != nil {
 		return db.Campaign{}, err
 	}
 	params := Params{}
@@ -317,6 +369,9 @@ func (s *Service) Create(ctx context.Context, in Input, actor *uuid.UUID) (db.Ca
 			if c, err = q.SetCampaignReactionMap(ctx, db.SetCampaignReactionMapParams{ID: c.ID, ReactionMap: rm}); err != nil {
 				return err
 			}
+		}
+		if c, err = setReply(ctx, q, c, in); err != nil {
+			return err
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: "campaign.create", EntityType: "campaign", EntityID: &c.ID})
 	})
@@ -450,6 +505,9 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in Input) (db.Campai
 	if err := s.validate(ctx, in); err != nil {
 		return db.Campaign{}, err
 	}
+	if err := s.checkReply(ctx, in); err != nil {
+		return db.Campaign{}, err
+	}
 	p := db.UpdateCampaignDraftParams{ID: id, Name: in.Name, PhoneNumberID: in.PhoneNumberID, TemplateName: in.TemplateName,
 		TemplateLanguage: in.TemplateLanguage, WindowSize: in.WindowSize, Priority: in.Priority, MaxMps: in.MaxMPS, ClearMaxMps: in.ClearMaxMPS}
 	if in.Params != nil {
@@ -476,6 +534,9 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in Input) (db.Campai
 			if c, err = q.SetCampaignReactionMap(ctx, db.SetCampaignReactionMapParams{ID: id, ReactionMap: rm}); err != nil {
 				return err
 			}
+		}
+		if c, err = setReply(ctx, q, c, in); err != nil {
+			return err
 		}
 		if in.OfferID == nil && !in.ClearOffer {
 			return nil

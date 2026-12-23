@@ -927,7 +927,7 @@ export interface paths {
         };
         /**
          * AI usage and cost between two dates
-         * @description Requests, generated replies, tokens, cost (USD), failed requests, average latency and the handoff rate (AI escalations divided by conversations the AI answered) between `from` (inclusive) and `to` (exclusive), in total and grouped by `group_by`. Rows of the `campaign` group without a campaign are AI work outside campaigns ("kampanya dışı"). Calls paid with AI credits (Messora AI) are one row of the `model` and `provider` groups: key `messora_ai`, label `Messora AI`. Also returns the month's spend against the monthly AI budget.
+         * @description Requests, generated replies, tokens, cost (USD), failed requests, average latency and the handoff rate (AI escalations divided by conversations the AI answered) between `from` (inclusive) and `to` (exclusive), in total and grouped by `group_by`. Rows of the `campaign` group without a campaign are AI work outside campaigns ("kampanya dışı"). Calls paid with AI credits (Messora AI) are one row of the `model` and `provider` groups: key `messora_ai`, label `Messora AI`. Also returns the month's spend against the monthly AI budget. The `department` group (Departments mode) has the department a routing call named (empty = none), labelled with the department's name; `purpose` narrows everything to one purpose (`route`: the routing calls, whose `unsure_count` counts answers below the confidence threshold).
          */
         get: operations['getAIUsageSummary'];
         put?: never;
@@ -1344,7 +1344,7 @@ export interface paths {
         put?: never;
         /**
          * Create an API key; the secret is shown once
-         * @description Requires recent re-authentication. Scopes cannot exceed the creator's permissions.
+         * @description Requires recent re-authentication. Scopes cannot exceed the creator's permissions. Scopes that come with an extension (departments, tickets, SLA, conversations.transfer, conversations.route) need it active: 422 with detail code `scope_requires_extension` otherwise; existing keys keep such scopes and their calls are refused while the extension is off.
          */
         post: operations['createApiKey'];
         delete?: never;
@@ -1782,6 +1782,8 @@ export interface paths {
         /**
          * Submit a template for Meta's review
          * @description Submits one language version of a template to Meta's review on the WhatsApp Business account `account_id` (a phone number's `account_id` from GET /channels/phone-numbers; templates belong to the account, every number of it can send them). The response carries the status Meta returned, usually `PENDING`. Every later change (approved, rejected, paused, disabled) is sent as the `template.status` webhook event; GET /templates/{templateId} reads the current state. A media header needs an example file: upload it first with POST /templates/samples and put the returned handle in the header's `example.header_handle`. API keys need the `templates.manage` scope.
+         *
+         *     Members with `templates.create` (managers, and department leads while the Departments extension is active) need the company's approval: unless an owner or admin set "always allow" for them or their role, the template is not sent to Meta yet and the answer is `202` with the approval request; once an owner or admin approves it, it is submitted as the requester (`approval.decided` webhook event, GET /approvals/{approvalId}). Owners, admins and API keys submit directly.
          */
         post: operations['createTemplate'];
         delete?: never;
@@ -1834,6 +1836,556 @@ export interface paths {
          * @description Fields left out keep their value; `components` replaces the whole list. Nothing is sent to Meta: components are checked when the template is submitted.
          */
         patch: operations['updateTemplateDraft'];
+        trace?: never;
+    };
+    '/approvals': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Approval requests, newest first
+         * @description Owners and admins (`approvals.manage`) see every request; any member sees their own with `mine=true`. Filter by `status`; page with `cursor`.
+         */
+        get: operations['listApprovalRequests'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/approvals/{approvalId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One approval request
+         * @description Its requester and owners and admins (`approvals.manage`) can read it.
+         */
+        get: operations['getApprovalRequest'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/approvals/{approvalId}/decision': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve or reject a request
+         * @description Approving runs the action as the requester (a template is submitted to Meta). If the action fails the request becomes `failed`, its `result.error` says why and this call answers that error. A request that was already decided answers 409 CONFLICT.
+         */
+        post: operations['decideApprovalRequest'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/approvals/{approvalId}/cancel': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw your own pending request */
+        post: operations['cancelApprovalRequest'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/approval-policies': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Always-allow rules
+         * @description Members or roles that take an action without approval.
+         */
+        get: operations['listApprovalPolicies'];
+        put?: never;
+        /**
+         * Always allow a member or a role
+         * @description Name either `user_id` (a member) or `role_key` (`manager` or `agent`; owners and admins never need approval). A rule that exists answers 409 CONFLICT.
+         */
+        post: operations['createApprovalPolicy'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/approval-policies/{policyId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove an always-allow rule */
+        delete: operations['deleteApprovalPolicy'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/departments': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The workspace's departments
+         * @description The departments of the Departmanlar extension, the default first, then by name, with their member counts and, for a member, `my_role`. Archived departments only with `include_archived=true`. Answers 403 EXTENSION_NOT_ACTIVE (`extension: departments`) while the extension is not active.
+         */
+        get: operations['listDepartments'];
+        put?: never;
+        /**
+         * Create a department
+         * @description Owners and admins (`departments.manage`) create a department. `code` is the department's stable machine name (lowercase letters, digits, `_` and `-`, 2–32 characters, unique in the workspace: 409 DEPARTMENT_CODE_TAKEN). The first department becomes the default. Sends `department.created`.
+         */
+        post: operations['createDepartment'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/departments/settings': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Departmanlar settings
+         * @description Workspace-wide settings of the Departmanlar extension: who keeps read access after a transfer, the AI routing threshold, and whether the setup is finished (`mode` is true while Departments mode runs: the extension is active and the setup finished).
+         */
+        get: operations['getDepartmentSettings'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change the Departmanlar settings
+         * @description Owners and admins change the settings; fields left out keep their value. `setup_completed: true` finishes the setup and starts Departments mode (it needs an active default department: 409 DEPARTMENT_DEFAULT_REQUIRED); `false` stops it.
+         */
+        patch: operations['updateDepartmentSettings'];
+        trace?: never;
+    };
+    '/departments/routing': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The routing chain of Departments mode
+         * @description How a new customer conversation finds its department: the methods in their order (number, tag, ai, external) with whether each is on, the number and tag rules, and the AI confidence threshold. A conversation goes through the enabled methods in order; the first match places it, otherwise the default department takes it. A reply to a campaign with a reply department, and a conversation reopened within its department's reopen window, skip the chain.
+         */
+        get: operations['getDepartmentRouting'];
+        /**
+         * Change the routing chain
+         * @description Owners and admins replace the routing settings. `methods` is the order (each method at most once; methods left out are added after them, off); the rules lists replace the current rules and may name active departments only. `ai_threshold` is optional and keeps its value when left out.
+         */
+        put: operations['updateDepartmentRouting'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/departments/classifier': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The external classifier of Departments mode
+         * @description The company's own service that names a new conversation's department (the routing chain's `external` step): its HTTPS URL, mode (`direct`: Messora POSTs the request and reads the answer from the response; `webhook`: Messora sends a `conversation.routing_requested` event and the answer comes through `POST /conversations/{conversationId}/route`), timeout, waiting time, whether the contact's phone and which custom fields are sent. The signing secret is never returned: `secret_set` and its last four characters. `breaker_open_until` is set while repeated failures skip the classifier.
+         */
+        get: operations['getDepartmentClassifier'];
+        /**
+         * Change the external classifier
+         * @description Owners and admins set the classifier. The URL must be a public HTTPS address. `timeout_ms` is 500 to 5000 (default 3000), `wait_seconds` 10 to 300 (default 60); fields left out keep their value. The classifier is called only once it has a signing secret: create one with `POST /departments/classifier/rotate-secret`.
+         */
+        put: operations['updateDepartmentClassifier'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/departments/classifier/rotate-secret': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rotate the classifier's signing secret
+         * @description A new signing secret (the first one, or a replacement), returned once. Requests are signed like outgoing webhooks (`Messora-Signature: t=…,v1=…`); for 24 hours they also carry a signature with the previous secret, so the classifier can switch without missing a request.
+         */
+        post: operations['rotateDepartmentClassifierSecret'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/departments/classifier/test': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try the classifier with a sample message
+         * @description Sends a sample customer message from a synthetic contact named "Test" to the classifier, the same request and signature as direct mode (whatever the mode), and shows what came back: the outcome, the latency, the HTTP status, the answer and the department it names. The call is logged as a test; it never routes a conversation and never counts toward the breaker.
+         */
+        post: operations['testDepartmentClassifier'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/departments/classifier/calls': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The classifier's recent calls
+         * @description The log of classifier calls of the last 30 days, newest first: mode, latency, outcome (`ok`, `timeout`, `http_error`, `invalid_json`, `unknown_department`, `breaker_open`, `late`, `not_member`), the HTTP status and the department it named. Test calls are marked `test`. Page with `before` (the `next_cursor` of the previous page).
+         */
+        get: operations['listDepartmentClassifierCalls'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/me/status': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My status in Departments mode
+         * @description Available, busy, on a break (with an optional return time) or offline (Departmanlar extension). Automatic assignment gives conversations only to available members. Ten minutes without activity in the panel or the app sets offline (`auto: true`).
+         */
+        get: operations['getMyStatus'];
+        /**
+         * Set my status
+         * @description Sets the caller's status; becoming available lets automatic assignment give them waiting conversations of their departments. `back_at` (in the future) is kept for busy and break only.
+         */
+        put: operations['setMyStatus'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/departments/{departmentId}/presence': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The department's members and their status
+         * @description Each member's status, return time and open conversations in the department.
+         */
+        get: operations['listDepartmentPresence'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/departments/{departmentId}/sla-policies': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The department's SLA targets
+         * @description The department's response and resolution targets (SLA extension). The row without `ticket_priority` holds the conversation targets and the fallback of every ticket priority.
+         */
+        get: operations['listSLAPolicies'];
+        /**
+         * Replace the department's SLA targets
+         * @description Owners and admins replace the department's targets: at most one row per ticket priority and one without (the conversation targets). Targets count in the department's business hours (around the clock without them) in the workspace time zone. Clocks already running keep their target; new clocks use the new one. An empty list removes every target.
+         */
+        put: operations['setSLAPolicies'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/sla/report': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Missed targets per day, department and member
+         * @description How many response and resolution targets were missed in the range (at most 93 days), per day in the workspace time zone, department and the conversation's or ticket's current assignee.
+         */
+        get: operations['getSLAReport'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/departments/reports/presence': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Time per member and status
+         * @description Seconds each member spent available, busy, on a break and offline in the range (at most 93 days). Managers see everyone; department leads see the members of the departments they lead.
+         */
+        get: operations['getPresenceReport'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/departments/setup': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The setup of Departments mode
+         * @description When the setup wizard was finished (`completed_at`, null before) and how far the placing of the open conversations that had no department is (`backfill.pending` still to place, `backfill.placed` placed so far). The wizard polls it after finishing the setup.
+         */
+        get: operations['getDepartmentSetup'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/departments/setup/complete': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish the setup and start Departments mode
+         * @description Owners and admins finish the setup wizard: `default_department_id` (an active department) becomes the default department, `ai_reply` stores the wizard's AI auto-reply choice, and Departments mode starts. The open conversations without a department are placed by the number and tag rules, the rest in the default department (never by AI or the external classifier; closed conversations stay as they are). The answer counts the first batch; the rest is placed in the background (see `GET /departments/setup`). Finishing again changes nothing but the default and the choice.
+         */
+        post: operations['completeDepartmentSetup'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/departments/{departmentId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One department with its members
+         * @description A department, with its members and their department roles (lead or member).
+         */
+        get: operations['getDepartment'];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a department that never held anything
+         * @description Owners and admins delete a department for good only when no conversation, transfer, message, access grant or ticket ever named it (409 DEPARTMENT_IN_USE otherwise; archive it instead). The default department is never deleted (409 DEPARTMENT_IS_DEFAULT).
+         */
+        delete: operations['deleteDepartment'];
+        options?: never;
+        head?: never;
+        /**
+         * Change a department
+         * @description Owners and admins change any field; a lead of the department changes its name, description, assignment mode, member cap, business hours and reopen rule (anything else answers 403 DEPARTMENT_LEAD_NOT_ALLOWED). Fields left out keep their value; `clear_*` empties a field. `status: archived` archives the department: never the default one (409 DEPARTMENT_IS_DEFAULT) and only without open conversations (409 DEPARTMENT_HAS_OPEN_CONVERSATIONS). Sends `department.updated` or `department.archived`.
+         */
+        patch: operations['updateDepartment'];
+        trace?: never;
+    };
+    '/departments/{departmentId}/archive': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive a department and move its open work
+         * @description Owners and admins archive a department. With `target_department_id` (another, active department) its open conversations and the tickets that are not closed move there (logged as transfers of kind `archive` and ticket events `archive_moved`), its number and tag routing rules name the target, and a default department hands the default to the target. Without a target only a department that is not the default and has no open conversation is archived (409 DEPARTMENT_IS_DEFAULT, DEPARTMENT_HAS_OPEN_CONVERSATIONS). Memberships, closed conversations and reports keep the archived department. Sends `department.archived`.
+         */
+        post: operations['archiveDepartment'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/departments/{departmentId}/restore': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore an archived department
+         * @description Owners and admins make an archived department active again; what moved away when it was archived stays where it went. Restoring an active department changes nothing. Sends `department.updated`.
+         */
+        post: operations['restoreDepartment'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/departments/{departmentId}/members': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a department's members
+         * @description The department's members become exactly the list: members not listed leave, listed ones join or get the given role. Owners and admins set any list; a lead's list must keep at least one lead (409 DEPARTMENT_LAST_LEAD). Every user must be an active member of the workspace.
+         */
+        put: operations['setDepartmentMembers'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/departments/{departmentId}/default': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a department the default
+         * @description Conversations no routing rule places go to the default department; the change applies to new routing only. Owners and admins only; an archived department cannot be the default (409 DEPARTMENT_ARCHIVED). Sends `department.updated`.
+         */
+        post: operations['setDefaultDepartment'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/templates/{templateId}/departments': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Open a template to departments
+         * @description Departments mode: inside a department's conversation members see and send only the templates opened to it (owners and admins see all). Managers set the whole list; a department lead changes only the departments they lead.
+         */
+        put: operations['setTemplateDepartments'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     '/templates/{templateId}': {
@@ -3434,6 +3986,278 @@ export interface paths {
          * @description Assigns the conversation to a user, or unassigns it with `"assignee_id": null`. The assignee must be an active user who may work the inbox.
          */
         put: operations['assignConversation'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/conversations/{conversationId}/route': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a routing request with the conversation's department
+         * @description The answer of the company's classifier in webhook mode (Departmanlar extension): after a `conversation.routing_requested` event, place the waiting conversation in a department by its code or id, optionally with an assignee (a user id or e-mail of a member of that department; anyone else is ignored) and a note. An answer after `answer_before`, once routing went on without it, is refused with 409 `ROUTING_NOT_PENDING`; an unknown department is 422 (`unknown_department`). Needs the webhooks and public API extensions for webhook mode.
+         */
+        post: operations['routeConversation'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/conversations/{conversationId}/take': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a waiting conversation of my department
+         * @description Departments mode: a member of the conversation's department takes it from the pool; it is assigned to them. 409 `CONVERSATION_TAKEN` when somebody has it already.
+         */
+        post: operations['takeConversation'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/conversations/{conversationId}/transfer': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transfer the conversation to another department
+         * @description Departments mode (Departmanlar extension): moves the conversation to an active department, optionally to a member of it, with a note. The previous assignee is cleared unless an assignee is given; who keeps read-only access follows the transfer visibility setting; the new department's AI profile takes over when it has one. Every attempt is logged with its real result: a refused transfer is a `failed` row and an error (422 `same_department`, `department_archived`, `department_not_found`, `assignee_not_member`; 409 when another change holds the conversation), never a 200.
+         */
+        post: operations['transferConversation'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/tickets': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tickets visible to the caller, newest first
+         * @description Tickets of the departments-tickets extension the caller may see: everything with conversations.read_all; otherwise the tickets assigned to them, those of their departments and their own tickets without a department. `q` matches the subject or the number (`1001` or `#1001`). Paged with `cursor`. Answers 403 EXTENSION_NOT_ACTIVE (`extension: departments-tickets`) while the extension is not active.
+         */
+        get: operations['listTickets'];
+        put?: never;
+        /**
+         * Open a ticket
+         * @description Opens a ticket about a contact with the company's next number (the first is 1001). A conversation must be the contact's; without `department_id` the ticket takes the conversation's department. A conversation may have several tickets.
+         */
+        post: operations['createTicket'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/tickets/{ticketId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A ticket
+         * @description A ticket the caller may see, with its contact, department and assignee; 404 for one they may not see.
+         */
+        get: operations['getTicket'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a ticket
+         * @description Changes the subject, status, priority, department or assignee. Any status may follow any other, except that a closed ticket only opens again (422). Each change is a ticket event.
+         */
+        patch: operations['updateTicket'];
+        trace?: never;
+    };
+    '/tickets/{ticketId}/messages': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write to the ticket's contact
+         * @description Sends `message` (the body of POST /conversations/{conversationId}/messages) in the ticket's conversation and links it to the ticket. A ticket without a conversation needs `phone_number_id`: the conversation with the contact on that number is used, or started, and linked to the ticket. Outside the 24-hour customer service window (a new conversation has none) only an approved template is sent: 422 OUTSIDE_SERVICE_WINDOW with the detail `window_closed` (`template_required`) otherwise.
+         */
+        post: operations['sendTicketMessage'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/tickets/{ticketId}/links': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link messages to a ticket
+         * @description Links up to 100 messages of the ticket's contact (422 for a message of another contact). Linking a message twice changes nothing.
+         */
+        post: operations['linkTicketMessages'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/tickets/{ticketId}/notes': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The ticket's internal notes, newest first
+         * @description While departments-notes is active a department note is listed only to its department's members, members with conversations.read_all and its author.
+         */
+        get: operations['listTicketNotes'];
+        put?: never;
+        /**
+         * Add an internal note to a ticket
+         * @description Needs the departments-notes extension (403 EXTENSION_NOT_ACTIVE otherwise). "@code" mentions a department as in conversation notes.
+         */
+        post: operations['createTicketNote'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/tickets/{ticketId}/events': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The ticket's history, oldest first
+         * @description Every change of the ticket (opened, status, priority, assignee, department, subject, linked and sent messages, notes, archive moves) with who made it.
+         */
+        get: operations['listTicketEvents'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/conversations/{conversationId}/sla': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The conversation's SLA clocks and service window
+         * @description The conversation's response clocks (SLA extension) and the customer's 24-hour service window (`window.open`, `window.expires_at`). The window is wall-clock time and is never a breach.
+         */
+        get: operations['getConversationSLA'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/tickets/{ticketId}/sla': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The ticket's resolution clock
+         * @description The ticket's resolution clocks (SLA extension) and, when it has a conversation, that conversation's service window.
+         */
+        get: operations['getTicketSLA'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/conversations/{conversationId}/tickets': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The conversation's tickets the caller may see, newest first
+         * @description The tickets of a conversation the caller may read (404 otherwise), limited to the tickets they may see.
+         */
+        get: operations['listConversationTickets'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/conversations/{conversationId}/transfers': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The conversation's department history
+         * @description Every routing placement, transfer (done or failed) and archive move of the conversation, oldest first, with the departments and who did it.
+         */
+        get: operations['listConversationTransfers'];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -13203,7 +14027,9 @@ export interface components {
             | 'insights'
             | 'market'
             | 'ai_profiles'
-            | 'support';
+            | 'support'
+            | 'departments'
+            | 'tickets';
         /** @description The query parameters of the authorization request (RFC 6749 §4.1.1, PKCE, RFC 8707). */
         OAuthAuthorizationRequest: {
             response_type?: string;
@@ -14594,6 +15420,8 @@ export interface components {
          *     }
          */
         Template: {
+            /** @description Departments mode only (template lists): the departments the template is opened to. */
+            departments?: components['schemas']['DepartmentRef'][];
             /** Format: uuid */
             id: string;
             /** Format: uuid */
@@ -14868,6 +15696,1144 @@ export interface components {
             body?: string;
             /** @description A library file's id; empty string clears. */
             media_asset_id?: string;
+        };
+        /** @enum {string} */
+        ApprovalStatus:
+            'pending' | 'approved' | 'rejected' | 'cancelled' | 'failed';
+        /**
+         * @description What the request asks to do. `template.create` submits a template to Meta.
+         * @enum {string}
+         */
+        ApprovalActionType: 'template.create';
+        ApprovalRequest: {
+            /** Format: uuid */
+            id: string;
+            action_type: components['schemas']['ApprovalActionType'];
+            status: components['schemas']['ApprovalStatus'];
+            /** @description What is asked, in short (for a template: its name and language). */
+            summary: string;
+            /** @description The member who asked (`id` is null once their account is gone). */
+            requester: {
+                /** Format: uuid */
+                id: string | null;
+                name: string;
+            };
+            /** @description The decider's reason (shown to the requester). */
+            reason?: string | null;
+            decided_by?: components['schemas']['UserRef'] | null;
+            /** Format: date-time */
+            decided_at?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** @description The action's outcome once approved (for a template: the submitted template), or `{"error": {"code", "message"}}` when it failed. */
+            result?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        ApprovalRequestResponse: {
+            data: components['schemas']['ApprovalRequest'];
+            meta: components['schemas']['Meta'];
+        };
+        ApprovalRequestListResponse: {
+            data: components['schemas']['ApprovalRequest'][];
+            meta: components['schemas']['Meta'];
+        };
+        ApprovalDecisionInput: {
+            approve: boolean;
+            /** @description Shown to the requester. */
+            reason?: string;
+        };
+        ApprovalPolicy: {
+            /** Format: uuid */
+            id: string;
+            action_type: components['schemas']['ApprovalActionType'];
+            /** @enum {string} */
+            subject_type: 'user' | 'role';
+            user?: components['schemas']['UserRef'];
+            role_key?: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ApprovalPolicyInput: {
+            action_type: components['schemas']['ApprovalActionType'];
+            /** Format: uuid */
+            user_id?: string;
+            /** @enum {string} */
+            role_key?: 'manager' | 'agent';
+        };
+        ApprovalPolicyResponse: {
+            data: components['schemas']['ApprovalPolicy'];
+            meta: components['schemas']['Meta'];
+        };
+        ApprovalPolicyListResponse: {
+            data: components['schemas']['ApprovalPolicy'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @description pool: members take conversations themselves; round_robin: in turn; least_busy: to the member with the fewest open ones.
+         * @enum {string}
+         */
+        DepartmentAssignmentMode: 'pool' | 'round_robin' | 'least_busy';
+        /**
+         * @description window: back to the last department within reopen_days, else routed again; same: always back; reroute: always routed again.
+         * @enum {string}
+         */
+        DepartmentReopenRule: 'window' | 'same' | 'reroute';
+        /** @enum {string} */
+        DepartmentStatus: 'active' | 'archived';
+        /**
+         * @description A member's role in the department.
+         * @enum {string}
+         */
+        DepartmentRole: 'lead' | 'member';
+        DepartmentRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            code: string;
+        };
+        DepartmentMember: {
+            user: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
+            role: components['schemas']['DepartmentRole'];
+        };
+        /**
+         * @example {
+         *       "id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d",
+         *       "name": "Satış",
+         *       "code": "sales",
+         *       "description": "Orders, prices and stock questions.",
+         *       "is_default": true,
+         *       "assignment_mode": "round_robin",
+         *       "member_cap": 8,
+         *       "business_hours": null,
+         *       "reopen_rule": "window",
+         *       "reopen_days": 7,
+         *       "ai_profile_id": null,
+         *       "status": "active",
+         *       "member_count": 3,
+         *       "my_role": "lead",
+         *       "created_at": "2026-12-14T09:00:00Z",
+         *       "updated_at": "2026-12-14T09:00:00Z"
+         *     }
+         */
+        Department: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description The department's stable machine name. */
+            code: string;
+            /** @description What the department handles (AI routing reads it). */
+            description: string;
+            /** @description Conversations no rule places go here. */
+            is_default: boolean;
+            assignment_mode: components['schemas']['DepartmentAssignmentMode'];
+            /** @description At most this many open conversations per member (automatic modes); null: no cap. */
+            member_cap: number | null;
+            /** @description Weekly schedule; null: around the clock. */
+            business_hours: {
+                [key: string]: unknown;
+            } | null;
+            reopen_rule: components['schemas']['DepartmentReopenRule'];
+            reopen_days: number;
+            /**
+             * Format: uuid
+             * @description The AI profile answering in this department.
+             */
+            ai_profile_id: string | null;
+            status: components['schemas']['DepartmentStatus'];
+            member_count: number;
+            my_role?: components['schemas']['DepartmentRole'];
+            /** @description The members (on a single department only). */
+            members?: components['schemas']['DepartmentMember'][];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /**
+         * @example {
+         *       "name": "Satış",
+         *       "code": "sales",
+         *       "description": "Orders, prices and stock questions.",
+         *       "assignment_mode": "round_robin",
+         *       "member_cap": 8
+         *     }
+         */
+        DepartmentInput: {
+            name: string;
+            code: string;
+            description?: string;
+            assignment_mode?: components['schemas']['DepartmentAssignmentMode'];
+            member_cap?: number;
+            business_hours?: {
+                [key: string]: unknown;
+            };
+            reopen_rule?: components['schemas']['DepartmentReopenRule'];
+            reopen_days?: number;
+            /** Format: uuid */
+            ai_profile_id?: string;
+        };
+        /**
+         * @example {
+         *       "assignment_mode": "least_busy",
+         *       "clear_member_cap": true
+         *     }
+         */
+        DepartmentUpdate: {
+            name?: string;
+            code?: string;
+            description?: string;
+            assignment_mode?: components['schemas']['DepartmentAssignmentMode'];
+            member_cap?: number;
+            /** @description Removes the cap. */
+            clear_member_cap?: boolean;
+            business_hours?: {
+                [key: string]: unknown;
+            };
+            /** @description Around the clock. */
+            clear_business_hours?: boolean;
+            reopen_rule?: components['schemas']['DepartmentReopenRule'];
+            reopen_days?: number;
+            /** Format: uuid */
+            ai_profile_id?: string;
+            /** @description No AI profile of its own. */
+            clear_ai_profile?: boolean;
+            status?: components['schemas']['DepartmentStatus'];
+        };
+        /**
+         * @example {
+         *       "members": [
+         *         {
+         *           "user_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d",
+         *           "role": "lead"
+         *         }
+         *       ]
+         *     }
+         */
+        DepartmentMembersInput: {
+            members: {
+                /** Format: uuid */
+                user_id: string;
+                role: components['schemas']['DepartmentRole'];
+            }[];
+        };
+        DepartmentResponse: {
+            data: components['schemas']['Department'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "target_department_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f"
+         *     }
+         */
+        ArchiveDepartmentRequest: {
+            /**
+             * Format: uuid
+             * @description Where the open work, the routing rules and the default go.
+             */
+            target_department_id?: string | null;
+        };
+        /**
+         * @example {
+         *       "department": {
+         *         "id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d",
+         *         "name": "Satış",
+         *         "code": "sales",
+         *         "description": "Orders, prices and stock questions.",
+         *         "is_default": false,
+         *         "assignment_mode": "round_robin",
+         *         "member_cap": 8,
+         *         "business_hours": null,
+         *         "reopen_rule": "window",
+         *         "reopen_days": 7,
+         *         "ai_profile_id": null,
+         *         "status": "archived",
+         *         "member_count": 3,
+         *         "created_at": "2026-12-14T09:00:00Z",
+         *         "updated_at": "2026-12-22T10:00:00Z"
+         *       },
+         *       "moved_conversations": 12,
+         *       "moved_tickets": 2
+         *     }
+         */
+        ArchiveDepartmentResult: {
+            department: components['schemas']['Department'];
+            moved_conversations: number;
+            moved_tickets: number;
+        };
+        ArchiveDepartmentResponse: {
+            data: components['schemas']['ArchiveDepartmentResult'];
+            meta: components['schemas']['Meta'];
+        };
+        DepartmentListResponse: {
+            data: components['schemas']['Department'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @description Who keeps read-only access to a conversation after it is transferred: nobody, the person who transferred it, or the whole old department (until it closes).
+         * @enum {string}
+         */
+        DepartmentTransferVisibility:
+            'nobody' | 'transferrer' | 'old_department';
+        /**
+         * @example {
+         *       "transfer_visibility": "transferrer",
+         *       "ai_threshold": 0.7,
+         *       "setup_completed_at": "2026-12-14T09:10:00Z",
+         *       "ai_reply_choice": "on",
+         *       "mode": true,
+         *       "default_department_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d"
+         *     }
+         */
+        DepartmentSettings: {
+            transfer_visibility: components['schemas']['DepartmentTransferVisibility'];
+            /** @description The confidence AI routing needs; below it the default department takes the conversation. */
+            ai_threshold: number;
+            /** Format: date-time */
+            setup_completed_at: string | null;
+            /**
+             * @description The setup wizard's answer: AI auto-reply on or off.
+             * @enum {string|null}
+             */
+            ai_reply_choice: 'on' | 'off' | null;
+            /** @description Departments mode runs (the extension is active and the setup finished). */
+            mode: boolean;
+            /** Format: uuid */
+            default_department_id: string | null;
+        };
+        /**
+         * @example {
+         *       "transfer_visibility": "old_department",
+         *       "setup_completed": true
+         *     }
+         */
+        DepartmentSettingsUpdate: {
+            transfer_visibility?: components['schemas']['DepartmentTransferVisibility'];
+            ai_threshold?: number;
+            /** @enum {string} */
+            ai_reply_choice?: 'on' | 'off';
+            setup_completed?: boolean;
+        };
+        DepartmentSettingsResponse: {
+            data: components['schemas']['DepartmentSettings'];
+            meta: components['schemas']['Meta'];
+        };
+        /** @enum {string} */
+        DepartmentRoutingMethod: 'number' | 'tag' | 'ai' | 'external';
+        /**
+         * @example {
+         *       "methods": [
+         *         {
+         *           "method": "number",
+         *           "enabled": true
+         *         },
+         *         {
+         *           "method": "tag",
+         *           "enabled": true
+         *         },
+         *         {
+         *           "method": "ai",
+         *           "enabled": false
+         *         },
+         *         {
+         *           "method": "external",
+         *           "enabled": false
+         *         }
+         *       ],
+         *       "number_rules": [
+         *         {
+         *           "phone_number_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d",
+         *           "department_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6e"
+         *         }
+         *       ],
+         *       "tag_rules": [
+         *         {
+         *           "tag_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c70",
+         *           "department_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f"
+         *         }
+         *       ],
+         *       "ai_threshold": 0.7
+         *     }
+         */
+        DepartmentRouting: {
+            /** @description Every method, in the order they run. */
+            methods: {
+                method: components['schemas']['DepartmentRoutingMethod'];
+                enabled: boolean;
+            }[];
+            number_rules: {
+                /** Format: uuid */
+                phone_number_id: string;
+                /** Format: uuid */
+                department_id: string;
+            }[];
+            /** @description In order; a contact with several of these tags goes by the first. */
+            tag_rules: {
+                /** Format: uuid */
+                tag_id: string;
+                /** Format: uuid */
+                department_id: string;
+            }[];
+            ai_threshold: number;
+        };
+        /**
+         * @example {
+         *       "methods": [
+         *         {
+         *           "method": "tag",
+         *           "enabled": true
+         *         },
+         *         {
+         *           "method": "number",
+         *           "enabled": true
+         *         }
+         *       ],
+         *       "number_rules": [],
+         *       "tag_rules": [
+         *         {
+         *           "tag_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c70",
+         *           "department_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f"
+         *         }
+         *       ],
+         *       "ai_threshold": 0.8
+         *     }
+         */
+        DepartmentRoutingInput: {
+            methods: {
+                method: components['schemas']['DepartmentRoutingMethod'];
+                enabled: boolean;
+            }[];
+            number_rules: {
+                /** Format: uuid */
+                phone_number_id: string;
+                /** Format: uuid */
+                department_id: string;
+            }[];
+            tag_rules: {
+                /** Format: uuid */
+                tag_id: string;
+                /** Format: uuid */
+                department_id: string;
+            }[];
+            ai_threshold?: number;
+        };
+        /**
+         * @example {
+         *       "department_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f",
+         *       "note": "Fatura sorusu"
+         *     }
+         */
+        TransferConversationInput: {
+            /** Format: uuid */
+            department_id: string;
+            /**
+             * Format: uuid
+             * @description A member of the department.
+             */
+            assignee_id?: string;
+            note?: string;
+        };
+        /**
+         * @example {
+         *       "id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c70",
+         *       "kind": "transfer",
+         *       "from_department": {
+         *         "id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6e",
+         *         "code": "sales",
+         *         "name": "Satış"
+         *       },
+         *       "to_department": {
+         *         "id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f",
+         *         "code": "billing",
+         *         "name": "Muhasebe"
+         *       },
+         *       "reason": "transfer",
+         *       "actor_type": "user",
+         *       "actor_id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007",
+         *       "actor_name": "Mehmet Kaya",
+         *       "note": "Fatura sorusu",
+         *       "result": "done",
+         *       "error_code": null,
+         *       "created_at": "2026-12-22T09:30:04Z"
+         *     }
+         */
+        ConversationTransfer: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: 'route' | 'transfer' | 'archive';
+            from_department: components['schemas']['DepartmentRef'] | null;
+            to_department: components['schemas']['DepartmentRef'] | null;
+            /** @description The routing method (number, tag, ai, external, default, campaign, sticky), transfer or archive. */
+            reason: string;
+            /** @enum {string} */
+            actor_type: 'user' | 'api_key' | 'system' | 'automation' | 'ai';
+            /** Format: uuid */
+            actor_id: string | null;
+            actor_name: string | null;
+            note: string | null;
+            /** @enum {string} */
+            result: 'done' | 'failed';
+            error_code: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ConversationTransferList: {
+            data: components['schemas']['ConversationTransfer'][];
+            meta: components['schemas']['Meta'];
+        };
+        TransferConversationResponse: {
+            /**
+             * @example {
+             *       "transfer": {
+             *         "id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c70",
+             *         "kind": "transfer",
+             *         "from_department": {
+             *           "id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6e",
+             *           "code": "sales",
+             *           "name": "Satış"
+             *         },
+             *         "to_department": {
+             *           "id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f",
+             *           "code": "billing",
+             *           "name": "Muhasebe"
+             *         },
+             *         "reason": "transfer",
+             *         "actor_type": "user",
+             *         "actor_id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007",
+             *         "actor_name": "Mehmet Kaya",
+             *         "note": "Fatura sorusu",
+             *         "result": "done",
+             *         "error_code": null,
+             *         "created_at": "2026-12-22T09:30:04Z"
+             *       },
+             *       "conversation": {
+             *         "id": "019a8c2e-4f1b-7a0e-9c3d-5e7a1000000e",
+             *         "contact": {
+             *           "id": "019a8c2e-4f1b-7a09-9c3d-5e7a10000009",
+             *           "phone": "+905321234567",
+             *           "name": "Ayşe Yılmaz",
+             *           "profile_name": "Ayşe",
+             *           "opted_out": false,
+             *           "ai_disabled": false
+             *         },
+             *         "phone_number": {
+             *           "id": "019a8c2e-4f1b-7a04-9c3d-5e7a10000004",
+             *           "account_id": "019a8c2e-4f1b-7a0f-9c3d-5e7a1000000f",
+             *           "display_phone_number": "+90 212 555 01 23",
+             *           "verified_name": "Messora Demo"
+             *         },
+             *         "status": "open",
+             *         "assignee": null,
+             *         "unread_count": 2,
+             *         "last_message_at": "2026-11-25T08:41:00Z",
+             *         "last_inbound_at": "2026-11-25T08:41:00Z",
+             *         "window_open": true,
+             *         "window_expires_at": "2026-11-26T08:41:00Z",
+             *         "last_message": {
+             *           "direction": "inbound",
+             *           "type": "text",
+             *           "body": "Siparişim ne zaman gelir?",
+             *           "status": "received"
+             *         },
+             *         "closed_at": null,
+             *         "created_at": "2026-11-20T12:00:00Z",
+             *         "owner_type": "human",
+             *         "ai_mode": "suggest",
+             *         "ai_status": "idle",
+             *         "ai_status_detail": null,
+             *         "ai_profile_id": "019a8c2e-4f1b-7a20-9c3d-5e7a10000020",
+             *         "pending_handoff_id": null,
+             *         "routing_state": "placed",
+             *         "routing_reason": "transfer",
+             *         "department": {
+             *           "id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f",
+             *           "code": "billing",
+             *           "name": "Muhasebe"
+             *         },
+             *         "access": "read_only"
+             *       }
+             *     }
+             */
+            data: {
+                transfer: components['schemas']['ConversationTransfer'];
+                conversation: components['schemas']['Conversation'];
+            };
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "user_id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007",
+         *       "status": "break",
+         *       "back_at": "2026-12-22T13:30:00Z",
+         *       "auto": false,
+         *       "updated_at": "2026-12-22T13:00:00Z"
+         *     }
+         */
+        MemberStatus: {
+            /** Format: uuid */
+            user_id: string;
+            status: components['schemas']['MemberStatusValue'];
+            /** Format: date-time */
+            back_at: string | null;
+            auto: boolean;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @enum {string} */
+        MemberStatusValue: 'available' | 'busy' | 'break' | 'offline';
+        /**
+         * @example {
+         *       "status": "break",
+         *       "back_at": "2026-12-22T13:30:00Z"
+         *     }
+         */
+        MemberStatusInput: {
+            status: components['schemas']['MemberStatusValue'];
+            /** Format: date-time */
+            back_at?: string;
+        };
+        MemberStatusResponse: {
+            data: components['schemas']['MemberStatus'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "user_id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007",
+         *       "name": "Mehmet Kaya",
+         *       "role": "member",
+         *       "status": "available",
+         *       "back_at": null,
+         *       "open_count": 3
+         *     }
+         */
+        DepartmentPresence: {
+            /** Format: uuid */
+            user_id: string;
+            name: string;
+            /** @enum {string} */
+            role: 'lead' | 'member';
+            status: components['schemas']['MemberStatusValue'];
+            /** Format: date-time */
+            back_at: string | null;
+            open_count: number;
+        };
+        DepartmentPresenceList: {
+            data: components['schemas']['DepartmentPresence'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "user_id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007",
+         *       "name": "Mehmet Kaya",
+         *       "status": "available",
+         *       "seconds": 25200
+         *     }
+         */
+        PresenceReportRow: {
+            /** Format: uuid */
+            user_id: string;
+            name: string;
+            status: components['schemas']['MemberStatusValue'];
+            /** Format: int64 */
+            seconds: number;
+        };
+        PresenceReportList: {
+            data: components['schemas']['PresenceReportRow'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "ticket_priority": null,
+         *       "first_response_minutes": 30,
+         *       "next_response_minutes": 60,
+         *       "resolution_minutes": 1440,
+         *       "warn_before_minutes": 15
+         *     }
+         */
+        SLAPolicy: {
+            /** @description The ticket priority the row is for; null for conversations and every priority without a row. */
+            ticket_priority: components['schemas']['TicketPriority'] | null;
+            first_response_minutes: number | null;
+            next_response_minutes: number | null;
+            /** @description Tickets only. */
+            resolution_minutes: number | null;
+            warn_before_minutes: number;
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "ticket_priority": null,
+         *           "first_response_minutes": 30,
+         *           "next_response_minutes": 60,
+         *           "resolution_minutes": 1440,
+         *           "warn_before_minutes": 15
+         *         }
+         *       ]
+         *     }
+         */
+        SLAPolicyList: {
+            data: components['schemas']['SLAPolicy'][];
+        };
+        /**
+         * @example {
+         *       "policies": [
+         *         {
+         *           "ticket_priority": null,
+         *           "first_response_minutes": 30,
+         *           "next_response_minutes": 60,
+         *           "resolution_minutes": 1440,
+         *           "warn_before_minutes": 15
+         *         },
+         *         {
+         *           "ticket_priority": "urgent",
+         *           "first_response_minutes": 10,
+         *           "next_response_minutes": 20,
+         *           "resolution_minutes": 240,
+         *           "warn_before_minutes": 5
+         *         }
+         *       ]
+         *     }
+         */
+        SetSLAPoliciesRequest: {
+            policies: components['schemas']['SLAPolicy'][];
+        };
+        /**
+         * @example {
+         *       "id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000021",
+         *       "kind": "first_response",
+         *       "state": "running",
+         *       "target_minutes": 30,
+         *       "started_at": "2026-12-21T09:10:00Z",
+         *       "due_at": "2026-12-21T09:40:00Z",
+         *       "breached": false,
+         *       "breached_at": null,
+         *       "met_at": null
+         *     }
+         */
+        SLAClock: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: 'first_response' | 'next_response' | 'resolution';
+            /** @enum {string} */
+            state: 'running' | 'paused' | 'met' | 'breached' | 'stopped';
+            target_minutes: number;
+            /** Format: date-time */
+            started_at: string;
+            /**
+             * Format: date-time
+             * @description While the clock runs: when the target passes.
+             */
+            due_at: string | null;
+            breached: boolean;
+            /** Format: date-time */
+            breached_at: string | null;
+            /** Format: date-time */
+            met_at: string | null;
+        };
+        /**
+         * @example {
+         *       "open": true,
+         *       "expires_at": "2026-12-22T09:10:00Z"
+         *     }
+         */
+        ServiceWindow: {
+            open: boolean;
+            /** Format: date-time */
+            expires_at: string | null;
+        };
+        SLAStatus: {
+            clocks: components['schemas']['SLAClock'][];
+            window: components['schemas']['ServiceWindow'] | null;
+        };
+        /**
+         * @example {
+         *       "data": {
+         *         "clocks": [
+         *           {
+         *             "id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000021",
+         *             "kind": "first_response",
+         *             "state": "running",
+         *             "target_minutes": 30,
+         *             "started_at": "2026-12-21T09:10:00Z",
+         *             "due_at": "2026-12-21T09:40:00Z",
+         *             "breached": false,
+         *             "breached_at": null,
+         *             "met_at": null
+         *           }
+         *         ],
+         *         "window": {
+         *           "open": true,
+         *           "expires_at": "2026-12-22T09:10:00Z"
+         *         }
+         *       }
+         *     }
+         */
+        SLAStatusResponse: {
+            data: components['schemas']['SLAStatus'];
+        };
+        /**
+         * @example {
+         *       "day": "2026-12-21",
+         *       "department_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f",
+         *       "assignee_id": null,
+         *       "breaches": 3
+         *     }
+         */
+        SLAReportRow: {
+            /** Format: date */
+            day: string;
+            /** Format: uuid */
+            department_id: string;
+            /** Format: uuid */
+            assignee_id: string | null;
+            /** Format: int64 */
+            breaches: number;
+        };
+        /**
+         * @example {
+         *       "data": [
+         *         {
+         *           "day": "2026-12-21",
+         *           "department_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f",
+         *           "assignee_id": null,
+         *           "breaches": 3
+         *         }
+         *       ]
+         *     }
+         */
+        SLAReportList: {
+            data: components['schemas']['SLAReportRow'][];
+        };
+        /**
+         * @example {
+         *       "department_ids": [
+         *         "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f"
+         *       ]
+         *     }
+         */
+        TemplateDepartmentsInput: {
+            department_ids: string[];
+        };
+        DepartmentRefList: {
+            /**
+             * @example [
+             *       {
+             *         "id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f",
+             *         "code": "billing",
+             *         "name": "Muhasebe"
+             *       }
+             *     ]
+             */
+            data: components['schemas']['DepartmentRef'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "department": "billing",
+         *       "assignee": "ayse@example.com",
+         *       "note": "invoice question"
+         *     }
+         */
+        ClassifierAnswer: {
+            /** @description A department's code or id. */
+            department: string;
+            /** @description A member's user id or e-mail. */
+            assignee?: string;
+            note?: string;
+        };
+        RouteConversationResponse: {
+            /**
+             * @example {
+             *       "conversation": {
+             *         "id": "019a8c2e-4f1b-7a0e-9c3d-5e7a1000000e",
+             *         "contact": {
+             *           "id": "019a8c2e-4f1b-7a09-9c3d-5e7a10000009",
+             *           "phone": "+905321234567",
+             *           "name": "Ayşe Yılmaz",
+             *           "profile_name": "Ayşe",
+             *           "opted_out": false,
+             *           "ai_disabled": false
+             *         },
+             *         "phone_number": {
+             *           "id": "019a8c2e-4f1b-7a04-9c3d-5e7a10000004",
+             *           "account_id": "019a8c2e-4f1b-7a0f-9c3d-5e7a1000000f",
+             *           "display_phone_number": "+90 212 555 01 23",
+             *           "verified_name": "Messora Demo"
+             *         },
+             *         "status": "open",
+             *         "assignee": {
+             *           "id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007",
+             *           "name": "Mehmet Kaya"
+             *         },
+             *         "unread_count": 2,
+             *         "last_message_at": "2026-11-25T08:41:00Z",
+             *         "last_inbound_at": "2026-11-25T08:41:00Z",
+             *         "window_open": true,
+             *         "window_expires_at": "2026-11-26T08:41:00Z",
+             *         "last_message": {
+             *           "direction": "inbound",
+             *           "type": "text",
+             *           "body": "Siparişim ne zaman gelir?",
+             *           "status": "received"
+             *         },
+             *         "closed_at": null,
+             *         "created_at": "2026-11-20T12:00:00Z",
+             *         "owner_type": "human",
+             *         "ai_mode": "suggest",
+             *         "ai_status": "idle",
+             *         "ai_status_detail": null,
+             *         "ai_profile_id": "019a8c2e-4f1b-7a20-9c3d-5e7a10000020",
+             *         "pending_handoff_id": null,
+             *         "routing_state": "placed",
+             *         "routing_reason": "external",
+             *         "department": {
+             *           "id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f",
+             *           "code": "billing",
+             *           "name": "Muhasebe"
+             *         }
+             *       },
+             *       "routing_reason": "external"
+             *     }
+             */
+            data: {
+                conversation: components['schemas']['Conversation'];
+                /** @enum {string} */
+                routing_reason: 'external';
+            };
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "text": "Faturam yanlış geldi"
+         *     }
+         */
+        DepartmentClassifierTestInput: {
+            text: string;
+            /**
+             * Format: uuid
+             * @description The receiving number the request names.
+             */
+            phone_number_id?: string;
+        };
+        /**
+         * @example {
+         *       "outcome": "ok",
+         *       "latency_ms": 184,
+         *       "http_status": 200,
+         *       "answer": {
+         *         "department": "billing"
+         *       },
+         *       "department": {
+         *         "id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f",
+         *         "code": "billing",
+         *         "name": "Muhasebe"
+         *       }
+         *     }
+         */
+        DepartmentClassifierTestResult: {
+            /** @enum {string} */
+            outcome:
+                | 'ok'
+                | 'timeout'
+                | 'http_error'
+                | 'invalid_json'
+                | 'unknown_department';
+            latency_ms: number;
+            http_status: number | null;
+            answer: components['schemas']['ClassifierAnswer'] | null;
+            department: components['schemas']['DepartmentRef'] | null;
+        };
+        DepartmentClassifierTestResponse: {
+            data: components['schemas']['DepartmentClassifierTestResult'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "url": "https://crm.example.com/messora/route",
+         *       "mode": "direct",
+         *       "timeout_ms": 3000,
+         *       "wait_seconds": 60,
+         *       "send_phone": true,
+         *       "contact_fields": [
+         *         "customer_no"
+         *       ],
+         *       "secret_set": true,
+         *       "secret_preview": "x9Kq",
+         *       "breaker_open_until": null
+         *     }
+         */
+        DepartmentClassifier: {
+            url: string;
+            /** @enum {string} */
+            mode: 'direct' | 'webhook';
+            timeout_ms: number;
+            wait_seconds: number;
+            send_phone: boolean;
+            contact_fields: string[];
+            secret_set: boolean;
+            /** @description The secret's last four characters. */
+            secret_preview: string | null;
+            /** Format: date-time */
+            breaker_open_until: string | null;
+        };
+        DepartmentClassifierResponse: {
+            data: components['schemas']['DepartmentClassifier'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "url": "https://crm.example.com/messora/route",
+         *       "mode": "direct",
+         *       "timeout_ms": 3000,
+         *       "send_phone": false,
+         *       "contact_fields": [
+         *         "customer_no"
+         *       ]
+         *     }
+         */
+        DepartmentClassifierInput: {
+            url: string;
+            /** @enum {string} */
+            mode: 'direct' | 'webhook';
+            timeout_ms?: number;
+            wait_seconds?: number;
+            send_phone?: boolean;
+            contact_fields?: string[];
+        };
+        DepartmentClassifierSecretResponse: {
+            /**
+             * @example {
+             *       "secret": "mcls_example-signing-secret",
+             *       "classifier": {
+             *         "url": "https://crm.example.com/messora/route",
+             *         "mode": "direct",
+             *         "timeout_ms": 3000,
+             *         "wait_seconds": 60,
+             *         "send_phone": true,
+             *         "contact_fields": [],
+             *         "secret_set": true,
+             *         "secret_preview": "cret",
+             *         "breaker_open_until": null
+             *       }
+             *     }
+             */
+            data: {
+                /** @description The new signing secret; shown once. */
+                secret: string;
+                classifier: components['schemas']['DepartmentClassifier'];
+            };
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c90",
+         *       "conversation_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c91",
+         *       "mode": "direct",
+         *       "test": false,
+         *       "latency_ms": 240,
+         *       "outcome": "ok",
+         *       "http_status": 200,
+         *       "department_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f",
+         *       "created_at": "2026-12-22T09:30:04Z"
+         *     }
+         */
+        DepartmentClassifierCall: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            conversation_id: string | null;
+            /** @enum {string} */
+            mode: 'direct' | 'webhook';
+            test: boolean;
+            latency_ms: number;
+            /** @enum {string} */
+            outcome:
+                | 'ok'
+                | 'timeout'
+                | 'http_error'
+                | 'invalid_json'
+                | 'unknown_department'
+                | 'breaker_open'
+                | 'late'
+                | 'not_member';
+            http_status: number | null;
+            /** Format: uuid */
+            department_id: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        DepartmentClassifierCallList: {
+            data: components['schemas']['DepartmentClassifierCall'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "completed_at": "2026-12-22T09:30:00Z",
+         *       "backfill": {
+         *         "pending": 120,
+         *         "placed": 500
+         *       }
+         *     }
+         */
+        DepartmentSetup: {
+            /** Format: date-time */
+            completed_at: string | null;
+            backfill: {
+                /** @description Open conversations still without a department */
+                pending: number;
+                /** @description Conversations the setup placed so far */
+                placed: number;
+            };
+        };
+        DepartmentSetupResponse: {
+            data: components['schemas']['DepartmentSetup'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "default_department_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f",
+         *       "ai_reply": "off"
+         *     }
+         */
+        DepartmentSetupInput: {
+            /** Format: uuid */
+            default_department_id: string;
+            /** @enum {string} */
+            ai_reply: 'on' | 'off';
+        };
+        /**
+         * @example {
+         *       "placed": 500,
+         *       "by_reason": {
+         *         "number": 120,
+         *         "tag": 30,
+         *         "default": 350
+         *       }
+         *     }
+         */
+        DepartmentSetupResult: {
+            /** @description Conversations placed in the first batch */
+            placed: number;
+            by_reason: {
+                number: number;
+                tag: number;
+                default: number;
+            };
+        };
+        DepartmentSetupResultResponse: {
+            data: components['schemas']['DepartmentSetupResult'];
+            meta: components['schemas']['Meta'];
+        };
+        DepartmentRoutingResponse: {
+            data: components['schemas']['DepartmentRouting'];
+            meta: components['schemas']['Meta'];
         };
         QuickReplyResponse: {
             data: components['schemas']['QuickReply'];
@@ -16204,6 +18170,11 @@ export interface components {
              */
             credits: number;
             avg_latency_ms: number;
+            /**
+             * Format: int64
+             * @description Routing answers (purpose route) below the confidence threshold or unsure.
+             */
+            unsure_count: number;
         };
         AIUsageGroup: components['schemas']['AIUsageTotals'] & {
             /** @description The model (kind/model), provider id, `messora_ai` (calls paid with AI credits, for the model and provider groups), purpose, campaign id (empty = outside campaigns) or day (YYYY-MM-DD). */
@@ -16927,6 +18898,34 @@ export interface components {
              * @description An escalation nobody took yet (see /handoffs).
              */
             pending_handoff_id: string | null;
+            /** @description The department holding the conversation (Departments mode of the Departmanlar extension only). */
+            department?: components['schemas']['DepartmentRef'] | null;
+            /**
+             * @description Department routing (Departments mode only); `pending` while it is being routed.
+             * @enum {string}
+             */
+            routing_state?: 'none' | 'pending' | 'placed';
+            /**
+             * @description How it reached its department (Departments mode only).
+             * @enum {string|null}
+             */
+            routing_reason?:
+                | 'sticky'
+                | 'number'
+                | 'tag'
+                | 'ai'
+                | 'external'
+                | 'default'
+                | 'manual'
+                | 'transfer'
+                | 'campaign'
+                | 'archive'
+                | null;
+            /**
+             * @description What the caller may do (Departments mode only): `read_only` after the conversation was transferred away from the caller's department (replies and changes are refused).
+             * @enum {string}
+             */
+            access?: 'full' | 'read_only';
         };
         ConversationResponse: {
             data: components['schemas']['Conversation'];
@@ -17420,8 +19419,10 @@ export interface components {
          *         "id": "0195f0c2-0000-7000-8000-000000000001",
          *         "name": "Ayşe"
          *       },
-         *       "body": "Müşteri VIP; kargo ücretini sorarsa ücretsiz olduğunu söyle.",
+         *       "body": "Müşteri VIP; kargo ücretini sorarsa ücretsiz olduğunu söyle. @satis",
          *       "for_ai": true,
+         *       "audience": "company",
+         *       "department": null,
          *       "created_at": "2026-11-25T14:30:00Z"
          *     }
          */
@@ -17434,13 +19435,280 @@ export interface components {
             body: string;
             /** @description Given to the AI as an instruction from the team. */
             for_ai: boolean;
+            audience: components['schemas']['NoteAudience'];
+            /** @description The department of a department note (departments-notes). Only its members and members who read every conversation see such a note while the extension is active. */
+            department?: components['schemas']['DepartmentRef'] | null;
             /** Format: date-time */
             created_at: string;
         };
+        /** @enum {string} */
+        TicketStatus:
+            | 'open'
+            | 'waiting_customer'
+            | 'waiting_internal'
+            | 'resolved'
+            | 'closed';
+        /** @enum {string} */
+        TicketPriority: 'low' | 'normal' | 'high' | 'urgent';
+        TicketContact: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            phone: string | null;
+        };
+        /**
+         * @example {
+         *       "id": "019b2c3d-0000-7000-8000-000000000101",
+         *       "number": 1001,
+         *       "subject": "Kargo hasarlı geldi",
+         *       "status": "open",
+         *       "priority": "high",
+         *       "department": {
+         *         "id": "019b2c3d-0000-7000-8000-000000000201",
+         *         "code": "support",
+         *         "name": "Destek"
+         *       },
+         *       "assignee": {
+         *         "id": "019b2c3d-0000-7000-8000-000000000301",
+         *         "name": "Ayşe"
+         *       },
+         *       "contact": {
+         *         "id": "019b2c3d-0000-7000-8000-000000000401",
+         *         "name": "Mehmet",
+         *         "phone": "+905321234567"
+         *       },
+         *       "conversation_id": "019b2c3d-0000-7000-8000-000000000501",
+         *       "created_by": "019b2c3d-0000-7000-8000-000000000301",
+         *       "created_at": "2026-12-22T09:30:00Z",
+         *       "updated_at": "2026-12-22T09:30:00Z",
+         *       "resolved_at": null,
+         *       "closed_at": null
+         *     }
+         */
+        Ticket: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: int64
+             * @description The company's ticket number, from 1001.
+             */
+            number: number;
+            subject: string;
+            status: components['schemas']['TicketStatus'];
+            priority: components['schemas']['TicketPriority'];
+            department: components['schemas']['DepartmentRef'] | null;
+            assignee: components['schemas']['UserRef'] | null;
+            contact: components['schemas']['TicketContact'];
+            /** Format: uuid */
+            conversation_id: string | null;
+            /** Format: uuid */
+            created_by: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: date-time */
+            resolved_at: string | null;
+            /** Format: date-time */
+            closed_at: string | null;
+        };
+        TicketResponse: {
+            data: components['schemas']['Ticket'];
+            meta: components['schemas']['Meta'];
+        };
+        TicketListResponse: {
+            data: components['schemas']['Ticket'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "subject": "Kargo hasarlı geldi",
+         *       "priority": "high",
+         *       "contact_id": "019b2c3d-0000-7000-8000-000000000401",
+         *       "conversation_id": "019b2c3d-0000-7000-8000-000000000501"
+         *     }
+         */
+        CreateTicketRequest: {
+            subject: string;
+            priority?: components['schemas']['TicketPriority'];
+            /** Format: uuid */
+            contact_id: string;
+            /** Format: uuid */
+            conversation_id?: string;
+            /** Format: uuid */
+            department_id?: string;
+            /** Format: uuid */
+            assignee_id?: string;
+        };
+        /**
+         * @example {
+         *       "status": "waiting_customer",
+         *       "priority": "urgent"
+         *     }
+         */
+        UpdateTicketRequest: {
+            subject?: string;
+            status?: components['schemas']['TicketStatus'];
+            priority?: components['schemas']['TicketPriority'];
+            /** Format: uuid */
+            department_id?: string;
+            /** @description Takes the ticket out of its department. */
+            clear_department?: boolean;
+            /** Format: uuid */
+            assignee_id?: string;
+            /** @description Unassigns the ticket. */
+            clear_assignee?: boolean;
+        };
+        /**
+         * @example {
+         *       "phone_number_id": "019b2c3d-0000-7000-8000-000000000601",
+         *       "message": {
+         *         "type": "template",
+         *         "template": {
+         *           "name": "order_update",
+         *           "language": "tr"
+         *         }
+         *       }
+         *     }
+         */
+        TicketMessageRequest: {
+            message: components['schemas']['ReplyRequest'];
+            /**
+             * Format: uuid
+             * @description The company's number to write from; required when the ticket has no conversation.
+             */
+            phone_number_id?: string;
+        };
+        /**
+         * @example {
+         *       "message_ids": [
+         *         "019b2c3d-0000-7000-8000-000000000701"
+         *       ]
+         *     }
+         */
+        LinkTicketMessagesRequest: {
+            message_ids: string[];
+        };
+        /**
+         * @example {
+         *       "data": {
+         *         "linked": 1,
+         *         "message_ids": [
+         *           "019b2c3d-0000-7000-8000-000000000701"
+         *         ]
+         *       },
+         *       "meta": {
+         *         "request_id": "req_01"
+         *       }
+         *     }
+         */
+        TicketLinksResponse: {
+            data: {
+                /** @description How many of the messages were newly linked. */
+                linked: number;
+                /** @description Every message linked to the ticket. */
+                message_ids: string[];
+            };
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "id": "019b2c3d-0000-7000-8000-000000000801",
+         *       "author": {
+         *         "id": "019b2c3d-0000-7000-8000-000000000301",
+         *         "name": "Ayşe"
+         *       },
+         *       "body": "Değişim için depoya sorduk. @lojistik",
+         *       "audience": "company",
+         *       "department": null,
+         *       "created_at": "2026-12-22T09:40:00Z"
+         *     }
+         */
+        TicketNote: {
+            /** Format: uuid */
+            id: string;
+            author: components['schemas']['UserRef'] | null;
+            body: string;
+            audience: components['schemas']['NoteAudience'];
+            department: components['schemas']['DepartmentRef'] | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        TicketNoteResponse: {
+            data: components['schemas']['TicketNote'];
+            meta: components['schemas']['Meta'];
+        };
+        TicketNoteListResponse: {
+            data: components['schemas']['TicketNote'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "body": "Depodan değişim onayı bekleniyor. @lojistik",
+         *       "audience": "company"
+         *     }
+         */
+        CreateTicketNoteRequest: {
+            body: string;
+            /** @description department keeps the note within the ticket's department. */
+            audience?: components['schemas']['NoteAudience'];
+        };
+        /**
+         * @example {
+         *       "id": "019b2c3d-0000-7000-8000-000000000901",
+         *       "kind": "status_changed",
+         *       "actor_type": "user",
+         *       "actor": {
+         *         "id": "019b2c3d-0000-7000-8000-000000000301",
+         *         "name": "Ayşe"
+         *       },
+         *       "data": {
+         *         "from": "open",
+         *         "to": "waiting_customer"
+         *       },
+         *       "created_at": "2026-12-22T09:45:00Z"
+         *     }
+         */
+        TicketEvent: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind:
+                | 'created'
+                | 'status_changed'
+                | 'priority_changed'
+                | 'assignee_changed'
+                | 'department_changed'
+                | 'subject_changed'
+                | 'messages_linked'
+                | 'message_sent'
+                | 'note_added'
+                | 'archive_moved';
+            /** @enum {string} */
+            actor_type: 'user' | 'system' | 'automation' | 'api_key';
+            actor: components['schemas']['UserRef'] | null;
+            data: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            created_at: string;
+        };
+        TicketEventListResponse: {
+            data: components['schemas']['TicketEvent'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @description Who sees an internal note: everyone who can read the conversation (company) or the conversation's department (department, with the departments-notes extension).
+         * @enum {string}
+         */
+        NoteAudience: 'company' | 'department';
         CreateConversationNoteRequest: {
+            /** @description "@name" mentions a member; with the departments-notes extension "@code" mentions a department, whose members who can read the conversation are notified. */
             body: string;
             /** @default false */
             for_ai: boolean;
+            /** @description department keeps the note within the conversation's department (departments-notes); ignored without the extension. */
+            audience?: components['schemas']['NoteAudience'];
         };
         ConversationNoteResponse: {
             data: components['schemas']['ConversationNote'];
@@ -17473,7 +19741,10 @@ export interface components {
             | 'message_failed'
             | 'contact_ai_disabled'
             | 'contact_ai_enabled'
-            | 'profile_completed';
+            | 'profile_completed'
+            | 'transferred'
+            | 'ai_profile_changed'
+            | 'automation_refused';
         /**
          * @example {
          *       "id": "0195f0c2-6b1e-7c4a-9d3e-2f1a4b5c6d7e",
@@ -17879,6 +20150,13 @@ export interface components {
              */
             eta_seconds?: number | null;
             reaction_map?: components['schemas']['ReactionMap'];
+            /**
+             * Format: uuid
+             * @description Departments mode: replies to the campaign go to this department while the reply window runs.
+             */
+            reply_department_id?: string | null;
+            /** @description Hours after a message of the campaign reached the customer during which a reply goes to reply_department_id. */
+            reply_window_hours?: number;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -17921,6 +20199,13 @@ export interface components {
              */
             max_mps?: number;
             reaction_map?: components['schemas']['ReactionMap'];
+            /**
+             * Format: uuid
+             * @description Departments mode only (422 otherwise): replies go to this active department.
+             */
+            reply_department_id?: string;
+            /** @description How long replies go to reply_department_id (default 72). */
+            reply_window_hours?: number;
         };
         /**
          * @example {
@@ -17951,6 +20236,14 @@ export interface components {
             max_mps?: number;
             clear_max_mps?: boolean;
             reaction_map?: components['schemas']['ReactionMap'];
+            /**
+             * Format: uuid
+             * @description Departments mode only (422 otherwise): replies go to this active department.
+             */
+            reply_department_id?: string;
+            /** @description Replies follow the normal routing again. */
+            clear_reply_department?: boolean;
+            reply_window_hours?: number;
         };
         /**
          * @example {
@@ -19701,7 +21994,7 @@ export interface components {
             };
             cooldown_seconds?: number;
         };
-        /** @description One step: reply, send_template, add_tag, remove_tag, add_to_group, set_field, condition (with if/then/else), http_request, send_email, delay, assign, close_conversation, mute, handoff_to_ai, handoff_to_human, add_internal_note, and the AI steps ai_generate_message, ai_analyze_message, ai_detect_intent, ai_extract_fields, ai_classify_segment, ai_auto_reply, ai_route_to_agent, ai_build_profile, and extension_action (extension, action, connection_id, params: an installed extension acts in the third party; omitted connection_id = the store of the event that started the run). HTTP, e-mail, message and AI steps accept retry {max, backoff}. Text values accept placeholders such as {{name}}, {{first_name}}, {{var1}}, {{message}}, {{var:<name>}} (run variables AI steps produce) and {{event:<key>}} (the values of an extension event). See docs/AUTOMATIONS.md. */
+        /** @description One step: reply, send_template, add_tag, remove_tag, add_to_group, set_field, condition (with if/then/else), http_request, send_email, delay, assign, close_conversation, mute, handoff_to_ai, handoff_to_human, add_internal_note, transfer_to_department (department_id, note; Departments mode: the conversation moves as a transfer by the automation; without the extension the step fails with extension_inactive), and the AI steps ai_generate_message, ai_analyze_message, ai_detect_intent, ai_extract_fields, ai_classify_segment, ai_auto_reply, ai_route_to_agent, ai_build_profile, and extension_action (extension, action, connection_id, params: an installed extension acts in the third party; omitted connection_id = the store of the event that started the run). HTTP, e-mail, message and AI steps accept retry {max, backoff}. Text values accept placeholders such as {{name}}, {{first_name}}, {{var1}}, {{message}}, {{var:<name>}} (run variables AI steps produce) and {{event:<key>}} (the values of an extension event). See docs/AUTOMATIONS.md. In Departments mode an assign step naming somebody outside the conversation's department fails with assignee_not_in_department and changes nothing; conditions can test conversation.department (equals / not_equals a department code). */
         AutomationStep: {
             type: string;
             /** @description Stable id of the step (unique within the automation; "trigger" is reserved). Optional: the server assigns one to steps without it. The canvas layout and run traces refer to steps by this id. */
@@ -19948,16 +22241,35 @@ export interface components {
             | 'contact.updated'
             | 'contact.opted_out'
             | 'contact.opted_in'
-            | 'template.status';
+            | 'template.status'
+            | 'approval.requested'
+            | 'approval.decided'
+            | 'department.created'
+            | 'department.updated'
+            | 'department.archived'
+            | 'conversation.routed'
+            | 'conversation.routing_requested'
+            | 'conversation.transferred'
+            | 'ticket.created'
+            | 'ticket.updated'
+            | 'ticket.status_changed'
+            | 'sla.warning'
+            | 'sla.breached';
         /**
          * @example {
          *       "type": "message.received",
-         *       "description": "A customer sent a message."
+         *       "description": "A customer sent a message.",
+         *       "available": true,
+         *       "extension": null
          *     }
          */
         WebhookEventTypeInfo: {
             type: components['schemas']['WebhookEventType'];
             description: string;
+            /** @description False while the extension the event belongs to is not active: nothing emits it; endpoints keep the subscription (shown as paused) and receive it again once the extension is active. */
+            available: boolean;
+            /** @description The extension the event comes with (null for the core). */
+            extension: string | null;
         };
         /**
          * @example {
@@ -27020,6 +29332,9 @@ export interface components {
         PhoneNumberId: string;
         TemplateId: string;
         OfferId: string;
+        ApprovalId: string;
+        ApprovalPolicyId: string;
+        DepartmentId: string;
         QuickReplyId: string;
         MessageId: string;
         ConversationId: string;
@@ -28494,7 +30809,23 @@ export interface operations {
                 from: string;
                 to: string;
                 group_by?:
-                    'model' | 'provider' | 'purpose' | 'campaign' | 'day';
+                    | 'model'
+                    | 'provider'
+                    | 'purpose'
+                    | 'campaign'
+                    | 'department'
+                    | 'day';
+                /** @description Only the requests of this purpose. */
+                purpose?:
+                    | 'reply'
+                    | 'suggest'
+                    | 'classify'
+                    | 'extract'
+                    | 'summarize'
+                    | 'automation'
+                    | 'test'
+                    | 'assistant'
+                    | 'route';
                 /** @description IANA time zone of the day groups (default UTC). */
                 tz?: string;
             };
@@ -29782,6 +32113,8 @@ export interface operations {
             query?: {
                 account_id?: string;
                 status?: string;
+                /** @description Departments mode: the templates the conversation's department may send (owners and admins see every template). Each template then lists its departments. */
+                conversation_id?: string;
             };
             header?: never;
             path?: never;
@@ -29828,6 +32161,15 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['TemplateResponse'];
+                };
+            };
+            /** @description Waiting for the company's approval; nothing was sent to Meta yet */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ApprovalRequestResponse'];
                 };
             };
             401: components['responses']['Unauthorized'];
@@ -29952,6 +32294,987 @@ export interface operations {
                     'application/json': components['schemas']['TemplateDraftResponse'];
                 };
             };
+            default: components['responses']['Error'];
+        };
+    };
+    listApprovalRequests: {
+        parameters: {
+            query?: {
+                mine?: boolean;
+                status?: components['schemas']['ApprovalStatus'];
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Requests */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ApprovalRequestListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
+    getApprovalRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approvalId: components['parameters']['ApprovalId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ApprovalRequestResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            404: components['responses']['NotFound'];
+            default: components['responses']['Error'];
+        };
+    };
+    decideApprovalRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approvalId: components['parameters']['ApprovalId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ApprovalDecisionInput'];
+            };
+        };
+        responses: {
+            /** @description The decided request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ApprovalRequestResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
+    cancelApprovalRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approvalId: components['parameters']['ApprovalId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cancelled request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ApprovalRequestResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            default: components['responses']['Error'];
+        };
+    };
+    listApprovalPolicies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rules */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ApprovalPolicyListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            default: components['responses']['Error'];
+        };
+    };
+    createApprovalPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ApprovalPolicyInput'];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ApprovalPolicyResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
+    deleteApprovalPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                policyId: components['parameters']['ApprovalPolicyId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            default: components['responses']['Error'];
+        };
+    };
+    listDepartments: {
+        parameters: {
+            query?: {
+                include_archived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Departments */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    createDepartment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['DepartmentInput'];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getDepartmentSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentSettingsResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    updateDepartmentSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['DepartmentSettingsUpdate'];
+            };
+        };
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentSettingsResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getDepartmentRouting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The routing settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentRoutingResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    updateDepartmentRouting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['DepartmentRoutingInput'];
+            };
+        };
+        responses: {
+            /** @description The routing settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentRoutingResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getDepartmentClassifier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The classifier settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentClassifierResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    updateDepartmentClassifier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['DepartmentClassifierInput'];
+            };
+        };
+        responses: {
+            /** @description The classifier settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentClassifierResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    rotateDepartmentClassifierSecret: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The new secret and the settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentClassifierSecretResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    testDepartmentClassifier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['DepartmentClassifierTestInput'];
+            };
+        };
+        responses: {
+            /** @description The test call's outcome */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentClassifierTestResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listDepartmentClassifierCalls: {
+        parameters: {
+            query?: {
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The calls */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentClassifierCallList'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getMyStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MemberStatusResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setMyStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MemberStatusInput'];
+            };
+        };
+        responses: {
+            /** @description The status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MemberStatusResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listDepartmentPresence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                departmentId: components['parameters']['DepartmentId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The members */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentPresenceList'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listSLAPolicies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                departmentId: components['parameters']['DepartmentId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The targets */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SLAPolicyList'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setSLAPolicies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                departmentId: components['parameters']['DepartmentId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['SetSLAPoliciesRequest'];
+            };
+        };
+        responses: {
+            /** @description The stored targets */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SLAPolicyList'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getSLAReport: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SLAReportList'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getPresenceReport: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PresenceReportList'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getDepartmentSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The setup state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentSetupResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    completeDepartmentSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['DepartmentSetupInput'];
+            };
+        };
+        responses: {
+            /** @description Departments mode runs; the first batch was placed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentSetupResultResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getDepartment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                departmentId: components['parameters']['DepartmentId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The department */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    deleteDepartment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                departmentId: components['parameters']['DepartmentId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    updateDepartment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                departmentId: components['parameters']['DepartmentId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['DepartmentUpdate'];
+            };
+        };
+        responses: {
+            /** @description The department */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    archiveDepartment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                departmentId: components['parameters']['DepartmentId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ArchiveDepartmentRequest'];
+            };
+        };
+        responses: {
+            /** @description The archived department and what moved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ArchiveDepartmentResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    restoreDepartment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                departmentId: components['parameters']['DepartmentId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The department */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setDepartmentMembers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                departmentId: components['parameters']['DepartmentId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['DepartmentMembersInput'];
+            };
+        };
+        responses: {
+            /** @description The department with its members */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setDefaultDepartment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                departmentId: components['parameters']['DepartmentId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The new default department */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setTemplateDepartments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateId: components['parameters']['TemplateId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['TemplateDepartmentsInput'];
+            };
+        };
+        responses: {
+            /** @description The template's departments */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentRefList'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
             default: components['responses']['Error'];
         };
     };
@@ -32842,6 +36165,10 @@ export interface operations {
                 ai?: 'ai' | 'waiting_human';
                 /** @description Customer service window. `open` — the 24-hour window is open (closing ones included); `closing` — open and ends within 4 hours; `closed` — expired or the customer never wrote. Omit for every conversation. */
                 window?: 'open' | 'closing' | 'closed';
+                /** @description Only the conversations of this department (Departmanlar extension). */
+                department_id?: string;
+                /** @description Only conversations whose department routing is running (Departmanlar extension; needs conversations.read_all, ignored otherwise). */
+                routing?: boolean;
                 /** @description Opaque cursor from `meta.next_cursor`. */
                 cursor?: components['parameters']['Cursor'];
                 limit?: components['parameters']['Limit'];
@@ -32986,6 +36313,498 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['ConversationResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    routeConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components['parameters']['ConversationId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ClassifierAnswer'];
+            };
+        };
+        responses: {
+            /** @description The conversation, placed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['RouteConversationResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    takeConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components['parameters']['ConversationId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The conversation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ConversationResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    transferConversation: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
+                'Idempotency-Key'?: components['parameters']['IdempotencyKey'];
+            };
+            path: {
+                conversationId: components['parameters']['ConversationId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['TransferConversationInput'];
+            };
+        };
+        responses: {
+            /** @description The transfer and the conversation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TransferConversationResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listTickets: {
+        parameters: {
+            query?: {
+                status?: components['schemas']['TicketStatus'];
+                priority?: components['schemas']['TicketPriority'];
+                department_id?: string;
+                /** @description `me`, `unassigned` or a user ID. */
+                assignee?: string;
+                contact_id?: string;
+                conversation_id?: string;
+                q?: string;
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tickets */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TicketListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    createTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CreateTicketRequest'];
+            };
+        };
+        responses: {
+            /** @description The ticket */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TicketResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The ticket */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TicketResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    updateTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdateTicketRequest'];
+            };
+        };
+        responses: {
+            /** @description The ticket */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TicketResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    sendTicketMessage: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
+                'Idempotency-Key'?: components['parameters']['IdempotencyKey'];
+            };
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['TicketMessageRequest'];
+            };
+        };
+        responses: {
+            /** @description Queued and linked */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['InboxMessageResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    linkTicketMessages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['LinkTicketMessagesRequest'];
+            };
+        };
+        responses: {
+            /** @description The ticket's linked messages */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TicketLinksResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listTicketNotes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Notes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TicketNoteListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    createTicketNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CreateTicketNoteRequest'];
+            };
+        };
+        responses: {
+            /** @description The note */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TicketNoteResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listTicketEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TicketEventListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getConversationSLA: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components['parameters']['ConversationId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The clocks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SLAStatusResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getTicketSLA: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components['parameters']['TicketId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The clocks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SLAStatusResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listConversationTickets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components['parameters']['ConversationId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tickets */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TicketListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listConversationTransfers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components['parameters']['ConversationId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The history */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ConversationTransferList'];
                 };
             };
             401: components['responses']['Unauthorized'];

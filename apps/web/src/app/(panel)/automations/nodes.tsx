@@ -13,6 +13,7 @@ import {
 import Link from 'next/link';
 import {
     AlertCircle,
+    ArrowRightLeft,
     BellOff,
     Bot,
     CircleCheck,
@@ -75,6 +76,7 @@ export const STEP_ICONS: Record<
     send_email: Mail,
     delay: Clock,
     assign: UserCheck,
+    transfer_to_department: ArrowRightLeft,
     close_conversation: CircleCheck,
     mute: BellOff,
     handoff_to_ai: Bot,
@@ -157,6 +159,7 @@ export type CanvasContextValue = {
     lookup: {
         groups: Map<string, string>;
         users: Map<string, string>;
+        departments?: Map<string, string>;
         extensions?: readonly ExtensionPoints[];
     };
     readOnly: boolean;

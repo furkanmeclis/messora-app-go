@@ -12,6 +12,7 @@ import { errorMessage } from '@/api/error-message';
 import { useCan } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
 import { formatWhen } from '@/features/notifications/center';
+import { MyApprovalRequests } from '@/features/tickets/my-requests';
 import { useI18n } from '@/i18n/i18n';
 import {
     Cell,
@@ -211,6 +212,7 @@ export function TemplateList({
 
     const header = (
         <View>
+            <MyApprovalRequests />
             <ChipBar label={t('templates.filters')}>
                 <FilterChip
                     testID="templates-status-all"

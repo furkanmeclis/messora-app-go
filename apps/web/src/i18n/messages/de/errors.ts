@@ -426,6 +426,29 @@ const errors: Messages['errors'] = {
         'Diese Erweiterung ist in Ihrem Tarif kostenpflichtig; kaufen Sie sie zuerst im Market.',
     EXTENSION_HAS_DEPENDENTS:
         'Andere installierte Erweiterungen benötigen diese; entfernen Sie sie zuerst.',
+    REQUESTER_GONE:
+        'Das anfragende Mitglied kann im Workspace nicht mehr handeln.',
+    DEPARTMENT_LEAD_NOT_ALLOWED:
+        'Abteilungsleitungen können das nicht ändern; Inhaber oder Admins schon.',
+    DEPARTMENT_LAST_LEAD: 'Eine Abteilung behält mindestens eine Leitung.',
+    DEPARTMENT_CODE_TAKEN:
+        'Eine andere Abteilung verwendet diesen Code bereits.',
+    DEPARTMENT_IS_DEFAULT:
+        'Die Standardabteilung kann nicht archiviert werden; machen Sie zuerst eine andere zum Standard.',
+    DEPARTMENT_HAS_OPEN_CONVERSATIONS:
+        'Die Abteilung hat noch offene Gespräche; übergeben oder schließen Sie sie zuerst.',
+    DEPARTMENT_ARCHIVED:
+        'Diese Abteilung ist archiviert; stellen Sie sie zuerst wieder her.',
+    DEPARTMENT_DEFAULT_REQUIRED:
+        'Wählen Sie eine Standardabteilung, bevor Sie die Einrichtung abschließen.',
+    CONVERSATION_READ_ONLY:
+        'Sie können dieses Gespräch lesen, aber nicht bearbeiten: Es wurde an eine andere Abteilung übergeben.',
+    ROUTING_NOT_PENDING: 'Das Gespräch wartet nicht mehr auf das Routing.',
+    DEPARTMENTS_MODE_OFF:
+        'Schließen Sie zuerst die Einrichtung der Abteilungen ab.',
+    CONVERSATION_TAKEN: 'Jemand hat dieses Gespräch bereits übernommen.',
+    DEPARTMENT_IN_USE:
+        'Die Abteilung hatte bereits Gespräche oder Tickets; archivieren Sie sie stattdessen.',
     IYS_EXTENSION_REQUIRED:
         'Marketingvorlagen an türkische (+90) Nummern erfordern die İYS-Erweiterung oder eine erfasste Marketingeinwilligung. Installieren Sie İYS (kostenlos) oder senden Sie nur an Personen mit Einwilligung.',
     IYS_REFUSED:

@@ -1,0 +1,10 @@
+{
+  "name": "Reparti: ticket",
+  "summary": "Trasformi le conversazioni in ticket con stato, priorità e responsabile.",
+  "description": "Apra ticket dalle conversazioni, assegni stato, priorità e responsabile in un reparto e li segua fino alla fine. Fa parte del pacchetto Reparti: installi prima Reparti.",
+  "privacy.purpose.stored": "I ticket, i cambi di stato e i commenti, conservati finché non li elimina, anche dopo la rimozione dell’estensione.",
+  "privacy.role": "Lei è titolare dei dati del Suo spazio di lavoro; Messora li tratta per Suo conto, come il resto dello spazio di lavoro.",
+  "privacy.not.sell": "Messora non vende mai i Suoi dati né li condivide a fini pubblicitari.",
+  "privacy.not.train": "Messora non utilizza i Suoi dati per addestrare modelli di IA.",
+  "privacy.responsibility.sub": "Chi vede cosa dipende dai Suoi reparti e ruoli: mantenga aggiornate le appartenenze."
+}

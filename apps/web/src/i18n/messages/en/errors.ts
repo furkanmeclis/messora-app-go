@@ -364,6 +364,26 @@ const errors = {
         'This extension is sold on your plan; buy it in the Market first.',
     EXTENSION_HAS_DEPENDENTS:
         'Other installed extensions need this one; remove them first.',
+    REQUESTER_GONE: 'The member who asked can no longer act in the workspace.',
+    DEPARTMENT_LEAD_NOT_ALLOWED:
+        'Department leads cannot change this; an owner or admin can.',
+    DEPARTMENT_LAST_LEAD: 'A department keeps at least one lead.',
+    DEPARTMENT_CODE_TAKEN: 'Another department already uses this code.',
+    DEPARTMENT_IS_DEFAULT:
+        'The default department cannot be archived; make another one the default first.',
+    DEPARTMENT_HAS_OPEN_CONVERSATIONS:
+        'The department still has open conversations; transfer or close them first.',
+    DEPARTMENT_ARCHIVED: 'This department is archived; restore it first.',
+    DEPARTMENT_DEFAULT_REQUIRED:
+        'Choose a default department before finishing the setup.',
+    CONVERSATION_READ_ONLY:
+        'You can read this conversation but not act on it: it was transferred to another department.',
+    ROUTING_NOT_PENDING:
+        'The conversation is not waiting for routing any more.',
+    DEPARTMENTS_MODE_OFF: 'Finish the departments setup first.',
+    CONVERSATION_TAKEN: 'Somebody has this conversation already.',
+    DEPARTMENT_IN_USE:
+        'The department has held conversations or tickets; archive it instead.',
     IYS_EXTENSION_REQUIRED:
         'Marketing templates to Turkish (+90) numbers need the İYS extension or recorded marketing consent. Install İYS (free) or send only to people who consented.',
     IYS_REFUSED: 'İYS shows that this number refused marketing messages (RET).',

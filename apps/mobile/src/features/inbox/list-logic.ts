@@ -1,5 +1,7 @@
+import type { InfiniteData, QueryClient } from '@tanstack/react-query';
+
 import type { Schemas } from '@/api/client';
-import type { ConversationFilters } from '@/api/keys';
+import { qk, type ConversationFilters } from '@/api/keys';
 import type { Translate } from '@/i18n/translate';
 
 import { kindLabel, ticks } from './format';
@@ -104,4 +106,74 @@ export function rowPreview(
         icon,
         text,
     };
+}
+
+/** The fields of a conversation.updated event the visibility rule needs. */
+export type VisibilityEvent = {
+    conversation_id: string;
+    department_id: string | null;
+    assignee_id: string | null;
+    routing_state: string;
+};
+
+export type VisibilityMe = {
+    id: string;
+    /** The ids of the departments the member belongs to. */
+    departments: string[];
+    /** conversations.read_all: everything stays. */
+    readAll: boolean;
+};
+
+/**
+ * Departments mode: whether row stays visible to the member after ev (the
+ * panel's shouldDropRow, inverted). The server decides; this only drops a
+ * row at once when an event shows it left the member's scope.
+ */
+export function visibleAfterEvent(
+    row: { id: string },
+    ev: VisibilityEvent,
+    me: VisibilityMe,
+): boolean {
+    if (ev.conversation_id !== row.id || me.readAll) return true;
+    if (ev.routing_state === 'pending') return false;
+    if (ev.assignee_id === me.id) return true;
+    // Without a department the usual rule: mine or nobody's.
+    if (ev.department_id === null) return ev.assignee_id === null;
+    return me.departments.includes(ev.department_id);
+}
+
+/**
+ * Removes a conversation the member may no longer read from the local
+ * (persisted) cache: its own entry, messages, notes and events, and its
+ * rows in every cached list. Called when an event says it left the
+ * member's scope or GET /conversations/{id} answers 404.
+ */
+export function purgeConversation(
+    queryClient: QueryClient,
+    ws: string,
+    id: string,
+    /** The open conversation's own query (it shows its 404) stays. */
+    keepEntry = false,
+) {
+    if (keepEntry)
+        for (const key of [
+            qk.messages(ws, id),
+            qk.notes(ws, id),
+            qk.events(ws, id),
+        ])
+            queryClient.removeQueries({ queryKey: key });
+    else queryClient.removeQueries({ queryKey: qk.conversation(ws, id) });
+    queryClient.setQueriesData<
+        InfiniteData<{ data: { id: string }[]; next?: string | null }>
+    >(
+        { queryKey: qk.conversations(ws) },
+        (data) =>
+            data && {
+                ...data,
+                pages: data.pages.map((p) => ({
+                    ...p,
+                    data: p.data.filter((c) => c.id !== id),
+                })),
+            },
+    );
 }

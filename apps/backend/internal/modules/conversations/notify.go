@@ -57,8 +57,9 @@ func notifyHandedOver(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conver
 }
 
 // notifyMentions tells the members an internal note mentions (@name) who
-// may open the conversation, except its author.
-func notifyMentions(ctx context.Context, tx pgx.Tx, q *db.Queries, p *principal.Principal, c db.Conversation, note db.ConversationNote) error {
+// may open the conversation (at least read-only, the inbox's one rule),
+// except its author.
+func (s *Service) notifyMentions(ctx context.Context, tx pgx.Tx, q *db.Queries, p *principal.Principal, c db.Conversation, note db.ConversationNote) error {
 	rows, err := q.ListMentionCandidates(ctx)
 	if err != nil {
 		return err
@@ -74,8 +75,13 @@ func notifyMentions(ctx context.Context, tx pgx.Tx, q *db.Queries, p *principal.
 		if p != nil && p.Kind == principal.KindUser && id == p.ID {
 			continue
 		}
-		// Agents see unassigned conversations and their own only.
-		if !reads[id] && c.AssigneeID != nil && *c.AssigneeID != id {
+		v, err := s.memberViewer(ctx, q, id, reads[id])
+		if err != nil {
+			return err
+		}
+		if a, err := accessOf(ctx, q, v, c); err != nil {
+			return err
+		} else if a == AccessNone {
 			continue
 		}
 		users = append(users, id)
@@ -87,6 +93,43 @@ func notifyMentions(ctx context.Context, tx pgx.Tx, q *db.Queries, p *principal.
 		Params: map[string]string{"actor": actorName(p), "preview": notePreview(note.Body)},
 		Link:   conversationLink(c.ID), GroupKey: c.ID.String(), Key: "note:" + note.ID.String(),
 		Data: map[string]string{"conversation_id": c.ID.String(), "note_id": note.ID.String()}})
+}
+
+// memberViewer is a member who can read conversations (readsAll: with
+// read_all) as a viewer, without loading their principal.
+func (s *Service) memberViewer(ctx context.Context, q *db.Queries, id uuid.UUID, readsAll bool) (Viewer, error) {
+	v := Viewer{UserID: id, SeesAll: readsAll, CanRead: true}
+	if readsAll {
+		return v, nil
+	}
+	mode, err := s.DepartmentsMode(ctx)
+	if err != nil || !mode {
+		return v, err
+	}
+	v.DeptMode = true
+	v.Departments, err = q.ListUserDepartmentIDs(ctx, id)
+	return v, err
+}
+
+// SetMemberPrincipal installs how a member's principal is loaded
+// (identity.Service.MemberPrincipal), for CanUserRead.
+func (s *Service) SetMemberPrincipal(fn func(ctx context.Context, userID uuid.UUID) (*principal.Principal, error)) {
+	s.memberPrincipal = fn
+}
+
+// CanUserRead reports whether the member may read the conversation (at
+// least read-only). A member who cannot be loaded (left, suspended) may
+// not. Push previews follow it (notify.Service.SetConversationCheck).
+func (s *Service) CanUserRead(ctx context.Context, userID, conversationID uuid.UUID) (bool, error) {
+	if s.memberPrincipal == nil {
+		return true, nil
+	}
+	p, err := s.memberPrincipal(ctx, userID)
+	if err != nil || p == nil {
+		return false, nil //nolint:nilerr // an unknown member reads nothing
+	}
+	a, err := s.AccessTo(ctx, p, conversationID)
+	return a != AccessNone, err
 }
 
 func notePreview(s string) string {

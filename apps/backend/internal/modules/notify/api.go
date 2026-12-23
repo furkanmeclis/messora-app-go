@@ -38,13 +38,13 @@ func toAPI(n db.Notification) api.Notification {
 // and campaigns. "" is for the categories no connected app reads.
 var categoryPack = map[string]string{
 	"inbox": "inbox", "campaigns": "campaigns", "contacts": "contacts", "automations": "automations", "channels": "messaging",
-	"support": "support", "billing": "", "security": "", "compliance": "",
+	"support": "support", "billing": "", "security": "", "compliance": "", "approvals": "templates", "ai": "", "departments": "",
 }
 
 // assistantCategories are the categories the in-panel assistant reads:
 // all but payments, the plan and sign-ins, which it has no tools for
 // either. An allow list, so that a new category stays hidden until placed.
-var assistantCategories = []string{"inbox", "campaigns", "contacts", "automations", "channels", "support"}
+var assistantCategories = []string{"inbox", "campaigns", "contacts", "automations", "channels", "support", "approvals"}
 
 // readableCategories are the categories an AI helper acting for p reads:
 // a connected app those of its granted packs, the in-panel assistant
@@ -126,7 +126,7 @@ func (s *Service) MarkRead(ctx context.Context, p *principal.Principal, id *uuid
 // ConversationKinds are the notifications that point at one conversation
 // (GroupKey = its id): opening the conversation answers all of them, so
 // reading it reads them (ReadConversation).
-var ConversationKinds = []Kind{ConversationMessage, ConversationAssigned, HandoffToMe, NoteMention}
+var ConversationKinds = []Kind{ConversationMessage, ConversationAssigned, HandoffToMe, NoteMention, NoteDepartmentMention}
 
 // ReadConversation marks user's unread in-app notifications about
 // conversation read, in tx (the transaction that reads the conversation),

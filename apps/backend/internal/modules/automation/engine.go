@@ -52,11 +52,16 @@ var ErrRetriesExhausted = errors.New("automation: step failed after its last ret
 
 // Failure codes of a run (automation_runs.error_code).
 const (
-	CodeAIDisabled      = "ai_disabled"
-	CodeAINotConfigured = "ai_not_configured"
-	CodeAINotAllowed    = "ai_not_allowed"
-	CodeAINoProfile     = "ai_no_profile"
-	CodeAIError         = "ai_error"
+	CodeAIDisabled = "ai_disabled"
+	// CodeAssigneeNotInDepartment: an assign step named somebody outside
+	// the conversation's department (Departments mode).
+	CodeAssigneeNotInDepartment = "assignee_not_in_department"
+	// CodeExtensionInactive: the step's extension is not active.
+	CodeExtensionInactive = "extension_inactive"
+	CodeAINotConfigured   = "ai_not_configured"
+	CodeAINotAllowed      = "ai_not_allowed"
+	CodeAINoProfile       = "ai_no_profile"
+	CodeAIError           = "ai_error"
 	// CodeAICreditsExhausted: the company's AI credits are used up (AI
 	// steps with Messora's keys stop without retries until the monthly
 	// reset or a top-up).
@@ -726,6 +731,22 @@ func (s *Service) exec(ctx context.Context, tx pgx.Tx, q *db.Queries, in Instr, 
 				kind = "unassigned"
 			} else if _, err := q.GetAssignableUser(ctx, *st.AssigneeID); err != nil {
 				return stepResult{outcome: "skipped", next: next, detail: map[string]any{"reason": "assignee_unavailable"}}
+			} else if s.inbox != nil {
+				// Departments mode: only a member of the conversation's
+				// department; the refusal is on the timeline, nothing changes.
+				ok, err := s.inbox.AutomationAssignAllowed(ctx, q, *conv, *st.AssigneeID)
+				if err != nil {
+					return stepResult{err: err}
+				}
+				if !ok {
+					if _, err := activity.Record(ctx, tx, q, conv.ID, activity.AutomationRefused, activity.System, activity.Data{
+						"by": "automation", "step": "assign", "reason": "assignee_not_in_department", "assignee_id": st.AssigneeID}); err != nil {
+						return stepResult{err: err}
+					}
+					return stepResult{err: &StepError{Code: CodeAssigneeNotInDepartment,
+						Message: "The assignee is not a member of the conversation's department."},
+						detail: map[string]any{"reason": CodeAssigneeNotInDepartment}}
+				}
 			}
 			_, err = q.SetConversationAssignee(ctx, db.SetConversationAssigneeParams{ID: conv.ID, AssigneeID: st.AssigneeID})
 		} else {
@@ -746,6 +767,8 @@ func (s *Service) exec(ctx context.Context, tx pgx.Tx, q *db.Queries, in Instr, 
 		res.err = err
 	case "handoff_to_ai", "handoff_to_human", "add_internal_note":
 		return s.inboxStep(ctx, tx, q, st, rc, nil)
+	case "transfer_to_department":
+		return s.transferStep(ctx, tx, q, st, rc)
 	case "mute":
 		res.err = q.MuteContactAutomations(ctx, db.MuteContactAutomationsParams{ID: c.ID, Seconds: float64(st.Seconds)})
 	case "delay":
@@ -989,6 +1012,17 @@ func (s *Service) evalCondition(ctx context.Context, q *db.Queries, cnd Conditio
 			open = messaging.WindowOpen(conv.LastInboundAt, time.Now())
 		}
 		return boolOp(cnd.Operator, open), nil
+	case "conversation.department":
+		// The code of the conversation's department ("" without one).
+		if conv, err := s.conversation(ctx, q, ev, c); err != nil {
+			return false, err
+		} else if conv != nil && conv.DepartmentID != nil {
+			if d, err := q.GetDepartment(ctx, *conv.DepartmentID); err == nil {
+				v = d.Code
+			} else if !errors.Is(err, pgx.ErrNoRows) {
+				return false, err
+			}
+		}
 	case "conversation.replied_from_phone":
 		conv, err := s.conversation(ctx, q, ev, c)
 		if err != nil {

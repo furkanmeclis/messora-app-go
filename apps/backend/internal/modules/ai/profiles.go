@@ -114,6 +114,19 @@ func (s *Service) ProfileForNumber(ctx context.Context, phoneNumberID uuid.UUID)
 	return profileFromRow(r, ""), nil
 }
 
+// ProfileForDepartment returns the AI profile of a department
+// (ErrNotFound when it has none).
+func (s *Service) ProfileForDepartment(ctx context.Context, departmentID uuid.UUID) (Profile, error) {
+	r, err := s.q.GetAIProfileForDepartment(ctx, departmentID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Profile{}, ErrNotFound
+	}
+	if err != nil {
+		return Profile{}, err
+	}
+	return profileFromRow(r, ""), nil
+}
+
 // checkChoice leaves in p only a connection of the company, with or without
 // a model. What an older version stored for this profile (stored; a key of
 // the platform, or a model without a connection) is dropped when it is sent

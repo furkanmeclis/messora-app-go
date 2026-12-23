@@ -2,6 +2,7 @@ import { contactLabel } from '@/features/contacts/label';
 import { fold } from '@/i18n/text';
 import { useRouter } from 'expo-router';
 import {
+    ArrowRightLeft,
     CheckCheck,
     Gift,
     Lock,
@@ -21,6 +22,8 @@ import { errorMessage } from '@/api/error-message';
 import { useCan, useMe, useTags, useUsers } from '@/api/use-api';
 import { ConversationAIModePicker } from '@/features/agents/conversation-ai';
 import { TagDot } from '@/features/contacts/tag-picker';
+import { useDepartmentsMode } from '@/features/departments/api';
+import { TransferForm } from '@/features/departments/transfer-sheet';
 import { useI18n } from '@/i18n/i18n';
 import {
     Avatar,
@@ -44,7 +47,8 @@ import { HandoffForm } from './handoff-form';
 import { OfferPicker } from './offer-picker';
 
 type Conversation = Schemas['Conversation'];
-export type ActionsView = 'menu' | 'assign' | 'handoff' | 'labels' | 'offers';
+export type ActionsView =
+    'menu' | 'assign' | 'handoff' | 'labels' | 'offers' | 'transfer';
 type View_ = ActionsView;
 
 /**
@@ -93,6 +97,7 @@ export function ActionsSheet({
     const [picked, setPicked] = useState<string[] | null>(null);
     const [offer, setOffer] = useState<Schemas['Offer'] | null>(null);
     const myId = me.data?.user.id;
+    const mode = useDepartmentsMode();
     const canAssign = can('conversations.assign');
     const canReply = can('conversations.reply');
     const canTag = can('contacts.update');
@@ -130,6 +135,7 @@ export function ActionsSheet({
         handoff: t('inbox.actions.handoffTitle'),
         labels: t('inbox.actions.labels'),
         offers: t('inbox.actions.offer'),
+        transfer: t('departments.transfer.title'),
     };
 
     let body: React.ReactNode = null;
@@ -183,6 +189,16 @@ export function ActionsSheet({
                                     t('inbox.actions.takenOver'),
                                 )
                             }
+                        />
+                    ) : null}
+                    {mode && can('conversations.transfer') ? (
+                        <SheetRow
+                            testID="action-transfer"
+                            title={t('departments.transfer.action')}
+                            subtitle={c.department?.name}
+                            icon={ArrowRightLeft}
+                            chevron
+                            onPress={() => setView('transfer')}
                         />
                     ) : null}
                     {canReply ? (
@@ -301,6 +317,7 @@ export function ActionsSheet({
             </>
         );
     else if (view === 'handoff') body = <HandoffForm c={c} onDone={close} />;
+    else if (view === 'transfer') body = <TransferForm c={c} onDone={close} />;
     else if (view === 'labels')
         body = (
             <>

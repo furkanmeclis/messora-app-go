@@ -63,6 +63,15 @@ push or e-mail) but the notification center does not list it.
 | `billing.payment_due`, `billing.payment_failed` | billing | on / off·on / off | 24 h | billing job and card payments, below (billing e-mails go out already) |
 | `support.reply` | support | on / on / off | 10 min | P8 (the branded `support_reply` e-mail goes out from the support module, so the notification's own e-mail is off) |
 | `security.new_login` | security | **always** / off / off | — | identity, with the `login_alert` e-mail |
+| `ai.access_lost` | ai | on / off / on | 24 h | the company lost AI access (ai-agents extension inactive, AI off, no usable channel, no AI credits, its key refused) after it had it, at most once a day, to `ai.manage`; AI routing and department AI profiles stop until it is back (departments spec D24). Six languages |
+| `classifier.unavailable` | departments | on / off / on | 1 h | the external classifier of Departments mode failed five times in a row (timeout, HTTP error, invalid JSON); the routing chain skips it for 5 minutes, to `departments.manage`; a success resets the count (departments spec D7). Six languages |
+| `conversation.transferred_in` | departments | on / on / on | — | a conversation was transferred to a department (Departmanlar extension): to its assignee when the transfer names one, else to the department's leads; never to the person who moved it (departments spec D10). Six languages |
+| `note.department_mention` | inbox | on / on / on | 10 min | an internal note names a department with `@code` (departments-notes extension): to the department's members who can open the conversation, never to the note's author; the mention is kept in `note_mentions`. A department note (`audience: department`) is listed only to the department's members, members with `conversations.read_all` and its author; a transfer's note is for the receiving department; without the extension notes show as before (departments spec D15). Six languages |
+| `ticket.assigned` | departments | on / on / on | — | a ticket was assigned to the person (departments-tickets), never by themself. Six languages |
+| `ticket.customer_replied` | departments | on / on / off | 15 min per ticket | the customer wrote in the conversation of an open ticket assigned to the person. Six languages |
+| `sla.warning` | departments | on / on / off | — | an SLA target (first response, next response, resolution) is due within the department's `warn_before_minutes` (departments-sla): to the conversation's or ticket's assignee, and 5 minutes later to the department's leads when it is still not met. Six languages |
+| `sla.breached` | departments | on / on / on | — | an SLA target passed: to the assignee and the department's leads, once; the breach stays even after a late answer. Six languages |
+| `conversation.window_closing` | departments | on / on / off | once per customer message | the customer's 24-hour window of an open conversation closes within two hours (departments-sla): to its assignee. Wall-clock time, never an SLA breach. Six languages |
 | `iys.opt_out` | compliance | on / off / on | 1 h | a +90 contact stopped marketing; a report is queued or awaits approval ([IYS.md](IYS.md)) |
 | `iys.report_due` | compliance | on / on / on | 24 h | reports awaiting approval one business day before their deadline, once per report |
 | `iys.report_failed` | compliance | on / on / on | — | a report failed three times |
@@ -180,6 +189,13 @@ Settings → Notifications have a "Mobile app" column. Tickets with
 after 15 minutes with the same rule, five other refusals in a row drop it
 too. Admin: `GET/PUT /platform/mobile-push` (admin panel → Platform
 settings → Mobile push; the Expo access token is sealed and write-only).
+
+A push (web or mobile) about a conversation its recipient can no longer
+read when it is sent (Departments mode: moved to another department, D22)
+shows the neutral line in the recipient's language and opens `/inbox`
+(`notify.Service.SetConversationCheck`, `conversations.Service.CanUserRead`).
+Mentions follow the same rule: only members with at least read-only access
+are notified.
 
 ## Web push
 

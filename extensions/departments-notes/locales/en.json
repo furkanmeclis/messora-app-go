@@ -1,0 +1,10 @@
+{
+  "name": "Departments: notes",
+  "summary": "Internal notes a department keeps on contacts and conversations.",
+  "description": "Keep internal notes on contacts and conversations, visible to a department or the whole team, with mentions. Customers never see them. Part of the Departments package: install Departments first.",
+  "privacy.purpose.stored": "Notes and their mentions, kept until you delete them, also after removing the extension.",
+  "privacy.role": "You are the controller of your workspace’s data and Messora processes it on your behalf, as for the rest of your workspace.",
+  "privacy.not.sell": "Messora never sells your data or shares it for advertising.",
+  "privacy.not.train": "Messora does not use your data to train AI models.",
+  "privacy.responsibility.sub": "Who sees what follows your departments and roles: keep memberships up to date."
+}

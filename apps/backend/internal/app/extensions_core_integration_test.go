@@ -76,7 +76,7 @@ func TestPublishBuiltinsAtStart(t *testing.T) {
 	for _, e := range exts {
 		byKey[e.Key] = e
 	}
-	if len(byKey) != 15 {
+	if len(byKey) != 21 {
 		t.Fatalf("%d built-ins", len(byKey))
 	}
 	// An older extensions service stored webhooks as a draft; an admin
@@ -96,8 +96,9 @@ func TestPublishBuiltinsAtStart(t *testing.T) {
 	for _, r := range results {
 		outcomes[r.Key] = r.Outcome
 	}
-	// The 15 built-ins and the 11 bundled ready-automation packs.
-	if len(outcomes) != 26 || outcomes["automation-welcome"] != registry.Published || outcomes["webhooks"] != registry.Promoted || outcomes["mcp-library"] != registry.Unchanged ||
+	// The 15 built-ins (İYS included), the 6 of the Departmanlar package
+	// and the 11 bundled ready-automation packs.
+	if len(outcomes) != 32 || outcomes["automation-welcome"] != registry.Published || outcomes["webhooks"] != registry.Promoted || outcomes["mcp-library"] != registry.Unchanged ||
 		outcomes["public-api"] != registry.Published || outcomes["mcp-ai-profiles"] != registry.Published {
 		t.Fatalf("first run: %v", outcomes)
 	}
@@ -117,7 +118,7 @@ func TestPublishBuiltinsAtStart(t *testing.T) {
 		}
 	}
 	var settings int
-	if err := tdb.Owner.QueryRow(ctx, `SELECT count(*) FROM extension_settings WHERE key = ANY($1)`, keysOf(byKey)).Scan(&settings); err != nil || settings != 15 {
+	if err := tdb.Owner.QueryRow(ctx, `SELECT count(*) FROM extension_settings WHERE key = ANY($1)`, keysOf(byKey)).Scan(&settings); err != nil || settings != 21 {
 		t.Fatalf("extension_settings rows %d %v", settings, err)
 	}
 
@@ -456,8 +457,8 @@ func TestUninstallMainWithDependents(t *testing.T) {
 	r := m.uninstall("mcp")
 	m.h.expect(r, 409, extensions.CodeHasDependents)
 	deps := details(r, "dependents")
-	want := []string{"ai-assistant", "mcp-ai-profiles", "mcp-automations", "mcp-campaigns", "mcp-contacts", "mcp-inbox",
-		"mcp-library", "mcp-messaging", "mcp-templates", "mcp-webhooks"}
+	want := []string{"ai-assistant", "mcp-ai-profiles", "mcp-automations", "mcp-campaigns", "mcp-contacts", "mcp-departments",
+		"mcp-inbox", "mcp-library", "mcp-messaging", "mcp-templates", "mcp-tickets", "mcp-webhooks"}
 	if !slices.Equal(deps, want) || !m.installed("mcp") {
 		t.Fatalf("dependents %v (%s)", deps, r.raw)
 	}

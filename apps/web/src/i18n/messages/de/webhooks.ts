@@ -1,6 +1,7 @@
 import type { Messages } from '../en';
 
 const webhooks: Messages['webhooks'] = {
+    pausedEvent: 'pausiert',
     title: 'Webhooks',
     description:
         'Messora sendet signierte HTTPS-Anfragen an diese URLs, wenn Ereignisse eintreten. Prüfen Sie den Header Messora-Signature mit dem Secret des Endpunkts.',
@@ -137,8 +138,31 @@ const webhooks: Messages['webhooks'] = {
             'Ein Empfänger hat sich abgemeldet (Stoppwort oder API).',
         reply_received:
             'Ein Empfänger hat geantwortet; die Antwort nennt den zugehörigen Unterkunden.',
+        approval_requested:
+            'Ein Mitglied hat um die Freigabe des Unternehmens gebeten (Vorlage erstellen).',
+        approval_decided:
+            'Eine Freigabeanfrage wurde genehmigt, abgelehnt oder genehmigt, aber ihre Aktion schlug fehl.',
+        department_created: 'Eine Abteilung wurde erstellt.',
+        department_updated:
+            'Felder, Mitglieder oder Standardkennzeichen einer Abteilung haben sich geändert.',
+        department_archived: 'Eine Abteilung wurde archiviert.',
+        conversation_routed:
+            'Ein Gespräch wurde durch das Routing einer Abteilung zugewiesen.',
+        conversation_routing_requested:
+            'Das Routing fragt Ihren Klassifikator nach der Abteilung eines neuen Gesprächs.',
+        conversation_transferred:
+            'Ein Gespräch wurde an eine andere Abteilung übergeben.',
+        ticket_created: 'Ein Ticket wurde eröffnet.',
+        ticket_updated:
+            'Betreff, Priorität, Abteilung oder Zuständige eines Tickets haben sich geändert.',
+        ticket_status_changed: 'Der Status eines Tickets hat sich geändert.',
+        sla_warning: 'Ein Antwort- oder Lösungsziel naht (SLA-Erweiterung).',
+        sla_breached:
+            'Ein Antwort- oder Lösungsziel wurde überschritten (SLA-Erweiterung).',
     },
     form: {
+        unavailable:
+            'Wird nicht zugestellt, solange die Erweiterung {extension} nicht aktiv ist.',
         steps: {
             address: 'Adresse',
             events: 'Ereignisse',

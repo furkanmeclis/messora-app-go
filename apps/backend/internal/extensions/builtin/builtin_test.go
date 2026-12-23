@@ -70,16 +70,22 @@ var wantRequires = map[string][]string{
 	"ai-assistant": {"mcp"}, "mcp-contacts": {"mcp"}, "mcp-inbox": {"mcp"}, "mcp-messaging": {"mcp"},
 	"mcp-templates": {"mcp"}, "mcp-campaigns": {"mcp"}, "mcp-automations": {"mcp"}, "mcp-webhooks": {"mcp"},
 	"mcp-library": {"mcp"}, "mcp-ai-profiles": {"mcp"},
+	"departments": nil, "departments-tickets": {"departments"}, "departments-notes": {"departments"},
+	"departments-sla": {"departments"}, "mcp-departments": {"mcp", "departments"}, "mcp-tickets": {"mcp", "departments-tickets"},
 	"iys": nil,
 }
 
-// freeBuiltins are the built-ins offered free on every plan (İYS: a
-// compliance aid every company may install, docs/IYS.md).
-var freeBuiltins = []string{"iys"}
+// freeBuiltins are the built-ins offered free on every plan: the
+// Departmanlar package (they are still never installed by the assistant)
+// and İYS (a compliance aid every company may install, docs/IYS.md).
+var freeBuiltins = []string{"departments", "departments-tickets", "departments-notes", "departments-sla",
+	"mcp-departments", "mcp-tickets", "iys"}
 
 // The built-ins are the moved plan features: add-ons of Messora, never
 // free (the assistant never installs a built-in), sub-extensions in the
-// MCP package; İYS is the one free built-in.
+// MCP package; the Departmanlar package, free on every plan, its
+// sub-extensions in the departments package (its MCP packs in MCP's); and
+// İYS, free.
 func TestBuiltinManifests(t *testing.T) {
 	exts, err := Load()
 	if err != nil {
@@ -102,7 +108,7 @@ func TestBuiltinManifests(t *testing.T) {
 		}
 		wantPkg := ""
 		if len(req) > 0 {
-			wantPkg = "mcp"
+			wantPkg = req[0]
 		}
 		if e.Package != wantPkg {
 			t.Errorf("%s: package %q, want %q", key, e.Package, wantPkg)
@@ -133,7 +139,7 @@ func TestBuiltinManifests(t *testing.T) {
 		if err := json.Unmarshal(e.Privacy, &p); err != nil {
 			t.Fatal(err)
 		}
-		if ai := key == "ai-agents" || key == "ai-assistant"; p.Subprocessor != ai {
+		if ai := key == "ai-agents" || key == "ai-assistant" || key == "departments"; p.Subprocessor != ai {
 			t.Errorf("%s: subprocessor %v", key, p.Subprocessor)
 		}
 		for _, k := range []string{"privacy.not.train", "privacy.not.sell"} {

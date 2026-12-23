@@ -23,6 +23,9 @@
 //	system:notifications   the tenant's notices (server-side subscription)
 //	inbox:all              all inbox activity     conversations.read_all
 //	inbox:unassigned       unassigned activity    conversations.read or conversations.read_all
+//	                                              (in Departments mode: users without a department)
+//	inbox:department:<id>  one department's       conversations.read_all, or a member of the
+//	                       activity               department (Departmanlar extension)
 //	conversation:<id>      one conversation       conversations.read_all, or conversations.read
 //	                                              when the conversation is visible to the user
 //	                                              (assigned to them or to nobody)
@@ -37,7 +40,11 @@
 //
 // Conversation and message events are routed by visibility (see
 // ConversationChannels): always inbox:all, plus inbox:unassigned while
-// nobody is assigned, or the assignee's personal channel. A user with
+// nobody is assigned, or the assignee's personal channel. In Departments
+// mode (ConversationChannelsFor) a conversation's department channel takes
+// the place of inbox:unassigned, a conversation being routed reaches
+// inbox:all only, and holders of a read-only grant get it on their personal
+// channel. A user with
 // conversations.read alone therefore receives events only for the
 // conversations they may open; when a conversation is reassigned, the
 // previous audience receives its new state once, so it can drop it.
@@ -92,6 +99,9 @@ func UserChannel(userID uuid.UUID) string { return "user:" + userID.String() }
 // CampaignChannel carries the progress of one campaign.
 func CampaignChannel(id uuid.UUID) string { return "campaign:" + id.String() }
 
+// DepartmentChannel carries the activity of one department's conversations.
+func DepartmentChannel(id uuid.UUID) string { return "inbox:department:" + id.String() }
+
 // ConversationChannel carries the activity of one conversation.
 func ConversationChannel(id uuid.UUID) string { return "conversation:" + id.String() }
 
@@ -133,6 +143,21 @@ var ErrChannelForbidden = apperr.Forbidden("CHANNEL_FORBIDDEN", "You are not all
 // provides it; without one, such users are refused.
 type ConversationAccess func(ctx context.Context, p *principal.Principal, id uuid.UUID) (bool, error)
 
+// DepartmentAccess reports whether p, who holds conversations.read but not
+// conversations.read_all, is a member of department id.
+type DepartmentAccess func(ctx context.Context, p *principal.Principal, id uuid.UUID) (bool, error)
+
+// Checks are the lookups channel authorization needs beyond permissions.
+// A missing lookup refuses what it would decide (Mode: never in mode).
+type Checks struct {
+	Conversation ConversationAccess
+	Department   DepartmentAccess
+	// Mode reports Departments mode; InAny whether p belongs to any
+	// department (inbox:unassigned is for users without one in mode).
+	Mode  func(ctx context.Context) bool
+	InAny func(ctx context.Context, p *principal.Principal) (bool, error)
+}
+
 // Authorize reports whether p may subscribe to channel (a wire name,
 // tenant-prefixed). Only signed-in panel users can subscribe, and only to
 // channels of their session's tenant; API keys never reach the realtime
@@ -145,12 +170,17 @@ func Authorize(p *principal.Principal, channel string) error {
 // When ctx names a tenant (the request's host), it must be the session's
 // too.
 func AuthorizeContext(ctx context.Context, p *principal.Principal, channel string, access ConversationAccess) error {
-	_, err := authorizeLogical(ctx, p, channel, access)
+	return AuthorizeWith(ctx, p, channel, Checks{Conversation: access})
+}
+
+// AuthorizeWith is AuthorizeContext with every lookup (departments too).
+func AuthorizeWith(ctx context.Context, p *principal.Principal, channel string, chk Checks) error {
+	_, err := authorizeLogical(ctx, p, channel, chk)
 	return err
 }
 
 // authorizeLogical checks channel and returns its logical name.
-func authorizeLogical(ctx context.Context, p *principal.Principal, channel string, access ConversationAccess) (string, error) {
+func authorizeLogical(ctx context.Context, p *principal.Principal, channel string, chk Checks) (string, error) {
 	if p == nil || p.Kind != principal.KindUser || p.MFAPending || p.TenantID == uuid.Nil {
 		return "", ErrChannelForbidden
 	}
@@ -161,14 +191,15 @@ func authorizeLogical(ctx context.Context, p *principal.Principal, channel strin
 	if !ok || tid != p.TenantID {
 		return "", ErrChannelForbidden
 	}
-	if err := authorize(ctx, p, logical, access); err != nil {
+	if err := authorize(ctx, p, logical, chk); err != nil {
 		return "", err
 	}
 	return logical, nil
 }
 
 // authorize checks a logical channel of p's own tenant.
-func authorize(ctx context.Context, p *principal.Principal, channel string, access ConversationAccess) error {
+func authorize(ctx context.Context, p *principal.Principal, channel string, chk Checks) error {
+	access := chk.Conversation
 	ns, rest, ok := strings.Cut(channel, ":")
 	if !ok || rest == "" {
 		return ErrChannelForbidden
@@ -187,6 +218,33 @@ func authorize(ctx context.Context, p *principal.Principal, channel string, acce
 			allowed = p.Has("conversations.read_all")
 		case "unassigned":
 			allowed = p.Has("conversations.read") || p.Has("conversations.read_all")
+			if allowed && !p.Has("conversations.read_all") && chk.Mode != nil && chk.Mode(ctx) {
+				// In Departments mode the pool is for users without a
+				// department; members follow their departments' channels.
+				in := true
+				if chk.InAny != nil {
+					var err error
+					if in, err = chk.InAny(ctx, p); err != nil {
+						return err
+					}
+				}
+				allowed = !in
+			}
+		default:
+			id, ok := strings.CutPrefix(rest, "department:")
+			if !ok || !isUUID(id) {
+				break
+			}
+			switch {
+			case p.Has("conversations.read_all"):
+				allowed = true
+			case p.Has("conversations.read") && chk.Department != nil:
+				ok, err := chk.Department(ctx, p, uuid.MustParse(id))
+				if err != nil {
+					return err
+				}
+				allowed = ok
+			}
 		}
 	case "conversation":
 		if !isUUID(rest) {

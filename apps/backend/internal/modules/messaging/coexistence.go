@@ -434,7 +434,7 @@ func (s *Service) phoneReply(ctx context.Context, tx pgx.Tx, q *db.Queries, pn d
 		}
 	}
 	at := row.OccurredAt
-	conv, err := recordNew(ctx, tx, q, row, pn.NotificationOnly)
+	conv, _, err := recordNew(ctx, tx, q, row, pn.NotificationOnly)
 	if err != nil || pn.NotificationOnly || row.Type == "reaction" {
 		return err
 	}

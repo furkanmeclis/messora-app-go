@@ -118,6 +118,10 @@ const ai: Messages['ai'] = {
             failed: 'Fallidas',
             latency: 'Latencia media',
         },
+        routingLine:
+            'Enrutamiento con IA: {n} llamadas, {unsure} dudosas (enviadas al departamento predeterminado).',
+        byDepartment: 'Enrutamiento por departamento',
+        noDepartment: 'Sin departamento',
         purposes: {
             reply: 'Respuesta',
             suggest: 'Sugerencia',
@@ -127,6 +131,7 @@ const ai: Messages['ai'] = {
             automation: 'Automatización',
             test: 'Prueba',
             assistant: 'Asistente de IA',
+            route: 'Enrutamiento',
         },
         empty: 'No hay solicitudes de IA en este periodo.',
         otherCurrency:

@@ -1,0 +1,36 @@
+# The data declaration of Departments. Routing data leaves Messora only
+# when AI routing or an external classifier is on.
+# Texts are locale keys (locales/*.json).
+version: 1
+role: privacy.role
+flows:
+  - id: message_text_to_ai_provider
+    direction: messora_to_third_party
+    data: [message.text, message.type, department.list]
+    purpose: privacy.purpose.ai_routing
+    trigger: on_event
+    destination: { party: messora, location: privacy.location.platform_providers }
+    optional: true
+  - id: message_text_to_own_provider
+    direction: messora_to_third_party
+    data: [message.text, message.type, department.list]
+    purpose: privacy.purpose.ai_routing_own
+    trigger: on_event
+    destination: { party: customer_chosen, location: privacy.location.own_provider }
+    optional: true
+  - id: routing_request_to_classifier
+    direction: messora_to_third_party
+    data: [message.text, message.type, conversation.id, contact.id, contact.name, contact.phone, contact.tags, contact.custom_fields, contact.language, conversation.previous_departments, department.list]
+    purpose: privacy.purpose.classifier
+    trigger: on_event
+    destination: { party: customer_chosen, location: privacy.location.classifier }
+    optional: true
+    setting: classifier_url
+stored_by_messora:
+  - { data: [department.settings, department.members, department.routing_rules], form: plain, retention: until_deleted, purpose: privacy.purpose.departments }
+  - { data: [department.classifier_secret], form: encrypted, retention: until_deleted, purpose: privacy.purpose.classifier_secret }
+  - { data: [department.classifier_log], form: plain, retention: 30_days, purpose: privacy.purpose.classifier_log }
+  - { data: [conversation.transfer_log, member.presence_history], form: plain, retention: until_deleted, purpose: privacy.purpose.history }
+not_done: [privacy.not.only_when_on, privacy.not.phone, privacy.not.sell, privacy.not.train]
+responsibility: privacy.responsibility.departments
+subprocessor: true        # with Messora's AI keys the AI providers are Messora's sub-processors

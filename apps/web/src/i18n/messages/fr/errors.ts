@@ -418,6 +418,26 @@ const errors: Messages['errors'] = {
         'Cette extension est payante avec votre forfait ; achetez-la d’abord dans le Market.',
     EXTENSION_HAS_DEPENDENTS:
         'D’autres extensions installées ont besoin de celle-ci ; retirez-les d’abord.',
+    REQUESTER_GONE:
+        'Le membre qui a fait la demande ne peut plus agir dans l’espace de travail.',
+    DEPARTMENT_LEAD_NOT_ALLOWED:
+        'Les responsables de département ne peuvent pas modifier cela ; un propriétaire ou un administrateur le peut.',
+    DEPARTMENT_LAST_LEAD: 'Un département garde au moins un responsable.',
+    DEPARTMENT_CODE_TAKEN: 'Un autre département utilise déjà ce code.',
+    DEPARTMENT_IS_DEFAULT:
+        'Le département par défaut ne peut pas être archivé ; définissez d’abord un autre département par défaut.',
+    DEPARTMENT_HAS_OPEN_CONVERSATIONS:
+        'Le département a encore des conversations ouvertes ; transférez-les ou fermez-les d’abord.',
+    DEPARTMENT_ARCHIVED: 'Ce département est archivé ; restaurez-le d’abord.',
+    DEPARTMENT_DEFAULT_REQUIRED:
+        'Choisissez un département par défaut avant de terminer la configuration.',
+    CONVERSATION_READ_ONLY:
+        'Vous pouvez lire cette conversation mais pas agir dessus : elle a été transférée à un autre département.',
+    ROUTING_NOT_PENDING: 'La conversation n’attend plus le routage.',
+    DEPARTMENTS_MODE_OFF: 'Terminez d’abord la configuration des départements.',
+    CONVERSATION_TAKEN: 'Quelqu’un a déjà pris cette conversation.',
+    DEPARTMENT_IN_USE:
+        'Le département a déjà eu des conversations ou des tickets ; archivez-le plutôt.',
     IYS_EXTENSION_REQUIRED:
         'Les modèles marketing vers des numéros turcs (+90) nécessitent l’extension İYS ou un consentement marketing enregistré. Installez İYS (gratuit) ou envoyez uniquement aux personnes ayant consenti.',
     IYS_REFUSED:

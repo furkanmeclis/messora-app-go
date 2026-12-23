@@ -13,6 +13,35 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const aIUsageDepartmentNames = `-- name: AIUsageDepartmentNames :many
+SELECT id, name FROM departments WHERE id = ANY ($1::uuid[])
+`
+
+type AIUsageDepartmentNamesRow struct {
+	ID   uuid.UUID
+	Name string
+}
+
+func (q *Queries) AIUsageDepartmentNames(ctx context.Context, ids []uuid.UUID) ([]AIUsageDepartmentNamesRow, error) {
+	rows, err := q.db.Query(ctx, aIUsageDepartmentNames, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AIUsageDepartmentNamesRow{}
+	for rows.Next() {
+		var i AIUsageDepartmentNamesRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const automationExists = `-- name: AutomationExists :one
 SELECT EXISTS (SELECT 1 FROM automations WHERE id = $1)
 `
@@ -173,6 +202,36 @@ SELECT id, name, phone_number_id, system_prompt, provider_id, model, auto_reply,
 
 func (q *Queries) GetAIProfile(ctx context.Context, id uuid.UUID) (AiProfile, error) {
 	row := q.db.QueryRow(ctx, getAIProfile, id)
+	var i AiProfile
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.PhoneNumberID,
+		&i.SystemPrompt,
+		&i.ProviderID,
+		&i.Model,
+		&i.AutoReply,
+		&i.Handoff,
+		&i.DataCollection,
+		&i.AllowedActions,
+		&i.DisclosureMode,
+		&i.Status,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.TenantID,
+		&i.PlatformProviderID,
+	)
+	return i, err
+}
+
+const getAIProfileForDepartment = `-- name: GetAIProfileForDepartment :one
+SELECT pr.id, pr.name, pr.phone_number_id, pr.system_prompt, pr.provider_id, pr.model, pr.auto_reply, pr.handoff, pr.data_collection, pr.allowed_actions, pr.disclosure_mode, pr.status, pr.created_by, pr.created_at, pr.updated_at, pr.tenant_id, pr.platform_provider_id FROM ai_profiles pr JOIN departments d ON d.ai_profile_id = pr.id WHERE d.id = $1
+`
+
+// The AI profile of a department (Departments mode).
+func (q *Queries) GetAIProfileForDepartment(ctx context.Context, departmentID uuid.UUID) (AiProfile, error) {
+	row := q.db.QueryRow(ctx, getAIProfileForDepartment, departmentID)
 	var i AiProfile
 	err := row.Scan(
 		&i.ID,
@@ -504,11 +563,11 @@ func (q *Queries) InsertAIProvider(ctx context.Context, arg InsertAIProviderPara
 const insertAIUsage = `-- name: InsertAIUsage :one
 INSERT INTO ai_usage (provider_id, provider_kind, model, purpose, profile_id, conversation_id, contact_id, campaign_id, automation_run_id,
                       input_tokens, cached_tokens, cache_write_tokens, cache_write_1h_tokens, output_tokens, reasoning_tokens,
-                      cost, currency, price_id, latency_ms, status, error_kind, key_source, platform_provider_id, credits)
+                      cost, currency, price_id, latency_ms, status, error_kind, key_source, platform_provider_id, credits, department_id)
 VALUES ($1, $2, $3, $4, $5, $6, $7,
         $8, $9, $10, $11, $12, $13,
         $14, $15, ($16::text)::numeric(12, 6), $17, $18, $19, $20, $21,
-        $22, $23, $24)
+        $22, $23, $24, $25)
 RETURNING id
 `
 
@@ -537,6 +596,7 @@ type InsertAIUsageParams struct {
 	KeySource          *string
 	PlatformProviderID *uuid.UUID
 	Credits            *int64
+	DepartmentID       *uuid.UUID
 }
 
 func (q *Queries) InsertAIUsage(ctx context.Context, arg InsertAIUsageParams) (uuid.UUID, error) {
@@ -565,6 +625,7 @@ func (q *Queries) InsertAIUsage(ctx context.Context, arg InsertAIUsageParams) (u
 		arg.KeySource,
 		arg.PlatformProviderID,
 		arg.Credits,
+		arg.DepartmentID,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -880,7 +941,7 @@ func (q *Queries) ListAIProviders(ctx context.Context) ([]AiProvider, error) {
 }
 
 const listAIUsage = `-- name: ListAIUsage :many
-SELECT id, provider_id, provider_kind, model, purpose, profile_id, conversation_id, contact_id, campaign_id, automation_run_id, input_tokens, cached_tokens, cache_write_tokens, cache_write_1h_tokens, output_tokens, reasoning_tokens, cost, currency, price_id, latency_ms, status, error_kind, created_at, tenant_id, key_source, platform_provider_id, credits FROM ai_usage ORDER BY created_at DESC, id DESC LIMIT $1
+SELECT id, provider_id, provider_kind, model, purpose, profile_id, conversation_id, contact_id, campaign_id, automation_run_id, input_tokens, cached_tokens, cache_write_tokens, cache_write_1h_tokens, output_tokens, reasoning_tokens, cost, currency, price_id, latency_ms, status, error_kind, created_at, tenant_id, key_source, platform_provider_id, credits, department_id, route_outcome FROM ai_usage ORDER BY created_at DESC, id DESC LIMIT $1
 `
 
 func (q *Queries) ListAIUsage(ctx context.Context, lim int32) ([]AiUsage, error) {
@@ -920,6 +981,8 @@ func (q *Queries) ListAIUsage(ctx context.Context, lim int32) ([]AiUsage, error)
 			&i.KeySource,
 			&i.PlatformProviderID,
 			&i.Credits,
+			&i.DepartmentID,
+			&i.RouteOutcome,
 		); err != nil {
 			return nil, err
 		}
@@ -984,6 +1047,22 @@ func (q *Queries) SetAIProviderStatus(ctx context.Context, arg SetAIProviderStat
 		&i.TenantID,
 	)
 	return i, err
+}
+
+const setAIUsageRoute = `-- name: SetAIUsageRoute :exec
+UPDATE ai_usage SET department_id = $1, route_outcome = $2 WHERE id = $3
+`
+
+type SetAIUsageRouteParams struct {
+	DepartmentID *uuid.UUID
+	RouteOutcome *string
+	ID           uuid.UUID
+}
+
+// How a routing answer was taken and the department it named.
+func (q *Queries) SetAIUsageRoute(ctx context.Context, arg SetAIUsageRouteParams) error {
+	_, err := q.db.Exec(ctx, setAIUsageRoute, arg.DepartmentID, arg.RouteOutcome, arg.ID)
+	return err
 }
 
 const updateAIPrice = `-- name: UpdateAIPrice :one

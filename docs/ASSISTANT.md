@@ -66,7 +66,11 @@ assistant card of Platform settings → AI keys.
    such a pack out, and its `get_extension` answers `REQUIRES_INACTIVE`
    for it, so it neither suggests nor installs it. The ready-made
    automations are such content packs (category `automation-recipes`;
-   the former preset tools are gone). For a ready
+   the former preset tools are gone). The instructions let the assistant
+   recommend the Departmanlar package to a team that splits its inbox and
+   link `/market/departments`; it never installs or buys it (a built-in,
+   `MARKET_ONLY`), and the departments pack's changing tools keep the
+   approval card. For a ready
    content pack the call carries
    `extension` (name, version, privacy declaration), which the card shows.
    Approving accepts the declaration, as the Market's install button does.

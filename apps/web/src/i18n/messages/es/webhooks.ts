@@ -1,6 +1,7 @@
 import type { Messages } from '../en';
 
 const webhooks: Messages['webhooks'] = {
+    pausedEvent: 'en pausa',
     title: 'Webhooks',
     description:
         'Messora envía solicitudes HTTPS firmadas a estas URL cuando ocurren eventos. Verifique la cabecera Messora-Signature con el secreto del endpoint.',
@@ -138,8 +139,32 @@ const webhooks: Messages['webhooks'] = {
             'Un destinatario se ha dado de baja (palabra de baja o API).',
         reply_received:
             'Un destinatario ha respondido; la respuesta indica el subcliente al que pertenece.',
+        approval_requested:
+            'Un miembro pidió la aprobación de la empresa (crear una plantilla).',
+        approval_decided:
+            'Una solicitud de aprobación fue aprobada, rechazada, o aprobada pero su acción falló.',
+        department_created: 'Se creó un departamento.',
+        department_updated:
+            'Cambiaron los campos, los miembros o la marca de predeterminado de un departamento.',
+        department_archived: 'Se archivó un departamento.',
+        conversation_routed:
+            'Una conversación fue asignada a un departamento por el enrutamiento.',
+        conversation_routing_requested:
+            'El enrutamiento pregunta a su clasificador el departamento de una nueva conversación.',
+        conversation_transferred:
+            'Una conversación fue transferida a otro departamento.',
+        ticket_created: 'Se abrió un ticket.',
+        ticket_updated:
+            'Cambió el asunto, la prioridad, el departamento o el responsable de un ticket.',
+        ticket_status_changed: 'Cambió el estado de un ticket.',
+        sla_warning:
+            'Se acerca un objetivo de respuesta o resolución (extensión SLA).',
+        sla_breached:
+            'Se superó un objetivo de respuesta o resolución (extensión SLA).',
     },
     form: {
+        unavailable:
+            'No se envía mientras la extensión {extension} no esté activa.',
         steps: {
             address: 'Dirección',
             events: 'Eventos',

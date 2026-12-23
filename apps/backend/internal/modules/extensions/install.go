@@ -104,6 +104,9 @@ func (s *Service) Install(ctx context.Context, in Install) (out api.InstalledExt
 		if err != nil {
 			return err
 		}
+		if err := s.stateChanged(ctx, tx, v.row.Key, true); err != nil {
+			return err
+		}
 		if err := audit.Record(ctx, q, audit.Entry{Action: "extension.install", EntityType: "extension_installation", EntityID: &inst.ID,
 			Changes: map[string]any{"extension": v.row.Key, "version": v.row.Version, "privacy_version": v.privacy.Version,
 				"privacy_text_hash": cp.TextHash, "language": itemsLang, "items": items}}); err != nil {
@@ -151,7 +154,7 @@ func (s *Service) InstallIncluded(ctx context.Context, tid uuid.UUID, key string
 			return err
 		}
 		created = true
-		return nil
+		return s.stateChanged(ctx, tx, v.row.Key, true)
 	})
 	return created, err
 }
@@ -582,6 +585,9 @@ func (s *Service) Uninstall(ctx context.Context, key string, deleteMeta bool) (o
 			}
 		}
 		if _, err := q.DeleteExtensionInstallation(ctx, inst.ID); err != nil {
+			return err
+		}
+		if err := s.stateChanged(ctx, tx, inst.ExtensionKey, false); err != nil {
 			return err
 		}
 		kept := map[string]string{}

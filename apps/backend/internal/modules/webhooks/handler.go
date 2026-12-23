@@ -1,6 +1,7 @@
 package webhooks
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"time"
@@ -18,6 +19,13 @@ import (
 type Handler struct {
 	svc *Service
 	log *slog.Logger
+	// active reports whether an extension is active (nil: all are).
+	active func(ctx context.Context, key string) (bool, error)
+}
+
+// SetExtensionActive installs the extension check of the event list.
+func (h *Handler) SetExtensionActive(fn func(ctx context.Context, key string) (bool, error)) {
+	h.active = fn
 }
 
 // NewHandler returns the handler.
@@ -112,8 +120,26 @@ func actor(r *http.Request) *uuid.UUID {
 // ListWebhookEventTypes implements api.ServerInterface.
 func (h *Handler) ListWebhookEventTypes(w http.ResponseWriter, r *http.Request) {
 	out := make([]api.WebhookEventTypeInfo, len(Catalogue))
+	states := map[string]bool{}
 	for i, e := range Catalogue {
-		out[i] = api.WebhookEventTypeInfo{Type: api.WebhookEventType(e.Type), Description: e.Description}
+		info := api.WebhookEventTypeInfo{Type: api.WebhookEventType(e.Type), Description: e.Description, Available: true}
+		if e.Extension != "" {
+			ext := e.Extension
+			info.Extension = &ext
+			ok, seen := states[ext]
+			if !seen && h.active != nil {
+				var err error
+				if ok, err = h.active(r.Context(), ext); err != nil {
+					h.fail(w, r, err)
+					return
+				}
+				states[ext] = ok
+			} else if !seen {
+				ok = true
+			}
+			info.Available = ok
+		}
+		out[i] = info
 	}
 	httpx.JSON(w, r, http.StatusOK, out)
 }

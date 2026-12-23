@@ -883,6 +883,140 @@ const apiTexts: ApiTexts = {
             'Pour une facture en dollars, saisissez le taux en livres turques par dollar, p. ex. 42.38.',
         'The credit is less than a cent at this rate.':
             'À ce taux, l’avoir représente moins d’un centime.',
+        "A member's role is lead or member.":
+            'Le rôle d’un membre est lead ou member.',
+        'Choose the manager or agent role (owners and admins never need approval).':
+            'Choisissez le rôle manager ou agent (les propriétaires et administrateurs n’ont jamais besoin d’approbation).',
+        'Each member is listed once.': 'Chaque membre n’apparaît qu’une fois.',
+        'Every member must be an active member of the workspace.':
+            'Chaque membre doit être un membre actif de l’espace de travail.',
+        'Name either a member or a role.':
+            'Indiquez soit un membre, soit un rôle.',
+        'No such member in this workspace.':
+            'Ce membre n’existe pas dans cet espace de travail.',
+        'The AI reply choice is on or off.':
+            'Le choix de réponse IA est on ou off.',
+        'The AI threshold is between 0 and 1.':
+            'Le seuil IA est compris entre 0 et 1.',
+        'The assignment mode is pool, round_robin or least_busy.':
+            'Le mode d’attribution est pool, round_robin ou least_busy.',
+        'The business hours are a JSON object of at most 8 KB.':
+            'Les horaires sont un objet JSON de 8 Ko au plus.',
+        'The code is 2 to 32 lowercase letters, digits, _ or -, starting with a letter or digit.':
+            'Le code compte 2 à 32 lettres minuscules, chiffres, _ ou -, et commence par une lettre ou un chiffre.',
+        'The description is at most 500 characters.':
+            'La description compte au plus 500 caractères.',
+        'The member cap is at least 1.':
+            'Le plafond par membre est d’au moins 1.',
+        'The name is 1 to 80 characters.': 'Le nom compte 1 à 80 caractères.',
+        'The reason is at most 1000 characters.':
+            'Le motif compte au plus 1000 caractères.',
+        'The reopen rule is window, same or reroute.':
+            'La règle de réouverture est window, same ou reroute.',
+        'The reopen window is 1 to 365 days.':
+            'La fenêtre de réouverture est de 1 à 365 jours.',
+        'The status is active or archived.':
+            'Le statut est active ou archived.',
+        'Transfer visibility is nobody, transferrer or old_department.':
+            'La visibilité après transfert est nobody, transferrer ou old_department.',
+        'Unknown AI profile.': 'Profil IA inconnu.',
+        'Unknown action type.': 'Type d’action inconnu.',
+        'The routing methods are number, tag, ai and external.':
+            'Les méthodes de routage sont number, tag, ai et external.',
+        'Each routing method is listed once.':
+            'Chaque méthode de routage n’apparaît qu’une fois.',
+        'Each number is listed once.': 'Chaque numéro n’apparaît qu’une fois.',
+        'Each tag is listed once.': 'Chaque étiquette n’apparaît qu’une fois.',
+        'Rules can name active departments only.':
+            'Les règles ne peuvent désigner que des départements actifs.',
+        'A rule names an unknown number or tag.':
+            'Une règle désigne un numéro ou une étiquette inconnus.',
+        'Replies go to a department only while Departments mode runs.':
+            'Les réponses ne vont à un département que pendant le mode Départements.',
+        'The reply window is 1 to 720 hours.':
+            'La fenêtre de réponse est de 1 à 720 heures.',
+        'The default department must be an active department.':
+            'Le département par défaut doit être un département actif.',
+        'Group by model, provider, purpose, campaign, department or day.':
+            'Regroupez par modèle, fournisseur, objectif, campagne, département ou jour.',
+        'Unknown purpose.': 'Objectif inconnu.',
+        'A department AI profile needs AI access.':
+            'Un profil IA de département nécessite un accès à l’IA.',
+        'The classifier needs a public HTTPS address.':
+            'Le classificateur nécessite une adresse HTTPS publique.',
+        'The classifier mode is direct or webhook.':
+            'Le mode du classificateur est direct ou webhook.',
+        'The timeout is 500 to 5000 ms.': 'Le délai est de 500 à 5000 ms.',
+        'The waiting time is 10 to 300 seconds.':
+            'Le temps d’attente est de 10 à 300 secondes.',
+        'The limit is 1 to 100.': 'La limite est de 1 à 100.',
+        'The answer names no active department.':
+            'La réponse ne désigne aucun département actif.',
+        'The sample message is 1 to 1000 characters.':
+            'Le message d’exemple fait de 1 à 1000 caractères.',
+        "Set the classifier's address and secret first.":
+            'Définissez d’abord l’adresse et le secret du classificateur.',
+        'A transfer note has at most 2000 characters.':
+            'Une note de transfert fait au plus 2000 caractères.',
+        'Choose an active department.': 'Choisissez un département actif.',
+        'The department is archived.': 'Le département est archivé.',
+        'The conversation is already in this department.':
+            'La conversation est déjà dans ce département.',
+        'The assignee is not a member of the department.':
+            'La personne assignée n’est pas membre du département.',
+        'The status is available, busy, break or offline.':
+            'Le statut est available, busy, break ou offline.',
+        'The return time is in the future.':
+            'L’heure de retour doit être dans le futur.',
+        'The range is up to 93 days and ends after it starts.':
+            'La période fait au plus 93 jours et se termine après son début.',
+        "This template is not opened to the conversation's department.":
+            'Ce modèle n’est pas ouvert au département de la conversation.',
+        'At most 100 departments.': '100 départements au maximum.',
+        'Choose active departments.': 'Choisissez des départements actifs.',
+        'A department note needs a conversation in a department.':
+            'Une note de département nécessite une conversation dans un département.',
+        'Choose an active member of the workspace.':
+            'Choisissez un membre actif de l’espace de travail.',
+        'A subject has 1 to 200 characters.':
+            'Un objet compte de 1 à 200 caractères.',
+        'Choose low, normal, high or urgent.':
+            'Choisissez basse, normale, haute ou urgente.',
+        'Choose a contact of the workspace.':
+            'Choisissez un contact de l’espace de travail.',
+        "Choose a conversation of the ticket's contact.":
+            'Choisissez une conversation du contact du ticket.',
+        'Choose open, waiting_customer, waiting_internal, resolved or closed.':
+            'Choisissez ouvert, en attente du client, en attente interne, résolu ou fermé.',
+        'A closed ticket can only be opened again.':
+            'Un ticket fermé ne peut qu’être rouvert.',
+        'Link 1 to 100 messages.': 'Liez de 1 à 100 messages.',
+        "Only messages of the ticket's contact can be linked.":
+            'Seuls les messages du contact du ticket peuvent être liés.',
+        'Use me, unassigned or a user ID.':
+            'Utilisez me, unassigned ou un identifiant d’utilisateur.',
+        'Choose a phone number of the workspace.':
+            'Choisissez un numéro de téléphone de l’espace de travail.',
+        'A ticket without a conversation needs the number to write from.':
+            'Un ticket sans conversation a besoin du numéro depuis lequel écrire.',
+        'A department note needs a ticket in a department.':
+            'Une note de département nécessite un ticket dans un département.',
+        'At most 5 targets: one per ticket priority and one without.':
+            'Au plus 5 objectifs : un par priorité de ticket et un sans.',
+        'The priority is low, normal, high or urgent.':
+            'La priorité est low, normal, high ou urgent.',
+        'Each ticket priority has at most one target row.':
+            'Chaque priorité de ticket a au plus une ligne d’objectifs.',
+        'A target is 1 to 525600 minutes.':
+            'Un objectif va de 1 à 525600 minutes.',
+        'The warning comes 0 to 10080 minutes before the target.':
+            'L’avertissement arrive 0 à 10080 minutes avant l’objectif.',
+        'The range ends after it starts and spans at most 93 days.':
+            'La période se termine après son début et couvre au plus 93 jours.',
+        'Choose another, active department.':
+            'Choisissez un autre département actif.',
+        'Business hours name days mon to sun, each with at most 3 HH:MM spans that end after they start and do not overlap.':
+            'Les heures d’ouverture nomment les jours mon à sun, chacun avec au plus 3 plages HH:MM qui se terminent après leur début et ne se chevauchent pas.',
     },
     stored: {
         'The uploaded file is missing.': 'Le fichier importé est introuvable.',
@@ -1291,6 +1425,22 @@ const apiTexts: ApiTexts = {
             'Taux des prix en TL programmé supprimé',
         'tenant.billing_convert_account_credit':
             'Avoir en livres turques d’une entreprise converti',
+        'approval.request': 'Approbation demandée',
+        'approval.decide': 'Demande d’approbation tranchée',
+        'approval.cancel': 'Demande d’approbation annulée',
+        'approval_policy.create': 'Règle « toujours autoriser » ajoutée',
+        'approval_policy.delete': 'Règle « toujours autoriser » supprimée',
+        'department.create': 'Département créé',
+        'department.update': 'Département modifié',
+        'department.archive': 'Département archivé',
+        'department.default': 'Département par défaut modifié',
+        'department.members': 'Membres du département modifiés',
+        'department.settings': 'Réglages des départements modifiés',
+        'department.routing': 'Routage modifié',
+        'department.setup_complete': 'Configuration des départements terminée',
+        'ai.access_lost': 'Accès à l’IA perdu',
+        'department.classifier': 'Classificateur modifié',
+        'department.classifier_secret': 'Secret du classificateur renouvelé',
         'account_deletion.cancelled': 'Suppression du compte annulée',
         'account_deletion.completed': 'Compte supprimé',
         'account_deletion.requested': 'Suppression du compte demandée',
@@ -1343,6 +1493,10 @@ const apiTexts: ApiTexts = {
         'tenant.extension_revoke':
             'Extension accordée à une entreprise terminée',
         'user.owner_transferred': 'Propriété de l’espace de travail transférée',
+        'conversation.transfer': 'Conversation transférée',
+        'template.departments': 'Modèle ouvert à des départements',
+        'department.restore': 'Département restauré',
+        'department.delete': 'Département supprimé',
     },
     schema: {
         'minimum string length is 1': 'Ce champ est obligatoire.',

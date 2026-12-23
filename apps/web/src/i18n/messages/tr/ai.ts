@@ -115,6 +115,10 @@ const ai: Messages['ai'] = {
             failed: 'Başarısız',
             latency: 'Ort. süre',
         },
+        routingLine:
+            'AI yönlendirme: {n} çağrı, {unsure} kararsız (varsayılan departmana gitti).',
+        byDepartment: 'Departmana göre yönlendirme',
+        noDepartment: 'Departman yok',
         purposes: {
             reply: 'Cevap',
             suggest: 'Öneri',
@@ -124,6 +128,7 @@ const ai: Messages['ai'] = {
             automation: 'Otomasyon',
             test: 'Test',
             assistant: 'AI asistanı',
+            route: 'Yönlendirme',
         },
         empty: 'Bu dönemde AI isteği yok.',
         otherCurrency:

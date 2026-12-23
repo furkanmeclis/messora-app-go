@@ -65,6 +65,9 @@ const notifications = {
         contacts: 'Contacts',
         support: 'Support',
         security: 'Security',
+        approvals: 'Approvals',
+        ai: 'AI',
+        departments: 'Departments',
         other: 'Other',
     },
     kinds: {
@@ -88,6 +91,18 @@ const notifications = {
         channel_sync_failed: 'WhatsApp data from the phone was not transferred',
         support_reply: 'Support replied to my ticket',
         security_new_login: 'Sign-in from a new device',
+        approval_requested: 'Someone asks for my approval',
+        approval_decided: 'My approval request is decided',
+        ai_access_lost: 'The company loses AI access',
+        classifier_unavailable: 'The external classifier stops answering',
+        conversation_transferred_in:
+            'A conversation is transferred to my department or to me',
+        ticket_assigned: 'A ticket is assigned to me',
+        ticket_customer_replied: 'The customer writes about my ticket',
+        sla_warning: 'A response or resolution target is near',
+        sla_breached: 'A response or resolution target was missed',
+        conversation_window_closing: "A customer's 24-hour window is closing",
+        note_department_mention: 'A note mentions my department',
     },
     channelsTitle: 'Where this reaches you',
 };

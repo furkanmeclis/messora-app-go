@@ -3,7 +3,9 @@ import * as Clipboard from 'expo-clipboard';
 import { Stack, useRouter } from 'expo-router';
 import {
     ChevronDown,
+    Clock,
     LayoutTemplate,
+    Lock,
     StickyNote,
     UserX,
 } from 'lucide-react-native';
@@ -107,6 +109,8 @@ import { useDock } from './chat/use-dock';
 import { startOfDay, useNow } from './chat/use-now';
 import { Wallpaper } from './chat/wallpaper';
 import { buildTimeline, mergeMessages, windowState } from './format';
+import { useConversationSLA } from '@/features/tickets/api';
+import { slaBadge } from '@/features/tickets/logic';
 import { useConversationChannel } from './live';
 import { useAuthHeaders } from './media';
 
@@ -787,6 +791,13 @@ export function ConversationView({
                 <Wallpaper color={palette.wallpaper} ink={palette.pattern} />
                 <OfflineBanner />
                 <DisconnectedBanner conversations={[c]} />
+                {c.access === 'read_only' ? (
+                    <Banner
+                        icon={<Lock color={colors.textMuted} size={16} />}
+                        text={t('departments.inbox.readOnly')}
+                    />
+                ) : null}
+                {c.department ? <SlaBanner id={c.id} /> : null}
                 {c.contact.opted_out ? (
                     <Banner
                         icon={<UserX color={colors.danger} size={16} />}
@@ -1009,6 +1020,39 @@ export function ConversationView({
 }
 
 /** A slim bar under the header: opted out, or the AI replying. */
+/**
+ * Departments mode with SLA: the nearest response or resolution clock of
+ * the conversation (hidden when none runs or SLA is not active).
+ */
+function SlaBanner({ id }: { id: string }) {
+    const { t, intl } = useI18n();
+    const { colors } = useTheme();
+    const sla = useConversationSLA(id, true);
+    const [now] = useState(() => Date.now());
+    const badge = sla.data ? slaBadge(sla.data.clocks, now, 15) : null;
+    if (!badge) return null;
+    const color =
+        badge.tone === 'danger'
+            ? colors.danger
+            : badge.tone === 'warning'
+              ? colors.warning
+              : colors.textMuted;
+    return (
+        <Banner
+            icon={<Clock color={color} size={16} />}
+            text={
+                badge.due
+                    ? t('tickets.sla.due', {
+                          time: new Intl.DateTimeFormat(intl, {
+                              timeStyle: 'short',
+                          }).format(new Date(badge.due)),
+                      })
+                    : t('tickets.sla.breached')
+            }
+        />
+    );
+}
+
 function Banner({
     icon,
     text,

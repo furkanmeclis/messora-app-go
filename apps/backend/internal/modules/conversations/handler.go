@@ -41,7 +41,9 @@ func (h *Handler) fail(w http.ResponseWriter, r *http.Request, err error) {
 	httpx.WriteError(w, r, err, h.log)
 }
 
-func conversationToAPI(c db.ListConversationsRow, now time.Time) api.Conversation {
+// conversationToAPI is c as the API shows it; in Departments mode with the
+// department, routing and the caller's access.
+func conversationToAPI(c db.ListConversationsRow, now time.Time, v Viewer, a Access) api.Conversation {
 	open, expires := windowExpiry(c.LastInboundAt, now)
 	out := api.Conversation{Id: c.ID, Status: api.ConversationStatus(c.Status), UnreadCount: c.UnreadCount,
 		Contact: api.ConversationContact{Id: c.ContactID, Phone: c.PhoneE164, WaUserId: &c.WaUserID, WaUsername: &c.WaUsername, Name: c.ContactName, ProfileName: c.ProfileName,
@@ -57,7 +59,29 @@ func conversationToAPI(c db.ListConversationsRow, now time.Time) api.Conversatio
 		out.LastMessage = &api.ConversationLastMessage{Direction: api.ConversationLastMessageDirection(*c.LastDirection),
 			Type: deref(c.LastType), Body: preview(deref(c.LastBody)), Status: deref(c.LastStatus)}
 	}
+	if v.DeptMode {
+		if c.DepartmentID != nil {
+			out.Department = &api.DepartmentRef{Id: *c.DepartmentID, Name: deref(c.DepartmentName), Code: deref(c.DepartmentCode)}
+		}
+		st := api.ConversationRoutingState(c.RoutingState)
+		out.RoutingState = &st
+		if c.RoutingReason != nil {
+			r := api.ConversationRoutingReason(*c.RoutingReason)
+			out.RoutingReason = &r
+		}
+		acc := api.ConversationAccess(a.String())
+		out.Access = &acc
+	}
 	return out
+}
+
+// rowAccess is v's access to a listed row: a row the rule alone does not
+// open was listed through a read-only grant.
+func rowAccess(v Viewer, c db.ListConversationsRow) Access {
+	if a := v.Access(db.Conversation{ID: c.ID, AssigneeID: c.AssigneeID, DepartmentID: c.DepartmentID, RoutingState: c.RoutingState}, false); a != AccessNone {
+		return a
+	}
+	return AccessReadOnly
 }
 
 // preview shortens a message body for the list.
@@ -200,13 +224,15 @@ func (h *Handler) ListConversations(w http.ResponseWriter, r *http.Request, p ap
 		f.Window = string(*p.Window)
 		f.Now = h.now()
 	}
+	f.DepartmentID = p.DepartmentId
+	f.Routing = p.Routing != nil && *p.Routing
 	cursor, err := parseCursor(p.Cursor)
 	if err != nil {
 		h.fail(w, r, err)
 		return
 	}
 	limit := limitOf(p.Limit)
-	rows, err := h.svc.List(r.Context(), principal.From(r.Context()), f, cursor, limit+1)
+	rows, v, err := h.svc.List(r.Context(), principal.From(r.Context()), f, cursor, limit+1)
 	if err != nil {
 		h.fail(w, r, err)
 		return
@@ -219,18 +245,24 @@ func (h *Handler) ListConversations(w http.ResponseWriter, r *http.Request, p ap
 	now := h.now()
 	out := make([]api.Conversation, len(rows))
 	for i, c := range rows {
-		out[i] = conversationToAPI(c, now)
+		out[i] = conversationToAPI(c, now, v, rowAccess(v, c))
 	}
 	httpx.JSONPage(w, r, http.StatusOK, out, next)
 }
 
 func (h *Handler) writeConversation(w http.ResponseWriter, r *http.Request, id uuid.UUID) {
-	c, err := h.svc.Get(r.Context(), principal.From(r.Context()), id)
+	ctx := r.Context()
+	c, a, err := h.svc.Get(ctx, principal.From(ctx), id)
 	if err != nil {
 		h.fail(w, r, err)
 		return
 	}
-	httpx.JSON(w, r, http.StatusOK, conversationToAPI(c, h.now()))
+	mode, err := h.svc.DepartmentsMode(ctx)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, conversationToAPI(c, h.now(), Viewer{DeptMode: mode}, a))
 }
 
 // GetConversation implements api.ServerInterface.
@@ -517,4 +549,58 @@ func deref(s *string) string {
 		return ""
 	}
 	return *s
+}
+
+// RouteConversation implements api.ServerInterface.
+func (h *Handler) RouteConversation(w http.ResponseWriter, r *http.Request, id api.ConversationId) {
+	var req api.ClassifierAnswer
+	if err := httpx.Decode(r, &req); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	ctx := r.Context()
+	c, err := h.svc.Route(ctx, id, req.Department, deref(req.Assignee), deref(req.Note))
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	mode, err := h.svc.DepartmentsMode(ctx)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	var out api.RouteConversationResponse
+	out.Data.Conversation = conversationToAPI(c, h.now(), Viewer{DeptMode: mode}, AccessFull)
+	out.Data.RoutingReason = api.RouteConversationResponseDataRoutingReasonExternal
+	httpx.JSON(w, r, http.StatusOK, out.Data)
+}
+
+// TransferConversation implements api.ServerInterface.
+func (h *Handler) TransferConversation(w http.ResponseWriter, r *http.Request, id api.ConversationId, _ api.TransferConversationParams) {
+	var req api.TransferConversationInput
+	if err := httpx.Decode(r, &req); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	ctx := r.Context()
+	t, c, a, err := h.svc.Transfer(ctx, principal.From(ctx), id, req.DepartmentId, req.AssigneeId, deref(req.Note))
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	var out api.TransferConversationResponse
+	out.Data.Transfer = t
+	out.Data.Conversation = conversationToAPI(c, h.now(), Viewer{DeptMode: true}, a)
+	httpx.JSON(w, r, http.StatusOK, out.Data)
+}
+
+// TakeConversation implements api.ServerInterface.
+func (h *Handler) TakeConversation(w http.ResponseWriter, r *http.Request, id api.ConversationId) {
+	ctx := r.Context()
+	c, a, err := h.svc.Take(ctx, principal.From(ctx), id)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, conversationToAPI(c, h.now(), Viewer{DeptMode: true}, a))
 }

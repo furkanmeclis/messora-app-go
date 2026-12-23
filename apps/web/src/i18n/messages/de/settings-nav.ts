@@ -14,6 +14,7 @@ const settingsNav: Messages['settingsNav'] = {
         notifications: 'Benachrichtigungen',
     },
     items: {
+        approvals: 'Freigaben',
         iys: 'İYS',
         general: 'Allgemein',
         regional: 'Sprache und Zeit',
@@ -46,6 +47,11 @@ const settingsNav: Messages['settingsNav'] = {
         notifications: 'Standard-Benachrichtigungen',
     },
     pages: {
+        approvals: {
+            title: 'Freigaben',
+            description:
+                'Vorlagenanfragen, die auf einen Inhaber oder Admin warten.',
+        },
         iys: {
             title: 'İYS',
             description:

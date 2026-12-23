@@ -1,6 +1,7 @@
 package channels
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -45,6 +46,12 @@ type Handler struct {
 	svc  *Service
 	log  *slog.Logger
 	opts HandlerOptions
+	// approval decides whether a template waits for the company's
+	// approval (nil: never).
+	approval TemplateApproval
+	// templateView is Departments mode's view of template lists (nil:
+	// none).
+	templateView TemplateView
 }
 
 // NewHandler returns the handler.
@@ -361,38 +368,80 @@ func (h *Handler) ListTemplates(w http.ResponseWriter, r *http.Request, p api.Li
 		httpx.WriteError(w, r, err, h.log)
 		return
 	}
-	out := make([]api.Template, len(rows))
-	for i, t := range rows {
-		out[i] = templateToAPI(db.MessageTemplate{ID: t.ID, AccountID: t.AccountID, MetaTemplateID: t.MetaTemplateID, Name: t.Name,
+	out := make([]api.Template, 0, len(rows))
+	for _, t := range rows {
+		out = append(out, templateToAPI(db.MessageTemplate{ID: t.ID, AccountID: t.AccountID, MetaTemplateID: t.MetaTemplateID, Name: t.Name,
 			Language: t.Language, Category: t.Category, Status: t.Status, ParameterFormat: t.ParameterFormat, Components: t.Components,
-			RejectedReason: t.RejectedReason, QualityScore: t.QualityScore, SyncedAt: t.SyncedAt}, t.AccountName)
+			RejectedReason: t.RejectedReason, QualityScore: t.QualityScore, SyncedAt: t.SyncedAt}, t.AccountName))
+	}
+	if h.templateView != nil {
+		if out, err = h.templateView(r.Context(), principal.From(r.Context()), p.ConversationId, out); err != nil {
+			httpx.WriteError(w, r, err, h.log)
+			return
+		}
 	}
 	httpx.JSON(w, r, http.StatusOK, out)
 }
 
-// CreateTemplate implements api.ServerInterface.
+// TemplateApproval decides whether the caller's template must wait for
+// the company's approval: it returns the recorded request when it must,
+// nil when the template may be submitted now.
+type TemplateApproval func(ctx context.Context, p *principal.Principal, req api.CreateTemplateRequest) (*api.ApprovalRequest, error)
+
+// TemplateView decorates or narrows a template list (Departments mode).
+type TemplateView func(ctx context.Context, p *principal.Principal, conversationID *uuid.UUID, list []api.Template) ([]api.Template, error)
+
+// SetTemplateView installs the Departments mode view of template lists.
+func (h *Handler) SetTemplateView(f TemplateView) { h.templateView = f }
+
+// SetTemplateApproval installs the approval check of template creation.
+func (h *Handler) SetTemplateApproval(f TemplateApproval) { h.approval = f }
+
+// CreateTemplate implements api.ServerInterface. A member with
+// templates.create (not templates.manage) may need the company's
+// approval first: then nothing goes to Meta and the answer is 202.
 func (h *Handler) CreateTemplate(w http.ResponseWriter, r *http.Request, _ api.CreateTemplateParams) {
 	var req api.CreateTemplateRequest
 	if err := httpx.Decode(r, &req); err != nil {
 		httpx.WriteError(w, r, err, h.log)
 		return
 	}
-	account, err := h.svc.templateAccount(r.Context(), req.AccountId)
+	if p := principal.From(r.Context()); h.approval != nil && p != nil && !p.Has("templates.manage") {
+		ar, err := h.approval(r.Context(), p, req)
+		if err != nil {
+			httpx.WriteError(w, r, err, h.log)
+			return
+		}
+		if ar != nil {
+			httpx.JSON(w, r, http.StatusAccepted, ar)
+			return
+		}
+	}
+	t, err := h.SubmitTemplate(r.Context(), req)
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)
 		return
+	}
+	httpx.JSON(w, r, http.StatusCreated, t)
+}
+
+// SubmitTemplate submits req to Meta's review as the context's caller
+// (the approved action of a template creation runs it as the requester).
+func (h *Handler) SubmitTemplate(ctx context.Context, req api.CreateTemplateRequest) (api.Template, error) {
+	account, err := h.svc.templateAccount(ctx, req.AccountId)
+	if err != nil {
+		return api.Template{}, err
 	}
 	comps, _ := json.Marshal(req.Components)
 	in := TemplateInput{AccountID: account, Name: req.Name, Language: req.Language, Category: string(req.Category), Components: comps}
 	if req.ParameterFormat != nil {
 		in.ParameterFormat = string(*req.ParameterFormat)
 	}
-	t, err := h.svc.CreateTemplate(r.Context(), in)
+	t, err := h.svc.CreateTemplate(ctx, in)
 	if err != nil {
-		httpx.WriteError(w, r, err, h.log)
-		return
+		return api.Template{}, err
 	}
-	httpx.JSON(w, r, http.StatusCreated, templateToAPI(t, ""))
+	return templateToAPI(t, ""), nil
 }
 
 // GetTemplate implements api.ServerInterface.

@@ -159,6 +159,30 @@ var policies = map[string]Policy{
 	// for the next change after its interval; one retry covers a lost
 	// connection before the claim.
 	"notify:widget_refresh": {Default, 1},
+	// Departments mode: one conversation's routing chain (a placed
+	// conversation is left alone, so retries are safe; the routing
+	// deadline places it if every try fails).
+	"departments:route": {Critical, 5},
+	// The reply cap and the routing deadline (no-ops once placed).
+	"departments:route_cap":      {Critical, 5},
+	"departments:route_deadline": {Critical, 10},
+	// The chain going on after the classifier's webhook wait (no-op once
+	// placed).
+	"departments:route_resume": {Critical, 5},
+	// The setup's placing of open conversations (idempotent).
+	"departments:backfill": {Default, 5},
+	// The classifier call log's 30-day retention.
+	"departments:classifier_retention": {Default, periodicMaxRetry},
+	// The presence sweep (every minute) and a department's pool drain
+	// (each assignment re-checks the conversation under a lock).
+	"departments:presence_sweep": {Default, periodicMaxRetry},
+	"departments:drain":          {Critical, 5},
+	// Departments uninstalled: pending conversations let their held
+	// messages go on (each re-checked under a lock).
+	"departments:release": {Critical, 5},
+	// SLA clocks: pauses, warnings, breaches and closing windows (every
+	// minute).
+	"sla:tick": {Default, periodicMaxRetry},
 	// İYS reports (docs/IYS.md §6): the report rows keep their own retry
 	// schedule; the task and the 15-minute tick only wake the sender.
 	"iys:report":  {Default, 3},

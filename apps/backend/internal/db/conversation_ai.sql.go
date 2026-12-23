@@ -310,9 +310,10 @@ func (q *Queries) InsertConversationHandoff(ctx context.Context, arg InsertConve
 
 const insertConversationNote = `-- name: InsertConversationNote :one
 
-INSERT INTO conversation_notes (conversation_id, author_type, author_id, body, for_ai)
-VALUES ($1, $2, $3, $4, $5)
-RETURNING id, conversation_id, author_type, author_id, body, visibility, for_ai, created_at, tenant_id
+INSERT INTO conversation_notes (conversation_id, author_type, author_id, body, for_ai, audience, department_id)
+VALUES ($1, $2, $3, $4, $5, coalesce($6::text, 'company'),
+    $7)
+RETURNING id, conversation_id, author_type, author_id, body, visibility, for_ai, created_at, tenant_id, audience, department_id
 `
 
 type InsertConversationNoteParams struct {
@@ -321,6 +322,8 @@ type InsertConversationNoteParams struct {
 	AuthorID       *uuid.UUID
 	Body           string
 	ForAi          bool
+	Audience       *string
+	DepartmentID   *uuid.UUID
 }
 
 // ── Notes ──────────────────────────────────────────────────────────────────
@@ -331,6 +334,8 @@ func (q *Queries) InsertConversationNote(ctx context.Context, arg InsertConversa
 		arg.AuthorID,
 		arg.Body,
 		arg.ForAi,
+		arg.Audience,
+		arg.DepartmentID,
 	)
 	var i ConversationNote
 	err := row.Scan(
@@ -343,12 +348,14 @@ func (q *Queries) InsertConversationNote(ctx context.Context, arg InsertConversa
 		&i.ForAi,
 		&i.CreatedAt,
 		&i.TenantID,
+		&i.Audience,
+		&i.DepartmentID,
 	)
 	return i, err
 }
 
 const latestInboundMessage = `-- name: LatestInboundMessage :one
-SELECT id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at FROM messages
+SELECT id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at, department_id FROM messages
 WHERE contact_id = $1 AND phone_number_id = $2 AND direction = 'inbound'
 ORDER BY id DESC
 LIMIT 1
@@ -408,6 +415,7 @@ func (q *Queries) LatestInboundMessage(ctx context.Context, arg LatestInboundMes
 		&i.TemplateSnapshot,
 		&i.EditedAt,
 		&i.RevokedAt,
+		&i.DepartmentID,
 	)
 	return i, err
 }
@@ -461,7 +469,7 @@ func (q *Queries) ListAIDrafts(ctx context.Context, arg ListAIDraftsParams) ([]C
 }
 
 const listAINotes = `-- name: ListAINotes :many
-SELECT id, conversation_id, author_type, author_id, body, visibility, for_ai, created_at, tenant_id FROM conversation_notes
+SELECT id, conversation_id, author_type, author_id, body, visibility, for_ai, created_at, tenant_id, audience, department_id FROM conversation_notes
 WHERE conversation_id = $1 AND for_ai
 ORDER BY id DESC
 LIMIT $2
@@ -492,6 +500,8 @@ func (q *Queries) ListAINotes(ctx context.Context, arg ListAINotesParams) ([]Con
 			&i.ForAi,
 			&i.CreatedAt,
 			&i.TenantID,
+			&i.Audience,
+			&i.DepartmentID,
 		); err != nil {
 			return nil, err
 		}
@@ -715,9 +725,10 @@ func (q *Queries) ListConversationHandoffs(ctx context.Context, arg ListConversa
 }
 
 const listConversationNotes = `-- name: ListConversationNotes :many
-SELECT n.id, n.conversation_id, n.author_type, n.author_id, n.body, n.visibility, n.for_ai, n.created_at, n.tenant_id, u.name AS author_name
+SELECT n.id, n.conversation_id, n.author_type, n.author_id, n.body, n.visibility, n.for_ai, n.created_at, n.tenant_id, n.audience, n.department_id, u.name AS author_name, d.code AS department_code, d.name AS department_name
 FROM conversation_notes n
 LEFT JOIN users u ON u.id = n.author_id
+LEFT JOIN departments d ON d.id = n.department_id
 WHERE n.conversation_id = $1
 ORDER BY n.id DESC
 LIMIT $2
@@ -738,7 +749,11 @@ type ListConversationNotesRow struct {
 	ForAi          bool
 	CreatedAt      time.Time
 	TenantID       uuid.UUID
+	Audience       string
+	DepartmentID   *uuid.UUID
 	AuthorName     *string
+	DepartmentCode *string
+	DepartmentName *string
 }
 
 func (q *Queries) ListConversationNotes(ctx context.Context, arg ListConversationNotesParams) ([]ListConversationNotesRow, error) {
@@ -760,7 +775,11 @@ func (q *Queries) ListConversationNotes(ctx context.Context, arg ListConversatio
 			&i.ForAi,
 			&i.CreatedAt,
 			&i.TenantID,
+			&i.Audience,
+			&i.DepartmentID,
 			&i.AuthorName,
+			&i.DepartmentCode,
+			&i.DepartmentName,
 		); err != nil {
 			return nil, err
 		}
@@ -838,7 +857,7 @@ func (q *Queries) LockAIDraft(ctx context.Context, arg LockAIDraftParams) (Conve
 
 const lockConversation = `-- name: LockConversation :one
 
-SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id FROM conversations WHERE id = $1 FOR UPDATE
+SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at FROM conversations WHERE id = $1 FOR UPDATE
 `
 
 // ── Conversation ownership, AI loop, notes, handoffs, activity ─────────────
@@ -869,12 +888,19 @@ func (q *Queries) LockConversation(ctx context.Context, id uuid.UUID) (Conversat
 		&i.AiDisclosedAt,
 		&i.PendingHandoffID,
 		&i.TenantID,
+		&i.DepartmentID,
+		&i.RoutingState,
+		&i.RoutingReason,
+		&i.RoutingStartedAt,
+		&i.RoutedAt,
+		&i.RoutingResumedAt,
+		&i.WindowWarnedAt,
 	)
 	return i, err
 }
 
 const lockConversationsOfContact = `-- name: LockConversationsOfContact :many
-SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id FROM conversations WHERE contact_id = $1 ORDER BY id FOR UPDATE
+SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at FROM conversations WHERE contact_id = $1 ORDER BY id FOR UPDATE
 `
 
 func (q *Queries) LockConversationsOfContact(ctx context.Context, contactID uuid.UUID) ([]Conversation, error) {
@@ -910,6 +936,13 @@ func (q *Queries) LockConversationsOfContact(ctx context.Context, contactID uuid
 			&i.AiDisclosedAt,
 			&i.PendingHandoffID,
 			&i.TenantID,
+			&i.DepartmentID,
+			&i.RoutingState,
+			&i.RoutingReason,
+			&i.RoutingStartedAt,
+			&i.RoutedAt,
+			&i.RoutingResumedAt,
+			&i.WindowWarnedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -1019,7 +1052,7 @@ func (q *Queries) SetConversationAIHandled(ctx context.Context, arg SetConversat
 const setConversationAIStatus = `-- name: SetConversationAIStatus :one
 UPDATE conversations SET ai_status = $1, ai_status_detail = $2, updated_at = now()
 WHERE id = $3
-RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id
+RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at
 `
 
 type SetConversationAIStatusParams struct {
@@ -1055,6 +1088,13 @@ func (q *Queries) SetConversationAIStatus(ctx context.Context, arg SetConversati
 		&i.AiDisclosedAt,
 		&i.PendingHandoffID,
 		&i.TenantID,
+		&i.DepartmentID,
+		&i.RoutingState,
+		&i.RoutingReason,
+		&i.RoutingStartedAt,
+		&i.RoutedAt,
+		&i.RoutingResumedAt,
+		&i.WindowWarnedAt,
 	)
 	return i, err
 }
@@ -1064,7 +1104,7 @@ UPDATE conversations SET owner_type = $1, ai_mode = $2,
     ai_profile_id = $3, ai_paused_reason = $4,
     pending_handoff_id = $5, ai_mode_set_at = now(), updated_at = now()
 WHERE id = $6
-RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id
+RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at
 `
 
 type SetConversationOwnershipParams struct {
@@ -1112,6 +1152,13 @@ func (q *Queries) SetConversationOwnership(ctx context.Context, arg SetConversat
 		&i.AiDisclosedAt,
 		&i.PendingHandoffID,
 		&i.TenantID,
+		&i.DepartmentID,
+		&i.RoutingState,
+		&i.RoutingReason,
+		&i.RoutingStartedAt,
+		&i.RoutedAt,
+		&i.RoutingResumedAt,
+		&i.WindowWarnedAt,
 	)
 	return i, err
 }

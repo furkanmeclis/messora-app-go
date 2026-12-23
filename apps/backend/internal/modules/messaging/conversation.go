@@ -67,18 +67,35 @@ func threadLastInbound(ctx context.Context, q *db.Queries, contactID, phoneNumbe
 // notification mode) keeps the thread current for the service window but
 // announces nothing to the inbox: no timeline, realtime or assignee
 // notification (the message.received webhook still fires).
-func recordNew(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message, quiet bool) (db.Conversation, error) {
+//
+// The thread state says whether a customer message reopened the
+// conversation and when it had been closed (the routing hook).
+func recordNew(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message, quiet bool) (db.Conversation, threadState, error) {
 	inbound := m.Direction == "inbound"
-	reopened := false
+	var st threadState
 	if inbound {
 		prev, err := q.LockConversationByThread(ctx, db.LockConversationByThreadParams{ContactID: m.ContactID, PhoneNumberID: m.PhoneNumberID})
 		switch {
 		case err == nil:
-			reopened = prev.Status == "closed"
+			if prev.Status == "closed" {
+				st = threadState{Reopened: true, PrevClosedAt: prev.ClosedAt}
+			}
 		case !errors.Is(err, pgx.ErrNoRows):
-			return db.Conversation{}, err
+			return db.Conversation{}, st, err
 		}
 	}
+	c, err := touchThread(ctx, tx, q, m, quiet, st.Reopened)
+	return c, st, err
+}
+
+// threadState is what a new message did to its thread.
+type threadState struct {
+	Reopened     bool
+	PrevClosedAt *time.Time
+}
+
+func touchThread(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message, quiet, reopened bool) (db.Conversation, error) {
+	inbound := m.Direction == "inbound"
 	at := m.OccurredAt
 	if !inbound {
 		at = m.CreatedAt

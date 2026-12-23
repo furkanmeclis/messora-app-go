@@ -569,7 +569,7 @@ a request is never counted twice.
 
 ### Usage metrics
 
-`GET /ai/usage/summary?from&to&group_by=model|provider|purpose|campaign|day&tz`
+`GET /ai/usage/summary?from&to&group_by=model|provider|purpose|campaign|department|day&purpose&tz`
 (session, `ai.read`) returns, for `[from, to)` (at most 400 days):
 requests, generated replies (successful `reply` and `suggest` requests),
 input/output/cached/cache-write tokens, USD cost (rows priced in another
@@ -583,6 +583,20 @@ when the period has such calls) and tables by
 model, provider, campaign and purpose (calls with Messora's key are one
 "Messora AI" row) for a preset period (7/30/90 days,
 this month).
+
+**AI routing** (Departments mode, departments spec D8/D24): the routing
+chain's `ai` step asks the company's default provider and model which
+department a new conversation belongs to (purpose `route`, structured
+answer `{department: <code>|unsure, confidence}`, at most 8 s). It runs
+only while the company has **AI access** (`Access`: the ai-agents extension
+active, AI on, a usable channel, credits left for Messora AI); otherwise
+the step is skipped and the chain goes on. Each routing request's usage
+row records `department_id` and `route_outcome` (`matched`, `unsure`:
+below the confidence threshold or "unsure", `invalid`: an unknown code);
+`group_by=department` (labelled with the department's name) and
+`purpose=route` read them, and `unsure_count` counts the unsure answers.
+Losing AI access after having it tells `ai.manage` once a day
+(`ai.access_lost`).
 
 ### Monthly budget
 

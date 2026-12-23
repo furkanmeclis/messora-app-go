@@ -71,6 +71,12 @@ export const SETTINGS_ITEMS: SettingsItem[] = [
         permission: 'users.manage',
     },
     {
+        id: 'approvals',
+        group: 'workspace',
+        href: '/settings/approvals',
+        permission: 'approvals.manage',
+    },
+    {
         id: 'plan',
         group: 'workspace',
         href: '/settings/plan',

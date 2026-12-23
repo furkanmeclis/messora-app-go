@@ -24,6 +24,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/departments"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/google"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/iys"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
@@ -34,6 +35,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/referrals"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/search"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/sla"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/status"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/support"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
@@ -294,6 +296,14 @@ func RunWorker(ctx context.Context) error {
 	})
 
 	registerSearch(mux, svc.indexer, sysPool, log)
+	registerDepartments(mux, svc.router, svc.departments, log)
+	mux.HandleFunc(sla.TypeTick, func(ctx context.Context, _ *asynq.Task) error {
+		res, err := svc.sla.Tick(ctx)
+		if res.Breached+res.Warned+res.Windows > 0 {
+			log.InfoContext(ctx, "sla tick", "breached", res.Breached, "warned", res.Warned, "windows", res.Windows)
+		}
+		return err
+	})
 	// Changed records reach the search engine through search_outbox
 	// (triggers) and this relay; tasks are tenant-tagged, so the fair share
 	// above applies to indexing too.
@@ -702,6 +712,51 @@ func opsFailedJobHint(pool *pgxpool.Pool, log *slog.Logger) func(context.Context
 }
 
 // registerNotify handles the notification tasks (docs/NOTIFICATIONS.md).
+// registerDepartments wires the routing tasks of Departments mode.
+func registerDepartments(mux *asynq.ServeMux, r *departments.Router, d *departments.Service, log *slog.Logger) {
+	skip := func(err error) error {
+		if errors.Is(err, departments.ErrBadPayload) {
+			return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
+		}
+		return err
+	}
+	mux.HandleFunc(departments.TypeRoute, func(ctx context.Context, t *asynq.Task) error {
+		return skip(r.HandleRoute(ctx, t.Payload()))
+	})
+	mux.HandleFunc(departments.TypeRouteCap, func(ctx context.Context, t *asynq.Task) error {
+		return skip(r.HandleReplyCap(ctx, t.Payload()))
+	})
+	mux.HandleFunc(departments.TypeRouteDeadline, func(ctx context.Context, t *asynq.Task) error {
+		return skip(r.HandleRouteDeadline(ctx, t.Payload()))
+	})
+	mux.HandleFunc(departments.TypeRouteResume, func(ctx context.Context, t *asynq.Task) error {
+		return skip(r.HandleRouteResume(ctx, t.Payload()))
+	})
+	mux.HandleFunc(departments.TypeRelease, func(ctx context.Context, t *asynq.Task) error {
+		return r.HandleRelease(ctx, t.Payload())
+	})
+	mux.HandleFunc(departments.TypeBackfill, func(ctx context.Context, t *asynq.Task) error {
+		return r.HandleBackfill(ctx, t.Payload())
+	})
+	mux.HandleFunc(departments.TypePresenceSweep, func(ctx context.Context, _ *asynq.Task) error {
+		n, err := d.PresenceSweep(ctx)
+		if n > 0 {
+			log.InfoContext(ctx, "members marked offline", "count", n)
+		}
+		return err
+	})
+	mux.HandleFunc(departments.TypeDrain, func(ctx context.Context, t *asynq.Task) error {
+		return skip(d.HandleDrain(ctx, t.Payload()))
+	})
+	mux.HandleFunc(departments.TypeClassifierRetention, func(ctx context.Context, _ *asynq.Task) error {
+		removed, err := d.ClassifierRetention(ctx)
+		if removed > 0 {
+			log.InfoContext(ctx, "old classifier calls removed", "count", removed)
+		}
+		return err
+	})
+}
+
 func registerNotify(mux *asynq.ServeMux, n *notify.Service, log *slog.Logger) {
 	skip := func(err error) error {
 		if errors.Is(err, notify.ErrBadPayload) {

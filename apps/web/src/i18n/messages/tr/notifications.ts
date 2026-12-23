@@ -38,6 +38,9 @@ const notifications: Messages['notifications'] = {
         billing: 'Plan ve ödeme',
         support: 'Destek',
         security: 'Güvenlik',
+        approvals: 'Onaylar',
+        ai: 'Yapay zekâ',
+        departments: 'Departmanlar',
     },
     kinds: {
         'iys.opt_out': 'İYS’ye bildirilecek bir ret var',
@@ -66,6 +69,19 @@ const notifications: Messages['notifications'] = {
         'billing.extension_pause': 'Eklentiler duraklatılacağında',
         'support.reply': 'Destek talebime yanıt geldiğinde',
         'security.new_login': 'Hesabıma yeni bir giriş yapıldığında',
+        'approval.requested': 'Biri onayımı istiyor',
+        'approval.decided': 'Onay isteğim sonuçlandı',
+        'ai.access_lost': 'Şirketin yapay zekâ erişimi kesilir',
+        'classifier.unavailable': 'Harici sınıflandırıcı yanıt vermez',
+        'conversation.transferred_in':
+            'Departmanıma ya da bana bir konuşma aktarılır',
+        'ticket.assigned': 'Bana bir talep atanır',
+        'ticket.customer_replied': 'Müşteri talebim hakkında yazar',
+        'sla.warning': 'Bir yanıt ya da çözüm hedefi yaklaşıyor',
+        'sla.breached': 'Bir yanıt ya da çözüm hedefi kaçırıldı',
+        'conversation.window_closing':
+            'Bir müşterinin 24 saatlik penceresi kapanıyor',
+        'note.department_mention': 'Bir not departmanımdan bahseder',
     },
     channels: {
         in_app: 'Panelde',

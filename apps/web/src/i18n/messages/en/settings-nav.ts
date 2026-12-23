@@ -12,6 +12,7 @@ const settingsNav = {
         notifications: 'Notifications',
     },
     items: {
+        approvals: 'Approvals',
         iys: 'İYS',
         general: 'General',
         regional: 'Language and time',
@@ -44,6 +45,10 @@ const settingsNav = {
         notifications: 'Notification defaults',
     },
     pages: {
+        approvals: {
+            title: 'Approvals',
+            description: 'Template requests waiting for an owner or admin.',
+        },
         iys: {
             title: 'İYS',
             description:

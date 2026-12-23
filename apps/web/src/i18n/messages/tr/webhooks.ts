@@ -1,6 +1,7 @@
 import type { Messages } from '../en';
 
 const webhooks: Messages['webhooks'] = {
+    pausedEvent: 'duraklatıldı',
     title: "Webhook'lar",
     description:
         'Messora, olaylar gerçekleştiğinde bu adreslere imzalı HTTPS istekleri gönderir. Messora-Signature başlığını uç noktanın gizli anahtarıyla doğrulayın.',
@@ -130,8 +131,27 @@ const webhooks: Messages['webhooks'] = {
             'Bir alıcı iznini iptal etti (durdurma kelimesi ya da API).',
         reply_received:
             'Bir alıcı cevap verdi; cevap ait olduğu alt müşteriyi taşır.',
+        approval_requested: 'Bir üye şirket onayı istedi (şablon oluşturma).',
+        approval_decided:
+            'Bir onay isteği onaylandı, reddedildi ya da onaylandı ama işlemi başarısız oldu.',
+        department_created: 'Bir departman oluşturuldu.',
+        department_updated:
+            'Bir departmanın alanları, üyeleri ya da varsayılan işareti değişti.',
+        department_archived: 'Bir departman arşivlendi.',
+        conversation_routed:
+            'Bir konuşma yönlendirmeyle bir departmana yerleştirildi.',
+        conversation_routing_requested:
+            'Yönlendirme, yeni bir konuşmanın departmanını sınıflandırıcınıza soruyor.',
+        conversation_transferred: 'Bir konuşma başka bir departmana aktarıldı.',
+        ticket_created: 'Bir talep açıldı.',
+        ticket_updated:
+            'Bir talebin konusu, önceliği, departmanı ya da atananı değişti.',
+        ticket_status_changed: 'Bir talebin durumu değişti.',
+        sla_warning: 'Bir yanıt ya da çözüm hedefi yaklaşıyor (SLA eklentisi).',
+        sla_breached: 'Bir yanıt ya da çözüm hedefi aşıldı (SLA eklentisi).',
     },
     form: {
+        unavailable: '{extension} eklentisi etkin değilken gönderilmez.',
         steps: {
             address: 'Adres',
             events: 'Olaylar',

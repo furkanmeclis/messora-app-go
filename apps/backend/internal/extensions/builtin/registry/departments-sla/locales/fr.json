@@ -1,0 +1,11 @@
+{
+  "name": "Départements : SLA",
+  "summary": "Objectifs de réponse et de résolution par département, avec alertes.",
+  "description": "Fixez des objectifs de première réponse et de résolution par département et priorité, voyez ce qui approche de la limite et soyez alerté avant qu’un objectif soit manqué. Fait partie du pack Départements : installez d’abord Départements.",
+  "privacy.purpose.stored": "Les objectifs, les durées mesurées pour chaque conversation et les dépassements, conservés jusqu’à ce que vous les supprimiez, y compris après le retrait de l’extension.",
+  "setting.sla_targets": "Objectifs de réponse et de résolution",
+  "privacy.role": "Vous êtes responsable du traitement des données de votre espace de travail ; Messora les traite pour votre compte, comme le reste de votre espace de travail.",
+  "privacy.not.sell": "Messora ne vend jamais vos données et ne les partage pas à des fins publicitaires.",
+  "privacy.not.train": "Messora n’utilise pas vos données pour entraîner des modèles d’IA.",
+  "privacy.responsibility.sub": "Qui voit quoi dépend de vos départements et rôles : tenez les appartenances à jour."
+}

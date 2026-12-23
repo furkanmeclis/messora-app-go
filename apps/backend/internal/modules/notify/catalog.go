@@ -31,6 +31,32 @@ const (
 	ExtensionPause       Kind = "billing.extension_pause"
 	SupportReply         Kind = "support.reply"
 	SecurityNewLogin     Kind = "security.new_login"
+	ApprovalRequested    Kind = "approval.requested"
+	ApprovalDecided      Kind = "approval.decided"
+	// AIAccessLost: the company lost AI access (departments spec D24).
+	AIAccessLost Kind = "ai.access_lost"
+	// ClassifierUnavailable: the external classifier failed five times in
+	// a row and is skipped for five minutes (departments spec D7).
+	ClassifierUnavailable Kind = "classifier.unavailable"
+	// ConversationTransferredIn: a conversation was transferred to the
+	// person's department (its leads) or to them.
+	ConversationTransferredIn Kind = "conversation.transferred_in"
+	// NoteDepartmentMention: an internal note mentions the person's
+	// department (@code, departments-notes).
+	NoteDepartmentMention Kind = "note.department_mention"
+	// TicketAssigned: a ticket was assigned to the person
+	// (departments-tickets).
+	TicketAssigned Kind = "ticket.assigned"
+	// TicketCustomerReplied: the customer wrote in the conversation of a
+	// ticket assigned to the person.
+	TicketCustomerReplied Kind = "ticket.customer_replied"
+	// SLAWarning: a response or resolution target is near (departments-sla).
+	SLAWarning Kind = "sla.warning"
+	// SLABreached: a target passed.
+	SLABreached Kind = "sla.breached"
+	// ConversationWindowClosing: the customer's 24-hour window closes in
+	// two hours.
+	ConversationWindowClosing Kind = "conversation.window_closing"
 	// İYS (docs/IYS.md): an opt-out to report, a report near its
 	// deadline, a report İYS did not take, credentials İYS refused.
 	IYSOptOut           Kind = "iys.opt_out"
@@ -38,6 +64,13 @@ const (
 	IYSReportFailed     Kind = "iys.report_failed"
 	IYSConnectionFailed Kind = "iys.connection_failed"
 )
+
+// SixLanguageKinds are the kinds whose words exist in all six languages
+// of the panel and the app (tr, en, de, es, fr, it). Every kind added
+// from the departments release on is listed here; the older kinds speak
+// Turkish and English, other languages read English.
+var SixLanguageKinds = []Kind{ApprovalRequested, ApprovalDecided, AIAccessLost, ClassifierUnavailable, ConversationTransferredIn,
+	NoteDepartmentMention, TicketAssigned, TicketCustomerReplied, SLAWarning, SLABreached, ConversationWindowClosing}
 
 // Channel is a way a notification reaches a person.
 type Channel string
@@ -112,13 +145,16 @@ type Def struct {
 	// Urgency of the push message (RFC 8030).
 	Urgency string
 	TR, EN  Words
-	// More are the words in further languages (de, fr, it, es); English
-	// stands in for a language a kind lacks.
+	// DE, ES, FR and IT are empty for the older kinds: English is used.
+	DE, ES, FR, IT Words
+	// More are the words in further languages (de, fr, it, es) of kinds
+	// that keep them by language code; English stands in for a language a
+	// kind lacks.
 	More map[string]Words
 }
 
 // Categories in display order.
-var Categories = []string{"inbox", "campaigns", "contacts", "automations", "channels", "billing", "support", "security", "compliance"}
+var Categories = []string{"inbox", "campaigns", "contacts", "automations", "channels", "billing", "support", "security", "compliance", "approvals", "ai", "departments"}
 
 var defs = []Def{
 	{Kind: ConversationAssigned, Category: "inbox", Defaults: Channels{true, true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
@@ -130,6 +166,14 @@ var defs = []Def{
 	{Kind: NoteMention, Category: "inbox", Defaults: Channels{true, true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
 		TR: Words{Title: "{actor} bir notta sizden bahsetti", TitleMany: "{actor} notlarda sizden {count} kez bahsetti", Body: "{preview}"},
 		EN: Words{Title: "{actor} mentioned you in a note", TitleMany: "{actor} mentioned you in {count} notes", Body: "{preview}"}},
+	// A note mentions the person's department (@code).
+	{Kind: NoteDepartmentMention, Category: "inbox", Defaults: Channels{true, true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
+		TR: Words{Title: "{actor} bir notta {department} departmanından bahsetti", TitleMany: "{actor} notlarda {department} departmanından {count} kez bahsetti", Body: "{preview}"},
+		EN: Words{Title: "{actor} mentioned {department} in a note", TitleMany: "{actor} mentioned {department} in {count} notes", Body: "{preview}"},
+		DE: Words{Title: "{actor} hat {department} in einer Notiz erwähnt", TitleMany: "{actor} hat {department} in {count} Notizen erwähnt", Body: "{preview}"},
+		ES: Words{Title: "{actor} mencionó a {department} en una nota", TitleMany: "{actor} mencionó a {department} en {count} notas", Body: "{preview}"},
+		FR: Words{Title: "{actor} a mentionné {department} dans une note", TitleMany: "{actor} a mentionné {department} dans {count} notes", Body: "{preview}"},
+		IT: Words{Title: "{actor} ha menzionato {department} in una nota", TitleMany: "{actor} ha menzionato {department} in {count} note", Body: "{preview}"}},
 	{Kind: HandoffToMe, Category: "inbox", Defaults: Channels{true, true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
 		TR: Words{Title: "Bir konuşma size devredildi", Body: "{contact}"},
 		EN: Words{Title: "A conversation was handed over to you", Body: "{contact}"}},
@@ -185,6 +229,88 @@ var defs = []Def{
 	{Kind: SecurityNewLogin, Category: "security", Defaults: Channels{true, false, false, false}, Locked: []Channel{InApp},
 		TR: Words{Title: "Yeni bir cihazdan giriş yapıldı", Body: "{device} · {ip}"},
 		EN: Words{Title: "New sign-in from another device", Body: "{device} · {ip}"}},
+	// The company's approval mechanism: a request waits for owners and
+	// admins; its requester hears the decision.
+	{Kind: ApprovalRequested, Category: "approvals", Defaults: Channels{true, false, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
+		TR: Words{Title: "{actor} onayınızı bekliyor", TitleMany: "{count} istek onayınızı bekliyor", Body: "{summary}"},
+		EN: Words{Title: "{actor} is waiting for your approval", TitleMany: "{count} requests are waiting for your approval", Body: "{summary}"},
+		DE: Words{Title: "{actor} wartet auf Ihre Freigabe", TitleMany: "{count} Anfragen warten auf Ihre Freigabe", Body: "{summary}"},
+		ES: Words{Title: "{actor} espera tu aprobación", TitleMany: "{count} solicitudes esperan tu aprobación", Body: "{summary}"},
+		FR: Words{Title: "{actor} attend votre approbation", TitleMany: "{count} requêtes à approuver", Body: "{summary}"},
+		IT: Words{Title: "{actor} attende la tua approvazione", TitleMany: "{count} richieste attendono la tua approvazione", Body: "{summary}"}},
+	{Kind: ApprovalDecided, Category: "approvals", Defaults: Channels{true, false, true, true}, Urgency: "normal",
+		TR: Words{Title: "Onay isteği: {decision}", Body: "{summary} · {reason}"},
+		EN: Words{Title: "Approval request: {decision}", Body: "{summary} · {reason}"},
+		DE: Words{Title: "Freigabeanfrage: {decision}", Body: "{summary} · {reason}"},
+		ES: Words{Title: "Solicitud de aprobación: {decision}", Body: "{summary} · {reason}"},
+		FR: Words{Title: "Demande d’approbation : {decision}", Body: "{summary} · {reason}"},
+		IT: Words{Title: "Richiesta di approvazione: {decision}", Body: "{summary} · {reason}"}},
+	// AI routing and department AI profiles stop until AI works again.
+	{Kind: AIAccessLost, Category: "ai", Defaults: Channels{true, false, false, true}, Coalesce: 24 * time.Hour, Urgency: "high",
+		TR: Words{Title: "Yapay zekâ erişimi kesildi", Body: "AI ile yönlendirme ve departman AI profilleri, yapay zekâ yeniden çalışana kadar duruyor."},
+		EN: Words{Title: "AI access was lost", Body: "AI routing and department AI profiles are paused until AI works again."},
+		DE: Words{Title: "Der KI-Zugang ist verloren", Body: "KI-Routing und KI-Profile der Abteilungen ruhen, bis die KI wieder funktioniert."},
+		ES: Words{Title: "Se perdió el acceso a la IA", Body: "El enrutamiento con IA y los perfiles de IA de los departamentos se detienen hasta que la IA vuelva a funcionar."},
+		FR: Words{Title: "L’accès à l’IA est perdu", Body: "Le routage par IA et les profils IA des départements sont suspendus jusqu’à ce que l’IA fonctionne à nouveau."},
+		IT: Words{Title: "L’accesso all’IA è stato perso", Body: "L’instradamento con IA e i profili IA dei reparti sono sospesi finché l’IA non torna a funzionare."}},
+	// A conversation arrives in a department by transfer.
+	{Kind: ConversationTransferredIn, Category: "departments", Defaults: Channels{true, true, false, true}, Urgency: "normal",
+		TR: Words{Title: "{department} departmanına konuşma aktarıldı", Body: "{actor}, {contact} ile konuşmayı aktardı. {note}"},
+		EN: Words{Title: "A conversation was transferred to {department}", Body: "{actor} transferred the conversation with {contact}. {note}"},
+		DE: Words{Title: "Ein Gespräch wurde an {department} übergeben", Body: "{actor} hat das Gespräch mit {contact} übergeben. {note}"},
+		ES: Words{Title: "Se transfirió una conversación a {department}", Body: "{actor} transfirió la conversación con {contact}. {note}"},
+		FR: Words{Title: "Une conversation a été transférée à {department}", Body: "{actor} a transféré la conversation avec {contact}. {note}"},
+		IT: Words{Title: "Una conversazione è stata trasferita a {department}", Body: "{actor} ha trasferito la conversazione con {contact}. {note}"}},
+	// A ticket is assigned to the person.
+	{Kind: TicketAssigned, Category: "departments", Defaults: Channels{true, true, true, true}, Urgency: "normal",
+		TR: Words{Title: "{actor} size #{number} numaralı talebi atadı", Body: "{subject}"},
+		EN: Words{Title: "{actor} assigned you ticket #{number}", Body: "{subject}"},
+		DE: Words{Title: "{actor} hat Ihnen Ticket #{number} zugewiesen", Body: "{subject}"},
+		ES: Words{Title: "{actor} te ha asignado el ticket #{number}", Body: "{subject}"},
+		FR: Words{Title: "{actor} vous a attribué le ticket #{number}", Body: "{subject}"},
+		IT: Words{Title: "{actor} ti ha assegnato il ticket #{number}", Body: "{subject}"}},
+	// The customer wrote in the conversation of the person's ticket.
+	{Kind: TicketCustomerReplied, Category: "departments", Defaults: Channels{true, true, true, false}, Coalesce: 15 * time.Minute, Urgency: "high",
+		TR: Words{Title: "{contact}, #{number} numaralı talebe yazdı", TitleMany: "{contact}, #{number} numaralı talebe {count} mesaj yazdı", Body: "{preview}"},
+		EN: Words{Title: "{contact} wrote about ticket #{number}", TitleMany: "{contact} wrote {count} messages about ticket #{number}", Body: "{preview}"},
+		DE: Words{Title: "{contact} hat zu Ticket #{number} geschrieben", TitleMany: "{contact} hat {count} Nachrichten zu Ticket #{number} geschrieben", Body: "{preview}"},
+		ES: Words{Title: "{contact} escribió sobre el ticket #{number}", TitleMany: "{contact} escribió {count} mensajes sobre el ticket #{number}", Body: "{preview}"},
+		FR: Words{Title: "{contact} a écrit au sujet du ticket #{number}", TitleMany: "{contact} a écrit {count} messages au sujet du ticket #{number}", Body: "{preview}"},
+		IT: Words{Title: "{contact} ha scritto sul ticket #{number}", TitleMany: "{contact} ha scritto {count} messaggi sul ticket #{number}", Body: "{preview}"}},
+	// An SLA target is near; the lead hears of it 5 minutes after the
+	// assignee.
+	{Kind: SLAWarning, Category: "departments", Defaults: Channels{true, true, true, false}, Urgency: "high",
+		TR: Words{Title: "{subject} için süre doluyor", Body: "{target} hedefi {due} saatinde doluyor."},
+		EN: Words{Title: "Time is running out for {subject}", Body: "The {target} target is due at {due}."},
+		DE: Words{Title: "Die Zeit für {subject} läuft ab", Body: "Das Ziel {target} ist um {due} fällig."},
+		ES: Words{Title: "Se acaba el tiempo para {subject}", Body: "El objetivo {target} vence a las {due}."},
+		FR: Words{Title: "Le temps presse pour {subject}", Body: "L’objectif {target} arrive à échéance à {due}."},
+		IT: Words{Title: "Il tempo sta per scadere per {subject}", Body: "L’obiettivo {target} scade alle {due}."}},
+	// An SLA target passed.
+	{Kind: SLABreached, Category: "departments", Defaults: Channels{true, true, true, true}, Urgency: "high",
+		TR: Words{Title: "{subject} için süre aşıldı", Body: "{target} hedefi kaçırıldı."},
+		EN: Words{Title: "The target for {subject} was missed", Body: "The {target} target passed."},
+		DE: Words{Title: "Das Ziel für {subject} wurde verfehlt", Body: "Das Ziel {target} ist abgelaufen."},
+		ES: Words{Title: "Se incumplió el objetivo de {subject}", Body: "El objetivo {target} venció."},
+		FR: Words{Title: "L’objectif de {subject} est dépassé", Body: "L’objectif {target} est échu."},
+		IT: Words{Title: "L’obiettivo per {subject} è stato mancato", Body: "L’obiettivo {target} è scaduto."}},
+	// The customer's 24-hour window closes in two hours (wall clock, never a
+	// breach).
+	{Kind: ConversationWindowClosing, Category: "departments", Defaults: Channels{true, true, true, false}, Urgency: "normal",
+		TR: Words{Title: "{contact} ile 24 saatlik pencere kapanıyor", Body: "{expires} saatinden sonra yalnızca onaylı şablon gönderilebilir."},
+		EN: Words{Title: "The 24-hour window with {contact} is closing", Body: "After {expires} only approved templates can be sent."},
+		DE: Words{Title: "Das 24-Stunden-Fenster mit {contact} schließt sich", Body: "Nach {expires} können nur genehmigte Vorlagen gesendet werden."},
+		ES: Words{Title: "La ventana de 24 horas con {contact} se está cerrando", Body: "Después de las {expires} solo se pueden enviar plantillas aprobadas."},
+		FR: Words{Title: "La fenêtre de 24 heures avec {contact} se ferme", Body: "Après {expires}, seuls des modèles approuvés peuvent être envoyés."},
+		IT: Words{Title: "La finestra di 24 ore con {contact} si sta chiudendo", Body: "Dopo le {expires} si possono inviare solo modelli approvati."}},
+	// The routing chain skips the classifier until it answers again.
+	{Kind: ClassifierUnavailable, Category: "departments", Defaults: Channels{true, false, false, true}, Coalesce: time.Hour, Urgency: "high",
+		TR: Words{Title: "Sınıflandırıcı yanıt vermiyor", Body: "Harici sınıflandırıcı art arda 5 kez başarısız oldu; yönlendirme 5 dakika onu atlayıp sonraki yöntemle devam ediyor."},
+		EN: Words{Title: "The classifier is not answering", Body: "The external classifier failed 5 times in a row; routing skips it for 5 minutes and goes on with the next method."},
+		DE: Words{Title: "Der Klassifikator antwortet nicht", Body: "Der externe Klassifikator ist 5-mal hintereinander fehlgeschlagen; das Routing überspringt ihn 5 Minuten lang und macht mit der nächsten Methode weiter."},
+		ES: Words{Title: "El clasificador no responde", Body: "El clasificador externo falló 5 veces seguidas; el enrutamiento lo omite durante 5 minutos y continúa con el siguiente método."},
+		FR: Words{Title: "Le classificateur ne répond pas", Body: "Le classificateur externe a échoué 5 fois de suite ; le routage l’ignore pendant 5 minutes et passe à la méthode suivante."},
+		IT: Words{Title: "Il classificatore non risponde", Body: "Il classificatore esterno ha fallito 5 volte di seguito; l’instradamento lo salta per 5 minuti e prosegue con il metodo seguente."}},
 	{Kind: IYSOptOut, Category: "compliance", Defaults: Channels{true, false, false, true}, Coalesce: time.Hour,
 		TR: Words{Title: "İYS'ye bildirilecek ret: {contact}", TitleMany: "İYS'ye bildirilecek {count} ret", Body: "{phone} pazarlama mesajlarını durdurdu. Son gün: {due}"},
 		EN: Words{Title: "Opt-out to report to İYS: {contact}", TitleMany: "{count} opt-outs to report to İYS", Body: "{phone} stopped marketing messages. Due: {due}"},
@@ -254,15 +380,7 @@ func (d Def) IsLocked(ch Channel) bool {
 // params and count. Unknown placeholders become empty; text is cut to
 // what the table holds.
 func (d Def) Render(locale string, params map[string]string, count int) (title, body string) {
-	w, lang := d.EN, "en"
-	l := strings.ToLower(locale)
-	if strings.HasPrefix(l, "tr") {
-		w, lang = d.TR, "tr"
-	} else if len(l) >= 2 {
-		if m, ok := d.More[l[:2]]; ok {
-			w, lang = m, l[:2]
-		}
-	}
+	w, lang := d.words(locale)
 	tpl := w.Title
 	if count > 1 && w.TitleMany != "" {
 		tpl = w.TitleMany
@@ -273,6 +391,23 @@ func (d Def) Render(locale string, params map[string]string, count int) (title, 
 		title = string(d.Kind)
 	}
 	return title, strings.Trim(body, " ·")
+}
+
+// words picks the words of locale's language by its prefix; a language
+// the kind has no words in reads English.
+func (d Def) words(locale string) (Words, string) {
+	l := strings.ToLower(locale)
+	if len(l) > 2 {
+		l = l[:2]
+	}
+	byLang := map[string]Words{"tr": d.TR, "de": d.DE, "es": d.ES, "fr": d.FR, "it": d.IT}
+	if w, ok := byLang[l]; ok && w.Title != "" {
+		return w, l
+	}
+	if w, ok := d.More[l]; ok && w.Title != "" {
+		return w, l
+	}
+	return d.EN, "en"
 }
 
 // fill replaces the placeholders of tpl; a parameter "name.<lang>" (e.g.

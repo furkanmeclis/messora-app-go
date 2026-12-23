@@ -395,6 +395,27 @@ const errors: Messages['errors'] = {
         'Questa estensione è a pagamento nel Suo piano; la acquisti prima nel Market.',
     EXTENSION_HAS_DEPENDENTS:
         'Altre estensioni installate hanno bisogno di questa; le rimuova prima.',
+    REQUESTER_GONE:
+        'Il membro che ha fatto la richiesta non può più agire nello spazio di lavoro.',
+    DEPARTMENT_LEAD_NOT_ALLOWED:
+        'I responsabili di reparto non possono modificarlo; un proprietario o un amministratore sì.',
+    DEPARTMENT_LAST_LEAD: 'Un reparto mantiene almeno un responsabile.',
+    DEPARTMENT_CODE_TAKEN: 'Un altro reparto usa già questo codice.',
+    DEPARTMENT_IS_DEFAULT:
+        'Il reparto predefinito non può essere archiviato; renda prima predefinito un altro reparto.',
+    DEPARTMENT_HAS_OPEN_CONVERSATIONS:
+        'Il reparto ha ancora conversazioni aperte; le trasferisca o le chiuda prima.',
+    DEPARTMENT_ARCHIVED: 'Questo reparto è archiviato; lo ripristini prima.',
+    DEPARTMENT_DEFAULT_REQUIRED:
+        'Scelga un reparto predefinito prima di completare la configurazione.',
+    CONVERSATION_READ_ONLY:
+        'Può leggere questa conversazione ma non agire su di essa: è stata trasferita a un altro reparto.',
+    ROUTING_NOT_PENDING:
+        'La conversazione non è più in attesa di instradamento.',
+    DEPARTMENTS_MODE_OFF: 'Completa prima la configurazione dei reparti.',
+    CONVERSATION_TAKEN: 'Qualcun altro ha già preso questa conversazione.',
+    DEPARTMENT_IN_USE:
+        'Il reparto ha già avuto conversazioni o ticket; archivialo invece.',
     IYS_EXTENSION_REQUIRED:
         'I modelli di marketing verso numeri turchi (+90) richiedono l’estensione İYS o un consenso marketing registrato. Installa İYS (gratis) o invia solo a chi ha dato il consenso.',
     IYS_REFUSED:

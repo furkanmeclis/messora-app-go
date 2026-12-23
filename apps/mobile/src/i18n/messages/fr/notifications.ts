@@ -67,6 +67,9 @@ const notifications: Messages['notifications'] = {
         contacts: 'Contacts',
         support: 'Assistance',
         security: 'Sécurité',
+        approvals: 'Approbations',
+        ai: 'IA',
+        departments: 'Départements',
         other: 'Autre',
     },
     kinds: {
@@ -91,6 +94,19 @@ const notifications: Messages['notifications'] = {
             'Les données WhatsApp du téléphone n’ont pas été transférées',
         support_reply: 'L’assistance a répondu à ma demande',
         security_new_login: 'Connexion depuis un nouvel appareil',
+        approval_requested: 'Quelqu’un demande mon approbation',
+        approval_decided: 'Ma demande d’approbation est décidée',
+        ai_access_lost: 'L’entreprise perd l’accès à l’IA',
+        classifier_unavailable: 'Le classificateur externe ne répond plus',
+        conversation_transferred_in:
+            'Une conversation est transférée à mon département ou à moi',
+        ticket_assigned: 'Un ticket m’est attribué',
+        ticket_customer_replied: 'Le client écrit au sujet de mon ticket',
+        sla_warning: 'Un objectif de réponse ou de résolution approche',
+        sla_breached: 'Un objectif de réponse ou de résolution a été manqué',
+        conversation_window_closing:
+            'La fenêtre de 24 heures d’un client se ferme',
+        note_department_mention: 'Une note mentionne mon département',
     },
     channelsTitle: 'Où vous recevez cette notification',
 };

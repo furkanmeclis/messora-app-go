@@ -36,6 +36,9 @@ export type WizardData = {
     offers: Offer[] | null;
     /** Finished campaigns whose unreached customers can be targeted again. */
     finished: { id: string; name: string }[] | null;
+    /** Departments mode: where replies to the campaign may go (empty
+     * outside it). */
+    departments: { id: string; name: string }[];
 };
 
 /** Everything the campaign wizard offers, limited to what the role sees. */
@@ -67,6 +70,16 @@ export async function loadWizardData(me: Me): Promise<WizardData> {
         maybe<Offer[]>('templates.read', '/offers'),
         maybe<Campaign[]>('campaigns.read', '/campaigns?limit=200'),
     ]);
+    const settings = await maybe<{ mode: boolean }>(
+        'departments.read',
+        '/departments/settings',
+    );
+    const departments = settings?.mode
+        ? ((await maybe<{ id: string; name: string }[]>(
+              'departments.read',
+              '/departments',
+          )) ?? [])
+        : [];
     return {
         numbers,
         templates: templates ?? [],
@@ -87,5 +100,6 @@ export async function loadWizardData(me: Me): Promise<WizardData> {
                     ['completed', 'cancelled', 'failed'].includes(c.status),
                 )
                 .map((c) => ({ id: c.id, name: c.name })) ?? null,
+        departments: departments.map((d) => ({ id: d.id, name: d.name })),
     };
 }

@@ -211,7 +211,9 @@ func (s *Service) AuthenticateSession(ctx context.Context, token string) (*princ
 	if err != nil {
 		return nil, err
 	}
-	slices.Sort(perms)
+	if perms, err = s.extendPermissions(ctx, row.UserID, perms); err != nil {
+		return nil, err
+	}
 	p.RoleKey, p.RoleRank, p.Permissions = role.RoleKey, int(role.RoleRank), perms
 	p.MFAPending = st.MFARequired(role.RoleKey) && u.TotpConfirmedAt == nil
 	return p, nil
@@ -403,7 +405,9 @@ func (s *Service) MemberPrincipal(ctx context.Context, userID uuid.UUID) (*princ
 	if err != nil {
 		return nil, err
 	}
-	slices.Sort(perms)
+	if perms, err = s.extendPermissions(ctx, userID, perms); err != nil {
+		return nil, err
+	}
 	return &principal.Principal{Kind: principal.KindUser, TenantID: tenant.ID(ctx), ID: u.ID, Name: u.Name, Email: u.Email,
 		RoleKey: role.RoleKey, RoleRank: int(role.RoleRank), Permissions: perms}, nil
 }

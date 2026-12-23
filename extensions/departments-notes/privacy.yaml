@@ -1,0 +1,11 @@
+# The data declaration of Departments: notes. Nothing leaves Messora; what it stores
+# stays in the workspace.
+# Texts are locale keys (locales/*.json).
+version: 1
+role: privacy.role
+flows: []
+stored_by_messora:
+  - { data: [note.text, note.mentions], form: plain, retention: until_deleted, purpose: privacy.purpose.stored }
+not_done: [privacy.not.sell, privacy.not.train]
+responsibility: privacy.responsibility.sub
+subprocessor: false

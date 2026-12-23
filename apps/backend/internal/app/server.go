@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -21,6 +22,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/alerts"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/approvals"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/assistant"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation"
@@ -31,6 +33,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/credits"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/departments"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/errtrack"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/extensions"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/google"
@@ -53,9 +56,11 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/referrals"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/search"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/settings"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/sla"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/status"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/support"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/system"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/tickets"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/apidocs"
@@ -68,6 +73,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/platformcfg"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/ratelimit"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/safehttp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/turnstile"
@@ -113,6 +119,10 @@ type (
 	googleHandler       = google.Handler
 	marketHandler       = extensions.Handler
 	mobileHandler       = mobileapp.Handler
+	approvalsHandler    = approvals.Handler
+	departmentsHandler  = departments.Handler
+	ticketsHandler      = tickets.Handler
+	slaHandler          = sla.Handler
 	iysHandler          = iys.Handler
 )
 
@@ -155,6 +165,10 @@ type apiServer struct {
 	*googleHandler
 	*marketHandler
 	*mobileHandler
+	*approvalsHandler
+	*departmentsHandler
+	*ticketsHandler
+	*slaHandler
 	*iysHandler
 }
 
@@ -243,6 +257,18 @@ type services struct {
 	indexer *search.Indexer
 	// assistant is the in-panel AI assistant (set when the API mounts).
 	assistant *assistant.Service
+	// approvals is the company's approval mechanism (template creation
+	// by members who may not submit on their own).
+	approvals *approvals.Service
+	// departments is the Departmanlar extension package (departments,
+	// members and leads, the package's settings).
+	departments *departments.Service
+	tickets     *tickets.Service
+	sla         *sla.Service
+	// router places conversations in departments (Departments mode);
+	// classifier calls the company's external classifier.
+	router     *departments.Router
+	classifier *departments.Classifier
 	// iys is the İYS extension (docs/IYS.md).
 	iys *iys.Service
 }
@@ -421,6 +447,11 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// keys are paid with AI credits.
 	aiSvc.SetPlans(planOf)
 	aiSvc.SetMeter(credit)
+	// A lost AI access is told to the people who manage AI (D24).
+	aiSvc.SetAccessNotifier(func(ctx context.Context, tx pgx.Tx, _ string) error {
+		return notify.Send(ctx, tx, notify.Event{Kind: notify.AIAccessLost, Permission: "ai.manage", Link: "/settings/ai",
+			GroupKey: "ai_access", Key: "ai_access_lost:" + time.Now().UTC().Format("2006-01-02")})
+	})
 	// The AI reply loop: inbound messages of conversations the AI answers
 	// schedule an ai:reply turn (see conversations.HandleAIReply).
 	inbox.SetAI(aiSvc)
@@ -499,8 +530,127 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		campaigns: camp, throttle: throttle, offers: offs, inbox: inbox, webhooks: hooks,
 		automation: auto, stores: stores, tenants: resolver, hosts: hosts, platform: plat, fairness: fair, runtime: rt, plans: planDB,
 		planDB: planDB, credits: credit, library: lib, limits: limits, quiet: quiet}
+	out.approvals = approvals.New(pool, log)
+	out.approvals.SetMemberPrincipal(idsvc.MemberPrincipal)
+	out.departments = departments.New(pool, departments.NewPlanGate(planOf, pool), log)
+	out.tickets = tickets.New(pool, log)
+	// Department leads create templates (through approval) while
+	// Departments mode runs.
+	idsvc.AddPermissionExtender(out.departments.LeadPermissions)
+	// API key scopes of the departments extensions need them active, and
+	// payloads carry the department only in Departments mode.
+	idsvc.SetScopeGate(out.departments.ScopeAllowed)
+	webhooks.SetDepartmentRef(out.departments.PayloadDepartment)
+	// The inbox follows the one visibility rule of Departments mode.
+	inbox.SetDepartmentsMode(out.departments.Mode)
+	// Conversation and message events reach department channels in the
+	// mode (process-wide: published from many modules).
+	realtime.SetAudience(out.departments.Audience)
+	// Routing of Departments mode: the inbound hook holds a new
+	// conversation's automations and AI turn until it has a department.
+	out.router = departments.NewRouter(out.departments, departments.NumberMethod{}, departments.TagMethod{},
+		departments.AIMethod{AI: aiSvc})
+	out.router.SetResume(msg.ResumeInbound)
+	out.departments.SetAIAccess(aiSvc.Access)
+	// Transfers through the inbox's POST /conversations/{id}/transfer.
+	inbox.SetTransfer(func(ctx context.Context, p *principal.Principal, id, department uuid.UUID, assignee *uuid.UUID, note string) (api.ConversationTransfer, error) {
+		res, err := out.departments.Transfer(ctx, p, id, departments.TransferInput{DepartmentID: department, AssigneeID: assignee, Note: note}, departments.ActorOf(p))
+		if err != nil {
+			return api.ConversationTransfer{}, err
+		}
+		rows, err := out.departments.TransferRows(ctx, id)
+		if err != nil {
+			return api.ConversationTransfer{}, err
+		}
+		for _, r := range rows {
+			if r.ID == res.Transfer.ID {
+				return departments.TransferToAPI(r), nil
+			}
+		}
+		return api.ConversationTransfer{}, errors.New("departments: the transfer row is missing")
+	})
+	inbox.SetAutomationDepartments(out.departments)
+	inbox.SetTemplateCheck(out.departments.TemplateAllowed)
+	inbox.SetDepartmentNotes(out.departments)
+	// Tickets (departments-tickets): sent through the inbox, notes with
+	// departments-notes, webhooks and notifications on every change, and
+	// the assignee told when the customer writes.
+	out.tickets.SetInbox(inbox)
+	out.tickets.SetNotes(out.departments)
+	out.tickets.SetActive(func(ctx context.Context) (bool, error) {
+		return out.departments.ExtensionActive(ctx, departments.KeyTickets)
+	})
+	out.tickets.OnChange(tickets.Announce)
+	// SLA (departments-sla, in Departments mode): response clocks follow
+	// the conversation's messages and transfers, resolution clocks the
+	// tickets; due times count in the department's business hours in the
+	// workspace time zone.
+	out.sla = sla.New(pool, func(ctx context.Context) (bool, error) {
+		ok, err := out.departments.ExtensionActive(ctx, departments.KeySLA)
+		if err != nil || !ok {
+			return false, err
+		}
+		return out.departments.Mode(ctx)
+	}, func(ctx context.Context) string {
+		v, err := st.Get(ctx)
+		if err != nil {
+			return ""
+		}
+		return v.DefaultTimezone
+	}, log)
+	out.tickets.OnChange(out.sla.OnTicket)
+	out.departments.OnTransfer(out.sla.OnTransfer)
+	msg.SetOutboundHook(out.sla.OnOutbound)
+	msg.SetReopenHook(out.sla.OnReopened)
+	msg.SetInboundHook(func(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conversation, m db.Message) error {
+		if err := inbox.OnInbound(ctx, tx, q, c, m); err != nil {
+			return err
+		}
+		if err := out.tickets.OnInbound(ctx, tx, q, c, m); err != nil {
+			return err
+		}
+		return out.sla.OnInbound(ctx, tx, q, c, m)
+	})
+	inbox.SetTake(func(ctx context.Context, p *principal.Principal, id uuid.UUID) error {
+		_, err := out.departments.Take(ctx, p, id)
+		return err
+	})
+	// Transfers follow the inbox's access rule.
+	out.departments.SetConversationAccess(func(ctx context.Context, q *db.Queries, p *principal.Principal, c db.Conversation) (int, error) {
+		a, err := inbox.AccessOf(ctx, q, p, c)
+		return int(a), err
+	})
+	// The company's external classifier: an SSRF-safe client like the
+	// outgoing webhooks'; a tripped breaker is told to department managers.
+	out.classifier = departments.NewClassifier(out.departments, sealer, safehttp.New(safehttp.Options{
+		AllowHTTP: cfg.Env == config.EnvDevelopment, AllowedPrefixes: cfg.WebhookAllowedCIDRs, MaxResponseBytes: 64 << 10,
+		UserAgent: "Messora-Classifier/1"}))
+	out.classifier.SetUnavailableNotifier(func(ctx context.Context, tx pgx.Tx) error {
+		return notify.Send(ctx, tx, notify.Event{Kind: notify.ClassifierUnavailable, Permission: departments.PermManage,
+			Link: "/settings/departments", GroupKey: "classifier"})
+	})
+	out.router.AddMethod(departments.ExternalMethod{C: out.classifier})
+	// Webhook mode: the chain waits for the answer up to wait_seconds (the
+	// routing deadline follows), a missing answer is logged, and the answer
+	// comes through POST /conversations/{id}/route.
+	out.router.SetMethodWait(out.classifier.Wait)
+	out.router.SetTimedOut(out.classifier.TimedOut)
+	inbox.SetRouteAnswer(func(ctx context.Context, id uuid.UUID, department, assignee, note string) error {
+		_, err := out.classifier.Answer(ctx, id, departments.ClassifierAnswer{Department: department, Assignee: assignee, Note: note})
+		return err
+	})
+	msg.SetRoutingHook(out.router.HandleInbound)
+	camp.SetReplyDepartmentCheck(out.departments.ReplyDepartmentCheck)
+	// Mentions and push previews follow the inbox's visibility (D22).
+	inbox.SetMemberPrincipal(idsvc.MemberPrincipal)
+	notes.SetConversationCheck(inbox.CanUserRead)
+	// Search finds what the inbox shows.
+	out.search.SetInbox(func(ctx context.Context, p *principal.Principal) (search.Inbox, error) {
+		v, err := inbox.Viewer(ctx, p)
+		return search.Inbox{SeesAll: v.SeesAll, DeptMode: v.DeptMode, Departments: v.Departments}, err
+	})
 	out.mobile = mobileapp.New(pool, mobileapp.Options{Store: stores.Private, TempDir: stores.Scratch, Limiter: ratelimit.New(rdb, "messora:rl"), Alerts: alertSvc,
-		Logger: log})
+		Logger: log, Viewer: inbox.Viewer})
 	// Support tickets: attachments in the private store,
 	// e-mails through identity, support access through the platform module.
 	// Inbound e-mail: Resend's webhook on the webhook host, the
@@ -558,6 +708,11 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		OnInstalled: bill.ExtensionInstalled, OnRemoving: bill.ExtensionRemoving,
 		DecorateOffers: bill.DecorateOffers})
 	wireSearch(out.search, out.market, rt)
+	// The Departmanlar package keeps its data when uninstalled; the
+	// installs and uninstalls release or place waiting conversations and
+	// pause or resume the SLA clocks.
+	out.departments.RegisterLifecycle(out.market)
+	out.sla.RegisterLifecycle(out.market)
 	// The automation editor's extension triggers and actions are checked
 	// against the installed extensions.
 	auto.SetExtensionPoints(out.market)
@@ -661,10 +816,11 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		messagesHandler: messaging.NewHandler(svc.messaging, log),
 		contactsHandler: contacts.NewHandler(svc.contacts, log),
 		campaignHandler: campaigns.NewHandler(svc.campaigns, log),
-		realtimeHandler: realtime.NewHandler(rtIssuer.WithConversationAccess(svc.inbox.CanRead), log).WithSync(svc.inbox.ChangedSince, svc.campaigns.ChangedSince).
+		realtimeHandler: realtime.NewHandler(rtIssuer.WithConversationAccess(svc.inbox.CanRead).
+			WithDepartments(svc.departments.MemberOf, svc.departments.ModeOn, svc.departments.InAny), log).WithSync(svc.inbox.ChangedSince, svc.campaigns.ChangedSince).
 			WithNotificationSync(nh.Sync()),
 		inboxHandler:        conversations.NewHandler(svc.inbox, log),
-		webhooksHandler:     webhooks.NewHandler(svc.webhooks, log),
+		webhooksHandler:     newWebhooksHandler(svc, log),
 		automationHandler:   automation.NewHandler(svc.automation, log),
 		consentHandler:      consent.NewHandler(pool, log),
 		offersHandler:       offers.NewHandler(svc.offers, log),
@@ -672,25 +828,49 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		aiHandler:           aih,
 		platformHandler:     platform.NewHandler(svc.platform, ch.AllMetaRates, aih.ListAllPrices, sys.FailedJobs(), log),
 		opsHandler: ops.NewHandler(ops.New(pool, ops.Deps{Campaigns: svc.campaigns, FailedJobs: sys.FailedJobsTotal,
-			Budget: svc.ai.BudgetStatus, AIEnabled: svc.ai.Enabled}), log),
-		plansHandler:     plans.NewHandler(svc.plansSvc, svc.mail, log),
-		billingHandler:   billing.NewHandler(svc.billing, log),
-		libraryHandler:   library.NewHandler(svc.library, svc.channels, log),
-		supportHandler:   support.NewHandler(svc.support, log),
-		notifyHandler:    nh,
-		statusHandler:    status.NewHandler(svc.status, log),
-		alertsHandler:    alerts.NewHandler(svc.alerts, func() alerts.Monitor { return svc.monitorDefaults() }, log),
-		errorsHandler:    errtrack.NewHandler(svc.errors, log),
-		searchHandler:    search.NewHandler(svc.search, ratelimit.New(rdb, "messora:rl"), log),
-		quietHandler:     quiethours.NewHandler(svc.quiet, log),
-		privacyHandler:   privacy.NewHandler(svc.privacy, log),
-		referralsHandler: referrals.NewHandler(svc.referrals, log),
-		partnersHandler:  partners.NewHandler(svc.partners, log),
-		googleHandler:    google.NewHandler(svc.google, log),
-		marketHandler:    extensions.NewHandler(svc.market, log),
-		mobileHandler:    mobileapp.NewHandler(svc.mobile, log),
-		iysHandler:       iys.NewHandler(svc.iys, log),
+			Budget: svc.ai.BudgetStatus, AIEnabled: svc.ai.Enabled, Viewer: svc.inbox.Viewer}), log),
+		plansHandler:       plans.NewHandler(svc.plansSvc, svc.mail, log),
+		billingHandler:     billing.NewHandler(svc.billing, log),
+		libraryHandler:     library.NewHandler(svc.library, svc.channels, log),
+		supportHandler:     support.NewHandler(svc.support, log),
+		notifyHandler:      nh,
+		statusHandler:      status.NewHandler(svc.status, log),
+		alertsHandler:      alerts.NewHandler(svc.alerts, func() alerts.Monitor { return svc.monitorDefaults() }, log),
+		errorsHandler:      errtrack.NewHandler(svc.errors, log),
+		searchHandler:      search.NewHandler(svc.search, ratelimit.New(rdb, "messora:rl"), log),
+		quietHandler:       quiethours.NewHandler(svc.quiet, log),
+		privacyHandler:     privacy.NewHandler(svc.privacy, log),
+		referralsHandler:   referrals.NewHandler(svc.referrals, log),
+		partnersHandler:    partners.NewHandler(svc.partners, log),
+		googleHandler:      google.NewHandler(svc.google, log),
+		marketHandler:      extensions.NewHandler(svc.market, log),
+		mobileHandler:      mobileapp.NewHandler(svc.mobile, log),
+		approvalsHandler:   approvals.NewHandler(svc.approvals, log),
+		departmentsHandler: departments.NewHandler(svc.departments, log),
+		ticketsHandler: tickets.NewHandler(svc.tickets, func(ctx context.Context, key string) error {
+			return svc.departments.RequireExtension(ctx, key)
+		}, log),
+		slaHandler: sla.NewHandler(svc.sla, func(ctx context.Context, key string) error {
+			return svc.departments.RequireExtension(ctx, key)
+		}, sla.Access{
+			Conversation: func(ctx context.Context, p *principal.Principal, id uuid.UUID) (*time.Time, error) {
+				c, _, err := svc.inbox.Get(ctx, p, id)
+				return c.LastInboundAt, err
+			},
+			Ticket: func(ctx context.Context, p *principal.Principal, id uuid.UUID) (*uuid.UUID, error) {
+				t, err := svc.tickets.Get(ctx, p, id)
+				return t.ConversationID, err
+			},
+		}, log),
+		iysHandler: iys.NewHandler(svc.iys, log),
 	}
+	// Templates of members without templates.manage wait for the
+	// company's approval; an approved one is submitted as its requester.
+	svc.approvals.Register(approvals.TemplateCreate{Submit: ch.SubmitTemplate})
+	ch.SetTemplateApproval(svc.approvals.TemplateApproval)
+	// Departments mode: template lists show their departments and narrow to
+	// a conversation's department.
+	ch.SetTemplateView(svc.departments.TemplateList)
 	// The MCP server (docs/MCP.md): its tools are API
 	// operations, called in-process through the guard as the member.
 	catalogue, err := mcp.NewCatalogue(spec)
@@ -1105,4 +1285,12 @@ func disconnectTechProvider(ctx context.Context, q *db.Queries, ch *channels.Ser
 		}
 	}
 	return nil
+}
+
+// newWebhooksHandler is the webhooks handler; its event list marks the
+// events of inactive extensions.
+func newWebhooksHandler(svc *services, log *slog.Logger) *webhooks.Handler {
+	h := webhooks.NewHandler(svc.webhooks, log)
+	h.SetExtensionActive(svc.departments.ExtensionActive)
+	return h
 }

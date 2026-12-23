@@ -22,13 +22,21 @@ type Issuer struct {
 	key    token.Key
 	ttl    time.Duration
 	now    func() time.Time
-	access ConversationAccess
+	checks Checks
 }
 
 // WithConversationAccess makes the issuer grant conversation channels to
 // users who may read only some conversations.
 func (i *Issuer) WithConversationAccess(fn ConversationAccess) *Issuer {
-	i.access = fn
+	i.checks.Conversation = fn
+	return i
+}
+
+// WithDepartments makes the issuer grant department channels to their
+// members and keep inbox:unassigned for users without a department while
+// Departments mode runs.
+func (i *Issuer) WithDepartments(access DepartmentAccess, mode func(ctx context.Context) bool, inAny func(ctx context.Context, p *principal.Principal) (bool, error)) *Issuer {
+	i.checks.Department, i.checks.Mode, i.checks.InAny = access, mode, inAny
 	return i
 }
 
@@ -89,7 +97,7 @@ func (i *Issuer) Subscription(p *principal.Principal, channel string) (Token, er
 // SubscriptionContext is Subscription with the request's context, used for
 // the per-conversation access check.
 func (i *Issuer) SubscriptionContext(ctx context.Context, p *principal.Principal, channel string) (Token, error) {
-	if err := AuthorizeContext(ctx, p, channel, i.access); err != nil {
+	if err := AuthorizeWith(ctx, p, channel, i.checks); err != nil {
 		return Token{}, err
 	}
 	now := i.now()

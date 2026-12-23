@@ -36,7 +36,7 @@ func TestCatalogIsComplete(t *testing.T) {
 			t.Errorf("%s: kind must be <area>.<event>", d.Kind)
 		}
 	}
-	if len(seen) != 23 {
+	if len(seen) != 34 {
 		t.Fatalf("%d kinds", len(seen))
 	}
 }
@@ -62,6 +62,7 @@ func TestNotificationsAnAIHelperReads(t *testing.T) {
 		{[]string{"contacts", "campaigns", "automations", "messaging"}, []string{"campaigns", "contacts", "automations", "channels"}},
 		{[]string{"", "billing", "security"}, []string{}},
 		{[]string{"insights", "support"}, []string{"support"}},
+		{[]string{"templates"}, []string{"approvals"}},
 	} {
 		p := member
 		p.MCP = &principal.MCP{Scopes: c.packs}
@@ -71,7 +72,7 @@ func TestNotificationsAnAIHelperReads(t *testing.T) {
 	}
 	p := member
 	p.Assistant = &principal.Assistant{}
-	if got := readableCategories(&p); !slices.Equal(got, []string{"inbox", "campaigns", "contacts", "automations", "channels", "support"}) {
+	if got := readableCategories(&p); !slices.Equal(got, []string{"inbox", "campaigns", "contacts", "automations", "channels", "support", "approvals"}) {
 		t.Errorf("the assistant reads %v", got)
 	}
 	// A category nobody placed yet is read by neither.
@@ -305,6 +306,48 @@ func TestConversationKinds(t *testing.T) {
 		if d.Category == "inbox" && !slices.Contains(ConversationKinds, d.Kind) {
 			t.Errorf("%s: inbox kind not read with its conversation", d.Kind)
 		}
+	}
+}
+
+// Every kind of SixLanguageKinds has its words in all six languages, and
+// a German locale reads German.
+func TestSixLanguageKindsComplete(t *testing.T) {
+	if len(SixLanguageKinds) == 0 {
+		t.Fatal("no six-language kinds")
+	}
+	params := map[string]string{"actor": "Ayşe", "summary": "order_update (tr)", "status": "approved"}
+	for _, k := range SixLanguageKinds {
+		d, ok := Lookup(k)
+		if !ok {
+			t.Fatalf("%s not in the catalogue", k)
+		}
+		for lang, w := range map[string]Words{"tr": d.TR, "en": d.EN, "de": d.DE, "es": d.ES, "fr": d.FR, "it": d.IT} {
+			if w.Title == "" {
+				t.Fatalf("%s has no %s title", k, lang)
+			}
+		}
+		de, _ := d.Render("de-DE", params, 1)
+		en, _ := d.Render("en", params, 1)
+		if de == en {
+			t.Fatalf("%s: German title is the English one: %q", k, de)
+		}
+	}
+	if !slices.Contains(Categories, "approvals") {
+		t.Fatal("no approvals category")
+	}
+}
+
+// A kind without words in a language renders in English.
+func TestRenderFallsBackToEnglish(t *testing.T) {
+	d, _ := Lookup(CampaignFinished)
+	de, _ := d.Render("de", map[string]string{"campaign": "Black Friday"}, 1)
+	en, _ := d.Render("en", map[string]string{"campaign": "Black Friday"}, 1)
+	if de != en || de == "" {
+		t.Fatalf("de %q, en %q", de, en)
+	}
+	tr, _ := d.Render("tr-TR", map[string]string{"campaign": "Black Friday"}, 1)
+	if tr == en {
+		t.Fatalf("Turkish is English: %q", tr)
 	}
 }
 

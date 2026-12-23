@@ -33,7 +33,7 @@ func (q *Queries) GetAssignableUser(ctx context.Context, id uuid.UUID) (GetAssig
 }
 
 const getConversation = `-- name: GetConversation :one
-SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id FROM conversations WHERE id = $1
+SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at FROM conversations WHERE id = $1
 `
 
 func (q *Queries) GetConversation(ctx context.Context, id uuid.UUID) (Conversation, error) {
@@ -63,12 +63,19 @@ func (q *Queries) GetConversation(ctx context.Context, id uuid.UUID) (Conversati
 		&i.AiDisclosedAt,
 		&i.PendingHandoffID,
 		&i.TenantID,
+		&i.DepartmentID,
+		&i.RoutingState,
+		&i.RoutingReason,
+		&i.RoutingStartedAt,
+		&i.RoutedAt,
+		&i.RoutingResumedAt,
+		&i.WindowWarnedAt,
 	)
 	return i, err
 }
 
 const getConversationByThread = `-- name: GetConversationByThread :one
-SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id FROM conversations WHERE contact_id = $1 AND phone_number_id = $2
+SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at FROM conversations WHERE contact_id = $1 AND phone_number_id = $2
 `
 
 type GetConversationByThreadParams struct {
@@ -103,21 +110,29 @@ func (q *Queries) GetConversationByThread(ctx context.Context, arg GetConversati
 		&i.AiDisclosedAt,
 		&i.PendingHandoffID,
 		&i.TenantID,
+		&i.DepartmentID,
+		&i.RoutingState,
+		&i.RoutingReason,
+		&i.RoutingStartedAt,
+		&i.RoutedAt,
+		&i.RoutingResumedAt,
+		&i.WindowWarnedAt,
 	)
 	return i, err
 }
 
 const getConversationRow = `-- name: GetConversationRow :one
-SELECT c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
+SELECT c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, c.department_id, c.routing_state, c.routing_reason, c.routing_started_at, c.routed_at, c.routing_resumed_at, c.window_warned_at, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
        pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
        m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status,
-       u.name AS assignee_name
+       u.name AS assignee_name, d.name AS department_name, d.code AS department_code
 FROM conversations c
 JOIN contacts ct ON ct.id = c.contact_id
 JOIN phone_numbers pn ON pn.id = c.phone_number_id
 JOIN whatsapp_accounts wa ON wa.id = pn.account_id
 LEFT JOIN messages m ON m.id = c.last_message_id
 LEFT JOIN users u ON u.id = c.assignee_id
+LEFT JOIN departments d ON d.id = c.department_id
 WHERE c.id = $1
 `
 
@@ -145,6 +160,13 @@ type GetConversationRowRow struct {
 	AiDisclosedAt      *time.Time
 	PendingHandoffID   *uuid.UUID
 	TenantID           uuid.UUID
+	DepartmentID       *uuid.UUID
+	RoutingState       string
+	RoutingReason      *string
+	RoutingStartedAt   *time.Time
+	RoutedAt           *time.Time
+	RoutingResumedAt   *time.Time
+	WindowWarnedAt     *time.Time
 	PhoneE164          string
 	WaUserID           string
 	WaUsername         string
@@ -161,6 +183,8 @@ type GetConversationRowRow struct {
 	LastBody           *string
 	LastStatus         *string
 	AssigneeName       *string
+	DepartmentName     *string
+	DepartmentCode     *string
 }
 
 func (q *Queries) GetConversationRow(ctx context.Context, id uuid.UUID) (GetConversationRowRow, error) {
@@ -190,6 +214,13 @@ func (q *Queries) GetConversationRow(ctx context.Context, id uuid.UUID) (GetConv
 		&i.AiDisclosedAt,
 		&i.PendingHandoffID,
 		&i.TenantID,
+		&i.DepartmentID,
+		&i.RoutingState,
+		&i.RoutingReason,
+		&i.RoutingStartedAt,
+		&i.RoutedAt,
+		&i.RoutingResumedAt,
+		&i.WindowWarnedAt,
 		&i.PhoneE164,
 		&i.WaUserID,
 		&i.WaUsername,
@@ -206,6 +237,8 @@ func (q *Queries) GetConversationRow(ctx context.Context, id uuid.UUID) (GetConv
 		&i.LastBody,
 		&i.LastStatus,
 		&i.AssigneeName,
+		&i.DepartmentName,
+		&i.DepartmentCode,
 	)
 	return i, err
 }
@@ -247,7 +280,7 @@ func (q *Queries) InsertConversationEvent(ctx context.Context, arg InsertConvers
 }
 
 const latestInboundForReceipt = `-- name: LatestInboundForReceipt :one
-SELECT id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at FROM messages
+SELECT id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at, department_id FROM messages
 WHERE contact_id = $1 AND phone_number_id = $2
   AND direction = 'inbound' AND wamid IS NOT NULL AND source <> 'history'
 ORDER BY occurred_at DESC, id DESC
@@ -309,6 +342,7 @@ func (q *Queries) LatestInboundForReceipt(ctx context.Context, arg LatestInbound
 		&i.TemplateSnapshot,
 		&i.EditedAt,
 		&i.RevokedAt,
+		&i.DepartmentID,
 	)
 	return i, err
 }
@@ -373,53 +407,64 @@ func (q *Queries) ListConversationEvents(ctx context.Context, arg ListConversati
 }
 
 const listConversations = `-- name: ListConversations :many
-SELECT c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
+SELECT c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, c.department_id, c.routing_state, c.routing_reason, c.routing_started_at, c.routed_at, c.routing_resumed_at, c.window_warned_at, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
        pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
        m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status,
-       u.name AS assignee_name
+       u.name AS assignee_name, d.name AS department_name, d.code AS department_code
 FROM conversations c
 JOIN contacts ct ON ct.id = c.contact_id
 JOIN phone_numbers pn ON pn.id = c.phone_number_id
 JOIN whatsapp_accounts wa ON wa.id = pn.account_id
 LEFT JOIN messages m ON m.id = c.last_message_id
 LEFT JOIN users u ON u.id = c.assignee_id
-WHERE ($1::bool OR c.assignee_id IS NULL OR c.assignee_id = $2::uuid)
+LEFT JOIN departments d ON d.id = c.department_id
+WHERE ($1::bool OR c.assignee_id = $2::uuid
+       OR (NOT $3::bool AND c.assignee_id IS NULL)
+       OR ($3::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY ($4::uuid[])
+           OR (cardinality($4::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+           OR conversation_granted(c.id, $2::uuid, $4::uuid[]))))
   -- Numbers in notification mode have no inbox (docs/PARTNERS.md).
   AND NOT pn.notification_only
-  AND ($3::text IS NULL OR c.status = $3::text)
-  AND (NOT $4::bool OR c.assignee_id IS NULL)
-  AND ($5::uuid IS NULL OR c.assignee_id = $5::uuid)
-  AND ($6::uuid IS NULL OR c.phone_number_id = $6::uuid)
-  AND ($7::uuid IS NULL OR c.contact_id = $7::uuid)
-  AND (NOT $8::bool OR c.unread_count > 0)
-  AND ($9::text IS NULL OR c.owner_type = $9::text)
-  AND (NOT $10::bool OR c.pending_handoff_id IS NOT NULL)
-  AND ($11::text IS NULL OR ct.name ILIKE $11::text OR ct.profile_name ILIKE $11::text
-       OR ct.phone_e164 LIKE $11::text
+  AND ($5::text IS NULL OR c.status = $5::text)
+  AND (NOT $6::bool OR c.assignee_id IS NULL)
+  AND ($7::uuid IS NULL OR c.assignee_id = $7::uuid)
+  AND ($8::uuid IS NULL OR c.phone_number_id = $8::uuid)
+  AND ($9::uuid IS NULL OR c.department_id = $9::uuid)
+  AND (NOT $10::bool OR c.routing_state = 'pending')
+  AND ($11::uuid IS NULL OR c.contact_id = $11::uuid)
+  AND (NOT $12::bool OR c.unread_count > 0)
+  AND ($13::text IS NULL OR c.owner_type = $13::text)
+  AND (NOT $14::bool OR c.pending_handoff_id IS NOT NULL)
+  AND ($15::text IS NULL OR ct.name ILIKE $15::text OR ct.profile_name ILIKE $15::text
+       OR ct.phone_e164 LIKE $15::text
        -- username_q is the search without "@" ('' matches nobody).
-       OR EXISTS (SELECT 1 FROM contact_identities i WHERE i.contact_id = ct.id AND i.kind = 'username' AND i.value ILIKE $12::text))
+       OR EXISTS (SELECT 1 FROM contact_identities i WHERE i.contact_id = ct.id AND i.kind = 'username' AND i.value ILIKE $16::text))
   -- Customer service window (all bounds computed in Go from one "now"):
   -- open = window_floor < last_inbound_at; closing = open and it ends within
   -- the closing threshold (last_inbound_at <= window_closing_ceil);
   -- closed = never wrote or window_floor >= last_inbound_at.
-  AND ($13::text IS NULL
-       OR ($13::text = 'open' AND c.last_inbound_at > $14::timestamptz)
-       OR ($13::text = 'closing' AND c.last_inbound_at > $14::timestamptz
-           AND c.last_inbound_at <= $15::timestamptz)
-       OR ($13::text = 'closed' AND (c.last_inbound_at IS NULL OR c.last_inbound_at <= $14::timestamptz)))
-  AND ($16::timestamptz IS NULL
-       OR (c.last_message_at, c.id) < ($16::timestamptz, $17::uuid))
+  AND ($17::text IS NULL
+       OR ($17::text = 'open' AND c.last_inbound_at > $18::timestamptz)
+       OR ($17::text = 'closing' AND c.last_inbound_at > $18::timestamptz
+           AND c.last_inbound_at <= $19::timestamptz)
+       OR ($17::text = 'closed' AND (c.last_inbound_at IS NULL OR c.last_inbound_at <= $18::timestamptz)))
+  AND ($20::timestamptz IS NULL
+       OR (c.last_message_at, c.id) < ($20::timestamptz, $21::uuid))
 ORDER BY c.last_message_at DESC, c.id DESC
-LIMIT $18
+LIMIT $22
 `
 
 type ListConversationsParams struct {
 	SeeAll             bool
 	ViewerID           uuid.UUID
+	DeptMode           bool
+	MyDepartments      []uuid.UUID
 	Status             *string
 	OnlyUnassigned     bool
 	AssigneeID         *uuid.UUID
 	PhoneNumberID      *uuid.UUID
+	DepartmentID       *uuid.UUID
+	OnlyRouting        bool
 	ContactID          *uuid.UUID
 	OnlyUnread         bool
 	OwnerType          *string
@@ -458,6 +503,13 @@ type ListConversationsRow struct {
 	AiDisclosedAt      *time.Time
 	PendingHandoffID   *uuid.UUID
 	TenantID           uuid.UUID
+	DepartmentID       *uuid.UUID
+	RoutingState       string
+	RoutingReason      *string
+	RoutingStartedAt   *time.Time
+	RoutedAt           *time.Time
+	RoutingResumedAt   *time.Time
+	WindowWarnedAt     *time.Time
 	PhoneE164          string
 	WaUserID           string
 	WaUsername         string
@@ -474,18 +526,23 @@ type ListConversationsRow struct {
 	LastBody           *string
 	LastStatus         *string
 	AssigneeName       *string
+	DepartmentName     *string
+	DepartmentCode     *string
 }
 
-// see_all is false for users who may only read conversations assigned to
-// them or to nobody (conversations.read without conversations.read_all).
+// What the viewer may read: the one visibility rule (migration 00183).
 func (q *Queries) ListConversations(ctx context.Context, arg ListConversationsParams) ([]ListConversationsRow, error) {
 	rows, err := q.db.Query(ctx, listConversations,
 		arg.SeeAll,
 		arg.ViewerID,
+		arg.DeptMode,
+		arg.MyDepartments,
 		arg.Status,
 		arg.OnlyUnassigned,
 		arg.AssigneeID,
 		arg.PhoneNumberID,
+		arg.DepartmentID,
+		arg.OnlyRouting,
 		arg.ContactID,
 		arg.OnlyUnread,
 		arg.OwnerType,
@@ -530,6 +587,13 @@ func (q *Queries) ListConversations(ctx context.Context, arg ListConversationsPa
 			&i.AiDisclosedAt,
 			&i.PendingHandoffID,
 			&i.TenantID,
+			&i.DepartmentID,
+			&i.RoutingState,
+			&i.RoutingReason,
+			&i.RoutingStartedAt,
+			&i.RoutedAt,
+			&i.RoutingResumedAt,
+			&i.WindowWarnedAt,
 			&i.PhoneE164,
 			&i.WaUserID,
 			&i.WaUsername,
@@ -546,6 +610,8 @@ func (q *Queries) ListConversations(ctx context.Context, arg ListConversationsPa
 			&i.LastBody,
 			&i.LastStatus,
 			&i.AssigneeName,
+			&i.DepartmentName,
+			&i.DepartmentCode,
 		); err != nil {
 			return nil, err
 		}
@@ -558,24 +624,32 @@ func (q *Queries) ListConversations(ctx context.Context, arg ListConversationsPa
 }
 
 const listConversationsChangedSince = `-- name: ListConversationsChangedSince :many
-SELECT c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id FROM conversations c
+SELECT c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, c.department_id, c.routing_state, c.routing_reason, c.routing_started_at, c.routed_at, c.routing_resumed_at, c.window_warned_at FROM conversations c
 WHERE c.updated_at >= $1
   AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
-  AND ($2::bool OR c.assignee_id IS NULL OR c.assignee_id = $3::uuid)
-  AND (NOT $4::bool OR c.assignee_id IS NULL)
-  AND ($5::uuid IS NULL OR c.assignee_id = $5::uuid)
-  AND ($6::uuid IS NULL OR c.id = $6::uuid)
+  AND ($2::bool OR c.assignee_id = $3::uuid
+       OR (NOT $4::bool AND c.assignee_id IS NULL)
+       OR ($4::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY ($5::uuid[])
+           OR (cardinality($5::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+           OR conversation_granted(c.id, $3::uuid, $5::uuid[]))))
+  AND (NOT $6::bool OR c.assignee_id IS NULL)
+  AND ($7::uuid IS NULL OR c.assignee_id = $7::uuid)
+  AND ($8::uuid IS NULL OR c.id = $8::uuid)
+  AND ($9::uuid IS NULL OR c.department_id = $9::uuid)
 ORDER BY c.updated_at, c.id
-LIMIT $7
+LIMIT $10
 `
 
 type ListConversationsChangedSinceParams struct {
 	Since          time.Time
 	SeeAll         bool
 	ViewerID       uuid.UUID
+	DeptMode       bool
+	MyDepartments  []uuid.UUID
 	OnlyUnassigned bool
 	AssigneeID     *uuid.UUID
 	ID             *uuid.UUID
+	DepartmentID   *uuid.UUID
 	Lim            int32
 }
 
@@ -587,9 +661,12 @@ func (q *Queries) ListConversationsChangedSince(ctx context.Context, arg ListCon
 		arg.Since,
 		arg.SeeAll,
 		arg.ViewerID,
+		arg.DeptMode,
+		arg.MyDepartments,
 		arg.OnlyUnassigned,
 		arg.AssigneeID,
 		arg.ID,
+		arg.DepartmentID,
 		arg.Lim,
 	)
 	if err != nil {
@@ -623,6 +700,13 @@ func (q *Queries) ListConversationsChangedSince(ctx context.Context, arg ListCon
 			&i.AiDisclosedAt,
 			&i.PendingHandoffID,
 			&i.TenantID,
+			&i.DepartmentID,
+			&i.RoutingState,
+			&i.RoutingReason,
+			&i.RoutingStartedAt,
+			&i.RoutedAt,
+			&i.RoutingResumedAt,
+			&i.WindowWarnedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -635,7 +719,7 @@ func (q *Queries) ListConversationsChangedSince(ctx context.Context, arg ListCon
 }
 
 const listInboxThreadMessages = `-- name: ListInboxThreadMessages :many
-SELECT id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at FROM messages m
+SELECT id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at, department_id FROM messages m
 WHERE m.contact_id = $1 AND m.phone_number_id = $2
   AND ($3::uuid IS NULL OR m.id < $3::uuid)
   AND NOT (m.type = 'reaction' AND EXISTS (
@@ -712,6 +796,7 @@ func (q *Queries) ListInboxThreadMessages(ctx context.Context, arg ListInboxThre
 			&i.TemplateSnapshot,
 			&i.EditedAt,
 			&i.RevokedAt,
+			&i.DepartmentID,
 		); err != nil {
 			return nil, err
 		}
@@ -762,7 +847,7 @@ func (q *Queries) ListMediaForMessages(ctx context.Context, messageIds []uuid.UU
 }
 
 const listThreadMessages = `-- name: ListThreadMessages :many
-SELECT id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at FROM messages
+SELECT id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at, department_id FROM messages
 WHERE contact_id = $1 AND phone_number_id = $2
   AND ($3::uuid IS NULL OR id < $3::uuid)
 ORDER BY id DESC
@@ -835,6 +920,7 @@ func (q *Queries) ListThreadMessages(ctx context.Context, arg ListThreadMessages
 			&i.TemplateSnapshot,
 			&i.EditedAt,
 			&i.RevokedAt,
+			&i.DepartmentID,
 		); err != nil {
 			return nil, err
 		}
@@ -848,7 +934,7 @@ func (q *Queries) ListThreadMessages(ctx context.Context, arg ListThreadMessages
 
 const lockConversationByThread = `-- name: LockConversationByThread :one
 
-SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id FROM conversations WHERE contact_id = $1 AND phone_number_id = $2 FOR UPDATE
+SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at FROM conversations WHERE contact_id = $1 AND phone_number_id = $2 FOR UPDATE
 `
 
 type LockConversationByThreadParams struct {
@@ -884,6 +970,13 @@ func (q *Queries) LockConversationByThread(ctx context.Context, arg LockConversa
 		&i.AiDisclosedAt,
 		&i.PendingHandoffID,
 		&i.TenantID,
+		&i.DepartmentID,
+		&i.RoutingState,
+		&i.RoutingReason,
+		&i.RoutingStartedAt,
+		&i.RoutedAt,
+		&i.RoutingResumedAt,
+		&i.WindowWarnedAt,
 	)
 	return i, err
 }
@@ -891,7 +984,7 @@ func (q *Queries) LockConversationByThread(ctx context.Context, arg LockConversa
 const markConversationRead = `-- name: MarkConversationRead :one
 UPDATE conversations SET unread_count = 0, updated_at = now()
 WHERE id = $1
-RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id
+RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at
 `
 
 func (q *Queries) MarkConversationRead(ctx context.Context, id uuid.UUID) (Conversation, error) {
@@ -921,6 +1014,13 @@ func (q *Queries) MarkConversationRead(ctx context.Context, id uuid.UUID) (Conve
 		&i.AiDisclosedAt,
 		&i.PendingHandoffID,
 		&i.TenantID,
+		&i.DepartmentID,
+		&i.RoutingState,
+		&i.RoutingReason,
+		&i.RoutingStartedAt,
+		&i.RoutedAt,
+		&i.RoutingResumedAt,
+		&i.WindowWarnedAt,
 	)
 	return i, err
 }
@@ -928,7 +1028,7 @@ func (q *Queries) MarkConversationRead(ctx context.Context, id uuid.UUID) (Conve
 const setConversationAssignee = `-- name: SetConversationAssignee :one
 UPDATE conversations SET assignee_id = $1, updated_at = now()
 WHERE id = $2
-RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id
+RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at
 `
 
 type SetConversationAssigneeParams struct {
@@ -963,6 +1063,13 @@ func (q *Queries) SetConversationAssignee(ctx context.Context, arg SetConversati
 		&i.AiDisclosedAt,
 		&i.PendingHandoffID,
 		&i.TenantID,
+		&i.DepartmentID,
+		&i.RoutingState,
+		&i.RoutingReason,
+		&i.RoutingStartedAt,
+		&i.RoutedAt,
+		&i.RoutingResumedAt,
+		&i.WindowWarnedAt,
 	)
 	return i, err
 }
@@ -972,7 +1079,7 @@ UPDATE conversations SET status = $1,
     closed_at = CASE WHEN $1::text = 'closed' THEN now() END,
     updated_at = now()
 WHERE id = $2
-RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id
+RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at
 `
 
 type SetConversationStatusParams struct {
@@ -1007,6 +1114,13 @@ func (q *Queries) SetConversationStatus(ctx context.Context, arg SetConversation
 		&i.AiDisclosedAt,
 		&i.PendingHandoffID,
 		&i.TenantID,
+		&i.DepartmentID,
+		&i.RoutingState,
+		&i.RoutingReason,
+		&i.RoutingStartedAt,
+		&i.RoutedAt,
+		&i.RoutingResumedAt,
+		&i.WindowWarnedAt,
 	)
 	return i, err
 }
@@ -1078,7 +1192,7 @@ ON CONFLICT (contact_id, phone_number_id) DO UPDATE SET
     status          = CASE WHEN $6::bool THEN 'open' ELSE conversations.status END,
     closed_at       = CASE WHEN $6::bool THEN NULL ELSE conversations.closed_at END,
     updated_at      = now()
-RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id
+RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at
 `
 
 type TouchConversationParams struct {
@@ -1131,6 +1245,13 @@ func (q *Queries) TouchConversation(ctx context.Context, arg TouchConversationPa
 		&i.AiDisclosedAt,
 		&i.PendingHandoffID,
 		&i.TenantID,
+		&i.DepartmentID,
+		&i.RoutingState,
+		&i.RoutingReason,
+		&i.RoutingStartedAt,
+		&i.RoutedAt,
+		&i.RoutingResumedAt,
+		&i.WindowWarnedAt,
 	)
 	return i, err
 }

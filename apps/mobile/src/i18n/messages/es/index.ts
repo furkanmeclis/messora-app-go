@@ -31,6 +31,8 @@ import audit from './audit';
 import market from './market';
 import ui from './ui';
 import links from './links';
+import tickets from './tickets';
+import departments from './departments';
 
 export const es: Messages = {
     common,
@@ -65,4 +67,6 @@ export const es: Messages = {
     market,
     ui,
     links,
+    departments,
+    tickets,
 };

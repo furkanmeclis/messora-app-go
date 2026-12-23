@@ -150,6 +150,8 @@ type AiUsage struct {
 	KeySource          *string
 	PlatformProviderID pgtype.UUID
 	Credits            *int64
+	DepartmentID       pgtype.UUID
+	RouteOutcome       *string
 }
 
 type AlertEvent struct {
@@ -177,6 +179,34 @@ type ApiKey struct {
 	ExpiresAt  pgtype.Timestamptz
 	RevokedAt  pgtype.Timestamptz
 	TenantID   pgtype.UUID
+}
+
+type ApprovalPolicy struct {
+	ID          pgtype.UUID
+	TenantID    pgtype.UUID
+	ActionType  string
+	SubjectType string
+	UserID      pgtype.UUID
+	RoleKey     *string
+	CreatedBy   pgtype.UUID
+	CreatedAt   pgtype.Timestamptz
+}
+
+type ApprovalRequest struct {
+	ID            pgtype.UUID
+	TenantID      pgtype.UUID
+	ActionType    string
+	RequesterID   pgtype.UUID
+	RequesterRole string
+	Payload       []byte
+	Summary       string
+	Status        string
+	DecidedBy     pgtype.UUID
+	DecidedAt     pgtype.Timestamptz
+	Reason        *string
+	Result        []byte
+	CreatedAt     pgtype.Timestamptz
+	UpdatedAt     pgtype.Timestamptz
 }
 
 type AssistantMessage struct {
@@ -401,6 +431,8 @@ type Campaign struct {
 	ReactionMap         []byte
 	TenantID            pgtype.UUID
 	EndReason           *string
+	ReplyDepartmentID   pgtype.UUID
+	ReplyWindowHours    int32
 }
 
 type CampaignCounter struct {
@@ -857,6 +889,24 @@ type Conversation struct {
 	AiDisclosedAt      pgtype.Timestamptz
 	PendingHandoffID   pgtype.UUID
 	TenantID           pgtype.UUID
+	DepartmentID       pgtype.UUID
+	RoutingState       string
+	RoutingReason      *string
+	RoutingStartedAt   pgtype.Timestamptz
+	RoutedAt           pgtype.Timestamptz
+	RoutingResumedAt   pgtype.Timestamptz
+	WindowWarnedAt     pgtype.Timestamptz
+}
+
+type ConversationAccessGrant struct {
+	ID             pgtype.UUID
+	TenantID       pgtype.UUID
+	ConversationID pgtype.UUID
+	UserID         pgtype.UUID
+	DepartmentID   pgtype.UUID
+	TransferID     pgtype.UUID
+	CreatedAt      pgtype.Timestamptz
+	RevokedAt      pgtype.Timestamptz
 }
 
 type ConversationActivity struct {
@@ -930,6 +980,26 @@ type ConversationNote struct {
 	ForAi          bool
 	CreatedAt      pgtype.Timestamptz
 	TenantID       pgtype.UUID
+	Audience       string
+	DepartmentID   pgtype.UUID
+}
+
+type ConversationTransfer struct {
+	ID               pgtype.UUID
+	TenantID         pgtype.UUID
+	ConversationID   pgtype.UUID
+	ContactID        pgtype.UUID
+	Kind             string
+	FromDepartmentID pgtype.UUID
+	ToDepartmentID   pgtype.UUID
+	Reason           string
+	ActorType        string
+	ActorID          pgtype.UUID
+	Note             *string
+	Result           string
+	ErrorCode        *string
+	Detail           []byte
+	CreatedAt        pgtype.Timestamptz
 }
 
 type DataRequest struct {
@@ -979,6 +1049,102 @@ type DataRequestEvent struct {
 	ActorName string
 	Note      string
 	CreatedAt pgtype.Timestamptz
+}
+
+type DeferredInboundMessage struct {
+	TenantID       pgtype.UUID
+	MessageID      pgtype.UUID
+	ConversationID pgtype.UUID
+	NewContact     bool
+	CreatedAt      pgtype.Timestamptz
+}
+
+type Department struct {
+	ID             pgtype.UUID
+	TenantID       pgtype.UUID
+	Name           string
+	Code           string
+	Description    string
+	IsDefault      bool
+	AssignmentMode string
+	MemberCap      *int32
+	BusinessHours  []byte
+	ReopenRule     string
+	ReopenDays     int32
+	AiProfileID    pgtype.UUID
+	RrCursor       pgtype.UUID
+	Status         string
+	ArchivedAt     pgtype.Timestamptz
+	CreatedAt      pgtype.Timestamptz
+	UpdatedAt      pgtype.Timestamptz
+}
+
+type DepartmentClassifier struct {
+	TenantID            pgtype.UUID
+	Url                 string
+	SecretSealed        []byte
+	SecretLast4         string
+	PrevSecretSealed    []byte
+	PrevSecretExpiresAt pgtype.Timestamptz
+	Mode                string
+	TimeoutMs           int64
+	WaitSeconds         int64
+	SendPhone           bool
+	ContactFields       []string
+	BreakerFailures     int64
+	BreakerOpenUntil    pgtype.Timestamptz
+	UpdatedAt           pgtype.Timestamptz
+}
+
+type DepartmentClassifierCall struct {
+	ID             pgtype.UUID
+	TenantID       pgtype.UUID
+	ConversationID pgtype.UUID
+	Mode           string
+	Test           bool
+	LatencyMs      int64
+	Outcome        string
+	HttpStatus     *int64
+	DepartmentID   pgtype.UUID
+	CreatedAt      pgtype.Timestamptz
+}
+
+type DepartmentMember struct {
+	TenantID     pgtype.UUID
+	DepartmentID pgtype.UUID
+	UserID       pgtype.UUID
+	Role         string
+	CreatedAt    pgtype.Timestamptz
+}
+
+type DepartmentNumberRule struct {
+	TenantID      pgtype.UUID
+	PhoneNumberID pgtype.UUID
+	DepartmentID  pgtype.UUID
+}
+
+type DepartmentRoutingMethod struct {
+	TenantID  pgtype.UUID
+	Method    string
+	Position  int32
+	Enabled   bool
+	UpdatedAt pgtype.Timestamptz
+}
+
+type DepartmentSetting struct {
+	TenantID           pgtype.UUID
+	TransferVisibility string
+	AiThreshold        pgtype.Numeric
+	SetupCompletedAt   pgtype.Timestamptz
+	AiReplyChoice      *string
+	UpdatedAt          pgtype.Timestamptz
+}
+
+type DepartmentTagRule struct {
+	TenantID     pgtype.UUID
+	TagID        pgtype.UUID
+	DepartmentID pgtype.UUID
+	Position     int32
 }
 
 type EmailVerificationToken struct {
@@ -1433,6 +1599,24 @@ type MediaFile struct {
 	TenantID    pgtype.UUID
 }
 
+type MemberStatus struct {
+	TenantID  pgtype.UUID
+	UserID    pgtype.UUID
+	Status    string
+	BackAt    pgtype.Timestamptz
+	Auto      bool
+	UpdatedAt pgtype.Timestamptz
+}
+
+type MemberStatusHistory struct {
+	ID        pgtype.UUID
+	TenantID  pgtype.UUID
+	UserID    pgtype.UUID
+	Status    string
+	StartedAt pgtype.Timestamptz
+	EndedAt   pgtype.Timestamptz
+}
+
 type Message struct {
 	ID               pgtype.UUID
 	PhoneNumberID    pgtype.UUID
@@ -1477,6 +1661,7 @@ type Message struct {
 	TemplateSnapshot []byte
 	EditedAt         pgtype.Timestamptz
 	RevokedAt        pgtype.Timestamptz
+	DepartmentID     pgtype.UUID
 }
 
 type MessageTemplate struct {
@@ -1740,6 +1925,16 @@ type MobileSourceMap struct {
 	StorageKey  string
 	Size        int64
 	UploadedAt  pgtype.Timestamptz
+}
+
+type NoteMention struct {
+	ID           pgtype.UUID
+	TenantID     pgtype.UUID
+	NoteKind     string
+	NoteID       pgtype.UUID
+	UserID       pgtype.UUID
+	DepartmentID pgtype.UUID
+	CreatedAt    pgtype.Timestamptz
 }
 
 type Notification struct {
@@ -2516,6 +2711,48 @@ type Setting struct {
 	TenantID  pgtype.UUID
 }
 
+type SlaClock struct {
+	ID                     pgtype.UUID
+	TenantID               pgtype.UUID
+	SubjectKind            string
+	SubjectID              pgtype.UUID
+	Kind                   string
+	DepartmentID           pgtype.UUID
+	TargetMinutes          int32
+	WarnBeforeMinutes      int32
+	StartedAt              pgtype.Timestamptz
+	BusinessElapsedSeconds int64
+	RunningSince           pgtype.Timestamptz
+	DueAt                  pgtype.Timestamptz
+	WarnedAssigneeAt       pgtype.Timestamptz
+	WarnedLeadAt           pgtype.Timestamptz
+	MetAt                  pgtype.Timestamptz
+	BreachedAt             pgtype.Timestamptz
+	State                  string
+	CreatedAt              pgtype.Timestamptz
+}
+
+type SlaEvent struct {
+	ID       pgtype.UUID
+	TenantID pgtype.UUID
+	ClockID  pgtype.UUID
+	Kind     string
+	At       pgtype.Timestamptz
+	Data     []byte
+}
+
+type SlaPolicy struct {
+	ID                   pgtype.UUID
+	TenantID             pgtype.UUID
+	DepartmentID         pgtype.UUID
+	TicketPriority       *string
+	FirstResponseMinutes *int32
+	NextResponseMinutes  *int32
+	ResolutionMinutes    *int32
+	WarnBeforeMinutes    int32
+	CreatedAt            pgtype.Timestamptz
+}
+
 type StatusComponent struct {
 	Key       string
 	State     string
@@ -2728,6 +2965,14 @@ type TaxRate struct {
 	ExemptionNote string
 }
 
+type TemplateDepartment struct {
+	TenantID     pgtype.UUID
+	TemplateID   pgtype.UUID
+	DepartmentID pgtype.UUID
+	CreatedBy    pgtype.UUID
+	CreatedAt    pgtype.Timestamptz
+}
+
 type TemplateDraft struct {
 	ID         pgtype.UUID
 	TenantID   pgtype.UUID
@@ -2867,6 +3112,59 @@ type TenantMembership struct {
 	InvitedBy pgtype.UUID
 	CreatedAt pgtype.Timestamptz
 	UpdatedAt pgtype.Timestamptz
+}
+
+type Ticket struct {
+	ID             pgtype.UUID
+	TenantID       pgtype.UUID
+	Number         int64
+	Subject        string
+	Status         string
+	Priority       string
+	DepartmentID   pgtype.UUID
+	AssigneeID     pgtype.UUID
+	ContactID      pgtype.UUID
+	ConversationID pgtype.UUID
+	CreatedBy      pgtype.UUID
+	CreatedAt      pgtype.Timestamptz
+	UpdatedAt      pgtype.Timestamptz
+	ResolvedAt     pgtype.Timestamptz
+	ClosedAt       pgtype.Timestamptz
+}
+
+type TicketCounter struct {
+	TenantID   pgtype.UUID
+	LastNumber int64
+}
+
+type TicketEvent struct {
+	ID        pgtype.UUID
+	TenantID  pgtype.UUID
+	TicketID  pgtype.UUID
+	Kind      string
+	ActorType string
+	ActorID   pgtype.UUID
+	Data      []byte
+	CreatedAt pgtype.Timestamptz
+}
+
+type TicketMessage struct {
+	TicketID  pgtype.UUID
+	MessageID pgtype.UUID
+	TenantID  pgtype.UUID
+	LinkedBy  pgtype.UUID
+	CreatedAt pgtype.Timestamptz
+}
+
+type TicketNote struct {
+	ID           pgtype.UUID
+	TenantID     pgtype.UUID
+	TicketID     pgtype.UUID
+	AuthorID     pgtype.UUID
+	Body         string
+	Audience     string
+	DepartmentID pgtype.UUID
+	CreatedAt    pgtype.Timestamptz
 }
 
 type TryPriceRate struct {

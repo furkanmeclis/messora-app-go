@@ -67,6 +67,9 @@ const notifications: Messages['notifications'] = {
         contacts: 'Kişiler',
         support: 'Destek',
         security: 'Güvenlik',
+        approvals: 'Onaylar',
+        ai: 'Yapay zekâ',
+        departments: 'Departmanlar',
         other: 'Diğer',
     },
     kinds: {
@@ -90,6 +93,19 @@ const notifications: Messages['notifications'] = {
         channel_sync_failed: 'Telefondaki WhatsApp verileri aktarılamadığında',
         support_reply: 'Destek talebime yanıt geldiğinde',
         security_new_login: 'Yeni bir cihazdan giriş yapıldığında',
+        approval_requested: 'Biri onayımı istiyor',
+        approval_decided: 'Onay isteğim sonuçlandı',
+        ai_access_lost: 'Şirketin yapay zekâ erişimi kesilir',
+        classifier_unavailable: 'Harici sınıflandırıcı yanıt vermez',
+        conversation_transferred_in:
+            'Departmanıma ya da bana bir konuşma aktarılır',
+        ticket_assigned: 'Bana bir talep atanır',
+        ticket_customer_replied: 'Müşteri talebim hakkında yazar',
+        sla_warning: 'Bir yanıt ya da çözüm hedefi yaklaşıyor',
+        sla_breached: 'Bir yanıt ya da çözüm hedefi kaçırıldı',
+        conversation_window_closing:
+            'Bir müşterinin 24 saatlik penceresi kapanıyor',
+        note_department_mention: 'Bir not departmanımdan bahseder',
     },
     channelsTitle: 'Bu bildirim size nereden ulaşsın',
 };

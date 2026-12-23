@@ -221,7 +221,7 @@ func denial(refusal error) string {
 func grantedPacks(scopes []string, plan *entitlements.Plan) []string {
 	var out []string
 	for _, key := range scopes {
-		if c, ok := categoryOf(key); ok && (plan == nil || plan.Has(c.Feature)) {
+		if c, ok := categoryOf(key); ok && c.InPlan(plan) {
 			out = append(out, key)
 		}
 	}

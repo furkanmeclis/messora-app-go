@@ -83,6 +83,66 @@ type Service struct {
 	mu        sync.Mutex
 	pushCache *pushSettings
 	pushAt    time.Time
+
+	// canRead reports whether a member may still read a conversation
+	// (SetConversationCheck).
+	canRead func(ctx context.Context, userID, conversationID uuid.UUID) (bool, error)
+}
+
+// SetConversationCheck installs the inbox's visibility check: a push about
+// a conversation its recipient can no longer read (moved to another
+// department) carries the neutral line and opens the inbox (departments
+// spec D22).
+func (s *Service) SetConversationCheck(fn func(ctx context.Context, userID, conversationID uuid.UUID) (bool, error)) {
+	s.canRead = fn
+}
+
+// pushLine is what a push of n shows in locale (pushText after the
+// conversation check).
+func (s *Service) pushLine(ctx context.Context, n db.Notification, locale string, previews bool) (title, body, path string, err error) {
+	hidden, err := s.hidden(ctx, n)
+	if err != nil {
+		return "", "", "", err
+	}
+	title, body, path = pushText(n, locale, previews, hidden)
+	return title, body, path, nil
+}
+
+// hidden reports whether n is about a conversation its recipient cannot
+// read.
+func (s *Service) hidden(ctx context.Context, n db.Notification) (bool, error) {
+	if s.canRead == nil || len(n.Data) == 0 {
+		return false, nil
+	}
+	var data struct {
+		ConversationID string `json:"conversation_id"`
+	}
+	if json.Unmarshal(n.Data, &data) != nil || data.ConversationID == "" {
+		return false, nil
+	}
+	id, err := uuid.Parse(data.ConversationID)
+	if err != nil {
+		return false, nil
+	}
+	ok, err := s.canRead(ctx, n.UserID, id)
+	return !ok, err
+}
+
+// pushText is the notification itself with previews on, else the neutral
+// line; neutral and the inbox when hidden.
+func pushText(n db.Notification, locale string, previews, hidden bool) (title, body, path string) {
+	path = n.Link
+	if path == "" {
+		path = "/notifications"
+	}
+	title, body = n.Title, n.Body
+	if !previews || hidden {
+		title, body = neutral(locale)
+	}
+	if hidden {
+		path = "/inbox"
+	}
+	return title, body, path
 }
 
 // New returns the service.
@@ -341,11 +401,15 @@ func (s *Service) HandlePush(ctx context.Context, raw []byte) error {
 	if n.GroupKey == "" {
 		tag = n.ID.String()
 	}
-	link := n.Link
-	if link == "" {
-		link = "/notifications"
+	locale := ""
+	if rs, err := s.q.ListNotifyRecipients(ctx, db.ListNotifyRecipientsParams{Ids: []uuid.UUID{n.UserID}}); err == nil && len(rs) == 1 {
+		locale = rs[0].Locale
 	}
-	msg := pushMessage{Title: n.Title, Body: n.Body, URL: s.link(ctx, link), Tag: tag, NotificationID: n.ID}
+	title, body, link, err := s.pushLine(ctx, n, locale, true)
+	if err != nil {
+		return err
+	}
+	msg := pushMessage{Title: title, Body: body, URL: s.link(ctx, link), Tag: tag, NotificationID: n.ID}
 	_, _, err = s.pushTo(ctx, n.UserID, msg)
 	return err
 }

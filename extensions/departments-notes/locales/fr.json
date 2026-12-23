@@ -1,0 +1,10 @@
+{
+  "name": "Départements : notes",
+  "summary": "Notes internes d’un département sur les contacts et les conversations.",
+  "description": "Tenez des notes internes sur les contacts et les conversations, visibles par un département ou toute l’équipe, avec mentions. Les clients ne les voient jamais. Fait partie du pack Départements : installez d’abord Départements.",
+  "privacy.purpose.stored": "Les notes et leurs mentions, conservées jusqu’à ce que vous les supprimiez, y compris après le retrait de l’extension.",
+  "privacy.role": "Vous êtes responsable du traitement des données de votre espace de travail ; Messora les traite pour votre compte, comme le reste de votre espace de travail.",
+  "privacy.not.sell": "Messora ne vend jamais vos données et ne les partage pas à des fins publicitaires.",
+  "privacy.not.train": "Messora n’utilise pas vos données pour entraîner des modèles d’IA.",
+  "privacy.responsibility.sub": "Qui voit quoi dépend de vos départements et rôles : tenez les appartenances à jour."
+}

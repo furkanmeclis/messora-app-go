@@ -628,23 +628,31 @@ func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.P
 	// but creates no inbox work: no inbox announcements, no automations,
 	// no AI, no auto-replies.
 	quiet := pn.NotificationOnly
-	conv, err := recordNew(ctx, tx, q, row, quiet)
+	conv, thread, err := recordNew(ctx, tx, q, row, quiet)
 	if err != nil {
 		return uuid.Nil, err
 	}
-	if !quiet {
-		ev := trigger.Event{Type: trigger.MessageReceived, Key: "msg:" + m.ID, ContactID: c.ID, ConversationID: &conv.ID,
-			PhoneNumberID: &pn.ID, MessageID: &row.ID, MessageType: m.Type, Body: row.Body}
-		if err := trigger.Emit(ctx, tx, q, ev); err != nil {
-			return uuid.Nil, err
+	// Routing (Departments mode) may hold the message's automations and AI
+	// turn until the conversation has a department (ResumeInbound).
+	if thread.Reopened && !quiet && s.reopenHook != nil {
+		if err := s.reopenHook(ctx, tx, q, conv, thread.PrevClosedAt); err != nil {
+			return uuid.Nil, fmt.Errorf("reopen hook: %w", err)
 		}
-		if !known {
-			ev.Type, ev.Key = trigger.NewContact, "contact:"+c.ID.String()
-			if err := trigger.Emit(ctx, tx, q, ev); err != nil {
+	}
+	deferred := false
+	if !quiet && s.routingHook != nil {
+		in := RoutingInput{Reopened: thread.Reopened, PrevClosedAt: thread.PrevClosedAt, NewContact: !known}
+		if deferred, err = s.routingHook(ctx, tx, q, conv, row, in); err != nil {
+			return uuid.Nil, fmt.Errorf("routing hook: %w", err)
+		}
+		if deferred {
+			if err := q.DeferInboundMessage(ctx, db.DeferInboundMessageParams{MessageID: row.ID, ConversationID: conv.ID, NewContact: !known}); err != nil {
 				return uuid.Nil, err
 			}
 		}
-		if err := s.engagementTriggers(ctx, tx, q, pn, c, conv, row, m); err != nil {
+	}
+	if !quiet && !deferred {
+		if err := s.inboundTriggers(ctx, tx, q, pn, c, conv, row, m, !known); err != nil {
 			return uuid.Nil, err
 		}
 	}
@@ -663,7 +671,7 @@ func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.P
 			return uuid.Nil, fmt.Errorf("campaign reply: %w", err)
 		}
 	}
-	if s.inboundHook != nil && !quiet {
+	if s.inboundHook != nil && !quiet && !deferred {
 		if err := s.inboundHook(ctx, tx, q, conv, row); err != nil {
 			return uuid.Nil, fmt.Errorf("inbound hook: %w", err)
 		}
@@ -691,6 +699,72 @@ func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.P
 		}
 	}
 	return media, nil
+}
+
+// inboundTriggers emits the automation triggers of a customer message:
+// message_received, new_contact for a first message, reactions.
+func (s *Service) inboundTriggers(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.PhoneNumber, c db.Contact, conv db.Conversation,
+	row db.Message, m *whatsapp.InboundMessage, newContact bool) error {
+	ev := trigger.Event{Type: trigger.MessageReceived, Key: "msg:" + m.ID, ContactID: c.ID, ConversationID: &conv.ID,
+		PhoneNumberID: &pn.ID, MessageID: &row.ID, MessageType: m.Type, Body: row.Body}
+	if err := trigger.Emit(ctx, tx, q, ev); err != nil {
+		return err
+	}
+	if newContact {
+		ev.Type, ev.Key = trigger.NewContact, "contact:"+c.ID.String()
+		if err := trigger.Emit(ctx, tx, q, ev); err != nil {
+			return err
+		}
+	}
+	return s.engagementTriggers(ctx, tx, q, pn, c, conv, row, m)
+}
+
+// ResumeInbound lets the conversation's messages held by the routing hook
+// go on, oldest first: their automation triggers and the AI's inbound
+// hook, as at their arrival. The held messages are taken once: a second
+// call (the routing decision after the reply cap) resumes nothing. It
+// returns how many messages went on.
+func (s *Service) ResumeInbound(ctx context.Context, tx pgx.Tx, q *db.Queries, conv db.Conversation) (int, error) {
+	held, err := q.TakeDeferredInbound(ctx, conv.ID)
+	if err != nil || len(held) == 0 {
+		return 0, err
+	}
+	slices.SortFunc(held, func(a, b db.TakeDeferredInboundRow) int {
+		return cmp.Compare(a.MessageID.String(), b.MessageID.String())
+	})
+	pn, err := q.GetPhoneNumber(ctx, conv.PhoneNumberID)
+	if err != nil {
+		return 0, err
+	}
+	c, err := q.GetContact(ctx, conv.ContactID)
+	if err != nil {
+		return 0, err
+	}
+	for _, h := range held {
+		row, err := q.GetMessage(ctx, h.MessageID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			continue // erased meanwhile
+		}
+		if err != nil {
+			return 0, err
+		}
+		var m whatsapp.InboundMessage
+		if err := json.Unmarshal(row.Payload, &m); err != nil || m.ID == "" {
+			m = whatsapp.InboundMessage{Type: row.Type}
+			if row.Wamid != nil {
+				m.ID = *row.Wamid
+			}
+		}
+		if err := s.inboundTriggers(ctx, tx, q, pn, c, conv, row, &m, h.NewContact); err != nil {
+			return 0, err
+		}
+		if s.inboundHook != nil {
+			if err := s.inboundHook(ctx, tx, q, conv, row); err != nil {
+				return 0, fmt.Errorf("inbound hook: %w", err)
+			}
+		}
+	}
+	return len(held), nil
 }
 
 // messageFile records the file of a message; one that came with the chat

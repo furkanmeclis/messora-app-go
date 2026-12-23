@@ -177,6 +177,8 @@ const assistant = {
         get_template_draft: 'Look at a template draft',
         create_template_draft: 'Prepare a template draft',
         update_template_draft: 'Change a template draft',
+        list_approval_requests: 'Look at approval requests',
+        get_approval_request: 'Look at an approval request',
         list_offers: 'Look at the offers',
         get_offer: 'Look at an offer',
         create_offer: 'Create an offer',

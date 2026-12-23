@@ -15,6 +15,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai/aitest"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/departments"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/plans"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
@@ -45,6 +46,8 @@ func (h *harness) useAIEmulator() *aitest.Server {
 	h.svc.inbox.SetAI(h.svc.ai)
 	wireCampaignAI(h.svc.ai, h.svc.campaigns, h.svc.inbox, h.svc.queries)
 	h.svc.automation.SetAI(h.svc.ai)
+	h.svc.router.AddMethod(departments.AIMethod{AI: h.svc.ai})
+	h.svc.departments.SetAIAccess(h.svc.ai.Access)
 	h.remount()
 	return emu
 }

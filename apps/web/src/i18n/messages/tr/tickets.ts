@@ -1,0 +1,70 @@
+import type { Messages } from '../en';
+
+const tickets: Messages['tickets'] = {
+    title: 'Talepler',
+    description: 'Konuşmalı ya da konuşmasız, takip gerektiren talepler.',
+    notInstalled:
+        'Talepleri kullanmak için Market’ten Talepler eklentisini kurun.',
+    empty: 'Talep yok.',
+    new: 'Talep aç',
+    created: '#{number} numaralı talep açıldı.',
+    saved: 'Talep kaydedildi.',
+    ofConversation: 'Bu konuşmanın talepleri',
+    all: 'Tümü',
+    mine: 'Bana atanan',
+    fields: {
+        number: 'No.',
+        subject: 'Konu',
+        status: 'Durum',
+        priority: 'Öncelik',
+        department: 'Departman',
+        assignee: 'Atanan',
+        contact: 'Müşteri',
+        updated: 'Güncellendi',
+        nobody: 'Kimse',
+        noDepartment: 'Departman yok',
+    },
+    statuses: {
+        open: 'Açık',
+        waiting_customer: 'Müşteri bekleniyor',
+        waiting_internal: 'İçeride bekliyor',
+        resolved: 'Çözüldü',
+        closed: 'Kapalı',
+    },
+    priorities: {
+        low: 'Düşük',
+        normal: 'Normal',
+        high: 'Yüksek',
+        urgent: 'Acil',
+    },
+    write: {
+        title: 'Müşteriye yaz',
+        text: 'Mesaj',
+        template: 'Şablon (24 saatlik pencere dışında)',
+        number: 'Gönderen numara',
+        send: 'Gönder',
+        sent: 'Mesaj gönderildi.',
+        windowClosed:
+            '24 saatlik pencere kapalı: yalnızca şablon gönderilebilir.',
+    },
+    notes: {
+        title: 'Notlar',
+        add: 'Not ekle',
+        empty: 'Henüz not yok.',
+    },
+    events: {
+        title: 'Geçmiş',
+        created: 'talebi açtı',
+        status_changed: 'durumu değiştirdi',
+        priority_changed: 'önceliği değiştirdi',
+        assignee_changed: 'atananı değiştirdi',
+        department_changed: 'talebi taşıdı',
+        subject_changed: 'konuyu değiştirdi',
+        messages_linked: 'mesajları bağladı',
+        message_sent: 'müşteriye yazdı',
+        note_added: 'not ekledi',
+        archive_moved: 'arşivlenen departmandan taşındı',
+        system: 'Messora',
+    },
+};
+export default tickets;

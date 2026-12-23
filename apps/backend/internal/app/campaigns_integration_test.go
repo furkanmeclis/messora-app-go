@@ -21,6 +21,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/departments"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
 	"github.com/furkanmeclis/messora-app-go/internal/testutil"
@@ -98,6 +99,25 @@ func (h *harness) pump(ctx context.Context, workers int) int {
 			err = h.svc.messaging.DeleteMedia(ctx, e.payload["storage_key"].(string))
 		case "task:" + messaging.TypeMarkRead:
 			err = h.svc.messaging.MarkRead(ctx, id("conversation_id"))
+		case "task:" + departments.TypeRoute:
+			raw, _ := json.Marshal(e.payload)
+			err = h.svc.router.HandleRoute(ctx, raw)
+		case "task:" + departments.TypeRouteCap:
+			raw, _ := json.Marshal(e.payload)
+			err = h.svc.router.HandleReplyCap(ctx, raw)
+		case "task:" + departments.TypeRouteDeadline:
+			raw, _ := json.Marshal(e.payload)
+			err = h.svc.router.HandleRouteDeadline(ctx, raw)
+		case "task:" + departments.TypeRouteResume:
+			raw, _ := json.Marshal(e.payload)
+			err = h.svc.router.HandleRouteResume(ctx, raw)
+		case "task:" + departments.TypeDrain:
+			raw, _ := json.Marshal(e.payload)
+			err = h.svc.departments.HandleDrain(ctx, raw)
+		case "task:" + departments.TypeBackfill:
+			err = h.svc.router.HandleBackfill(ctx, nil)
+		case "task:" + departments.TypeRelease:
+			err = h.svc.router.HandleRelease(ctx, nil)
 		case "task:" + messaging.TypeUserPreference:
 			var up messaging.UserPreferenceEvent
 			raw, _ := json.Marshal(e.payload)

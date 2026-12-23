@@ -320,6 +320,10 @@ const inbox = {
             message_failed: 'A message could not be sent{code}.',
             contact_ai_disabled: 'AI was disabled for the contact.',
             contact_ai_enabled: 'AI was allowed for the contact.',
+            transferred: 'Transferred from {from} to {to}.',
+            ai_profile_changed: 'The AI profile of {to} took over.',
+            automation_refused:
+                'An automation tried to assign it to somebody outside the department; nothing changed.',
             profile_completed:
                 'The AI collected every required detail of the new customer.',
             field_invalid:

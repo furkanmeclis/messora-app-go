@@ -1,0 +1,10 @@
+{
+  "name": "Abteilungen: Notizen",
+  "summary": "Interne Notizen einer Abteilung zu Kontakten und Gesprächen.",
+  "description": "Führen Sie interne Notizen zu Kontakten und Gesprächen, sichtbar für eine Abteilung oder das ganze Team, mit Erwähnungen. Kunden sehen sie nie. Teil des Abteilungen-Pakets: Installieren Sie zuerst Abteilungen.",
+  "privacy.purpose.stored": "Notizen und ihre Erwähnungen, gespeichert bis Sie sie löschen, auch nach dem Entfernen der Erweiterung.",
+  "privacy.role": "Sie sind Verantwortlicher für die Daten Ihres Workspace; Messora verarbeitet sie in Ihrem Auftrag, wie den Rest Ihres Workspace.",
+  "privacy.not.sell": "Messora verkauft Ihre Daten nie und gibt sie nicht zu Werbezwecken weiter.",
+  "privacy.not.train": "Messora verwendet Ihre Daten nicht zum Trainieren von KI-Modellen.",
+  "privacy.responsibility.sub": "Wer was sieht, folgt Ihren Abteilungen und Rollen: Halten Sie die Mitgliedschaften aktuell."
+}

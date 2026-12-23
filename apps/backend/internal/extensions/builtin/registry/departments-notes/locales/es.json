@@ -1,0 +1,10 @@
+{
+  "name": "Departamentos: notas",
+  "summary": "Notas internas de un departamento sobre contactos y conversaciones.",
+  "description": "Guarde notas internas sobre contactos y conversaciones, visibles para un departamento o para todo el equipo, con menciones. Los clientes nunca las ven. Forma parte del paquete Departamentos: instale primero Departamentos.",
+  "privacy.purpose.stored": "Las notas y sus menciones, guardadas hasta que usted las borre, también después de quitar la extensión.",
+  "privacy.role": "Usted es el responsable de los datos de su espacio de trabajo; Messora los trata por cuenta suya, como el resto de su espacio de trabajo.",
+  "privacy.not.sell": "Messora nunca vende sus datos ni los comparte con fines publicitarios.",
+  "privacy.not.train": "Messora no utiliza sus datos para entrenar modelos de IA.",
+  "privacy.responsibility.sub": "Quién ve qué depende de sus departamentos y roles: mantenga las membresías al día."
+}

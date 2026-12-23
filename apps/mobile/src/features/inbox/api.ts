@@ -9,11 +9,13 @@ import {
 import { useCallback, useRef } from 'react';
 
 import { unwrap, type Schemas } from '@/api/client';
+import { ApiError } from '@/api/errors';
 import { qk, type ConversationFilters } from '@/api/keys';
 import { useApi } from '@/api/use-api';
 import { noteMoment } from '@/review/review';
 
 import { reactInPages } from './chat/reactions';
+import { purgeConversation } from './list-logic';
 
 type Conversation = Schemas['Conversation'];
 type Page<T> = { data: T[]; next?: string };
@@ -35,6 +37,7 @@ export function matchesFilters(
     // when its window is gone.
     if (f.window === 'closing' && !c.window_open) return false;
     if (tagContacts && !tagContacts.has(c.contact.id)) return false;
+    if (f.departmentId && c.department?.id !== f.departmentId) return false;
     return true;
 }
 
@@ -48,6 +51,7 @@ export function conversationQuery(f: ConversationFilters) {
         ...(f.unread ? { unread: true } : {}),
         ...(f.window ? { window: f.window } : {}),
         ...(f.q?.trim() ? { q: f.q.trim() } : {}),
+        ...(f.departmentId ? { department_id: f.departmentId } : {}),
     };
 }
 
@@ -137,14 +141,23 @@ export function useConversation(id: string) {
         // Start from the list's copy while the conversation loads.
         initialData: () => findInLists(queryClient, ws.id, id),
         initialDataUpdatedAt: 0,
-        queryFn: async () =>
-            (
-                await unwrap(
-                    api.GET('/conversations/{conversationId}', {
-                        params: { path: { conversationId: id } },
-                    }),
-                )
-            ).data,
+        queryFn: async () => {
+            try {
+                return (
+                    await unwrap(
+                        api.GET('/conversations/{conversationId}', {
+                            params: { path: { conversationId: id } },
+                        }),
+                    )
+                ).data;
+            } catch (err) {
+                // Gone or out of my scope (Departments mode): nothing of it
+                // stays on the device.
+                if (err instanceof ApiError && err.status === 404)
+                    purgeConversation(queryClient, ws.id, id, true);
+                throw err;
+            }
+        },
     });
 }
 
@@ -302,6 +315,8 @@ export type ConversationAction =
     | { kind: 'reopen' }
     | { kind: 'read' }
     | { kind: 'takeover' }
+    /** Departments mode: take a waiting conversation of my department. */
+    | { kind: 'take' }
     | {
           kind: 'handoff';
           to: 'ai' | 'human';
@@ -330,6 +345,15 @@ export function useConversationAction(id: string) {
                                     ...path,
                                     body: { assignee_id: a.assigneeId },
                                 },
+                            ),
+                        )
+                    ).data;
+                case 'take':
+                    return (
+                        await unwrap(
+                            api.POST(
+                                '/conversations/{conversationId}/take',
+                                path,
                             ),
                         )
                     ).data;

@@ -470,14 +470,26 @@ func (s *Service) CreateAPIKey(ctx context.Context, actor *principal.Principal, 
 	if err != nil {
 		return api.ApiKeyCreated{}, err
 	}
-	known := map[string]bool{}
+	known := map[string]string{}
 	for _, p := range catalogue {
-		known[p.Key] = true
+		known[p.Key] = p.Module
 	}
 	scopes := make([]string, 0, len(req.Scopes))
 	for _, sc := range req.Scopes {
-		if !known[sc] {
+		module, ok := known[sc]
+		if !ok {
 			return api.ApiKeyCreated{}, apperr.Validation("scopes", fmt.Sprintf("Unknown scope %q", sc))
+		}
+		if s.scopeGate != nil {
+			ext, allowed, err := s.scopeGate(ctx, sc, module)
+			if err != nil {
+				return api.ApiKeyCreated{}, err
+			}
+			if !allowed {
+				e := apperr.Validation("scopes", fmt.Sprintf("The %q scope needs the %s extension to be active", sc, ext))
+				e.Details = []apperr.Detail{{Field: "scopes", Code: "scope_requires_extension", Message: e.Message}}
+				return api.ApiKeyCreated{}, e
+			}
 		}
 		if !actor.Has(sc) {
 			return api.ApiKeyCreated{}, apperr.Forbidden("SCOPE_NOT_ALLOWED", fmt.Sprintf("You do not have the %q permission yourself", sc))

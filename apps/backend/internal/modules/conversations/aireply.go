@@ -80,14 +80,47 @@ func (s *Service) availability(ctx context.Context, c db.Conversation, contact d
 	if !s.ai.Enabled(ctx) {
 		return nil, false, "disabled"
 	}
-	p, err := s.ai.ProfileForNumber(ctx, c.PhoneNumberID)
+	mode, err := s.DepartmentsMode(ctx)
 	if err != nil {
 		return nil, false, "no_profile"
 	}
-	if p.Status != ai.ProfileActive {
-		return &p, false, "profile_paused"
+	p, why := pickProfile(ctx, mode, c, profileSource{access: s.ai.Access, department: s.ai.ProfileForDepartment, number: s.ai.ProfileForNumber})
+	if p == nil {
+		return nil, false, why
 	}
-	return &p, true, ""
+	if p.Status != ai.ProfileActive {
+		return p, false, "profile_paused"
+	}
+	return p, true, ""
+}
+
+// profileSource is where pickProfile finds profiles (ai.Service).
+type profileSource struct {
+	access     func(ctx context.Context) (ai.AccessState, error)
+	department func(ctx context.Context, departmentID uuid.UUID) (ai.Profile, error)
+	number     func(ctx context.Context, phoneNumberID uuid.UUID) (ai.Profile, error)
+}
+
+// pickProfile chooses the AI profile of c (departments spec D9, D24): in
+// Departments mode a department with an AI profile answers with it while
+// the company has AI access, and not at all without; otherwise the
+// number's profile. why is the reason when there is none.
+func pickProfile(ctx context.Context, mode bool, c db.Conversation, src profileSource) (*ai.Profile, string) {
+	if mode && c.DepartmentID != nil {
+		dp, err := src.department(ctx, *c.DepartmentID)
+		if err == nil {
+			acc, err := src.access(ctx)
+			if err != nil || !acc.OK {
+				return nil, "no_access"
+			}
+			return &dp, ""
+		}
+	}
+	p, err := src.number(ctx, c.PhoneNumberID)
+	if err != nil {
+		return nil, "no_profile"
+	}
+	return &p, ""
 }
 
 var unavailableMessages = map[string]string{
@@ -95,6 +128,7 @@ var unavailableMessages = map[string]string{
 	"contact_disabled": "AI is disabled for this contact.",
 	"no_profile":       "The conversation's number has no AI profile.",
 	"profile_paused":   "The number's AI profile is paused.",
+	"no_access":        "The company has no AI access for the department's AI profile.",
 }
 
 // persist stores a new ownership state and announces it.
@@ -117,7 +151,11 @@ func (s *Service) persist(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Co
 	if err := realtime.PublishConversationChange(ctx, tx, c, updated); err != nil {
 		return updated, err
 	}
-	return updated, realtime.PublishAll(ctx, tx, realtime.ConversationChannels(updated), realtime.HandoffEvent{
+	channels, err := realtime.AudienceChannels(ctx, tx, updated)
+	if err != nil {
+		return updated, err
+	}
+	return updated, realtime.PublishAll(ctx, tx, channels, realtime.HandoffEvent{
 		Envelope: realtime.NewEnvelope(realtime.TypeConversationHandoff), ConversationID: updated.ID, HandoffID: pending,
 		OwnerType: updated.OwnerType, AIMode: updated.AiMode, Reason: reason, Pending: updated.PendingHandoffID != nil,
 		AssigneeID: updated.AssigneeID})

@@ -68,6 +68,9 @@ const notifications: Messages['notifications'] = {
         contacts: 'Kontakte',
         support: 'Support',
         security: 'Sicherheit',
+        approvals: 'Freigaben',
+        ai: 'KI',
+        departments: 'Abteilungen',
         other: 'Sonstige',
     },
     kinds: {
@@ -92,6 +95,20 @@ const notifications: Messages['notifications'] = {
             'WhatsApp-Daten vom Telefon wurden nicht übertragen',
         support_reply: 'Der Support hat auf meine Anfrage geantwortet',
         security_new_login: 'Anmeldung von einem neuen Gerät',
+        approval_requested: 'Jemand bittet um meine Freigabe',
+        approval_decided: 'Über meine Freigabeanfrage wurde entschieden',
+        ai_access_lost: 'Das Unternehmen verliert den KI-Zugang',
+        classifier_unavailable:
+            'Der externe Klassifikator antwortet nicht mehr',
+        conversation_transferred_in:
+            'Ein Gespräch wird an meine Abteilung oder an mich übergeben',
+        ticket_assigned: 'Mir wird ein Ticket zugewiesen',
+        ticket_customer_replied: 'Der Kunde schreibt zu meinem Ticket',
+        sla_warning: 'Ein Antwort- oder Lösungsziel naht',
+        sla_breached: 'Ein Antwort- oder Lösungsziel wurde verfehlt',
+        conversation_window_closing:
+            'Das 24-Stunden-Fenster eines Kunden schließt sich',
+        note_department_mention: 'Eine Notiz erwähnt meine Abteilung',
     },
     channelsTitle: 'Wo Sie das erreicht',
 };

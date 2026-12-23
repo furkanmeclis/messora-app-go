@@ -119,6 +119,11 @@ export function EndpointTable({
     const [secret, setSecret] = useState<string | null>(null);
     const [grace, setGrace] = useState<string>('24');
     const formatDateTime = useFormatDateTime();
+    // Events of an extension that is not active: subscriptions are kept
+    // and shown as paused.
+    const unavailable = new Set(
+        catalogue.filter((e) => e.available === false).map((e) => e.type),
+    );
     const graceLabels: Record<(typeof GRACE_HOURS)[number], string> = {
         0: t('webhooks.graceNone'),
         24: t('webhooks.graceDay'),
@@ -259,15 +264,29 @@ export function EndpointTable({
                         sortValue: (e) => e.event_types.length,
                         cell: (e) => (
                             <div className="flex max-w-xs flex-wrap gap-1">
-                                {e.event_types.map((type) => (
-                                    <Badge
-                                        key={type}
-                                        variant="outline"
-                                        className="font-mono text-xs"
-                                    >
-                                        {type}
-                                    </Badge>
-                                ))}
+                                {e.event_types.map((type) => {
+                                    const paused = unavailable.has(type);
+                                    return (
+                                        <Badge
+                                            key={type}
+                                            variant="outline"
+                                            className={
+                                                paused
+                                                    ? 'font-mono text-xs opacity-60'
+                                                    : 'font-mono text-xs'
+                                            }
+                                            title={
+                                                paused
+                                                    ? t('webhooks.pausedEvent')
+                                                    : undefined
+                                            }
+                                        >
+                                            {type}
+                                            {paused &&
+                                                ` · ${t('webhooks.pausedEvent')}`}
+                                        </Badge>
+                                    );
+                                })}
                             </div>
                         ),
                     },

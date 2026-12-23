@@ -76,6 +76,41 @@ type InboundHook func(ctx context.Context, tx pgx.Tx, q *db.Queries, conv db.Con
 // SetInboundHook registers the inbound hook.
 func (s *Service) SetInboundHook(h InboundHook) { s.inboundHook = h }
 
+// OutboundHook is told, in the transaction that queues it, about every
+// message the company sends and its conversation (SLA response clocks).
+type OutboundHook func(ctx context.Context, tx pgx.Tx, q *db.Queries, conv db.Conversation, m db.Message) error
+
+// SetOutboundHook registers the outbound hook.
+func (s *Service) SetOutboundHook(h OutboundHook) { s.outboundHook = h }
+
+// ReopenHook is told, in the inbound transaction, that a customer message
+// reopened a closed conversation and when it had been closed.
+type ReopenHook func(ctx context.Context, tx pgx.Tx, q *db.Queries, conv db.Conversation, closedAt *time.Time) error
+
+// SetReopenHook registers the reopen hook.
+func (s *Service) SetReopenHook(h ReopenHook) { s.reopenHook = h }
+
+// RoutingInput is what the routing hook learns about a customer message
+// besides the conversation and the message.
+type RoutingInput struct {
+	// Reopened: the message reopened a closed conversation, closed at
+	// PrevClosedAt.
+	Reopened     bool
+	PrevClosedAt *time.Time
+	// NewContact: the sender wrote for the first time.
+	NewContact bool
+}
+
+// RoutingHook is told, inside the webhook transaction and before the
+// message's automation triggers and the inbound hook, about every new
+// customer message (Departments routing). deferred holds those back until
+// ResumeInbound; consent, campaign replies and the message.received
+// webhook go on regardless.
+type RoutingHook func(ctx context.Context, tx pgx.Tx, q *db.Queries, conv db.Conversation, m db.Message, in RoutingInput) (deferred bool, err error)
+
+// SetRoutingHook registers the routing hook (nil removes it).
+func (s *Service) SetRoutingHook(h RoutingHook) { s.routingHook = h }
+
 // SetThrottle enables per-number pacing (nil disables it).
 func (s *Service) SetThrottle(t *Throttle) { s.throttle = t }
 
@@ -168,6 +203,9 @@ type Service struct {
 	campaignProgress CampaignProgress
 	campaignWithheld CampaignWithheld
 	inboundHook      InboundHook
+	outboundHook     OutboundHook
+	reopenHook       ReopenHook
+	routingHook      RoutingHook
 	phoneReplyHook   PhoneReplyHook
 	pool             *pgxpool.Pool
 	q                *db.Queries
@@ -503,8 +541,11 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 		} else if err := keepSentMedia(ctx, tx, q, out.ID, in); err != nil {
 			return err
 		}
-		_, err = recordNew(ctx, tx, q, out, pn.NotificationOnly)
-		return err
+		conv, _, err := recordNew(ctx, tx, q, out, pn.NotificationOnly)
+		if err != nil || s.outboundHook == nil {
+			return err
+		}
+		return s.outboundHook(ctx, tx, q, conv, out)
 	}()
 	if err == nil && s.assets != nil {
 		for _, id := range used {

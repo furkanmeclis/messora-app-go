@@ -1,0 +1,10 @@
+{
+  "name": "Departamentos: tickets",
+  "summary": "Convierta conversaciones en tickets con estado, prioridad y responsable.",
+  "description": "Abra tickets desde conversaciones, asígneles estado, prioridad y responsable en un departamento y sígalos hasta el final. Forma parte del paquete Departamentos: instale primero Departamentos.",
+  "privacy.purpose.stored": "Tickets, sus cambios de estado y comentarios, guardados hasta que usted los borre, también después de quitar la extensión.",
+  "privacy.role": "Usted es el responsable de los datos de su espacio de trabajo; Messora los trata por cuenta suya, como el resto de su espacio de trabajo.",
+  "privacy.not.sell": "Messora nunca vende sus datos ni los comparte con fines publicitarios.",
+  "privacy.not.train": "Messora no utiliza sus datos para entrenar modelos de IA.",
+  "privacy.responsibility.sub": "Quién ve qué depende de sus departamentos y roles: mantenga las membresías al día."
+}

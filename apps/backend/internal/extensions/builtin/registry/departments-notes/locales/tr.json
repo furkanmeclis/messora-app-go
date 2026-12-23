@@ -1,0 +1,10 @@
+{
+  "name": "Departmanlar: notlar",
+  "summary": "Bir departmanın kişiler ve konuşmalar üzerine tuttuğu iç notlar.",
+  "description": "Kişiler ve konuşmalar üzerine bir departmanın veya tüm ekibin görebildiği, bahsetmeli iç notlar tutun. Müşteriler bunları asla görmez. Departmanlar paketinin parçasıdır: önce Departmanlar'ı kurun.",
+  "privacy.purpose.stored": "Notlar ve bahsetmeleri; siz silene kadar, eklentiyi kaldırdıktan sonra da saklanır.",
+  "privacy.role": "Çalışma alanınızdaki verilerin sorumlusu sizsiniz; Messora, çalışma alanınızın geri kalanında olduğu gibi bu verileri sizin adınıza işler.",
+  "privacy.not.sell": "Messora verilerinizi asla satmaz ve reklam amacıyla paylaşmaz.",
+  "privacy.not.train": "Messora verilerinizi yapay zekâ modellerini eğitmek için kullanmaz.",
+  "privacy.responsibility.sub": "Kimin neyi gördüğü departmanlarınıza ve rollerinize göre belirlenir: üyelikleri güncel tutun."
+}

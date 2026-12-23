@@ -357,6 +357,25 @@ const errors: Messages['errors'] = {
         'Bu eklenti planınızda ücretli; önce Market’ten satın alın.',
     EXTENSION_HAS_DEPENDENTS:
         'Kurulu başka eklentiler buna ihtiyaç duyuyor; önce onları kaldırın.',
+    REQUESTER_GONE: 'İsteyen üye artık çalışma alanında işlem yapamıyor.',
+    DEPARTMENT_LEAD_NOT_ALLOWED:
+        'Departman liderleri bunu değiştiremez; bir sahip ya da yönetici değiştirebilir.',
+    DEPARTMENT_LAST_LEAD: 'Bir departmanın en az bir lideri kalmalıdır.',
+    DEPARTMENT_CODE_TAKEN: 'Bu kodu başka bir departman kullanıyor.',
+    DEPARTMENT_IS_DEFAULT:
+        'Varsayılan departman arşivlenemez; önce başka birini varsayılan yapın.',
+    DEPARTMENT_HAS_OPEN_CONVERSATIONS:
+        'Departmanın hâlâ açık konuşmaları var; önce onları aktarın ya da kapatın.',
+    DEPARTMENT_ARCHIVED: 'Bu departman arşivlenmiş; önce geri yükleyin.',
+    DEPARTMENT_DEFAULT_REQUIRED:
+        'Kurulumu bitirmeden önce bir varsayılan departman seçin.',
+    CONVERSATION_READ_ONLY:
+        'Bu konuşmayı okuyabilirsiniz ama üzerinde işlem yapamazsınız: başka bir departmana aktarıldı.',
+    ROUTING_NOT_PENDING: 'Konuşma artık yönlendirme beklemiyor.',
+    DEPARTMENTS_MODE_OFF: 'Önce departman kurulumunu tamamlayın.',
+    CONVERSATION_TAKEN: 'Bu görüşmeyi başka biri aldı.',
+    DEPARTMENT_IN_USE:
+        'Departman görüşme ya da talep barındırdı; bunun yerine arşivleyin.',
     IYS_EXTENSION_REQUIRED:
         'Türkiye (+90) numaralarına pazarlama şablonu için İYS eklentisi ya da kayıtlı pazarlama izni gerekir. İYS’yi (ücretsiz) kurun ya da yalnızca izin verenlere gönderin.',
     IYS_REFUSED: 'İYS’ye göre bu numara pazarlama mesajlarını reddetmiş (RET).',

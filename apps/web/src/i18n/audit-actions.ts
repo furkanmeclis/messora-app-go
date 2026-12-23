@@ -1343,6 +1343,70 @@ const ACTIONS: [string, string, string][] = [
         'Webhook gizli anahtarı yenilendi',
     ],
     ['webhook.update', 'Webhook changed', 'Webhook değiştirildi'],
+    ['approval.request', 'Approval requested', 'Onay istendi'],
+    [
+        'approval.decide',
+        'Approval request decided',
+        'Onay isteği sonuçlandırıldı',
+    ],
+    [
+        'approval.cancel',
+        'Approval request cancelled',
+        'Onay isteği iptal edildi',
+    ],
+    [
+        'approval_policy.create',
+        'Always-allow rule added',
+        'Her zaman izin ver kuralı eklendi',
+    ],
+    [
+        'approval_policy.delete',
+        'Always-allow rule removed',
+        'Her zaman izin ver kuralı kaldırıldı',
+    ],
+    ['department.create', 'Department created', 'Departman oluşturuldu'],
+    ['department.update', 'Department changed', 'Departman değiştirildi'],
+    ['department.archive', 'Department archived', 'Departman arşivlendi'],
+    [
+        'department.default',
+        'Default department changed',
+        'Varsayılan departman değiştirildi',
+    ],
+    [
+        'department.members',
+        'Department members changed',
+        'Departman üyeleri değiştirildi',
+    ],
+    [
+        'department.settings',
+        'Department settings changed',
+        'Departman ayarları değiştirildi',
+    ],
+    ['department.routing', 'Routing changed', 'Yönlendirme değiştirildi'],
+    [
+        'department.setup_complete',
+        'Departments setup finished',
+        'Departman kurulumu tamamlandı',
+    ],
+    ['ai.access_lost', 'AI access lost', 'Yapay zekâ erişimi kesildi'],
+    [
+        'department.classifier',
+        'Classifier changed',
+        'Sınıflandırıcı değiştirildi',
+    ],
+    [
+        'department.classifier_secret',
+        'Classifier secret rotated',
+        'Sınıflandırıcı anahtarı yenilendi',
+    ],
+    ['conversation.transfer', 'Conversation transferred', 'Konuşma aktarıldı'],
+    [
+        'template.departments',
+        'Template opened to departments',
+        'Şablonun departmanları değişti',
+    ],
+    ['department.restore', 'Department restored', 'Departman geri yüklendi'],
+    ['department.delete', 'Department deleted', 'Departman silindi'],
 ];
 
 /** Every audit action code (api-texts.test.ts checks the translations). */

@@ -173,7 +173,7 @@ read at every request, so a change applies immediately.
 | `contacts` | `mcp_contacts` | search_contacts, get_contact, create_contact, update_contact, tag_contacts, group_contacts, list_tags, create_tag, list_groups, create_group, update_group, list_segments, get_segment, preview_segment, create_segment, list_contact_identity_conflicts, list_contact_notes, add_contact_note |
 | `inbox` | `mcp_inbox` | list_conversations, get_conversation, read_conversation, reply_to_conversation, assign_conversation, close_conversation, reopen_conversation, list_conversation_notes, add_conversation_note, list_quick_replies, create_quick_reply, update_quick_reply |
 | `messaging` | `mcp_messaging` | list_phone_numbers, send_message, get_message |
-| `templates` | `mcp_templates` | list_templates, list_template_drafts, get_template_draft, create_template_draft, update_template_draft, list_offers, get_offer, create_offer, update_offer |
+| `templates` | `mcp_templates` | list_templates, list_template_drafts, get_template_draft, create_template_draft, update_template_draft, list_approval_requests, get_approval_request, list_offers, get_offer, create_offer, update_offer |
 | `campaigns` | `mcp_campaigns` | list_campaigns, get_campaign, create_campaign_draft, update_campaign_draft, preflight_campaign, schedule_campaign, pause_campaign, resume_campaign, get_campaign_stats |
 | `automations` | `mcp_automations` | list_automations, get_automation, create_automation, update_automation, set_automation_active, list_automation_runs |
 | `webhooks` | `mcp_webhooks` | list_webhook_event_types, list_webhook_endpoints, get_webhook_endpoint, create_webhook_endpoint, update_webhook_endpoint, test_webhook_endpoint, list_webhook_deliveries |
@@ -182,8 +182,10 @@ read at every request, so a change applies immediately.
 | `market` | `mcp_market` (comes with `mcp`) | list_extensions, get_extension, list_installed_extensions, list_extension_connections, list_extension_states, suggest_extension, get_extension_settings, update_extension_settings; install_extension (ready free content packs only) in the in-panel assistant alone |
 | `ai_profiles` | `mcp_ai_profiles` (and `ai_agents`) | list_ai_profiles, get_ai_profile, update_ai_profile, set_conversation_ai_mode (also needs `inbox`) |
 | `support` | `mcp_support` | get_support_options, list_support_tickets, get_support_ticket, create_support_ticket, reply_to_support_ticket |
+| `departments` | extension `mcp-departments` (needs `mcp` and `departments`) | list_departments, get_department, create_department, update_department (name, description, assignment_mode, member_cap, business_hours, reopen_rule, reopen_days), set_department_members, get_department_routing, transfer_conversation, take_conversation, list_conversation_transfers (these three also need `inbox`), get_my_status, set_my_status, list_department_presence |
+| `tickets` | extension `mcp-tickets` (needs `mcp` and `departments-tickets`) | list_tickets, get_ticket, create_ticket, update_ticket, send_ticket_message (also needs `inbox`), add_ticket_note (needs `departments-notes`) |
 
-96 tools in all, 95 for connected apps (install_extension is the assistant's only). A pack may gain tools later: an app that was granted the pack
+114 tools in all, 113 for connected apps (install_extension is the assistant's only). A pack may gain tools later: an app that was granted the pack
 gets them without asking again, within the member's role. Each addition is in
 CHANGELOG.md, and the pack's text on the consent screen (`mcp.categories` in
 the panel, `aiApps.packs` in the mobile app) names what is new.
@@ -231,6 +233,14 @@ read the profile first and send every field. set_conversation_ai_mode hands a
 conversation to the AI or takes it back; it answers with the conversation, so
 a connected app also needs `inbox`. Creating, deleting and testing a profile
 stay in the panel.
+
+**Departments.** The Departmanlar package's pack comes with its own
+extension (`mcp-departments`), not a plan feature: it is in the plan while
+that extension is active. The external classifier (its URL, secret, test
+call and call log), the routing rules, the setup, archiving, the default
+department and the company-wide settings are never tools
+(`TestSensitiveDepartmentOpsNeverTools`). The tickets pack comes with
+`mcp-tickets` the same way (`TestTicketPackTools`).
 
 **Support.** The workspace's own tickets with Messora's support team, as
 every member sees them in the panel (no permission; replying needs the

@@ -152,6 +152,8 @@ type AiUsage struct {
 	KeySource          *string
 	PlatformProviderID *uuid.UUID
 	Credits            *int64
+	DepartmentID       *uuid.UUID
+	RouteOutcome       *string
 }
 
 type AlertEvent struct {
@@ -179,6 +181,34 @@ type ApiKey struct {
 	ExpiresAt  *time.Time
 	RevokedAt  *time.Time
 	TenantID   uuid.UUID
+}
+
+type ApprovalPolicy struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	ActionType  string
+	SubjectType string
+	UserID      *uuid.UUID
+	RoleKey     *string
+	CreatedBy   *uuid.UUID
+	CreatedAt   time.Time
+}
+
+type ApprovalRequest struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	ActionType    string
+	RequesterID   *uuid.UUID
+	RequesterRole string
+	Payload       []byte
+	Summary       string
+	Status        string
+	DecidedBy     *uuid.UUID
+	DecidedAt     *time.Time
+	Reason        *string
+	Result        []byte
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 }
 
 type AssistantMessage struct {
@@ -403,6 +433,8 @@ type Campaign struct {
 	ReactionMap         []byte
 	TenantID            uuid.UUID
 	EndReason           *string
+	ReplyDepartmentID   *uuid.UUID
+	ReplyWindowHours    int32
 }
 
 type CampaignCounter struct {
@@ -859,6 +891,24 @@ type Conversation struct {
 	AiDisclosedAt      *time.Time
 	PendingHandoffID   *uuid.UUID
 	TenantID           uuid.UUID
+	DepartmentID       *uuid.UUID
+	RoutingState       string
+	RoutingReason      *string
+	RoutingStartedAt   *time.Time
+	RoutedAt           *time.Time
+	RoutingResumedAt   *time.Time
+	WindowWarnedAt     *time.Time
+}
+
+type ConversationAccessGrant struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	ConversationID uuid.UUID
+	UserID         *uuid.UUID
+	DepartmentID   *uuid.UUID
+	TransferID     uuid.UUID
+	CreatedAt      time.Time
+	RevokedAt      *time.Time
 }
 
 type ConversationActivity struct {
@@ -932,6 +982,26 @@ type ConversationNote struct {
 	ForAi          bool
 	CreatedAt      time.Time
 	TenantID       uuid.UUID
+	Audience       string
+	DepartmentID   *uuid.UUID
+}
+
+type ConversationTransfer struct {
+	ID               uuid.UUID
+	TenantID         uuid.UUID
+	ConversationID   uuid.UUID
+	ContactID        uuid.UUID
+	Kind             string
+	FromDepartmentID *uuid.UUID
+	ToDepartmentID   *uuid.UUID
+	Reason           string
+	ActorType        string
+	ActorID          *uuid.UUID
+	Note             *string
+	Result           string
+	ErrorCode        *string
+	Detail           []byte
+	CreatedAt        time.Time
 }
 
 type DataRequest struct {
@@ -981,6 +1051,102 @@ type DataRequestEvent struct {
 	ActorName string
 	Note      string
 	CreatedAt time.Time
+}
+
+type DeferredInboundMessage struct {
+	TenantID       uuid.UUID
+	MessageID      uuid.UUID
+	ConversationID uuid.UUID
+	NewContact     bool
+	CreatedAt      time.Time
+}
+
+type Department struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	Name           string
+	Code           string
+	Description    string
+	IsDefault      bool
+	AssignmentMode string
+	MemberCap      *int32
+	BusinessHours  []byte
+	ReopenRule     string
+	ReopenDays     int32
+	AiProfileID    *uuid.UUID
+	RrCursor       *uuid.UUID
+	Status         string
+	ArchivedAt     *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
+type DepartmentClassifier struct {
+	TenantID            uuid.UUID
+	Url                 string
+	SecretSealed        []byte
+	SecretLast4         string
+	PrevSecretSealed    []byte
+	PrevSecretExpiresAt *time.Time
+	Mode                string
+	TimeoutMs           int64
+	WaitSeconds         int64
+	SendPhone           bool
+	ContactFields       []string
+	BreakerFailures     int64
+	BreakerOpenUntil    *time.Time
+	UpdatedAt           time.Time
+}
+
+type DepartmentClassifierCall struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	ConversationID *uuid.UUID
+	Mode           string
+	Test           bool
+	LatencyMs      int64
+	Outcome        string
+	HttpStatus     *int64
+	DepartmentID   *uuid.UUID
+	CreatedAt      time.Time
+}
+
+type DepartmentMember struct {
+	TenantID     uuid.UUID
+	DepartmentID uuid.UUID
+	UserID       uuid.UUID
+	Role         string
+	CreatedAt    time.Time
+}
+
+type DepartmentNumberRule struct {
+	TenantID      uuid.UUID
+	PhoneNumberID uuid.UUID
+	DepartmentID  uuid.UUID
+}
+
+type DepartmentRoutingMethod struct {
+	TenantID  uuid.UUID
+	Method    string
+	Position  int32
+	Enabled   bool
+	UpdatedAt time.Time
+}
+
+type DepartmentSetting struct {
+	TenantID           uuid.UUID
+	TransferVisibility string
+	AiThreshold        pgtype.Numeric
+	SetupCompletedAt   *time.Time
+	AiReplyChoice      *string
+	UpdatedAt          time.Time
+}
+
+type DepartmentTagRule struct {
+	TenantID     uuid.UUID
+	TagID        uuid.UUID
+	DepartmentID uuid.UUID
+	Position     int32
 }
 
 type EmailVerificationToken struct {
@@ -1435,6 +1601,24 @@ type MediaFile struct {
 	TenantID    uuid.UUID
 }
 
+type MemberStatus struct {
+	TenantID  uuid.UUID
+	UserID    uuid.UUID
+	Status    string
+	BackAt    *time.Time
+	Auto      bool
+	UpdatedAt time.Time
+}
+
+type MemberStatusHistory struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	UserID    uuid.UUID
+	Status    string
+	StartedAt time.Time
+	EndedAt   *time.Time
+}
+
 type Message struct {
 	ID               uuid.UUID
 	PhoneNumberID    uuid.UUID
@@ -1479,6 +1663,7 @@ type Message struct {
 	TemplateSnapshot []byte
 	EditedAt         *time.Time
 	RevokedAt        *time.Time
+	DepartmentID     *uuid.UUID
 }
 
 type MessageTemplate struct {
@@ -1742,6 +1927,16 @@ type MobileSourceMap struct {
 	StorageKey  string
 	Size        int64
 	UploadedAt  time.Time
+}
+
+type NoteMention struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	NoteKind     string
+	NoteID       uuid.UUID
+	UserID       *uuid.UUID
+	DepartmentID *uuid.UUID
+	CreatedAt    time.Time
 }
 
 type Notification struct {
@@ -2518,6 +2713,48 @@ type Setting struct {
 	TenantID  uuid.UUID
 }
 
+type SlaClock struct {
+	ID                     uuid.UUID
+	TenantID               uuid.UUID
+	SubjectKind            string
+	SubjectID              uuid.UUID
+	Kind                   string
+	DepartmentID           uuid.UUID
+	TargetMinutes          int32
+	WarnBeforeMinutes      int32
+	StartedAt              time.Time
+	BusinessElapsedSeconds int64
+	RunningSince           *time.Time
+	DueAt                  *time.Time
+	WarnedAssigneeAt       *time.Time
+	WarnedLeadAt           *time.Time
+	MetAt                  *time.Time
+	BreachedAt             *time.Time
+	State                  string
+	CreatedAt              time.Time
+}
+
+type SlaEvent struct {
+	ID       uuid.UUID
+	TenantID uuid.UUID
+	ClockID  uuid.UUID
+	Kind     string
+	At       time.Time
+	Data     []byte
+}
+
+type SlaPolicy struct {
+	ID                   uuid.UUID
+	TenantID             uuid.UUID
+	DepartmentID         uuid.UUID
+	TicketPriority       *string
+	FirstResponseMinutes *int32
+	NextResponseMinutes  *int32
+	ResolutionMinutes    *int32
+	WarnBeforeMinutes    int32
+	CreatedAt            time.Time
+}
+
 type StatusComponent struct {
 	Key       string
 	State     string
@@ -2730,6 +2967,14 @@ type TaxRate struct {
 	ExemptionNote string
 }
 
+type TemplateDepartment struct {
+	TenantID     uuid.UUID
+	TemplateID   uuid.UUID
+	DepartmentID uuid.UUID
+	CreatedBy    *uuid.UUID
+	CreatedAt    time.Time
+}
+
 type TemplateDraft struct {
 	ID         uuid.UUID
 	TenantID   uuid.UUID
@@ -2869,6 +3114,59 @@ type TenantMembership struct {
 	InvitedBy *uuid.UUID
 	CreatedAt time.Time
 	UpdatedAt time.Time
+}
+
+type Ticket struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	Number         int64
+	Subject        string
+	Status         string
+	Priority       string
+	DepartmentID   *uuid.UUID
+	AssigneeID     *uuid.UUID
+	ContactID      uuid.UUID
+	ConversationID *uuid.UUID
+	CreatedBy      *uuid.UUID
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+	ResolvedAt     *time.Time
+	ClosedAt       *time.Time
+}
+
+type TicketCounter struct {
+	TenantID   uuid.UUID
+	LastNumber int64
+}
+
+type TicketEvent struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	TicketID  uuid.UUID
+	Kind      string
+	ActorType string
+	ActorID   *uuid.UUID
+	Data      []byte
+	CreatedAt time.Time
+}
+
+type TicketMessage struct {
+	TicketID  uuid.UUID
+	MessageID uuid.UUID
+	TenantID  uuid.UUID
+	LinkedBy  *uuid.UUID
+	CreatedAt time.Time
+}
+
+type TicketNote struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	TicketID     uuid.UUID
+	AuthorID     *uuid.UUID
+	Body         string
+	Audience     string
+	DepartmentID *uuid.UUID
+	CreatedAt    time.Time
 }
 
 type TryPriceRate struct {

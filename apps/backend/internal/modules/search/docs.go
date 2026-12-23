@@ -109,6 +109,23 @@ func assignee(id *uuid.UUID) string {
 	return id.String()
 }
 
+// department is a conversation's department for the visibility filter:
+// "pending" while routing runs, "none" without one, else its id.
+func department(id *uuid.UUID, routing string) string {
+	switch {
+	case routing == "pending":
+		return "pending"
+	case id == nil:
+		return "none"
+	}
+	return id.String()
+}
+
+// readersSQL lists who holds live read-only access to conversation cv
+// (D10): granted users, and "dept:<id>" of granted departments.
+const readersSQL = `coalesce((SELECT array_agg(coalesce(g.user_id::text, 'dept:' || g.department_id::text) ORDER BY g.id)
+			FROM conversation_access_grants g WHERE g.conversation_id = cv.id AND g.revoked_at IS NULL), '{}')`
+
 func base(o loadOptions, id uuid.UUID, folded ...string) Doc {
 	return Doc{"id": id.String(), "tenant_id": o.tenantID.String(), "folded": Fold(joinNonEmpty(" ", folded...))}
 }
@@ -139,15 +156,17 @@ var loaders = map[Kind]loader{
 	},
 	KindConversations: {
 		sql: `SELECT cv.id, cv.contact_id, cv.status, cv.assignee_id, cv.last_message_at, c.name, c.profile_name, coalesce(c.phone_e164, ''), contact_wa_username(c.id),
-			coalesce(nullif(m.body, ''), m.template_snapshot->'body'->>'text', '')
+			coalesce(nullif(m.body, ''), m.template_snapshot->'body'->>'text', ''), cv.department_id, cv.routing_state, ` + readersSQL + `
 			FROM conversations cv JOIN contacts c ON c.id = cv.contact_id
 			LEFT JOIN messages m ON m.id = cv.last_message_id WHERE true` + fmt.Sprintf(page, "cv.id"),
 		scan: func(rows pgx.Rows, o loadOptions) (uuid.UUID, Doc, error) {
 			var id, contact uuid.UUID
 			var status, name, profile, phone, username, snippet string
-			var asg *uuid.UUID
+			var asg, dept *uuid.UUID
 			var at time.Time
-			if err := rows.Scan(&id, &contact, &status, &asg, &at, &name, &profile, &phone, &username, &snippet); err != nil {
+			var routing string
+			var readers []string
+			if err := rows.Scan(&id, &contact, &status, &asg, &at, &name, &profile, &phone, &username, &snippet, &dept, &routing, &readers); err != nil {
 				return id, nil, err
 			}
 			title := firstNonEmpty(name)
@@ -158,22 +177,25 @@ var loaders = map[Kind]loader{
 			d["contact_id"], d["contact_name"], d["phone"], d["phones"] = contact.String(), title, phone, phoneForms(phone)
 			d["username"] = handle(username)
 			d["status"], d["assignee"], d["snippet"], d["at"] = status, assignee(asg), truncate(snippet, 500), at.Unix()
+			d["department"], d["readers"] = department(dept, routing), readers
 			return id, d, nil
 		},
 	},
 	KindMessages: {
 		sql: `SELECT m.id, m.contact_id, cv.id, cv.assignee_id, m.direction, m.occurred_at, c.name, c.profile_name, coalesce(c.phone_e164, ''), contact_wa_username(c.id),
-			coalesce(nullif(m.body, ''), concat_ws(' ', m.template_snapshot->'header'->'text'->>'text', m.template_snapshot->'body'->>'text', m.template_snapshot->>'footer'), '')
+			coalesce(nullif(m.body, ''), concat_ws(' ', m.template_snapshot->'header'->'text'->>'text', m.template_snapshot->'body'->>'text', m.template_snapshot->>'footer'), ''),
+			cv.department_id, cv.routing_state, ` + readersSQL + `
 			FROM messages m
 			JOIN conversations cv ON cv.contact_id = m.contact_id AND cv.phone_number_id = m.phone_number_id
 			JOIN contacts c ON c.id = m.contact_id
 			WHERE m.campaign_id IS NULL AND m.occurred_at >= $4 AND (m.body <> '' OR m.template_snapshot IS NOT NULL)` + fmt.Sprintf(page, "m.id"),
 		scan: func(rows pgx.Rows, o loadOptions) (uuid.UUID, Doc, error) {
 			var id, contact, conv uuid.UUID
-			var asg *uuid.UUID
-			var dir, name, profile, phone, username, body string
+			var asg, dept *uuid.UUID
+			var dir, name, profile, phone, username, body, routing string
 			var at time.Time
-			if err := rows.Scan(&id, &contact, &conv, &asg, &dir, &at, &name, &profile, &phone, &username, &body); err != nil {
+			var readers []string
+			if err := rows.Scan(&id, &contact, &conv, &asg, &dir, &at, &name, &profile, &phone, &username, &body, &dept, &routing, &readers); err != nil {
 				return id, nil, err
 			}
 			if strings.TrimSpace(body) == "" {
@@ -187,6 +209,7 @@ var loaders = map[Kind]loader{
 			d := base(o, id, body)
 			d["contact_id"], d["conversation_id"], d["assignee"], d["direction"] = contact.String(), conv.String(), assignee(asg), dir
 			d["contact_name"], d["body"], d["at"] = title, body, at.Unix()
+			d["department"], d["readers"] = department(dept, routing), readers
 			return id, d, nil
 		},
 	},

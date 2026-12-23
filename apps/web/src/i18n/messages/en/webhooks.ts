@@ -1,4 +1,5 @@
 const webhooks = {
+    pausedEvent: 'paused',
     title: 'Webhooks',
     description:
         "Messora sends signed HTTPS requests to these URLs when events happen. Verify the Messora-Signature header with the endpoint's secret.",
@@ -128,8 +129,30 @@ const webhooks = {
         recipient_opted_out: 'A recipient opted out (a stop word or the API).',
         reply_received:
             'A recipient answered; the reply names the sub-customer it belongs to.',
+        approval_requested:
+            'A member asked for the company’s approval (creating a template).',
+        approval_decided:
+            'An approval request was approved, rejected, or approved but its action failed.',
+        department_created: 'A department was created.',
+        department_updated:
+            'A department’s fields, members or default flag changed.',
+        department_archived: 'A department was archived.',
+        conversation_routed:
+            'A conversation was placed in a department by routing.',
+        conversation_routing_requested:
+            "Routing asks your classifier for a new conversation's department.",
+        conversation_transferred:
+            'A conversation was transferred to another department.',
+        ticket_created: 'A ticket was opened.',
+        ticket_updated:
+            "A ticket's subject, priority, department or assignee changed.",
+        ticket_status_changed: "A ticket's status changed.",
+        sla_warning: 'A response or resolution target is near (SLA extension).',
+        sla_breached: 'A response or resolution target passed (SLA extension).',
     },
     form: {
+        unavailable:
+            'Not delivered while the {extension} extension is not active.',
         steps: {
             address: 'Address',
             events: 'Events',

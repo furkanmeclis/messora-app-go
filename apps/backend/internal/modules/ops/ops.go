@@ -89,6 +89,17 @@ type Deps struct {
 	Budget func(ctx context.Context) (ai.Budget, error)
 	// AIEnabled reports whether the workspace has AI switched on (nil: no).
 	AIEnabled func(ctx context.Context) bool
+	// Viewer describes the caller as a viewer of the inbox (nil: without
+	// Departments mode).
+	Viewer func(ctx context.Context, p *principal.Principal) (conversations.Viewer, error)
+}
+
+// viewer is p as a viewer of the inbox.
+func (s *Service) viewer(ctx context.Context, p *principal.Principal) (conversations.Viewer, error) {
+	if s.deps.Viewer == nil {
+		return conversations.BasicViewer(p), nil
+	}
+	return s.deps.Viewer(ctx, p)
 }
 
 // Service builds the overview.
@@ -173,24 +184,27 @@ type Conversations struct {
 // ConversationSection reads the conversation section for p.
 func (s *Service) ConversationSection(ctx context.Context, p *principal.Principal) (Conversations, error) {
 	var out Conversations
-	var err error
-	all := conversations.SeesAll(p)
-	if out.AwaitingHuman, err = s.q.OpsAwaitingHuman(ctx, db.OpsAwaitingHumanParams{SeeAll: all, ViewerID: p.ID, Lim: listLimit}); err != nil {
+	v, err := s.viewer(ctx, p)
+	if err != nil {
 		return out, err
 	}
-	// Unassigned conversations are visible to everyone with conversations.read.
-	if out.Unassigned, err = s.q.OpsUnassignedWaiting(ctx, listLimit); err != nil {
+	all, mode, mine := v.SeesAll, v.DeptMode, v.SQLDepartments()
+	if out.AwaitingHuman, err = s.q.OpsAwaitingHuman(ctx, db.OpsAwaitingHumanParams{SeeAll: all, ViewerID: p.ID, DeptMode: mode, MyDepartments: mine, Lim: listLimit}); err != nil {
 		return out, err
 	}
-	if out.WaitingReply, err = s.q.OpsWaitingReply(ctx, db.OpsWaitingReplyParams{SeeAll: all, ViewerID: p.ID, Lim: listLimit}); err != nil {
+	if out.Unassigned, err = s.q.OpsUnassignedWaiting(ctx, db.OpsUnassignedWaitingParams{SeeAll: all, ViewerID: p.ID, DeptMode: mode, MyDepartments: mine, Lim: listLimit}); err != nil {
 		return out, err
 	}
-	if out.AIActive, err = s.q.OpsAIActiveCount(ctx, db.OpsAIActiveCountParams{SeeAll: all, ViewerID: p.ID}); err != nil {
+	if out.WaitingReply, err = s.q.OpsWaitingReply(ctx, db.OpsWaitingReplyParams{SeeAll: all, ViewerID: p.ID, DeptMode: mode, MyDepartments: mine, Lim: listLimit}); err != nil {
+		return out, err
+	}
+	if out.AIActive, err = s.q.OpsAIActiveCount(ctx, db.OpsAIActiveCountParams{SeeAll: all, ViewerID: p.ID, DeptMode: mode, MyDepartments: mine}); err != nil {
 		return out, err
 	}
 	since := SinceID(s.now().Add(-24 * time.Hour))
 	recent := func(dir string) ([]db.OpsRecentMessagesRow, error) {
-		return s.q.OpsRecentMessages(ctx, db.OpsRecentMessagesParams{Direction: dir, SinceID: since, SeeAll: all, ViewerID: p.ID, Lim: listLimit})
+		return s.q.OpsRecentMessages(ctx, db.OpsRecentMessagesParams{Direction: dir, SinceID: since, SeeAll: all, ViewerID: p.ID,
+			DeptMode: mode, MyDepartments: mine, Lim: listLimit})
 	}
 	if out.RecentInbound, err = recent("inbound"); err != nil {
 		return out, err

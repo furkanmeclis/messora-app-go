@@ -50,6 +50,14 @@ const mcp: Messages['mcp'] = {
             name: 'Destek',
             desc: 'Çalışma alanınızın Messora’ya açtığı destek talepleri: okuma, açma ve yanıtlama.',
         },
+        departments: {
+            name: 'Departmanlar',
+            desc: 'Departmanlar, üyeler ve yönlendirme; görüşmeleri aktarma ya da alma ve durumunu ayarlama (sınıflandırıcı ve şirket geneli ayarlar panelde kalır).',
+        },
+        tickets: {
+            name: 'Talepler',
+            desc: 'Talepleri okuma, açma ve değiştirme; kişisine yazma ve not ekleme.',
+        },
     },
     consent: {
         metaTitle: 'Uygulama bağla',

@@ -38,6 +38,9 @@ const notifications: Messages['notifications'] = {
         billing: 'Tarif und Abrechnung',
         support: 'Support',
         security: 'Sicherheit',
+        approvals: 'Freigaben',
+        ai: 'KI',
+        departments: 'Abteilungen',
     },
     kinds: {
         'iys.opt_out': 'Ein Widerspruch ist an İYS zu melden',
@@ -66,6 +69,20 @@ const notifications: Messages['notifications'] = {
         'billing.extension_pause': 'Erweiterungen werden bald pausiert',
         'support.reply': 'Der Support antwortet auf meine Anfrage',
         'security.new_login': 'Neue Anmeldung bei meinem Konto',
+        'approval.requested': 'Jemand bittet um meine Freigabe',
+        'approval.decided': 'Über meine Freigabeanfrage wurde entschieden',
+        'ai.access_lost': 'Das Unternehmen verliert den KI-Zugang',
+        'classifier.unavailable':
+            'Der externe Klassifikator antwortet nicht mehr',
+        'conversation.transferred_in':
+            'Ein Gespräch wird an meine Abteilung oder an mich übergeben',
+        'ticket.assigned': 'Mir wird ein Ticket zugewiesen',
+        'ticket.customer_replied': 'Der Kunde schreibt zu meinem Ticket',
+        'sla.warning': 'Ein Antwort- oder Lösungsziel naht',
+        'sla.breached': 'Ein Antwort- oder Lösungsziel wurde verfehlt',
+        'conversation.window_closing':
+            'Das 24-Stunden-Fenster eines Kunden schließt sich',
+        'note.department_mention': 'Eine Notiz erwähnt meine Abteilung',
     },
     channels: {
         in_app: 'Im Panel',

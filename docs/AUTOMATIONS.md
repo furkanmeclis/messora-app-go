@@ -93,12 +93,13 @@ settings). Its key is `campaign_reply:<recipient>`.
 | `http_request` | `url` (https), `method`, `headers`, `body` — SSRF-protected, 15 s timeout |
 | `send_email` | `to`, `subject`, `body` — needs SMTP |
 | `delay` | `seconds` (1 s – 30 days) |
-| `assign` | `assignee_id` (omit to unassign) |
+| `assign` | `assignee_id` (omit to unassign) — in Departments mode only a member of the conversation's department; otherwise the step fails with `assignee_not_in_department`, nothing changes and the timeline shows the refusal |
 | `close_conversation` | — |
 | `mute` | `seconds` (1 minute – 90 days) |
 | `handoff_to_ai` | `mode`: `auto_reply` (default) or `awaiting_approval` — the number's AI profile takes the conversation (skipped when the AI is unavailable) |
 | `handoff_to_human` | optional `assignee_id` (else the team's pool), `text` (note for the person, ≤ 500) — the conversation waits to be taken; the assignee or the pool is notified |
 | `add_internal_note` | `text` (≤ 4000), `for_ai` (the AI reads it as an instruction) — never sent to the customer |
+| `transfer_to_department` | `department_id`, optional `note` (≤ 2000) — Departments mode: moves the conversation as a transfer by the automation (history, grants, AI profile as a person's transfer); a refusal fails the step with its reason (`department_archived`, `same_department`, `extension_inactive` without the Departmanlar extension); the flow stays on |
 | `ai_generate_message` | `prompt` (with placeholders), `output`: `variable` (default) or `send` (also send it as a reply), `variable` (default `ai_message`) |
 | `ai_analyze_message` | — writes `sentiment` (`positive`/`neutral`/`negative`) and `summary` |
 | `ai_detect_intent` | `intents` (1–20, `[a-z0-9_]`; `other` is implied), `variable` (default `intent`) — branch with a following condition on `var.intent` |
@@ -122,7 +123,8 @@ number). `send_template` variables accept `{{var:<name>}}` and
 Condition fields: `message.body`, `message.type`, `contact.name`,
 `contact.email`, `contact.phone`, `contact.var1`…`var5`, `contact.tag`,
 `contact.opted_out`, `conversation.window_open`, `conversation.replied_from_phone`
-(the customer's latest message was answered in the WhatsApp Business app), `event.tag`, `event.status`,
+(the customer's latest message was answered in the WhatsApp Business app), `conversation.department`
+(the code of the conversation's department, Departments mode), `event.tag`, `event.status`,
 `event.subscription`, `event.reaction`, `event.reason`, `event.data.<key>`
 (an extension's event variable) and `var.<name>`.
 Operators: `contains`, `not_contains`, `equals`, `not_equals`, `starts_with`,

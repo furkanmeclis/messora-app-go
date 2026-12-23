@@ -1,6 +1,7 @@
 import type { Messages } from '../en';
 
 const apiKeys: Messages['apiKeys'] = {
+    requiresExtension: 'Richiede l’estensione {extension}',
     title: 'Chiavi API',
     description:
         'Credenziali per le integrazioni. Le usi come Authorization: Bearer msk_live_….',

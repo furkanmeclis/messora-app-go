@@ -1,6 +1,7 @@
 import type { Messages } from '../en';
 
 const webhooks: Messages['webhooks'] = {
+    pausedEvent: 'in pausa',
     title: 'Webhook',
     description:
         'Messora invia richieste HTTPS firmate a questi URL quando si verificano eventi. Verifichi l’intestazione Messora-Signature con la chiave segreta dell’endpoint.',
@@ -138,8 +139,32 @@ const webhooks: Messages['webhooks'] = {
             'Un destinatario si è disiscritto (con una parola di stop o tramite l’API).',
         reply_received:
             'Un destinatario ha risposto; la risposta indica il sottocliente a cui appartiene.',
+        approval_requested:
+            'Un membro ha chiesto l’approvazione dell’azienda (creare un modello).',
+        approval_decided:
+            'Una richiesta di approvazione è stata approvata, rifiutata, o approvata ma la sua azione è fallita.',
+        department_created: 'È stato creato un reparto.',
+        department_updated:
+            'Sono cambiati i campi, i membri o l’indicatore predefinito di un reparto.',
+        department_archived: 'Un reparto è stato archiviato.',
+        conversation_routed:
+            'Una conversazione è stata assegnata a un reparto dall’instradamento.',
+        conversation_routing_requested:
+            'L’instradamento chiede al tuo classificatore il reparto di una nuova conversazione.',
+        conversation_transferred:
+            'Una conversazione è stata trasferita a un altro reparto.',
+        ticket_created: 'È stato aperto un ticket.',
+        ticket_updated:
+            'L’oggetto, la priorità, il reparto o l’assegnatario di un ticket è cambiato.',
+        ticket_status_changed: 'Lo stato di un ticket è cambiato.',
+        sla_warning:
+            'Un obiettivo di risposta o di risoluzione si avvicina (estensione SLA).',
+        sla_breached:
+            'Un obiettivo di risposta o di risoluzione è stato superato (estensione SLA).',
     },
     form: {
+        unavailable:
+            'Non inviato finché l’estensione {extension} non è attiva.',
         steps: {
             address: 'Indirizzo',
             events: 'Eventi',

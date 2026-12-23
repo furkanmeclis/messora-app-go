@@ -7,6 +7,13 @@ import {
     useRealtimeEvents,
 } from '@/components/realtime';
 import { isInboxChannel } from '@/lib/realtime-sync';
+import { useInboxDepartments } from './departments-context';
+
+/** One department's channel while the inbox is open. */
+function DepartmentChannel({ id }: { id: string }) {
+    useRealtimeChannel(`inbox:department:${id}`);
+    return null;
+}
 
 /**
  * Keeps the inbox current: the list and the open thread re-render when a
@@ -44,5 +51,11 @@ export function InboxRealtime({ selected }: { selected?: string }) {
                 break;
         }
     });
-    return null;
+    // Departments mode: members follow their departments' channels
+    // (read_all already has inbox:all).
+    const departments = useInboxDepartments();
+    if (!departments || departments.me.readAll) return null;
+    return departments.me.departments.map((id) => (
+        <DepartmentChannel key={id} id={id} />
+    ));
 }

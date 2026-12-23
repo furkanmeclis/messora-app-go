@@ -38,6 +38,9 @@ const notifications: Messages['notifications'] = {
         billing: 'Plan y facturación',
         support: 'Soporte',
         security: 'Seguridad',
+        approvals: 'Aprobaciones',
+        ai: 'IA',
+        departments: 'Departamentos',
     },
     kinds: {
         'iys.opt_out': 'Hay que comunicar una baja a İYS',
@@ -66,6 +69,19 @@ const notifications: Messages['notifications'] = {
         'billing.extension_pause': 'Unas extensiones se van a pausar',
         'support.reply': 'El soporte responde a mi solicitud',
         'security.new_login': 'Hay un nuevo inicio de sesión en mi cuenta',
+        'approval.requested': 'Alguien pide mi aprobación',
+        'approval.decided': 'Se decide mi solicitud de aprobación',
+        'ai.access_lost': 'La empresa pierde el acceso a la IA',
+        'classifier.unavailable': 'El clasificador externo deja de responder',
+        'conversation.transferred_in':
+            'Se transfiere una conversación a mi departamento o a mí',
+        'ticket.assigned': 'Se me asigna un ticket',
+        'ticket.customer_replied': 'El cliente escribe sobre mi ticket',
+        'sla.warning': 'Se acerca un objetivo de respuesta o resolución',
+        'sla.breached': 'Se incumplió un objetivo de respuesta o resolución',
+        'conversation.window_closing':
+            'La ventana de 24 horas de un cliente se está cerrando',
+        'note.department_mention': 'Una nota menciona a mi departamento',
     },
     channels: {
         in_app: 'En el panel',

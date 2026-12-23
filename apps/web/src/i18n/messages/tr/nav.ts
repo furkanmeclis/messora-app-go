@@ -5,6 +5,8 @@ const nav: Messages['nav'] = {
     administration: 'Yönetim',
     account: 'Hesap',
     overview: 'Genel bakış',
+    departments: 'Departmanlar',
+    tickets: 'Talepler',
     inbox: 'Gelen kutusu',
     contacts: 'Kişiler',
     campaigns: 'Kampanyalar',

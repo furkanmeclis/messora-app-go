@@ -44,6 +44,15 @@ tags:
   - name: templates
     x-displayName: Templates & offers
     description: Message templates approved by Meta, and time-limited offers that fill them.
+  - name: approvals
+    x-displayName: Approvals
+    description: "The company's approval requests: actions a member asks an owner or admin to approve (template creation first)."
+  - name: departments
+    x-displayName: Departments
+    description: "The Departmanlar extension: departments with members and leads, and the package's settings."
+  - name: tickets
+    x-displayName: Tickets
+    description: "The departments-tickets extension: numbered tickets about a contact, with notes, linked messages and history."
   - name: messages
     x-displayName: Messages
     description: Send WhatsApp messages and media, and follow their delivery.
@@ -1332,14 +1341,22 @@ paths:
         ("kampanya dışı"). Calls paid with AI credits (Messora AI) are one
         row of the `model` and `provider` groups: key `messora_ai`, label
         `Messora AI`. Also returns the month's spend against the
-        monthly AI budget.
+        monthly AI budget. The `department` group (Departments mode) has
+        the department a routing call named (empty = none), labelled with
+        the department's name; `purpose` narrows everything to one purpose
+        (`route`: the routing calls, whose `unsure_count` counts answers
+        below the confidence threshold).
       security: [{ session: [ai.read] }]
       parameters:
         - { name: from, in: query, required: true, schema: { type: string, format: date-time } }
         - { name: to, in: query, required: true, schema: { type: string, format: date-time } }
         - name: group_by
           in: query
-          schema: { type: string, enum: [model, provider, purpose, campaign, day], default: day }
+          schema: { type: string, enum: [model, provider, purpose, campaign, department, day], default: day }
+        - name: purpose
+          in: query
+          description: Only the requests of this purpose.
+          schema: { type: string, enum: [reply, suggest, classify, extract, summarize, automation, test, assistant, route] }
         - name: tz
           in: query
           description: IANA time zone of the day groups (default UTC).
@@ -1923,7 +1940,11 @@ paths:
       x-messora-feature: public_api
       tags: [api-keys]
       summary: Create an API key; the secret is shown once
-      description: Requires recent re-authentication. Scopes cannot exceed the creator's permissions.
+      description: >-
+        Requires recent re-authentication. Scopes cannot exceed the creator's permissions. Scopes that come
+        with an extension (departments, tickets, SLA, conversations.transfer, conversations.route) need it
+        active: 422 with detail code `scope_requires_extension` otherwise; existing keys keep such scopes and
+        their calls are refused while the extension is off.
       security: [{ session: [api_keys.manage] }]
       parameters:
         - { $ref: "#/components/parameters/IdempotencyKey" }
@@ -2449,6 +2470,12 @@ paths:
         - name: status
           in: query
           schema: { type: string, maxLength: 40 }
+        - name: conversation_id
+          in: query
+          description: >-
+            Departments mode: the templates the conversation's department may send (owners and admins see
+            every template). Each template then lists its departments.
+          schema: { type: string, format: uuid }
       responses:
         "200":
           description: Templates
@@ -2474,7 +2501,15 @@ paths:
         /templates/{templateId} reads the current state. A media header needs an example file:
         upload it first with POST /templates/samples and put the returned handle in the header's
         `example.header_handle`. API keys need the `templates.manage` scope.
-      security: [{ session: [templates.manage] }, { apiKey: [templates.manage] }]
+
+
+        Members with `templates.create` (managers, and department leads while the Departments
+        extension is active) need the company's approval: unless an owner or admin set "always
+        allow" for them or their role, the template is not sent to Meta yet and the answer is
+        `202` with the approval request; once an owner or admin approves it, it is submitted as the
+        requester (`approval.decided` webhook event, GET /approvals/{approvalId}). Owners, admins
+        and API keys submit directly.
+      security: [{ session: [templates.manage] }, { session: [templates.create] }, { apiKey: [templates.manage] }]
       parameters:
         - { $ref: "#/components/parameters/IdempotencyKey" }
       requestBody:
@@ -2488,6 +2523,11 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/TemplateResponse" }
+        "202":
+          description: Waiting for the company's approval; nothing was sent to Meta yet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApprovalRequestResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -2518,7 +2558,7 @@ paths:
       tags: [templates]
       summary: Save a template draft
       description: A workspace keeps at most 200 drafts. Components are checked when the template is submitted.
-      security: [{ session: [templates.manage] }]
+      security: [{ session: [templates.manage] }, { session: [templates.create] }]
       requestBody:
         required: true
         content:
@@ -2556,7 +2596,7 @@ paths:
       description: >-
         Fields left out keep their value; `components` replaces the whole list. Nothing is sent to
         Meta: components are checked when the template is submitted.
-      security: [{ session: [templates.manage] }]
+      security: [{ session: [templates.manage] }, { session: [templates.create] }]
       parameters:
         - { $ref: "#/components/parameters/TemplateDraftId" }
       requestBody:
@@ -2576,11 +2616,901 @@ paths:
       x-mobile: true
       tags: [templates]
       summary: Delete a template draft
-      security: [{ session: [templates.manage] }]
+      security: [{ session: [templates.manage] }, { session: [templates.create] }]
       parameters:
         - { $ref: "#/components/parameters/TemplateDraftId" }
       responses:
         "204": { description: Deleted }
+        default: { $ref: "#/components/responses/Error" }
+
+  /approvals:
+    get:
+      operationId: listApprovalRequests
+      x-mobile: true
+      tags: [approvals]
+      summary: Approval requests, newest first
+      description: >-
+        Owners and admins (`approvals.manage`) see every request; any member sees their own with
+        `mine=true`. Filter by `status`; page with `cursor`.
+      security: [{ session: [] }]
+      parameters:
+        - { name: mine, in: query, schema: { type: boolean, default: false } }
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/ApprovalStatus" } }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Requests
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApprovalRequestListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /approvals/{approvalId}:
+    get:
+      operationId: getApprovalRequest
+      x-mobile: true
+      tags: [approvals]
+      summary: One approval request
+      description: Its requester and owners and admins (`approvals.manage`) can read it.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ApprovalId" }
+      responses:
+        "200":
+          description: The request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApprovalRequestResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /approvals/{approvalId}/decision:
+    post:
+      operationId: decideApprovalRequest
+      tags: [approvals]
+      summary: Approve or reject a request
+      description: >-
+        Approving runs the action as the requester (a template is submitted to Meta). If the
+        action fails the request becomes `failed`, its `result.error` says why and this call
+        answers that error. A request that was already decided answers 409 CONFLICT.
+      security: [{ session: [approvals.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/ApprovalId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ApprovalDecisionInput" }
+      responses:
+        "200":
+          description: The decided request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApprovalRequestResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /approvals/{approvalId}/cancel:
+    post:
+      operationId: cancelApprovalRequest
+      x-mobile: true
+      tags: [approvals]
+      summary: Withdraw your own pending request
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ApprovalId" }
+      responses:
+        "200":
+          description: The cancelled request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApprovalRequestResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /approval-policies:
+    get:
+      operationId: listApprovalPolicies
+      tags: [approvals]
+      summary: Always-allow rules
+      description: Members or roles that take an action without approval.
+      security: [{ session: [approvals.manage] }]
+      responses:
+        "200":
+          description: Rules
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApprovalPolicyListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createApprovalPolicy
+      tags: [approvals]
+      summary: Always allow a member or a role
+      description: >-
+        Name either `user_id` (a member) or `role_key` (`manager` or `agent`; owners and admins
+        never need approval). A rule that exists answers 409 CONFLICT.
+      security: [{ session: [approvals.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ApprovalPolicyInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApprovalPolicyResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /approval-policies/{policyId}:
+    delete:
+      operationId: deleteApprovalPolicy
+      tags: [approvals]
+      summary: Remove an always-allow rule
+      security: [{ session: [approvals.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/ApprovalPolicyId" }
+      responses:
+        "204": { description: Removed }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /departments:
+    get:
+      operationId: listDepartments
+      x-mobile: true
+      tags: [departments]
+      summary: The workspace's departments
+      description: >-
+        The departments of the Departmanlar extension, the default first, then by name, with their member
+        counts and, for a member, `my_role`. Archived departments only with `include_archived=true`.
+        Answers 403 EXTENSION_NOT_ACTIVE (`extension: departments`) while the extension is not active.
+      security: [{ session: [departments.read] }, { apiKey: [departments.read] }]
+      parameters:
+        - { name: include_archived, in: query, schema: { type: boolean, default: false } }
+      responses:
+        "200":
+          description: Departments
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createDepartment
+      x-mobile: true
+      tags: [departments]
+      summary: Create a department
+      description: >-
+        Owners and admins (`departments.manage`) create a department. `code` is the department's stable
+        machine name (lowercase letters, digits, `_` and `-`, 2–32 characters, unique in the workspace:
+        409 DEPARTMENT_CODE_TAKEN). The first department becomes the default. Sends `department.created`.
+      security: [{ session: [departments.manage] }, { apiKey: [departments.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DepartmentInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /departments/settings:
+    get:
+      operationId: getDepartmentSettings
+      x-mobile: true
+      tags: [departments]
+      summary: The Departmanlar settings
+      description: >-
+        Workspace-wide settings of the Departmanlar extension: who keeps read access after a transfer,
+        the AI routing threshold, and whether the setup is finished (`mode` is true while Departments
+        mode runs: the extension is active and the setup finished).
+      security: [{ session: [departments.read] }, { apiKey: [departments.read] }]
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentSettingsResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateDepartmentSettings
+      tags: [departments]
+      summary: Change the Departmanlar settings
+      description: >-
+        Owners and admins change the settings; fields left out keep their value. `setup_completed: true`
+        finishes the setup and starts Departments mode (it needs an active default department: 409
+        DEPARTMENT_DEFAULT_REQUIRED); `false` stops it.
+      security: [{ session: [departments.manage] }, { apiKey: [departments.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DepartmentSettingsUpdate" }
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentSettingsResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /departments/routing:
+    get:
+      operationId: getDepartmentRouting
+      x-mobile: true
+      tags: [departments]
+      summary: The routing chain of Departments mode
+      description: >-
+        How a new customer conversation finds its department: the methods in their order (number, tag, ai,
+        external) with whether each is on, the number and tag rules, and the AI confidence threshold. A
+        conversation goes through the enabled methods in order; the first match places it, otherwise the
+        default department takes it. A reply to a campaign with a reply department, and a conversation
+        reopened within its department's reopen window, skip the chain.
+      security: [{ session: [departments.read] }, { apiKey: [departments.read] }]
+      responses:
+        "200":
+          description: The routing settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentRoutingResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updateDepartmentRouting
+      tags: [departments]
+      summary: Change the routing chain
+      description: >-
+        Owners and admins replace the routing settings. `methods` is the order (each method at most once;
+        methods left out are added after them, off); the rules lists replace the current rules and may name
+        active departments only. `ai_threshold` is optional and keeps its value when left out.
+      security: [{ session: [departments.manage] }, { apiKey: [departments.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DepartmentRoutingInput" }
+      responses:
+        "200":
+          description: The routing settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentRoutingResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /departments/classifier:
+    get:
+      operationId: getDepartmentClassifier
+      tags: [departments]
+      summary: The external classifier of Departments mode
+      description: >-
+        The company's own service that names a new conversation's department (the routing chain's `external`
+        step): its HTTPS URL, mode (`direct`: Messora POSTs the request and reads the answer from the response;
+        `webhook`: Messora sends a `conversation.routing_requested` event and the answer comes through
+        `POST /conversations/{conversationId}/route`), timeout, waiting time, whether the contact's phone
+        and which custom fields are sent. The signing secret is never returned: `secret_set` and its last four
+        characters. `breaker_open_until` is set while repeated failures skip the classifier.
+      security: [{ session: [departments.manage] }, { apiKey: [departments.manage] }]
+      responses:
+        "200":
+          description: The classifier settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentClassifierResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updateDepartmentClassifier
+      tags: [departments]
+      summary: Change the external classifier
+      description: >-
+        Owners and admins set the classifier. The URL must be a public HTTPS address. `timeout_ms` is 500 to
+        5000 (default 3000), `wait_seconds` 10 to 300 (default 60); fields left out keep their value. The
+        classifier is called only once it has a signing secret: create one with
+        `POST /departments/classifier/rotate-secret`.
+      security: [{ session: [departments.manage] }, { apiKey: [departments.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DepartmentClassifierInput" }
+      responses:
+        "200":
+          description: The classifier settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentClassifierResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /departments/classifier/rotate-secret:
+    post:
+      operationId: rotateDepartmentClassifierSecret
+      tags: [departments]
+      summary: Rotate the classifier's signing secret
+      description: >-
+        A new signing secret (the first one, or a replacement), returned once. Requests are signed like outgoing webhooks
+        (`Messora-Signature: t=…,v1=…`); for 24 hours they also carry a signature with the previous secret,
+        so the classifier can switch without missing a request.
+      security: [{ session: [departments.manage] }, { apiKey: [departments.manage] }]
+      responses:
+        "200":
+          description: The new secret and the settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentClassifierSecretResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /departments/classifier/test:
+    post:
+      operationId: testDepartmentClassifier
+      tags: [departments]
+      summary: Try the classifier with a sample message
+      description: >-
+        Sends a sample customer message from a synthetic contact named "Test" to the classifier, the same request
+        and signature as direct mode (whatever the mode), and shows what came back: the outcome, the latency,
+        the HTTP status, the answer and the department it names. The call is logged as a test; it never routes
+        a conversation and never counts toward the breaker.
+      security: [{ session: [departments.manage] }, { apiKey: [departments.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DepartmentClassifierTestInput" }
+      responses:
+        "200":
+          description: The test call's outcome
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentClassifierTestResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /departments/classifier/calls:
+    get:
+      operationId: listDepartmentClassifierCalls
+      tags: [departments]
+      summary: The classifier's recent calls
+      description: >-
+        The log of classifier calls of the last 30 days, newest first: mode, latency, outcome (`ok`, `timeout`,
+        `http_error`, `invalid_json`, `unknown_department`, `breaker_open`, `late`, `not_member`), the HTTP
+        status and the department it named. Test calls are marked `test`. Page with `before` (the
+        `next_cursor` of the previous page).
+      security: [{ session: [departments.manage] }, { apiKey: [departments.manage] }]
+      parameters:
+        - { name: before, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        "200":
+          description: The calls
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentClassifierCallList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /me/status:
+    get:
+      operationId: getMyStatus
+      x-mobile: true
+      tags: [departments]
+      summary: My status in Departments mode
+      description: >-
+        Available, busy, on a break (with an optional return time) or offline (Departmanlar extension). Automatic
+        assignment gives conversations only to available members. Ten minutes without activity in the panel or
+        the app sets offline (`auto: true`).
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: The status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberStatusResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: setMyStatus
+      x-mobile: true
+      tags: [departments]
+      summary: Set my status
+      description: >-
+        Sets the caller's status; becoming available lets automatic assignment give them waiting conversations
+        of their departments. `back_at` (in the future) is kept for busy and break only.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemberStatusInput" }
+      responses:
+        "200":
+          description: The status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberStatusResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /departments/{departmentId}/presence:
+    get:
+      operationId: listDepartmentPresence
+      x-mobile: true
+      tags: [departments]
+      summary: The department's members and their status
+      description: Each member's status, return time and open conversations in the department.
+      security:
+        - { session: [departments.read] }
+        - { session: [departments.manage] }
+        - { session: [conversations.read] }
+        - { apiKey: [departments.read] }
+      parameters:
+        - { $ref: "#/components/parameters/DepartmentId" }
+      responses:
+        "200":
+          description: The members
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentPresenceList" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /departments/{departmentId}/sla-policies:
+    get:
+      operationId: listSLAPolicies
+      x-mobile: true
+      tags: [departments]
+      summary: The department's SLA targets
+      description: >-
+        The department's response and resolution targets (SLA extension). The row without
+        `ticket_priority` holds the conversation targets and the fallback of every ticket priority.
+      security:
+        - { session: [departments.read] }
+        - { session: [departments.manage] }
+        - { apiKey: [departments.read] }
+      parameters:
+        - { $ref: "#/components/parameters/DepartmentId" }
+      responses:
+        "200":
+          description: The targets
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SLAPolicyList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: setSLAPolicies
+      x-mobile: true
+      tags: [departments]
+      summary: Replace the department's SLA targets
+      description: >-
+        Owners and admins replace the department's targets: at most one row per ticket priority and one
+        without (the conversation targets). Targets count in the department's business hours (around the
+        clock without them) in the workspace time zone. Clocks already running keep their target; new
+        clocks use the new one. An empty list removes every target.
+      security: [{ session: [departments.manage] }, { apiKey: [departments.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/DepartmentId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SetSLAPoliciesRequest" }
+      responses:
+        "200":
+          description: The stored targets
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SLAPolicyList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /sla/report:
+    get:
+      operationId: getSLAReport
+      tags: [departments]
+      summary: Missed targets per day, department and member
+      description: >-
+        How many response and resolution targets were missed in the range (at most 93 days), per day in
+        the workspace time zone, department and the conversation's or ticket's current assignee.
+      security: [{ session: [departments.manage] }, { apiKey: [departments.manage] }]
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date-time } }
+      responses:
+        "200":
+          description: The report
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SLAReportList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /departments/reports/presence:
+    get:
+      operationId: getPresenceReport
+      tags: [departments]
+      summary: Time per member and status
+      description: >-
+        Seconds each member spent available, busy, on a break and offline in the range (at most 93 days).
+        Managers see everyone; department leads see the members of the departments they lead.
+      security:
+        - { session: [departments.manage] }
+        - { session: [conversations.read] }
+        - { apiKey: [departments.manage] }
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date-time } }
+      responses:
+        "200":
+          description: The report
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PresenceReportList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /departments/setup:
+    get:
+      operationId: getDepartmentSetup
+      tags: [departments]
+      summary: The setup of Departments mode
+      description: >-
+        When the setup wizard was finished (`completed_at`, null before) and how far the placing of the
+        open conversations that had no department is (`backfill.pending` still to place, `backfill.placed`
+        placed so far). The wizard polls it after finishing the setup.
+      security: [{ session: [departments.read] }, { apiKey: [departments.read] }]
+      responses:
+        "200":
+          description: The setup state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentSetupResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /departments/setup/complete:
+    post:
+      operationId: completeDepartmentSetup
+      tags: [departments]
+      summary: Finish the setup and start Departments mode
+      description: >-
+        Owners and admins finish the setup wizard: `default_department_id` (an active department) becomes
+        the default department, `ai_reply` stores the wizard's AI auto-reply choice, and Departments mode
+        starts. The open conversations without a department are placed by the number and tag rules, the
+        rest in the default department (never by AI or the external classifier; closed conversations stay
+        as they are). The answer counts the first batch; the rest is placed in the background (see
+        `GET /departments/setup`). Finishing again changes nothing but the default and the choice.
+      security: [{ session: [departments.manage] }, { apiKey: [departments.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DepartmentSetupInput" }
+      responses:
+        "200":
+          description: Departments mode runs; the first batch was placed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentSetupResultResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /departments/{departmentId}:
+    get:
+      operationId: getDepartment
+      x-mobile: true
+      tags: [departments]
+      summary: One department with its members
+      description: A department, with its members and their department roles (lead or member).
+      security: [{ session: [departments.read] }, { apiKey: [departments.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/DepartmentId" }
+      responses:
+        "200":
+          description: The department
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateDepartment
+      x-mobile: true
+      tags: [departments]
+      summary: Change a department
+      description: >-
+        Owners and admins change any field; a lead of the department changes its name, description,
+        assignment mode, member cap, business hours and reopen rule (anything else answers 403
+        DEPARTMENT_LEAD_NOT_ALLOWED). Fields left out keep their value; `clear_*` empties a field.
+        `status: archived` archives the department: never the default one (409 DEPARTMENT_IS_DEFAULT)
+        and only without open conversations (409 DEPARTMENT_HAS_OPEN_CONVERSATIONS). Sends
+        `department.updated` or `department.archived`.
+      security: [{ session: [departments.manage] }, { session: [departments.read] }, { apiKey: [departments.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/DepartmentId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DepartmentUpdate" }
+      responses:
+        "200":
+          description: The department
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteDepartment
+      tags: [departments]
+      summary: Delete a department that never held anything
+      description: >-
+        Owners and admins delete a department for good only when no conversation, transfer, message,
+        access grant or ticket ever named it (409 DEPARTMENT_IN_USE otherwise; archive it instead). The
+        default department is never deleted (409 DEPARTMENT_IS_DEFAULT).
+      security: [{ session: [departments.manage] }, { apiKey: [departments.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/DepartmentId" }
+      responses:
+        "204": { description: "Deleted" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /departments/{departmentId}/archive:
+    post:
+      operationId: archiveDepartment
+      x-mobile: true
+      tags: [departments]
+      summary: Archive a department and move its open work
+      description: >-
+        Owners and admins archive a department. With `target_department_id` (another, active department)
+        its open conversations and the tickets that are not closed move there (logged as transfers of kind
+        `archive` and ticket events `archive_moved`), its number and tag routing rules name the target, and
+        a default department hands the default to the target. Without a target only a department that is
+        not the default and has no open conversation is archived (409 DEPARTMENT_IS_DEFAULT,
+        DEPARTMENT_HAS_OPEN_CONVERSATIONS). Memberships, closed conversations and reports keep the archived
+        department. Sends `department.archived`.
+      security: [{ session: [departments.manage] }, { apiKey: [departments.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/DepartmentId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ArchiveDepartmentRequest" }
+      responses:
+        "200":
+          description: The archived department and what moved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ArchiveDepartmentResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /departments/{departmentId}/restore:
+    post:
+      operationId: restoreDepartment
+      x-mobile: true
+      tags: [departments]
+      summary: Restore an archived department
+      description: >-
+        Owners and admins make an archived department active again; what moved away when it was archived
+        stays where it went. Restoring an active department changes nothing. Sends `department.updated`.
+      security: [{ session: [departments.manage] }, { apiKey: [departments.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/DepartmentId" }
+      responses:
+        "200":
+          description: The department
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /departments/{departmentId}/members:
+    put:
+      operationId: setDepartmentMembers
+      x-mobile: true
+      tags: [departments]
+      summary: Set a department's members
+      description: >-
+        The department's members become exactly the list: members not listed leave, listed ones join or
+        get the given role. Owners and admins set any list; a lead's list must keep at least one lead (409
+        DEPARTMENT_LAST_LEAD). Every user must be an active member of the workspace.
+      security: [{ session: [departments.manage] }, { session: [departments.read] }, { apiKey: [departments.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/DepartmentId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DepartmentMembersInput" }
+      responses:
+        "200":
+          description: The department with its members
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /departments/{departmentId}/default:
+    post:
+      operationId: setDefaultDepartment
+      tags: [departments]
+      summary: Make a department the default
+      description: >-
+        Conversations no routing rule places go to the default department; the change applies to new
+        routing only. Owners and admins only; an archived department cannot be the default (409
+        DEPARTMENT_ARCHIVED). Sends `department.updated`.
+      security: [{ session: [departments.manage] }, { apiKey: [departments.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/DepartmentId" }
+      responses:
+        "200":
+          description: The new default department
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /templates/{templateId}/departments:
+    put:
+      operationId: setTemplateDepartments
+      x-mobile: true
+      tags: [departments]
+      summary: Open a template to departments
+      description: >-
+        Departments mode: inside a department's conversation members see and send only the templates opened
+        to it (owners and admins see all). Managers set the whole list; a department lead changes only the
+        departments they lead.
+      security:
+        - { session: [departments.manage] }
+        - { session: [templates.read] }
+        - { apiKey: [departments.manage] }
+      parameters:
+        - { $ref: "#/components/parameters/TemplateId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TemplateDepartmentsInput" }
+      responses:
+        "200":
+          description: The template's departments
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentRefList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
   /templates/{templateId}:
@@ -2906,7 +3836,7 @@ paths:
         to 16 MB, documents (PDF) up to 100 MB.
         Meta accepts only such an uploaded handle as a header example, not a
         link. API keys need the `templates.manage` scope.
-      security: [{ session: [templates.manage] }, { apiKey: [templates.manage] }]
+      security: [{ session: [templates.manage] }, { session: [templates.create] }, { apiKey: [templates.manage] }]
       x-messora-raw-body: 104857600
       parameters:
         - name: account_id
@@ -3154,7 +4084,7 @@ paths:
       description: >-
         Like uploading the example file, with a library image, video or
         document instead of the raw body.
-      security: [{ session: [templates.manage] }]
+      security: [{ session: [templates.manage] }, { session: [templates.create] }]
       requestBody:
         required: true
         content:
@@ -5215,6 +6145,13 @@ paths:
             `closing` — open and ends within 4 hours; `closed` — expired or the customer never wrote.
             Omit for every conversation.
           schema: { type: string, enum: [open, closing, closed] }
+        - { name: department_id, in: query, schema: { type: string, format: uuid }, description: Only the conversations of this department (Departmanlar extension). }
+        - name: routing
+          in: query
+          description: >-
+            Only conversations whose department routing is running (Departmanlar extension; needs
+            conversations.read_all, ignored otherwise).
+          schema: { type: boolean }
         - { $ref: "#/components/parameters/Cursor" }
         - { $ref: "#/components/parameters/Limit" }
       responses:
@@ -5356,6 +6293,469 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ConversationResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /conversations/{conversationId}/route:
+    post:
+      operationId: routeConversation
+      tags: [departments]
+      summary: Answer a routing request with the conversation's department
+      description: >-
+        The answer of the company's classifier in webhook mode (Departmanlar extension): after a
+        `conversation.routing_requested` event, place the waiting conversation in a department by its code or
+        id, optionally with an assignee (a user id or e-mail of a member of that department; anyone else is
+        ignored) and a note. An answer after `answer_before`, once routing went on without it, is refused with
+        409 `ROUTING_NOT_PENDING`; an unknown department is 422 (`unknown_department`). Needs the webhooks and
+        public API extensions for webhook mode.
+      security:
+        - { session: [conversations.route] }
+        - { apiKey: [conversations.route] }
+      parameters:
+        - { $ref: "#/components/parameters/ConversationId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClassifierAnswer" }
+      responses:
+        "200":
+          description: The conversation, placed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RouteConversationResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /conversations/{conversationId}/take:
+    post:
+      operationId: takeConversation
+      x-mobile: true
+      tags: [departments]
+      summary: Take a waiting conversation of my department
+      description: >-
+        Departments mode: a member of the conversation's department takes it from the pool; it is assigned to
+        them. 409 `CONVERSATION_TAKEN` when somebody has it already.
+      security: [{ session: [conversations.read] }, { session: [conversations.read_all] }]
+      parameters:
+        - { $ref: "#/components/parameters/ConversationId" }
+      responses:
+        "200":
+          description: The conversation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConversationResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /conversations/{conversationId}/transfer:
+    post:
+      operationId: transferConversation
+      x-mobile: true
+      tags: [departments]
+      summary: Transfer the conversation to another department
+      description: >-
+        Departments mode (Departmanlar extension): moves the conversation to an active department, optionally to
+        a member of it, with a note. The previous assignee is cleared unless an assignee is given; who keeps
+        read-only access follows the transfer visibility setting; the new department's AI profile takes over
+        when it has one. Every attempt is logged with its real result: a refused transfer is a `failed` row and
+        an error (422 `same_department`, `department_archived`, `department_not_found`,
+        `assignee_not_member`; 409 when another change holds the conversation), never a 200.
+      security:
+        - { session: [conversations.transfer] }
+        - { apiKey: [conversations.transfer] }
+      parameters:
+        - { $ref: "#/components/parameters/ConversationId" }
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TransferConversationInput" }
+      responses:
+        "200":
+          description: The transfer and the conversation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TransferConversationResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /tickets:
+    get:
+      operationId: listTickets
+      x-mobile: true
+      tags: [tickets]
+      summary: Tickets visible to the caller, newest first
+      description: >-
+        Tickets of the departments-tickets extension the caller may see: everything with
+        conversations.read_all; otherwise the tickets assigned to them, those of their departments and
+        their own tickets without a department. `q` matches the subject or the number (`1001` or
+        `#1001`). Paged with `cursor`. Answers 403 EXTENSION_NOT_ACTIVE (`extension: departments-tickets`)
+        while the extension is not active.
+      security: [{ session: [tickets.read] }, { apiKey: [tickets.read] }]
+      parameters:
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/TicketStatus" } }
+        - { name: priority, in: query, schema: { $ref: "#/components/schemas/TicketPriority" } }
+        - { name: department_id, in: query, schema: { type: string, format: uuid } }
+        - name: assignee
+          in: query
+          description: "`me`, `unassigned` or a user ID."
+          schema: { type: string, maxLength: 36 }
+        - { name: contact_id, in: query, schema: { type: string, format: uuid } }
+        - { name: conversation_id, in: query, schema: { type: string, format: uuid } }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Tickets
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TicketListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createTicket
+      x-mobile: true
+      tags: [tickets]
+      summary: Open a ticket
+      description: >-
+        Opens a ticket about a contact with the company's next number (the first is 1001). A
+        conversation must be the contact's; without `department_id` the ticket takes the conversation's
+        department. A conversation may have several tickets.
+      security: [{ session: [tickets.manage] }, { apiKey: [tickets.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateTicketRequest" }
+      responses:
+        "201":
+          description: The ticket
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TicketResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /tickets/{ticketId}:
+    get:
+      operationId: getTicket
+      x-mobile: true
+      tags: [tickets]
+      summary: A ticket
+      description: A ticket the caller may see, with its contact, department and assignee; 404 for one they may not see.
+      security: [{ session: [tickets.read] }, { apiKey: [tickets.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/TicketId" }
+      responses:
+        "200":
+          description: The ticket
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TicketResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateTicket
+      x-mobile: true
+      tags: [tickets]
+      summary: Change a ticket
+      description: >-
+        Changes the subject, status, priority, department or assignee. Any status may follow any other,
+        except that a closed ticket only opens again (422). Each change is a ticket event.
+      security: [{ session: [tickets.manage] }, { apiKey: [tickets.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/TicketId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateTicketRequest" }
+      responses:
+        "200":
+          description: The ticket
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TicketResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /tickets/{ticketId}/messages:
+    post:
+      operationId: sendTicketMessage
+      x-mobile: true
+      tags: [tickets]
+      summary: Write to the ticket's contact
+      description: >-
+        Sends `message` (the body of POST /conversations/{conversationId}/messages) in the ticket's
+        conversation and links it to the ticket. A ticket without a conversation needs `phone_number_id`:
+        the conversation with the contact on that number is used, or started, and linked to the ticket.
+        Outside the 24-hour customer service window (a new conversation has none) only an approved
+        template is sent: 422 OUTSIDE_SERVICE_WINDOW with the detail `window_closed`
+        (`template_required`) otherwise.
+      security: [{ session: [tickets.manage, conversations.reply] }, { apiKey: [tickets.manage, conversations.reply] }]
+      parameters:
+        - { $ref: "#/components/parameters/TicketId" }
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TicketMessageRequest" }
+      responses:
+        "202":
+          description: Queued and linked
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InboxMessageResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /tickets/{ticketId}/links:
+    post:
+      operationId: linkTicketMessages
+      x-mobile: true
+      tags: [tickets]
+      summary: Link messages to a ticket
+      description: >-
+        Links up to 100 messages of the ticket's contact (422 for a message of another contact). Linking a
+        message twice changes nothing.
+      security: [{ session: [tickets.manage] }, { apiKey: [tickets.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/TicketId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LinkTicketMessagesRequest" }
+      responses:
+        "200":
+          description: The ticket's linked messages
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TicketLinksResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /tickets/{ticketId}/notes:
+    get:
+      operationId: listTicketNotes
+      x-mobile: true
+      tags: [tickets]
+      summary: The ticket's internal notes, newest first
+      description: >-
+        While departments-notes is active a department note is listed only to its department's members,
+        members with conversations.read_all and its author.
+      security: [{ session: [tickets.read] }, { apiKey: [tickets.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/TicketId" }
+      responses:
+        "200":
+          description: Notes
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TicketNoteListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createTicketNote
+      x-mobile: true
+      tags: [tickets]
+      summary: Add an internal note to a ticket
+      description: >-
+        Needs the departments-notes extension (403 EXTENSION_NOT_ACTIVE otherwise). "@code" mentions a
+        department as in conversation notes.
+      security: [{ session: [tickets.manage] }, { apiKey: [tickets.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/TicketId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateTicketNoteRequest" }
+      responses:
+        "201":
+          description: The note
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TicketNoteResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /tickets/{ticketId}/events:
+    get:
+      operationId: listTicketEvents
+      x-mobile: true
+      tags: [tickets]
+      summary: The ticket's history, oldest first
+      description: >-
+        Every change of the ticket (opened, status, priority, assignee, department, subject, linked and sent
+        messages, notes, archive moves) with who made it.
+      security: [{ session: [tickets.read] }, { apiKey: [tickets.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/TicketId" }
+      responses:
+        "200":
+          description: Events
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TicketEventListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /conversations/{conversationId}/sla:
+    get:
+      operationId: getConversationSLA
+      x-mobile: true
+      tags: [departments]
+      summary: The conversation's SLA clocks and service window
+      description: >-
+        The conversation's response clocks (SLA extension) and the customer's 24-hour service window
+        (`window.open`, `window.expires_at`). The window is wall-clock time and is never a breach.
+      security: [{ session: [conversations.read] }, { apiKey: [conversations.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/ConversationId" }
+      responses:
+        "200":
+          description: The clocks
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SLAStatusResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /tickets/{ticketId}/sla:
+    get:
+      operationId: getTicketSLA
+      x-mobile: true
+      tags: [tickets]
+      summary: The ticket's resolution clock
+      description: >-
+        The ticket's resolution clocks (SLA extension) and, when it has a conversation, that conversation's
+        service window.
+      security: [{ session: [tickets.read] }, { apiKey: [tickets.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/TicketId" }
+      responses:
+        "200":
+          description: The clocks
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SLAStatusResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /conversations/{conversationId}/tickets:
+    get:
+      operationId: listConversationTickets
+      x-mobile: true
+      tags: [tickets]
+      summary: The conversation's tickets the caller may see, newest first
+      description: >-
+        The tickets of a conversation the caller may read (404 otherwise), limited to the tickets they may
+        see.
+      security: [{ session: [tickets.read] }, { apiKey: [tickets.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/ConversationId" }
+      responses:
+        "200":
+          description: Tickets
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TicketListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /conversations/{conversationId}/transfers:
+    get:
+      operationId: listConversationTransfers
+      x-mobile: true
+      tags: [departments]
+      summary: The conversation's department history
+      description: >-
+        Every routing placement, transfer (done or failed) and archive move of the conversation, oldest first,
+        with the departments and who did it.
+      security:
+        - { session: [conversations.read] }
+        - { session: [conversations.read_all] }
+        - { apiKey: [conversations.read] }
+        - { apiKey: [conversations.read_all] }
+      parameters:
+        - { $ref: "#/components/parameters/ConversationId" }
+      responses:
+        "200":
+          description: The history
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConversationTransferList" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -14856,6 +16256,21 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    ApprovalId:
+      name: approvalId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ApprovalPolicyId:
+      name: policyId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    DepartmentId:
+      name: departmentId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     QuickReplyId:
       name: quickReplyId
       in: path
@@ -17695,7 +19110,8 @@ components:
     # ── MCP server and connected apps ────────────────────────────────────
     MCPCategory:
       type: string
-      enum: [contacts, inbox, messaging, templates, campaigns, automations, webhooks, library, insights, market, ai_profiles, support]
+      enum: [contacts, inbox, messaging, templates, campaigns, automations, webhooks, library, insights, market, ai_profiles, support,
+             departments, tickets]
       description: A pack of MCP tools; also the OAuth scope that grants it. Clients show a value they do not know by its key.
     OAuthAuthorizationRequest:
       type: object
@@ -19064,6 +20480,10 @@ components:
       type: object
       required: [id, account_id, name, language, category, status, parameter_format, components, rejected_reason]
       properties:
+        departments:
+          type: array
+          items: { $ref: "#/components/schemas/DepartmentRef" }
+          description: "Departments mode only (template lists): the departments the template is opened to."
         id: { type: string, format: uuid }
         account_id: { type: string, format: uuid }
         account_name: { type: string }
@@ -19274,6 +20694,727 @@ components:
         body: { type: string, minLength: 1, maxLength: 4096 }
         media_asset_id: { type: string, maxLength: 36, description: A library file's id; empty string clears. }
 
+    ApprovalStatus:
+      type: string
+      enum: [pending, approved, rejected, cancelled, failed]
+    ApprovalActionType:
+      type: string
+      description: What the request asks to do. `template.create` submits a template to Meta.
+      enum: [template.create]
+    ApprovalRequest:
+      type: object
+      required: [id, action_type, status, summary, requester, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        action_type: { $ref: "#/components/schemas/ApprovalActionType" }
+        status: { $ref: "#/components/schemas/ApprovalStatus" }
+        summary: { type: string, description: "What is asked, in short (for a template: its name and language)." }
+        requester:
+          description: The member who asked (`id` is null once their account is gone).
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: [string, "null"], format: uuid }
+            name: { type: string }
+        reason: { type: [string, "null"], description: The decider's reason (shown to the requester). }
+        decided_by:
+          oneOf:
+            - { $ref: "#/components/schemas/UserRef" }
+            - { type: "null" }
+        decided_at: { type: [string, "null"], format: date-time }
+        created_at: { type: string, format: date-time }
+        result:
+          type: [object, "null"]
+          additionalProperties: true
+          description: >-
+            The action's outcome once approved (for a template: the submitted template), or
+            `{"error": {"code", "message"}}` when it failed.
+    ApprovalRequestResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/ApprovalRequest" }, meta: { $ref: "#/components/schemas/Meta" } }
+    ApprovalRequestListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/ApprovalRequest" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    ApprovalDecisionInput:
+      type: object
+      required: [approve]
+      additionalProperties: false
+      properties:
+        approve: { type: boolean }
+        reason: { type: string, maxLength: 1000, description: Shown to the requester. }
+    ApprovalPolicy:
+      type: object
+      required: [id, action_type, subject_type, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        action_type: { $ref: "#/components/schemas/ApprovalActionType" }
+        subject_type: { type: string, enum: [user, role] }
+        user: { $ref: "#/components/schemas/UserRef" }
+        role_key: { type: string }
+        created_at: { type: string, format: date-time }
+    ApprovalPolicyInput:
+      type: object
+      required: [action_type]
+      additionalProperties: false
+      properties:
+        action_type: { $ref: "#/components/schemas/ApprovalActionType" }
+        user_id: { type: string, format: uuid }
+        role_key: { type: string, enum: [manager, agent] }
+    ApprovalPolicyResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/ApprovalPolicy" }, meta: { $ref: "#/components/schemas/Meta" } }
+    ApprovalPolicyListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/ApprovalPolicy" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    DepartmentAssignmentMode:
+      type: string
+      description: "pool: members take conversations themselves; round_robin: in turn; least_busy: to the member with the fewest open ones."
+      enum: [pool, round_robin, least_busy]
+    DepartmentReopenRule:
+      type: string
+      description: "window: back to the last department within reopen_days, else routed again; same: always back; reroute: always routed again."
+      enum: [window, same, reroute]
+    DepartmentStatus:
+      type: string
+      enum: [active, archived]
+    DepartmentRole:
+      type: string
+      description: A member's role in the department.
+      enum: [lead, member]
+    DepartmentRef:
+      type: object
+      required: [id, name, code]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        code: { type: string }
+    DepartmentMember:
+      type: object
+      required: [user, role]
+      properties:
+        user:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+        role: { $ref: "#/components/schemas/DepartmentRole" }
+    Department:
+      type: object
+      required: [id, name, code, description, is_default, assignment_mode, member_cap, business_hours, reopen_rule, reopen_days,
+                 ai_profile_id, status, member_count, created_at, updated_at]
+      example:
+        id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d
+        name: Satış
+        code: sales
+        description: Orders, prices and stock questions.
+        is_default: true
+        assignment_mode: round_robin
+        member_cap: 8
+        business_hours: null
+        reopen_rule: window
+        reopen_days: 7
+        ai_profile_id: null
+        status: active
+        member_count: 3
+        my_role: lead
+        created_at: "2026-12-14T09:00:00Z"
+        updated_at: "2026-12-14T09:00:00Z"
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        code: { type: string, description: The department's stable machine name. }
+        description: { type: string, description: What the department handles (AI routing reads it). }
+        is_default: { type: boolean, description: Conversations no rule places go here. }
+        assignment_mode: { $ref: "#/components/schemas/DepartmentAssignmentMode" }
+        member_cap: { type: [integer, "null"], description: "At most this many open conversations per member (automatic modes); null: no cap." }
+        business_hours:
+          type: [object, "null"]
+          additionalProperties: true
+          description: "Weekly schedule; null: around the clock."
+        reopen_rule: { $ref: "#/components/schemas/DepartmentReopenRule" }
+        reopen_days: { type: integer }
+        ai_profile_id: { type: [string, "null"], format: uuid, description: The AI profile answering in this department. }
+        status: { $ref: "#/components/schemas/DepartmentStatus" }
+        member_count: { type: integer }
+        my_role: { $ref: "#/components/schemas/DepartmentRole" }
+        members:
+          description: The members (on a single department only).
+          type: array
+          items: { $ref: "#/components/schemas/DepartmentMember" }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    DepartmentInput:
+      type: object
+      required: [name, code]
+      example: { name: Satış, code: sales, description: "Orders, prices and stock questions.", assignment_mode: round_robin, member_cap: 8 }
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        code: { type: string, pattern: "^[a-z0-9][a-z0-9_-]{1,31}$" }
+        description: { type: string, maxLength: 500 }
+        assignment_mode: { $ref: "#/components/schemas/DepartmentAssignmentMode" }
+        member_cap: { type: integer, minimum: 1 }
+        business_hours: { type: object, additionalProperties: true }
+        reopen_rule: { $ref: "#/components/schemas/DepartmentReopenRule" }
+        reopen_days: { type: integer, minimum: 1, maximum: 365 }
+        ai_profile_id: { type: string, format: uuid }
+    DepartmentUpdate:
+      type: object
+      example: { assignment_mode: least_busy, clear_member_cap: true }
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        code: { type: string, pattern: "^[a-z0-9][a-z0-9_-]{1,31}$" }
+        description: { type: string, maxLength: 500 }
+        assignment_mode: { $ref: "#/components/schemas/DepartmentAssignmentMode" }
+        member_cap: { type: integer, minimum: 1 }
+        clear_member_cap: { type: boolean, description: Removes the cap. }
+        business_hours: { type: object, additionalProperties: true }
+        clear_business_hours: { type: boolean, description: Around the clock. }
+        reopen_rule: { $ref: "#/components/schemas/DepartmentReopenRule" }
+        reopen_days: { type: integer, minimum: 1, maximum: 365 }
+        ai_profile_id: { type: string, format: uuid }
+        clear_ai_profile: { type: boolean, description: No AI profile of its own. }
+        status: { $ref: "#/components/schemas/DepartmentStatus" }
+    DepartmentMembersInput:
+      type: object
+      required: [members]
+      example: { members: [{ user_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d, role: lead }] }
+      properties:
+        members:
+          type: array
+          maxItems: 500
+          items:
+            type: object
+            required: [user_id, role]
+            properties:
+              user_id: { type: string, format: uuid }
+              role: { $ref: "#/components/schemas/DepartmentRole" }
+    DepartmentResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/Department" }, meta: { $ref: "#/components/schemas/Meta" } }
+    ArchiveDepartmentRequest:
+      type: object
+      example: { target_department_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f }
+      properties:
+        target_department_id:
+          type: [string, "null"]
+          format: uuid
+          description: Where the open work, the routing rules and the default go.
+    ArchiveDepartmentResult:
+      type: object
+      required: [department, moved_conversations, moved_tickets]
+      example:
+        department:
+          id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d
+          name: Satış
+          code: sales
+          description: Orders, prices and stock questions.
+          is_default: false
+          assignment_mode: round_robin
+          member_cap: 8
+          business_hours: null
+          reopen_rule: window
+          reopen_days: 7
+          ai_profile_id: null
+          status: archived
+          member_count: 3
+          created_at: "2026-12-14T09:00:00Z"
+          updated_at: "2026-12-22T10:00:00Z"
+        moved_conversations: 12
+        moved_tickets: 2
+      properties:
+        department: { $ref: "#/components/schemas/Department" }
+        moved_conversations: { type: integer }
+        moved_tickets: { type: integer }
+    ArchiveDepartmentResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/ArchiveDepartmentResult" }, meta: { $ref: "#/components/schemas/Meta" } }
+    DepartmentListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/Department" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    DepartmentTransferVisibility:
+      type: string
+      description: "Who keeps read-only access to a conversation after it is transferred: nobody, the person who transferred it, or the whole old department (until it closes)."
+      enum: [nobody, transferrer, old_department]
+    DepartmentSettings:
+      type: object
+      required: [transfer_visibility, ai_threshold, setup_completed_at, ai_reply_choice, mode, default_department_id]
+      example: { transfer_visibility: transferrer, ai_threshold: 0.7, setup_completed_at: "2026-12-14T09:10:00Z", ai_reply_choice: "on",
+                 mode: true, default_department_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d }
+      properties:
+        transfer_visibility: { $ref: "#/components/schemas/DepartmentTransferVisibility" }
+        ai_threshold: { type: number, minimum: 0, maximum: 1, description: The confidence AI routing needs; below it the default department takes the conversation. }
+        setup_completed_at: { type: [string, "null"], format: date-time }
+        ai_reply_choice: { type: [string, "null"], enum: ["on", "off", null], description: "The setup wizard's answer: AI auto-reply on or off." }
+        mode: { type: boolean, description: Departments mode runs (the extension is active and the setup finished). }
+        default_department_id: { type: [string, "null"], format: uuid }
+    DepartmentSettingsUpdate:
+      type: object
+      example: { transfer_visibility: old_department, setup_completed: true }
+      properties:
+        transfer_visibility: { $ref: "#/components/schemas/DepartmentTransferVisibility" }
+        ai_threshold: { type: number, minimum: 0, maximum: 1 }
+        ai_reply_choice: { type: string, enum: ["on", "off"] }
+        setup_completed: { type: boolean }
+    DepartmentSettingsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/DepartmentSettings" }, meta: { $ref: "#/components/schemas/Meta" } }
+    DepartmentRoutingMethod:
+      type: string
+      enum: [number, tag, ai, external]
+    DepartmentRouting:
+      type: object
+      required: [methods, number_rules, tag_rules, ai_threshold]
+      example:
+        methods: [{ method: number, enabled: true }, { method: tag, enabled: true }, { method: ai, enabled: false }, { method: external, enabled: false }]
+        number_rules: [{ phone_number_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d, department_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6e }]
+        tag_rules: [{ tag_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c70, department_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f }]
+        ai_threshold: 0.7
+      properties:
+        methods:
+          type: array
+          description: Every method, in the order they run.
+          items:
+            type: object
+            required: [method, enabled]
+            properties:
+              method: { $ref: "#/components/schemas/DepartmentRoutingMethod" }
+              enabled: { type: boolean }
+        number_rules:
+          type: array
+          items:
+            type: object
+            required: [phone_number_id, department_id]
+            properties:
+              phone_number_id: { type: string, format: uuid }
+              department_id: { type: string, format: uuid }
+        tag_rules:
+          type: array
+          description: In order; a contact with several of these tags goes by the first.
+          items:
+            type: object
+            required: [tag_id, department_id]
+            properties:
+              tag_id: { type: string, format: uuid }
+              department_id: { type: string, format: uuid }
+        ai_threshold: { type: number, minimum: 0, maximum: 1 }
+    DepartmentRoutingInput:
+      type: object
+      required: [methods, number_rules, tag_rules]
+      example:
+        methods: [{ method: tag, enabled: true }, { method: number, enabled: true }]
+        number_rules: []
+        tag_rules: [{ tag_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c70, department_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f }]
+        ai_threshold: 0.8
+      properties:
+        methods:
+          type: array
+          maxItems: 4
+          items:
+            type: object
+            required: [method, enabled]
+            properties:
+              method: { $ref: "#/components/schemas/DepartmentRoutingMethod" }
+              enabled: { type: boolean }
+        number_rules:
+          type: array
+          maxItems: 500
+          items:
+            type: object
+            required: [phone_number_id, department_id]
+            properties:
+              phone_number_id: { type: string, format: uuid }
+              department_id: { type: string, format: uuid }
+        tag_rules:
+          type: array
+          maxItems: 500
+          items:
+            type: object
+            required: [tag_id, department_id]
+            properties:
+              tag_id: { type: string, format: uuid }
+              department_id: { type: string, format: uuid }
+        ai_threshold: { type: number, minimum: 0, maximum: 1 }
+    TransferConversationInput:
+      type: object
+      required: [department_id]
+      example: { department_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f, note: "Fatura sorusu" }
+      properties:
+        department_id: { type: string, format: uuid }
+        assignee_id: { type: string, format: uuid, description: A member of the department. }
+        note: { type: string, maxLength: 2000 }
+    ConversationTransfer:
+      type: object
+      required: [id, kind, from_department, to_department, reason, actor_type, actor_id, actor_name, note, result, error_code, created_at]
+      example: { id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c70, kind: transfer, from_department: { id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6e,
+        code: sales, name: Satış }, to_department: { id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f, code: billing, name: Muhasebe },
+        reason: transfer, actor_type: user, actor_id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007, actor_name: Mehmet Kaya, note: "Fatura sorusu",
+        result: done, error_code: null, created_at: "2026-12-22T09:30:04Z" }
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [route, transfer, archive] }
+        from_department: { oneOf: [{ $ref: "#/components/schemas/DepartmentRef" }, { type: "null" }] }
+        to_department: { oneOf: [{ $ref: "#/components/schemas/DepartmentRef" }, { type: "null" }] }
+        reason: { type: string, description: "The routing method (number, tag, ai, external, default, campaign, sticky), transfer or archive." }
+        actor_type: { type: string, enum: [user, api_key, system, automation, ai] }
+        actor_id: { type: [string, "null"], format: uuid }
+        actor_name: { type: [string, "null"] }
+        note: { type: [string, "null"] }
+        result: { type: string, enum: [done, failed] }
+        error_code: { type: [string, "null"] }
+        created_at: { type: string, format: date-time }
+    ConversationTransferList:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/ConversationTransfer" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    TransferConversationResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: object
+          required: [transfer, conversation]
+          example: {"transfer": {"id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c70", "kind": "transfer", "from_department": {"id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6e", "code": "sales", "name": "Satış"}, "to_department": {"id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f", "code": "billing", "name": "Muhasebe"}, "reason": "transfer", "actor_type": "user", "actor_id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007", "actor_name": "Mehmet Kaya", "note": "Fatura sorusu", "result": "done", "error_code": null, "created_at": "2026-12-22T09:30:04Z"}, "conversation": {"id": "019a8c2e-4f1b-7a0e-9c3d-5e7a1000000e", "contact": {"id": "019a8c2e-4f1b-7a09-9c3d-5e7a10000009", "phone": "+905321234567", "name": "Ayşe Yılmaz", "profile_name": "Ayşe", "opted_out": false, "ai_disabled": false}, "phone_number": {"id": "019a8c2e-4f1b-7a04-9c3d-5e7a10000004", "account_id": "019a8c2e-4f1b-7a0f-9c3d-5e7a1000000f", "display_phone_number": "+90 212 555 01 23", "verified_name": "Messora Demo"}, "status": "open", "assignee": null, "unread_count": 2, "last_message_at": "2026-11-25T08:41:00Z", "last_inbound_at": "2026-11-25T08:41:00Z", "window_open": true, "window_expires_at": "2026-11-26T08:41:00Z", "last_message": {"direction": "inbound", "type": "text", "body": "Siparişim ne zaman gelir?", "status": "received"}, "closed_at": null, "created_at": "2026-11-20T12:00:00Z", "owner_type": "human", "ai_mode": "suggest", "ai_status": "idle", "ai_status_detail": null, "ai_profile_id": "019a8c2e-4f1b-7a20-9c3d-5e7a10000020", "pending_handoff_id": null, "routing_state": "placed", "routing_reason": "transfer", "department": {"id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f", "code": "billing", "name": "Muhasebe"}, "access": "read_only"}}
+          properties:
+            transfer: { $ref: "#/components/schemas/ConversationTransfer" }
+            conversation: { $ref: "#/components/schemas/Conversation" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    MemberStatus:
+      type: object
+      required: [user_id, status, back_at, auto, updated_at]
+      example: { user_id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007, status: break, back_at: "2026-12-22T13:30:00Z", auto: false,
+        updated_at: "2026-12-22T13:00:00Z" }
+      properties:
+        user_id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/MemberStatusValue" }
+        back_at: { type: [string, "null"], format: date-time }
+        auto: { type: boolean }
+        updated_at: { type: string, format: date-time }
+    MemberStatusValue:
+      type: string
+      enum: [available, busy, break, offline]
+      x-enum-varnames: [MemberAvailable, MemberBusy, MemberBreak, MemberOffline]
+    MemberStatusInput:
+      type: object
+      required: [status]
+      example: { status: break, back_at: "2026-12-22T13:30:00Z" }
+      properties:
+        status: { $ref: "#/components/schemas/MemberStatusValue" }
+        back_at: { type: string, format: date-time }
+    MemberStatusResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/MemberStatus" }, meta: { $ref: "#/components/schemas/Meta" } }
+    DepartmentPresence:
+      type: object
+      required: [user_id, name, role, status, back_at, open_count]
+      example: { user_id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007, name: Mehmet Kaya, role: member, status: available, back_at: null, open_count: 3 }
+      properties:
+        user_id: { type: string, format: uuid }
+        name: { type: string }
+        role: { type: string, enum: [lead, member] }
+        status: { $ref: "#/components/schemas/MemberStatusValue" }
+        back_at: { type: [string, "null"], format: date-time }
+        open_count: { type: integer }
+    DepartmentPresenceList:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/DepartmentPresence" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    PresenceReportRow:
+      type: object
+      required: [user_id, name, status, seconds]
+      example: { user_id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007, name: Mehmet Kaya, status: available, seconds: 25200 }
+      properties:
+        user_id: { type: string, format: uuid }
+        name: { type: string }
+        status: { $ref: "#/components/schemas/MemberStatusValue" }
+        seconds: { type: integer, format: int64 }
+    PresenceReportList:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PresenceReportRow" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    SLAPolicy:
+      type: object
+      required: [ticket_priority, first_response_minutes, next_response_minutes, resolution_minutes, warn_before_minutes]
+      example:
+        { ticket_priority: null, first_response_minutes: 30, next_response_minutes: 60, resolution_minutes: 1440,
+          warn_before_minutes: 15 }
+      properties:
+        ticket_priority:
+          description: The ticket priority the row is for; null for conversations and every priority without a row.
+          oneOf: [{ $ref: "#/components/schemas/TicketPriority" }, { type: "null" }]
+        first_response_minutes: { type: [integer, "null"], minimum: 1, maximum: 525600 }
+        next_response_minutes: { type: [integer, "null"], minimum: 1, maximum: 525600 }
+        resolution_minutes:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 525600
+          description: Tickets only.
+        warn_before_minutes: { type: integer, minimum: 0, maximum: 10080 }
+    SLAPolicyList:
+      type: object
+      required: [data]
+      example:
+        { data: [{ ticket_priority: null, first_response_minutes: 30, next_response_minutes: 60, resolution_minutes: 1440,
+          warn_before_minutes: 15 }] }
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/SLAPolicy" } }
+    SetSLAPoliciesRequest:
+      type: object
+      required: [policies]
+      example:
+        { policies: [{ ticket_priority: null, first_response_minutes: 30, next_response_minutes: 60, resolution_minutes: 1440,
+          warn_before_minutes: 15 }, { ticket_priority: urgent, first_response_minutes: 10, next_response_minutes: 20,
+          resolution_minutes: 240, warn_before_minutes: 5 }] }
+      properties:
+        policies: { type: array, maxItems: 5, items: { $ref: "#/components/schemas/SLAPolicy" } }
+    SLAClock:
+      type: object
+      required: [id, kind, state, target_minutes, started_at, due_at, breached, breached_at, met_at]
+      example:
+        { id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000021, kind: first_response, state: running, target_minutes: 30,
+          started_at: "2026-12-21T09:10:00Z", due_at: "2026-12-21T09:40:00Z", breached: false, breached_at: null,
+          met_at: null }
+      properties:
+        id: { type: string, format: uuid }
+        kind:
+          type: string
+          enum: [first_response, next_response, resolution]
+          x-enum-varnames: [SLAFirstResponse, SLANextResponse, SLAResolution]
+        state:
+          type: string
+          enum: [running, paused, met, breached, stopped]
+          x-enum-varnames: [SLAClockRunning, SLAClockPaused, SLAClockMet, SLAClockBreached, SLAClockStopped]
+        target_minutes: { type: integer }
+        started_at: { type: string, format: date-time }
+        due_at: { type: [string, "null"], format: date-time, description: "While the clock runs: when the target passes." }
+        breached: { type: boolean }
+        breached_at: { type: [string, "null"], format: date-time }
+        met_at: { type: [string, "null"], format: date-time }
+    ServiceWindow:
+      type: object
+      required: [open, expires_at]
+      example: { open: true, expires_at: "2026-12-22T09:10:00Z" }
+      properties:
+        open: { type: boolean }
+        expires_at: { type: [string, "null"], format: date-time }
+    SLAStatus:
+      type: object
+      required: [clocks, window]
+      properties:
+        clocks: { type: array, items: { $ref: "#/components/schemas/SLAClock" } }
+        window:
+          oneOf: [{ $ref: "#/components/schemas/ServiceWindow" }, { type: "null" }]
+    SLAStatusResponse:
+      type: object
+      required: [data]
+      example:
+        { data: { clocks: [{ id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000021, kind: first_response, state: running,
+          target_minutes: 30, started_at: "2026-12-21T09:10:00Z", due_at: "2026-12-21T09:40:00Z", breached: false,
+          breached_at: null, met_at: null }], window: { open: true, expires_at: "2026-12-22T09:10:00Z" } } }
+      properties:
+        data: { $ref: "#/components/schemas/SLAStatus" }
+    SLAReportRow:
+      type: object
+      required: [day, department_id, assignee_id, breaches]
+      example: { day: "2026-12-21", department_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f, assignee_id: null, breaches: 3 }
+      properties:
+        day: { type: string, format: date }
+        department_id: { type: string, format: uuid }
+        assignee_id: { type: [string, "null"], format: uuid }
+        breaches: { type: integer, format: int64 }
+    SLAReportList:
+      type: object
+      required: [data]
+      example: { data: [{ day: "2026-12-21", department_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f, assignee_id: null, breaches: 3 }] }
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/SLAReportRow" } }
+    TemplateDepartmentsInput:
+      type: object
+      required: [department_ids]
+      example: { department_ids: [0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f] }
+      properties:
+        department_ids: { type: array, maxItems: 100, items: { type: string, format: uuid } }
+    DepartmentRefList:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/DepartmentRef" }
+          example: [{ id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f, code: billing, name: Muhasebe }]
+        meta: { $ref: "#/components/schemas/Meta" }
+    ClassifierAnswer:
+      type: object
+      required: [department]
+      example: { department: billing, assignee: "ayse@example.com", note: "invoice question" }
+      properties:
+        department: { type: string, maxLength: 100, description: A department's code or id. }
+        assignee: { type: string, maxLength: 320, description: A member's user id or e-mail. }
+        note: { type: string, maxLength: 1000 }
+    RouteConversationResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: object
+          required: [conversation, routing_reason]
+          example: {"conversation": {"id": "019a8c2e-4f1b-7a0e-9c3d-5e7a1000000e", "contact": {"id": "019a8c2e-4f1b-7a09-9c3d-5e7a10000009", "phone": "+905321234567", "name": "Ayşe Yılmaz", "profile_name": "Ayşe", "opted_out": false, "ai_disabled": false}, "phone_number": {"id": "019a8c2e-4f1b-7a04-9c3d-5e7a10000004", "account_id": "019a8c2e-4f1b-7a0f-9c3d-5e7a1000000f", "display_phone_number": "+90 212 555 01 23", "verified_name": "Messora Demo"}, "status": "open", "assignee": {"id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007", "name": "Mehmet Kaya"}, "unread_count": 2, "last_message_at": "2026-11-25T08:41:00Z", "last_inbound_at": "2026-11-25T08:41:00Z", "window_open": true, "window_expires_at": "2026-11-26T08:41:00Z", "last_message": {"direction": "inbound", "type": "text", "body": "Siparişim ne zaman gelir?", "status": "received"}, "closed_at": null, "created_at": "2026-11-20T12:00:00Z", "owner_type": "human", "ai_mode": "suggest", "ai_status": "idle", "ai_status_detail": null, "ai_profile_id": "019a8c2e-4f1b-7a20-9c3d-5e7a10000020", "pending_handoff_id": null, "routing_state": "placed", "routing_reason": "external", "department": {"id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f", "code": "billing", "name": "Muhasebe"}}, "routing_reason": "external"}
+          properties:
+            conversation: { $ref: "#/components/schemas/Conversation" }
+            routing_reason: { type: string, enum: [external] }
+        meta: { $ref: "#/components/schemas/Meta" }
+    DepartmentClassifierTestInput:
+      type: object
+      required: [text]
+      example: { text: "Faturam yanlış geldi" }
+      properties:
+        text: { type: string, minLength: 1, maxLength: 1000 }
+        phone_number_id: { type: string, format: uuid, description: The receiving number the request names. }
+    DepartmentClassifierTestResult:
+      type: object
+      required: [outcome, latency_ms, http_status, answer, department]
+      example: { outcome: ok, latency_ms: 184, http_status: 200, answer: { department: billing },
+        department: { id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f, code: billing, name: Muhasebe } }
+      properties:
+        outcome: { type: string, enum: [ok, timeout, http_error, invalid_json, unknown_department] }
+        latency_ms: { type: integer }
+        http_status: { type: [integer, "null"] }
+        answer: { oneOf: [{ $ref: "#/components/schemas/ClassifierAnswer" }, { type: "null" }] }
+        department: { oneOf: [{ $ref: "#/components/schemas/DepartmentRef" }, { type: "null" }] }
+    DepartmentClassifierTestResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/DepartmentClassifierTestResult" }, meta: { $ref: "#/components/schemas/Meta" } }
+    DepartmentClassifier:
+      type: object
+      required: [url, mode, timeout_ms, wait_seconds, send_phone, contact_fields, secret_set, secret_preview, breaker_open_until]
+      example: { url: "https://crm.example.com/messora/route", mode: direct, timeout_ms: 3000, wait_seconds: 60, send_phone: true,
+        contact_fields: [customer_no], secret_set: true, secret_preview: "x9Kq", breaker_open_until: null }
+      properties:
+        url: { type: string }
+        mode: { type: string, enum: [direct, webhook] }
+        timeout_ms: { type: integer }
+        wait_seconds: { type: integer }
+        send_phone: { type: boolean }
+        contact_fields: { type: array, items: { type: string } }
+        secret_set: { type: boolean }
+        secret_preview: { type: [string, "null"], description: The secret's last four characters. }
+        breaker_open_until: { type: [string, "null"], format: date-time }
+    DepartmentClassifierResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/DepartmentClassifier" }, meta: { $ref: "#/components/schemas/Meta" } }
+    DepartmentClassifierInput:
+      type: object
+      required: [url, mode]
+      example: { url: "https://crm.example.com/messora/route", mode: direct, timeout_ms: 3000, send_phone: false, contact_fields: [customer_no] }
+      properties:
+        url: { type: string, maxLength: 2048 }
+        mode: { type: string, enum: [direct, webhook] }
+        timeout_ms: { type: integer, minimum: 500, maximum: 5000 }
+        wait_seconds: { type: integer, minimum: 10, maximum: 300 }
+        send_phone: { type: boolean }
+        contact_fields: { type: array, maxItems: 50, items: { type: string, maxLength: 100 } }
+    DepartmentClassifierSecretResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: object
+          required: [secret, classifier]
+          example: { secret: "mcls_example-signing-secret", classifier: { url: "https://crm.example.com/messora/route",
+            mode: direct, timeout_ms: 3000, wait_seconds: 60, send_phone: true, contact_fields: [], secret_set: true, secret_preview: "cret",
+            breaker_open_until: null } }
+          properties:
+            secret: { type: string, description: The new signing secret; shown once. }
+            classifier: { $ref: "#/components/schemas/DepartmentClassifier" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    DepartmentClassifierCall:
+      type: object
+      required: [id, conversation_id, mode, test, latency_ms, outcome, http_status, department_id, created_at]
+      example: { id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c90, conversation_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c91, mode: direct, test: false,
+        latency_ms: 240, outcome: ok, http_status: 200, department_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f, created_at: "2026-12-22T09:30:04Z" }
+      properties:
+        id: { type: string, format: uuid }
+        conversation_id: { type: [string, "null"], format: uuid }
+        mode: { type: string, enum: [direct, webhook] }
+        test: { type: boolean }
+        latency_ms: { type: integer }
+        outcome: { type: string, enum: [ok, timeout, http_error, invalid_json, unknown_department, breaker_open, late, not_member] }
+        http_status: { type: [integer, "null"] }
+        department_id: { type: [string, "null"], format: uuid }
+        created_at: { type: string, format: date-time }
+    DepartmentClassifierCallList:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/DepartmentClassifierCall" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    DepartmentSetup:
+      type: object
+      required: [completed_at, backfill]
+      example: { completed_at: "2026-12-22T09:30:00Z", backfill: { pending: 120, placed: 500 } }
+      properties:
+        completed_at: { type: [string, "null"], format: date-time }
+        backfill:
+          type: object
+          required: [pending, placed]
+          properties:
+            pending: { type: integer, description: Open conversations still without a department }
+            placed: { type: integer, description: Conversations the setup placed so far }
+    DepartmentSetupResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/DepartmentSetup" }, meta: { $ref: "#/components/schemas/Meta" } }
+    DepartmentSetupInput:
+      type: object
+      required: [default_department_id, ai_reply]
+      example: { default_department_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f, ai_reply: "off" }
+      properties:
+        default_department_id: { type: string, format: uuid }
+        ai_reply: { type: string, enum: ["on", "off"] }
+    DepartmentSetupResult:
+      type: object
+      required: [placed, by_reason]
+      example: { placed: 500, by_reason: { number: 120, tag: 30, default: 350 } }
+      properties:
+        placed: { type: integer, description: Conversations placed in the first batch }
+        by_reason:
+          type: object
+          required: [number, tag, default]
+          properties:
+            number: { type: integer }
+            tag: { type: integer }
+            default: { type: integer }
+    DepartmentSetupResultResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/DepartmentSetupResult" }, meta: { $ref: "#/components/schemas/Meta" } }
+    DepartmentRoutingResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/DepartmentRouting" }, meta: { $ref: "#/components/schemas/Meta" } }
     QuickReplyResponse:
       type: object
       required: [data, meta]
@@ -20443,7 +22584,7 @@ components:
         Tokens and cost are those of requests with the company's own keys; they
         are null when every request went to Messora AI, which is paid with AI
         credits.
-      required: [requests, replies, failed, input_tokens, output_tokens, cached_tokens, cache_write_tokens, cost, credits, avg_latency_ms]
+      required: [requests, replies, failed, input_tokens, output_tokens, cached_tokens, cache_write_tokens, cost, credits, avg_latency_ms, unsure_count]
       properties:
         requests: { type: integer, format: int64 }
         replies: { type: integer, format: int64, description: Successful reply and suggestion requests. }
@@ -20455,6 +22596,7 @@ components:
         cost: { type: [string, "null"], description: USD (requests priced in another currency are left out). }
         credits: { type: number, format: double, description: AI credits charged for Messora AI. }
         avg_latency_ms: { type: number }
+        unsure_count: { type: integer, format: int64, description: "Routing answers (purpose route) below the confidence threshold or unsure." }
 
     AIUsageGroup:
       allOf:
@@ -21178,6 +23320,25 @@ components:
         ai_status_detail: { type: [string, "null"], description: "Why the AI stopped (with error), e.g. disabled or rate_limited." }
         ai_profile_id: { type: [string, "null"], format: uuid }
         pending_handoff_id: { type: [string, "null"], format: uuid, description: An escalation nobody took yet (see /handoffs). }
+        department:
+          description: The department holding the conversation (Departments mode of the Departmanlar extension only).
+          oneOf:
+            - { $ref: "#/components/schemas/DepartmentRef" }
+            - { type: "null" }
+        routing_state:
+          type: string
+          enum: [none, pending, placed]
+          description: Department routing (Departments mode only); `pending` while it is being routed.
+        routing_reason:
+          type: [string, "null"]
+          enum: [sticky, number, tag, ai, external, default, manual, transfer, campaign, archive, null]
+          description: How it reached its department (Departments mode only).
+        access:
+          type: string
+          enum: [full, read_only]
+          description: >-
+            What the caller may do (Departments mode only): `read_only` after the conversation was
+            transferred away from the caller's department (replies and changes are refused).
     ConversationResponse:
       type: object
       required: [data, meta]
@@ -21603,7 +23764,7 @@ components:
         meta: { $ref: "#/components/schemas/Meta" }
     ConversationNote:
       type: object
-      required: [id, author_type, author, body, for_ai, created_at]
+      required: [id, author_type, author, body, for_ai, audience, created_at]
       properties:
         id: { type: string, format: uuid }
         author_type: { type: string, enum: [user, system, ai] }
@@ -21613,21 +23774,250 @@ components:
             - { type: "null" }
         body: { type: string }
         for_ai: { type: boolean, description: Given to the AI as an instruction from the team. }
+        audience: { $ref: "#/components/schemas/NoteAudience" }
+        department:
+          description: >-
+            The department of a department note (departments-notes). Only its
+            members and members who read every conversation see such a note
+            while the extension is active.
+          oneOf:
+            - { $ref: "#/components/schemas/DepartmentRef" }
+            - { type: "null" }
         created_at: { type: string, format: date-time }
       example:
         id: "0195f0c2-6b1e-7c4a-9d3e-2f1a4b5c6d7e"
         author_type: user
         author: { id: "0195f0c2-0000-7000-8000-000000000001", name: "Ayşe" }
-        body: "Müşteri VIP; kargo ücretini sorarsa ücretsiz olduğunu söyle."
+        body: "Müşteri VIP; kargo ücretini sorarsa ücretsiz olduğunu söyle. @satis"
         for_ai: true
+        audience: company
+        department: null
         created_at: "2026-11-25T14:30:00Z"
-    CreateConversationNoteRequest:
+    TicketStatus:
+      type: string
+      enum: [open, waiting_customer, waiting_internal, resolved, closed]
+      x-enum-varnames: [TicketOpen, TicketWaitingCustomer, TicketWaitingInternal, TicketResolved, TicketClosed]
+    TicketPriority:
+      type: string
+      enum: [low, normal, high, urgent]
+      x-enum-varnames: [TicketLow, TicketNormal, TicketHigh, TicketUrgent]
+    TicketContact:
+      type: object
+      required: [id, name, phone]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        phone: { type: [string, "null"] }
+    Ticket:
+      type: object
+      required: [id, number, subject, status, priority, department, assignee, contact, conversation_id, created_by,
+                 created_at, updated_at, resolved_at, closed_at]
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: integer, format: int64, description: "The company's ticket number, from 1001." }
+        subject: { type: string }
+        status: { $ref: "#/components/schemas/TicketStatus" }
+        priority: { $ref: "#/components/schemas/TicketPriority" }
+        department:
+          oneOf:
+            - { $ref: "#/components/schemas/DepartmentRef" }
+            - { type: "null" }
+        assignee:
+          oneOf:
+            - { $ref: "#/components/schemas/UserRef" }
+            - { type: "null" }
+        contact: { $ref: "#/components/schemas/TicketContact" }
+        conversation_id: { type: [string, "null"], format: uuid }
+        created_by: { type: [string, "null"], format: uuid }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        resolved_at: { type: [string, "null"], format: date-time }
+        closed_at: { type: [string, "null"], format: date-time }
+      example:
+        id: "019b2c3d-0000-7000-8000-000000000101"
+        number: 1001
+        subject: "Kargo hasarlı geldi"
+        status: open
+        priority: high
+        department: { id: "019b2c3d-0000-7000-8000-000000000201", code: "support", name: "Destek" }
+        assignee: { id: "019b2c3d-0000-7000-8000-000000000301", name: "Ayşe" }
+        contact: { id: "019b2c3d-0000-7000-8000-000000000401", name: "Mehmet", phone: "+905321234567" }
+        conversation_id: "019b2c3d-0000-7000-8000-000000000501"
+        created_by: "019b2c3d-0000-7000-8000-000000000301"
+        created_at: "2026-12-22T09:30:00Z"
+        updated_at: "2026-12-22T09:30:00Z"
+        resolved_at: null
+        closed_at: null
+    TicketResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/Ticket" }, meta: { $ref: "#/components/schemas/Meta" } }
+    TicketListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/Ticket" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    CreateTicketRequest:
+      type: object
+      additionalProperties: false
+      required: [subject, contact_id]
+      properties:
+        subject: { type: string, minLength: 1, maxLength: 200 }
+        priority: { $ref: "#/components/schemas/TicketPriority" }
+        contact_id: { type: string, format: uuid }
+        conversation_id: { type: string, format: uuid }
+        department_id: { type: string, format: uuid }
+        assignee_id: { type: string, format: uuid }
+      example:
+        subject: "Kargo hasarlı geldi"
+        priority: high
+        contact_id: "019b2c3d-0000-7000-8000-000000000401"
+        conversation_id: "019b2c3d-0000-7000-8000-000000000501"
+    UpdateTicketRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        subject: { type: string, minLength: 1, maxLength: 200 }
+        status: { $ref: "#/components/schemas/TicketStatus" }
+        priority: { $ref: "#/components/schemas/TicketPriority" }
+        department_id: { type: string, format: uuid }
+        clear_department: { type: boolean, description: Takes the ticket out of its department. }
+        assignee_id: { type: string, format: uuid }
+        clear_assignee: { type: boolean, description: Unassigns the ticket. }
+      example: { status: waiting_customer, priority: urgent }
+    TicketMessageRequest:
+      type: object
+      additionalProperties: false
+      required: [message]
+      properties:
+        message: { $ref: "#/components/schemas/ReplyRequest" }
+        phone_number_id:
+          type: string
+          format: uuid
+          description: The company's number to write from; required when the ticket has no conversation.
+      example:
+        phone_number_id: "019b2c3d-0000-7000-8000-000000000601"
+        message: { type: template, template: { name: order_update, language: tr } }
+    LinkTicketMessagesRequest:
+      type: object
+      additionalProperties: false
+      required: [message_ids]
+      properties:
+        message_ids: { type: array, minItems: 1, maxItems: 100, items: { type: string, format: uuid } }
+      example: { message_ids: ["019b2c3d-0000-7000-8000-000000000701"] }
+    TicketLinksResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: object
+          required: [linked, message_ids]
+          properties:
+            linked: { type: integer, description: How many of the messages were newly linked. }
+            message_ids: { type: array, items: { type: string, format: uuid }, description: Every message linked to the ticket. }
+        meta: { $ref: "#/components/schemas/Meta" }
+      example:
+        data: { linked: 1, message_ids: ["019b2c3d-0000-7000-8000-000000000701"] }
+        meta: { request_id: "req_01" }
+    TicketNote:
+      type: object
+      required: [id, author, body, audience, department, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        author:
+          oneOf:
+            - { $ref: "#/components/schemas/UserRef" }
+            - { type: "null" }
+        body: { type: string }
+        audience: { $ref: "#/components/schemas/NoteAudience" }
+        department:
+          oneOf:
+            - { $ref: "#/components/schemas/DepartmentRef" }
+            - { type: "null" }
+        created_at: { type: string, format: date-time }
+      example:
+        id: "019b2c3d-0000-7000-8000-000000000801"
+        author: { id: "019b2c3d-0000-7000-8000-000000000301", name: "Ayşe" }
+        body: "Değişim için depoya sorduk. @lojistik"
+        audience: company
+        department: null
+        created_at: "2026-12-22T09:40:00Z"
+    TicketNoteResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/TicketNote" }, meta: { $ref: "#/components/schemas/Meta" } }
+    TicketNoteListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/TicketNote" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    CreateTicketNoteRequest:
       type: object
       additionalProperties: false
       required: [body]
       properties:
         body: { type: string, minLength: 1, maxLength: 4000 }
+        audience:
+          description: department keeps the note within the ticket's department.
+          allOf: [{ $ref: "#/components/schemas/NoteAudience" }]
+      example: { body: "Depodan değişim onayı bekleniyor. @lojistik", audience: company }
+    TicketEvent:
+      type: object
+      required: [id, kind, actor_type, actor, data, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        kind:
+          type: string
+          enum: [created, status_changed, priority_changed, assignee_changed, department_changed, subject_changed,
+                 messages_linked, message_sent, note_added, archive_moved]
+        actor_type: { type: string, enum: [user, system, automation, api_key] }
+        actor:
+          oneOf:
+            - { $ref: "#/components/schemas/UserRef" }
+            - { type: "null" }
+        data: { type: object, additionalProperties: true }
+        created_at: { type: string, format: date-time }
+      example:
+        id: "019b2c3d-0000-7000-8000-000000000901"
+        kind: status_changed
+        actor_type: user
+        actor: { id: "019b2c3d-0000-7000-8000-000000000301", name: "Ayşe" }
+        data: { from: open, to: waiting_customer }
+        created_at: "2026-12-22T09:45:00Z"
+    TicketEventListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/TicketEvent" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    NoteAudience:
+      type: string
+      description: >-
+        Who sees an internal note: everyone who can read the conversation
+        (company) or the conversation's department (department, with the
+        departments-notes extension).
+      enum: [company, department]
+    CreateConversationNoteRequest:
+      type: object
+      additionalProperties: false
+      required: [body]
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          description: >-
+            "@name" mentions a member; with the departments-notes extension
+            "@code" mentions a department, whose members who can read the
+            conversation are notified.
         for_ai: { type: boolean, default: false }
+        audience:
+          description: >-
+            department keeps the note within the conversation's department
+            (departments-notes); ignored without the extension.
+          allOf: [{ $ref: "#/components/schemas/NoteAudience" }]
     ConversationNoteResponse:
       type: object
       required: [data, meta]
@@ -21642,7 +24032,8 @@ components:
       type: string
       enum: [handed_to_ai, handed_to_human, ai_mode_changed, assignee_changed, closed, reopened, note_added, ai_action, ai_reply_sent,
              ai_draft_created, ai_draft_decided, ai_error, escalation, handoff_accepted, automation_started, automation_completed,
-             automation_failed, message_sent, message_failed, contact_ai_disabled, contact_ai_enabled, profile_completed]
+             automation_failed, message_sent, message_failed, contact_ai_disabled, contact_ai_enabled, profile_completed, transferred,
+             ai_profile_changed, automation_refused]
     ConversationActivity:
       type: object
       required: [id, kind, actor_type, actor_name, data, created_at]
@@ -22015,6 +24406,8 @@ components:
         send_rate: { type: [number, "null"], format: double, description: Measured rate in messages per second. }
         eta_seconds: { type: [integer, "null"], format: int64, description: Estimated time left at the measured rate. }
         reaction_map: { $ref: "#/components/schemas/ReactionMap" }
+        reply_department_id: { type: [string, "null"], format: uuid, description: "Departments mode: replies to the campaign go to this department while the reply window runs." }
+        reply_window_hours: { type: integer, minimum: 1, maximum: 720, description: "Hours after a message of the campaign reached the customer during which a reply goes to reply_department_id." }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
 
@@ -22049,6 +24442,8 @@ components:
         priority: { $ref: "#/components/schemas/CampaignPriority" }
         max_mps: { type: number, format: double, exclusiveMinimum: 0, maximum: 1000, description: Rate cap in messages per second. }
         reaction_map: { $ref: "#/components/schemas/ReactionMap" }
+        reply_department_id: { type: string, format: uuid, description: "Departments mode only (422 otherwise): replies go to this active department." }
+        reply_window_hours: { type: integer, minimum: 1, maximum: 720, description: "How long replies go to reply_department_id (default 72)." }
 
     UpdateCampaignRequest:
       example:
@@ -22071,6 +24466,9 @@ components:
         max_mps: { type: number, format: double, exclusiveMinimum: 0, maximum: 1000 }
         clear_max_mps: { type: boolean }
         reaction_map: { $ref: "#/components/schemas/ReactionMap" }
+        reply_department_id: { type: string, format: uuid, description: "Departments mode only (422 otherwise): replies go to this active department." }
+        clear_reply_department: { type: boolean, description: Replies follow the normal routing again. }
+        reply_window_hours: { type: integer, minimum: 1, maximum: 720 }
 
     CampaignEventItem:
       example:
@@ -23136,7 +25534,9 @@ components:
       description: >-
         One step: reply, send_template, add_tag, remove_tag, add_to_group, set_field,
         condition (with if/then/else), http_request, send_email, delay, assign,
-        close_conversation, mute, handoff_to_ai, handoff_to_human, add_internal_note, and the
+        close_conversation, mute, handoff_to_ai, handoff_to_human, add_internal_note,
+        transfer_to_department (department_id, note; Departments mode: the conversation moves as a
+        transfer by the automation; without the extension the step fails with extension_inactive), and the
         AI steps ai_generate_message, ai_analyze_message, ai_detect_intent, ai_extract_fields,
         ai_classify_segment, ai_auto_reply, ai_route_to_agent, ai_build_profile, and
         extension_action (extension, action, connection_id, params: an installed extension acts in
@@ -23144,7 +25544,9 @@ components:
         HTTP, e-mail, message and AI steps accept retry {max, backoff}. Text values accept
         placeholders such as {{name}}, {{first_name}}, {{var1}}, {{message}}, {{var:<name>}} (run
         variables AI steps produce) and {{event:<key>}} (the values of an extension event). See
-        docs/AUTOMATIONS.md.
+        docs/AUTOMATIONS.md. In Departments mode an assign step naming somebody outside the
+        conversation's department fails with assignee_not_in_department and changes nothing; conditions
+        can test conversation.department (equals / not_equals a department code).
       required: [type]
       additionalProperties: true
       properties:
@@ -23394,21 +25796,35 @@ components:
       description: See docs/WEBHOOKS.md for each payload.
       enum: [message.received, message.status, conversation.assigned, conversation.closed, conversation.reopened,
              campaign.completed, campaign.failed, campaign.cancelled, contact.created, contact.updated,
-             contact.opted_out, contact.opted_in, template.status]
+             contact.opted_out, contact.opted_in, template.status, approval.requested, approval.decided,
+             department.created, department.updated, department.archived, conversation.routed,
+             conversation.routing_requested, conversation.transferred, ticket.created, ticket.updated,
+             ticket.status_changed, sla.warning, sla.breached]
       x-enum-varnames: [WebhookMessageReceived, WebhookMessageStatus, WebhookConversationAssigned, WebhookConversationClosed,
                         WebhookConversationReopened, WebhookCampaignCompleted, WebhookCampaignFailed, WebhookCampaignCancelled,
                         WebhookContactCreated, WebhookContactUpdated, WebhookContactOptedOut, WebhookContactOptedIn,
-                        WebhookTemplateStatus]
+                        WebhookTemplateStatus, WebhookApprovalRequested, WebhookApprovalDecided, WebhookDepartmentCreated,
+                        WebhookDepartmentUpdated, WebhookDepartmentArchived, WebhookConversationRouted,
+                        WebhookConversationRoutingRequested, WebhookConversationTransferred, WebhookTicketCreated,
+                        WebhookTicketUpdated, WebhookTicketStatusChanged, WebhookSLAWarning, WebhookSLABreached]
 
     WebhookEventTypeInfo:
       example:
         type: message.received
         description: A customer sent a message.
+        available: true
+        extension: null
       type: object
-      required: [type, description]
+      required: [type, description, available, extension]
       properties:
         type: { $ref: "#/components/schemas/WebhookEventType" }
         description: { type: string }
+        available:
+          type: boolean
+          description: >-
+            False while the extension the event belongs to is not active: nothing emits it; endpoints keep the
+            subscription (shown as paused) and receive it again once the extension is active.
+        extension: { type: [string, "null"], description: The extension the event comes with (null for the core). }
 
     WebhookEndpoint:
       example:

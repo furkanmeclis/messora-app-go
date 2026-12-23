@@ -9,8 +9,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/furkanmeclis/messora-app-go/internal/modules/alerts"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/ratelimit"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
 // Options configure the service.
@@ -25,6 +27,9 @@ type Options struct {
 	// Alerts tells the platform admins about a new (or regressed) issue.
 	Alerts alerts.Raiser
 	Logger *slog.Logger
+	// Viewer describes the caller as a viewer of the inbox (nil: without
+	// Departments mode).
+	Viewer func(ctx context.Context, p *principal.Principal) (conversations.Viewer, error)
 }
 
 // Service is the module's logic.

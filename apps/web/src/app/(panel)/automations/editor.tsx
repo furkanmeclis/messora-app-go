@@ -768,6 +768,9 @@ function Editor({
                 users: new Map(
                     (options.users ?? [options.me]).map((u) => [u.id, u.label]),
                 ),
+                departments: new Map(
+                    (options.departments ?? []).map((d) => [d.id, d.label]),
+                ),
                 extensions: options.extensions,
             },
             readOnly,

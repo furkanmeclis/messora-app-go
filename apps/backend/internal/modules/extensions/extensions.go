@@ -100,6 +100,8 @@ type Service struct {
 	decorateOffers func(ctx context.Context, offers map[string]*api.ExtensionOffer) error
 	// texts keeps the names and summaries the search reads (search.go).
 	texts textCache
+	// hooks are the modules' install and uninstall hooks (statehooks.go).
+	hooks stateHooks
 }
 
 // New returns the service.

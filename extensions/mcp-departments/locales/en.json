@@ -1,0 +1,12 @@
+{
+  "name": "MCP: departments",
+  "summary": "AI apps see departments and transfer conversations.",
+  "description": "AI apps read your departments and their members, see where a conversation is and transfer it to another department. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in the AI assistant, always within the member’s role. Needs MCP and Departments.",
+  "privacy.purpose.to_app": "The AI app a member connects receives departments, their members and transfer history when it calls this pack’s tools; what it changes, it changes as that member.",
+  "privacy.role": "You are the controller of your workspace’s data and Messora processes it on your behalf, as for the rest of your workspace.",
+  "privacy.not.sell": "Messora never sells your data or shares it for advertising.",
+  "privacy.not.train": "Messora does not use your data to train AI models.",
+  "privacy.not.mcp_role": "A connected app can do only what the member’s role allows, and only with the packs your workspace installed.",
+  "privacy.location.ai_app": "The AI app a member of your workspace connects (for example Claude, ChatGPT or Cursor) and its provider",
+  "privacy.responsibility": "Connect only AI apps you trust: the app’s provider receives what its tools read, under your own agreement with that provider. Members connect apps with their own account and role, and you can disconnect any app in the panel."
+}

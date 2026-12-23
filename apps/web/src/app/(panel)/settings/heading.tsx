@@ -4,6 +4,7 @@ import { PageHeading } from '../panel-header';
 
 export type SettingsPageKey =
     | 'general'
+    | 'approvals'
     | 'regional'
     | 'security'
     | 'plan'

@@ -72,7 +72,8 @@ LIMIT @lim;
 
 -- name: AIUsageSummary :many
 -- Usage between @from (inclusive) and @to (exclusive) grouped by @group_by
--- (model | provider | purpose | campaign | day | total). Costs are summed
+-- (model | provider | purpose | campaign | department | day | total),
+-- of one purpose when @purpose is set. Costs are summed
 -- per currency. Calls with Messora's keys are one group, 'messora_ai'
 -- (ai.SystemKey): companies never see their provider or model. Calls
 -- refused before a key was chosen (no provider kind) count there too. For
@@ -86,6 +87,7 @@ SELECT (CASE @group_by::text
                                       ELSE coalesce(u.provider_id::text, u.provider_kind) END
             WHEN 'purpose' THEN u.purpose
             WHEN 'campaign' THEN coalesce(u.campaign_id::text, '')
+            WHEN 'department' THEN coalesce(u.department_id::text, '')
             WHEN 'day' THEN to_char(u.created_at AT TIME ZONE @time_zone::text, 'YYYY-MM-DD')
             ELSE '' END)::text AS key,
        count(*)::bigint AS requests,
@@ -103,9 +105,11 @@ SELECT (CASE @group_by::text
        count(*) FILTER (WHERE u.cost IS NOT NULL AND u.currency <> 'USD'
                           AND u.provider_kind <> '' AND u.key_source IS DISTINCT FROM 'platform')::bigint AS other_currency,
        coalesce(avg(u.latency_ms) FILTER (WHERE u.status = 'ok'), 0)::float8 AS avg_latency_ms,
-       count(DISTINCT u.conversation_id) FILTER (WHERE u.purpose = 'reply')::bigint AS ai_conversations
+       count(DISTINCT u.conversation_id) FILTER (WHERE u.purpose = 'reply')::bigint AS ai_conversations,
+       count(*) FILTER (WHERE u.route_outcome = 'unsure')::bigint AS unsure_count
 FROM ai_usage u
 WHERE u.created_at >= @from_at AND u.created_at < @to_at
+  AND (sqlc.narg(purpose)::text IS NULL OR u.purpose = sqlc.narg(purpose)::text)
 GROUP BY 1
 ORDER BY 1;
 

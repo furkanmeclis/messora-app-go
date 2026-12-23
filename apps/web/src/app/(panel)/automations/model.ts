@@ -691,6 +691,7 @@ export type StepType =
     | 'send_email'
     | 'delay'
     | 'assign'
+    | 'transfer_to_department'
     | 'close_conversation'
     | 'mute'
     | 'handoff_to_ai'
@@ -730,6 +731,7 @@ export function isAIStep(type: string): boolean {
 export function stepExtension(type: string): string | null {
     if (isAIStep(type) || type === 'handoff_to_ai') return 'ai-agents';
     if (type === 'http_request') return 'webhooks';
+    if (type === 'transfer_to_department') return 'departments';
     return null;
 }
 
@@ -792,6 +794,7 @@ export const STEP_TYPES: { type: StepType; category: Category }[] = [
     { type: 'add_to_group', category: 'data' },
     { type: 'set_field', category: 'data' },
     { type: 'assign', category: 'data' },
+    { type: 'transfer_to_department', category: 'data' },
     { type: 'close_conversation', category: 'data' },
     { type: 'handoff_to_human', category: 'data' },
     { type: 'handoff_to_ai', category: 'data' },
@@ -936,6 +939,9 @@ export type EditorStep = {
     subject?: string;
     seconds?: number;
     assignee_id?: string;
+    /** transfer_to_department: the target and the transfer note. */
+    department_id?: string;
+    note?: string;
     /** add_internal_note: the AI reads the note as an instruction. */
     for_ai?: boolean;
     /** handoff_to_ai: auto_reply | awaiting_approval. */
@@ -1060,6 +1066,8 @@ export function stepFromApi(raw: AutomationStep, id: string): EditorStep {
         subject: str(s.subject),
         seconds: typeof s.seconds === 'number' ? s.seconds : undefined,
         assignee_id: str(s.assignee_id),
+        department_id: str(s.department_id),
+        note: str(s.note),
         for_ai: typeof s.for_ai === 'boolean' ? s.for_ai : undefined,
         mode: str(s.mode),
         prompt: str(s.prompt),
@@ -1206,6 +1214,15 @@ function baseToApi(s: EditorStep): AutomationStep {
             return s.assignee_id
                 ? { id, type, assignee_id: s.assignee_id }
                 : { id, type };
+        case 'transfer_to_department':
+            return s.note?.trim()
+                ? {
+                      id,
+                      type,
+                      department_id: s.department_id ?? '',
+                      note: s.note,
+                  }
+                : { id, type, department_id: s.department_id ?? '' };
         case 'handoff_to_human':
         case 'ai_route_to_agent': {
             const out: AutomationStep = { id, type };
@@ -1325,6 +1342,8 @@ export function newStep(type: StepType, id = newStepId()): EditorStep {
             return { id, type, seconds: 86400 };
         case 'assign':
             return { id, type, assignee_id: '' };
+        case 'transfer_to_department':
+            return { id, type, department_id: '', note: '' };
         case 'handoff_to_human':
         case 'ai_route_to_agent':
             return { id, type, assignee_id: '', text: '' };
@@ -1444,6 +1463,12 @@ export function stepProblems(
         add('variable', 'automations.problems.variable');
     }
     switch (s.type) {
+        case 'transfer_to_department':
+            if (!s.department_id)
+                add('department_id', 'automations.problems.department');
+            if ((s.note?.length ?? 0) > 2000)
+                add('note', 'automations.problems.handoffNote');
+            break;
         case 'add_internal_note':
             if (!s.text?.trim() || (s.text?.length ?? 0) > 4000)
                 add('text', 'automations.problems.note');
@@ -1585,6 +1610,7 @@ export function summarizeStep(
     lookup: {
         groups?: Map<string, string>;
         users?: Map<string, string>;
+        departments?: Map<string, string>;
         extensions?: readonly ExtensionPoints[];
     } = {},
 ): string {
@@ -1636,6 +1662,10 @@ export function summarizeStep(
                 ? (lookup.users?.get(s.assignee_id) ??
                       t('automations.fields.anotherUser'))
                 : t('automations.fields.unassign');
+        case 'transfer_to_department':
+            return s.department_id
+                ? (lookup.departments?.get(s.department_id) ?? '…')
+                : t('automations.node.empty');
         case 'close_conversation':
             return t('automations.steps.close_conversation.hint');
         case 'handoff_to_human':
@@ -1802,6 +1832,7 @@ export const CONDITION_FIELDS: { value: string; ops: string[] }[] = [
     { value: 'contact.ad_source_id', ops: TAG_OPS },
     { value: 'conversation.window_open', ops: BOOL_OPS },
     { value: 'conversation.replied_from_phone', ops: BOOL_OPS },
+    { value: 'conversation.department', ops: TAG_OPS },
     { value: 'event.tag', ops: TEXT_OPS },
     { value: 'event.status', ops: TEXT_OPS },
     { value: 'event.subscription', ops: TEXT_OPS },

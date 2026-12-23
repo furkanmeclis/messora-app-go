@@ -133,5 +133,9 @@ const errors: Messages['errors'] = {
         'Bu eklenti duraklatılmış. Bir yönetici web panelinden devam ettirebilir.',
     extensionRequiresInactive:
         'Bu eklenti etkin olmayan başka bir eklentiye ihtiyaç duyuyor.',
+    CONVERSATION_READ_ONLY:
+        'Bu konuşmayı okuyabilirsiniz ama üzerinde işlem yapamazsınız: başka bir departmana aktarıldı.',
+    DEPARTMENTS_MODE_OFF: 'Önce departman kurulumunu tamamlayın.',
+    CONVERSATION_TAKEN: 'Bu görüşmeyi başka biri aldı.',
 };
 export default errors;

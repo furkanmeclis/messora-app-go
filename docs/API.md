@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-84 operations.
+125 operations.
 
 ## Messaging
 
@@ -168,11 +168,62 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 
 ## More
 
+### Departments
+
+| Method | Path | Summary | Scope | Rate limit |
+|---|---|---|---|---|
+| POST | `/conversations/{conversationId}/route` | Answer a routing request with the conversation's department | `conversations.route` | 300/min per key |
+| GET | `/conversations/{conversationId}/sla` | The conversation's SLA clocks and service window | `conversations.read` | 300/min per key |
+| POST | `/conversations/{conversationId}/transfer` | Transfer the conversation to another department | `conversations.transfer` | 300/min per key |
+| GET | `/conversations/{conversationId}/transfers` | The conversation's department history | `conversations.read`, `conversations.read_all` | 300/min per key |
+| GET | `/departments` | The workspace's departments | `departments.read` | 300/min per key |
+| POST | `/departments` | Create a department | `departments.manage` | 300/min per key |
+| GET | `/departments/classifier` | The external classifier of Departments mode | `departments.manage` | 300/min per key |
+| PUT | `/departments/classifier` | Change the external classifier | `departments.manage` | 300/min per key |
+| GET | `/departments/classifier/calls` | The classifier's recent calls | `departments.manage` | 300/min per key |
+| POST | `/departments/classifier/rotate-secret` | Rotate the classifier's signing secret | `departments.manage` | 300/min per key |
+| POST | `/departments/classifier/test` | Try the classifier with a sample message | `departments.manage` | 300/min per key |
+| GET | `/departments/reports/presence` | Time per member and status | `departments.manage` | 300/min per key |
+| GET | `/departments/routing` | The routing chain of Departments mode | `departments.read` | 300/min per key |
+| PUT | `/departments/routing` | Change the routing chain | `departments.manage` | 300/min per key |
+| GET | `/departments/settings` | The Departmanlar settings | `departments.read` | 300/min per key |
+| PATCH | `/departments/settings` | Change the Departmanlar settings | `departments.manage` | 300/min per key |
+| GET | `/departments/setup` | The setup of Departments mode | `departments.read` | 300/min per key |
+| POST | `/departments/setup/complete` | Finish the setup and start Departments mode | `departments.manage` | 300/min per key |
+| GET | `/departments/{departmentId}` | One department with its members | `departments.read` | 300/min per key |
+| PATCH | `/departments/{departmentId}` | Change a department | `departments.manage` | 300/min per key |
+| DELETE | `/departments/{departmentId}` | Delete a department that never held anything | `departments.manage` | 300/min per key |
+| POST | `/departments/{departmentId}/archive` | Archive a department and move its open work | `departments.manage` | 300/min per key |
+| POST | `/departments/{departmentId}/default` | Make a department the default | `departments.manage` | 300/min per key |
+| PUT | `/departments/{departmentId}/members` | Set a department's members | `departments.manage` | 300/min per key |
+| GET | `/departments/{departmentId}/presence` | The department's members and their status | `departments.read` | 300/min per key |
+| POST | `/departments/{departmentId}/restore` | Restore an archived department | `departments.manage` | 300/min per key |
+| GET | `/departments/{departmentId}/sla-policies` | The department's SLA targets | `departments.read` | 300/min per key |
+| PUT | `/departments/{departmentId}/sla-policies` | Replace the department's SLA targets | `departments.manage` | 300/min per key |
+| GET | `/sla/report` | Missed targets per day, department and member | `departments.manage` | 300/min per key |
+| PUT | `/templates/{templateId}/departments` | Open a template to departments | `departments.manage` | 300/min per key |
+
 ### Search
 
 | Method | Path | Summary | Scope | Rate limit |
 |---|---|---|---|---|
 | GET | `/search` | Search the workspace | `search.read` | 300/min per key |
+
+### Tickets
+
+| Method | Path | Summary | Scope | Rate limit |
+|---|---|---|---|---|
+| GET | `/conversations/{conversationId}/tickets` | The conversation's tickets the caller may see, newest first | `tickets.read` | 300/min per key |
+| GET | `/tickets` | Tickets visible to the caller, newest first | `tickets.read` | 300/min per key |
+| POST | `/tickets` | Open a ticket | `tickets.manage` | 300/min per key |
+| GET | `/tickets/{ticketId}` | A ticket | `tickets.read` | 300/min per key |
+| PATCH | `/tickets/{ticketId}` | Change a ticket | `tickets.manage` | 300/min per key |
+| GET | `/tickets/{ticketId}/events` | The ticket's history, oldest first | `tickets.read` | 300/min per key |
+| POST | `/tickets/{ticketId}/links` | Link messages to a ticket | `tickets.manage` | 300/min per key |
+| POST | `/tickets/{ticketId}/messages` | Write to the ticket's contact | `tickets.manage + conversations.reply` | 300/min per key |
+| GET | `/tickets/{ticketId}/notes` | The ticket's internal notes, newest first | `tickets.read` | 300/min per key |
+| POST | `/tickets/{ticketId}/notes` | Add an internal note to a ticket | `tickets.manage` | 300/min per key |
+| GET | `/tickets/{ticketId}/sla` | The ticket's resolution clock | `tickets.read` | 300/min per key |
 
 ## Partner API
 

@@ -14,6 +14,7 @@ const settingsNav: Messages['settingsNav'] = {
         notifications: 'Notifiche',
     },
     items: {
+        approvals: 'Approvazioni',
         iys: 'İYS',
         general: 'Generali',
         regional: 'Lingua e ora',
@@ -46,6 +47,11 @@ const settingsNav: Messages['settingsNav'] = {
         notifications: 'Notifiche predefinite',
     },
     pages: {
+        approvals: {
+            title: 'Approvazioni',
+            description:
+                'Richieste di modelli in attesa di un titolare o amministratore.',
+        },
         iys: {
             title: 'İYS',
             description:

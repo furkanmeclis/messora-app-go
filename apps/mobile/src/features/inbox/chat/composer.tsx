@@ -32,6 +32,7 @@ import {
 
 import { errorMessage } from '@/api/error-message';
 import { useCan, useMe, useUsers } from '@/api/use-api';
+import { useDepartmentsMode } from '@/features/departments/api';
 import { useHaptics } from '@/design/haptics';
 import { useTheme } from '@/design/theme';
 import { useFetchLibraryAsset, type MediaAsset } from '@/features/library/api';
@@ -45,6 +46,7 @@ import { libraryReply } from '../library-reply';
 import {
     insertMention,
     matchMembers,
+    mentionCandidates,
     mentionAt,
     type Member,
 } from '../mentions';
@@ -189,14 +191,22 @@ export function ChatComposer({
         renderQuickReply(body, contactName, me.data?.user.name ?? '');
     const signalTyping = useTypingSignal(conversationId);
     const users = useUsers();
+    const departments = useDepartmentsMode();
+    // Departments mode with department notes: "@code" mentions a department.
+    const notesOn =
+        me.data?.tenant?.plan?.extensions?.['departments-notes'] === 'active';
     const members: Member[] = useMemo(
         () =>
-            (users.data ?? []).map((u) => ({
-                id: u.id,
-                name: u.name,
-                email: u.email,
-            })),
-        [users.data],
+            mentionCandidates(
+                (users.data ?? []).map((u) => ({
+                    id: u.id,
+                    name: u.name,
+                    email: u.email,
+                })),
+                departments?.departments ?? [],
+                notesOn,
+            ),
+        [users.data, departments, notesOn],
     );
     const onVoiceState = useCallback((s: VoiceState) => setVoice(s), []);
 
@@ -464,7 +474,9 @@ export function ChatComposer({
                                         { color: colors.textMuted },
                                     ]}
                                 >
-                                    {m.email}
+                                    {m.department
+                                        ? `@${m.name} · ${m.department}`
+                                        : m.email}
                                 </Text>
                             </View>
                         </Pressable>
