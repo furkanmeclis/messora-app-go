@@ -1601,6 +1601,14 @@ type MediaFile struct {
 	TenantID    uuid.UUID
 }
 
+type MediaFolder struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	Path      string
+	CreatedBy *uuid.UUID
+	CreatedAt time.Time
+}
+
 type MemberStatus struct {
 	TenantID  uuid.UUID
 	UserID    uuid.UUID

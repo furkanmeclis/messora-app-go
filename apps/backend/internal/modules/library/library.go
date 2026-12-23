@@ -498,7 +498,11 @@ func cleanName(n string) (string, error) {
 }
 
 func cleanFolder(f string) (string, error) {
-	f = strings.Trim(strings.TrimSpace(f), "/")
+	parts := strings.Split(f, "/")
+	for i := range parts {
+		parts[i] = strings.TrimSpace(parts[i])
+	}
+	f = strings.Join(slices.DeleteFunc(parts, func(p string) bool { return p == "" }), "/")
 	if utf8.RuneCountInString(f) > 120 || strings.ContainsAny(f, "\\\x00") {
 		return "", apperr.Validation("folder", "A folder name is at most 120 characters.")
 	}

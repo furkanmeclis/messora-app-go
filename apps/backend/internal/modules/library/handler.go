@@ -89,6 +89,63 @@ func (h *Handler) UpdateLibrarySettings(w http.ResponseWriter, r *http.Request) 
 	httpx.JSON(w, r, http.StatusOK, api.LibrarySettings{ShareByDefault: v.ShareByDefault})
 }
 
+func toAPIFolder(f Folder) api.MediaFolder {
+	return api.MediaFolder{Path: f.Path, Files: f.Files, CanEdit: f.CanEdit}
+}
+
+// ListMediaFolders implements api.ServerInterface.
+func (h *Handler) ListMediaFolders(w http.ResponseWriter, r *http.Request) {
+	rows, err := h.svc.Folders(r.Context())
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	out := make([]api.MediaFolder, len(rows))
+	for i, f := range rows {
+		out[i] = toAPIFolder(f)
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// CreateMediaFolder implements api.ServerInterface.
+func (h *Handler) CreateMediaFolder(w http.ResponseWriter, r *http.Request) {
+	var req api.MediaFolderCreate
+	if err := httpx.Decode(r, &req); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	f, err := h.svc.CreateFolder(r.Context(), req.Path)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusCreated, toAPIFolder(f))
+}
+
+// RenameMediaFolder implements api.ServerInterface.
+func (h *Handler) RenameMediaFolder(w http.ResponseWriter, r *http.Request) {
+	var req api.MediaFolderRename
+	if err := httpx.Decode(r, &req); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	f, err := h.svc.RenameFolder(r.Context(), req.Path, req.NewPath)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, toAPIFolder(f))
+}
+
+// DeleteMediaFolder implements api.ServerInterface.
+func (h *Handler) DeleteMediaFolder(w http.ResponseWriter, r *http.Request, p api.DeleteMediaFolderParams) {
+	if err := h.svc.DeleteFolder(r.Context(), p.Path); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.NoContent(w)
+}
+
 // ListMediaAssets implements api.ServerInterface.
 func (h *Handler) ListMediaAssets(w http.ResponseWriter, r *http.Request, p api.ListMediaAssetsParams) {
 	f := Filter{Q: p.Q, Folder: p.Folder, Tag: p.Tag, Owner: p.OwnerId}

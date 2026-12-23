@@ -7,7 +7,13 @@ import {
     pickProblem,
     uploadPercent,
     kindOfMime,
-    matchesFilter,
+    folderNameProblem,
+    folderTrail,
+    folderTree,
+    inFolder,
+    libraryPlace,
+    parentFolder,
+    placeQuery,
     parseTags,
     setSave,
     setShare,
@@ -207,23 +213,8 @@ test('upload query', () => {
     assert.equal(p.has('folder'), false);
 });
 
-test('tags, filters and in-use details', () => {
+test('tags and in-use details', () => {
     assert.deepEqual(parseTags('Kış, indirim,,kış '), ['kış', 'indirim']);
-    const a = {
-        ...img({ name: 'Winter.jpg' }),
-        tags: ['sale'],
-        folder: 'Campaigns',
-        owner_id: 'u1',
-        visibility: 'team' as const,
-    };
-    assert.equal(matchesFilter(a, {}), true);
-    assert.equal(matchesFilter(a, { q: 'winter' }), true);
-    assert.equal(matchesFilter(a, { q: 'sale' }), true);
-    assert.equal(matchesFilter(a, { q: 'summer' }), false);
-    assert.equal(matchesFilter(a, { kind: 'video' }), false);
-    assert.equal(matchesFilter(a, { folder: 'Campaigns', tag: 'sale' }), true);
-    assert.equal(matchesFilter(a, { visibility: 'private' }), false);
-    assert.equal(matchesFilter(a, { owner: 'u2' }), false);
     assert.deepEqual(
         usesFromDetails([
             { field: 'campaign', code: 'c1', message: 'Winter' },
@@ -231,6 +222,63 @@ test('tags, filters and in-use details', () => {
         ]),
         [{ kind: 'campaign', id: 'c1', label: 'Winter' }],
     );
+});
+
+test('folders form a tree with their parents and counts', () => {
+    const f = (path: string, files = 0, can_edit = true) => ({
+        path,
+        files,
+        can_edit,
+    });
+    const tree = folderTree(
+        [f('Zam', 1), f('Çay/Yeşil', 2, false), f('Ceviz'), f('Çay/Siyah', 3)],
+        'tr-TR',
+        false,
+    );
+    assert.deepEqual(
+        tree.map((x) => [x.path, x.files, x.can_edit]),
+        [
+            ['Ceviz', 0, true],
+            // Only its subfolders name it.
+            ['Çay', 5, false],
+            ['Çay/Siyah', 3, true],
+            ['Çay/Yeşil', 2, false],
+            ['Zam', 1, true],
+        ],
+    );
+    assert.deepEqual(folderTrail('a/b/c'), ['a', 'a/b', 'a/b/c']);
+    assert.deepEqual(folderTrail(''), []);
+    assert.equal(parentFolder('a/b'), 'a');
+    assert.equal(parentFolder('a'), '');
+    assert.equal(inFolder('Yaz 2', 'Yaz'), false);
+    assert.equal(inFolder('Yaz/2', 'Yaz'), true);
+    // A new name is checked against its neighbours only.
+    assert.equal(folderNameProblem('siyah', 'Çay', tree), 'exists');
+    assert.equal(folderNameProblem('siyah', '', tree), null);
+    assert.equal(folderNameProblem('Siyah', 'Çay', tree, 'Çay/Siyah'), null);
+    assert.equal(folderNameProblem('a/b', '', tree), 'slash');
+    assert.equal(folderNameProblem('x'.repeat(119), 'Çay', tree), 'long');
+});
+
+test('the address names a folder or a view of the library', () => {
+    assert.deepEqual(libraryPlace(null, 'Yaz'), {
+        view: 'files',
+        folder: 'Yaz',
+    });
+    assert.deepEqual(libraryPlace('mine', 'Yaz'), {
+        view: 'mine',
+        folder: '',
+    });
+    assert.deepEqual(libraryPlace('x', undefined), {
+        view: 'files',
+        folder: '',
+    });
+    assert.deepEqual(placeQuery({ view: 'files', folder: '' }, 'u1'), {
+        folder: '',
+    });
+    assert.deepEqual(placeQuery({ view: 'mine', folder: '' }, 'u1'), {
+        owner_id: 'u1',
+    });
 });
 
 // The customer's file: picked in the template header, an image of 792 KB.

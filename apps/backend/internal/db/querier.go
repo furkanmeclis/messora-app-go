@@ -387,6 +387,7 @@ type Querier interface {
 	CountIysExemptions(ctx context.Context) (int64, error)
 	CountIysReportsByState(ctx context.Context) ([]CountIysReportsByStateRow, error)
 	CountLiveTechProviderAccounts(ctx context.Context) (int64, error)
+	CountMediaFolders(ctx context.Context) (int64, error)
 	CountMessagesForAccount(ctx context.Context, accountID uuid.UUID) (int64, error)
 	CountOAuthGrantToolCall(ctx context.Context, id uuid.UUID) error
 	CountOpenDepartmentConversations(ctx context.Context, departmentID *uuid.UUID) (int32, error)
@@ -543,6 +544,7 @@ type Querier interface {
 	DeleteIysExemption(ctx context.Context, tenantID uuid.UUID) (int64, error)
 	DeleteMediaAsset(ctx context.Context, id uuid.UUID) (MediaAsset, error)
 	DeleteMediaAssetMeta(ctx context.Context, arg DeleteMediaAssetMetaParams) error
+	DeleteMediaFolders(ctx context.Context, path string) error
 	DeleteMediaOfMessage(ctx context.Context, messageID *uuid.UUID) ([]*string, error)
 	// Its sessions and refresh tokens go with it (ON DELETE CASCADE).
 	DeleteMobileDevice(ctx context.Context, arg DeleteMobileDeviceParams) (int64, error)
@@ -1212,6 +1214,7 @@ type Querier interface {
 	InsertMediaAssetUse(ctx context.Context, arg InsertMediaAssetUseParams) (int64, error)
 	// ── Media ───────────────────────────────────────────────────────────────────
 	InsertMediaFile(ctx context.Context, arg InsertMediaFileParams) (MediaFile, error)
+	InsertMediaFolder(ctx context.Context, arg InsertMediaFolderParams) (int64, error)
 	// Returns no row when another request created the tenant's row first.
 	InsertMetaConnection(ctx context.Context, arg InsertMetaConnectionParams) (MetaConnection, error)
 	// A coexistence onboarding (kvkk_confirmed_by confirmed just now) may ask
@@ -1622,6 +1625,10 @@ type Querier interface {
 	ListMediaAssets(ctx context.Context, arg ListMediaAssetsParams) ([]MediaAsset, error)
 	// Files by id regardless of the viewer: the media of sent messages.
 	ListMediaAssetsAny(ctx context.Context, ids []uuid.UUID) ([]MediaAsset, error)
+	// ── Folders ──────────────────────────────────────────────────────────────────
+	// Created folders and those only files name, with how many files the
+	// viewer sees directly in each.
+	ListMediaFolders(ctx context.Context, viewer uuid.UUID) ([]ListMediaFoldersRow, error)
 	ListMediaForMessage(ctx context.Context, messageID *uuid.UUID) ([]MediaFile, error)
 	ListMediaForMessages(ctx context.Context, messageIds []uuid.UUID) ([]MediaFile, error)
 	// Every company the person belongs to, with the address of each.
@@ -1918,6 +1925,8 @@ type Querier interface {
 	LockExtensionConnection(ctx context.Context, id uuid.UUID) (ExtensionConnection, error)
 	// Serialises two uploads of the same content in one tenant.
 	LockMediaChecksum(ctx context.Context, checksum string) error
+	// Serialises changes of one tenant's folders.
+	LockMediaFolders(ctx context.Context) error
 	LockOffer(ctx context.Context, id uuid.UUID) (Offer, error)
 	LockOpenContactIdentityConflict(ctx context.Context, id uuid.UUID) (ContactIdentityConflict, error)
 	// The company's open proformas of one currency in the order money is
@@ -2014,6 +2023,9 @@ type Querier interface {
 	// Every row of the tenant with this content (any owner): the caller
 	// returns a visible one or reuses the stored object for a new row.
 	MediaAssetsByChecksum(ctx context.Context, checksum string) ([]MediaAsset, error)
+	// What stands under a path: whether it exists for the viewer, who created
+	// it, whether others' files or folders are inside, and its longest path.
+	MediaFolderState(ctx context.Context, arg MediaFolderStateParams) (MediaFolderStateRow, error)
 	// The folders and tags the viewer's assets use (filters of the page).
 	MediaLibraryFacets(ctx context.Context, viewer uuid.UUID) (MediaLibraryFacetsRow, error)
 	// Bytes the library stores (each object once) and how many files it lists.
@@ -2038,6 +2050,8 @@ type Querier interface {
 	MoveDepartmentRules(ctx context.Context, arg MoveDepartmentRulesParams) error
 	// A feedback item turned into a ticket brings its files along.
 	MoveFeedbackAttachments(ctx context.Context, arg MoveFeedbackAttachmentsParams) error
+	// Files of a folder and its subfolders go to another one.
+	MoveMediaFolderFiles(ctx context.Context, arg MoveMediaFolderFilesParams) (int64, error)
 	// A number stored under another account of the same workspace moves to the
 	// account Meta now lists it under (the owner reconnected it through a new
 	// WABA, app or connection method). Its id stays, so its conversations,
@@ -2356,6 +2370,9 @@ type Querier interface {
 	RemoveGroupMembers(ctx context.Context, arg RemoveGroupMembersParams) (int64, error)
 	RenameAssistantThread(ctx context.Context, arg RenameAssistantThreadParams) (AssistantThread, error)
 	RenameExtensionConnection(ctx context.Context, arg RenameExtensionConnectionParams) (ExtensionConnection, error)
+	RenameMediaAssetFolders(ctx context.Context, arg RenameMediaAssetFoldersParams) error
+	// The folder and everything under it.
+	RenameMediaFolders(ctx context.Context, arg RenameMediaFoldersParams) error
 	RenamePasskey(ctx context.Context, arg RenamePasskeyParams) (WebauthnCredential, error)
 	RenameTenantDomain(ctx context.Context, arg RenameTenantDomainParams) (TenantDomain, error)
 	// The department's members become exactly @members, a JSON array of
