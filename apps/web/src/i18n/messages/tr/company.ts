@@ -146,6 +146,12 @@ const company: Messages['company'] = {
         write: 'Değişiklik yapabilir',
         dataRequests: 'Veri talepleri',
         noDataRequests: 'Veri talebi yok.',
+        waiting: 'Yanıt bekleyen talep',
+        openSessions: 'Açık destek oturumu',
+        openRequests: 'Açık veri talebi',
+        ticketsHint: 'Firmanın açtığı talepler, en yenisi üstte.',
+        sessionsHint: 'Ekibimizin bu firmanın paneline girişleri.',
+        dataRequestsHint: 'Dışa aktarma, silme ve anonimleştirme istekleri.',
     },
     audit: {
         hint: 'Platform ekibinin bu firmada yaptığı işlemler.',

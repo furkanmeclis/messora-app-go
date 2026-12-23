@@ -6,13 +6,9 @@ import { KeyRound, UserCheck, UserX } from 'lucide-react';
 import { useConfirm } from '@/components/confirm';
 import { notify } from '@/components/notify';
 import { Button } from '@/components/ui/button';
-import { useFormatDateTime } from '@/components/display-preferences';
-import { useLocale, useT } from '@/i18n/client';
-import { countryName } from '@/lib/countries';
+import { useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import { userAction } from '../../../actions';
-import { Facts } from '../../admin-table';
-import { FactsCard } from '../../detail-page';
 
 export function UserActions({ user }: { user: Schemas['PlatformUser'] }) {
     const t = useT();
@@ -71,44 +67,5 @@ export function UserActions({ user }: { user: Schemas['PlatformUser'] }) {
                 <KeyRound /> {t('platform.user.forceReset')}
             </Button>
         </>
-    );
-}
-
-/** The account's key facts, for the facts column. */
-export function UserFacts({ user }: { user: Schemas['PlatformUser'] }) {
-    const t = useT();
-    const locale = useLocale();
-    const fmt = useFormatDateTime();
-    return (
-        <FactsCard>
-            <Facts
-                items={[
-                    {
-                        label: t('platform.users.columns.email'),
-                        value: user.email,
-                    },
-                    {
-                        label: t('platform.users.region'),
-                        value: user.country
-                            ? countryName(user.country, locale)
-                            : '—',
-                    },
-                    {
-                        label: t('platform.users.columns.memberships'),
-                        value: String(user.membership_count),
-                    },
-                    {
-                        label: t('platform.users.columns.lastLogin'),
-                        value: user.last_login_at
-                            ? fmt(user.last_login_at)
-                            : t('platform.users.never'),
-                    },
-                    {
-                        label: t('platform.tenants.columns.created'),
-                        value: fmt(user.created_at),
-                    },
-                ]}
-            />
-        </FactsCard>
     );
 }

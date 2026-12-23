@@ -88,7 +88,9 @@ test('the platform admin enrols two-factor authentication and invites the first 
     // The installation's first workspace is the platform's own: it is not
     // listed, its page opens by address.
     await page.goto(PLATFORM.adminUrl + '/tenants');
-    await expect(page.getByRole('button', { name: 'New company' })).toBeVisible();
+    await expect(
+        page.getByRole('button', { name: 'New company' }),
+    ).toBeVisible();
     await expect(page.getByRole('link', { name: 'Default' })).toHaveCount(0);
     // A company for the specs that need one in the list.
     await page.getByRole('button', { name: 'New company' }).click();
