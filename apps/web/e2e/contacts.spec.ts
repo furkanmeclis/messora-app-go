@@ -194,7 +194,9 @@ test('contacts are listed and filtered by consent', async () => {
         'Opted in',
     );
     await page.goto(`/contacts?q=${q}&marketing_consent=opted_out`);
-    await expect(page.getByText('No matching contacts')).toBeVisible();
+    await expect(
+        page.getByText('Nothing matches', { exact: true }),
+    ).toBeVisible();
 });
 
 test('a CSV file is imported through the wizard', async () => {
