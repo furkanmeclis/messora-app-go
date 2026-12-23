@@ -17,7 +17,8 @@
 #
 #   scripts/e2e.sh            # port 8090
 #   E2E_PORT=9000 scripts/e2e.sh
-#   scripts/e2e.sh --shard=1/3 billing.spec.ts   # arguments go to Playwright
+#   scripts/e2e.sh billing.spec.ts   # arguments go to Playwright
+#   scripts/e2e.sh $(scripts/e2e-shard.sh 1 6)   # the specs of one CI shard
 #
 # Images: by default they are tagged by a hash of their build inputs
 # (MESSORA_VERSION=e2e-<hash>) and built only when no image with that tag
@@ -41,6 +42,10 @@ export TENANT_BASE_DOMAIN="${E2E_BASE_DOMAIN:-e2e.localhost}" MAILPIT_HTTP_PORT=
 export FAKE_PAYTR_PORT="${E2E_PAYTR_PORT:-$((PORT + 9))}"
 ADMIN_EMAIL="pat@example.com"
 ADMIN_PASSWORD="Platform-keeper-$PROJECT-x" # gitleaks:allow (throw-away test stack)
+# More platform admins with the same password (admin-helper-N@example.com):
+# a TOTP code works once, so the specs take turns instead of waiting for the
+# next 30-second code (signInAdmin in apps/web/e2e/platform.ts).
+ADMIN_HELPERS=5
 # The hash of everything the images are built from (the build contexts as
 # their .dockerignore files see them, tracked and untracked files alike):
 # equal sources give equal tags, so parallel runs of the same tree share
@@ -150,7 +155,11 @@ compose up -d --wait --wait-timeout 300
 
 printf '%s\n' "$ADMIN_PASSWORD" |
   compose exec -T messora-api /usr/local/bin/messora admin create --email "$ADMIN_EMAIL" --name "Pat Platform" --password-stdin
-echo "platform admin created"
+for i in $(seq 1 "$ADMIN_HELPERS"); do
+  printf '%s\n' "$ADMIN_PASSWORD" |
+    compose exec -T messora-api /usr/local/bin/messora admin create --email "admin-helper-$i@example.com" --name "Helper Admin $i" --password-stdin
+done
+echo "platform admins created"
 
 # The second company of tenant-hosts.spec.ts, as a fixed fixture written
 # straight into the platform tables (as the owner): it needs no people, only
@@ -184,5 +193,5 @@ echo "built-in extensions installed in the test companies"
 cd apps/web
 export E2E_BASE_URL="http://localhost:$PORT" E2E_PROJECT="$PROJECT" E2E_BASE_DOMAIN="$TENANT_BASE_DOMAIN" \
   E2E_ADMIN_URL="http://admin.$TENANT_BASE_DOMAIN:$PORT" E2E_PLATFORM_URL="http://app.$TENANT_BASE_DOMAIN:$PORT" \
-  E2E_PAYTR_URL="http://localhost:$FAKE_PAYTR_PORT" E2E_MAILPIT_URL="http://127.0.0.1:$MAILPIT_HTTP_PORT" E2E_ADMIN_EMAIL="$ADMIN_EMAIL" E2E_ADMIN_PASSWORD="$ADMIN_PASSWORD"
+  E2E_PAYTR_URL="http://localhost:$FAKE_PAYTR_PORT" E2E_MAILPIT_URL="http://127.0.0.1:$MAILPIT_HTTP_PORT" E2E_ADMIN_EMAIL="$ADMIN_EMAIL" E2E_ADMIN_PASSWORD="$ADMIN_PASSWORD" E2E_ADMIN_HELPERS="$ADMIN_HELPERS"
 npx playwright test "$@"

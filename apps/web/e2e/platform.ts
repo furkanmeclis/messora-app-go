@@ -5,18 +5,34 @@ import type { Page } from '@playwright/test';
 import { totp } from './totp';
 
 /**
- * Signs the platform admin in on the admin host (English) with a TOTP code
- * no earlier sign-in of the run spent (platformCode); should another use
- * have spent it anyway, the next fresh one.
+ * Signs a platform admin in on the admin host (English) and returns the
+ * account's e-mail. Each TOTP code works once, so one account signs in about
+ * twice a minute; the stack has helper admins besides the main one
+ * (E2E_ADMIN_HELPERS, scripts/e2e.sh), and this takes the first account with
+ * `codes` unspent codes. A helper enrols its second factor on its first
+ * sign-in. Pass `email` when the spec needs one particular account.
  */
-export async function signInAdmin(page: Page): Promise<void> {
+export async function signInAdmin(
+    page: Page,
+    { email, codes = 1 }: { email?: string; codes?: number } = {},
+): Promise<string> {
+    const account =
+        email ??
+        adminAccounts().find((a) => freeSteps(a).length >= codes) ??
+        PLATFORM.email;
     await page.goto(PLATFORM.adminUrl + '/login');
-    await page.getByLabel('E-mail').fill(PLATFORM.email);
+    await page.getByLabel('E-mail').fill(account);
     await page.getByLabel('Password', { exact: true }).fill(PLATFORM.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await page.waitForURL(/\/login\/verify$/);
+    await page.waitForURL(/\/(login\/verify|enroll)$/);
+    if (page.url().endsWith('/enroll')) {
+        await enrolAdmin(page, account);
+        return account;
+    }
     for (let attempt = 0; ; attempt++) {
-        await page.getByLabel('Digit 1 of 6').fill(await platformCode(page));
+        await page
+            .getByLabel('Digit 1 of 6')
+            .fill(await platformCode(page, account));
         await page.getByRole('button', { name: 'Verify' }).click();
         // The breadcrumbs are on every page of the panel, whatever its title.
         const ok = await page
@@ -24,9 +40,40 @@ export async function signInAdmin(page: Page): Promise<void> {
             .waitFor({ timeout: 5_000 })
             .then(() => true)
             .catch(() => false);
-        if (ok) return;
+        if (ok) return account;
         if (attempt > 1) throw new Error('platform admin sign-in failed');
     }
+}
+
+/** The mandatory second factor of a helper admin, on its first sign-in. */
+async function enrolAdmin(page: Page, account: string): Promise<void> {
+    await page.getByRole('button', { name: 'Show the QR code' }).click();
+    const secret = await page
+        .getByTestId('totp-secret')
+        .getAttribute('data-secret');
+    if (!secret) throw new Error(`no TOTP secret for ${account}`);
+    // Owner-only: the shared temp directory is readable by others.
+    writeFileSync(platformStateFile(account), JSON.stringify({ secret }), {
+        mode: 0o600,
+    });
+    await page
+        .getByLabel('Digit 1 of 6')
+        .fill(await platformCode(page, account));
+    await page.getByRole('button', { name: 'Turn on' }).click();
+    await page.getByRole('link', { name: 'Continue to the panel' }).click();
+    await page.getByTestId('admin-breadcrumbs').waitFor();
+}
+
+/** The main platform admin first, then the helpers of scripts/e2e.sh. */
+function adminAccounts(): string[] {
+    const helpers = Number(process.env.E2E_ADMIN_HELPERS ?? 0);
+    return [
+        PLATFORM.email,
+        ...Array.from(
+            { length: helpers },
+            (_, i) => `admin-helper-${i + 1}@example.com`,
+        ),
+    ];
 }
 
 const STEP = 30_000;
@@ -34,36 +81,52 @@ const STEP = 30_000;
 function stepsFile(): string {
     return join(
         tmpdir(),
-        `${process.env.E2E_PROJECT ?? 'messora-e2e'}-platform-totp-steps.json`,
+        `${process.env.E2E_PROJECT ?? 'messora-e2e'}-platform-totp-used.json`,
     );
 }
 
-function usedSteps(): number[] {
+/** The TOTP steps handed out, per account. */
+function usedSteps(): Record<string, number[]> {
     try {
-        return JSON.parse(readFileSync(stepsFile(), 'utf8')) as number[];
+        return JSON.parse(readFileSync(stepsFile(), 'utf8')) as Record<
+            string,
+            number[]
+        >;
     } catch {
-        return [];
+        return {};
     }
 }
 
+/** The current and the next step, without those the account has spent. */
+function freeSteps(account: string): number[] {
+    const step = Math.floor(Date.now() / STEP);
+    const used = usedSteps()[account] ?? [];
+    return [step, step + 1].filter((s) => !used.includes(s));
+}
+
 /**
- * A TOTP code of the platform admin that the run has not used yet. The API
+ * A TOTP code of a platform admin that the run has not used yet. The API
  * takes the codes of the current step and the ones next to it, each once,
  * so two sign-ins within a minute must not pick the same step: the steps
  * handed out are kept in a file (the specs run one at a time), and when
  * the current and the next step are both spent this waits for a new one.
  */
-export async function platformCode(page: Page): Promise<string> {
+export async function platformCode(
+    page: Page,
+    account = PLATFORM.email,
+): Promise<string> {
     for (;;) {
-        const step = Math.floor(Date.now() / STEP);
-        const used = usedSteps().filter((s) => s >= step - 10);
-        const free = [step, step + 1].find((s) => !used.includes(s));
+        const free = freeSteps(account)[0];
         if (free !== undefined) {
+            const all = usedSteps();
+            const recent = (all[account] ?? []).filter((s) => s >= free - 10);
             // Owner-only: the shared temp directory is readable by others.
-            writeFileSync(stepsFile(), JSON.stringify([...used, free]), {
-                mode: 0o600,
-            });
-            return totp(platformSecret().secret, free * STEP);
+            writeFileSync(
+                stepsFile(),
+                JSON.stringify({ ...all, [account]: [...recent, free] }),
+                { mode: 0o600 },
+            );
+            return totp(platformSecret(account).secret, free * STEP);
         }
         await page.waitForTimeout(STEP - (Date.now() % STEP) + 500);
     }
@@ -90,16 +153,17 @@ export function workspaceUrl(slug: string): string {
     return `http://${slug}.${PLATFORM.baseDomain}${port ? ':' + port : ''}`;
 }
 
-export function platformStateFile(): string {
+export function platformStateFile(account = PLATFORM.email): string {
+    const suffix = account === PLATFORM.email ? '' : `-${account}`;
     return join(
         tmpdir(),
-        `${process.env.E2E_PROJECT ?? 'messora-e2e'}-platform-admin.json`,
+        `${process.env.E2E_PROJECT ?? 'messora-e2e'}-platform-admin${suffix}.json`,
     );
 }
 
-/** The second factor identity.spec.ts set up. */
-export function platformSecret(): { secret: string; recovery: string[] } {
-    return JSON.parse(readFileSync(platformStateFile(), 'utf8'));
+/** The second factor identity.spec.ts (or signInAdmin, for a helper) set up. */
+export function platformSecret(account = PLATFORM.email): { secret: string } {
+    return JSON.parse(readFileSync(platformStateFile(account), 'utf8'));
 }
 
 type MailpitSummary = {

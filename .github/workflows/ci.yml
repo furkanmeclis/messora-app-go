@@ -24,6 +24,8 @@ env:
   DOCKER_BUILD_SUMMARY: false
   # Number of ./internal/app shards (the matrix of go-test lists them).
   APP_SHARDS: "10"
+  # Number of browser test shards (the matrix of e2e lists them).
+  E2E_SHARDS: "6"
   # Shards each of those machines runs side by side (scripts/go-shard.sh).
   APP_JOBS: "2"
 
@@ -474,19 +476,31 @@ jobs:
 
   images:
     # Builds every image of the stack once (layer caches per image in the
-    # GitHub Actions cache) and hands them to the stack and browser jobs as
-    # an artifact, so those start the stack without building anything.
-    name: Images · build and vulnerability scan
+    # GitHub Actions cache) and hands them to the stack, browser and scan
+    # jobs as artifacts, so those start without building anything. The two
+    # slow builds have a machine each; the small ones share the third.
+    name: Images · build (${{ matrix.part }})
     needs: changes
     if: needs.changes.outputs.stack == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: backend, images: messora/messora:dev, export: messora/messora:dev }
+          - { part: web, images: messora/messora-web:dev, export: messora/messora-web:dev }
+          # The extensions registry is only built and checked: the stack does not run it.
+          - part: rest
+            images: messora/messora-docs:dev messora/messora-extensions:dev
+            export: messora/messora-docs:dev messora/messora-caddy:dev messora/messora-backup:dev
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Build backend image
+        if: matrix.part == 'backend'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ./apps/backend
@@ -496,6 +510,7 @@ jobs:
           cache-from: type=gha,scope=backend
           cache-to: type=gha,mode=max,scope=backend
       - name: Build web image
+        if: matrix.part == 'web'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ./apps/web
@@ -504,6 +519,7 @@ jobs:
           cache-from: type=gha,scope=web
           cache-to: type=gha,mode=max,scope=web
       - name: Build API reference image
+        if: matrix.part == 'rest'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ./apps/docs
@@ -512,6 +528,7 @@ jobs:
           cache-from: type=gha,scope=docs
           cache-to: type=gha,mode=max,scope=docs
       - name: Build edge image
+        if: matrix.part == 'rest'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ./deployments/caddy
@@ -520,6 +537,7 @@ jobs:
           cache-from: type=gha,scope=caddy
           cache-to: type=gha,mode=max,scope=caddy
       - name: Build backup image
+        if: matrix.part == 'rest'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ./deployments/backup
@@ -528,6 +546,7 @@ jobs:
           cache-from: type=gha,scope=backup
           cache-to: type=gha,mode=max,scope=backup
       - name: Build extensions registry image
+        if: matrix.part == 'rest'
         # Repository-root context; the build validates the registry.
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -538,21 +557,46 @@ jobs:
           build-args: VERSION=dev
           cache-from: type=gha,scope=extensions
           cache-to: type=gha,mode=max,scope=extensions
-      - name: Export the images for the stack and browser jobs
-        run: docker save messora/messora:dev messora/messora-web:dev messora/messora-docs:dev messora/messora-caddy:dev messora/messora-backup:dev | gzip -1 > images.tar.gz
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: images
-          path: images.tar.gz
-          retention-days: 1
-          compression-level: 0 # already compressed
       - name: Images run as non-root
+        env:
+          IMAGES: ${{ matrix.images }}
         run: |
-          for img in messora/messora:dev messora/messora-web:dev messora/messora-docs:dev messora/messora-extensions:dev; do
+          for img in $IMAGES; do
             user=$(docker image inspect "$img" --format '{{.Config.User}}')
             echo "$img user=$user"
             case "$user" in ""|root|0|0:0) echo "image runs as root"; exit 1;; esac
           done
+      - name: Export the images for the stack, browser and scan jobs
+        env:
+          EXPORT: ${{ matrix.export }}
+          PART: ${{ matrix.part }}
+        run: |
+          # shellcheck disable=SC2086 # one image per word
+          docker save $EXPORT | gzip -1 > "images-$PART.tar.gz"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: images-${{ matrix.part }}
+          path: images-${{ matrix.part }}.tar.gz
+          retention-days: 1
+          compression-level: 0 # already compressed
+
+  image-scan:
+    # Its own job, so the stack and browser jobs do not wait for it.
+    name: Images · vulnerability scan
+    needs: [changes, images]
+    if: needs.changes.outputs.stack == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: images-*
+          merge-multiple: true
+      - name: Load the images
+        run: for f in images-*.tar.gz; do gunzip -c "$f" | docker load; rm "$f"; done
       - name: Vulnerability scan (HIGH/CRITICAL with a fix available)
         run: make image-scan
 
@@ -573,9 +617,10 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: images
+          pattern: images-*
+          merge-multiple: true
       - name: Load the images
-        run: gunzip -c images.tar.gz | docker load && rm images.tar.gz
+        run: for f in images-*.tar.gz; do gunzip -c "$f" | docker load; rm "$f"; done
       - name: Start the stack as the README instructs (with the images built above)
         run: |
           cp .env.example .env
@@ -616,10 +661,10 @@ jobs:
         run: docker compose down -v
 
   e2e:
-    # Three shards, each on a fresh stack of its own; identity.spec.ts (the
-    # dependency of every other spec) runs in each. e2e-report merges their
-    # reports.
-    name: Browser · end-to-end journeys (Playwright ${{ matrix.shard }}/3)
+    # E2E_SHARDS shards of about the same duration (scripts/e2e-shard.sh),
+    # each on a fresh stack of its own; identity.spec.ts (the dependency of
+    # every other spec) runs in each. e2e-report merges their reports.
+    name: Browser · end-to-end journeys (Playwright ${{ matrix.shard }}/6)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: [changes, images]
@@ -627,7 +672,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5, 6] # E2E_SHARDS
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -639,9 +684,10 @@ jobs:
           cache-dependency-path: apps/web/package-lock.json
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: images
+          pattern: images-*
+          merge-multiple: true
       - name: Load the images
-        run: gunzip -c images.tar.gz | docker load && rm images.tar.gz
+        run: for f in images-*.tar.gz; do gunzip -c "$f" | docker load; rm "$f"; done
       - name: Install the test runner
         working-directory: apps/web
         run: npm ci --no-audit --no-fund
@@ -660,8 +706,15 @@ jobs:
             npx playwright install --with-deps chromium
           fi
       - name: Run this shard's journeys on a fresh stack
-        run: scripts/e2e.sh --shard=${{ matrix.shard }}/3
+        run: |
+          specs="$(scripts/e2e-shard.sh "$SHARD" "$E2E_SHARDS")"
+          echo "$specs"
+          # shellcheck disable=SC2086 # one spec per word
+          scripts/e2e.sh $specs
         env:
+          SHARD: ${{ matrix.shard }}
+          # Without --shard every report would be report.zip.
+          PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{ matrix.shard }}.zip
           KEEP_STACK: "1" # the runner is discarded; keep it for the logs below
           MESSORA_VERSION: dev # the images loaded above
           E2E_BUILD: never
@@ -730,7 +783,7 @@ jobs:
     # was cancelled and passes when the changes job skipped jobs on purpose.
     name: CI · every needed job passed
     if: always()
-    needs: [changes, go-test, go-coverage, go-static, migrations, web, docs, website, repo, images, stack, e2e, e2e-report, mobile]
+    needs: [changes, go-test, go-coverage, go-static, migrations, web, docs, website, repo, images, image-scan, stack, e2e, e2e-report, mobile]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

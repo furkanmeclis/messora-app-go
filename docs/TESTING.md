@@ -113,7 +113,7 @@ Arguments go to Playwright:
 ```bash
 scripts/e2e.sh                          # everything, port 8090
 scripts/e2e.sh billing.spec.ts          # one spec
-scripts/e2e.sh --shard=2/3              # one CI shard
+scripts/e2e.sh $(scripts/e2e-shard.sh 2 6)   # one CI shard
 E2E_PROJECT=messora-e2e-me E2E_PORT=8790 scripts/e2e.sh   # a second stack beside the first
 ```
 
@@ -133,8 +133,21 @@ change, BuildKit's layer cache keeps the rebuild short.
 | `MESSORA_VERSION` | (the hash) | use images with this tag instead; `auto` then always builds them, and they are never removed |
 
 `identity.spec.ts` creates the users that every other spec signs in with,
-and it is a project dependency of the others. With `--shard`, Playwright
-runs it in every shard, so each shard works on its own stack.
+and it is a project dependency of the others: Playwright runs it first in
+every shard, so each shard works on its own stack.
+
+**Shards.** Playwright's `--shard` counts tests, not seconds, so CI splits the
+spec files with `scripts/e2e-shard.sh INDEX TOTAL`: longest first, by the
+seconds in `scripts/e2e-shard-weights.txt`. Every spec is in exactly one
+shard; a spec without a weight counts as 20 seconds. When the shards drift
+apart, add up the durations per file from the job logs
+(`✓ … e2e/x.spec.ts:12:1 › … (3.4s)`) and update the file. A spec must not
+need another one than `identity.spec.ts`: they may run on different stacks.
+
+**Platform admins.** A TOTP code works once, so one account can sign in only
+about twice a minute. `scripts/e2e.sh` creates helper admins, and
+`signInAdmin` (`apps/web/e2e/platform.ts`) takes one with an unspent code
+instead of waiting. Pass `email` when a spec needs one particular admin.
 
 ## CI layout
 
@@ -143,9 +156,10 @@ runs it in every shard, so each shard works on its own stack.
 | Go tests (rest, app 1/10 to 10/10) | none | race detector; build cache per shard, saved by `main` |
 | Go coverage gate | Go tests | every app test in exactly one shard; merged coverage ≥ `COVERAGE_MIN` |
 | Go static | none | golangci-lint with its caches (`LINT_CACHE`) persisted |
-| Images | none | builds all four images with per-image layer caches, scans them, uploads them as an artifact |
+| Images (backend, web, rest) | none | builds the images with per-image layer caches, checks that they run as non-root, uploads them as artifacts |
+| Image scan | Images | known vulnerabilities (HIGH/CRITICAL with a fix); nothing waits for it but the gate |
 | Stack | Images | loads the images; Compose up, restart, worker crash, backup and restore |
-| Browser 1/3 to 3/3 | Images | loads the images; a stack per shard; cached Playwright browser |
+| Browser 1/6 to 6/6 | Images | loads the images; a stack per shard; cached Playwright browser |
 | Browser report | Browser | merges the shards' blob reports into one HTML report |
 
 ### Changes gate
