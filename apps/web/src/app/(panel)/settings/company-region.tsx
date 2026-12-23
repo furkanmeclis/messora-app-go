@@ -9,8 +9,8 @@ import { notify } from '@/components/notify';
 import { useLocale, useT } from '@/i18n/client';
 import { countryName, countryOptions } from '@/lib/countries';
 import type { Schemas } from '@/lib/types';
-import { updateWorkspaceRegionAction } from '../actions';
-import { Row, Section } from '../section';
+import { updateWorkspaceRegionAction } from './actions';
+import { Row, Section } from './section';
 
 /**
  * The company's region: decides the currency and tax of billing. The owner
@@ -47,6 +47,7 @@ export function CompanyRegion({
 
     return (
         <Section
+            id="region"
             title={
                 <span className="flex items-center gap-2">
                     <Globe2 className="size-4 text-primary" />

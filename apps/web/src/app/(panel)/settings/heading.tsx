@@ -5,8 +5,6 @@ import { PageHeading } from '../panel-header';
 export type SettingsPageKey =
     | 'general'
     | 'approvals'
-    | 'regional'
-    | 'security'
     | 'plan'
     | 'billing'
     | 'meta'
@@ -16,13 +14,14 @@ export type SettingsPageKey =
     | 'campaign-protection'
     | 'quiet-hours'
     | 'template-defaults'
-    | 'library'
     | 'quick-replies'
     | 'mcp'
     | 'ai'
+    | 'ai-usage'
     | 'email'
     | 'notifications'
     | 'privacy'
+    | 'failed-jobs'
     | 'referrals';
 
 /** The title and description of a settings page (settingsNav.pages.*). */

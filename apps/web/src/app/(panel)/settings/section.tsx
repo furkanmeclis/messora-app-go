@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 
 /** A settings card with a save bar that appears when something changed. */
 export function Section({
+    id,
     title,
     description,
     children,
@@ -18,6 +19,8 @@ export function Section({
     readOnly,
     className,
 }: {
+    /** Links open the page at this section (/settings#id). */
+    id?: string;
     title: React.ReactNode;
     description?: React.ReactNode;
     children: React.ReactNode;
@@ -32,7 +35,11 @@ export function Section({
     useUnsaved(!!dirty && !readOnly && !!onSave);
     return (
         <section
-            className={cn('rounded-2xl border bg-card shadow-xs', className)}
+            id={id}
+            className={cn(
+                'scroll-mt-20 rounded-2xl border bg-card shadow-xs',
+                className,
+            )}
         >
             <header className="rounded-t-2xl border-b bg-muted/30 px-5 py-4">
                 <h2 className="font-semibold tracking-tight">{title}</h2>

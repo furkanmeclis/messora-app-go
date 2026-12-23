@@ -18,12 +18,11 @@ export default async function QuickRepliesPage() {
     return (
         <>
             <SettingsHeading page="quick-replies" />
-            <div className="max-w-3xl">
-                <QuickRepliesManager
-                    replies={replies}
-                    canManage={can(me, 'quick_replies.manage')}
-                />
-            </div>
+            <QuickRepliesManager
+                replies={replies}
+                canManage={can(me, 'quick_replies.manage')}
+                agentName={me.user.name}
+            />
         </>
     );
 }

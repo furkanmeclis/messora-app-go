@@ -35,6 +35,7 @@ export function EmailSender({
         });
     return (
         <Section
+            id="email"
             title={
                 <span className="flex flex-wrap items-center gap-2">
                     {t('plans.email.senderTitle')}

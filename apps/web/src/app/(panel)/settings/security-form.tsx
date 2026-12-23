@@ -6,10 +6,10 @@ import { NumberField } from '@/components/ui/number-field';
 import { notify } from '@/components/notify';
 import { useT } from '@/i18n/client';
 import type { RoleKey, Settings } from '@/lib/types';
-import { saveSettingsAction } from '../actions';
-import { MfaRolesField } from '../fields';
-import { LockedBadge } from '../locked';
-import { Row, Section } from '../section';
+import { saveSettingsAction } from './actions';
+import { MfaRolesField } from './fields';
+import { LockedBadge } from './locked';
+import { Row, Section } from './section';
 
 export function SecurityForm({
     settings,
@@ -50,7 +50,7 @@ export function SecurityForm({
         });
 
     return (
-        <div className="grid items-start gap-6 xl:grid-cols-2">
+        <div id="security" className="grid scroll-mt-20 gap-6">
             <Section
                 title={t('settings.security.twoFactor')}
                 description={t('settings.security.twoFactorHint')}

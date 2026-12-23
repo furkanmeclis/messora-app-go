@@ -10,7 +10,6 @@ export type GatedFeature =
     | 'public_api'
     | 'webhooks'
     | 'ai_agents'
-    | 'byo_ai_keys'
     | 'custom_smtp'
     | 'custom_domain'
     | 'mcp_server'
@@ -19,15 +18,7 @@ export type GatedFeature =
 export type FeatureIntro = {
     feature: GatedFeature;
     /** lucide icon name, resolved by the component. */
-    icon:
-        | 'code'
-        | 'webhook'
-        | 'bot'
-        | 'key'
-        | 'mail'
-        | 'globe'
-        | 'plug'
-        | 'sparkles';
+    icon: 'code' | 'webhook' | 'bot' | 'mail' | 'globe' | 'plug' | 'sparkles';
     /** "Learn more" on the website, per language (English paths). */
     learnMore: { tr: string; en: string };
 };
@@ -53,14 +44,6 @@ export const FEATURE_INTROS: Record<GatedFeature, FeatureIntro> = {
     ai_agents: {
         feature: 'ai_agents',
         icon: 'bot',
-        learnMore: {
-            tr: 'https://messora.tech/features/ai-agents',
-            en: 'https://messora.tech/en/features/ai-agents',
-        },
-    },
-    byo_ai_keys: {
-        feature: 'byo_ai_keys',
-        icon: 'key',
         learnMore: {
             tr: 'https://messora.tech/features/ai-agents',
             en: 'https://messora.tech/en/features/ai-agents',
@@ -109,7 +92,7 @@ export const MODULE_FEATURE: Record<string, GatedFeature> = {
     'api-keys': 'public_api',
     webhooks: 'webhooks',
     'ai-profiles': 'ai_agents',
-    'ai-providers': 'byo_ai_keys',
+    email: 'custom_smtp',
     mcp: 'mcp_server',
     'ai-assistant': 'ai_assistant',
 };

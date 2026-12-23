@@ -1,10 +1,42 @@
 'use client';
 
-import { useState, useTransition } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Fragment, useState, useTransition } from 'react';
+import {
+    AlertTriangle,
+    Ban,
+    Check,
+    CheckCircle2,
+    ClipboardCheck,
+    Clock,
+    Trash2,
+    UserRound,
+    UsersRound,
+    X,
+    XCircle,
+    type LucideIcon,
+} from 'lucide-react';
+import { ClientDataTable } from '@/components/client-data-table';
+import { useFormatDateTime } from '@/components/display-preferences';
 import { notify } from '@/components/notify';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    Empty,
+    EmptyDescription,
+    EmptyHeader,
+    EmptyMedia,
+    EmptyTitle,
+} from '@/components/ui/empty';
+import { Label } from '@/components/ui/label';
+import { Segmented } from '@/components/ui/segmented';
+import {
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetHeader,
+    SheetTitle,
+} from '@/components/ui/sheet';
+import { Spinner } from '@/components/ui/spinner';
 import {
     Select,
     SelectContent,
@@ -12,9 +44,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import { useLocale, useT } from '@/i18n/client';
+import { useT } from '@/i18n/client';
 import { roleLabel } from '@/i18n/roles';
 import type { Schemas } from '@/lib/types';
 import { Section } from '../section';
@@ -27,127 +58,267 @@ import {
 type Request = Schemas['ApprovalRequest'];
 type Ref = { id: string; name: string };
 
+const STATUS: Record<
+    Request['status'],
+    { variant: 'secondary' | 'outline' | 'destructive'; icon: LucideIcon }
+> = {
+    pending: { variant: 'outline', icon: Clock },
+    approved: { variant: 'secondary', icon: CheckCircle2 },
+    rejected: { variant: 'destructive', icon: XCircle },
+    cancelled: { variant: 'outline', icon: Ban },
+    failed: { variant: 'destructive', icon: AlertTriangle },
+};
+
+function StatusBadge({ status }: { status: Request['status'] }) {
+    const t = useT();
+    const { variant, icon: Icon } = STATUS[status];
+    return (
+        <Badge variant={variant} className="gap-1">
+            <Icon className="size-3.5" />
+            {t(`approvals.statuses.${status}`)}
+        </Badge>
+    );
+}
+
 /** Approval requests and the always-allow list. */
 export function ApprovalsClient({
     pending,
     decided,
     policies,
     users,
+    requested,
 }: {
     pending: Request[];
     decided: Request[];
     policies: Schemas['ApprovalPolicy'][];
     users: Ref[];
+    /** The request a notification links to (?request=…). */
+    requested?: string;
 }) {
     const t = useT();
-    return (
-        <div className="max-w-3xl space-y-6">
-            <Tabs defaultValue="pending">
-                <TabsList>
-                    <TabsTrigger value="pending">
-                        {t('approvals.pending')} ({pending.length})
-                    </TabsTrigger>
-                    <TabsTrigger value="decided">
-                        {t('approvals.decided')}
-                    </TabsTrigger>
-                </TabsList>
-                <TabsContent value="pending" className="space-y-3">
-                    {pending.length === 0 && (
-                        <p className="py-6 text-sm text-muted-foreground">
-                            {t('approvals.empty')}
-                        </p>
-                    )}
-                    {pending.map((r) => (
-                        <PendingCard key={r.id} r={r} />
-                    ))}
-                </TabsContent>
-                <TabsContent value="decided" className="space-y-3">
-                    {decided.length === 0 && (
-                        <p className="py-6 text-sm text-muted-foreground">
-                            {t('approvals.empty')}
-                        </p>
-                    )}
-                    {decided.map((r) => (
-                        <RequestLine key={r.id} r={r} />
-                    ))}
-                </TabsContent>
-            </Tabs>
-            <Policies policies={policies} users={users} />
-        </div>
+    const linked = [...pending, ...decided].find((r) => r.id === requested);
+    const [tab, setTab] = useState<'pending' | 'decided'>(
+        linked && linked.status !== 'pending' ? 'decided' : 'pending',
     );
-}
-
-function RequestLine({ r }: { r: Request }) {
-    const t = useT();
-    const locale = useLocale();
+    // The request stays set while the sheet animates out.
+    const [shown, setShown] = useState<Request | null>(linked ?? null);
+    const [open, setOpen] = useState(!!linked);
+    const show = (r: Request) => {
+        setShown(r);
+        setOpen(true);
+    };
     return (
-        <div
-            className="rounded-xl border p-3 text-sm"
-            data-testid="approval-request"
-        >
-            <div className="flex items-center justify-between gap-2">
-                <span className="font-medium">{r.summary}</span>
-                <Badge
-                    variant={
-                        r.status === 'approved'
-                            ? 'secondary'
-                            : r.status === 'pending'
-                              ? 'outline'
-                              : 'destructive'
-                    }
-                >
-                    {t(`approvals.statuses.${r.status}`)}
-                </Badge>
+        <div className="space-y-6">
+            <RequestTable
+                key={tab}
+                rows={tab === 'pending' ? pending : decided}
+                tab={tab}
+                onOpen={show}
+                toolbar={
+                    <Segmented
+                        aria-label={t('approvals.title')}
+                        value={tab}
+                        onValueChange={setTab}
+                        options={[
+                            {
+                                value: 'pending',
+                                label: `${t('approvals.pending')} (${pending.length})`,
+                            },
+                            {
+                                value: 'decided',
+                                label: t('approvals.decided'),
+                            },
+                        ]}
+                    />
+                }
+            />
+            <div className="max-w-3xl">
+                <Policies policies={policies} users={users} />
             </div>
-            <p className="text-xs text-muted-foreground">
-                {t('approvals.requestedBy', {
-                    name: r.requester.name,
-                    when: new Date(r.created_at).toLocaleString(locale),
-                })}
-            </p>
-            {r.reason && <p className="mt-1 text-xs">{r.reason}</p>}
+            <Sheet open={open} onOpenChange={setOpen}>
+                <SheetContent
+                    className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg"
+                    data-testid="approval-detail"
+                >
+                    {shown && (
+                        <RequestDetail
+                            key={shown.id}
+                            r={shown}
+                            onDone={() => setOpen(false)}
+                        />
+                    )}
+                </SheetContent>
+            </Sheet>
         </div>
     );
 }
 
-function PendingCard({ r }: { r: Request }) {
+function RequestTable({
+    rows,
+    tab,
+    toolbar,
+    onOpen,
+}: {
+    rows: Request[];
+    tab: 'pending' | 'decided';
+    toolbar: React.ReactNode;
+    onOpen: (r: Request) => void;
+}) {
     const t = useT();
+    const formatDateTime = useFormatDateTime();
+    return (
+        <ClientDataTable
+            rows={rows}
+            rowId={(r) => r.id}
+            rowTestId="approval-request"
+            storageKey="approvals"
+            initialSort="-when"
+            toolbar={toolbar}
+            searchText={(r) => `${r.summary} ${r.requester.name}`}
+            searchPlaceholder={t('table.search')}
+            onRowClick={onOpen}
+            empty={
+                <Empty className="py-12">
+                    <EmptyHeader>
+                        <EmptyMedia variant="icon">
+                            <ClipboardCheck />
+                        </EmptyMedia>
+                        <EmptyTitle>
+                            {t(
+                                tab === 'pending'
+                                    ? 'approvals.nonePending'
+                                    : 'approvals.noneDecided',
+                            )}
+                        </EmptyTitle>
+                        <EmptyDescription>
+                            {t('approvals.description')}
+                        </EmptyDescription>
+                    </EmptyHeader>
+                </Empty>
+            }
+            noMatch={
+                <p className="p-8 text-center text-sm text-muted-foreground">
+                    {t('table.noMatch')}
+                </p>
+            }
+            columns={[
+                {
+                    id: 'summary',
+                    header: t('approvals.columns.request'),
+                    hideable: false,
+                    sortValue: (r) => r.summary,
+                    cell: (r) => (
+                        <span className="font-medium">{r.summary}</span>
+                    ),
+                },
+                {
+                    id: 'who',
+                    header: t('approvals.columns.who'),
+                    sortValue: (r) => r.requester.name,
+                    cell: (r) => (
+                        <span className="text-sm">{r.requester.name}</span>
+                    ),
+                },
+                {
+                    id: 'when',
+                    header: t('approvals.columns.when'),
+                    sortValue: (r) => r.created_at,
+                    cell: (r) => (
+                        <span className="text-sm whitespace-nowrap text-muted-foreground">
+                            {formatDateTime(r.created_at)}
+                        </span>
+                    ),
+                },
+                {
+                    id: 'status',
+                    header: t('approvals.columns.status'),
+                    sortValue: (r) => r.status,
+                    cell: (r) => <StatusBadge status={r.status} />,
+                },
+            ]}
+        />
+    );
+}
+
+/** One request; a pending one is decided here. */
+function RequestDetail({ r, onDone }: { r: Request; onDone: () => void }) {
+    const t = useT();
+    const formatDateTime = useFormatDateTime();
     const [reason, setReason] = useState('');
     const [busy, start] = useTransition();
     const decide = (approve: boolean) =>
-        start(
-            async () =>
-                void notify(
-                    await decideApprovalAction(r.id, approve, reason.trim()),
-                ),
-        );
+        start(async () => {
+            if (
+                notify(await decideApprovalAction(r.id, approve, reason.trim()))
+            )
+                onDone();
+        });
+    const facts: [string, React.ReactNode][] = [
+        [
+            t('approvals.columns.status'),
+            <StatusBadge key="s" status={r.status} />,
+        ],
+        [t('approvals.columns.who'), r.requester.name],
+        [t('approvals.columns.when'), formatDateTime(r.created_at)],
+    ];
+    if (r.decided_by) facts.push([t('approvals.decidedBy'), r.decided_by.name]);
+    if (r.decided_at)
+        facts.push([t('approvals.decidedAt'), formatDateTime(r.decided_at)]);
+    if (r.reason) facts.push([t('approvals.reasonShort'), r.reason]);
     return (
-        <div className="space-y-2">
-            <RequestLine r={r} />
-            <Textarea
-                value={reason}
-                rows={2}
-                maxLength={1000}
-                placeholder={t('approvals.reason')}
-                onChange={(e) => setReason(e.target.value)}
-            />
-            <div className="flex gap-2">
-                <Button
-                    disabled={busy}
-                    onClick={() => decide(true)}
-                    data-testid="approval-approve"
-                >
-                    {t('approvals.approve')}
-                </Button>
-                <Button
-                    variant="outline"
-                    disabled={busy}
-                    onClick={() => decide(false)}
-                >
-                    {t('approvals.reject')}
-                </Button>
+        <>
+            <SheetHeader className="border-b pr-12">
+                <SheetTitle className="text-lg font-semibold">
+                    {r.summary}
+                </SheetTitle>
+                <SheetDescription>
+                    {t('approvals.templateRequest')}
+                </SheetDescription>
+            </SheetHeader>
+            <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-4 text-sm sm:p-6">
+                <dl className="grid grid-cols-[minmax(6rem,auto)_minmax(0,1fr)] items-center gap-x-4 gap-y-3">
+                    {facts.map(([k, v]) => (
+                        <Fragment key={k}>
+                            <dt className="text-muted-foreground">{k}</dt>
+                            <dd className="min-w-0 break-words">{v}</dd>
+                        </Fragment>
+                    ))}
+                </dl>
+                {r.status === 'pending' && (
+                    <div className="space-y-1.5">
+                        <Label htmlFor="approval-reason">
+                            {t('approvals.reason')}
+                        </Label>
+                        <Textarea
+                            id="approval-reason"
+                            value={reason}
+                            rows={3}
+                            maxLength={1000}
+                            onChange={(e) => setReason(e.target.value)}
+                        />
+                    </div>
+                )}
             </div>
-        </div>
+            {r.status === 'pending' && (
+                <footer className="flex justify-end gap-2 border-t bg-muted/30 p-4">
+                    <Button
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() => decide(false)}
+                    >
+                        <X /> {t('approvals.reject')}
+                    </Button>
+                    <Button
+                        disabled={busy}
+                        onClick={() => decide(true)}
+                        data-testid="approval-approve"
+                    >
+                        {busy ? <Spinner /> : <Check />}{' '}
+                        {t('approvals.approve')}
+                    </Button>
+                </footer>
+            )}
+        </>
     );
 }
 
@@ -170,13 +341,23 @@ function Policies({
             title={t('approvals.always')}
             description={t('approvals.alwaysHint')}
         >
-            <ul className="space-y-1 text-sm">
+            {policies.length === 0 && (
+                <p className="text-sm text-muted-foreground">
+                    {t('approvals.alwaysNone')}
+                </p>
+            )}
+            <ul className="divide-y rounded-xl border text-sm empty:hidden">
                 {policies.map((p) => (
                     <li
                         key={p.id}
-                        className="flex items-center justify-between gap-2"
+                        className="flex items-center gap-3 px-3 py-1.5"
                     >
-                        <span>
+                        {p.user ? (
+                            <UserRound className="size-4 text-muted-foreground" />
+                        ) : (
+                            <UsersRound className="size-4 text-muted-foreground" />
+                        )}
+                        <span className="flex-1">
                             {p.user
                                 ? p.user.name
                                 : roleLabel(t, p.role_key ?? '')}

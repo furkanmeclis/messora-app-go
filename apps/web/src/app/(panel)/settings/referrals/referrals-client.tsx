@@ -30,12 +30,7 @@ export function ReferralsPanel({ overview: o }: { overview: Overview }) {
     const t = useT();
     return (
         <div className="max-w-5xl space-y-6" data-testid="referrals-page">
-            {!o.enabled && (
-                <Notice testId="referrals-paused">
-                    {t('referrals.paused')}
-                </Notice>
-            )}
-            {o.enabled && !o.code_active && (
+            {!o.code_active && (
                 <Notice testId="referrals-code-off">
                     {t('referrals.codeOff')}
                 </Notice>

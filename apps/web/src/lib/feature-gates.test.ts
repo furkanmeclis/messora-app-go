@@ -21,7 +21,6 @@ test('EXTENSION_OF mirrors the backend mapping of moved features', () => {
     assert.equal(EXTENSION_OF.mcp_insights, 'mcp');
     assert.equal(EXTENSION_OF.mcp_contacts, 'mcp-contacts');
     assert.equal(extensionOf('custom_smtp'), null);
-    assert.equal(extensionOf('byo_ai_keys'), null);
 });
 
 test('marketHrefFor links a moved feature to its Market page', () => {
@@ -63,7 +62,7 @@ test('lockFor sends a moved feature to the Market by its state', () => {
 });
 
 test('lockFor keeps the plan page for features that stay in plans', () => {
-    for (const f of ['custom_smtp', 'byo_ai_keys', 'custom_domain'] as const)
+    for (const f of ['custom_smtp', 'custom_domain'] as const)
         assert.deepEqual(lockFor(f, { 'public-api': 'paused' }), {
             market: false,
             href: '/settings/plan',

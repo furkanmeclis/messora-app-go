@@ -264,7 +264,7 @@ export async function retryFailedJobAction(
             ),
         (await getT())('failedJobs.retried'),
     );
-    revalidatePath('/system/failed-jobs');
+    revalidatePath('/settings/failed-jobs');
     revalidatePath('/');
     return res;
 }
@@ -280,7 +280,7 @@ export async function deleteFailedJobAction(
             ),
         (await getT())('failedJobs.deleted'),
     );
-    revalidatePath('/system/failed-jobs');
+    revalidatePath('/settings/failed-jobs');
     revalidatePath('/');
     return res;
 }

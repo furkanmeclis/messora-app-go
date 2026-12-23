@@ -12,7 +12,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** Settings › Approvals: pending and decided requests, always-allow. */
-export default async function ApprovalsPage() {
+export default async function ApprovalsPage({
+    searchParams,
+}: {
+    searchParams: Promise<{ request?: string }>;
+}) {
+    const { request } = await searchParams;
     await requirePermission('approvals.manage');
     const [pending, decided, policies, users] = await Promise.all([
         api<Schemas['ApprovalRequest'][]>('/approvals?status=pending').then(
@@ -35,6 +40,7 @@ export default async function ApprovalsPage() {
                 pending={pending}
                 decided={decided}
                 policies={policies}
+                requested={request}
                 users={users.map((u) => ({ id: u.id, name: u.name }))}
             />
         </>

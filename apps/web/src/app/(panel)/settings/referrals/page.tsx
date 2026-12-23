@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import { getT } from '@/i18n/server';
 import { api } from '@/lib/server/api';
 import { requirePermission } from '@/lib/server/auth';
@@ -15,6 +16,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ReferralsSettingsPage() {
     await requirePermission('settings.read');
     const overview = await api<Schemas['ReferralOverview']>('/referrals');
+    // The page exists only while the invite programme runs.
+    if (!overview.data.enabled) redirect('/settings/billing');
     return (
         <>
             <SettingsHeading page="referrals" />

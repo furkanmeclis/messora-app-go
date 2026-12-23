@@ -15,7 +15,8 @@ export default async function SettingsLayout({
     children: React.ReactNode;
 }) {
     const me = await requireMe();
-    // Pages of extensions show while the extension is installed.
+    // Pages of extensions show while the extension is installed, Invites
+    // while the invite programme runs.
     const installed: string[] = [];
     if (can(me, 'iys.read')) {
         const st = await api<Schemas['IysStatus']>('/iys/status')
@@ -23,6 +24,12 @@ export default async function SettingsLayout({
             .catch(() => null);
         if (st && st.extension.state !== 'not_installed' && st.extension.state)
             installed.push('iys');
+    }
+    if (can(me, 'settings.read')) {
+        const referrals = await api<Schemas['ReferralOverview']>('/referrals')
+            .then((r) => r.data)
+            .catch(() => null);
+        if (referrals?.enabled) installed.push('referrals');
     }
     return (
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] xl:gap-10">

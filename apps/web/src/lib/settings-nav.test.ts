@@ -8,7 +8,7 @@ test('Connected apps is in the palette for a member without permissions', () => 
     assert.ok(!hrefs.includes('/settings/team'));
 });
 
-test('settings pages need their permission; external links stay out', () => {
+test('settings pages need their permission; the API reference stays out', () => {
     const hrefs = paletteSettings(['users.manage']).map((i) => i.href);
     assert.ok(hrefs.includes('/settings/team'));
     assert.ok(!hrefs.includes('/docs/api'));
@@ -33,11 +33,10 @@ test('the İYS page shows in the rail only while the extension is installed', ()
 });
 
 test('the settings rail and the palette leave out extensions not installed', () => {
-    const permissions = ['webhooks.manage', 'api_keys.manage', 'ai.read'];
+    const permissions = ['webhooks.manage', 'api_keys.manage'];
     const extensions = {
         webhooks: 'not_installed',
-        'public-api': 'active',
-        'ai-agents': 'not_entitled',
+        'public-api': 'not_entitled',
         mcp: 'not_installed',
     };
     const rail = (ext?: Record<string, string>) =>
@@ -56,7 +55,6 @@ test('the settings rail and the palette leave out extensions not installed', () 
     assert.ok(!hidden.includes('/settings/webhooks'));
     assert.ok(!hidden.includes('/settings/connected-apps'));
     // Installed but not given by the plan: shown (locked).
-    assert.ok(hidden.includes('/ai-profiles'));
     assert.ok(hidden.includes('/settings/api-keys'));
     const every = rail();
     assert.ok(every.includes('/settings/webhooks'));
@@ -64,4 +62,18 @@ test('the settings rail and the palette leave out extensions not installed', () 
     const palette = paletteSettings(permissions, extensions).map((i) => i.href);
     assert.ok(!palette.includes('/settings/webhooks'));
     assert.ok(palette.includes('/settings/api-keys'));
+});
+
+test('Invites shows only while the invite programme runs', () => {
+    const me = { permissions: ['settings.read'] };
+    const ids = (installed?: string[]) =>
+        settingsNavFor(me, installed).flatMap((g) => g.items.map((i) => i.id));
+    assert.ok(!ids().includes('referrals'));
+    assert.ok(ids(['referrals']).includes('referrals'));
+    // The palette cannot tell, so it never lists the page.
+    assert.ok(
+        !paletteSettings(['settings.read'])
+            .map((i) => i.href)
+            .includes('/settings/referrals'),
+    );
 });

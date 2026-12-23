@@ -1085,7 +1085,7 @@ function ProfileForm({
                             <>
                                 {t('billing.profile.countryHint')}{' '}
                                 <Link
-                                    href="/settings/regional"
+                                    href="/settings#region"
                                     className="font-medium text-primary underline underline-offset-2"
                                 >
                                     {t('billing.profile.countryChange')}

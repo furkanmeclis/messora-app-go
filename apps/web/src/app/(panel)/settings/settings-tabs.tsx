@@ -1,33 +1,31 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
     BadgeCheck,
     Bell,
-    BookOpen,
-    Bot,
+    Blocks,
+    Building2,
     ChartColumn,
-    Cpu,
+    ClipboardCheck,
     CreditCard,
     DatabaseZap,
-    ExternalLink,
     FileCog,
     Gem,
     Gift,
     KeyRound,
-    Languages,
+    ListX,
     Lock,
     Mail,
     MessageCircle,
     MessageSquareOff,
     MoonStar,
     Phone,
-    PlugZap,
     ReceiptText,
     ScrollText,
     ShieldAlert,
-    ShieldCheck,
     SlidersHorizontal,
     Sparkles,
     Users,
@@ -54,8 +52,7 @@ import {
 import { cn } from '@/lib/utils';
 
 const ICONS: Record<string, LucideIcon> = {
-    general: SlidersHorizontal,
-    regional: Languages,
+    general: Building2,
     team: Users,
     plan: Gem,
     billing: CreditCard,
@@ -70,15 +67,13 @@ const ICONS: Record<string, LucideIcon> = {
     'template-defaults': FileCog,
     'quick-replies': Zap,
     'ai-settings': Sparkles,
-    'ai-profiles': Bot,
-    'ai-providers': PlugZap,
-    'ai-models': Cpu,
     'ai-usage': ChartColumn,
     'api-keys': KeyRound,
     webhooks: Webhook,
-    'api-docs': BookOpen,
+    mcp: Blocks,
+    approvals: ClipboardCheck,
+    'failed-jobs': ListX,
     email: Mail,
-    security: ShieldCheck,
     'audit-log': ScrollText,
     privacy: DatabaseZap,
     notifications: Bell,
@@ -98,6 +93,18 @@ export function SettingsNav({ groups }: { groups: Groups }) {
     const router = useRouter();
     const all = groups.flatMap((g) => g.items);
     const active = activeSettingsItem(pathname, all)?.id;
+    // The menu scrolls with the page, not on its own: one taller than the
+    // window stops once its last item is in view.
+    const rail = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const el = rail.current;
+        if (!el) return;
+        const seen = new ResizeObserver(() =>
+            el.style.setProperty('--rail', `${el.offsetHeight}px`),
+        );
+        seen.observe(el);
+        return () => seen.disconnect();
+    }, []);
     return (
         <>
             <div className="lg:hidden">
@@ -105,9 +112,7 @@ export function SettingsNav({ groups }: { groups: Groups }) {
                     value={active ?? ''}
                     onValueChange={(id) => {
                         const item = all.find((i) => i.id === id);
-                        if (!item) return;
-                        if (item.external) window.open(item.href, '_blank');
-                        else router.push(item.href);
+                        if (item) router.push(item.href);
                     }}
                 >
                     <SelectTrigger
@@ -143,10 +148,16 @@ export function SettingsNav({ groups }: { groups: Groups }) {
             </div>
             <nav
                 aria-label={t('settingsNav.label')}
-                className="hidden lg:block"
+                className="hidden self-stretch lg:block"
                 data-testid="settings-nav"
             >
-                <div className="sticky top-20 max-h-[calc(100svh-6rem)] space-y-5 overflow-y-auto pr-1 pb-4">
+                <div
+                    ref={rail}
+                    className="sticky space-y-5 pb-4"
+                    style={{
+                        top: 'min(5rem, calc(100svh - var(--rail, 0px)))',
+                    }}
+                >
                     {groups.map((g) => (
                         <div key={g.group} className="space-y-1">
                             <p className="px-3 text-[11px] font-semibold tracking-wider text-muted-foreground/80 uppercase">
@@ -162,11 +173,6 @@ export function SettingsNav({ groups }: { groups: Groups }) {
                                             <Link
                                                 href={i.href}
                                                 prefetch={false}
-                                                target={
-                                                    i.external
-                                                        ? '_blank'
-                                                        : undefined
-                                                }
                                                 aria-current={
                                                     on ? 'page' : undefined
                                                 }
@@ -193,9 +199,6 @@ export function SettingsNav({ groups }: { groups: Groups }) {
                                                             'gates.locked',
                                                         )}
                                                     />
-                                                )}
-                                                {i.external && (
-                                                    <ExternalLink className="size-3 opacity-60" />
                                                 )}
                                             </Link>
                                         </li>

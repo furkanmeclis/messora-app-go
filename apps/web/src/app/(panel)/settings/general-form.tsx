@@ -44,8 +44,8 @@ export function GeneralForm({
 }: {
     settings: Settings;
     readOnly: boolean;
-    /** Which section this page shows (General or Language and time). */
-    part: 'organization' | 'regional';
+    /** Which of its sections to show; each saves its own fields. */
+    part: 'organization' | 'regional' | 'receipts';
 }) {
     const t = useT();
     const router = useRouter();
@@ -73,7 +73,7 @@ export function GeneralForm({
         });
 
     return (
-        <div className="max-w-3xl space-y-6">
+        <>
             {part === 'organization' && (
                 <Section
                     title={t('settings.general.organization')}
@@ -103,7 +103,7 @@ export function GeneralForm({
                     </Row>
                 </Section>
             )}
-            {part === 'organization' && (
+            {part === 'receipts' && (
                 <Section
                     title={t('settings.general.readReceipts')}
                     readOnly={readOnly}
@@ -133,6 +133,7 @@ export function GeneralForm({
             )}
             {part === 'regional' && (
                 <Section
+                    id="regional"
                     title={t('settings.general.regional')}
                     description={t('settings.general.regionalHint')}
                     readOnly={readOnly}
@@ -196,6 +197,6 @@ export function GeneralForm({
                     </Row>
                 </Section>
             )}
-        </div>
+        </>
     );
 }

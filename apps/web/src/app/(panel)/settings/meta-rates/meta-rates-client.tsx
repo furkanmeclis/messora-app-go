@@ -22,7 +22,7 @@ Turkey,TR,marketing,0.0000,USD,2026-10-01,,
 Rest of Western Europe,AT;BE;CH,marketing,0.0000,USD,2026-10-01,,
 Turkey,TR,utility,0.0000,USD,2026-10-01,1,100000`;
 
-/** Uploads Meta's rate card (CSV) and lists the imported rates. */
+/** Meta's prices; the platform admin panel also imports the card (CSV). */
 export function MetaRates({
     rates,
     readOnly,
@@ -78,24 +78,12 @@ export function MetaRates({
 
     return (
         <div className="space-y-6">
-            <Section
-                title={t('settings.metaRates.title')}
-                description={t(
-                    readOnly
-                        ? 'settings.metaRates.descriptionReadOnly'
-                        : 'settings.metaRates.description',
-                )}
-            >
-                <div className="space-y-4">
-                    {readOnly && (
-                        <p
-                            role="note"
-                            className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground"
-                        >
-                            {t('settings.metaRates.managedByPlatform')}
-                        </p>
-                    )}
-                    {!readOnly && (
+            {!readOnly && (
+                <Section
+                    title={t('settings.metaRates.title')}
+                    description={t('settings.metaRates.description')}
+                >
+                    <div className="space-y-4">
                         <FileDrop
                             key={key}
                             compact
@@ -104,28 +92,28 @@ export function MetaRates({
                             disabled={busy}
                             hint={t('settings.metaRates.hint')}
                         />
-                    )}
-                    {problems && (
-                        <p
-                            role="alert"
-                            className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm whitespace-pre-wrap text-destructive"
-                        >
-                            {problems}
-                        </p>
-                    )}
-                    <details className="text-sm">
-                        <summary className="cursor-pointer text-muted-foreground">
-                            {t('settings.metaRates.format')}
-                        </summary>
-                        <p className="mt-2 text-muted-foreground">
-                            {t('settings.metaRates.formatHelp')}
-                        </p>
-                        <pre className="mt-2 overflow-x-auto rounded-lg bg-muted p-3 font-mono text-xs">
-                            {EXAMPLE}
-                        </pre>
-                    </details>
-                </div>
-            </Section>
+                        {problems && (
+                            <p
+                                role="alert"
+                                className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm whitespace-pre-wrap text-destructive"
+                            >
+                                {problems}
+                            </p>
+                        )}
+                        <details className="text-sm">
+                            <summary className="cursor-pointer text-muted-foreground">
+                                {t('settings.metaRates.format')}
+                            </summary>
+                            <p className="mt-2 text-muted-foreground">
+                                {t('settings.metaRates.formatHelp')}
+                            </p>
+                            <pre className="mt-2 overflow-x-auto rounded-lg bg-muted p-3 font-mono text-xs">
+                                {EXAMPLE}
+                            </pre>
+                        </details>
+                    </div>
+                </Section>
+            )}
             <ClientDataTable
                 rows={rates}
                 rowId={(r) => r.id}

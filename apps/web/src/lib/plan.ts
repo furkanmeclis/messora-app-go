@@ -5,7 +5,6 @@
 
 export const PLAN_FEATURES = [
     'custom_smtp',
-    'byo_ai_keys',
     'custom_domain',
     'public_api',
     'webhooks',

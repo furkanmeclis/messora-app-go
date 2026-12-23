@@ -10,6 +10,7 @@ import {
     BellRing,
     Phone,
     Plus,
+    Pencil,
     RefreshCw,
     RotateCcw,
     Star,
@@ -274,10 +275,13 @@ export function AccountList({
     accounts,
     numbers,
     manage,
+    ownApp,
 }: {
     accounts: WhatsAppAccount[];
     numbers: PhoneNumber[];
     manage: boolean;
+    /** The platform allows Meta apps of the company's own. */
+    ownApp: boolean;
 }) {
     const t = useT();
     if (accounts.length === 0) {
@@ -308,6 +312,7 @@ export function AccountList({
                         (n) => n.account_id === a.id && n.coexistence,
                     )}
                     manage={manage}
+                    ownApp={ownApp}
                 />
             ))}
         </ul>
@@ -318,17 +323,21 @@ function AccountRow({
     account: a,
     coexistence,
     manage,
+    ownApp,
 }: {
     account: WhatsAppAccount;
     /** Its number is also used in the WhatsApp Business app. */
     coexistence: boolean;
     manage: boolean;
+    ownApp: boolean;
 }) {
     const t = useT();
     const formatDateTime = useFormatDateTime();
     const { guard } = useReauth();
     const [pending, startTransition] = useTransition();
     const [syncResult, setSyncResult] = useState<string | null>(null);
+    // Tokens and app secrets exist only with a Meta app of the company's own.
+    const credentials = ownApp && a.connection_method !== 'tech_provider';
 
     const sync = () =>
         startTransition(async () => {
@@ -369,22 +378,16 @@ function AccountRow({
                         <Badge variant={STATUS_BADGE[a.status]}>
                             {t(`channels.accounts.statuses.${a.status}`)}
                         </Badge>
-                        {a.connection_method === 'tech_provider' ? (
+                        {credentials && !a.app_secret_configured && (
                             <Badge variant="outline">
-                                {t('channels.accounts.viaMessora')}
+                                {t('channels.accounts.noAppSecret')}
                             </Badge>
-                        ) : (
-                            !a.app_secret_configured && (
-                                <Badge variant="outline">
-                                    {t('channels.accounts.noAppSecret')}
-                                </Badge>
-                            )
                         )}
                     </div>
                     <dl className="grid grid-cols-[auto_1fr] gap-x-3 text-sm text-muted-foreground">
                         <dt>{t('channels.accounts.wabaId')}</dt>
                         <dd className="font-mono">{a.waba_id}</dd>
-                        {a.app_id && (
+                        {credentials && a.app_id && (
                             <>
                                 <dt>{t('channels.accounts.appId')}</dt>
                                 <dd className="font-mono">{a.app_id}</dd>
@@ -407,7 +410,10 @@ function AccountRow({
                             {pending ? <Spinner /> : <RefreshCw />}{' '}
                             {t('channels.accounts.sync')}
                         </Button>
-                        <CredentialsDialog account={a} />
+                        <CredentialsDialog
+                            account={a}
+                            credentials={credentials}
+                        />
                         <Button
                             size="sm"
                             variant="outline"
@@ -429,10 +435,13 @@ function AccountRow({
                 account={a}
                 action={
                     !manage ? undefined : a.status === 'disconnected' ? (
-                        <Reconnect account={a} />
+                        <Reconnect account={a} credentials={credentials} />
+                    ) : !credentials ? (
+                        <ReconnectWithMeta account={a} />
                     ) : (
                         <CredentialsDialog
                             account={a}
+                            credentials
                             trigger={
                                 <Button size="sm" variant="destructive">
                                     <KeyRound /> {t('channels.token.replace')}
@@ -450,7 +459,7 @@ function AccountRow({
                         hint={t('channels.accounts.lastErrorHint')}
                     />
                 )}
-            {a.status !== 'disabled' && (
+            {credentials && a.status !== 'disabled' && (
                 <TokenHealth account={a} manage={manage} />
             )}
             {syncResult && (
@@ -469,27 +478,22 @@ function AccountRow({
  * Connects a disconnected account again: in Meta's popup when it is
  * connected through Messora's app, with a new token for the company's own.
  */
-function Reconnect({ account: a }: { account: WhatsAppAccount }) {
+function Reconnect({
+    account: a,
+    credentials,
+}: {
+    account: WhatsAppAccount;
+    credentials: boolean;
+}) {
     const t = useT();
     const label = t('channels.accounts.disconnected.reconnect');
-    if (a.connection_method === 'tech_provider') {
-        return (
-            <>
-                <p>{t('channels.accounts.disconnected.reconnectHint')}</p>
-                <Button size="sm" asChild data-testid="reconnect">
-                    {/* A full page load: that page has its own CSP. */}
-                    <a href={`/settings/meta#account-${a.id}`}>
-                        <RotateCcw /> {label}
-                    </a>
-                </Button>
-            </>
-        );
-    }
+    if (!credentials) return <ReconnectWithMeta account={a} />;
     return (
         <>
             <p>{t('channels.accounts.disconnected.reconnectOwnHint')}</p>
             <CredentialsDialog
                 account={a}
+                credentials
                 trigger={
                     <Button size="sm" data-testid="reconnect">
                         <RotateCcw /> {label}
@@ -500,11 +504,31 @@ function Reconnect({ account: a }: { account: WhatsAppAccount }) {
     );
 }
 
+/** Opens the connection page, where Meta's popup connects it again. */
+function ReconnectWithMeta({ account: a }: { account: WhatsAppAccount }) {
+    const t = useT();
+    return (
+        <>
+            <p>{t('channels.accounts.disconnected.reconnectHint')}</p>
+            <Button size="sm" asChild data-testid="reconnect">
+                {/* A full page load: that page has its own CSP. */}
+                <a href={`/settings/meta#account-${a.id}`}>
+                    <RotateCcw />{' '}
+                    {t('channels.accounts.disconnected.reconnect')}
+                </a>
+            </Button>
+        </>
+    );
+}
+
 function CredentialsDialog({
     account,
+    credentials,
     trigger,
 }: {
     account: WhatsAppAccount;
+    /** With the token and app fields, else only the name. */
+    credentials: boolean;
     trigger?: React.ReactNode;
 }) {
     const t = useT();
@@ -565,7 +589,8 @@ function CredentialsDialog({
             <DialogTrigger asChild>
                 {trigger ?? (
                     <Button size="sm" variant="outline">
-                        <KeyRound /> {t('channels.edit.open')}
+                        {credentials ? <KeyRound /> : <Pencil />}{' '}
+                        {t(credentials ? 'channels.edit.open' : 'common.edit')}
                     </Button>
                 )}
             </DialogTrigger>
@@ -575,7 +600,11 @@ function CredentialsDialog({
                         {t('channels.edit.title', { name: account.name })}
                     </DialogTitle>
                     <DialogDescription>
-                        {t('channels.edit.description')}
+                        {t(
+                            credentials
+                                ? 'channels.edit.description'
+                                : 'channels.edit.nameHint',
+                        )}
                     </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={submit} className="space-y-4">
@@ -583,7 +612,11 @@ function CredentialsDialog({
                         error={error}
                         shown={['name', 'access_token', 'app_secret', 'app_id']}
                     />
-                    <SystemUserGuide defaultOpen={account.status === 'error'} />
+                    {credentials && (
+                        <SystemUserGuide
+                            defaultOpen={account.status === 'error'}
+                        />
+                    )}
                     <FieldGroup>
                         <TextField
                             label={t('channels.edit.name')}
@@ -594,43 +627,49 @@ function CredentialsDialog({
                             id={`acc-name-${account.id}`}
                             error={fe('name')}
                         />
-                        <TextField
-                            label={t('channels.edit.accessToken')}
-                            name="access_token"
-                            type="password"
-                            minLength={20}
-                            maxLength={1024}
-                            autoComplete="off"
-                            id={`acc-token-${account.id}`}
-                            error={fe('access_token')}
-                            hint={t('channels.edit.accessTokenHint')}
-                        />
-                        <TextField
-                            label={t('channels.connect.appId')}
-                            name="app_id"
-                            inputMode="numeric"
-                            pattern="[0-9]{1,32}"
-                            autoComplete="off"
-                            defaultValue={account.app_id ?? ''}
-                            id={`acc-app-${account.id}`}
-                            error={fe('app_id')}
-                            hint={t('channels.edit.appIdHint')}
-                        />
-                        <TextField
-                            label={t('channels.edit.appSecret')}
-                            name="app_secret"
-                            type="password"
-                            minLength={8}
-                            maxLength={256}
-                            autoComplete="off"
-                            id={`acc-secret-${account.id}`}
-                            error={fe('app_secret')}
-                            hint={
-                                account.app_secret_configured
-                                    ? t('channels.edit.secretConfigured')
-                                    : t('channels.edit.noSecret')
-                            }
-                        />
+                        {credentials && (
+                            <>
+                                <TextField
+                                    label={t('channels.edit.accessToken')}
+                                    name="access_token"
+                                    type="password"
+                                    minLength={20}
+                                    maxLength={1024}
+                                    autoComplete="off"
+                                    id={`acc-token-${account.id}`}
+                                    error={fe('access_token')}
+                                    hint={t('channels.edit.accessTokenHint')}
+                                />
+                                <TextField
+                                    label={t('channels.connect.appId')}
+                                    name="app_id"
+                                    inputMode="numeric"
+                                    pattern="[0-9]{1,32}"
+                                    autoComplete="off"
+                                    defaultValue={account.app_id ?? ''}
+                                    id={`acc-app-${account.id}`}
+                                    error={fe('app_id')}
+                                    hint={t('channels.edit.appIdHint')}
+                                />
+                                <TextField
+                                    label={t('channels.edit.appSecret')}
+                                    name="app_secret"
+                                    type="password"
+                                    minLength={8}
+                                    maxLength={256}
+                                    autoComplete="off"
+                                    id={`acc-secret-${account.id}`}
+                                    error={fe('app_secret')}
+                                    hint={
+                                        account.app_secret_configured
+                                            ? t(
+                                                  'channels.edit.secretConfigured',
+                                              )
+                                            : t('channels.edit.noSecret')
+                                    }
+                                />
+                            </>
+                        )}
                     </FieldGroup>
                     <Button type="submit" className="w-full" disabled={pending}>
                         {pending && <Spinner />} {t('common.save')}

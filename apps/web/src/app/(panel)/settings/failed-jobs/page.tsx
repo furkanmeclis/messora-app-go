@@ -3,13 +3,13 @@ import { getT } from '@/i18n/server';
 import { api } from '@/lib/server/api';
 import { can, requirePermission } from '@/lib/server/auth';
 import type { FailedJob } from '@/lib/types';
-import { PageHeading } from '../../panel-header';
 import { RefreshButton } from '../../refresh-button';
+import { SettingsHeading } from '../heading';
 import { FailedJobsTable } from './failed-jobs-client';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
-    return { title: t('failedJobs.title') };
+    return { title: t('settingsNav.pages.failed-jobs.title') };
 }
 
 /** The newest jobs are listed; older ones stay in the queue's archive. */
@@ -24,11 +24,7 @@ export default async function FailedJobsPage() {
     const total = res.total ?? res.data.length;
     return (
         <>
-            <PageHeading
-                title={t('failedJobs.title')}
-                description={t('failedJobs.description')}
-                actions={<RefreshButton />}
-            />
+            <SettingsHeading page="failed-jobs" actions={<RefreshButton />} />
             {total > res.data.length && (
                 <p className="mb-3 text-sm text-muted-foreground">
                     {t('failedJobs.showing', {

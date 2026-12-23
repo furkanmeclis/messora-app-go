@@ -14,7 +14,7 @@ import {
 
 test('hasFeature treats a missing plan as everything included', () => {
     assert.equal(hasFeature({}, 'custom_smtp'), true);
-    assert.equal(hasFeature({ tenant: {} }, 'byo_ai_keys'), true);
+    assert.equal(hasFeature({ tenant: {} }, 'ai_agents'), true);
     const me = { tenant: { plan: { features: ['webhooks', 'ai_agents'] } } };
     assert.equal(hasFeature(me, 'webhooks'), true);
     assert.equal(hasFeature(me, 'custom_smtp'), false);
