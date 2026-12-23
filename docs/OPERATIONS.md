@@ -397,7 +397,8 @@ panelinde **Uyarılar** (`admin.<alan adı>/alerts`, `platform_settings.alerts`)
 - **Kurallar:** her olay için açık/kapalı ve önem (`critical`, `warning`,
   `info`): bileşen çalışmıyor / yavaşladı / düzeldi, sertifika süresi doluyor,
   yedek eskidi, disk azaldı, kuyruk birikti, başarısız iş artışı, ödeme
-  bildirimi başarısız, yeni hata.
+  bildirimi başarısız, yeni hata, fiyat kontrolü (yayımlanan fiyat değişti ya da
+  sayfa okunamadı; docs/AI.md "Price check").
 - **Sessiz saatler** (saat dilimiyle, gece yarısını aşabilir): bu sürede
   yalnızca `critical` uyarılar gider.
 - **Bekleme süresi** (varsayılan 30 dk): aynı konunun (`dedup_key`, ör.

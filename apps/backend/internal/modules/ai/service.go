@@ -635,6 +635,22 @@ func (s *Service) DeletePrice(ctx context.Context, id uuid.UUID) error {
 	})
 }
 
+// ApplyCheckedPrice stores a price read by the price check that actor
+// confirmed, in q's transaction (pricewatch writes the audit entry). A row of
+// the same model and date is replaced.
+func ApplyCheckedPrice(ctx context.Context, q *db.Queries, in PriceInput, actor *uuid.UUID, at time.Time) (uuid.UUID, error) {
+	in.Source = "manual"
+	if err := in.Validate(); err != nil {
+		return uuid.Nil, err
+	}
+	row, err := q.UpsertAIPrice(ctx, upsertParams(in))
+	if err != nil {
+		return uuid.Nil, err
+	}
+	_, err = q.UpdateAIPrice(ctx, updateParams(db.GetAIPriceRow(row), in, actor, &at))
+	return row.ID, err
+}
+
 // ImportPrices stores rows parsed from LiteLLM's list, replacing rows of
 // the same kind, pattern and date (which then need a new confirmation).
 func (s *Service) ImportPrices(ctx context.Context, res ImportResult) error {

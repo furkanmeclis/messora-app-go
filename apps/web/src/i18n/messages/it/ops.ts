@@ -203,6 +203,7 @@ const ops: Messages['ops'] = {
             payment_callback_failed: 'Callback di pagamento non riuscito',
             error_new: 'Nuovo gruppo di errori',
             support_sla_due: 'Scadenza dell’assistenza in avvicinamento',
+            price_check: 'Controllo dei prezzi',
             test: 'Avviso di prova',
         },
         severity: {

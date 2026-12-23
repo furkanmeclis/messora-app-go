@@ -199,6 +199,7 @@ const ops = {
             payment_callback_failed: 'Payment callback failed',
             error_new: 'New error group',
             support_sla_due: 'Support deadline approaching',
+            price_check: 'Price check',
             test: 'Test alert',
         },
         severity: {

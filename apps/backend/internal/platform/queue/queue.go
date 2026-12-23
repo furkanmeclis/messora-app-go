@@ -152,6 +152,8 @@ var policies = map[string]Policy{
 	TypeGoogleDataTick: {Bulk, 1},
 	// The companies' messages per day: the next run counts the same days.
 	TypeTenantActivity: {Bulk, 1},
+	// The published prices: what failed is read again by the next tick.
+	TypePriceCheck: {Bulk, 1},
 	// The sign_up events (every minute; each is claimed in its row and sent
 	// once): what failed is tried again by the next tick.
 	TypeGoogleSignupsTick: {Bulk, 1},

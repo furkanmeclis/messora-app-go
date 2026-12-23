@@ -352,6 +352,9 @@ const errors: Messages['errors'] = {
     PAYTR_UNAVAILABLE: 'PayTR n’a pas répondu. Réessayez plus tard.',
     PLAN_EXISTS: 'Un forfait avec cette clé existe déjà.',
     TEMPLATE_EXISTS: 'Un modèle avec ce nom existe déjà.',
+    PRICE_CHECK_CHANGED:
+        'Ce prix a changé depuis l’ouverture de la page. Vérifiez-le à nouveau.',
+    PRICE_HELD: 'Ce prix est inhabituel et demande sa propre confirmation.',
     PLAN_REQUEST_CLOSED: 'La demande est déjà clôturée.',
     PROVIDER_EXISTS:
         'Messora a déjà une clé pour ce fournisseur ; modifiez-la plutôt.',

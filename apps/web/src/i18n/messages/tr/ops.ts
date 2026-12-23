@@ -201,6 +201,7 @@ const ops: Messages['ops'] = {
             payment_callback_failed: 'Ödeme bildirimi başarısız',
             error_new: 'Yeni hata grubu',
             support_sla_due: 'Destek talebinin süresi doluyor',
+            price_check: 'Fiyat kontrolü',
             test: 'Test uyarısı',
         },
         severity: {

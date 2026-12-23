@@ -1942,6 +1942,8 @@ type Querier interface {
 	// Serialises the limit checks of campaigns sharing an account. Advisory
 	// locks are database-wide, so the key names the tenant too.
 	LockPortfolio(ctx context.Context, accountID uuid.UUID) error
+	// One change of the price checks' state at a time (pricewatch).
+	LockPriceChecks(ctx context.Context) error
 	// Redeeming takes the code's lock first: concurrent redemptions of one
 	// code count one after the other.
 	LockPromoCode(ctx context.Context, id uuid.UUID) (PromoCode, error)
@@ -2036,6 +2038,9 @@ type Querier interface {
 	// The rates that can price a message to country in category: its own
 	// market's and the "Other" market's.
 	MetaRateCandidates(ctx context.Context, arg MetaRateCandidatesParams) ([]MetaRateCandidatesRow, error)
+	// The start dates of the imported rate cards and when each was imported
+	// (the price check compares them with the cards Meta publishes).
+	MetaRateDates(ctx context.Context) ([]MetaRateDatesRow, error)
 	MoveConversationToContact(ctx context.Context, arg MoveConversationToContactParams) error
 	MoveConversationToDepartment(ctx context.Context, arg MoveConversationToDepartmentParams) (Conversation, error)
 	// The number and tag rules of an archived department name its successor.

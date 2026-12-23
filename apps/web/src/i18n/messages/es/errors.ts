@@ -353,6 +353,9 @@ const errors: Messages['errors'] = {
     PAYTR_UNAVAILABLE: 'PayTR no ha respondido. Inténtelo de nuevo más tarde.',
     PLAN_EXISTS: 'Ya existe un plan con esta clave.',
     TEMPLATE_EXISTS: 'Ya existe una plantilla con este nombre.',
+    PRICE_CHECK_CHANGED:
+        'Este precio cambió desde que abrió la página. Revíselo de nuevo.',
+    PRICE_HELD: 'Este precio es inusual y necesita su propia confirmación.',
     PLAN_REQUEST_CLOSED: 'La solicitud ya está cerrada.',
     PROVIDER_EXISTS: 'Messora ya tiene una clave para este proveedor; edítela.',
     REFERRAL_DECIDED:

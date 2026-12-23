@@ -99,6 +99,9 @@ func PeriodicJobs() []scheduler.Job {
 		{Name: "department_classifier_retention", Every: 24 * time.Hour, TaskType: departments.TypeClassifierRetention},
 		// The TCMB exchange rate: once per bulletin, checked hourly.
 		{Name: "billing_fx_fetch", Every: time.Hour, TaskType: billing.TypeFXFetch, Platform: true},
+		// The published prices of Meta and the AI providers: each once a
+		// day, a failed one every hour.
+		{Name: "price_check", Every: time.Hour, TaskType: queue.TypePriceCheck, Platform: true},
 		// The companies' messages per day, for the admin panel.
 		{Name: "tenant_activity", Every: 15 * time.Minute, TaskType: queue.TypeTenantActivity, Platform: true},
 		// Custom domains waiting for their TXT record are re-checked.

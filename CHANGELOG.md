@@ -8,6 +8,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Admin panel: product and prices.**
+  - A daily price check reads the official pages of Meta, OpenAI, Anthropic and
+    Google Gemini and warns about differences; an admin applies AI prices and
+    imports Meta's card. No price changes by itself (docs/AI.md "Price check").
+  - A company's own limits are set in a form and saved as reusable templates.
+  - An extension has its own page, and plan features have icons.
+  - The AI keys page says that AI always runs on the platform key.
+  - The feature switches page is gone: every finished feature is on.
+
 - **Mobile app 1.0.1** (`apps/mobile`, a native release through App Review;
   docs/MOBILE.md "App 1.0.1").
   - Home-screen widgets: Inbox (small, medium, large), Campaign (small,

@@ -1048,6 +1048,7 @@ const apiTexts: ApiTexts = {
         'ai.budget_exceeded': 'KI-Budget aufgebraucht',
         'ai.credits_exhausted': 'KI-Credits aufgebraucht',
         'ai.credits_grant': 'KI-Credits hinzugefügt',
+        'ai.price.apply': 'Geprüfter KI-Preis übernommen',
         'ai.price.create': 'KI-Preis hinzugefügt',
         'ai.price.delete': 'KI-Preis gelöscht',
         'ai.price.import': 'KI-Preise importiert',

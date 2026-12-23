@@ -204,6 +204,7 @@ const ops: Messages['ops'] = {
             payment_callback_failed: 'Échec d’un callback de paiement',
             error_new: 'Nouveau groupe d’erreurs',
             support_sla_due: 'Échéance du support proche',
+            price_check: 'Contrôle des prix',
             test: 'Alerte de test',
         },
         severity: {

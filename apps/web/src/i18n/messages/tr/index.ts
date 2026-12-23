@@ -40,6 +40,7 @@ import codes from './codes';
 import ops from './ops';
 import company from './company';
 import adminHome from './admin-home';
+import priceCheck from './price-check';
 import signin from './signin';
 import acquisition from './acquisition';
 import google from './google';
@@ -102,6 +103,7 @@ export const tr: Messages = {
     ops,
     company,
     adminHome,
+    priceCheck,
     signin,
     acquisition,
     google,

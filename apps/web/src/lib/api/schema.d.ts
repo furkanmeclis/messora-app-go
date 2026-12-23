@@ -6507,6 +6507,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/price-checks': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the checks of the published prices found
+         * @description Meta's rate cards and the AI providers' price pages are read once a day and compared with the price tables. A check never changes a price: an admin applies AI prices here and imports Meta's card as CSV.
+         */
+        get: operations['getPlatformPriceChecks'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/price-checks/run': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read the pages now
+         * @description A page that cannot be read is reported in its `error`; the prices stay.
+         */
+        post: operations['runPlatformPriceChecks'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/price-checks/apply': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply AI prices the check found
+         * @description Each becomes a price row valid from today, confirmed by the admin; all or none. `PRICE_CHECK_CHANGED`: a price is no longer what the admin saw. `PRICE_HELD`: it is held for review and `confirm_held` is not set.
+         */
+        post: operations['applyPlatformPriceChanges'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/ai-prices': {
         parameters: {
             query?: never;
@@ -17594,6 +17654,107 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
+        /** @enum {string} */
+        PriceCheckSource: 'meta' | 'openai' | 'anthropic' | 'gemini';
+        PriceCheckStatus: {
+            /** @description The official page that is read. */
+            url: string;
+            /** Format: date-time */
+            last_checked_at: string | null;
+            /**
+             * Format: date-time
+             * @description The last check that could read the page.
+             */
+            last_read_at: string | null;
+            /** @description Why the last check failed; empty when it did not. */
+            error: string;
+            /** Format: date-time */
+            failing_since: string | null;
+        };
+        PriceCheckCard: {
+            /** Format: date */
+            effective_from: string;
+            upcoming: boolean;
+            /** @description The price table has this card (or a later one). */
+            imported: boolean;
+        };
+        PriceCheckMeta: {
+            status: components['schemas']['PriceCheckStatus'];
+            /** @description Meta's cards, the one in force first. */
+            cards: components['schemas']['PriceCheckCard'][];
+            /**
+             * Format: date-time
+             * @description The last CSV import.
+             */
+            last_updated_at: string | null;
+        };
+        /** @description US dollars per 1M tokens. */
+        PriceCheckFigures: {
+            currency: string;
+            input: string;
+            cached_input: string | null;
+            cache_write_5m: string | null;
+            cache_write_1h: string | null;
+            output: string;
+            thresholds: components['schemas']['AIPriceThreshold'][];
+        };
+        PriceCheckChange: {
+            model: string;
+            /**
+             * @description `new`: a model Messora may call has no price.
+             * @enum {string}
+             */
+            change: 'new' | 'changed';
+            current: components['schemas']['PriceCheckFigures'] | null;
+            next: components['schemas']['PriceCheckFigures'];
+            /** @description Why the change is held for review; empty when it is not. */
+            held: (
+                | 'big_change'
+                | 'zero'
+                | 'output_below_input'
+                | 'cache_above_input'
+                | 'threshold_removed'
+                | 'currency'
+            )[];
+            /** @description Names this change; send it back to apply it. */
+            digest: string;
+        };
+        PriceCheckProvider: {
+            provider_kind: components['schemas']['AIProviderKind'];
+            status: components['schemas']['PriceCheckStatus'];
+            /**
+             * Format: date-time
+             * @description The last change of a price of this provider.
+             */
+            last_updated_at: string | null;
+            models_read: number;
+            changes: components['schemas']['PriceCheckChange'][];
+            /** @description Models with a price here that the page does not list readably. */
+            unchecked: string[];
+        };
+        PriceChecks: {
+            /** @description False where the daily check is off (PRICE_CHECKS). */
+            scheduled: boolean;
+            meta: components['schemas']['PriceCheckMeta'];
+            providers: components['schemas']['PriceCheckProvider'][];
+        };
+        PriceChecksResponse: {
+            data: components['schemas']['PriceChecks'];
+            meta: components['schemas']['Meta'];
+        };
+        RunPriceChecksRequest: {
+            sources: components['schemas']['PriceCheckSource'][];
+        };
+        ApplyPriceChangesRequest: {
+            changes: components['schemas']['PriceChangeChoice'][];
+        };
+        PriceChangeChoice: {
+            provider_kind: components['schemas']['AIProviderKind'];
+            model: string;
+            digest: string;
+            /** @description The admin reviewed a change that is held. */
+            confirm_held?: boolean;
+        };
         CreateAIPriceRequest: {
             provider_kind: components['schemas']['AIProviderKind'];
             model_pattern: string;
@@ -27835,7 +27996,8 @@ export interface components {
             | 'failed_jobs_spike'
             | 'payment_callback_failed'
             | 'error_new'
-            | 'support_sla_due';
+            | 'support_sla_due'
+            | 'price_check';
         /**
          * @description Only `critical` alerts are sent during the quiet hours.
          * @enum {string}
@@ -40454,6 +40616,77 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['MetaRateImportResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformPriceChecks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The checks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PriceChecksResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    runPlatformPriceChecks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['RunPriceChecksRequest'];
+            };
+        };
+        responses: {
+            /** @description The checks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PriceChecksResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    applyPlatformPriceChanges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ApplyPriceChangesRequest'];
+            };
+        };
+        responses: {
+            /** @description The checks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PriceChecksResponse'];
                 };
             };
             default: components['responses']['Error'];

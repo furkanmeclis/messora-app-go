@@ -1041,6 +1041,7 @@ const apiTexts: ApiTexts = {
         'ai.budget_exceeded': 'Presupuesto de IA agotado',
         'ai.credits_exhausted': 'Créditos de IA agotados',
         'ai.credits_grant': 'Créditos de IA añadidos',
+        'ai.price.apply': 'Precio de IA comprobado aplicado',
         'ai.price.create': 'Precio de IA añadido',
         'ai.price.delete': 'Precio de IA eliminado',
         'ai.price.import': 'Precios de IA importados',

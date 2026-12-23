@@ -127,6 +127,11 @@ type Config struct {
 	// (AI_FAKE_PROVIDER); refused in production.
 	AIFakeProvider bool
 
+	// PriceChecks reads the price pages of Meta and the AI providers once
+	// a day (PRICE_CHECKS; on in production only by default, so tests and
+	// development call nobody).
+	PriceChecks bool
+
 	// WebhookAllowedCIDRs (WEBHOOK_ALLOWED_CIDRS, comma-separated) are
 	// private networks outgoing webhooks may reach anyway: an operator's
 	// explicit allowlist of internal receivers (and the E2E receiver). The
@@ -458,6 +463,7 @@ func loadFrom(getenv func(string) string, file map[string]string) (*Config, erro
 			Secret: Secret(l.str("TURNSTILE_SECRET", "")),
 		},
 		AIFakeProvider: l.bool("AI_FAKE_PROVIDER", false),
+		PriceChecks:    l.bool("PRICE_CHECKS", l.str("APP_ENV", EnvProduction) == EnvProduction),
 		webhookCIDRs:   l.str("WEBHOOK_ALLOWED_CIDRS", ""),
 		Storage: StorageConfig{
 			Driver:   strings.ToLower(l.str("STORAGE_DRIVER", StorageLocal)),

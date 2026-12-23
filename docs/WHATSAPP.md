@@ -353,6 +353,13 @@ the optional `country` (prices that apply there: its market's, otherwise
 `Other`), `market`, `category`, `currency` and `current=true` (only today's
 prices) narrow it.
 
+The daily price check (docs/AI.md "Price check") reads the dates of the current
+and the announced cards from
+<https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing.md>
+and warns (Admin → Meta rate card, alert `price_check`) when one is not
+imported. It cannot import the card: Meta links the files only through signed,
+expiring addresses in the rendered page.
+
 ```csv
 market,countries,category,price,currency,effective_from,tier_lower,tier_upper,source
 Turkey,TR,marketing,0.0000,USD,2026-10-01,,,Meta rate card 2026-10

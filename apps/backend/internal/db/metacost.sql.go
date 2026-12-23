@@ -455,6 +455,16 @@ func (q *Queries) ListMetaRates(ctx context.Context, arg ListMetaRatesParams) ([
 	return items, nil
 }
 
+const lockPriceChecks = `-- name: LockPriceChecks :exec
+SELECT pg_advisory_xact_lock(hashtext('price_checks'))
+`
+
+// One change of the price checks' state at a time (pricewatch).
+func (q *Queries) LockPriceChecks(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, lockPriceChecks)
+	return err
+}
+
 const metaRateCandidates = `-- name: MetaRateCandidates :many
 SELECT r.currency, r.market, r.category, r.price::text AS price, r.tier_lower, r.tier_upper, r.effective_from, r.effective_to
 FROM meta_rates r
@@ -499,6 +509,37 @@ func (q *Queries) MetaRateCandidates(ctx context.Context, arg MetaRateCandidates
 			&i.EffectiveFrom,
 			&i.EffectiveTo,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const metaRateDates = `-- name: MetaRateDates :many
+SELECT effective_from, max(imported_at)::timestamptz AS imported_at FROM meta_rates GROUP BY effective_from ORDER BY effective_from
+`
+
+type MetaRateDatesRow struct {
+	EffectiveFrom pgtype.Date
+	ImportedAt    time.Time
+}
+
+// The start dates of the imported rate cards and when each was imported
+// (the price check compares them with the cards Meta publishes).
+func (q *Queries) MetaRateDates(ctx context.Context) ([]MetaRateDatesRow, error) {
+	rows, err := q.db.Query(ctx, metaRateDates)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MetaRateDatesRow{}
+	for rows.Next() {
+		var i MetaRateDatesRow
+		if err := rows.Scan(&i.EffectiveFrom, &i.ImportedAt); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

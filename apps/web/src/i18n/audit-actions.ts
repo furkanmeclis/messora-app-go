@@ -25,6 +25,11 @@ const ACTIONS: [string, string, string][] = [
     ['ai.budget_exceeded', 'AI budget used up', 'AI bütçesi doldu'],
     ['ai.credits_exhausted', 'AI credits used up', 'AI kredisi bitti'],
     ['ai.credits_grant', 'AI credits added', 'AI kredisi eklendi'],
+    [
+        'ai.price.apply',
+        'Checked AI price applied',
+        'Kontrol edilen AI fiyatı uygulandı',
+    ],
     ['ai.price.create', 'AI price added', 'AI fiyatı eklendi'],
     ['ai.price.delete', 'AI price deleted', 'AI fiyatı silindi'],
     ['ai.price.import', 'AI prices imported', 'AI fiyatları içe aktarıldı'],
