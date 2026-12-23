@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/furkanmeclis/messora-app-go/internal/extensions/builtin"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 )
 
@@ -81,6 +82,16 @@ func TestGatesWithoutInstallation(t *testing.T) {
 	h.expect(me, 200, "")
 	ext, _ := me.data()["tenant"].(map[string]any)["plan"].(map[string]any)["extensions"].(map[string]any)
 	if ext["mcp"] != "not_installed" || ext["ai-assistant"] != "requires_inactive" || ext["public-api"] != "active" {
+		t.Fatalf("/me extensions: %v", ext)
+	}
+	// Built-ins that never were a plan feature are there too: the menus of
+	// their pages depend on it.
+	for _, k := range builtin.Keys() {
+		if _, ok := ext[k]; !ok {
+			t.Errorf("/me extensions: %s missing", k)
+		}
+	}
+	if ext["departments"] != "active" || ext["departments-tickets"] != "active" {
 		t.Fatalf("/me extensions: %v", ext)
 	}
 
