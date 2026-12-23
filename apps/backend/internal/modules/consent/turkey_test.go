@@ -119,21 +119,26 @@ func TestTurkeyErrorCodes(t *testing.T) {
 }
 
 func TestObserveOptOutsCallsAll(t *testing.T) {
-	saved := optOutObservers
-	t.Cleanup(func() { optOutObservers = saved })
-	optOutObservers = nil
+	savedNames, saved := optOutNames, optOutObservers
+	t.Cleanup(func() { optOutNames, optOutObservers = savedNames, saved })
+	optOutNames, optOutObservers = nil, map[string]OptOutObserver{}
 	var calls []int
 	boom := errors.New("boom")
-	ObserveOptOuts(func(context.Context, pgx.Tx, *db.Queries, uuid.UUID, time.Time) error {
-		calls = append(calls, 1)
-		return boom
+	ObserveOptOuts("a", func(context.Context, pgx.Tx, *db.Queries, uuid.UUID, time.Time) error {
+		calls = append(calls, 0)
+		return nil
 	})
-	ObserveOptOuts(func(context.Context, pgx.Tx, *db.Queries, uuid.UUID, time.Time) error {
+	ObserveOptOuts("b", func(context.Context, pgx.Tx, *db.Queries, uuid.UUID, time.Time) error {
 		calls = append(calls, 2)
 		return nil
 	})
+	// Installed again (a rebuilt app): replaces, keeps its place.
+	ObserveOptOuts("a", func(context.Context, pgx.Tx, *db.Queries, uuid.UUID, time.Time) error {
+		calls = append(calls, 1)
+		return boom
+	})
 	err := notifyOptOut(context.Background(), nil, nil, uuid.New(), time.Now())
-	if !errors.Is(err, boom) || len(calls) != 2 {
+	if !errors.Is(err, boom) || len(calls) != 2 || calls[0] != 1 || calls[1] != 2 {
 		t.Fatalf("err %v calls %v", err, calls)
 	}
 }

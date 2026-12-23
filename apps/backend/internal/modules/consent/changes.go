@@ -36,16 +36,27 @@ const (
 // that reached them last). tx is nil when the caller has none at hand.
 type OptOutObserver func(ctx context.Context, tx pgx.Tx, q *db.Queries, contactID uuid.UUID, at time.Time) error
 
-var optOutObservers []OptOutObserver
+// Opt-out observers by name, in the order first installed.
+var (
+	optOutNames     []string
+	optOutObservers = map[string]OptOutObserver{}
+)
 
-// ObserveOptOuts adds an opt-out observer (installed once at start: the
-// campaign attribution, the İYS reports).
-func ObserveOptOuts(f OptOutObserver) { optOutObservers = append(optOutObservers, f) }
+// ObserveOptOuts installs the opt-out observer called name (the campaign
+// attribution, the İYS reports); installing a name again replaces it, so a
+// rebuilt app (tests) keeps one per name.
+func ObserveOptOuts(name string, f OptOutObserver) {
+	if _, ok := optOutObservers[name]; !ok {
+		optOutNames = append(optOutNames, name)
+	}
+	optOutObservers[name] = f
+}
 
 // notifyOptOut calls every observer in order and returns the first error.
 func notifyOptOut(ctx context.Context, tx pgx.Tx, q *db.Queries, contactID uuid.UUID, at time.Time) error {
 	var first error
-	for _, f := range optOutObservers {
+	for _, name := range optOutNames {
+		f := optOutObservers[name]
 		if err := f(ctx, tx, q, contactID, at); err != nil && first == nil {
 			first = err
 		}

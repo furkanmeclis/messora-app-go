@@ -391,7 +391,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 			return msg.AccountReleased(ctx, tx, q, acc)
 		},
 	})
-	consent.ObserveOptOuts(camp.RecordOptOut)
+	consent.ObserveOptOuts("campaigns", camp.RecordOptOut)
 	camp.SetExportStore(campaigns.NewExportStore(stores))
 	// The send scheduler: the worker paces sends with it, the dispatcher
 	// and the queue view read capacities and shares from it.

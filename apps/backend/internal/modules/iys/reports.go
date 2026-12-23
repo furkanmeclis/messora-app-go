@@ -69,7 +69,7 @@ var observerOnce sync.Once
 // every marketing opt-out; called once at start, after SetMarketingGuard.
 func InstallObservers() {
 	observerOnce.Do(func() {
-		consent.ObserveOptOuts(func(ctx context.Context, tx pgx.Tx, q *db.Queries, contactID uuid.UUID, at time.Time) error {
+		consent.ObserveOptOuts("iys", func(ctx context.Context, tx pgx.Tx, q *db.Queries, contactID uuid.UUID, at time.Time) error {
 			if s, ok := consent.Guard().(*Service); ok {
 				return s.OnOptOut(ctx, tx, q, contactID, at)
 			}
