@@ -524,5 +524,3 @@ covered nor excluded with a reason.
 ## Not (yet)
 
 - The client credentials grant; MCP resources, prompts and server → client requests.
-- The runtime feature flag `mcp_server` (platform settings) is not consulted;
-  plans decide, like the other Phase 18 flags.

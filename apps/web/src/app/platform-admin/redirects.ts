@@ -15,6 +15,8 @@ export const ADMIN_REDIRECTS: Record<string, string> = {
     '/ai-keys': '/settings/ai',
     '/support': '/support-access',
     '/exchange-rate': '/settings/exchange-rate',
+    // The feature switches are gone: every finished feature is on.
+    '/settings/flags': '/settings',
 };
 
 /** The new address of an old admin path, or null. */

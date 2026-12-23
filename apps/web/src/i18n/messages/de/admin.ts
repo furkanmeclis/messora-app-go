@@ -313,7 +313,6 @@ const admin: Messages['admin'] = {
         },
         nav: {
             general: 'Registrierung und Adressen',
-            flags: 'Feature-Flags',
             branding: 'Marke und Support',
             legal: 'Rechtliche Seiten',
             limits: 'Fair Use',
@@ -389,56 +388,6 @@ const admin: Messages['admin'] = {
             logo_max_kb: 'Workspace-Logo',
             inbound_max_mb: 'Gespeicherte Kundendatei',
             range: '{min}–{max} {unit}',
-        },
-        flags: {
-            pageTitle: 'Feature-Flags',
-            pageDescription:
-                'Plattformweite Schalter für Funktionen, die gerade eingeführt werden. Tarife entscheiden, wer eine Funktion erhält; ein Flag entscheidet, ob es sie überhaupt gibt.',
-            title: 'Flags',
-            description:
-                'Ein ausgeschaltetes Flag blendet die Funktion plattformweit aus; eingeschaltet erscheint sie in den Workspaces, deren Tarif sie enthält.',
-            items: {
-                oauth_github: {
-                    name: 'Mit GitHub anmelden',
-                    hint: 'Erfordert die GitHub-OAuth-App.',
-                },
-                oauth_google: {
-                    name: 'Mit Google anmelden',
-                    hint: 'Erfordert den Google-OAuth-Client.',
-                },
-                passkeys: {
-                    name: 'Passkeys',
-                    hint: 'Passwortlose Anmeldung mit WebAuthn.',
-                },
-                global_search: {
-                    name: 'Globale Suche',
-                    hint: 'Die Befehlspalette für Kontakte, Unterhaltungen und mehr.',
-                },
-                web_push: {
-                    name: 'Web-Push-Benachrichtigungen',
-                    hint: 'Browser-Benachrichtigungen zusätzlich zu E-Mail und In-App.',
-                },
-                support_tickets: {
-                    name: 'Support-Anfragen',
-                    hint: 'Feedback und Support-Anfragen aus dem Panel.',
-                },
-                media_library: {
-                    name: 'Medienbibliothek',
-                    hint: 'Die gemeinsame Dateibibliothek des Unternehmens.',
-                },
-                mcp_server: {
-                    name: 'MCP-Server',
-                    hint: 'Ein MCP-Endpunkt mit OAuth für KI-Clients.',
-                },
-                ai_assistant: {
-                    name: 'KI-Assistent',
-                    hint: 'Der Assistent im Panel.',
-                },
-                status_page: {
-                    name: 'Statusseite',
-                    hint: 'status.messora.tech mit der öffentlichen Übersicht.',
-                },
-            },
         },
     },
 };

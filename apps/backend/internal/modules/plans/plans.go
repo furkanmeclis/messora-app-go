@@ -54,9 +54,6 @@ type Options struct {
 	Identity      *identity.Service
 	Redis         goredis.UniversalClient
 	Logger        *slog.Logger
-	// Flag reads a platform-wide switch (platformcfg): the public
-	// catalogue leaves out the built-ins whose switch is off. nil: all on.
-	Flag func(ctx context.Context, key string) bool
 }
 
 // Service implements the plans module.

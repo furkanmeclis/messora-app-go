@@ -10020,9 +10020,8 @@ paths:
       tags: [platform]
       summary: The platform's runtime settings
       description: >-
-        Sign-up trial, fairness, media limits, branding, legal links and
-        feature flags, with the catalogue the admin panel lists. Server
-        secrets and infrastructure stay in the environment.
+        Sign-up trial, fairness, media limits, branding and legal
+        links. Server secrets and infrastructure stay in the environment.
       security: [{ platform: [] }]
       x-messora-host: platform
       responses:
@@ -28042,25 +28041,13 @@ components:
         kvkk_url: { type: string, maxLength: 500, description: The KVKK disclosure shown to people in Türkiye; empty hides the link. }
     PlatformRuntimeSettings:
       type: object
-      required: [signup, fairness, media, branding, legal, flags, catalogue]
+      required: [signup, fairness, media, branding, legal]
       properties:
         signup: { $ref: "#/components/schemas/PlatformSignupSettings" }
         fairness: { $ref: "#/components/schemas/PlatformFairnessSettings" }
         media: { $ref: "#/components/schemas/PlatformMediaSettings" }
         branding: { $ref: "#/components/schemas/PlatformBrandingSettings" }
         legal: { $ref: "#/components/schemas/PlatformLegalSettings" }
-        flags: { type: object, additionalProperties: { type: boolean }, description: "Feature flag key → on." }
-        catalogue:
-          type: object
-          required: [flags]
-          properties:
-            flags:
-              type: array
-              items:
-                type: object
-                required: [key]
-                properties:
-                  key: { type: string }
     PlatformRuntimeSettingsResponse:
       type: object
       required: [data, meta]
@@ -28075,7 +28062,6 @@ components:
         media: { $ref: "#/components/schemas/PlatformMediaSettings" }
         branding: { $ref: "#/components/schemas/PlatformBrandingSettings" }
         legal: { $ref: "#/components/schemas/PlatformLegalSettings" }
-        flags: { type: object, additionalProperties: { type: boolean } }
 
     PlatformEntitlementCatalogue:
       type: object

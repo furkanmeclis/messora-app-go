@@ -309,7 +309,6 @@ const admin: Messages['admin'] = {
         },
         nav: {
             general: 'Kayıt ve adresler',
-            flags: 'Özellik anahtarları',
             branding: 'Marka ve destek',
             legal: 'Yasal sayfalar',
             limits: 'Adil kullanım',
@@ -383,56 +382,6 @@ const admin: Messages['admin'] = {
             logo_max_kb: 'Çalışma alanı logosu',
             inbound_max_mb: 'Saklanan müşteri dosyası',
             range: '{min}–{max} {unit}',
-        },
-        flags: {
-            pageTitle: 'Özellik anahtarları',
-            pageDescription:
-                'Kademeli açılan yeteneklerin platform genelindeki anahtarları. Özelliği kimin alacağına plan, var olup olmayacağına anahtar karar verir.',
-            title: 'Anahtarlar',
-            description:
-                'Kapalı bir anahtar özelliği bütün platformda gizler; açıldığında planı uygun olan çalışma alanlarında görünür.',
-            items: {
-                oauth_github: {
-                    name: 'GitHub ile giriş',
-                    hint: 'GitHub OAuth uygulaması gerekir.',
-                },
-                oauth_google: {
-                    name: 'Google ile giriş',
-                    hint: 'Google OAuth istemcisi gerekir.',
-                },
-                passkeys: {
-                    name: 'Passkey',
-                    hint: 'WebAuthn ile şifresiz giriş.',
-                },
-                global_search: {
-                    name: 'Genel arama',
-                    hint: 'Kişi, konuşma ve daha fazlasında komut paleti.',
-                },
-                web_push: {
-                    name: 'Web push bildirimleri',
-                    hint: 'E-posta ve uygulama içinin yanında tarayıcı bildirimleri.',
-                },
-                support_tickets: {
-                    name: 'Destek talepleri',
-                    hint: 'Panelden geri bildirim ve destek talebi.',
-                },
-                media_library: {
-                    name: 'Medya kütüphanesi',
-                    hint: 'Firmanın ortak dosya kütüphanesi.',
-                },
-                mcp_server: {
-                    name: 'MCP sunucusu',
-                    hint: 'AI istemcileri için OAuth’lu tek MCP uç noktası.',
-                },
-                ai_assistant: {
-                    name: 'AI asistanı',
-                    hint: 'Panel içi asistan.',
-                },
-                status_page: {
-                    name: 'Durum sayfası',
-                    hint: 'Herkese açık özetiyle status.messora.tech.',
-                },
-            },
         },
     },
 };

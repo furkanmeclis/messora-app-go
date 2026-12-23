@@ -6621,7 +6621,7 @@ export interface paths {
         };
         /**
          * The platform's runtime settings
-         * @description Sign-up trial, fairness, media limits, branding, legal links and feature flags, with the catalogue the admin panel lists. Server secrets and infrastructure stay in the environment.
+         * @description Sign-up trial, fairness, media limits, branding and legal links. Server secrets and infrastructure stay in the environment.
          */
         get: operations['getPlatformRuntimeSettings'];
         put?: never;
@@ -24653,15 +24653,6 @@ export interface components {
             media: components['schemas']['PlatformMediaSettings'];
             branding: components['schemas']['PlatformBrandingSettings'];
             legal: components['schemas']['PlatformLegalSettings'];
-            /** @description Feature flag key → on. */
-            flags: {
-                [key: string]: boolean;
-            };
-            catalogue: {
-                flags: {
-                    key: string;
-                }[];
-            };
         };
         PlatformRuntimeSettingsResponse: {
             data: components['schemas']['PlatformRuntimeSettings'];
@@ -24673,9 +24664,6 @@ export interface components {
             media?: components['schemas']['PlatformMediaSettings'];
             branding?: components['schemas']['PlatformBrandingSettings'];
             legal?: components['schemas']['PlatformLegalSettings'];
-            flags?: {
-                [key: string]: boolean;
-            };
         };
         PlatformEntitlementCatalogue: {
             features: {

@@ -197,7 +197,6 @@ test('platform settings: sub-navigation, redirects and a legal link', async ({
     const nav = page.getByTestId('settings-nav');
     for (const name of [
         'Sign-up and addresses',
-        'Feature flags',
         'E-mail sender',
         'Meta Tech Provider',
         'Brand and support',
@@ -208,14 +207,9 @@ test('platform settings: sub-navigation, redirects and a legal link', async ({
         await expect(nav.getByRole('link', { name })).toBeVisible();
     }
 
-    // Feature flags: switched on and off again (audited).
-    await nav.getByRole('link', { name: 'Feature flags' }).click();
-    await page.getByTestId('flag-passkeys').click();
-    await page.getByTestId('runtime-flags-save').click();
-    await expect(page.getByText('Settings saved.')).toBeVisible();
-    await page.getByTestId('flag-passkeys').click();
-    await page.getByTestId('runtime-flags-save').click();
-    await expect(page.getByTestId('flag-passkeys')).not.toBeChecked();
+    // The feature switches are gone; their old address opens the settings.
+    await page.goto(PLATFORM.adminUrl + '/settings/flags');
+    await expect(page).toHaveURL(/\/settings$/);
 
     // Legal pages: a new privacy address reaches the sign-in screen. Earlier
     // "Settings saved." notices may still be on screen, so the save is

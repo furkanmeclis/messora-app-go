@@ -311,7 +311,6 @@ const admin: Messages['admin'] = {
         },
         nav: {
             general: 'Registro y direcciones',
-            flags: 'Indicadores de funciones',
             branding: 'Marca y soporte',
             legal: 'Páginas legales',
             limits: 'Uso razonable',
@@ -388,56 +387,6 @@ const admin: Messages['admin'] = {
             logo_max_kb: 'Logotipo del espacio de trabajo',
             inbound_max_mb: 'Archivo de cliente almacenado',
             range: '{min}–{max} {unit}',
-        },
-        flags: {
-            pageTitle: 'Indicadores de funciones',
-            pageDescription:
-                'Interruptores para toda la plataforma de funciones que se están desplegando. Los planes deciden quién obtiene una función; un indicador decide si existe.',
-            title: 'Indicadores',
-            description:
-                'Un indicador desactivado oculta la función en toda la plataforma; una vez activado, aparece en los espacios de trabajo cuyo plan la incluye.',
-            items: {
-                oauth_github: {
-                    name: 'Iniciar sesión con GitHub',
-                    hint: 'Necesita la app OAuth de GitHub.',
-                },
-                oauth_google: {
-                    name: 'Iniciar sesión con Google',
-                    hint: 'Necesita el cliente OAuth de Google.',
-                },
-                passkeys: {
-                    name: 'Llaves de acceso',
-                    hint: 'Inicio de sesión sin contraseña con WebAuthn.',
-                },
-                global_search: {
-                    name: 'Búsqueda global',
-                    hint: 'La paleta de comandos sobre contactos, conversaciones y más.',
-                },
-                web_push: {
-                    name: 'Notificaciones push web',
-                    hint: 'Notificaciones del navegador además del correo y las del panel.',
-                },
-                support_tickets: {
-                    name: 'Solicitudes de soporte',
-                    hint: 'Comentarios y solicitudes de soporte desde el panel.',
-                },
-                media_library: {
-                    name: 'Biblioteca multimedia',
-                    hint: 'La biblioteca de archivos compartida de la empresa.',
-                },
-                mcp_server: {
-                    name: 'Servidor MCP',
-                    hint: 'Un endpoint MCP con OAuth para clientes de IA.',
-                },
-                ai_assistant: {
-                    name: 'Asistente de IA',
-                    hint: 'El asistente del panel.',
-                },
-                status_page: {
-                    name: 'Página de estado',
-                    hint: 'status.messora.tech con el resumen público.',
-                },
-            },
         },
     },
 };

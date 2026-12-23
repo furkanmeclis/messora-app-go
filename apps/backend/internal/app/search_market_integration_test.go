@@ -59,8 +59,7 @@ func TestSearchReadsTheCatalogueOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	src := extensionEntries(extensions.New(pool, extensions.Options{Plans: func() entitlements.Provider { return h.svc.plans },
-		Flag: h.svc.runtime.Flag}))
+	src := extensionEntries(extensions.New(pool, extensions.Options{Plans: func() entitlements.Provider { return h.svc.plans }}))
 	find := func(key, lang string) *search.Entry {
 		t.Helper()
 		list, err := src(h.ctx(), &principal.Principal{}, lang)

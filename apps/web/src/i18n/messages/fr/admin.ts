@@ -312,7 +312,6 @@ const admin: Messages['admin'] = {
         },
         nav: {
             general: 'Inscription et adresses',
-            flags: 'Feature flags',
             branding: 'Marque et support',
             legal: 'Pages juridiques',
             limits: 'Utilisation équitable',
@@ -389,56 +388,6 @@ const admin: Messages['admin'] = {
             logo_max_kb: 'Logo de l’espace de travail',
             inbound_max_mb: 'Fichier client stocké',
             range: '{min}–{max} {unit}',
-        },
-        flags: {
-            pageTitle: 'Feature flags',
-            pageDescription:
-                'Des interrupteurs à l’échelle de la plateforme pour les fonctionnalités en cours de déploiement. Les forfaits décident qui obtient une fonctionnalité ; un flag décide si elle existe tout court.',
-            title: 'Flags',
-            description:
-                'Un flag désactivé masque la fonctionnalité sur toute la plateforme ; une fois activé, elle apparaît dans les espaces de travail dont le forfait l’inclut.',
-            items: {
-                oauth_github: {
-                    name: 'Connexion avec GitHub',
-                    hint: 'Nécessite l’application OAuth GitHub.',
-                },
-                oauth_google: {
-                    name: 'Connexion avec Google',
-                    hint: 'Nécessite le client OAuth Google.',
-                },
-                passkeys: {
-                    name: 'Clés d’accès',
-                    hint: 'Connexion sans mot de passe avec WebAuthn.',
-                },
-                global_search: {
-                    name: 'Recherche globale',
-                    hint: 'La palette de commandes sur les contacts, les conversations et plus encore.',
-                },
-                web_push: {
-                    name: 'Notifications push web',
-                    hint: 'Notifications du navigateur en plus de l’e-mail et du panneau.',
-                },
-                support_tickets: {
-                    name: 'Demandes d’assistance',
-                    hint: 'Retours et demandes d’assistance depuis le panneau.',
-                },
-                media_library: {
-                    name: 'Médiathèque',
-                    hint: 'La bibliothèque de fichiers partagée de l’entreprise.',
-                },
-                mcp_server: {
-                    name: 'Serveur MCP',
-                    hint: 'Un point de terminaison MCP unique avec OAuth pour les clients IA.',
-                },
-                ai_assistant: {
-                    name: 'Assistant IA',
-                    hint: 'L’assistant intégré au panneau.',
-                },
-                status_page: {
-                    name: 'Page d’état',
-                    hint: 'status.messora.tech avec le résumé public.',
-                },
-            },
         },
     },
 };

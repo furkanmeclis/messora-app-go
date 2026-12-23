@@ -129,7 +129,6 @@ test('every admin page, light and dark, 1440 and 390', async ({ page }) => {
             // Settings and account
             ['account', '/account'],
             ['settings-general', '/settings'],
-            ['settings-flags', '/settings/flags'],
             ['settings-sign-in', '/settings/sign-in'],
             ['settings-admins', '/settings/admins'],
             ['settings-email', '/settings/email'],
