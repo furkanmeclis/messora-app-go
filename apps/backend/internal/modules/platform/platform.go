@@ -793,15 +793,20 @@ func (s *Service) User(ctx context.Context, id uuid.UUID) (api.PlatformUserDetai
 	}
 	out := api.PlatformUserDetail{User: userView(u, int64(len(ms)))}
 	out.Memberships = make([]struct {
-		CreatedAt time.Time                               `json:"created_at"`
-		Role      string                                  `json:"role"`
-		Status    api.PlatformUserDetailMembershipsStatus `json:"status"`
-		Tenant    api.TenantRef                           `json:"tenant"`
+		CreatedAt    time.Time                                     `json:"created_at"`
+		Role         string                                        `json:"role"`
+		Status       api.PlatformUserDetailMembershipsStatus       `json:"status"`
+		Tenant       api.TenantRef                                 `json:"tenant"`
+		TenantStatus api.PlatformUserDetailMembershipsTenantStatus `json:"tenant_status"`
 	}, len(ms))
 	for i, m := range ms {
 		out.Memberships[i].CreatedAt, out.Memberships[i].Role = m.CreatedAt, m.RoleKey
 		out.Memberships[i].Status = api.PlatformUserDetailMembershipsStatus(m.Status)
 		out.Memberships[i].Tenant = api.TenantRef{Id: m.TenantID, Slug: m.Slug, Name: m.TenantName}
+		out.Memberships[i].TenantStatus = api.PlatformUserDetailMembershipsTenantStatus(m.TenantStatus)
+	}
+	if err := s.accountUse(ctx, id, &out); err != nil {
+		return api.PlatformUserDetail{}, err
 	}
 	if s.o.AccountDeletion != nil {
 		if out.AccountDeletion, err = s.o.AccountDeletion(ctx, id); err != nil {

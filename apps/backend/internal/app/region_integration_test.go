@@ -246,16 +246,21 @@ func TestPlatformRegionChangeAudited(t *testing.T) {
 			t.Errorf("platform log %v: %v", platform, ch)
 		}
 	}
-	// The list filters by region and by who set it.
+	// The list filters by region and by who set it. The first company is the
+	// platform's own and is never listed, so another one stands in.
+	r = h.admin(admin, "POST", "/tenants", map[string]any{"name": "Listed", "slug": "listed", "owner_email": "listed@example.com"})
+	h.expect(r, 201, "")
+	listed := r.data()["tenant"].(map[string]any)["id"].(string)
+	h.expect(h.admin(admin, "PATCH", "/tenants/"+listed, map[string]any{"country": "DE", "country_reason": "Moved HQ"}), 200, "")
 	r = h.admin(admin, "GET", "/tenants?country=DE&country_source=admin", nil)
 	h.expect(r, 200, "")
-	if len(r.list()) != 1 || r.list()[0].(map[string]any)["id"] != id {
+	if len(r.list()) != 1 || r.list()[0].(map[string]any)["id"] != listed {
 		t.Fatalf("filter %s", r.raw)
 	}
 	r = h.admin(admin, "GET", "/tenants?country_source=derived&country_source=backfill", nil)
 	h.expect(r, 200, "")
 	for _, row := range r.list() {
-		if row.(map[string]any)["id"] == id {
+		if row.(map[string]any)["id"] == listed {
 			t.Fatalf("an admin-set region is not to review: %s", r.raw)
 		}
 	}

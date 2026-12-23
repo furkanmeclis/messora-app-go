@@ -23842,12 +23842,67 @@ export interface components {
             account_deletion?: components['schemas']['AccountDeletion'] | null;
             memberships: {
                 tenant: components['schemas']['TenantRef'];
+                /** @enum {string} */
+                tenant_status: 'active' | 'suspended' | 'deleted';
                 role: string;
                 /** @enum {string} */
                 status: 'active' | 'disabled';
                 /** Format: date-time */
                 created_at: string;
             }[];
+            sign_in: components['schemas']['PlatformUserSignIn'];
+            /** @description The person's open sessions, last used first (at most 20); support sessions are left out. */
+            sessions: components['schemas']['PlatformUserSession'][];
+            /** @description Phones and tablets with the mobile app, last used first (at most 20). */
+            devices: components['schemas']['PlatformUserDevice'][];
+            /** @description Support tickets the person opened, newest first (at most 10). */
+            tickets: components['schemas']['PlatformUserTicket'][];
+        };
+        PlatformUserSignIn: {
+            /** Format: int64 */
+            passkeys: number;
+            /** @description Linked sign-in providers. */
+            providers: {
+                /** @description google, microsoft, apple or facebook. */
+                provider: string;
+                /** Format: date-time */
+                created_at: string;
+                /** Format: date-time */
+                last_used_at: string | null;
+            }[];
+        };
+        PlatformUserSession: {
+            /** Format: uuid */
+            id: string;
+            tenant: components['schemas']['TenantRef'];
+            /** @description A session of the mobile app. */
+            mobile: boolean;
+            user_agent: string | null;
+            ip: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_seen_at: string;
+        };
+        PlatformUserDevice: {
+            /** Format: uuid */
+            id: string;
+            tenant: components['schemas']['TenantRef'];
+            platform: string;
+            name: string;
+            os_version: string;
+            app_version: string;
+            /** Format: date-time */
+            last_seen_at: string;
+        };
+        PlatformUserTicket: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            subject: string;
+            status: string;
+            /** Format: date-time */
+            last_activity_at: string;
         };
         PlatformSettings: {
             signup_enabled: boolean;
@@ -40375,6 +40430,8 @@ export interface operations {
                 /** @description Action, or a prefix ending with a dot (`tenant.`). */
                 action?: string;
                 entity_type?: string;
+                /** @description Entries about this record. */
+                entity_id?: string;
                 /** @description Entries about this plan (entity type plan). */
                 plan_key?: string;
                 /** @description The admin's e-mail address, the action or the changes contain. */

@@ -299,6 +299,9 @@ func (s *Service) AuditPage(ctx context.Context, p api.ListPlatformAuditLogsPara
 	if et := trimmed(p.EntityType); et != "" {
 		w.add("a.entity_type = $?", et)
 	}
+	if p.EntityId != nil {
+		w.add("a.entity_id = $?", *p.EntityId)
+	}
 	if pk := trimmed(p.PlanKey); pk != "" {
 		w.add("a.entity_type = 'plan' AND a.changes->>'key' = $?", pk)
 	}

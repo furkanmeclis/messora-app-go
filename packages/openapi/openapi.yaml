@@ -9742,6 +9742,7 @@ paths:
           schema: { type: string, format: uuid }
         - { name: action, in: query, description: "Action, or a prefix ending with a dot (`tenant.`).", schema: { type: string, maxLength: 80 } }
         - { name: entity_type, in: query, schema: { type: string, maxLength: 40 } }
+        - { name: entity_id, in: query, description: "Entries about this record.", schema: { type: string, format: uuid } }
         - { name: plan_key, in: query, description: "Entries about this plan (entity type plan).", schema: { type: string, maxLength: 40 } }
         - { name: q, in: query, description: "The admin's e-mail address, the action or the changes contain.", schema: { type: string, maxLength: 100 } }
         - { $ref: "#/components/parameters/PlatformFrom" }
@@ -27444,7 +27445,7 @@ components:
 
     PlatformUserDetail:
       type: object
-      required: [user, memberships]
+      required: [user, memberships, sign_in, sessions, devices, tickets]
       properties:
         user: { $ref: "#/components/schemas/PlatformUser" }
         account_deletion:
@@ -27454,12 +27455,73 @@ components:
           type: array
           items:
             type: object
-            required: [tenant, role, status, created_at]
+            required: [tenant, tenant_status, role, status, created_at]
             properties:
               tenant: { $ref: "#/components/schemas/TenantRef" }
+              tenant_status: { type: string, enum: [active, suspended, deleted] }
               role: { type: string }
               status: { type: string, enum: [active, disabled] }
               created_at: { type: string, format: date-time }
+        sign_in: { $ref: "#/components/schemas/PlatformUserSignIn" }
+        sessions:
+          type: array
+          description: "The person's open sessions, last used first (at most 20); support sessions are left out."
+          items: { $ref: "#/components/schemas/PlatformUserSession" }
+        devices:
+          type: array
+          description: "Phones and tablets with the mobile app, last used first (at most 20)."
+          items: { $ref: "#/components/schemas/PlatformUserDevice" }
+        tickets:
+          type: array
+          description: "Support tickets the person opened, newest first (at most 10)."
+          items: { $ref: "#/components/schemas/PlatformUserTicket" }
+
+    PlatformUserSignIn:
+      type: object
+      required: [passkeys, providers]
+      properties:
+        passkeys: { type: integer, format: int64 }
+        providers:
+          type: array
+          description: Linked sign-in providers.
+          items:
+            type: object
+            required: [provider, created_at, last_used_at]
+            properties:
+              provider: { type: string, description: "google, microsoft, apple or facebook." }
+              created_at: { type: string, format: date-time }
+              last_used_at: { type: [string, "null"], format: date-time }
+    PlatformUserSession:
+      type: object
+      required: [id, tenant, mobile, user_agent, ip, created_at, last_seen_at]
+      properties:
+        id: { type: string, format: uuid }
+        tenant: { $ref: "#/components/schemas/TenantRef" }
+        mobile: { type: boolean, description: A session of the mobile app. }
+        user_agent: { type: [string, "null"] }
+        ip: { type: [string, "null"] }
+        created_at: { type: string, format: date-time }
+        last_seen_at: { type: string, format: date-time }
+    PlatformUserDevice:
+      type: object
+      required: [id, tenant, platform, name, os_version, app_version, last_seen_at]
+      properties:
+        id: { type: string, format: uuid }
+        tenant: { $ref: "#/components/schemas/TenantRef" }
+        platform: { type: string }
+        name: { type: string }
+        os_version: { type: string }
+        app_version: { type: string }
+        last_seen_at: { type: string, format: date-time }
+    PlatformUserTicket:
+      type: object
+      required: [id, number, subject, status, last_activity_at]
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: string }
+        subject: { type: string }
+        status: { type: string }
+        last_activity_at: { type: string, format: date-time }
 
     PlatformSettings:
       type: object

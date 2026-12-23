@@ -686,7 +686,7 @@ func TestPlatformTenantsDomainsAndSuspension(t *testing.T) {
 
 	// Addresses are removed one by one, the main one hands over to another
 	// verified one; the company's own sub-domain goes like the others.
-	for left := 3; left > 0; left-- {
+	for left := h.countRows(`SELECT count(*) FROM tenant_domains WHERE tenant_id = $1`, id); left > 0; left-- {
 		var main string
 		if err := h.owner.QueryRow(context.Background(), `SELECT id FROM tenant_domains WHERE tenant_id = $1 AND is_primary`, id).Scan(&main); err != nil {
 			t.Fatalf("%d addresses, no main one: %v", left, err)
@@ -861,11 +861,24 @@ func TestPlatformDisablesAccountsAndForcesReset(t *testing.T) {
 	if ms := r.data()["memberships"].([]any); len(ms) != 1 || ms[0].(map[string]any)["role"] != "owner" {
 		t.Fatalf("user detail %s", r.raw)
 	}
+	if ss := r.data()["sessions"].([]any); len(ss) != 1 || ss[0].(map[string]any)["mobile"] != false {
+		t.Fatalf("sessions of the account %s", r.raw)
+	}
+	for _, k := range []string{"devices", "tickets"} {
+		if l, ok := r.data()[k].([]any); !ok || len(l) != 0 {
+			t.Fatalf("%s of the account %s", k, r.raw)
+		}
+	}
 
 	h.expect(h.admin(admin, "POST", "/users/"+uid+"/disable", nil), 200, "")
 	h.expect(h.do(call{method: "GET", path: "/api/v1/me", token: owner}), 401, "")
 	h.expect(h.login(h.host, "owner@example.com"), 401, "INVALID_CREDENTIALS")
 	h.expect(h.admin(admin, "POST", "/users/"+uid+"/enable", nil), 200, "")
+	r = h.admin(admin, "GET", "/audit-logs?entity_id="+uid, nil)
+	h.expect(r, 200, "")
+	if len(r.list()) != 2 {
+		t.Fatalf("audit entries of the account %s", r.raw)
+	}
 
 	r = h.admin(admin, "PATCH", "/settings", map[string]any{"reply_to": "help@messora.test"})
 	h.expect(r, 200, "")

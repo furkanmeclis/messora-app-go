@@ -49,6 +49,9 @@ function freshCode(secret: string) {
 
 test.describe.configure({ mode: 'serial' });
 
+/** The company every installation starts with (tenant.DefaultID). */
+const FIRST_COMPANY = '00000000-0000-0000-0000-000000000001';
+
 test('the platform admin enrols two-factor authentication and invites the first owner', async ({
     page,
 }) => {
@@ -82,9 +85,27 @@ test('the platform admin enrols two-factor authentication and invites the first 
     await page.getByRole('link', { name: 'Continue to the panel' }).click();
     await expect(page.getByTestId('admin-breadcrumbs')).toBeVisible();
 
-    // The installation's first workspace has no people yet.
+    // The installation's first workspace is the platform's own: it is not
+    // listed, its page opens by address.
     await page.goto(PLATFORM.adminUrl + '/tenants');
-    await page.getByRole('link', { name: 'Default' }).click();
+    await expect(page.getByRole('button', { name: 'New company' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Default' })).toHaveCount(0);
+    // A company for the specs that need one in the list.
+    await page.getByRole('button', { name: 'New company' }).click();
+    await page.getByRole('dialog').getByLabel('Company name').fill('Listed');
+    await page.getByRole('dialog').getByLabel('Address').fill('listed');
+    await page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'Create' })
+        .click();
+    await page
+        .getByRole('dialog')
+        .getByRole('link', { name: 'Listed' })
+        .click();
+    await expect(page.getByTestId('admin-detail-header')).toBeVisible();
+
+    // It has no people yet.
+    await page.goto(PLATFORM.adminUrl + '/tenants/' + FIRST_COMPANY);
     await expect(page.getByTestId('signal-no_owner')).toBeVisible();
     await page.getByTestId('company-tab-people').click();
     await page.getByRole('button', { name: 'Invite owner' }).click();
