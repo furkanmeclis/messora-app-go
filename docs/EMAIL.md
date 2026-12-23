@@ -69,7 +69,7 @@ verification and invitation links would pass through a third party
 (docs/DEEP_LINKS.md). `settings.Mail` decides per message (Phase 17 WP8):
 
 - **The platform sender** is the one set in the platform admin panel
-  (E-mail sender page, `GET/PUT /platform/email`, password sealed, test send,
+  (Platform settings → Notifications and e-mail, `GET/PUT /platform/email`, password sealed, test send,
   `platform.email_update` in the platform audit log), else `SMTP_*` of the
   environment, else e-mail is off. A panel change applies within 15 seconds
   on every replica; an empty host returns to the environment's sender.
@@ -169,7 +169,7 @@ and `Attachments` (multipart/mixed, at most 15 MB together).
 | `notification` | One notification at once (Phase 18 P6, `apps/backend/internal/modules/notify`): title, text, time, button to the object, link to the notification settings; in the recipient's language | yes |
 | `notification_digest` | The hourly or daily summary of a person's notifications (20 listed, "and N more"), and immediate e-mails held back by quiet hours | yes |
 | `account_deletion_update` | The person's account deletion (`docs/ACCOUNT_DELETION.md`): scheduled (date, workspaces deleted with it, sign-in button to cancel), cancelled, or completed (no link) | no |
-| `smtp_test` | The test e-mail of a workspace's own SMTP server (button to `/settings/email`) or of the platform sender (button to the admin panel's `/settings/email`), in the asker's language (`identity.SMTPTestMessage`) | no |
+| `smtp_test` | The test e-mail of a workspace's own SMTP server (button to `/settings/email`) or of the platform sender (button to the admin panel's `/settings/notifications`), in the asker's language (`identity.SMTPTestMessage`) | no |
 
 Every kind has a typed data struct (`VerifyEmailData`, …) that embeds
 `Common` (`Name`, `TenantName`, `TenantLogoURL`, `UnsubscribeURL`). Rendering

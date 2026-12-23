@@ -253,7 +253,6 @@ const plans: Messages['plans'] = {
             plans: 'Tarife',
             planRequests: 'Tarifanfragen',
             aiKeys: 'KI-Schlüssel',
-            email: 'E-Mail-Absender',
         },
         plans: {
             title: 'Tarife',
@@ -389,7 +388,6 @@ const plans: Messages['plans'] = {
             testTo: 'Test-E-Mail senden an',
             test: 'Test senden',
             testSent: 'Test-E-Mail gesendet.',
-            replyTo: 'Antwortadresse (Plattformeinstellungen)',
         },
         requests: {
             title: 'Tarifanfragen',

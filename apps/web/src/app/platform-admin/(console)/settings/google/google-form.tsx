@@ -46,7 +46,7 @@ function looksLikeKey(raw: string): boolean {
 
 export function GoogleForm({ config }: { config: Config }) {
     return (
-        <div className="grid max-w-3xl gap-6">
+        <div className="grid gap-6">
             <Account config={config} />
             <Service
                 config={config}

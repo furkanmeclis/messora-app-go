@@ -267,7 +267,7 @@ const admin: Messages['admin'] = {
         nav: 'Amministratori della piattaforma',
         title: 'Amministratori della piattaforma',
         description:
-            'Le persone che possono accedere a questo pannello di amministrazione. Aggiungere o rimuovere un amministratore si conferma con un codice dell’app di autenticazione e resta nel registro di controllo.',
+            'Le persone che possono accedere a questo pannello. Per aggiungerne o rimuoverne una servono un motivo e un codice di autenticazione.',
         listTitle: 'Amministratori',
         name: 'Nome',
         email: 'E-mail',
@@ -281,21 +281,38 @@ const admin: Messages['admin'] = {
         disabled: 'Disattivato',
         addTitle: 'Aggiungi un amministratore',
         addDescription:
-            'Inserisca l’indirizzo e-mail di un account Messora esistente. Il pannello di amministrazione non invia inviti: chi non ha un account si registra prima (oppure un operatore esegue messora admin create). La verifica in due passaggi si configura al primo accesso qui.',
+            'La persona deve avere un account Messora. Non viene inviato alcun invito: chi non ha un account si registra prima.',
         emailPlaceholder: 'nome@esempio.it',
-        code: 'Codice dell’app di autenticazione',
-        codeHint:
-            'Sei cifre. Conferma l’aggiunta o la rimozione di un amministratore.',
         add: 'Aggiungi amministratore',
-        added: '{email} ora è amministratore della piattaforma.',
         remove: 'Rimuovi',
         removeTitle:
             'Rimuovere {email} dagli amministratori della piattaforma?',
         removeBody:
             'Le sue sessioni del pannello di amministrazione terminano subito. Account e spazi di lavoro restano invariati.',
-        removed: 'Amministratore della piattaforma rimosso.',
         selfHint: 'Non può rimuovere sé stesso.',
         lastHint: 'L’ultimo amministratore attivo non può essere rimosso.',
+        addReason: 'ad es. entra nel team di supporto',
+        removeReason: 'ad es. ha lasciato il team',
+        addSummary:
+            '{email} potrà vedere e modificare tutto nel pannello di amministrazione.',
+        addedTitle: 'Amministratore aggiunto',
+        addedReady:
+            '{email} ora può accedere qui con la propria password e il proprio codice di autenticazione.',
+        addedSetup:
+            '{email} ora può accedere qui. Al primo accesso configurerà la verifica in due passaggi.',
+        removedTitle: 'Amministratore rimosso',
+        removedBody:
+            '{email} non può più accedere qui. Le sessioni aperte sono state chiuse.',
+    },
+    stepUp: {
+        step: 'Passaggio {n} di 2',
+        reason: 'Motivo',
+        reasonHint: 'Almeno 3 caratteri. Resta nel registro di controllo.',
+        code: 'Codice dell’app di autenticazione',
+        codeHint:
+            'Il codice di sei cifre. Non succede nulla finché non conferma con esso.',
+        codeRetry:
+            'Non è stato modificato nulla. Ogni codice vale una sola volta: attenda il successivo nell’app e lo inserisca.',
     },
     settings: {
         saved: 'Impostazioni salvate.',
@@ -308,6 +325,7 @@ const admin: Messages['admin'] = {
             access: 'Accesso',
             messaging: 'Messaggistica e IA',
             billing: 'Fatturazione',
+            website: 'Brand e sito web',
             platform: 'Piattaforma',
             alerts: 'Monitoraggio',
         },
@@ -329,12 +347,13 @@ const admin: Messages['admin'] = {
                 '1–90 giorni. Le aziende già in prova mantengono la loro data di fine.',
         },
         branding: {
-            pageTitle: 'Brand e supporto',
+            pageTitle: 'Brand e aspetti legali',
             pageDescription:
-                'Nome della piattaforma, ragione sociale e link di supporto in ogni e-mail e nelle schermate di accesso.',
-            title: 'Brand',
+                'Il nome di Messora, i link al sito e al supporto e le pagine legali. Compaiono nelle e-mail e nelle schermate di accesso.',
             description:
                 'Intestazioni e piè di pagina delle e-mail usano questi dati; le e-mail degli spazi di lavoro mostrano comunque il nome dell’azienda.',
+            identity: 'Nome e azienda',
+            links: 'Sito web e supporto',
             product_name: 'Nome del prodotto',
             company_name: 'Ragione sociale',
             company_nameHint: 'Nel piè di pagina di ogni e-mail.',
@@ -349,12 +368,8 @@ const admin: Messages['admin'] = {
             support_email: 'E-mail di supporto (facoltativa)',
         },
         legal: {
-            pageTitle: 'Pagine legali',
-            pageDescription:
-                'Dove rimandano le schermate di accesso e registrazione e le e-mail per privacy e termini. Gli indirizzi pubblici sono in inglese.',
-            title: 'Indirizzi',
             description:
-                'Solo indirizzi https. Il controllo dei link del sito web li include.',
+                'Le pagine a cui rimandano le schermate di accesso e registrazione e le e-mail. Solo indirizzi https.',
             privacy_url: 'Informativa sulla privacy',
             terms_url: 'Termini di servizio',
             cookies_url: 'Cookie policy (facoltativa)',
@@ -368,16 +383,33 @@ const admin: Messages['admin'] = {
         fairness: {
             pageTitle: 'Uso equo',
             pageDescription:
-                'Limiti che impediscono a un’azienda di rallentare le altre. Si applicano entro mezzo minuto, senza riavvio.',
+                'Tutte le aziende condividono gli stessi server. Questi due limiti evitano che un’azienda molto attiva faccia aspettare le altre.',
             title: 'Limiti per azienda',
             description:
-                'In aggiunta ai limiti di ciascun piano; vale il più basso.',
-            share: 'Quota dei worker',
-            shareHint:
-                'La parte massima degli slot di un worker che i job di un’azienda possono occupare (predefinito 50%).',
-            mps: 'Messaggi di campagna / secondo',
+                'Uguali per ogni azienda. Una modifica salvata si applica entro mezzo minuto.',
+            share: 'Quota di un’azienda nei momenti di carico',
+            shareHint: '5–100%. Predefinito 50%.',
+            mps: 'Massimo di messaggi di campagna al secondo',
             mpsHint:
-                'Tutte le campagne di un’azienda insieme (predefinito 200; 0 = nessun limite).',
+                'Tutte le campagne dell’azienda insieme. Predefinito 200; 0 toglie il limite.',
+            shareExample:
+                'Esempio: se il server può svolgere 20 lavori insieme, nei momenti di carico un’azienda ne occupa al massimo {n}.',
+            mpsExample:
+                'Esempio: una campagna a 10.000 persone dura circa {time} o più.',
+            mpsNone: 'Nessun limite: valgono solo quelli del piano e di Meta.',
+            guide: {
+                title: 'Come funziona',
+                shareTitle: 'Quota',
+                share: 'Riguarda tutto il lavoro in background: invii, importazioni, automazioni. Vale solo quando il server è pieno; finché c’è spazio un’azienda può superarla.',
+                mpsTitle: 'Velocità delle campagne',
+                mps: 'Vale sempre e rallenta solo le campagne. Le risposte dalla posta in arrivo non ne risentono.',
+                waitTitle: 'Al limite',
+                wait: 'Nulla va perso e nulla fallisce. Il lavoro attende un momento e parte quando è il suo turno.',
+                orderTitle: 'Altri limiti',
+                order: 'Se il piano dell’azienda prevede una velocità più bassa, vale quella. Si applica anche il limite di Meta per numero.',
+                whenTitle: 'Quando cambiarli',
+                when: 'Li abbassi se i messaggi di altre aziende ritardano durante una grande campagna. Alzi la velocità se le campagne sono lente con il server libero.',
+            },
         },
         media: {
             pageTitle: 'File e contenuti multimediali',

@@ -186,6 +186,12 @@ const notifications = {
         clearToken: 'Remove the access token',
         saved: 'Mobile push settings saved.',
     },
+    platformPage: {
+        nav: 'Notifications and e-mail',
+        title: 'Notification settings',
+        description:
+            'The three ways Messora reaches people: e-mail, the browser and the mobile app.',
+    },
 };
 
 export default notifications;

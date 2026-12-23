@@ -402,13 +402,8 @@ const platform = {
         baseDomain: 'Base domain',
         adminUrl: 'Admin panel',
         platformUrl: 'Sign-up address',
-        email: 'Sender',
-        emailHint:
-            'Platform e-mail goes through the SMTP settings of the installation (Resend in production).',
         configured: 'Configured',
         notConfigured: 'Not configured',
-        from: 'From',
-        host: 'Server',
         replyTo: 'Reply-to address',
         replyToHint: 'Where replies to platform e-mails go (optional).',
         saved: 'Settings saved.',

@@ -192,6 +192,12 @@ const notifications: Messages['notifications'] = {
         clearToken: 'Supprimer le jeton d’accès',
         saved: 'Paramètres du push mobile enregistrés.',
     },
+    platformPage: {
+        nav: 'Notifications et e-mail',
+        title: 'Paramètres de notification',
+        description:
+            'Les trois moyens par lesquels Messora joint les personnes : e-mail, navigateur et application mobile.',
+    },
 };
 
 export default notifications;

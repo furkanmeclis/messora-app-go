@@ -169,8 +169,8 @@ test('an item shown only with a capability is hidden without it', () => {
     assert.equal(activeItem('/onboardings', ALL)?.item.href, '/onboardings');
 });
 
-test('the old addresses: nine, each to a page', () => {
-    assert.equal(Object.keys(ADMIN_REDIRECTS).length, 9);
+test('the old addresses: thirteen, each to a page', () => {
+    assert.equal(Object.keys(ADMIN_REDIRECTS).length, 13);
     const all = new Set(routes());
     for (const [from, to] of Object.entries(ADMIN_REDIRECTS)) {
         assert.equal(adminRedirect(from), to);
@@ -190,7 +190,8 @@ test('a redirect keeps the query (as the proxy applies it)', () => {
 test('only exact old addresses redirect', () => {
     assert.equal(adminRedirect('/paytr/callbacks'), null);
     assert.equal(adminRedirect('/support/x'), null);
-    assert.equal(adminRedirect('/settings/email'), null);
+    assert.equal(adminRedirect('/settings/notifications'), null);
+    assert.equal(adminRedirect('/settings/email/x'), null);
     assert.equal(adminRedirect('/unknown'), null);
 });
 
@@ -201,4 +202,17 @@ test('no redirect lands on another redirect', () => {
 
 test('the İYS settings page is in the admin settings navigation', () => {
     assert.ok(settingsHrefs.includes('/settings/iys'));
+});
+
+test('one settings page for every way of notifying, one for brand and legal', () => {
+    for (const from of ['email', 'web-push', 'mobile-push'])
+        assert.equal(
+            adminRedirect(`/settings/${from}`),
+            '/settings/notifications',
+        );
+    assert.equal(adminRedirect('/settings/legal'), '/settings/branding');
+    assert.deepEqual(
+        SETTINGS_NAV.find((g) => g.id === 'website')?.items.map((i) => i.href),
+        ['/settings/branding', '/settings/google'],
+    );
 });

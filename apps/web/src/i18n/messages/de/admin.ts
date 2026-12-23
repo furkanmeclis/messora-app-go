@@ -268,7 +268,7 @@ const admin: Messages['admin'] = {
         nav: 'Plattform-Admins',
         title: 'Plattform-Admins',
         description:
-            'Personen, die sich in diesem Admin-Bereich anmelden können. Das Hinzufügen oder Entfernen eines Admins wird mit einem Code aus Ihrer Authenticator-App bestätigt und im Audit-Log festgehalten.',
+            'Personen, die sich in diesem Admin-Bereich anmelden können. Hinzufügen und Entfernen erfordern einen Grund und einen Authenticator-Code.',
         listTitle: 'Admins',
         name: 'Name',
         email: 'E-Mail',
@@ -282,20 +282,37 @@ const admin: Messages['admin'] = {
         disabled: 'Deaktiviert',
         addTitle: 'Admin hinzufügen',
         addDescription:
-            'Geben Sie die E-Mail-Adresse eines bestehenden Messora-Kontos ein. Der Admin-Bereich verschickt keine Einladung: Wer noch kein Konto hat, registriert sich zuerst (oder ein Betreiber führt messora admin create aus). Die Zwei-Faktor-Authentifizierung wird bei der ersten Anmeldung hier eingerichtet.',
+            'Die Person braucht ein Messora-Konto. Es wird keine Einladung verschickt: Wer noch kein Konto hat, registriert sich zuerst.',
         emailPlaceholder: 'name@beispiel.de',
-        code: 'Code aus Ihrer Authenticator-App',
-        codeHint:
-            'Sechs Ziffern. Er bestätigt das Hinzufügen oder Entfernen eines Admins.',
         add: 'Admin hinzufügen',
-        added: '{email} ist jetzt Plattform-Admin.',
         remove: 'Entfernen',
         removeTitle: '{email} als Plattform-Admin entfernen?',
         removeBody:
             'Die Sitzungen im Admin-Bereich enden sofort. Konto und Arbeitsbereiche bleiben unverändert.',
-        removed: 'Plattform-Admin entfernt.',
         selfHint: 'Sie können sich nicht selbst entfernen.',
         lastHint: 'Der letzte aktive Admin kann nicht entfernt werden.',
+        addReason: 'z. B. neu im Support-Team',
+        removeReason: 'z. B. hat das Team verlassen',
+        addSummary:
+            '{email} kann danach im Admin-Bereich alles sehen und ändern.',
+        addedTitle: 'Admin hinzugefügt',
+        addedReady:
+            '{email} kann sich hier jetzt mit dem eigenen Passwort und Authenticator-Code anmelden.',
+        addedSetup:
+            '{email} kann sich hier jetzt anmelden. Bei der ersten Anmeldung wird die Zwei-Faktor-Authentifizierung eingerichtet.',
+        removedTitle: 'Admin entfernt',
+        removedBody:
+            '{email} kann sich hier nicht mehr anmelden. Offene Sitzungen wurden beendet.',
+    },
+    stepUp: {
+        step: 'Schritt {n} von 2',
+        reason: 'Grund',
+        reasonHint: 'Mindestens 3 Zeichen. Wird im Audit-Log festgehalten.',
+        code: 'Code aus Ihrer Authenticator-App',
+        codeHint:
+            'Der sechsstellige Code. Erst mit ihm wird die Änderung ausgeführt.',
+        codeRetry:
+            'Es wurde nichts geändert. Jeder Code gilt nur einmal: Warten Sie auf den nächsten in der App und geben Sie ihn ein.',
     },
     settings: {
         saved: 'Einstellungen gespeichert.',
@@ -308,6 +325,7 @@ const admin: Messages['admin'] = {
             access: 'Zugang',
             messaging: 'Messaging und KI',
             billing: 'Abrechnung',
+            website: 'Marke und Website',
             platform: 'Plattform',
             alerts: 'Überwachung',
         },
@@ -329,12 +347,13 @@ const admin: Messages['admin'] = {
                 '1–90 Tage. Unternehmen, die sich bereits in der Testphase befinden, behalten ihr Enddatum.',
         },
         branding: {
-            pageTitle: 'Marke und Support',
+            pageTitle: 'Marke und Rechtliches',
             pageDescription:
-                'Name, juristische Person und Support-Links der Plattform in jeder E-Mail und auf den Anmeldeseiten.',
-            title: 'Marke',
+                'Name, Website- und Support-Links sowie rechtliche Seiten von Messora. Sie erscheinen in E-Mails und auf den Anmeldeseiten.',
             description:
                 'E-Mail-Kopf- und -Fußzeilen verwenden diese Angaben; E-Mails der Workspaces zeigen weiterhin den eigenen Namen des Unternehmens.',
+            identity: 'Name und Unternehmen',
+            links: 'Website und Support',
             product_name: 'Produktname',
             company_name: 'Firmenname',
             company_nameHint: 'In der Fußzeile jeder E-Mail.',
@@ -349,12 +368,8 @@ const admin: Messages['admin'] = {
             support_email: 'Support-E-Mail (optional)',
         },
         legal: {
-            pageTitle: 'Rechtliche Seiten',
-            pageDescription:
-                'Wohin Anmelde- und Registrierungsseiten sowie E-Mails für Datenschutz und Bedingungen verlinken. Öffentliche Adressen sind auf Englisch.',
-            title: 'Adressen',
             description:
-                'Nur https-Adressen. Die Linkprüfung der Website deckt sie ab.',
+                'Die Seiten, auf die Anmelde- und Registrierungsseiten sowie E-Mails verlinken. Nur https-Adressen.',
             privacy_url: 'Datenschutzerklärung',
             terms_url: 'Nutzungsbedingungen',
             cookies_url: 'Cookie-Richtlinie (optional)',
@@ -368,16 +383,33 @@ const admin: Messages['admin'] = {
         fairness: {
             pageTitle: 'Fair Use',
             pageDescription:
-                'Limits, die verhindern, dass ein Unternehmen die anderen ausbremst. Sie gelten innerhalb einer halben Minute, ohne Neustart.',
+                'Alle Unternehmen teilen sich dieselben Server. Diese zwei Limits verhindern, dass ein stark ausgelastetes Unternehmen die anderen warten lässt.',
             title: 'Limits pro Unternehmen',
             description:
-                'Zusätzlich zu den Limits des jeweiligen Tarifs; der niedrigere Wert gilt.',
-            share: 'Worker-Anteil',
-            shareHint:
-                'Der größte Anteil der Slots eines Workers, den die Jobs eines Unternehmens belegen dürfen (Standard 50 %).',
-            mps: 'Kampagnennachrichten / Sekunde',
+                'Für jedes Unternehmen gleich. Eine gespeicherte Änderung gilt innerhalb einer halben Minute.',
+            share: 'Anteil eines Unternehmens bei hoher Last',
+            shareHint: '5–100 %. Standard 50 %.',
+            mps: 'Höchstzahl Kampagnennachrichten pro Sekunde',
             mpsHint:
-                'Alle Kampagnen eines Unternehmens zusammen (Standard 200; 0 = keine Begrenzung).',
+                'Alle Kampagnen des Unternehmens zusammen. Standard 200; 0 hebt das Limit auf.',
+            shareExample:
+                'Beispiel: Kann der Server 20 Aufgaben gleichzeitig erledigen, bekommt ein Unternehmen bei hoher Last höchstens {n} davon.',
+            mpsExample:
+                'Beispiel: Eine Kampagne an 10.000 Personen dauert etwa {time} oder länger.',
+            mpsNone: 'Kein Limit: Es gelten nur die Raten von Tarif und Meta.',
+            guide: {
+                title: 'So funktioniert es',
+                shareTitle: 'Anteil',
+                share: 'Umfasst alle Hintergrundaufgaben: Senden, Importe, Automationen. Er greift nur, wenn der Server ausgelastet ist; solange Platz ist, darf ein Unternehmen mehr nutzen.',
+                mpsTitle: 'Kampagnentempo',
+                mps: 'Gilt immer und bremst nur Kampagnen. Antworten aus dem Posteingang sind nicht betroffen.',
+                waitTitle: 'Am Limit',
+                wait: 'Nichts geht verloren, nichts schlägt fehl. Die Aufgabe wartet kurz und läuft, wenn sie an der Reihe ist.',
+                orderTitle: 'Andere Limits',
+                order: 'Hat der Tarif des Unternehmens ein niedrigeres Kampagnentempo, gilt dieses. Zusätzlich gilt Metas eigenes Limit pro Nummer.',
+                whenTitle: 'Wann ändern?',
+                when: 'Senken, wenn während einer großen Kampagne Nachrichten anderer Unternehmen verspätet sind. Kampagnentempo erhöhen, wenn Kampagnen trotz freiem Server langsam sind.',
+            },
         },
         media: {
             pageTitle: 'Dateien und Medien',

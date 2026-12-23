@@ -193,6 +193,12 @@ const notifications: Messages['notifications'] = {
         clearToken: 'Zugriffstoken entfernen',
         saved: 'Mobile-Push-Einstellungen gespeichert.',
     },
+    platformPage: {
+        nav: 'Benachrichtigungen und E-Mail',
+        title: 'Benachrichtigungseinstellungen',
+        description:
+            'Die drei Wege, auf denen Messora Personen erreicht: E-Mail, Browser und mobile App.',
+    },
 };
 
 export default notifications;

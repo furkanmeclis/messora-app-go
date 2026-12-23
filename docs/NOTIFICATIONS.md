@@ -199,7 +199,7 @@ are notified.
 
 ## Web push
 
-- The platform admin sets it up (admin panel → Web push, `GET/PUT
+- The platform admin sets it up (admin panel → Platform settings → Notifications and e-mail, `GET/PUT
   /platform/web-push`): enabled, subject (`mailto:` or `https:`), and a
   P-256 VAPID key pair created on the first save or on request; the
   private key is sealed (AES-GCM, AD `platform:web_push.vapid`) in

@@ -24008,6 +24008,14 @@ export interface components {
         };
         GrantPlatformAdminRequest: {
             email: components['schemas']['Email'];
+            /** @description Why; recorded in the platform audit log. */
+            reason: string;
+            /** @description A current code from the acting admin's authenticator app. */
+            code: string;
+        };
+        RevokePlatformAdminRequest: {
+            /** @description Why; recorded in the platform audit log. */
+            reason: string;
             /** @description A current code from the acting admin's authenticator app. */
             code: string;
         };
@@ -40579,7 +40587,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                'application/json': components['schemas']['TotpConfirmRequest'];
+                'application/json': components['schemas']['RevokePlatformAdminRequest'];
             };
         };
         responses: {

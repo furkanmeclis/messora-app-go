@@ -7,7 +7,7 @@
  */
 export const ADMIN_REDIRECTS: Record<string, string> = {
     '/billing-settings': '/settings/billing',
-    '/email': '/settings/email',
+    '/email': '/settings/notifications',
     '/alerts': '/settings/alerts',
     '/paytr': '/settings/paytr',
     '/tech-provider': '/settings/tech-provider',
@@ -15,6 +15,10 @@ export const ADMIN_REDIRECTS: Record<string, string> = {
     '/ai-keys': '/settings/ai',
     '/support': '/support-access',
     '/exchange-rate': '/settings/exchange-rate',
+    '/settings/email': '/settings/notifications',
+    '/settings/web-push': '/settings/notifications',
+    '/settings/mobile-push': '/settings/notifications',
+    '/settings/legal': '/settings/branding',
 };
 
 /** The new address of an old admin path, or null. */

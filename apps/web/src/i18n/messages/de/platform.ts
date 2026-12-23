@@ -409,13 +409,8 @@ const platform: Messages['platform'] = {
         baseDomain: 'Basisdomain',
         adminUrl: 'Admin-Panel',
         platformUrl: 'Registrierungsadresse',
-        email: 'Absender',
-        emailHint:
-            'Plattform-E-Mails laufen über die SMTP-Einstellungen der Installation (in Produktion Resend).',
         configured: 'Konfiguriert',
         notConfigured: 'Nicht konfiguriert',
-        from: 'Von',
-        host: 'Server',
         replyTo: 'Antwortadresse',
         replyToHint: 'Wohin Antworten auf Plattform-E-Mails gehen (optional).',
         saved: 'Einstellungen gespeichert.',

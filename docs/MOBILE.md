@@ -1004,7 +1004,7 @@ Tickets with `DeviceNotRegistered` drop the token at once; the receipts are
 read 15 minutes later (`notify:mobile_receipts`) with the same rule; other
 refusals count, five in a row drop the token. The platform admin turns it
 on and stores Expo's access token sealed (`GET/PUT /platform/mobile-push`;
-admin panel → Platform settings → Mobile push). People choose it per event
+admin panel → Platform settings → Notifications and e-mail). People choose it per event
 in Account → Notifications (the "Mobile app" column) and turn on
 **Show message previews** there; the workspace defaults have the same
 column.

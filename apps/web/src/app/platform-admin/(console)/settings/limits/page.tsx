@@ -4,7 +4,7 @@ import { getT } from '@/i18n/server';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
 import { Heading } from '../../heading';
-import { FairnessForm } from '../runtime-forms';
+import { FairnessForm, FairnessGuide } from '../runtime-forms';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -25,8 +25,9 @@ export default async function Page() {
                 title={t('admin.settings.fairness.pageTitle')}
                 description={t('admin.settings.fairness.pageDescription')}
             />
-            <div className="grid max-w-3xl gap-6">
+            <div className="grid items-start gap-6 xl:grid-cols-2">
                 <FairnessForm settings={settings} />
+                <FairnessGuide />
             </div>
         </>
     );

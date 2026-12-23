@@ -253,7 +253,6 @@ const plans: Messages['plans'] = {
             plans: 'Forfaits',
             planRequests: 'Demandes de forfait',
             aiKeys: 'Clés IA',
-            email: 'Expéditeur e-mail',
         },
         plans: {
             title: 'Forfaits',
@@ -392,7 +391,6 @@ const plans: Messages['plans'] = {
             testTo: 'Envoyer un e-mail de test à',
             test: 'Envoyer un test',
             testSent: 'E-mail de test envoyé.',
-            replyTo: 'Adresse de réponse (paramètres de la plateforme)',
         },
         requests: {
             title: 'Demandes de forfait',

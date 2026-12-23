@@ -252,11 +252,11 @@ func (h *Handler) GrantPlatformAdmin(w http.ResponseWriter, r *http.Request) {
 
 // RevokePlatformAdmin implements api.ServerInterface.
 func (h *Handler) RevokePlatformAdmin(w http.ResponseWriter, r *http.Request, id api.UserId) {
-	req, ok := decode[api.TotpConfirmRequest](h, w, r)
+	req, ok := decode[api.RevokePlatformAdminRequest](h, w, r)
 	if !ok {
 		return
 	}
-	if err := h.svc.RevokeAdmin(r.Context(), principal.From(r.Context()), id, req.Code); err != nil {
+	if err := h.svc.RevokeAdmin(r.Context(), principal.From(r.Context()), id, req); err != nil {
 		h.fail(w, r, err)
 		return
 	}

@@ -105,6 +105,34 @@ export async function platformVerifyAction(
     return go(next);
 }
 
+/**
+ * Completes a passkey sign-in with the authenticator's answer. A passkey is
+ * both factors, so no code step follows.
+ */
+export async function platformPasskeyLoginAction(
+    ceremonyToken: string,
+    credential: Record<string, unknown>,
+    next: string,
+): Promise<Next> {
+    const res = await runAction(
+        async () =>
+            (
+                await papi<Schemas['PlatformSessionCreated']>(
+                    '/platform/auth/passkey/login',
+                    {
+                        method: 'POST',
+                        auth: 'none',
+                        body: { ceremony_token: ceremonyToken, credential },
+                    },
+                )
+            ).data,
+    );
+    if (!res.ok) return res;
+    await setPlatformToken(res.data.session_token);
+    await clearPlatformMfaToken();
+    return go(safeNext(next));
+}
+
 export async function bootstrapAction(
     _prev: Next | null,
     form: FormData,

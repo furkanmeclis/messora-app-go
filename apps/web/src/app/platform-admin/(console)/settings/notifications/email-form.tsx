@@ -20,6 +20,7 @@ import { NumberField } from '@/components/ui/number-field';
 import { Segmented } from '@/components/ui/segmented';
 import { useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
+import { updatePlatformSettingsAction } from '../../../actions';
 import {
     testPlatformEmailAction,
     updatePlatformEmailAction,
@@ -74,8 +75,8 @@ export function EmailSenderForm({
             ? 'border-warning/40 bg-warning/10 text-warning'
             : 'border-success/40 bg-success/10 text-success';
     return (
-        <div className="grid max-w-3xl gap-6">
-            <Card>
+        <>
+            <Card id="email" className="scroll-mt-20" data-testid="email">
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                         {t('plans.admin.email.title')}
@@ -260,6 +261,7 @@ export function EmailSenderForm({
                     </div>
                 </CardContent>
             </Card>
+            <ReplyTo value={e.reply_to ?? ''} />
             <Card>
                 <CardHeader>
                     <CardTitle>{t('plans.admin.email.envTitle')}</CardTitle>
@@ -268,7 +270,7 @@ export function EmailSenderForm({
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <dl className="grid gap-4 text-sm sm:grid-cols-3">
+                    <dl className="grid gap-4 text-sm sm:grid-cols-2">
                         <div>
                             <dt className="text-xs text-muted-foreground">
                                 SMTP_HOST
@@ -285,17 +287,56 @@ export function EmailSenderForm({
                                 {e.env.from || '—'}
                             </dd>
                         </div>
-                        <div>
-                            <dt className="text-xs text-muted-foreground">
-                                {t('plans.admin.email.replyTo')}
-                            </dt>
-                            <dd className="font-mono break-all">
-                                {e.reply_to ?? '—'}
-                            </dd>
-                        </div>
                     </dl>
                 </CardContent>
             </Card>
-        </div>
+        </>
+    );
+}
+
+/** Where replies to the platform's e-mails go. */
+function ReplyTo({ value }: { value: string }) {
+    const t = useT();
+    const router = useRouter();
+    const [replyTo, setReplyTo] = useState(value);
+    const [pending, start] = useTransition();
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>{t('platform.settings.replyTo')}</CardTitle>
+                <CardDescription>
+                    {t('platform.settings.replyToHint')}
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <form
+                    className="flex gap-2"
+                    onSubmit={(ev) => {
+                        ev.preventDefault();
+                        start(async () => {
+                            const r = await updatePlatformSettingsAction({
+                                reply_to: replyTo.trim() || null,
+                            });
+                            if (notify(r)) router.refresh();
+                        });
+                    }}
+                >
+                    <Input
+                        id="reply-to"
+                        type="email"
+                        aria-label={t('platform.settings.replyTo')}
+                        value={replyTo}
+                        onChange={(ev) => setReplyTo(ev.target.value)}
+                    />
+                    <Button
+                        type="submit"
+                        variant="outline"
+                        disabled={pending || replyTo.trim() === value}
+                    >
+                        {t('common.save')}
+                    </Button>
+                </form>
+            </CardContent>
+        </Card>
     );
 }

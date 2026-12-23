@@ -249,7 +249,6 @@ const plans = {
             plans: 'Plans',
             planRequests: 'Plan requests',
             aiKeys: 'AI keys',
-            email: 'E-mail sender',
         },
         plans: {
             title: 'Plans',
@@ -381,7 +380,6 @@ const plans = {
             testTo: 'Send a test e-mail to',
             test: 'Send test',
             testSent: 'Test e-mail sent.',
-            replyTo: 'Reply-to (platform settings)',
         },
         requests: {
             title: 'Plan requests',

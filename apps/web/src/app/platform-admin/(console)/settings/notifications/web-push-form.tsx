@@ -3,13 +3,20 @@
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import { updateWebPushAction } from '../../../web-push-actions';
+import { OnBadge } from './on-badge';
 
 export function WebPushForm({
     config,
@@ -37,7 +44,16 @@ export function WebPushForm({
             setRegenerate(false);
         });
     return (
-        <Card className="max-w-2xl">
+        <Card id="web-push" className="scroll-mt-20" data-testid="web-push">
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                    {t('notifications.admin.title')}
+                    <OnBadge on={cfg.enabled} />
+                </CardTitle>
+                <CardDescription>
+                    {t('notifications.admin.description')}
+                </CardDescription>
+            </CardHeader>
             <CardContent className="grid gap-5">
                 <label className="flex items-center gap-3 text-sm font-medium">
                     <Switch checked={enabled} onCheckedChange={setEnabled} />
