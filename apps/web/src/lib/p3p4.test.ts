@@ -199,8 +199,10 @@ test('wizard steps follow the plan and the platform', () => {
         4,
     );
     assert.equal(startIndex(steps, [...steps]), steps.length);
-    assert.deepEqual(whatsappMethods(true), ['tech_provider', 'own_app']);
-    assert.deepEqual(whatsappMethods(false), ['own_app']);
+    assert.deepEqual(whatsappMethods(true, true), ['tech_provider', 'own_app']);
+    assert.deepEqual(whatsappMethods(true, false), ['tech_provider']);
+    assert.deepEqual(whatsappMethods(false, true), ['own_app']);
+    assert.deepEqual(whatsappMethods(false, false), []);
 });
 
 test('sector suggestions', () => {

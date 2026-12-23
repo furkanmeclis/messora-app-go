@@ -1,6 +1,7 @@
 'use client';
 
 import { useTransition } from 'react';
+import Link from 'next/link';
 import { Ban, Copy, Lock, Plug } from 'lucide-react';
 import { toast } from 'sonner';
 import { ClientDataTable } from '@/components/client-data-table';
@@ -19,6 +20,7 @@ import {
     EmptyTitle,
 } from '@/components/ui/empty';
 import { Spinner } from '@/components/ui/spinner';
+import { marketHref } from '@/lib/feature-gates';
 import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
 import type { Schemas } from '@/lib/types';
@@ -92,6 +94,41 @@ export function EndpointCard({ endpoint }: { endpoint: string }) {
     );
 }
 
+const PACK_STATE = {
+    not_installed: 'mcp.page.notInstalled',
+    paused: 'mcp.page.paused',
+    requires_inactive: 'mcp.page.requiresInactive',
+} as const satisfies Record<string, MessageKey>;
+
+/** Why a pack is not usable, with the way to its Market page. */
+function PackLock({
+    pack: c,
+}: {
+    pack: Schemas['MCPInfo']['categories'][number];
+}) {
+    const t = useT();
+    const state = c.extension_state;
+    const label =
+        state && state in PACK_STATE
+            ? PACK_STATE[state as keyof typeof PACK_STATE]
+            : 'mcp.page.locked';
+    const badge = (
+        <Badge variant="outline" className="gap-1 text-[11px]">
+            <Lock className="size-3" /> {t(label)}
+        </Badge>
+    );
+    return c.extension ? (
+        <Link
+            href={marketHref(c.extension)}
+            className="rounded-full hover:opacity-80"
+        >
+            {badge}
+        </Link>
+    ) : (
+        badge
+    );
+}
+
 /** The plan's tool packs and how many tools the member's role gets. */
 export function PacksCard({ info }: { info: Schemas['MCPInfo'] }) {
     const t = useT();
@@ -136,13 +173,7 @@ export function PacksCard({ info }: { info: Schemas['MCPInfo'] }) {
                                 )}
                             </span>
                         ) : (
-                            <Badge
-                                variant="outline"
-                                className="gap-1 text-[11px]"
-                            >
-                                <Lock className="size-3" />{' '}
-                                {t('mcp.page.locked')}
-                            </Badge>
+                            <PackLock pack={c} />
                         )}
                     </li>
                 ))}

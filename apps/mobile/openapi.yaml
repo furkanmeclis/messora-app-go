@@ -10692,7 +10692,23 @@ components:
       type: string
     MCPCategoryInfo:
       properties:
+        extension:
+          description: The Market extension of the pack. Missing for packs that come
+            with MCP itself.
+          type: string
+        extension_state:
+          description: 'Why the pack is not usable while `in_plan` is false: only
+            not_entitled is the plan''s doing. Missing without an extension or in
+            a workspace without the Market.'
+          enum:
+            - active
+            - not_installed
+            - not_entitled
+            - paused
+            - requires_inactive
+          type: string
         in_plan:
+          description: 'The workspace can use the pack: its extension is active.'
           type: boolean
         key:
           $ref: '#/components/schemas/MCPCategory'

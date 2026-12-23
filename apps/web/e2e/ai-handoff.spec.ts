@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { dropFakePlatformAI, useFakePlatformAI } from './platform-ai';
 import { totp } from './totp';
 
 /**
@@ -116,37 +117,18 @@ test.beforeAll(async ({ browser }) => {
 
 test.afterAll(async () => {
     sql(`DELETE FROM ai_profiles WHERE name = '${PROFILE}';
-         DELETE FROM ai_providers WHERE name = '${PROVIDER}';
+         ${dropFakePlatformAI(PROVIDER)}
          DELETE FROM settings WHERE key = 'ai';`);
     await context?.close();
 });
 
-test('set up the fake provider, AI and a profile on the number', async () => {
-    await page.goto('/settings/ai/providers');
-    await page.getByRole('button', { name: 'Add provider' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Connect an AI provider' });
-    await dialog.getByLabel('Provider').click();
-    await page.getByRole('option', { name: 'Fake (tests)' }).click();
-    await dialog.getByLabel('Name').fill(PROVIDER);
-    await dialog.getByLabel('API key').fill(`fake-e2e-${RUN}-key`);
-    await dialog.getByRole('button', { name: 'Connect' }).click();
-    await expect(dialog).toHaveCount(0);
-    const row = page
-        .getByTestId('ai-provider-row')
-        .filter({ hasText: PROVIDER });
-    await expect(row.getByTestId('ai-provider-status')).toHaveText('Working');
-    await row.getByRole('button', { name: 'Refresh models' }).click();
-    await expect(page.getByText('2 models in the catalogue.')).toBeVisible();
-
-    await page.goto('/settings/ai');
-    const on = page.getByRole('switch', { name: 'AI is on' });
-    if ((await on.getAttribute('aria-checked')) !== 'true') await on.click();
-    await page.getByRole('combobox', { name: 'Provider' }).click();
-    await page.getByRole('option', { name: PROVIDER, exact: false }).click();
-    await page.getByRole('combobox', { name: 'Model' }).click();
-    await page.getByRole('option', { name: /fake-small/ }).click();
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page.getByText('AI settings saved.')).toBeVisible();
+test('set up the fake provider, AI and a profile on the number', async ({
+    browser,
+}) => {
+    await useFakePlatformAI(browser, PROVIDER);
+    // AI on for the workspace (ai.spec.ts turns it on in the panel).
+    sql(`INSERT INTO settings (key, value) VALUES ('ai', '{"enabled": true}')
+         ON CONFLICT (tenant_id, key) DO UPDATE SET value = settings.value || '{"enabled": true}';`);
 
     await page.goto('/ai-profiles/new');
     await page.getByLabel('Profile name').fill(PROFILE);

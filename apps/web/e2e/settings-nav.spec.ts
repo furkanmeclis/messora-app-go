@@ -106,28 +106,24 @@ test('settings have their own grouped navigation', async ({ page }) => {
     await page.goto('/settings');
     const rail = page.getByTestId('settings-nav');
     for (const group of [
-        'Workspace',
-        'Channels',
+        'Company',
+        'Plan and billing',
+        'WhatsApp',
         'Messaging',
         'AI',
-        'Developer',
-        'E-mail',
-        'Security',
-        'Notifications',
+        'Integrations',
+        'Records and data',
     ])
         await expect(rail.getByText(group, { exact: true })).toBeVisible();
-    await expect(page.locator('main h1').first()).toHaveText('General');
-    await expect(rail.getByRole('link', { name: 'General' })).toHaveAttribute(
-        'aria-current',
-        'page',
-    );
-
-    await rail.getByRole('link', { name: 'Language and time' }).click();
-    await expect(page).toHaveURL(/\/settings\/regional$/);
     await expect(page.locator('main h1').first()).toHaveText(
-        'Language and time',
+        'Company settings',
     );
-    await expect(page.locator('[data-flag="tr"]').first()).toBeVisible();
+    await expect(
+        rail.getByRole('link', { name: 'Company settings' }),
+    ).toHaveAttribute('aria-current', 'page');
+    // Language, time, region and the sign-in rules are on the same page.
+    await expect(page.locator('#regional [data-flag="tr"]')).toBeVisible();
+    await expect(page.locator('#security')).toBeVisible();
 
     await rail.getByRole('link', { name: 'Team and roles' }).click();
     await expect(page).toHaveURL(/\/settings\/team$/);
@@ -166,6 +162,11 @@ test('old addresses redirect to their place under /settings', async ({
         ['/api-keys', '/settings/api-keys'],
         ['/audit', '/settings/audit-log'],
         ['/channels', '/settings/phone-numbers'],
+        ['/system/failed-jobs', '/settings/failed-jobs'],
+        ['/settings/regional', '/settings'],
+        ['/settings/security', '/settings'],
+        ['/settings/library', '/library'],
+        ['/settings/ai/providers', '/settings/ai'],
     ] as const) {
         const res = await request.get(from + '?x=1', { maxRedirects: 0 });
         expect(res.status(), from).toBe(308);

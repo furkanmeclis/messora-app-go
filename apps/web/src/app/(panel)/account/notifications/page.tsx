@@ -25,7 +25,7 @@ export default async function NotificationSettingsPage() {
                 title={t('notifications.prefs.title')}
                 description={t('notifications.prefs.description')}
             />
-            <div className="grid max-w-5xl gap-6">
+            <div className="grid max-w-4xl gap-6">
                 <PreferencesForm
                     prefs={prefs.data}
                     mobileDevices={phones.data.filter((d) => d.push).length}

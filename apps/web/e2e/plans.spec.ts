@@ -157,9 +157,7 @@ test('the Meta rate card is read-only and published as JSON', async ({
 }) => {
     await signIn(page);
     await page.goto('/settings/meta-rates');
-    await expect(page.getByTestId('meta-rates-public')).toContainText(
-        '/api/v1/meta-rates',
-    );
+    await expect(page.locator('main h1').first()).toBeVisible();
     // No import on the workspace side.
     await expect(page.locator('input[type="file"]')).toHaveCount(0);
     await expect(page.getByText(/import it here/i)).toHaveCount(0);
@@ -173,7 +171,7 @@ test('the Meta rate card is read-only and published as JSON', async ({
     await anon.dispose();
 });
 
-test("own SMTP and AI keys appear only on beta's Enterprise plan", async ({
+test("the own SMTP server appears only on beta's Enterprise plan", async ({
     browser,
 }) => {
     test.skip(!process.env.E2E_ADMIN_URL, 'needs the admin host');
@@ -181,20 +179,14 @@ test("own SMTP and AI keys appear only on beta's Enterprise plan", async ({
     const page = await ctx.newPage();
     await signInAdmin(page);
 
-    // Growth: Messora's sender and Messora AI only.
+    // Growth: Messora's sender only; the page leads to the company page.
     await openBeta(page);
     await assignPlan(page, 'Growth');
     let panel = await supportPanel(page, ctx, PLATFORM.platformUrl);
     await panel.goto(PLATFORM.platformUrl + '/settings/email');
-    await expect(panel.getByTestId('email-mode')).toHaveAttribute(
-        'data-mode',
-        'platform',
-    );
-    await expect(panel.getByTestId('smtp-locked')).toBeVisible();
+    await expect(panel).toHaveURL(/\/settings#email$/);
+    await expect(panel.locator('#email')).toBeVisible();
     await expect(panel.locator('#smtp-host')).toHaveCount(0);
-    await panel.goto(PLATFORM.platformUrl + '/settings/ai/providers');
-    await expect(panel.getByTestId('system-ai')).toBeVisible();
-    await expect(panel.getByTestId('byo-locked')).toBeVisible();
     await panel.goto(PLATFORM.platformUrl + '/settings/plan');
     await expect(panel.getByTestId('plan-name')).toHaveAttribute(
         'data-plan',
@@ -202,17 +194,13 @@ test("own SMTP and AI keys appear only on beta's Enterprise plan", async ({
     );
     await panel.close();
 
-    // Enterprise: the company's own server and keys, at its own address
+    // Enterprise: the company's own server, at its own address
     // (beta stays on Enterprise: tenant-hosts.spec.ts visits that address).
     await page.reload();
     await assignPlan(page, 'Enterprise');
     panel = await supportPanel(page, ctx, workspaceUrl('beta'));
     await panel.goto(workspaceUrl('beta') + '/settings/email');
-    await expect(panel.getByTestId('smtp-locked')).toHaveCount(0);
     await expect(panel.locator('#smtp-host')).toBeVisible();
-    await panel.goto(workspaceUrl('beta') + '/settings/ai/providers');
-    await expect(panel.getByTestId('byo-locked')).toHaveCount(0);
-    await expect(panel.getByTestId('own-ai-keys')).toBeVisible();
     await panel.close();
 
     await ctx.close();

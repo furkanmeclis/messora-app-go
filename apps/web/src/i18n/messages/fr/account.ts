@@ -5,8 +5,8 @@ const account: Messages['account'] = {
         title: 'Profil',
         description: 'Comment votre équipe vous voit.',
         personalDetails: 'Informations personnelles',
-        signedInAs: 'Connecté en tant que {email} ({role}).',
         name: 'Nom',
+        role: 'Rôle',
         timezone: 'Fuseau horaire',
         language: 'Langue',
         saved: 'Profil enregistré.',
@@ -25,19 +25,8 @@ const account: Messages['account'] = {
             'Utiliser aussi {language} et l’heure de {timezone} ?',
         useRegionDefaultsAction: 'Utiliser',
         memberSince: 'Membre depuis le {date}',
-        lastSignIn: 'Dernière connexion le {date}',
-        twoFactorOn: 'Deux facteurs activé',
-        twoFactorOff: 'Deux facteurs désactivé',
-        overview: 'Votre compte',
-        permissions: '{count} autorisation|{count} autorisations',
-        quickLinks: 'Raccourcis',
-        changePassword: 'Changer le mot de passe',
-        manageTwoFactor: 'Authentification à deux facteurs',
-        manageSessions: 'Appareils connectés',
         personalTheme: 'Vos couleurs',
         personalThemeHint: 'Uniquement pour vous, sur cet appareil.',
-        keyboardHint:
-            'Appuyez sur ? n’importe où pour voir les raccourcis clavier.',
     },
     emailChange: {
         open: 'Changer d’adresse e-mail',
@@ -52,22 +41,10 @@ const account: Messages['account'] = {
         title: 'Sécurité',
         description:
             'Mot de passe, authentification à deux facteurs et sessions actives.',
+        signedIn: 'Appareils connectés',
         mfaRequiredTitle: 'L’authentification à deux facteurs est obligatoire',
         mfaRequiredBody:
             'Votre rôle exige une application d’authentification. Configurez-la ci-dessous pour accéder au panneau.',
-        score: 'Protection du compte',
-        scoreLevels: {
-            strong: 'Forte',
-            fair: 'Moyenne',
-            weak: 'À améliorer',
-        },
-        checks: {
-            twoFactor: 'L’authentification à deux facteurs est activée',
-            twoFactorOff: 'Activez l’authentification à deux facteurs',
-            recovery: 'Des codes de récupération sont disponibles',
-            sessions: 'Seul cet appareil est connecté',
-            sessionsMany: '{count} appareils sont connectés',
-        },
     },
     password: {
         title: 'Mot de passe',

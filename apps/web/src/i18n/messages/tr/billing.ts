@@ -77,8 +77,11 @@ const billing: Messages['billing'] = {
         included: '{tax} dahil',
     },
     buy: {
-        title: 'AI kredileri',
         packs: 'AI kredi paketleri',
+        hint: 'Plandaki krediler bitince bunlar kullanılır. Satın alınca bir proforma oluşur; ödeme onaylanınca krediler eklenir.',
+        unit: 'AI kredisi',
+        best: 'En avantajlı',
+        perThousand: '1.000 kredi {price}',
         credits: '{credits} AI kredisi',
         buy: 'Satın al',
         created: '{number} numaralı proforma oluşturuldu.',

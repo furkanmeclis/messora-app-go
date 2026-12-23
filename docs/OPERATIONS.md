@@ -341,7 +341,7 @@ yoktur, 404). Ayrıntılı görünüm platform yöneticisindedir: **Sistem sağl
 ve ayrıntıları, kuyruklar (bekleyen/aktif/zamanlanmış/yeniden deneme/arşiv,
 gecikme), bütün firmaların başarısız işleri, sürümler (uygulama, şema,
 PostgreSQL, Redis, Centrifugo), izleyicinin kontrolleri ve herkese açık
-bileşen durumları. Firmanın kendi başarısız işleri sayfası (`/system/failed-jobs`)
+bileşen durumları. Firmanın kendi başarısız işleri sayfası (`/settings/failed-jobs`)
 yerinde kalır.
 
 ### İzleme

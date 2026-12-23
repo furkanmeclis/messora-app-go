@@ -254,7 +254,7 @@ export const NAV: NavItem[] = [
     {
         id: 'failed-jobs',
         goKey: 'f',
-        href: '/system/failed-jobs',
+        href: '/settings/failed-jobs',
         label: 'nav.failedJobs',
         icon: ServerCrash,
         permission: 'settings.read',

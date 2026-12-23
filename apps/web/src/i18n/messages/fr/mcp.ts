@@ -116,6 +116,9 @@ const mcp: Messages['mcp'] = {
         packsHint:
             'Avec tous les packs, {count} outils sont à votre disposition.',
         locked: 'Non inclus',
+        notInstalled: 'Non installé',
+        paused: 'En pause',
+        requiresInactive: 'Nécessite une autre extension',
         mine: 'Mes applications',
         workspace: 'Tous les membres',
         listTitle: 'Applications connectées',

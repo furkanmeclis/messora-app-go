@@ -286,15 +286,7 @@ export function UsageClient({
 
     return (
         <div className="space-y-6" data-testid="ai-usage">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h1 className="text-lg font-semibold">
-                        {t('ai.usage.title')}
-                    </h1>
-                    <p className="text-sm text-muted-foreground">
-                        {t('ai.usage.description')}
-                    </p>
-                </div>
+            <div className="flex flex-wrap items-center justify-end gap-3">
                 <Segmented
                     aria-label={t('ai.usage.range')}
                     value={range}

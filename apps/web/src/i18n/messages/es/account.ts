@@ -5,8 +5,8 @@ const account: Messages['account'] = {
         title: 'Perfil',
         description: 'Cómo le ve su equipo.',
         personalDetails: 'Datos personales',
-        signedInAs: 'Sesión iniciada como {email} ({role}).',
         name: 'Nombre',
+        role: 'Rol',
         timezone: 'Zona horaria',
         language: 'Idioma',
         saved: 'Perfil guardado.',
@@ -24,19 +24,8 @@ const account: Messages['account'] = {
         useRegionDefaults: '¿Usar también {language} y la hora de {timezone}?',
         useRegionDefaultsAction: 'Usar',
         memberSince: 'Miembro desde {date}',
-        lastSignIn: 'Último inicio de sesión: {date}',
-        twoFactorOn: 'Doble factor activado',
-        twoFactorOff: 'Doble factor desactivado',
-        overview: 'Su cuenta',
-        permissions: '1 permiso|{count} permisos',
-        quickLinks: 'Accesos directos',
-        changePassword: 'Cambiar contraseña',
-        manageTwoFactor: 'Autenticación en dos pasos',
-        manageSessions: 'Dispositivos con sesión iniciada',
         personalTheme: 'Su combinación de colores',
         personalThemeHint: 'Solo para usted, en este dispositivo.',
-        keyboardHint:
-            'Pulse ? en cualquier lugar para ver los atajos de teclado.',
     },
     emailChange: {
         open: 'Cambiar correo electrónico',
@@ -51,22 +40,10 @@ const account: Messages['account'] = {
         title: 'Seguridad',
         description:
             'Contraseña, autenticación en dos pasos y sesiones activas.',
+        signedIn: 'Dispositivos conectados',
         mfaRequiredTitle: 'La autenticación en dos pasos es obligatoria',
         mfaRequiredBody:
             'Su rol requiere una aplicación de autenticación. Configúrela a continuación para acceder al panel.',
-        score: 'Protección de la cuenta',
-        scoreLevels: {
-            strong: 'Alta',
-            fair: 'Aceptable',
-            weak: 'Requiere atención',
-        },
-        checks: {
-            twoFactor: 'La autenticación en dos pasos está activada',
-            twoFactorOff: 'Active la autenticación en dos pasos',
-            recovery: 'Hay códigos de recuperación disponibles',
-            sessions: 'Solo este dispositivo tiene la sesión iniciada',
-            sessionsMany: '{count} dispositivos tienen la sesión iniciada',
-        },
     },
     password: {
         title: 'Contraseña',

@@ -14,6 +14,18 @@ type Category struct {
 	Extension string
 }
 
+// extension is the Market extension of the pack: its own, or the one its
+// plan feature became. Packs that come with MCP itself have none.
+func (c Category) extension() string {
+	if c.Extension != "" {
+		return c.Extension
+	}
+	if ext := entitlements.ExtensionOf[c.Feature]; ext != "mcp" {
+		return ext
+	}
+	return ""
+}
+
 // InPlan reports whether plan includes the pack.
 func (c Category) InPlan(plan *entitlements.Plan) bool {
 	if plan == nil {

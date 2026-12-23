@@ -96,21 +96,25 @@ const notifications: Messages['notifications'] = {
     off: 'aus',
     prefs: {
         title: 'Benachrichtigungen',
-        description:
-            'Wählen Sie, welche Ereignisse Sie erreichen und wie: im Panel, als Push-Benachrichtigung im Browser oder in der mobilen Messora-App oder per E-Mail.',
-        matrix: 'Ereignisse',
+        description: 'Wählen Sie, worüber und wo Sie informiert werden.',
+        matrix: 'Was möchten Sie wo erhalten?',
         matrixHint:
             'Ihre Auswahl gilt nur in diesem Workspace. Alles, was Sie unverändert lassen, folgt dem Standard des Workspace.',
         saved: 'Benachrichtigungseinstellungen gespeichert.',
         save: 'Speichern',
         reset: 'Standards des Workspace verwenden',
         digest: {
-            title: 'E-Mail-Zustellung',
-            hint: 'Jede E-Mail sofort senden oder in einer Zusammenfassung bündeln.',
+            title: 'Wie oft sollen E-Mails kommen?',
+            hint: 'Gilt für die Ereignisse, bei denen oben E-Mail aktiviert ist. Panel- und Push-Benachrichtigungen bleiben gleich.',
             immediate: 'Sofort',
-            hourly: 'Stündliche Zusammenfassung',
-            daily: 'Tägliche Zusammenfassung (08:00)',
-            default: 'Standard des Workspace ({value})',
+            hourly: 'Stündlich',
+            daily: 'Einmal am Tag',
+            immediateHint: 'Eine eigene E-Mail für jedes Ereignis.',
+            hourlyHint: 'Die Ereignisse der letzten Stunde in einer E-Mail.',
+            dailyHint:
+                'Die Ereignisse des Tages jeden Morgen um 08:00 Uhr in einer E-Mail.',
+            none: 'Oben ist für kein Ereignis E-Mail aktiviert, daher werden keine E-Mails gesendet.',
+            default: 'Firmenstandard',
         },
         quiet: {
             title: 'Ruhezeiten',

@@ -78,8 +78,11 @@ const billing: Messages['billing'] = {
         included: '{tax} incluido',
     },
     buy: {
-        title: 'Créditos de IA',
         packs: 'Paquetes de créditos de IA',
+        hint: 'Se usan cuando se agotan los créditos del plan. La compra crea una proforma; los créditos se añaden al pagarla.',
+        unit: 'créditos de IA',
+        best: 'Mejor precio',
+        perThousand: '{price} por 1.000 créditos',
         credits: '{credits} créditos de IA',
         buy: 'Comprar',
         created: 'Proforma {number} creada.',

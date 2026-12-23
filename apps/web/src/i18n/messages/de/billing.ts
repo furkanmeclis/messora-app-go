@@ -79,8 +79,11 @@ const billing: Messages['billing'] = {
         included: 'inkl. {tax}',
     },
     buy: {
-        title: 'KI-Credits',
         packs: 'KI-Credit-Pakete',
+        hint: 'Werden genutzt, wenn die Credits des Tarifs aufgebraucht sind. Beim Kauf entsteht eine Proforma; nach der Zahlung werden die Credits gutgeschrieben.',
+        unit: 'KI-Credits',
+        best: 'Bester Preis',
+        perThousand: '{price} pro 1.000 Credits',
         credits: '{credits} KI-Credits',
         buy: 'Kaufen',
         created: 'Proforma-Rechnung {number} erstellt.',

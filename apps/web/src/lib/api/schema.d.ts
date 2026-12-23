@@ -13966,7 +13966,20 @@ export interface components {
         };
         MCPCategoryInfo: {
             key: components['schemas']['MCPCategory'];
+            /** @description The workspace can use the pack: its extension is active. */
             in_plan: boolean;
+            /** @description The Market extension of the pack. Missing for packs that come with MCP itself. */
+            extension?: string;
+            /**
+             * @description Why the pack is not usable while `in_plan` is false: only not_entitled is the plan's doing. Missing without an extension or in a workspace without the Market.
+             * @enum {string}
+             */
+            extension_state?:
+                | 'active'
+                | 'not_installed'
+                | 'not_entitled'
+                | 'paused'
+                | 'requires_inactive';
             /** @description Tools of the category the member's role may use, with every listed category allowed. */
             tools: number;
             /** @description No such tool changes anything (the role cannot change anything here). */

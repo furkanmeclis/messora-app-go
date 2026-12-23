@@ -95,21 +95,26 @@ const notifications: Messages['notifications'] = {
     off: 'désactivé',
     prefs: {
         title: 'Notifications',
-        description:
-            'Choisissez les événements qui vous parviennent, et comment : dans le panneau, en notification push dans votre navigateur ou l’application mobile Messora, ou par e-mail.',
-        matrix: 'Événements',
+        description: 'Choisissez de quoi et où vous êtes informé.',
+        matrix: 'Que voulez-vous recevoir, et où ?',
         matrixHint:
             'Vos choix s’appliquent uniquement à cet espace de travail. Tout ce que vous laissez tel quel suit le réglage par défaut de l’espace de travail.',
         saved: 'Paramètres des notifications enregistrés.',
         save: 'Enregistrer',
         reset: 'Utiliser les réglages par défaut',
         digest: {
-            title: 'Envoi des e-mails',
-            hint: 'Envoyer chaque e-mail immédiatement, ou les regrouper dans un résumé.',
+            title: 'À quelle fréquence recevoir les e-mails ?',
+            hint: 'Pour les événements dont l’e-mail est activé ci-dessus. Le panneau et les notifications push ne changent pas.',
             immediate: 'Immédiatement',
-            hourly: 'Résumé toutes les heures',
-            daily: 'Résumé quotidien (08:00)',
-            default: 'Réglage de l’espace de travail ({value})',
+            hourly: 'Toutes les heures',
+            daily: 'Une fois par jour',
+            immediateHint: 'Un e-mail distinct pour chaque événement.',
+            hourlyHint:
+                'Les événements de la dernière heure en un seul e-mail.',
+            dailyHint:
+                'Les événements du jour en un seul e-mail, chaque matin à 08:00.',
+            none: 'Aucun événement ci-dessus n’est envoyé par e-mail : aucun e-mail ne part.',
+            default: 'Choix de l’entreprise',
         },
         quiet: {
             title: 'Heures calmes',

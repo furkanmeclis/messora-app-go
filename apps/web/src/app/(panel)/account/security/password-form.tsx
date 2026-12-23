@@ -1,8 +1,16 @@
 'use client';
 
-import { useActionState, useRef, useState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import { Eye, EyeOff, KeyRound, Lock } from 'lucide-react';
 import { FormStatus, SubmitButton, fieldError } from '@/components/forms';
+import { Button } from '@/components/ui/button';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useT } from '@/i18n/client';
 import type { ActionResult } from '@/lib/types';
@@ -79,7 +87,46 @@ function PasswordInput({
     );
 }
 
-export function PasswordForm() {
+/** The password: the form opens when it is wanted (or by #password). */
+export function PasswordCard() {
+    const t = useT();
+    const [open, setOpen] = useState(false);
+    useEffect(() => {
+        const onHash = () => {
+            if (window.location.hash === '#password') setOpen(true);
+        };
+        onHash();
+        window.addEventListener('hashchange', onHash);
+        return () => window.removeEventListener('hashchange', onHash);
+    }, []);
+    return (
+        <Card id="password" className="scroll-mt-20">
+            <CardHeader className="flex flex-row flex-wrap items-start gap-4">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                    <KeyRound className="size-5" />
+                </span>
+                <div className="min-w-0 flex-1 space-y-1.5">
+                    <CardTitle>{t('account.password.title')}</CardTitle>
+                    <CardDescription>
+                        {t('account.password.description')}
+                    </CardDescription>
+                </div>
+                {!open && (
+                    <Button variant="outline" onClick={() => setOpen(true)}>
+                        {t('account.password.submit')}
+                    </Button>
+                )}
+            </CardHeader>
+            {open && (
+                <CardContent className="max-w-md">
+                    <PasswordForm onCancel={() => setOpen(false)} />
+                </CardContent>
+            )}
+        </Card>
+    );
+}
+
+function PasswordForm({ onCancel }: { onCancel: () => void }) {
     const t = useT();
     const ref = useRef<HTMLFormElement>(null);
     const [next, setNext] = useState('');
@@ -152,10 +199,12 @@ export function PasswordForm() {
                     {newErr ?? t('account.password.newHint')}
                 </p>
             </div>
-            <SubmitButton>
-                <KeyRound />
-                {t('account.password.submit')}
-            </SubmitButton>
+            <div className="flex gap-2">
+                <SubmitButton>{t('account.password.submit')}</SubmitButton>
+                <Button type="button" variant="ghost" onClick={onCancel}>
+                    {t('common.cancel')}
+                </Button>
+            </div>
         </form>
     );
 }
