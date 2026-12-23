@@ -8,6 +8,8 @@ const common: Messages['common'] = {
     discard: 'Ignorer',
     cancel: 'Annuler',
     close: 'Fermer',
+    pinPanel: 'Épingler sur le côté',
+    unpinPanel: 'Détacher',
     back: 'Retour',
     next: 'Suivant',
     skip: 'Plus tard',
