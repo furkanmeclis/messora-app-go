@@ -180,11 +180,8 @@ const billing: Messages['billing'] = {
         },
         overview: {
             title: 'Gelir',
-            description: 'Yinelenen gelir, tahsilatlar ve bekleyen işler.',
             mrr: 'Aylık yinelenen gelir',
             arr: 'Yıllık yinelenen gelir',
-            collectedThisMonth: 'Bu ay tahsil edilen',
-            collectedLastMonth: 'Geçen ay tahsil edilen',
             open: 'Açık proformalar',
             unmatched: 'Eşleştirilecek havaleler',
             pendingInvoices: 'Kesilecek faturalar',

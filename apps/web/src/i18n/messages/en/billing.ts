@@ -179,11 +179,8 @@ const billing = {
         },
         overview: {
             title: 'Revenue',
-            description: 'Recurring revenue, collections and what is waiting.',
             mrr: 'MRR',
             arr: 'ARR',
-            collectedThisMonth: 'Collected this month',
-            collectedLastMonth: 'Collected last month',
             open: 'Open proformas',
             unmatched: 'Transfers to match',
             pendingInvoices: 'Invoices to issue',

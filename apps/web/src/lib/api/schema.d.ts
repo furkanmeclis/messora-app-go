@@ -5902,6 +5902,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/overview/attention': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What waits for the platform's team, the most urgent first */
+        get: operations['getPlatformAttention'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/overview/recent': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The latest events across companies */
+        get: operations['listPlatformRecentEvents'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/overview/activity': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sign-ups, money received and messages per day against the period before
+         * @description From and to are days in Europe/Istanbul, both included; the last 30 days by default, two years at most. The period before has the same number of days. The platform's own workspace does not count.
+         */
+        get: operations['getPlatformActivity'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/overview/top-companies': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The companies with the most messages of a period
+         * @description From and to are days in Europe/Istanbul, both included; the last 30 days by default, two years at most. The period before has the same number of days. The platform's own workspace does not count.
+         */
+        get: operations['listPlatformTopCompanies'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/tenants': {
         parameters: {
             query?: never;
@@ -7867,6 +7941,26 @@ export interface paths {
         };
         /** Recurring revenue, collections and what waits for a match */
         get: operations['getPlatformBillingOverview'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/revenue': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Money received in a period against the one before, per currency
+         * @description From and to are days in Europe/Istanbul, both included; the last 30 days by default, two years at most. The period before has the same number of days. The platform's own workspace does not count. Payments in test mode do not count.
+         */
+        get: operations['getPlatformRevenue'];
         put?: never;
         post?: never;
         delete?: never;
@@ -23251,6 +23345,87 @@ export interface components {
              * @description The record (ticket, request, proforma, company).
              */
             ref_id: string;
+        };
+        PlatformActivity: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: date */
+            previous_from: string;
+            /** Format: date */
+            previous_to: string;
+            metrics: components['schemas']['PlatformOverviewMetrics'];
+            /** @description One entry per day of the period, the oldest first. */
+            series: components['schemas']['PlatformOverviewDay'][];
+            /** @description The same number of days before, the oldest first. */
+            previous_series: components['schemas']['PlatformOverviewDay'][];
+        };
+        PlatformTopCompany: {
+            tenant: components['schemas']['TenantRef'];
+            messages: components['schemas']['PlatformMetric'];
+        };
+        PlatformRevenue: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: date */
+            previous_from: string;
+            /** Format: date */
+            previous_to: string;
+            /** @description Dollars first, always; TRY only when any came in or went back. Never added together. */
+            currencies: components['schemas']['PlatformRevenueCurrency'][];
+        };
+        PlatformRevenueCurrency: {
+            currency: components['schemas']['BillingCurrency'];
+            /** @description Received by card and transfer, tax included, refunds not deducted. */
+            collected: string;
+            previous_collected: string;
+            /** @description Card refunds made in the period. */
+            refunded: string;
+            previous_refunded: string;
+            payments: components['schemas']['PlatformMetric'];
+            companies: components['schemas']['PlatformMetric'];
+            /** @description By way of payment (card, transfer), the largest first. */
+            sources: components['schemas']['PlatformRevenueShare'][];
+            /** @description By what was paid for (a proforma's kind), the largest first. */
+            kinds: components['schemas']['PlatformRevenueShare'][];
+            top_companies: components['schemas']['PlatformRevenueCompany'][];
+        };
+        PlatformRevenueShare: {
+            key: string;
+            amount: string;
+            previous_amount: string;
+            /** Format: int64 */
+            payments: number;
+        };
+        PlatformRevenueCompany: {
+            tenant: components['schemas']['TenantRef'];
+            amount: string;
+            previous_amount: string;
+            /** Format: int64 */
+            payments: number;
+        };
+        PlatformAttentionResponse: {
+            data: components['schemas']['PlatformAttention'][];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformRecentEventsResponse: {
+            data: components['schemas']['PlatformRecentEvent'][];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformActivityResponse: {
+            data: components['schemas']['PlatformActivity'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformTopCompaniesResponse: {
+            data: components['schemas']['PlatformTopCompany'][];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformRevenueResponse: {
+            data: components['schemas']['PlatformRevenue'];
+            meta: components['schemas']['Meta'];
         };
         PlatformActivityDay: {
             /** Format: date */
@@ -39649,6 +39824,96 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    getPlatformAttention: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What was asked for */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformAttentionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformRecentEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What was asked for */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformRecentEventsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformActivity: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What was asked for */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformActivityResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformTopCompanies: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What was asked for */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformTopCompaniesResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
     listPlatformTenants: {
         parameters: {
             query?: {
@@ -42632,6 +42897,30 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformBillingOverviewResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformRevenue: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What was asked for */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformRevenueResponse'];
                 };
             };
             default: components['responses']['Error'];

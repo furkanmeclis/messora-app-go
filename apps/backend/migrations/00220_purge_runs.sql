@@ -1,4 +1,7 @@
 -- +goose Up
+SET LOCAL lock_timeout = '5s';
+SET LOCAL statement_timeout = '1min';
+
 -- The permanent purge of a company or an account (privacy module): the
 -- platform admin asks for a check or a purge, the worker runs it on the
 -- system pool and the admin panel polls the row. A platform table on

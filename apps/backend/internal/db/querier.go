@@ -271,8 +271,8 @@ type Querier interface {
 	// Money received by transfer across companies in [from, to) in one currency
 	// (platform).
 	CollectedBetween(ctx context.Context, arg CollectedBetweenParams) (int64, error)
-	// Companies that sent or received a message in the period and in the one
-	// before it.
+	// Companies that sent or received a message in the period (from @since) and
+	// in the one before it.
 	CompaniesWithMessages(ctx context.Context, arg CompaniesWithMessagesParams) (CompaniesWithMessagesRow, error)
 	// The record keeps the former account ID only.
 	CompleteAccountDeletion(ctx context.Context, id uuid.UUID) (AccountDeletion, error)
@@ -2033,7 +2033,7 @@ type Querier interface {
 	MergeSupportTicket(ctx context.Context, arg MergeSupportTicketParams) (SupportTicket, error)
 	// Whether the message would go out through a disconnected account.
 	MessageOnDisconnectedAccount(ctx context.Context, id uuid.UUID) (MessageOnDisconnectedAccountRow, error)
-	MessagesByDay(ctx context.Context, since pgtype.Date) ([]MessagesByDayRow, error)
+	MessagesByDay(ctx context.Context, arg MessagesByDayParams) ([]MessagesByDayRow, error)
 	// The messages among ids that belong to the contact.
 	MessagesOfContact(ctx context.Context, arg MessagesOfContactParams) ([]uuid.UUID, error)
 	// The rates that can price a message to country in category: its own
@@ -2171,11 +2171,13 @@ type Querier interface {
 	// Waiting runs whose resume task may have been lost.
 	OverdueWaitingRuns(ctx context.Context) ([]uuid.UUID, error)
 	// ── Overview (platform role) ────────────────────────────────────────────────
-	// What waits for the platform's team, each with a list in the panel;
-	// my_tickets are the open tickets assigned to the admin who asks.
-	OverviewAttention(ctx context.Context, adminID uuid.UUID) (OverviewAttentionRow, error)
-	// The latest events across companies. Each branch reads its newest rows.
-	OverviewRecent(ctx context.Context, lim int32) ([]OverviewRecentRow, error)
+	// What waits for the platform's team, each with a list in the panel (the
+	// platform's own workspace, @excluded, is no customer whose subscription
+	// waits); my_tickets are the open tickets assigned to the admin who asks.
+	OverviewAttention(ctx context.Context, arg OverviewAttentionParams) (OverviewAttentionRow, error)
+	// The latest events across companies (@excluded, the platform's own
+	// workspace, is no new company). Each branch reads its newest rows.
+	OverviewRecent(ctx context.Context, arg OverviewRecentParams) ([]OverviewRecentRow, error)
 	// Which of the automation runs made AI calls with the company's own keys
 	// only (@since: the start of the oldest run).
 	OwnKeyAIRuns(ctx context.Context, arg OwnKeyAIRunsParams) ([]uuid.UUID, error)
@@ -2341,6 +2343,8 @@ type Querier interface {
 	// The WhatsApp profile name of a contact found by its BSUID (the phone
 	// path does this in UpsertInboundContact).
 	RefreshInboundContactProfile(ctx context.Context, arg RefreshInboundContactProfileParams) error
+	// Card refunds made in the period (from @since) and in the one before it.
+	RefundedAmounts(ctx context.Context, arg RefundedAmountsParams) ([]RefundedAmountsRow, error)
 	ReleaseHeldMessages(ctx context.Context, campaignID *uuid.UUID) ([]uuid.UUID, error)
 	// The messages that waited for the account. A paused campaign's stay: its
 	// resume releases them.
@@ -2404,9 +2408,12 @@ type Querier interface {
 	RetireWhatsAppAccount(ctx context.Context, arg RetireWhatsAppAccountParams) (RetireWhatsAppAccountRow, error)
 	// A failed attempt of the current step: wait, then run the same step again.
 	RetryAutomationRun(ctx context.Context, arg RetryAutomationRunParams) error
-	// Money received, by card and by transfer; an account credit is none. Lira
-	// only comes in for documents of before the dollar prices.
-	RevenueByDay(ctx context.Context, since pgtype.Date) ([]RevenueByDayRow, error)
+	// Money received, by card and by transfer; an account credit is none, a
+	// payment in test mode neither. Lira is counted apart from dollars.
+	RevenueByDay(ctx context.Context, arg RevenueByDayParams) ([]RevenueByDayRow, error)
+	// Money received in the period (from @since) and in the one before it, per
+	// currency, company, way of payment and kind of document.
+	RevenueParts(ctx context.Context, arg RevenuePartsParams) ([]RevenuePartsRow, error)
 	RevokeAccessGrants(ctx context.Context, conversationID uuid.UUID) (int64, error)
 	RevokeApiKey(ctx context.Context, id uuid.UUID) (string, error)
 	RevokeInvitation(ctx context.Context, id uuid.UUID) (int64, error)
@@ -2641,7 +2648,9 @@ type Querier interface {
 	// The account's status, kept as it is until the transaction ends: a message
 	// held under it is seen by the reconnect that releases held messages.
 	ShareWhatsAppAccountStatus(ctx context.Context, id uuid.UUID) (string, error)
-	SignupsByDay(ctx context.Context, since time.Time) ([]SignupsByDayRow, error)
+	// The figures of a range of days, both ends included. The platform's own
+	// workspace (@excluded) is not a customer and never counts.
+	SignupsByDay(ctx context.Context, arg SignupsByDayParams) ([]SignupsByDayRow, error)
 	// Answers of the AI, and of automations a customer message started, that
 	// are still waiting to be sent (or for the account to be connected again)
 	// in a thread a person just answered.
@@ -2740,6 +2749,9 @@ type Querier interface {
 	TicketMessageIDs(ctx context.Context, ticketID uuid.UUID) ([]uuid.UUID, error)
 	// The first message names an untitled thread.
 	TitleAssistantThread(ctx context.Context, arg TitleAssistantThreadParams) error
+	// The companies with the most messages of the period (from @since), with
+	// what they had in the one before.
+	TopCompaniesByMessages(ctx context.Context, arg TopCompaniesByMessagesParams) ([]TopCompaniesByMessagesRow, error)
 	// The customers with the most sends in the range.
 	TopPartnerCustomers(ctx context.Context, arg TopPartnerCustomersParams) ([]TopPartnerCustomersRow, error)
 	// Updates at most once a minute to avoid write amplification under load.

@@ -9,6 +9,7 @@ const google: Messages['google'] = {
         settings: 'Google',
     },
     common: {
+        breakdown: 'Desglose por',
         refresh: 'Volver a leer',
         updated: 'De Google a las {time}',
         settings: 'Configuración de la conexión',
@@ -296,8 +297,47 @@ const google: Messages['google'] = {
         pendingNone: 'Sin cambios. Lo que ve a continuación está publicado.',
         pendingSome:
             'Estos cambios solo están en el borrador; el sitio web aún no los carga.',
-        websiteNote:
-            'El sitio web solo carga este contenedor cuando GTM_ID está definido en su servidor, y solo después de que el visitante acepte las cookies de marketing.',
+        guide: {
+            title: 'Cómo funciona',
+            intro: 'Tag Manager carga en el sitio web público los pequeños códigos de las redes publicitarias (píxeles). Las visitas las cuenta Analytics, no esta página.',
+            done: 'Hecho',
+            todo: 'Pendiente',
+            check: 'Compruébelo usted',
+            steps: {
+                connected: {
+                    title: 'Conectar el contenedor',
+                    text: 'Este panel lee y modifica {name} ({id}).',
+                },
+                website: {
+                    title: 'Cargarlo en el sitio web',
+                    text: 'En el servidor del sitio web, GTM_ID debe ser {id}. El panel no puede verlo. El contenedor solo se carga para quienes aceptan las cookies de marketing.',
+                },
+                tag: {
+                    title: 'Añadir un píxel',
+                    text: 'Añada el píxel de la red en la que se anuncia. Su identificador está en la cuenta publicitaria de esa red.',
+                },
+                published: {
+                    title: 'Publicar',
+                    text: 'Una etiqueta nueva queda como borrador hasta que pulse Publicar. Con redes que no sean Google, el desarrollador del sitio web debe antes permitir la red y añadirla a la política de cookies.',
+                },
+            },
+            blocked:
+                'Estas etiquetas no hacen nada en el sitio web, que cuenta las visitas con su propia etiqueta de Google: {names}. Puede eliminarlas en Tag Manager.',
+            tags: 'Un código que se ejecuta en el sitio web.',
+            triggers:
+                'Cuándo se ejecuta una etiqueta, por ejemplo al enviar el formulario de contacto.',
+            variables:
+                'Valores que usan las etiquetas y los activadores, como la dirección de la página.',
+            connect: {
+                title: 'Qué hacer en Google',
+                account:
+                    'En Google Cloud, active la API de Tag Manager, cree una cuenta de servicio y descargue su clave JSON.',
+                container:
+                    'En Tag Manager, cree un contenedor de tipo «Web» para el sitio web público.',
+                access: 'En Tag Manager → Administrador → Gestión de usuarios, añada la dirección de la cuenta de servicio con el permiso de contenedor «Publicar».',
+                ids: 'Introduzca la clave y los números de cuenta y de contenedor en Ajustes de la plataforma → Google. Son los dos números de la dirección de Tag Manager, no GTM-….',
+            },
+        },
         conflicts:
             'El espacio de trabajo entra en conflicto con una versión más reciente. Resuelva los conflictos en Tag Manager y luego publique.',
         list: 'Etiquetas',
@@ -332,6 +372,8 @@ const google: Messages['google'] = {
             html: 'HTML personalizado',
             img: 'Imagen personalizada',
             built_in: 'Integrado',
+            v: 'Valor del sitio web',
+            customEvent: 'Evento del sitio web',
         },
         add: {
             button: 'Añadir un píxel',

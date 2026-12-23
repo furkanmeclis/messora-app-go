@@ -283,7 +283,8 @@ const errors: Messages['errors'] = {
     DATA_REQUEST_NOT_CANCELLABLE: 'La demande ne peut plus être annulée.',
     DECLARATIONS_CHANGED: 'Les déclarations ont changé. Relisez-les.',
     DOMAIN_NOT_VERIFIED: 'Vérifiez d’abord le domaine.',
-    DOMAIN_REQUIRED: 'L’adresse principale de la première entreprise ne peut pas être supprimée.',
+    DOMAIN_REQUIRED:
+        'L’adresse principale de la première entreprise ne peut pas être supprimée.',
     COMPANY_ACTIVE: 'L’entreprise est active. Suspendez-la d’abord.',
     PURGE_REFUSED: 'Ceci ne peut pas être supprimé définitivement.',
     PURGE_RUNNING: 'Une suppression définitive est déjà en cours.',

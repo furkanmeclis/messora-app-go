@@ -9,6 +9,7 @@ const google: Messages['google'] = {
         settings: 'Google',
     },
     common: {
+        breakdown: 'Aufgeschlüsselt nach',
         refresh: 'Neu abrufen',
         updated: 'Von Google um {time}',
         settings: 'Verbindungseinstellungen',
@@ -298,8 +299,47 @@ const google: Messages['google'] = {
             'Keine Änderungen. Was Sie unten sehen, ist veröffentlicht.',
         pendingSome:
             'Diese Änderungen sind nur im Entwurf; die Website lädt sie noch nicht.',
-        websiteNote:
-            'Die Website lädt diesen Container nur, wenn GTM_ID auf ihrem Server gesetzt ist, und erst nachdem der Besucher Marketing-Cookies akzeptiert hat.',
+        guide: {
+            title: 'So funktioniert es',
+            intro: 'Tag Manager lädt die kleinen Codes der Werbenetzwerke (Pixel) auf der öffentlichen Website. Besuche zählt Analytics, nicht diese Seite.',
+            done: 'Erledigt',
+            todo: 'Offen',
+            check: 'Selbst prüfen',
+            steps: {
+                connected: {
+                    title: 'Container verbinden',
+                    text: 'Dieses Panel liest und ändert {name} ({id}).',
+                },
+                website: {
+                    title: 'Auf der Website laden',
+                    text: 'Auf dem Server der Website muss GTM_ID auf {id} stehen. Das Panel sieht das nicht. Der Container lädt nur bei Besuchern, die Marketing-Cookies akzeptieren.',
+                },
+                tag: {
+                    title: 'Ein Pixel hinzufügen',
+                    text: 'Fügen Sie das Pixel des Netzwerks hinzu, in dem Sie werben. Die Kennung steht in dessen Werbekonto.',
+                },
+                published: {
+                    title: 'Veröffentlichen',
+                    text: 'Ein neues Tag bleibt ein Entwurf, bis Sie auf Veröffentlichen klicken. Bei anderen Netzwerken als Google muss der Entwickler der Website das Netzwerk zuerst zulassen und in die Cookie-Richtlinie aufnehmen.',
+                },
+            },
+            blocked:
+                'Diese Tags bewirken auf der Website nichts, denn sie zählt Besuche mit ihrem eigenen Google-Tag: {names}. Sie können sie im Tag Manager entfernen.',
+            tags: 'Ein Code, der auf der Website läuft.',
+            triggers:
+                'Wann ein Tag läuft, zum Beispiel nach dem Absenden des Kontaktformulars.',
+            variables:
+                'Werte, die Tags und Trigger verwenden, etwa die Seitenadresse.',
+            connect: {
+                title: 'In Google zu erledigen',
+                account:
+                    'Aktivieren Sie in Google Cloud die Tag Manager API, erstellen Sie ein Dienstkonto und laden Sie dessen JSON-Schlüssel herunter.',
+                container:
+                    'Erstellen Sie im Tag Manager einen Container vom Typ „Web“ für die öffentliche Website.',
+                access: 'Fügen Sie unter Tag Manager → Verwaltung → Nutzerverwaltung die Adresse des Dienstkontos mit der Container-Berechtigung „Veröffentlichen“ hinzu.',
+                ids: 'Tragen Sie den Schlüssel sowie die Konto- und Containernummer unter Plattformeinstellungen → Google ein. Es sind die beiden Zahlen in der Adresse des Tag Managers, nicht GTM-….',
+            },
+        },
         conflicts:
             'Der Arbeitsbereich steht im Konflikt mit einer neueren Version. Lösen Sie die Konflikte im Tag Manager und veröffentlichen Sie dann.',
         list: 'Tags',
@@ -334,6 +374,8 @@ const google: Messages['google'] = {
             html: 'Benutzerdefiniertes HTML',
             img: 'Benutzerdefiniertes Bild',
             built_in: 'Integriert',
+            v: 'Wert von der Website',
+            customEvent: 'Website-Ereignis',
         },
         add: {
             button: 'Pixel hinzufügen',

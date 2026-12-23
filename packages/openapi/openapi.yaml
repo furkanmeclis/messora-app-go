@@ -9122,6 +9122,78 @@ paths:
               schema: { $ref: "#/components/schemas/PlatformOverviewResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /platform/overview/attention:
+    get:
+      operationId: getPlatformAttention
+      tags: [platform]
+      summary: What waits for the platform's team, the most urgent first
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: What was asked for
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformAttentionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/overview/recent:
+    get:
+      operationId: listPlatformRecentEvents
+      tags: [platform]
+      summary: The latest events across companies
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: What was asked for
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformRecentEventsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/overview/activity:
+    get:
+      operationId: getPlatformActivity
+      tags: [platform]
+      summary: Sign-ups, money received and messages per day against the period before
+      description: >-
+        From and to are days in Europe/Istanbul, both included; the last 30 days by default, two years at most.
+        The period before has the same number of days. The platform's own workspace does not count.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: What was asked for
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformActivityResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/overview/top-companies:
+    get:
+      operationId: listPlatformTopCompanies
+      tags: [platform]
+      summary: The companies with the most messages of a period
+      description: >-
+        From and to are days in Europe/Istanbul, both included; the last 30 days by default, two years at most.
+        The period before has the same number of days. The platform's own workspace does not count.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: What was asked for
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformTopCompaniesResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /platform/tenants:
     get:
       operationId: listPlatformTenants
@@ -11559,6 +11631,28 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PlatformBillingOverviewResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/billing/revenue:
+    get:
+      operationId: getPlatformRevenue
+      tags: [platform]
+      summary: Money received in a period against the one before, per currency
+      description: >-
+        From and to are days in Europe/Istanbul, both included; the last 30 days by default, two years at most.
+        The period before has the same number of days. The platform's own workspace does not count.
+        Payments in test mode do not count.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: What was asked for
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformRevenueResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   /platform/billing/subscriptions:
@@ -26864,6 +26958,91 @@ components:
         amount: { type: string, description: "Payments: the amount in `currency`." }
         currency: { $ref: "#/components/schemas/BillingCurrency" }
         ref_id: { type: string, format: uuid, description: "The record (ticket, request, proforma, company)." }
+    PlatformActivity:
+      type: object
+      required: [from, to, previous_from, previous_to, metrics, series, previous_series]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        previous_from: { type: string, format: date }
+        previous_to: { type: string, format: date }
+        metrics: { $ref: "#/components/schemas/PlatformOverviewMetrics" }
+        series:
+          type: array
+          items: { $ref: "#/components/schemas/PlatformOverviewDay" }
+          description: One entry per day of the period, the oldest first.
+        previous_series:
+          type: array
+          items: { $ref: "#/components/schemas/PlatformOverviewDay" }
+          description: The same number of days before, the oldest first.
+    PlatformTopCompany:
+      type: object
+      required: [tenant, messages]
+      properties:
+        tenant: { $ref: "#/components/schemas/TenantRef" }
+        messages: { $ref: "#/components/schemas/PlatformMetric" }
+    PlatformRevenue:
+      type: object
+      required: [from, to, previous_from, previous_to, currencies]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        previous_from: { type: string, format: date }
+        previous_to: { type: string, format: date }
+        currencies:
+          type: array
+          items: { $ref: "#/components/schemas/PlatformRevenueCurrency" }
+          description: Dollars first, always; TRY only when any came in or went back. Never added together.
+    PlatformRevenueCurrency:
+      type: object
+      required: [currency, collected, previous_collected, refunded, previous_refunded, payments, companies, sources, kinds, top_companies]
+      properties:
+        currency: { $ref: "#/components/schemas/BillingCurrency" }
+        collected: { type: string, description: "Received by card and transfer, tax included, refunds not deducted." }
+        previous_collected: { type: string }
+        refunded: { type: string, description: Card refunds made in the period. }
+        previous_refunded: { type: string }
+        payments: { $ref: "#/components/schemas/PlatformMetric" }
+        companies: { $ref: "#/components/schemas/PlatformMetric" }
+        sources: { type: array, items: { $ref: "#/components/schemas/PlatformRevenueShare" }, description: "By way of payment (card, transfer), the largest first." }
+        kinds: { type: array, items: { $ref: "#/components/schemas/PlatformRevenueShare" }, description: "By what was paid for (a proforma's kind), the largest first." }
+        top_companies: { type: array, items: { $ref: "#/components/schemas/PlatformRevenueCompany" } }
+    PlatformRevenueShare:
+      type: object
+      required: [key, amount, previous_amount, payments]
+      properties:
+        key: { type: string }
+        amount: { type: string }
+        previous_amount: { type: string }
+        payments: { type: integer, format: int64 }
+    PlatformRevenueCompany:
+      type: object
+      required: [tenant, amount, previous_amount, payments]
+      properties:
+        tenant: { $ref: "#/components/schemas/TenantRef" }
+        amount: { type: string }
+        previous_amount: { type: string }
+        payments: { type: integer, format: int64 }
+    PlatformAttentionResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { type: array, items: { $ref: "#/components/schemas/PlatformAttention" } }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformRecentEventsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { type: array, items: { $ref: "#/components/schemas/PlatformRecentEvent" } }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformActivityResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformActivity" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformTopCompaniesResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { type: array, items: { $ref: "#/components/schemas/PlatformTopCompany" } }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformRevenueResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformRevenue" }, meta: { $ref: "#/components/schemas/Meta" } }
     PlatformActivityDay:
       type: object
       required: [date, inbound, outbound, failed]

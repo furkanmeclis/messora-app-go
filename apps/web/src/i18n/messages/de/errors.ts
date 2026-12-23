@@ -288,7 +288,8 @@ const errors: Messages['errors'] = {
     DECLARATIONS_CHANGED:
         'Die Erklärungen haben sich geändert. Lesen Sie sie erneut.',
     DOMAIN_NOT_VERIFIED: 'Verifizieren Sie zuerst die Domain.',
-    DOMAIN_REQUIRED: 'Die Hauptadresse der ersten Firma kann nicht entfernt werden.',
+    DOMAIN_REQUIRED:
+        'Die Hauptadresse der ersten Firma kann nicht entfernt werden.',
     COMPANY_ACTIVE: 'Die Firma ist aktiv. Sperren Sie sie zuerst.',
     PURGE_REFUSED: 'Dies kann nicht endgültig gelöscht werden.',
     PURGE_RUNNING: 'Eine endgültige Löschung läuft bereits.',

@@ -183,12 +183,8 @@ const billing: Messages['billing'] = {
         },
         overview: {
             title: 'Ingresos',
-            description:
-                'Ingresos recurrentes, cobros y lo que está pendiente.',
             mrr: 'MRR',
             arr: 'ARR',
-            collectedThisMonth: 'Cobrado este mes',
-            collectedLastMonth: 'Cobrado el mes pasado',
             open: 'Proformas pendientes',
             unmatched: 'Transferencias por asociar',
             pendingInvoices: 'Facturas por emitir',

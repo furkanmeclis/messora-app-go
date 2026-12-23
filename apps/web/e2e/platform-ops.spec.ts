@@ -70,8 +70,20 @@ test('Today lists the tickets assigned to me and a calm system line', async ({
     try {
         await signInAdmin(page, { email: PLATFORM.email });
         await expect(page.getByTestId('admin-home-heading')).toHaveText(
-            /^\d+ things? (is|are) waiting for you$/,
+            'Today',
         );
+        await expect(
+            page.getByTestId('admin-attention').getByRole('heading'),
+        ).toHaveText(/^\d+ things? (is|are) waiting for you$/);
+        // The figures compare with the period before; both are in the address.
+        const messages = page.getByTestId('kpi-messages');
+        await expect(messages.getByTestId('value')).toHaveText(/^[\d.,]+$/);
+        await page.getByTestId('period-button').click();
+        await page.getByTestId('period-7d').click();
+        await expect(page).toHaveURL(/period=7d/);
+        await page.getByTestId('period-compare').click();
+        await expect(page).toHaveURL(/compare=off/);
+        await expect(messages).not.toContainText(/before/i);
         // Open errors of other specs may rank above it: no position asserted.
         const mine = page.getByTestId('attention-row').filter({
             has: page.locator('a[href*="/tickets?assignee=me"]'),
