@@ -124,6 +124,9 @@ func TestAssistantInstallsOnlyReadyPacks(t *testing.T) {
 				t.Fatalf("%s: %v", tool, parts[tool])
 			}
 		}
+		if b := result(parts["list_extensions"]); strings.Contains(b, "icon_svg") || strings.Contains(b, "(cut: ") {
+			t.Fatalf("the assistant's list carries icons or is cut (%d characters)", len(b))
+		}
 		hit := `"/market/` + pack + `"`
 		if b, _ := json.Marshal(h.search(owner, name, "types=extensions", "limit=20")); !strings.Contains(string(b), hit) {
 			t.Fatalf("a member's search does not find the pack: %s", b)

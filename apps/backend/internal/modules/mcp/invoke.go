@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -153,6 +154,9 @@ func (s *Service) Invoke(ctx context.Context, t *Tool, args map[string]any) Outc
 	}
 	if r := s.unreadyPack(ctx, t, env.Data); r != nil {
 		return *r
+	}
+	if p := principal.From(ctx); t.Category == "market" && p != nil && p.Assistant != nil {
+		env.Data = withoutIcons(env.Data)
 	}
 	out := map[string]any{"data": env.Data}
 	if c, ok := env.Meta["next_cursor"].(string); ok && c != "" {
