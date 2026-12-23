@@ -186,12 +186,8 @@ const billing: Messages['billing'] = {
         },
         overview: {
             title: 'Revenus',
-            description:
-                'Revenus récurrents, encaissements et montants en attente.',
             mrr: 'MRR',
             arr: 'ARR',
-            collectedThisMonth: 'Encaissé ce mois-ci',
-            collectedLastMonth: 'Encaissé le mois dernier',
             open: 'Factures proforma en attente',
             unmatched: 'Virements à rapprocher',
             pendingInvoices: 'Factures à émettre',

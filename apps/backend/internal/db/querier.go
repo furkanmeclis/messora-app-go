@@ -2168,8 +2168,9 @@ type Querier interface {
 	// platform's own workspace, @excluded, is no customer whose subscription
 	// waits); my_tickets are the open tickets assigned to the admin who asks.
 	OverviewAttention(ctx context.Context, arg OverviewAttentionParams) (OverviewAttentionRow, error)
-	// The latest events across companies. Each branch reads its newest rows.
-	OverviewRecent(ctx context.Context, lim int32) ([]OverviewRecentRow, error)
+	// The latest events across companies (@excluded, the platform's own
+	// workspace, is no new company). Each branch reads its newest rows.
+	OverviewRecent(ctx context.Context, arg OverviewRecentParams) ([]OverviewRecentRow, error)
 	// Which of the automation runs made AI calls with the company's own keys
 	// only (@since: the start of the oldest run).
 	OwnKeyAIRuns(ctx context.Context, arg OwnKeyAIRunsParams) ([]uuid.UUID, error)

@@ -133,13 +133,14 @@ WHERE r.status = 'succeeded' AND r.created_at >= @from_at::timestamptz AND r.cre
 GROUP BY c.currency;
 
 -- name: OverviewRecent :many
--- The latest events across companies. Each branch reads its newest rows.
+-- The latest events across companies (@excluded, the platform's own
+-- workspace, is no new company). Each branch reads its newest rows.
 SELECT e.kind::text AS kind, e.at::timestamptz AS at, coalesce(e.tenant_id, '00000000-0000-0000-0000-000000000000')::uuid AS tenant_id,
     coalesce(t.name, '')::text AS tenant_name, coalesce(t.slug, '')::text AS tenant_slug, e.title::text AS title,
     e.amount_minor::bigint AS amount_minor, e.currency::text AS currency, coalesce(e.ref_id, '00000000-0000-0000-0000-000000000000')::uuid AS ref_id
 FROM (
     (SELECT 'company_created' AS kind, created_at AS at, id AS tenant_id, '' AS title, 0 AS amount_minor, '' AS currency, id AS ref_id
-        FROM tenants ORDER BY created_at DESC LIMIT @lim)
+        FROM tenants WHERE id <> @excluded::uuid ORDER BY created_at DESC LIMIT @lim)
     UNION ALL
     (SELECT 'payment', created_at, tenant_id, source, amount_kurus, currency, proforma_id
         FROM billing_payments WHERE source IN ('card', 'transfer') ORDER BY created_at DESC LIMIT @lim)

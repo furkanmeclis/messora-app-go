@@ -6,14 +6,7 @@ const adminHome: Messages['adminHome'] = {
         waiting: '{count} iş sizi bekliyor',
         calm: 'Sizi bekleyen bir iş yok',
     },
-    summary: {
-        overdueTickets: 'Süresi geçmiş {count} destek talebi sizi bekliyor.',
-        failedCards: '{count} başarısız kart ödemesi sizi bekliyor.',
-        errors: '{count} açık hata sizi bekliyor.',
-    },
     attention: {
-        title: 'Sizi bekleyenler',
-        empty: 'Bekleyen iş yok',
         emptyHint:
             'Ödemeler, destek talepleri, hatalar ve başvurular burada görünür.',
         row: '{label}: {count}',
@@ -48,31 +41,17 @@ const adminHome: Messages['adminHome'] = {
         review: 'İncele',
     },
     figures: {
-        title: 'Son {count} gün',
-        compare: 'Önceki {count} günle karşılaştırma',
         signups: 'Yeni firmalar',
-        revenue: 'Tahsilat',
         messages: 'Mesajlar',
         companies: 'Mesajlaşan firmalar',
     },
     daily: {
-        title: 'Günlük hareket',
-        period: 'Son {count} gün, önceki {count} günle karşılaştırma',
-        revenue: 'Tahsilat',
-        messages: 'Mesajlar',
-        signups: 'Yeni firmalar',
         failed: 'İletilemeyen',
-        perDay: {
-            revenue: 'Günlük tahsilat',
-            messages: 'Günlük mesajlar',
-            signups: 'Günlük yeni firma',
-        },
         empty: {
             revenue: 'Bu dönemde tahsilat yok',
             messages: 'Bu dönemde mesaj yok',
             signups: 'Bu dönemde yeni firma yok',
         },
-        emptyHint: 'İlk kayıtla birlikte grafik burada çizilir.',
         counted: 'Mesajlar 15 dakikada bir sayılır.',
     },
     business: {

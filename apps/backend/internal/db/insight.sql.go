@@ -452,27 +452,32 @@ SELECT e.kind::text AS kind, e.at::timestamptz AS at, coalesce(e.tenant_id, '000
     e.amount_minor::bigint AS amount_minor, e.currency::text AS currency, coalesce(e.ref_id, '00000000-0000-0000-0000-000000000000')::uuid AS ref_id
 FROM (
     (SELECT 'company_created' AS kind, created_at AS at, id AS tenant_id, '' AS title, 0 AS amount_minor, '' AS currency, id AS ref_id
-        FROM tenants ORDER BY created_at DESC LIMIT $1)
+        FROM tenants WHERE id <> $1::uuid ORDER BY created_at DESC LIMIT $2)
     UNION ALL
     (SELECT 'payment', created_at, tenant_id, source, amount_kurus, currency, proforma_id
-        FROM billing_payments WHERE source IN ('card', 'transfer') ORDER BY created_at DESC LIMIT $1)
+        FROM billing_payments WHERE source IN ('card', 'transfer') ORDER BY created_at DESC LIMIT $2)
     UNION ALL
     (SELECT 'card_failed', failed_at, tenant_id, failed_reason, amount_kurus, currency, proforma_id
-        FROM card_payments WHERE status = 'failed' AND failed_at IS NOT NULL ORDER BY failed_at DESC LIMIT $1)
+        FROM card_payments WHERE status = 'failed' AND failed_at IS NOT NULL ORDER BY failed_at DESC LIMIT $2)
     UNION ALL
-    (SELECT 'ticket', created_at, tenant_id, subject, 0, '', id FROM support_tickets ORDER BY created_at DESC LIMIT $1)
+    (SELECT 'ticket', created_at, tenant_id, subject, 0, '', id FROM support_tickets ORDER BY created_at DESC LIMIT $2)
     UNION ALL
-    (SELECT 'plan_request', created_at, tenant_id, requested_plan, 0, '', id FROM plan_change_requests ORDER BY created_at DESC LIMIT $1)
+    (SELECT 'plan_request', created_at, tenant_id, requested_plan, 0, '', id FROM plan_change_requests ORDER BY created_at DESC LIMIT $2)
     UNION ALL
-    (SELECT 'data_request', created_at, tenant_id, kind, 0, '', id FROM data_requests ORDER BY created_at DESC LIMIT $1)
+    (SELECT 'data_request', created_at, tenant_id, kind, 0, '', id FROM data_requests ORDER BY created_at DESC LIMIT $2)
     UNION ALL
-    (SELECT 'provider_application', created_at, tenant_id, company, 0, '', id FROM partner_applications ORDER BY created_at DESC LIMIT $1)
+    (SELECT 'provider_application', created_at, tenant_id, company, 0, '', id FROM partner_applications ORDER BY created_at DESC LIMIT $2)
     UNION ALL
     (SELECT 'number_connected', completed_at, tenant_id, name, 0, '', id
-        FROM meta_onboardings WHERE status = 'completed' AND completed_at IS NOT NULL ORDER BY completed_at DESC LIMIT $1)
+        FROM meta_onboardings WHERE status = 'completed' AND completed_at IS NOT NULL ORDER BY completed_at DESC LIMIT $2)
 ) e LEFT JOIN tenants t ON t.id = e.tenant_id
-ORDER BY e.at DESC LIMIT $1
+ORDER BY e.at DESC LIMIT $2
 `
+
+type OverviewRecentParams struct {
+	Excluded uuid.UUID
+	Lim      int32
+}
 
 type OverviewRecentRow struct {
 	Kind        string
@@ -486,9 +491,10 @@ type OverviewRecentRow struct {
 	RefID       uuid.UUID
 }
 
-// The latest events across companies. Each branch reads its newest rows.
-func (q *Queries) OverviewRecent(ctx context.Context, lim int32) ([]OverviewRecentRow, error) {
-	rows, err := q.db.Query(ctx, overviewRecent, lim)
+// The latest events across companies (@excluded, the platform's own
+// workspace, is no new company). Each branch reads its newest rows.
+func (q *Queries) OverviewRecent(ctx context.Context, arg OverviewRecentParams) ([]OverviewRecentRow, error) {
+	rows, err := q.db.Query(ctx, overviewRecent, arg.Excluded, arg.Lim)
 	if err != nil {
 		return nil, err
 	}

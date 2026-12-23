@@ -2,19 +2,40 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
+    Building2,
     CheckCircle2,
     ChevronRight,
     CircleAlert,
     CircleHelp,
+    CirclePlus,
+    LayoutDashboard,
+    MessageSquareText,
+    MessageSquareX,
+    Trophy,
+    TrendingUp,
+    Users,
+    Wallet,
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getT } from '@/i18n/server';
 import type { MessageKey } from '@/i18n/translate';
-import { adminSummary, adminWaitingCount, healthState } from '@/lib/admin-home';
-import { papi } from '@/lib/server/platform';
+import { healthState, moneyMetrics } from '@/lib/admin-home';
+import { trendPoints } from '@/lib/admin-period';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { AdminAttention, AdminFigures, RecentCard } from './overview-client';
+import { KpiStrip, RankedCard } from './dashboard/cards';
+import { TrendCard } from './dashboard/charts';
+import {
+    cardRead,
+    DashboardHeading,
+    readPeriod,
+    Slot,
+    type PeriodParams,
+} from './dashboard/server';
+import { StatusDonut, TopPayers } from './dashboard/shared';
+import { AdminAttention, RecentCard } from './overview-client';
+
+type Activity = Schemas['PlatformActivity'];
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -22,47 +43,211 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Today: how many things wait and the most pressing one, the ranked list,
- * the period's figures, then the system in one line and what happened.
+ * Today: the period's figures against the one before, what waits for the
+ * team, who the customers are, the system in one line and what happened.
  */
-export default async function OverviewPage() {
-    const [t, o] = await Promise.all([
-        getT(),
-        papi<Schemas['PlatformOverview']>('/platform/overview').then(
-            (r) => r.data,
-        ),
-    ]);
-    const waiting = adminWaitingCount(o);
-    const summary = adminSummary(o, t);
+export default async function OverviewPage({
+    searchParams,
+}: {
+    searchParams: PeriodParams;
+}) {
+    const [t, p] = await Promise.all([getT(), readPeriod(searchParams)]);
     return (
-        <div className="grid gap-8" data-testid="admin-home">
-            <header className="min-w-0">
-                <h1
-                    className="text-2xl font-semibold tracking-tight break-words"
-                    data-testid="admin-home-heading"
+        <div data-testid="admin-home">
+            <DashboardHeading
+                icon={<LayoutDashboard />}
+                title={t('platform.nav.sections.today')}
+                period={p}
+                testId="admin-home-heading"
+            />
+            <div className="grid gap-4">
+                <Slot<Activity>
+                    path={`/platform/overview/activity${p.query}`}
+                    kpi
                 >
-                    {waiting > 0
-                        ? t('adminHome.heading.waiting', { count: waiting })
-                        : t('adminHome.heading.calm')}
-                </h1>
-                {summary && (
-                    <p
-                        className="mt-1 text-muted-foreground"
-                        data-testid="admin-home-summary"
+                    {({ metrics: m }) => (
+                        <KpiStrip
+                            testId="admin-kpis"
+                            compare={p.compare}
+                            items={[
+                                ...moneyMetrics(m).map((x) => ({
+                                    id: `revenue-${x.currency.toLowerCase()}`,
+                                    label: t(
+                                        `dashboard.revenueIn.${x.currency}`,
+                                    ),
+                                    icon: <Wallet />,
+                                    value: x.value,
+                                    previous: x.previous,
+                                    unit: x.currency,
+                                    href: `/billing${p.query}`,
+                                })),
+                                {
+                                    id: 'signups',
+                                    label: t('adminHome.figures.signups'),
+                                    icon: <CirclePlus />,
+                                    value: m.signups.value,
+                                    previous: m.signups.previous,
+                                    unit: 'count',
+                                },
+                                {
+                                    id: 'companies',
+                                    label: t('adminHome.figures.companies'),
+                                    icon: <Building2 />,
+                                    value: m.companies_with_messages.value,
+                                    previous:
+                                        m.companies_with_messages.previous,
+                                    unit: 'count',
+                                },
+                                {
+                                    id: 'messages',
+                                    label: t('adminHome.figures.messages'),
+                                    icon: <MessageSquareText />,
+                                    value: m.messages.value,
+                                    previous: m.messages.previous,
+                                    unit: 'count',
+                                },
+                                {
+                                    id: 'failed',
+                                    label: t('adminHome.daily.failed'),
+                                    icon: <MessageSquareX />,
+                                    value: m.failed_messages.value,
+                                    previous: m.failed_messages.previous,
+                                    unit: 'count',
+                                    lowerIsBetter: true,
+                                },
+                            ]}
+                        />
+                    )}
+                </Slot>
+                <div className="grid gap-4 lg:grid-cols-3">
+                    <Slot<Activity>
+                        path={`/platform/overview/activity${p.query}`}
+                        className="lg:col-span-2"
                     >
-                        {summary}
-                    </p>
-                )}
-            </header>
-            <AdminAttention overview={o} />
-            <AdminFigures overview={o} />
-            <div className="grid gap-3">
+                        {(a) => {
+                            const of = (
+                                value: (
+                                    d: Activity['series'][number],
+                                ) => number,
+                            ) =>
+                                trendPoints(a.series, a.previous_series, value);
+                            const messages = of((d) => d.inbound + d.outbound);
+                            return (
+                                <TrendCard
+                                    testId="trend"
+                                    icon={<TrendingUp />}
+                                    title={t('dashboard.trend.title')}
+                                    compare={p.compare}
+                                    weekly={messages.weekly}
+                                    views={[
+                                        {
+                                            id: 'messages',
+                                            label: t(
+                                                'adminHome.figures.messages',
+                                            ),
+                                            unit: 'count',
+                                            points: messages.points,
+                                            empty: t(
+                                                'adminHome.daily.empty.messages',
+                                            ),
+                                            note: t('adminHome.daily.counted'),
+                                        },
+                                        ...moneyMetrics(a.metrics).map((x) => ({
+                                            id: x.currency.toLowerCase(),
+                                            label: t(
+                                                `dashboard.revenueIn.${x.currency}`,
+                                            ),
+                                            unit: x.currency,
+                                            points: of((d) =>
+                                                Number(
+                                                    x.currency === 'USD'
+                                                        ? d.revenue
+                                                        : d.revenue_try,
+                                                ),
+                                            ).points,
+                                            empty: t(
+                                                'adminHome.daily.empty.revenue',
+                                            ),
+                                        })),
+                                        {
+                                            id: 'signups',
+                                            label: t(
+                                                'adminHome.figures.signups',
+                                            ),
+                                            unit: 'count',
+                                            points: of((d) => d.signups).points,
+                                            empty: t(
+                                                'adminHome.daily.empty.signups',
+                                            ),
+                                        },
+                                    ]}
+                                />
+                            );
+                        }}
+                    </Slot>
+                    <Slot<
+                        Schemas['PlatformAttention'][]
+                    > path="/platform/overview/attention">
+                        {(attention) => (
+                            <AdminAttention attention={attention} />
+                        )}
+                    </Slot>
+                    <Slot<
+                        Schemas['PlatformBillingOverview']
+                    > path="/platform/billing/overview">
+                        {(o) => (
+                            <StatusDonut counts={o.counts} icon={<Users />} />
+                        )}
+                    </Slot>
+                    <Slot<Schemas['PlatformTopCompany'][]>
+                        path={`/platform/overview/top-companies${p.query}`}
+                    >
+                        {(list) => (
+                            <RankedCard
+                                testId="top-messages"
+                                icon={<Trophy />}
+                                title={t('dashboard.topMessages')}
+                                compare={p.compare}
+                                empty={t('adminHome.daily.empty.messages')}
+                                views={[
+                                    {
+                                        id: 'messages',
+                                        label: t('adminHome.figures.messages'),
+                                        unit: 'count',
+                                        rows: list.slice(0, 7).map((c) => ({
+                                            id: c.tenant.id,
+                                            label: c.tenant.name,
+                                            value: c.messages.value,
+                                            previous: c.messages.previous,
+                                            href: `/tenants/${c.tenant.id}`,
+                                        })),
+                                    },
+                                ]}
+                            />
+                        )}
+                    </Slot>
+                    <Slot<Schemas['PlatformRevenue']>
+                        path={`/platform/billing/revenue${p.query}`}
+                    >
+                        {(r) => (
+                            <TopPayers
+                                revenue={r}
+                                compare={p.compare}
+                                icon={<Wallet />}
+                            />
+                        )}
+                    </Slot>
+                </div>
                 <Suspense
                     fallback={<Skeleton className="h-11 w-full rounded-xl" />}
                 >
                     <SystemLine />
                 </Suspense>
-                <RecentCard events={o.recent} />
+                <Slot<
+                    Schemas['PlatformRecentEvent'][]
+                > path="/platform/overview/recent">
+                    {(events) => <RecentCard events={events} />}
+                </Slot>
             </div>
         </div>
     );
@@ -72,9 +257,9 @@ export default async function OverviewPage() {
 async function SystemLine() {
     const [t, h] = await Promise.all([
         getT(),
-        papi<Schemas['PlatformSystemHealth']>('/platform/system/health')
-            .then((r) => r.data)
-            .catch(() => null),
+        cardRead('/platform/system/health') as Promise<
+            Schemas['PlatformSystemHealth'] | null
+        >,
     ]);
     const { state, failing } = healthState(h);
     const Icon =

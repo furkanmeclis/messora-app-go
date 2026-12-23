@@ -171,7 +171,7 @@ func (s *Service) Attention(ctx context.Context, adminID uuid.UUID) ([]api.Platf
 
 // Recent lists the latest events, the newest first.
 func (s *Service) Recent(ctx context.Context) ([]api.PlatformRecentEvent, error) {
-	recent, err := s.q.OverviewRecent(pctx(ctx), recentEvents)
+	recent, err := s.q.OverviewRecent(pctx(ctx), db.OverviewRecentParams{Excluded: tenant.DefaultID, Lim: recentEvents})
 	if err != nil {
 		return nil, err
 	}

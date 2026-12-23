@@ -9,11 +9,14 @@ export function Heading({
     description,
     icon,
     actions,
+    testId,
 }: {
     title: string;
     description?: string;
     icon: React.ReactNode;
     actions?: React.ReactNode;
+    /** Names the title for tests. */
+    testId?: string;
 }) {
     return (
         <div className="mb-6">
@@ -23,7 +26,10 @@ export function Heading({
                         {icon}
                     </span>
                     <div className="min-w-0">
-                        <h1 className="truncate text-2xl font-semibold tracking-tight">
+                        <h1
+                            className="truncate text-2xl font-semibold tracking-tight"
+                            data-testid={testId}
+                        >
                             {title}
                         </h1>
                         {description && (

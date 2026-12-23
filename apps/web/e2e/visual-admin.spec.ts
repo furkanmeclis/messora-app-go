@@ -89,7 +89,7 @@ test('every admin page, light and dark, 1440 and 390', async ({ page }) => {
             ['data-requests', '/data-requests'],
             ['account-deletions', '/account-deletions'],
             ['support-access', '/support-access'],
-            // Revenue (billing carries the daily activity card)
+            // Revenue
             ['billing', '/billing'],
             ['subscriptions', '/subscriptions'],
             ['plan-requests', '/plan-requests?status=all'],
