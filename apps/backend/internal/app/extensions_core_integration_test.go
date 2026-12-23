@@ -76,7 +76,7 @@ func TestPublishBuiltinsAtStart(t *testing.T) {
 	for _, e := range exts {
 		byKey[e.Key] = e
 	}
-	if len(byKey) != 14 {
+	if len(byKey) != 15 {
 		t.Fatalf("%d built-ins", len(byKey))
 	}
 	// An older extensions service stored webhooks as a draft; an admin
@@ -96,8 +96,8 @@ func TestPublishBuiltinsAtStart(t *testing.T) {
 	for _, r := range results {
 		outcomes[r.Key] = r.Outcome
 	}
-	// The 14 built-ins and the 11 bundled ready-automation packs.
-	if len(outcomes) != 25 || outcomes["automation-welcome"] != registry.Published || outcomes["webhooks"] != registry.Promoted || outcomes["mcp-library"] != registry.Unchanged ||
+	// The 15 built-ins and the 11 bundled ready-automation packs.
+	if len(outcomes) != 26 || outcomes["automation-welcome"] != registry.Published || outcomes["webhooks"] != registry.Promoted || outcomes["mcp-library"] != registry.Unchanged ||
 		outcomes["public-api"] != registry.Published || outcomes["mcp-ai-profiles"] != registry.Published {
 		t.Fatalf("first run: %v", outcomes)
 	}
@@ -117,7 +117,7 @@ func TestPublishBuiltinsAtStart(t *testing.T) {
 		}
 	}
 	var settings int
-	if err := tdb.Owner.QueryRow(ctx, `SELECT count(*) FROM extension_settings WHERE key = ANY($1)`, keysOf(byKey)).Scan(&settings); err != nil || settings != 14 {
+	if err := tdb.Owner.QueryRow(ctx, `SELECT count(*) FROM extension_settings WHERE key = ANY($1)`, keysOf(byKey)).Scan(&settings); err != nil || settings != 15 {
 		t.Fatalf("extension_settings rows %d %v", settings, err)
 	}
 

@@ -357,5 +357,13 @@ const errors: Messages['errors'] = {
         'Bu eklenti planınızda ücretli; önce Market’ten satın alın.',
     EXTENSION_HAS_DEPENDENTS:
         'Kurulu başka eklentiler buna ihtiyaç duyuyor; önce onları kaldırın.',
+    IYS_EXTENSION_REQUIRED:
+        'Türkiye (+90) numaralarına pazarlama şablonu için İYS eklentisi ya da kayıtlı pazarlama izni gerekir. İYS’yi (ücretsiz) kurun ya da yalnızca izin verenlere gönderin.',
+    IYS_REFUSED: 'İYS’ye göre bu numara pazarlama mesajlarını reddetmiş (RET).',
+    IYS_UNAVAILABLE:
+        'İYS’ye ulaşılamadığı için pazarlama mesajı gönderilmedi. Biraz sonra yeniden deneyin.',
+    IYS_NOT_CONFIGURED: 'Önce İYS entegratörünüzü seçip bilgilerini girin.',
+    IYS_NOT_EXEMPT: 'Bu şirket İYS zorunluluğundan muaf değil.',
+    IYS_REPORT_STATE: 'Bu İYS bildirimi artık değiştirilemez.',
 };
 export default errors;

@@ -1,0 +1,17 @@
+{
+  "name": "İYS",
+  "summary": "Türk numaralarına giden pazarlama mesajları için İYS kontrolü.",
+  "description": "Türk (+90) telefon numaralarına gönderilen pazarlama şablonlarında Messora her alıcının İYS durumunu kendi İYS entegratörünüze (İleti Merkezi, NetGSM ya da kendi İYS API erişiminiz) sorar: ret (RET) olan numaraya gönderilmez, kaydı olmayan numaraya uyarıyla gönderilir. WhatsApp'tan gelen ret talepleri üç iş günü içinde İYS'ye otomatik ya da sizin onayınızla bildirilebilir. Pazarlama şablonları ticari unvan, MERSİS numarası, iletişim bilgisi ve ret satırı açısından kontrol edilir; izin kayıtlarınızı dışa aktarabilirsiniz. Yalnızca Türk numaraları ve pazarlama şablonları kontrol edilir. İzin almanın sorumluluğu işletmenizdedir.",
+  "privacy.role": "Kişilerinizin verilerinin sorumlusu sizsiniz; Messora bu verileri çalışma alanınızın geri kalanında olduğu gibi sizin adınıza işler.",
+  "privacy.purpose.status_checks": "Bir pazarlama şablonu Türk (+90) numarasına gitmeden önce Messora o numaranın İYS durumunu İYS entegratörünüze sorar.",
+  "privacy.purpose.opt_out_reports": "Türk bir kişi WhatsApp'ta ret bildirdiğinde Messora numarayı entegratörünüz üzerinden İYS'ye ret olarak otomatik ya da sizin onayınızla bildirir (kapatabilirsiniz).",
+  "privacy.purpose.consent_changes_in": "Entegratörünüz numaralarınızdaki İYS değişikliklerini Messora'ya bildirebilir; Messora yalnızca gösterdiği İYS durumunu günceller, kişinin kendi iznini asla değiştirmez.",
+  "privacy.location.your_integrator": "Yalnızca seçtiğiniz İYS entegratörü ya da İYS'nin kendisi",
+  "privacy.purpose.credentials": "Entegratör erişim bilgileriniz (şifreli); siz silene kadar, eklentiyi kaldırdıktan sonra da saklanır.",
+  "privacy.purpose.status": "Kontrol edilen her numaranın son İYS durumu ve ne zaman kontrol edildiği; aynı numara bir gün içinde tekrar sorulmaz.",
+  "privacy.purpose.reports": "İYS'ye bildirilen retler ve sonuçları, kaydınız olarak.",
+  "privacy.not.other_parties": "Messora numaraları yalnızca seçtiğiniz İYS entegratörüne gönderir, başka hiçbir yere göndermez.",
+  "privacy.responsibility": "Gönderici işletmenizdir: izni almak ve kaydetmek, mesajlarınızın içeriği ve İYS kaydınız sizin sorumluluğunuzdadır. Kontroller hataları azaltır; kendi yükümlülüklerinizin yerini tutmaz.",
+  "privacy.not.sell": "Messora verilerinizi asla satmaz ve reklam için paylaşmaz.",
+  "privacy.not.train": "Messora verilerinizi yapay zekâ modellerini eğitmek için kullanmaz."
+}

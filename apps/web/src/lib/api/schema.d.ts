@@ -1039,6 +1039,181 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/iys/status': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether İYS applies to the workspace and the extension is set up
+         * @description Any member. `required`: the platform requires the İYS extension (or recorded consent) for marketing templates to Turkish (+90) numbers; `suggested`: the workspace has +90 contacts and the extension is not installed. Answers whatever the extension's state.
+         */
+        get: operations['getIysStatus'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/iys/templates': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What İYS-related items the marketing templates seem to lack
+         * @description Hints only, never a block: whether each marketing template names the sender (trade name), the MERSİS number (companies), a way to opt out and a way to reach the sender. Needs the İYS extension.
+         */
+        get: operations['listIysTemplateChecks'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/iys/evidence': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consent evidence of Turkish numbers as CSV (audited)
+         * @description One row per +90 contact whose marketing consent, İYS status or İYS report changed in the period (at most 366 days): the consent and its source, time and wording, the channel, the latest İYS status and the latest report. Needs the İYS extension.
+         */
+        get: operations['exportIysEvidence'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/iys/gate-choices': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record what a member chose in the İYS dialog (audited)
+         * @description The panel and the app call this when a member answers the İYS dialog shown before a campaign: install the extension, send only to people with recorded consent, or close it. Not gated by the extension.
+         */
+        post: operations['recordIysGateChoice'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/iys/reports': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Opt-outs to report to İYS (newest first)
+         * @description Every WhatsApp opt-out of a Turkish (+90) number while the İYS extension is set up; each must reach İYS within three business days (due_at). Needs the İYS extension.
+         */
+        get: operations['listIysReports'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/iys/reports/{reportId}/approve': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a report to İYS (awaiting approval or failed; audited) */
+        post: operations['approveIysReport'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/iys/reports/{reportId}/cancel': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Do not send a report (with the reason; audited) */
+        post: operations['cancelIysReport'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/iys/settings': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The workspace's İYS settings (never a secret)
+         * @description Needs the İYS extension (403 EXTENSION_NOT_ACTIVE otherwise).
+         */
+        get: operations['getIysSettings'];
+        /**
+         * Change the İYS settings (audited; credentials are write-only)
+         * @description Fields left out keep their value. `credentials` replaces every credential of the provider; `clear_credentials` deletes them. Changing the provider or the credentials needs a new connection test.
+         */
+        put: operations['updateIysSettings'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/iys/settings/test': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test the integrator connection (success marks the settings verified) */
+        post: operations['testIysConnection'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/settings/consent': {
         parameters: {
             query?: never;
@@ -1791,7 +1966,7 @@ export interface paths {
         put?: never;
         /**
          * Queue a WhatsApp message
-         * @description The message is stored and sent asynchronously; poll GET /messages/{messageId} or use webhooks for the outcome. Outside the 24-hour customer service window only approved templates are accepted. Use Idempotency-Key to retry safely. Name the recipient by phone number (to) or by contact (contact_id): people who hide their number in WhatsApp have none. Such a contact cannot get authentication templates (422 TEMPLATE_NEEDS_PHONE), and one WhatsApp gave this number no user id for cannot be written to (422 CONTACT_NOT_REACHABLE). While the sending number's WhatsApp account is disconnected nothing is queued (409 channel_disconnected), and messages that were still queued when it happened fail with the same code.
+         * @description The message is stored and sent asynchronously; poll GET /messages/{messageId} or use webhooks for the outcome. Outside the 24-hour customer service window only approved templates are accepted. Use Idempotency-Key to retry safely. Name the recipient by phone number (to) or by contact (contact_id): people who hide their number in WhatsApp have none. Such a contact cannot get authentication templates (422 TEMPLATE_NEEDS_PHONE), and one WhatsApp gave this number no user id for cannot be written to (422 CONTACT_NOT_REACHABLE). While the sending number's WhatsApp account is disconnected nothing is queued (409 channel_disconnected), and messages that were still queued when it happened fail with the same code. A marketing template to a Turkish (+90) number follows the İYS rule: 409 IYS_EXTENSION_REQUIRED when the platform requires İYS, the extension is not set up and the contact has no recorded marketing consent; 422 IYS_REFUSED when İYS records a refusal (RET); 503 IYS_UNAVAILABLE when İYS could not be asked (try again later).
          */
         post: operations['sendMessage'];
         delete?: never;
@@ -2797,7 +2972,7 @@ export interface paths {
         put?: never;
         /**
          * Start now, or schedule with `scheduled_at`
-         * @description Starts a draft campaign now, or schedules it when `scheduled_at` (a future time) is given. Consent rules are checked again for every message right before it is sent. While the sender's WhatsApp account is disconnected it can be scheduled but not started (409 channel_disconnected). People who do not count towards the plan's contacts yet (imported from a phone) count once they are written to: a campaign that does not fit is refused with 409 PLAN_LIMIT_REACHED, and the detail new_contacts says how many of its people are new.
+         * @description Starts a draft campaign now, or schedules it when `scheduled_at` (a future time) is given. Consent rules are checked again for every message right before it is sent. While the sender's WhatsApp account is disconnected it can be scheduled but not started (409 channel_disconnected). People who do not count towards the plan's contacts yet (imported from a phone) count once they are written to: a campaign that does not fit is refused with 409 PLAN_LIMIT_REACHED, and the detail new_contacts says how many of its people are new. A marketing campaign with Turkish (+90) recipients without recorded marketing consent is refused with 409 IYS_EXTENSION_REQUIRED while the platform requires İYS and the İYS extension is not set up (details: in_scope, unconsented, text_version); set audience.consented_only or set up the extension. While İYS cannot be asked a starting campaign pauses with the reason iys_unavailable and goes on when resumed.
          */
         post: operations['startCampaign'];
         delete?: never;
@@ -4958,6 +5133,64 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/iys': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The İYS requirement and how many companies are exempt
+         * @description When `required` is on, marketing templates to Turkish (+90) numbers without recorded marketing consent need the İYS extension in every company that is not exempt (docs/IYS.md). Off by default.
+         */
+        get: operations['getPlatformIysSettings'];
+        /** Turn the İYS requirement on or off (with a reason; audited) */
+        put: operations['updatePlatformIysSettings'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/iys/exemptions': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Companies exempted from the İYS requirement */
+        get: operations['listPlatformIysExemptions'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/tenants/{tenantId}/iys-exemption': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Exempt a company from the İYS requirement (with a reason; audited in both logs) */
+        put: operations['setPlatformTenantIysExemption'];
+        post?: never;
+        /** End a company's İYS exemption (with a reason; audited in both logs) */
+        delete: operations['deletePlatformTenantIysExemption'];
         options?: never;
         head?: never;
         patch?: never;
@@ -8214,7 +8447,7 @@ export interface paths {
         put?: never;
         /**
          * Send a template
-         * @description Sends an approved template to `to` on behalf of a sub-customer (`customer_id` or `external_id`). In order: the customer must be active (`409 PARTNER_CUSTOMER_SUSPENDED`); the recipient must not have opted out of every customer or of this one (`422 RECIPIENT_OPTED_OUT`); the sending number's WhatsApp account must be connected (`409 channel_disconnected`); the template must be approved on that account (`422`); the customer's daily limit must not be reached (`429 PARTNER_DAILY_LIMIT`); then the template's cost in credits is reserved (`402 INSUFFICIENT_CREDITS`) and the message is queued, all in one transaction. The reservation is consumed when Meta reports the message sent (or delivered or read) and released when it fails, exactly once; a send still queued when the account is disconnected fails with `channel_disconnected`. The customer's `display_name` fills the template's company-name variable unless `variables` gives it. The `Idempotency-Key` header is required and unique per provider for good: the same key returns the first send (`200`), a different request with it is `409 IDEMPOTENCY_KEY_REUSED`. Meta bills its fee for the message to your WhatsApp Business Account, not to Messora.
+         * @description Sends an approved template to `to` on behalf of a sub-customer (`customer_id` or `external_id`). In order: the customer must be active (`409 PARTNER_CUSTOMER_SUSPENDED`); the recipient must not have opted out of every customer or of this one (`422 RECIPIENT_OPTED_OUT`); the sending number's WhatsApp account must be connected (`409 channel_disconnected`); the template must be approved on that account (`422`); the customer's daily limit must not be reached (`429 PARTNER_DAILY_LIMIT`); then the template's cost in credits is reserved (`402 INSUFFICIENT_CREDITS`) and the message is queued, all in one transaction. The reservation is consumed when Meta reports the message sent (or delivered or read) and released when it fails, exactly once; a send still queued when the account is disconnected fails with `channel_disconnected`. The customer's `display_name` fills the template's company-name variable unless `variables` gives it. The `Idempotency-Key` header is required and unique per provider for good: the same key returns the first send (`200`), a different request with it is `409 IDEMPOTENCY_KEY_REUSED`. A marketing template to a Turkish (+90) number follows the İYS rule as every send does (`409 IYS_EXTENSION_REQUIRED`, `422 IYS_REFUSED`, `503 IYS_UNAVAILABLE`). Meta bills its fee for the message to your WhatsApp Business Account, not to Messora.
          */
         post: operations['sendPartnerMessage'];
         delete?: never;
@@ -17445,8 +17678,10 @@ export interface components {
             | 'completed'
             | 'cancelled'
             | 'failed';
-        /** @description Exactly one of the properties. */
+        /** @description Exactly one of the sources (every property but consented_only). */
         CampaignAudience: {
+            /** @description Send only to people who have marketing consent recorded in Messora (Turkish +90 numbers; others are unaffected). The others are skipped with the reason iys_no_consent. */
+            consented_only?: boolean;
             /** Format: uuid */
             segment_id?: string;
             /** Format: uuid */
@@ -17622,7 +17857,7 @@ export interface components {
              * @description Rate cap in messages per second; null = its fair share.
              */
             max_mps?: number | null;
-            /** @description Why it is paused: manual, messaging_limit, offer_expired, channel_disconnected (its WhatsApp account is disconnected; it goes on by itself after the reconnect), template_unavailable (after a reconnect its template is missing or not approved), contact_limit (the plan's contact limit is full and the next recipient would be a new contact) … (license_restricted on campaigns paused by the former licence check) */
+            /** @description Why it is paused: manual, messaging_limit, offer_expired, channel_disconnected (its WhatsApp account is disconnected; it goes on by itself after the reconnect), template_unavailable (after a reconnect its template is missing or not approved), contact_limit (the plan's contact limit is full and the next recipient would be a new contact), iys_unavailable (İYS could not be asked while collecting recipients; resume to try again) … (license_restricted on campaigns paused by the former licence check) */
             paused_reason?: string | null;
             /** Format: date-time */
             paused_at?: string | null;
@@ -17833,7 +18068,7 @@ export interface components {
         };
         PreflightReason: {
             /**
-             * @description authentication_needs_phone: one-time code templates need a phone number and the contact has none; no_whatsapp_id: the contact has neither a phone number nor a user id this number can send to.
+             * @description iys_required: the platform requires İYS for marketing to +90 numbers and the contact has no recorded consent; iys_ret: İYS records a refusal; iys_unknown: İYS has no record (sent with a warning); iys_unavailable: İYS could not be asked; iys_no_consent: skipped by a consented-only audience. authentication_needs_phone: one-time code templates need a phone number and the contact has none; no_whatsapp_id: the contact has neither a phone number nor a user id this number can send to.
              * @enum {string}
              */
             reason:
@@ -17844,7 +18079,12 @@ export interface components {
                 | 'consent_unknown'
                 | 'replied_after_opt_out'
                 | 'authentication_needs_phone'
-                | 'no_whatsapp_id';
+                | 'no_whatsapp_id'
+                | 'iys_required'
+                | 'iys_ret'
+                | 'iys_unknown'
+                | 'iys_unavailable'
+                | 'iys_no_consent';
             /** Format: int64 */
             count: number;
             /** @description A hard block cannot be overridden by any setting. */
@@ -17923,10 +18163,46 @@ export interface components {
              * @description The plan's contact limit (null without one). The campaign cannot start when contacts_used + new_contacts is above it.
              */
             contact_limit?: number | null;
+            iys?: components['schemas']['CampaignPreflightIys'];
             /** @description For a previous_campaign audience: the source campaign's customers by why they were not reached (all classes, including those that cannot be selected, and "reached"). */
             by_failure_class?: {
                 [key: string]: number;
             };
+        };
+        /** @description The İYS rule for a marketing template; absent for other categories. in_scope counts +90 recipients the consent rules otherwise allow. */
+        CampaignPreflightIys: {
+            /** @description The platform requires İYS (or recorded consent) for this workspace. */
+            required: boolean;
+            /** @description The İYS extension is installed and its connection verified. */
+            extension_active: boolean;
+            /** Format: int64 */
+            in_scope: number;
+            /**
+             * Format: int64
+             * @description Of in_scope, without recorded marketing consent.
+             */
+            unconsented: number;
+            /**
+             * Format: int64
+             * @description With the extension, İYS records a refusal (blocked).
+             */
+            ret: number;
+            /**
+             * Format: int64
+             * @description With the extension, İYS has no record (sent with a warning).
+             */
+            unknown: number;
+            /**
+             * Format: int64
+             * @description With the extension, not looked up now; they are looked up when the campaign starts.
+             */
+            unavailable: number;
+            /** @description The İYS extension is not installed and the audience has +90 recipients. */
+            suggested: boolean;
+            /** @description The version of the İYS dialog text; send it back with recordIysGateChoice. */
+            text_version: string;
+            /** @description With the extension, what the template seems to lack (hints, never a block). */
+            template_findings?: components['schemas']['IysTemplateFinding'][];
         };
         CampaignPreflightResponse: {
             data: components['schemas']['CampaignPreflight'];
@@ -18019,7 +18295,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             status: components['schemas']['CampaignStatus'];
-            /** @description manual, system, messaging_limit, contact_limit, offer_expired, or a later automatic reason (license_restricted on pauses made by the former licence check). */
+            /** @description manual, system, messaging_limit, contact_limit, offer_expired, iys_unavailable, or a later automatic reason (license_restricted on pauses made by the former licence check). */
             reason: string;
             detail: {
                 [key: string]: unknown;
@@ -20750,6 +21026,7 @@ export interface components {
         };
         PlatformTenantDetail: components['schemas']['PlatformTenant'] & {
             hosting: components['schemas']['PlatformTenantHosting'];
+            iys?: components['schemas']['PlatformTenantIys'];
             domains: components['schemas']['PlatformDomain'][];
             owners: {
                 /** Format: uuid */
@@ -20804,6 +21081,249 @@ export interface components {
             country?: string;
             /** @description Why the region changes (both audit logs). */
             country_reason?: string;
+        };
+        IysStatus: {
+            /** @description The platform requires İYS (or recorded consent) for marketing templates to +90 numbers. */
+            required: boolean;
+            /** @description The platform admin exempted the workspace. */
+            exempt: boolean;
+            extension: {
+                /** @description active, not_installed, not_entitled, paused, requires_inactive; empty without the extension system. */
+                state: string;
+                /** @description The integrator connection was tested successfully. */
+                configured: boolean;
+            };
+            /** @description The workspace has Turkish contacts and the extension is not installed. */
+            suggested: boolean;
+        };
+        IysStatusResponse: {
+            data: components['schemas']['IysStatus'];
+            meta: components['schemas']['Meta'];
+        };
+        IysProviderField: {
+            key: string;
+            /** @description The panel's text key (iys.field.<key>). */
+            label: string;
+            /** @description Write-only. */
+            secret: boolean;
+            optional?: boolean;
+        };
+        IysProvider: {
+            /** @enum {string} */
+            key: 'iletimerkezi' | 'netgsm' | 'direct';
+            name: string;
+            fields: components['schemas']['IysProviderField'][];
+        };
+        IysSettings: {
+            /** @description Settings saved, credentials set and the connection test passed. */
+            configured: boolean;
+            /** @enum {string} */
+            provider?: 'iletimerkezi' | 'netgsm' | 'direct';
+            iys_code?: string;
+            brand_code?: string;
+            /** @enum {string} */
+            sender_kind: 'company' | 'sole_trader';
+            trade_name?: string;
+            mersis?: string;
+            sole_trader_name?: string;
+            /** @description The sole trader's ID number is stored (it is never returned). */
+            sole_trader_id_set?: boolean;
+            /** @enum {string} */
+            recipient_type: 'BIREYSEL' | 'TACIR';
+            /** @enum {string} */
+            report_mode: 'off' | 'automatic' | 'approval';
+            notify_user_ids: string[];
+            credentials: {
+                set: boolean;
+                /** @description The last four characters of a recognisable field. */
+                hint?: string;
+            };
+            /** Format: date-time */
+            verified_at?: string;
+            /** @description NetGSM only: the address to give NetGSM for İYS changes (keep it private). */
+            webhook_url?: string;
+            providers: components['schemas']['IysProvider'][];
+        };
+        IysSettingsResponse: {
+            data: components['schemas']['IysSettings'];
+            meta: components['schemas']['Meta'];
+        };
+        IysSettingsInput: {
+            /** @enum {string} */
+            provider: 'iletimerkezi' | 'netgsm' | 'direct';
+            iys_code?: string;
+            brand_code?: string;
+            /** @enum {string} */
+            sender_kind?: 'company' | 'sole_trader';
+            trade_name?: string;
+            mersis?: string;
+            sole_trader_name?: string;
+            /** @description Write-only. */
+            sole_trader_id?: string;
+            /** @enum {string} */
+            recipient_type?: 'BIREYSEL' | 'TACIR';
+            /** @enum {string} */
+            report_mode?: 'off' | 'automatic' | 'approval';
+            notify_user_ids?: string[];
+            /** @description The provider's fields (see `providers`); replaces every stored credential. */
+            credentials?: {
+                [key: string]: string;
+            };
+            clear_credentials?: boolean;
+        };
+        IysReport: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            contact_id?: string | null;
+            phone: string;
+            /** @enum {string} */
+            status: 'RET' | 'ONAY';
+            /**
+             * Format: date-time
+             * @description When the customer opted out.
+             */
+            consent_at: string;
+            /** @enum {string} */
+            source:
+                | 'keyword'
+                | 'manual'
+                | 'import'
+                | 'api'
+                | 'automation'
+                | 'meta_user_preferences';
+            /**
+             * Format: date-time
+             * @description The legal deadline: three business days after consent_at.
+             */
+            due_at: string;
+            /** @enum {string} */
+            state:
+                | 'awaiting_approval'
+                | 'queued'
+                | 'sent'
+                | 'failed'
+                | 'cancelled';
+            /** Format: int64 */
+            attempts: number;
+            last_error?: string | null;
+            provider_ref?: string | null;
+            cancel_reason?: string | null;
+            /** Format: uuid */
+            decided_by?: string | null;
+            /** Format: date-time */
+            decided_at?: string | null;
+            /** Format: date-time */
+            sent_at?: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        IysReportResponse: {
+            data: components['schemas']['IysReport'];
+            meta: components['schemas']['Meta'];
+        };
+        IysReportListResponse: {
+            data: components['schemas']['IysReport'][];
+            meta: components['schemas']['Meta'];
+        };
+        /** @enum {string} */
+        IysTemplateFinding:
+            | 'missing_trade_name'
+            | 'missing_mersis'
+            | 'missing_opt_out'
+            | 'missing_contact';
+        IysTemplateCheck: {
+            template: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                language: string;
+                status: string;
+            };
+            findings: components['schemas']['IysTemplateFinding'][];
+        };
+        IysTemplateCheckListResponse: {
+            data: components['schemas']['IysTemplateCheck'][];
+            meta: components['schemas']['Meta'];
+        };
+        IysGateChoiceRequest: {
+            /** Format: uuid */
+            campaign_id?: string;
+            /** @enum {string} */
+            choice: 'install' | 'consented_only' | 'dismissed';
+            text_version: string;
+            /**
+             * Format: int64
+             * @description The number of unconsented recipients the dialog showed.
+             */
+            unconsented?: number;
+        };
+        IysConnectionTest: {
+            ok: boolean;
+            /** @enum {string} */
+            error_code?:
+                | 'not_configured'
+                | 'auth'
+                | 'unavailable'
+                | 'rate_limited'
+                | 'invalid';
+            message?: string;
+        };
+        IysConnectionTestResponse: {
+            data: components['schemas']['IysConnectionTest'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformIysSettings: {
+            /** @description The İYS requirement is on for every company that is not exempt. */
+            required: boolean;
+            /** @description Companies exempted by the platform admin. */
+            exemptions: number;
+        };
+        PlatformIysSettingsResponse: {
+            data: components['schemas']['PlatformIysSettings'];
+            meta: components['schemas']['Meta'];
+        };
+        UpdatePlatformIysSettingsRequest: {
+            required: boolean;
+            reason: string;
+        };
+        IysExemptionRequest: {
+            reason: string;
+        };
+        PlatformIysExemption: {
+            tenant: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                slug: string;
+            };
+            reason: string;
+            created_by?: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
+            /** Format: date-time */
+            created_at: string;
+        };
+        PlatformIysExemptionListResponse: {
+            data: components['schemas']['PlatformIysExemption'][];
+            meta: components['schemas']['Meta'];
+        };
+        /** @description The company's İYS state (docs/IYS.md). */
+        PlatformTenantIys: {
+            /** @description The requirement applies to the company: on globally and not exempt. */
+            required: boolean;
+            exempt: boolean;
+            exemption_reason?: string;
+            /** @description The İYS extension's state in the company: active, not_installed, not_entitled, paused, or empty without the extension system. */
+            extension_state: string;
+            /** @description The extension's integrator credentials were tested successfully. */
+            configured?: boolean;
+        };
+        PlatformTenantIysResponse: {
+            data: components['schemas']['PlatformTenantIys'];
+            meta: components['schemas']['Meta'];
         };
         SuspendTenantRequest: {
             reason: string;
@@ -28157,6 +28677,273 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    getIysStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The workspace's İYS state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['IysStatusResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            default: components['responses']['Error'];
+        };
+    };
+    listIysTemplateChecks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Templates with their findings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['IysTemplateCheckListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            default: components['responses']['Error'];
+        };
+    };
+    exportIysEvidence: {
+        parameters: {
+            query: {
+                from: string;
+                /** @description Inclusive. */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV (UTF-8 with header row) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'text/csv': string;
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
+    recordIysGateChoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['IysGateChoiceRequest'];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
+    listIysReports: {
+        parameters: {
+            query?: {
+                state?:
+                    | 'awaiting_approval'
+                    | 'queued'
+                    | 'sent'
+                    | 'failed'
+                    | 'cancelled';
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reports */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['IysReportListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            default: components['responses']['Error'];
+        };
+    };
+    approveIysReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report, queued */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['IysReportResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            default: components['responses']['Error'];
+        };
+    };
+    cancelIysReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The report, cancelled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['IysReportResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
+    getIysSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['IysSettingsResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            default: components['responses']['Error'];
+        };
+    };
+    updateIysSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['IysSettingsInput'];
+            };
+        };
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['IysSettingsResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
+    testIysConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The outcome */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['IysConnectionTestResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            default: components['responses']['Error'];
+        };
+    };
     getConsentSettings: {
         parameters: {
             query?: never;
@@ -34995,6 +35782,125 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformTenantInsightResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformIysSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The requirement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformIysSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformIysSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdatePlatformIysSettingsRequest'];
+            };
+        };
+        responses: {
+            /** @description The requirement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformIysSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformIysExemptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Exemptions, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformIysExemptionListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    setPlatformTenantIysExemption: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['IysExemptionRequest'];
+            };
+        };
+        responses: {
+            /** @description The company's İYS state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformTenantIysResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    deletePlatformTenantIysExemption: {
+        parameters: {
+            query: {
+                reason: string;
+            };
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The company's İYS state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformTenantIysResponse'];
                 };
             };
             default: components['responses']['Error'];

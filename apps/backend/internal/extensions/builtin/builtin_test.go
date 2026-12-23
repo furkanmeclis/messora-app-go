@@ -70,11 +70,16 @@ var wantRequires = map[string][]string{
 	"ai-assistant": {"mcp"}, "mcp-contacts": {"mcp"}, "mcp-inbox": {"mcp"}, "mcp-messaging": {"mcp"},
 	"mcp-templates": {"mcp"}, "mcp-campaigns": {"mcp"}, "mcp-automations": {"mcp"}, "mcp-webhooks": {"mcp"},
 	"mcp-library": {"mcp"}, "mcp-ai-profiles": {"mcp"},
+	"iys": nil,
 }
 
+// freeBuiltins are the built-ins offered free on every plan (İYS: a
+// compliance aid every company may install, docs/IYS.md).
+var freeBuiltins = []string{"iys"}
+
 // The built-ins are the moved plan features: add-ons of Messora, never
-// free (the assistant installs free extensions only), sub-extensions in
-// the MCP package.
+// free (the assistant never installs a built-in), sub-extensions in the
+// MCP package; İYS is the one free built-in.
 func TestBuiltinManifests(t *testing.T) {
 	exts, err := Load()
 	if err != nil {
@@ -118,8 +123,8 @@ func TestBuiltinManifests(t *testing.T) {
 		for _, p := range m.Pricing {
 			paid = paid || p.Model != "free"
 		}
-		if !paid {
-			t.Errorf("%s: free (pricing %+v); a built-in is never free", key, m.Pricing)
+		if free := slices.Contains(freeBuiltins, key); paid == free {
+			t.Errorf("%s: pricing %+v; only %v are free built-ins", key, m.Pricing, freeBuiltins)
 		}
 		var p struct {
 			NotDone      []string `json:"not_done"`
@@ -176,7 +181,7 @@ func TestPlatformFlags(t *testing.T) {
 	for key, want := range map[string][]string{
 		"public-api": nil, "webhooks": nil, "ai-agents": nil,
 		"mcp": {"mcp_server"}, "mcp-contacts": {"mcp_server"}, "mcp-ai-profiles": {"mcp_server"},
-		"ai-assistant": {"mcp_server", "ai_assistant"}, "woocommerce": nil,
+		"ai-assistant": {"mcp_server", "ai_assistant"}, "woocommerce": nil, "iys": nil,
 	} {
 		if got := PlatformFlags(key); !slices.Equal(got, want) {
 			t.Errorf("%s: %v, want %v", key, got, want)

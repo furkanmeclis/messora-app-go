@@ -159,6 +159,10 @@ var policies = map[string]Policy{
 	// for the next change after its interval; one retry covers a lost
 	// connection before the claim.
 	"notify:widget_refresh": {Default, 1},
+	// İYS reports (docs/IYS.md §6): the report rows keep their own retry
+	// schedule; the task and the 15-minute tick only wake the sender.
+	"iys:report":  {Default, 3},
+	"iys:reports": {Default, periodicMaxRetry},
 }
 
 // campaignAware task types move to the Campaigns queue when their payload

@@ -295,7 +295,7 @@ func (s *Service) PreviewResume(ctx context.Context, id uuid.UUID, st Settings) 
 	for _, g := range groups {
 		out.Remaining += g.N
 		d := rules.decideGroup(consent.StateOf(db.Contact{MarketingConsent: g.MarketingConsent, ServiceConsent: g.ServiceConsent,
-			OptedOutAt: flag(g.OptedOut), MetaMarketingStoppedAt: flag(g.Stopped), UndeliverableAt: flag(g.Undeliverable)}), g.NoPhone, g.NoAddress)
+			OptedOutAt: flag(g.OptedOut), MetaMarketingStoppedAt: flag(g.Stopped), UndeliverableAt: flag(g.Undeliverable)}), g.NoPhone, g.NoAddress, false)
 		switch d.Verdict {
 		case consent.Block:
 			out.Blocked += g.N

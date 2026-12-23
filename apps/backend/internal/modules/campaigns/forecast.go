@@ -6,12 +6,14 @@ import (
 	"errors"
 	"math"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/metacost"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -203,7 +205,7 @@ func (s *Service) Forecast(ctx context.Context, in ForecastInput) (Forecast, err
 	if err != nil {
 		return out, err
 	}
-	rules, err := rulesFor(ctx, s.q, pn.ID, in.TemplateName, in.TemplateLanguage)
+	rules, err := rulesOf(ctx, s.q, pn.ID, in.TemplateName, in.TemplateLanguage, in.Audience)
 	if err != nil {
 		return out, err
 	}
@@ -249,7 +251,7 @@ func (s *Service) Forecast(ctx context.Context, in ForecastInput) (Forecast, err
 	var eligible []costGroup
 	var counting int64
 	for _, g := range groups {
-		if d := rules.decideGroup(g.State, g.NoPhone, g.NoUserID); !d.Allowed() {
+		if d := rules.decideGroup(g.State, g.NoPhone, g.NoUserID, strings.HasPrefix(g.Prefix, consent.TurkeyPrefix)); !d.Allowed() {
 			continue
 		}
 		eligible = append(eligible, costGroup{Country: phonecountry.Of(g.Prefix), WindowOpen: g.WindowOpen, N: g.N})

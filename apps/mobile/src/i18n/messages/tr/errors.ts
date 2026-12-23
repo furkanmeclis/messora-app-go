@@ -1,6 +1,10 @@
 import type { Messages } from '../en';
 
 const errors: Messages['errors'] = {
+    IYS_EXTENSION_REQUIRED:
+        'Türkiye (+90) numaralarına pazarlama şablonu için İYS eklentisi ya da kayıtlı izin gerekir.',
+    IYS_REFUSED: 'İYS’ye göre bu numara pazarlama mesajlarını reddetmiş.',
+    IYS_UNAVAILABLE: 'İYS’ye ulaşılamadı. Biraz sonra yeniden deneyin.',
     generic: 'Bir sorun oluştu. Tekrar deneyin.',
     secureStorage:
         'Messora oturumunuzu bu cihaza kaydedemedi. Cihazın kilidini açıp tekrar deneyin.',

@@ -1299,6 +1299,70 @@ type Invoice struct {
 	TaxExemptionNote string
 }
 
+type IysExemption struct {
+	TenantID  uuid.UUID
+	Reason    string
+	CreatedBy *uuid.UUID
+	CreatedAt time.Time
+}
+
+type IysReport struct {
+	ID                uuid.UUID
+	TenantID          uuid.UUID
+	ContactID         *uuid.UUID
+	PhoneE164         string
+	Status            string
+	Channel           string
+	RecipientType     string
+	ConsentAt         time.Time
+	Source            string
+	DueAt             time.Time
+	State             string
+	Attempts          int64
+	NextTryAt         *time.Time
+	LastError         *string
+	ProviderRef       *string
+	CancelReason      *string
+	DueNotifiedAt     *time.Time
+	FailureNotifiedAt *time.Time
+	DecidedBy         *uuid.UUID
+	DecidedAt         *time.Time
+	SentAt            *time.Time
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+}
+
+type IysSetting struct {
+	TenantID        uuid.UUID
+	Provider        string
+	IysCode         *string
+	BrandCode       *string
+	SenderKind      string
+	TradeName       *string
+	Mersis          *string
+	SoleTraderName  *string
+	SoleTraderIDEnc []byte
+	RecipientType   string
+	ReportMode      string
+	NotifyUserIds   []uuid.UUID
+	CredentialsEnc  []byte
+	CredentialsHint *string
+	WebhookTokenEnc []byte
+	VerifiedAt      *time.Time
+	UpdatedBy       *uuid.UUID
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+
+type IysStatus struct {
+	TenantID      uuid.UUID
+	PhoneE164     string
+	MessageStatus string
+	CallStatus    *string
+	Source        string
+	CheckedAt     time.Time
+}
+
 type LinkPreview struct {
 	ID          uuid.UUID
 	TenantID    uuid.UUID

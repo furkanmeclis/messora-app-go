@@ -71,6 +71,9 @@ var personalTables = []string{
 	// webhook and what extensions connect to (with what those sent).
 	"ai_providers", "webhook_endpoints", "meta_connections", "extension_credentials", "extension_deliveries", "extension_records",
 	"extension_connections",
+	// İYS: the integrator credentials, the numbers' cached İYS status and
+	// the opt-out reports (phone numbers).
+	"iys_settings", "iys_statuses", "iys_reports",
 	// Card tokens: nothing is charged any more.
 	"saved_cards",
 	// The phones, WhatsApp user ids and usernames of the contacts.

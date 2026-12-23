@@ -26,6 +26,8 @@ export type WizardData = {
     canEstimate: boolean;
     /** May open Settings › Subscription & consent (settings.read). */
     canConsentSettings: boolean;
+    /** May install Market extensions (the İYS gate's install choice). */
+    canInstallExtensions: boolean;
     /** Custom attribute keys for {{attr:key}} mapping. */
     attributeKeys: string[];
     /** A contact whose values the preview shows. */
@@ -75,6 +77,7 @@ export async function loadWizardData(me: Me): Promise<WizardData> {
         canStart: can(me, 'campaigns.start'),
         canEstimate: can(me, 'segments.read'),
         canConsentSettings: can(me, 'settings.read'),
+        canInstallExtensions: can(me, 'extensions.manage'),
         attributeKeys: attributeKeys ?? [],
         sample: sample?.[0] ?? null,
         offers,

@@ -53,6 +53,7 @@ const users = {
         agent: 'Answers customers in the inbox.',
     },
     areas: {
+        iys: 'İYS',
         ai: 'AI',
         api_keys: 'API keys',
         audit: 'Audit log',

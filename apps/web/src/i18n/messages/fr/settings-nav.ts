@@ -14,6 +14,7 @@ const settingsNav: Messages['settingsNav'] = {
         notifications: 'Notifications',
     },
     items: {
+        iys: 'İYS',
         general: 'Général',
         regional: 'Langue et heure',
         team: 'Équipe et rôles',
@@ -45,6 +46,11 @@ const settingsNav: Messages['settingsNav'] = {
         notifications: 'Notifications par défaut',
     },
     pages: {
+        iys: {
+            title: 'İYS',
+            description:
+                'Le système turc de gestion des messages : vérifications de consentement et déclarations d’opposition pour les numéros turcs (+90).',
+        },
         mcp: {
             title: 'Applications connectées',
             description:

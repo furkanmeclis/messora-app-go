@@ -3,6 +3,35 @@ import type { ApiTexts } from '../../api-texts.ts';
 /** The API's English texts in Spanish (see ../../api-texts.ts). */
 const apiTexts: ApiTexts = {
     validation: {
+        'Choose İleti Merkezi, NetGSM or direct İYS access':
+            'Elige İleti Merkezi, NetGSM o el acceso directo a İYS',
+        "Use the İYS code's digits": 'Introduce los dígitos del código de İYS',
+        "Use the brand code's digits":
+            'Introduce los dígitos del código de marca',
+        'A MERSİS number has 16 digits': 'Un número MERSİS tiene 16 dígitos',
+        "Enter the company's trade name":
+            'Introduce la razón social de la empresa',
+        'Use at most 200 characters': 'Usa 200 caracteres como máximo',
+        'Use at most 120 characters': 'Usa 120 caracteres como máximo',
+        "Enter the sole trader's name":
+            'Introduce el nombre del empresario individual',
+        "Enter the sole trader's identity number":
+            'Introduce el número de identidad del empresario individual',
+        'Enter a valid 11-digit identity number':
+            'Introduce un número de identidad válido de 11 dígitos',
+        'Choose at most 20 people': 'Elige 20 personas como máximo',
+        'Choose active members of the workspace':
+            'Elige miembros activos del espacio de trabajo',
+        'Not a field of this provider': 'No es un campo de este proveedor',
+        'Choose install, consented_only or dismissed':
+            'Elige install, consented_only o dismissed',
+        'Say why the report is not sent':
+            'Indica por qué no se envía la comunicación',
+        'Say why (1–500 characters)': 'Indica el motivo (1–500 caracteres)',
+        'Use a date (YYYY-MM-DD)': 'Introduce una fecha (AAAA-MM-DD)',
+        'The end is before the start': 'El final es anterior al inicio',
+        'Export at most 366 days at a time':
+            'Exporta como máximo 366 días a la vez',
         'Confirm that your customers were informed and that you have a legal basis for handing over your contacts and chats.':
             'Confirme que ha informado a sus clientes y que tiene una base jurídica para transferir sus contactos y chats.',
         'Rollout is all or workspaces.': 'El alcance es all o workspaces.',
@@ -867,6 +896,15 @@ const apiTexts: ApiTexts = {
             'No se ha podido determinar la audiencia: ',
     },
     audit: {
+        'iys.connection_test': 'Conexión con İYS probada',
+        'iys.evidence_export': 'Pruebas de consentimiento de İYS exportadas',
+        'iys.exemption_add': 'Exención de İYS concedida',
+        'iys.exemption_remove': 'Exención de İYS retirada',
+        'iys.gate_choice': 'Elección en el diálogo de İYS registrada',
+        'iys.report_approve': 'Comunicación a İYS aprobada',
+        'iys.report_cancel': 'Comunicación a İYS cancelada',
+        'iys.requirement_update': 'Requisito de İYS cambiado',
+        'iys.settings_update': 'Ajustes de İYS cambiados',
         'acquisition.export': 'Orígenes de registro exportados',
         'ai.budget_exceeded': 'Presupuesto de IA agotado',
         'ai.credits_exhausted': 'Créditos de IA agotados',

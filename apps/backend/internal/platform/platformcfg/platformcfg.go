@@ -36,10 +36,13 @@ const (
 	KeyBranding = "branding"
 	KeyLegal    = "legal_links"
 	KeyFlags    = "feature_flags"
+	// KeyIYS is the İYS requirement (docs/IYS.md); written by the İYS
+	// module's platform endpoints, not by the runtime settings page.
+	KeyIYS = "iys"
 )
 
 // Keys lists every section key.
-var Keys = []string{KeySignup, KeyMedia, KeyBranding, KeyLegal, KeyFlags}
+var Keys = []string{KeySignup, KeyMedia, KeyBranding, KeyLegal, KeyFlags, KeyIYS}
 
 // Signup configures self sign-up (signup_enabled stays its own row).
 type Signup struct {
@@ -98,6 +101,13 @@ type Legal struct {
 	KVKKURL string `json:"kvkk_url"`
 }
 
+// IYS is the platform's İYS requirement: when on, marketing templates to
+// Turkish (+90) numbers need the İYS extension or recorded consent, except
+// for the companies the platform admin exempted. Off by default.
+type IYS struct {
+	Required bool `json:"required"`
+}
+
 // Settings are every section.
 type Settings struct {
 	Signup   Signup          `json:"signup"`
@@ -105,6 +115,7 @@ type Settings struct {
 	Branding Branding        `json:"branding"`
 	Legal    Legal           `json:"legal"`
 	Flags    map[string]bool `json:"flags"`
+	IYS      IYS             `json:"iys"`
 }
 
 // Flag is a platform-wide switch of a capability (a kill switch, not a plan
@@ -244,6 +255,7 @@ func Decode(rows map[string][]byte) Settings {
 	dec(KeyMedia, &s.Media, func() error { return s.Media.Validate() }, func() { s.Media = def.Media })
 	dec(KeyBranding, &s.Branding, func() error { return s.Branding.Validate() }, func() { s.Branding = def.Branding })
 	dec(KeyLegal, &s.Legal, func() error { return s.Legal.Validate() }, func() { s.Legal = def.Legal })
+	dec(KeyIYS, &s.IYS, func() error { return nil }, func() { s.IYS = def.IYS })
 	var fl map[string]bool
 	if raw, ok := rows[KeyFlags]; ok && json.Unmarshal(raw, &fl) == nil {
 		for k, v := range fl {

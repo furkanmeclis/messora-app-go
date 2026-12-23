@@ -121,11 +121,20 @@ export default async function ExtensionPage({ params }: Params) {
                 title={ext.name}
                 description={ext.summary}
                 actions={
-                    <Button asChild variant="outline">
-                        <Link href="/market">
-                            <ArrowLeft /> {t('market.back')}
-                        </Link>
-                    </Button>
+                    <>
+                        {key === 'iys' && ext.installation && (
+                            <Button asChild>
+                                <Link href="/settings/iys">
+                                    {t('iys.openSettings')}
+                                </Link>
+                            </Button>
+                        )}
+                        <Button asChild variant="outline">
+                            <Link href="/market">
+                                <ArrowLeft /> {t('market.back')}
+                            </Link>
+                        </Button>
+                    </>
                 }
             />
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">

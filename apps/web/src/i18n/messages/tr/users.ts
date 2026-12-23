@@ -55,6 +55,7 @@ const users: Messages['users'] = {
         agent: 'Gelen kutusunda müşterilere yanıt verir.',
     },
     areas: {
+        iys: 'İYS',
         ai: 'Yapay zekâ',
         api_keys: 'API anahtarları',
         audit: 'Denetim kaydı',

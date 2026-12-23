@@ -512,6 +512,39 @@ const ACTIONS: [string, string, string][] = [
     ['invitation.accept', 'Invitation accepted', 'Davet kabul edildi'],
     ['invitation.create', 'Invitation sent', 'Davet gönderildi'],
     ['invitation.revoke', 'Invitation withdrawn', 'Davet geri çekildi'],
+    [
+        'iys.connection_test',
+        'İYS connection tested',
+        'İYS bağlantısı test edildi',
+    ],
+    [
+        'iys.evidence_export',
+        'İYS consent evidence exported',
+        'İYS izin kanıtları dışa aktarıldı',
+    ],
+    ['iys.exemption_add', 'İYS exemption granted', 'İYS muafiyeti verildi'],
+    [
+        'iys.exemption_remove',
+        'İYS exemption removed',
+        'İYS muafiyeti kaldırıldı',
+    ],
+    [
+        'iys.gate_choice',
+        'İYS dialog choice recorded',
+        'İYS penceresindeki seçim kaydedildi',
+    ],
+    ['iys.report_approve', 'İYS report approved', 'İYS bildirimi onaylandı'],
+    ['iys.report_cancel', 'İYS report cancelled', 'İYS bildirimi iptal edildi'],
+    [
+        'iys.requirement_update',
+        'İYS requirement changed',
+        'İYS zorunluluğu değiştirildi',
+    ],
+    [
+        'iys.settings_update',
+        'İYS settings changed',
+        'İYS ayarları değiştirildi',
+    ],
     ['library.delete', 'Library file deleted', 'Kütüphane dosyası silindi'],
     [
         'library.settings_update',

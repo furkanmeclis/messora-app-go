@@ -29,6 +29,11 @@ const consent: Messages['consent'] = {
         undeliverableCode: 'Meta hatası {code}',
     },
     reasons: {
+        iys_required: 'İzin yok; İYS gerekli',
+        iys_ret: 'İYS’de ret',
+        iys_unknown: 'İYS’de kayıt yok',
+        iys_unavailable: 'İYS’ye ulaşılamadı',
+        iys_no_consent: 'İzinsiz (yalnızca izinliler kitlesi)',
         opted_out: 'Abonelikten çıktı',
         meta_marketing_stopped: 'WhatsApp’ta pazarlamayı durdurdu',
         undeliverable: 'Numaraya ulaşılamıyor',
@@ -40,6 +45,14 @@ const consent: Messages['consent'] = {
         no_whatsapp_id: 'WhatsApp’tan yazmanın yolu yok',
     },
     reasonHelp: {
+        iys_required:
+            'Kayıtlı pazarlama izni olmayan bir Türkiye numarası ve platform İYS istiyor.',
+        iys_ret:
+            'İYS bu numaranın pazarlama mesajlarını reddettiğini gösteriyor.',
+        iys_unknown: 'İYS’de numaranın kaydı yok; uyarıyla gönderilir.',
+        iys_unavailable: 'İYS’ye sorulamadı; kampanya göndermek yerine bekler.',
+        iys_no_consent:
+            'Kampanya yalnızca izin verenlere gider ve bu Türkiye numarasının kayıtlı izni yok.',
         opted_out: 'Bu tür mesajları almak istemediğini bildirdi.',
         meta_marketing_stopped: 'WhatsApp’ta pazarlama mesajlarınızı kapattı.',
         undeliverable:

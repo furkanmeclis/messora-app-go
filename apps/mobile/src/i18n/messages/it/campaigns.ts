@@ -63,6 +63,7 @@ const campaigns: Messages['campaigns'] = {
     endedDisconnected:
         'Il tempo della campagna è scaduto mentre WhatsApp era scollegato. L’offerta era terminata, quindi le persone rimanenti non l’hanno ricevuta.',
     pausedReason: {
+        iys_unavailable: 'İYS non era raggiungibile',
         manual: 'Messa in pausa da un membro del team.',
         messaging_limit: 'In attesa del limite di messaggi; riprende da sola.',
         offer_expired: 'L’offerta collegata è terminata.',
@@ -113,6 +114,21 @@ const campaigns: Messages['campaigns'] = {
         'Lo spazio di lavoro è per ora in sola lettura: le campagne non possono essere avviate o riprese.',
     showAnalytics: 'Analisi',
     wizard: {
+        iys: {
+            title: 'İYS (numeri turchi)',
+            counts: '{inScope} numeri turchi (+90); {unconsented} senza consenso marketing registrato.',
+            consentedOnly: 'Invia solo a chi ha dato il consenso',
+            consentedOnlyHint:
+                'I numeri turchi senza consenso registrato vengono saltati; tutti gli altri ricevono il messaggio.',
+            gateTitle: 'Regola İYS per i numeri turchi',
+            gateBody:
+                'I modelli di marketing vanno ai numeri turchi (+90) solo con l’estensione İYS o un consenso registrato. La tua azienda resta responsabile del consenso delle persone a cui scrivi.',
+            openMarket: 'Apri İYS nel Market',
+            consentedOnlySet:
+                'Solo chi ha dato il consenso riceverà questa campagna. Avviala di nuovo.',
+            checked:
+                'İYS: {ret} rifiuti, {unknown} senza registrazione, {unavailable} verificati all’avvio.',
+        },
         title: 'Nuova campagna',
         next: 'Avanti',
         startShort: 'Avvia',
@@ -156,6 +172,11 @@ const campaigns: Messages['campaigns'] = {
             expiration: 'L’offerta deve terminare dopo l’avvio della campagna.',
         },
         reason: {
+            iys_required: 'Nessun consenso; İYS richiesto',
+            iys_ret: 'Rifiutato in İYS',
+            iys_unknown: 'Nessuna registrazione in İYS',
+            iys_unavailable: 'İYS non raggiungibile',
+            iys_no_consent: 'Senza consenso',
             opted_out: 'Disiscritto',
             meta_marketing_stopped: 'Marketing interrotto in WhatsApp',
             undeliverable: 'Numero non recapitabile',

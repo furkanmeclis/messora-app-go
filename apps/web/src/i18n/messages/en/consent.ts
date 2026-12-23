@@ -27,6 +27,11 @@ const consent = {
         undeliverableCode: 'Meta error {code}',
     },
     reasons: {
+        iys_required: 'No consent; İYS required',
+        iys_ret: 'Refused in İYS',
+        iys_unknown: 'No record in İYS',
+        iys_unavailable: 'İYS not reachable',
+        iys_no_consent: 'Not consented (consented-only audience)',
         opted_out: 'Opted out',
         meta_marketing_stopped: 'Stopped marketing in WhatsApp',
         undeliverable: 'Undeliverable number',
@@ -37,6 +42,15 @@ const consent = {
         no_whatsapp_id: 'No way to write to them on WhatsApp',
     },
     reasonHelp: {
+        iys_required:
+            'A Turkish number without recorded marketing consent, and the platform requires İYS.',
+        iys_ret: 'İYS records that this number refused marketing messages.',
+        iys_unknown:
+            'İYS has no record for the number; it is sent with a warning.',
+        iys_unavailable:
+            'İYS could not be asked; the campaign waits instead of sending.',
+        iys_no_consent:
+            'The campaign goes only to people who consented, and this Turkish number has no recorded consent.',
         opted_out: 'They opted out of this kind of message.',
         meta_marketing_stopped:
             'They turned off your marketing messages in WhatsApp.',

@@ -43,6 +43,10 @@ const apiKeys: Messages['apiKeys'] = {
     },
     /** What each permission allows; the same keys as the API's catalogue. */
     permissions: {
+        'iys.read':
+            'İYS ayarlarını, ret bildirimlerini ve şablon kontrollerini görme',
+        'iys.manage':
+            'İYS ayarlarını değiştirme ve İYS bildirimlerini onaylama ya da iptal etme',
         'ai.manage':
             'AI sağlayıcılarını bağlama; fiyatları, AI ayarlarını ve profilleri düzenleme',
         'ai.read':

@@ -774,6 +774,15 @@ nine MCP tool packs are **built-in extensions** (14 keys: `public-api`,
 code is the main app's; the extension decides whether it runs in a
 workspace.
 
+**İYS** (`iys`) is a free built-in for every plan (`MARKET_ONLY`: it never
+installs itself and the assistant never installs it). Its code lives in
+`internal/modules/iys`; it plugs into consent through the
+`consent.MarketingGuard` extension point (`consent.SetMarketingGuard`, one
+guard per process, consulted only for marketing messages to `+90` numbers)
+and observes opt-outs through `consent.ObserveOptOuts`. Pausing or
+uninstalling it keeps its data; the guard then treats the company as having
+no extension. See [IYS.md](IYS.md).
+
 ### 15.1 Shipping and publishing
 
 - The folders live in `extensions/<key>/` like any extension (six locales

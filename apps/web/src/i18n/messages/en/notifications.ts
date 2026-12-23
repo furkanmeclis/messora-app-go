@@ -27,6 +27,7 @@ const notifications = {
         earlier: 'Earlier',
     },
     categories: {
+        compliance: 'Compliance (İYS)',
         inbox: 'Inbox',
         campaigns: 'Campaigns',
         contacts: 'Contacts',
@@ -37,6 +38,10 @@ const notifications = {
         security: 'Security',
     },
     kinds: {
+        'iys.opt_out': 'An opt-out is to be reported to İYS',
+        'iys.report_due': 'İYS reports are close to their deadline',
+        'iys.report_failed': 'An İYS report could not be sent',
+        'iys.connection_failed': 'The İYS connection stops working',
         'conversation.assigned': 'A conversation is assigned to me',
         'conversation.message': 'A new message in my conversation',
         'note.mention': 'Someone mentions me in a note',

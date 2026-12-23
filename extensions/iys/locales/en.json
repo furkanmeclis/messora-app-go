@@ -1,0 +1,17 @@
+{
+  "name": "İYS",
+  "summary": "İYS checks for marketing messages to Turkish numbers.",
+  "description": "For marketing templates sent to Turkish (+90) phone numbers, Messora asks your own İYS integrator (İleti Merkezi, NetGSM, or your own İYS API access) for each recipient's İYS status: a refusal (RET) is not sent, a number without a record is sent with a warning. WhatsApp opt-outs can be reported to İYS within three business days, automatically or after your approval. Marketing templates are checked for your trade name, MERSİS number, contact details and opt-out line, and you can export your consent records. Only Turkish numbers and marketing templates are checked. Your business remains responsible for having consent.",
+  "privacy.role": "You are the controller of your contacts' data and Messora processes it on your behalf, as for the rest of your workspace.",
+  "privacy.purpose.status_checks": "Before a marketing template goes to a Turkish (+90) number, Messora asks your İYS integrator for that number's İYS status.",
+  "privacy.purpose.opt_out_reports": "When a Turkish contact opts out on WhatsApp, Messora reports the number to İYS as a refusal through your integrator, automatically or after your approval (you can switch this off).",
+  "privacy.purpose.consent_changes_in": "Your integrator can tell Messora about İYS changes for your numbers; Messora only updates the İYS status it shows and never changes the contact's own consent.",
+  "privacy.location.your_integrator": "Only the İYS integrator you choose, or İYS itself",
+  "privacy.purpose.credentials": "Your integrator credentials (encrypted), kept until you delete them, also after removing the extension.",
+  "privacy.purpose.status": "The last İYS status of each checked number and when it was checked, so the same number is not asked again within a day.",
+  "privacy.purpose.reports": "The opt-outs reported to İYS and their outcome, as your record.",
+  "privacy.not.other_parties": "Messora sends numbers only to the İYS integrator you choose, never anywhere else.",
+  "privacy.responsibility": "Your business is the sender: you remain responsible for obtaining and recording consent, for the content of your messages and for your İYS registration. The checks reduce mistakes; they do not replace your own obligations.",
+  "privacy.not.sell": "Messora never sells your data or shares it for advertising.",
+  "privacy.not.train": "Messora does not use your data to train AI models."
+}

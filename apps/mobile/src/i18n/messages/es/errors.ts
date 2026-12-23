@@ -1,6 +1,11 @@
 import type { Messages } from '../en';
 
 const errors: Messages['errors'] = {
+    IYS_EXTENSION_REQUIRED:
+        'Las plantillas de marketing a números turcos (+90) requieren la extensión İYS o un consentimiento registrado.',
+    IYS_REFUSED: 'Según İYS, este número rechazó los mensajes de marketing.',
+    IYS_UNAVAILABLE:
+        'No se pudo contactar con İYS. Vuelve a intentarlo en un momento.',
     generic: 'Algo ha fallado. Inténtelo de nuevo.',
     secureStorage:
         'Messora no pudo guardar su inicio de sesión en este dispositivo. Desbloquéelo e inténtelo de nuevo.',

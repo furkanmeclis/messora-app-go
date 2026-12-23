@@ -31,6 +31,12 @@ const (
 	ExtensionPause       Kind = "billing.extension_pause"
 	SupportReply         Kind = "support.reply"
 	SecurityNewLogin     Kind = "security.new_login"
+	// İYS (docs/IYS.md): an opt-out to report, a report near its
+	// deadline, a report İYS did not take, credentials İYS refused.
+	IYSOptOut           Kind = "iys.opt_out"
+	IYSReportDue        Kind = "iys.report_due"
+	IYSReportFailed     Kind = "iys.report_failed"
+	IYSConnectionFailed Kind = "iys.connection_failed"
 )
 
 // Channel is a way a notification reaches a person.
@@ -106,10 +112,13 @@ type Def struct {
 	// Urgency of the push message (RFC 8030).
 	Urgency string
 	TR, EN  Words
+	// More are the words in further languages (de, fr, it, es); English
+	// stands in for a language a kind lacks.
+	More map[string]Words
 }
 
 // Categories in display order.
-var Categories = []string{"inbox", "campaigns", "contacts", "automations", "channels", "billing", "support", "security"}
+var Categories = []string{"inbox", "campaigns", "contacts", "automations", "channels", "billing", "support", "security", "compliance"}
 
 var defs = []Def{
 	{Kind: ConversationAssigned, Category: "inbox", Defaults: Channels{true, true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
@@ -176,6 +185,42 @@ var defs = []Def{
 	{Kind: SecurityNewLogin, Category: "security", Defaults: Channels{true, false, false, false}, Locked: []Channel{InApp},
 		TR: Words{Title: "Yeni bir cihazdan giriş yapıldı", Body: "{device} · {ip}"},
 		EN: Words{Title: "New sign-in from another device", Body: "{device} · {ip}"}},
+	{Kind: IYSOptOut, Category: "compliance", Defaults: Channels{true, false, false, true}, Coalesce: time.Hour,
+		TR: Words{Title: "İYS'ye bildirilecek ret: {contact}", TitleMany: "İYS'ye bildirilecek {count} ret", Body: "{phone} pazarlama mesajlarını durdurdu. Son gün: {due}"},
+		EN: Words{Title: "Opt-out to report to İYS: {contact}", TitleMany: "{count} opt-outs to report to İYS", Body: "{phone} stopped marketing messages. Due: {due}"},
+		More: map[string]Words{
+			"de": {Title: "An İYS zu meldender Widerspruch: {contact}", TitleMany: "{count} an İYS zu meldende Widersprüche", Body: "{phone} hat Marketingnachrichten abbestellt. Frist: {due}"},
+			"fr": {Title: "Opposition à déclarer à l'İYS : {contact}", TitleMany: "{count} oppositions à déclarer à l'İYS", Body: "{phone} a refusé les messages marketing. Échéance : {due}"},
+			"it": {Title: "Opposizione da comunicare a İYS: {contact}", TitleMany: "{count} opposizioni da comunicare a İYS", Body: "{phone} ha rifiutato i messaggi di marketing. Scadenza: {due}"},
+			"es": {Title: "Baja que comunicar a İYS: {contact}", TitleMany: "{count} bajas que comunicar a İYS", Body: "{phone} dejó de recibir mensajes de marketing. Plazo: {due}"},
+		}},
+	{Kind: IYSReportDue, Category: "compliance", Defaults: Channels{true, true, true, true}, Coalesce: 24 * time.Hour, Urgency: "high",
+		TR: Words{Title: "İYS bildirimleri onay bekliyor", Body: "{count} ret bildiriminin süresi bir iş günü içinde doluyor (en erken {due})."},
+		EN: Words{Title: "İYS reports are waiting for approval", Body: "{count} opt-out reports are due within one business day (the first at {due})."},
+		More: map[string]Words{
+			"de": {Title: "İYS-Meldungen warten auf Freigabe", Body: "{count} Widerspruchsmeldungen sind innerhalb eines Werktags fällig (die erste am {due})."},
+			"fr": {Title: "Des déclarations İYS sont en attente de votre accord", Body: "{count} déclarations d'opposition arrivent à échéance sous un jour ouvré (la première le {due})."},
+			"it": {Title: "Comunicazioni İYS in attesa di approvazione", Body: "{count} comunicazioni di opposizione scadono entro un giorno lavorativo (la prima il {due})."},
+			"es": {Title: "Comunicaciones a İYS pendientes de aprobación", Body: "{count} comunicaciones de baja vencen en un día hábil (la primera el {due})."},
+		}},
+	{Kind: IYSReportFailed, Category: "compliance", Defaults: Channels{true, true, true, true}, Urgency: "high",
+		TR: Words{Title: "İYS bildirimi gönderilemedi: {phone}", Body: "Entegratörünüz bildirimi üç kez kabul etmedi. Son gün: {due}. Ayarları kontrol edip yeniden deneyin."},
+		EN: Words{Title: "An İYS report could not be sent: {phone}", Body: "Your integrator did not take the report three times. Due: {due}. Check the settings and try again."},
+		More: map[string]Words{
+			"de": {Title: "Eine İYS-Meldung konnte nicht gesendet werden: {phone}", Body: "Ihr Integrator hat die Meldung dreimal nicht angenommen. Frist: {due}. Prüfen Sie die Einstellungen und versuchen Sie es erneut."},
+			"fr": {Title: "Une déclaration İYS n'a pas pu être envoyée : {phone}", Body: "Votre intégrateur a refusé la déclaration trois fois. Échéance : {due}. Vérifiez les réglages et réessayez."},
+			"it": {Title: "Una comunicazione İYS non è stata inviata: {phone}", Body: "Il tuo integratore non ha accettato la comunicazione per tre volte. Scadenza: {due}. Controlla le impostazioni e riprova."},
+			"es": {Title: "No se pudo enviar una comunicación a İYS: {phone}", Body: "Tu integrador no aceptó la comunicación tres veces. Plazo: {due}. Revisa los ajustes y vuelve a intentarlo."},
+		}},
+	{Kind: IYSConnectionFailed, Category: "compliance", Defaults: Channels{true, true, true, true}, Coalesce: 24 * time.Hour, Urgency: "high",
+		TR: Words{Title: "İYS bağlantısı çalışmıyor", Body: "Entegratörünüz bilgilerinizi kabul etmedi. Bağlantıyı yeniden test edene kadar +90 numaralara pazarlama şablonları İYS'ye sorulamaz."},
+		EN: Words{Title: "The İYS connection stopped working", Body: "Your integrator refused your credentials. Until the connection is tested again, İYS cannot be asked about marketing templates to +90 numbers."},
+		More: map[string]Words{
+			"de": {Title: "Die İYS-Verbindung funktioniert nicht mehr", Body: "Ihr Integrator hat Ihre Zugangsdaten abgelehnt. Bis die Verbindung erneut getestet ist, kann İYS zu Marketingvorlagen an +90-Nummern nicht befragt werden."},
+			"fr": {Title: "La connexion İYS ne fonctionne plus", Body: "Votre intégrateur a refusé vos identifiants. Tant que la connexion n'est pas testée à nouveau, l'İYS ne peut pas être consulté pour les modèles marketing vers les numéros +90."},
+			"it": {Title: "La connessione İYS non funziona più", Body: "Il tuo integratore ha rifiutato le credenziali. Finché la connessione non viene testata di nuovo, i numeri +90 non vengono verificati in İYS per i modelli di marketing."},
+			"es": {Title: "La conexión con İYS dejó de funcionar", Body: "Tu integrador rechazó tus credenciales. Hasta que vuelvas a probar la conexión, no se puede consultar İYS para plantillas de marketing a números +90."},
+		}},
 }
 
 var byKind = func() map[Kind]Def {
@@ -210,8 +255,13 @@ func (d Def) IsLocked(ch Channel) bool {
 // what the table holds.
 func (d Def) Render(locale string, params map[string]string, count int) (title, body string) {
 	w, lang := d.EN, "en"
-	if strings.HasPrefix(strings.ToLower(locale), "tr") {
+	l := strings.ToLower(locale)
+	if strings.HasPrefix(l, "tr") {
 		w, lang = d.TR, "tr"
+	} else if len(l) >= 2 {
+		if m, ok := d.More[l[:2]]; ok {
+			w, lang = m, l[:2]
+		}
 	}
 	tpl := w.Title
 	if count > 1 && w.TitleMany != "" {

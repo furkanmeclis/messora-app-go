@@ -109,6 +109,7 @@ export const features: Feature[] = [
           "Blocked contacts counted by reason",
           "A \"warn\" or \"block\" policy for contacts with unknown consent",
           "Consent checked once more right before each message goes out",
+          "İYS checks for the +90 numbers of customers in Türkiye, with the free İYS extension",
         ],
       },
       {
@@ -144,6 +145,10 @@ export const features: Feature[] = [
       {
         q: "Is sending bulk messages on WhatsApp allowed?",
         a: "Sending through the official WhatsApp Business API, with a template Meta approved, to people who opted in follows Meta's rules. In most countries, the EU included, the law also asks for the recipient's prior consent to marketing. Messora keeps the consent records; collecting valid consent is your responsibility.",
+      },
+      {
+        q: "Does Messora check İYS?",
+        a: "Yes, with the free İYS extension in the Market, for the +90 numbers of customers in Türkiye only. Before a marketing template goes to a Turkish number, Messora asks İYS through your integrator (İleti Merkezi or NetGSM); numbers that refused are skipped, and WhatsApp opt-outs are reported to İYS within three business days. Numbers in other countries are not affected. Collecting consent remains your responsibility.",
       },
       {
         q: "How much do I pay per message?",

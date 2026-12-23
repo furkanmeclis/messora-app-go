@@ -191,3 +191,7 @@ test('no redirect lands on another redirect', () => {
     for (const to of Object.values(ADMIN_REDIRECTS))
         assert.equal(adminRedirect(to), null, to);
 });
+
+test('the İYS settings page is in the admin settings navigation', () => {
+    assert.ok(settingsHrefs.includes('/settings/iys'));
+});

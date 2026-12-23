@@ -220,6 +220,7 @@ const campaigns: Messages['campaigns'] = {
             'Das Angebot war beendet, deshalb haben die übrigen Personen es nicht erhalten.',
         endedDisconnectedLink: 'Zeigen, wer sie nicht erhalten hat',
         pauseReasons: {
+            iys_unavailable: 'İYS war nicht erreichbar',
             manual: 'von einem Benutzer pausiert',
             system: 'von Messora pausiert',
             messaging_limit: 'Nachrichtenlimit erreicht',

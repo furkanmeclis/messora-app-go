@@ -29,6 +29,7 @@ const notifications: Messages['notifications'] = {
         earlier: 'Daha önce',
     },
     categories: {
+        compliance: 'Uyum (İYS)',
         inbox: 'Gelen kutusu',
         campaigns: 'Kampanyalar',
         contacts: 'Kişiler',
@@ -39,6 +40,10 @@ const notifications: Messages['notifications'] = {
         security: 'Güvenlik',
     },
     kinds: {
+        'iys.opt_out': 'İYS’ye bildirilecek bir ret var',
+        'iys.report_due': 'İYS bildirimlerinin süresi dolmak üzere',
+        'iys.report_failed': 'Bir İYS bildirimi gönderilemedi',
+        'iys.connection_failed': 'İYS bağlantısı çalışmayı bırakıyor',
         'conversation.assigned': 'Bana bir konuşma atandığında',
         'conversation.message': 'Konuşmalarıma yeni mesaj geldiğinde',
         'note.mention': 'Bir notta benden bahsedildiğinde',

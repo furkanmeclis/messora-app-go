@@ -29,6 +29,11 @@ const consent: Messages['consent'] = {
         undeliverableCode: 'Erreur Meta {code}',
     },
     reasons: {
+        iys_required: 'Pas de consentement ; İYS requis',
+        iys_ret: 'Refusé dans l’İYS',
+        iys_unknown: 'Aucun enregistrement dans l’İYS',
+        iys_unavailable: 'İYS injoignable',
+        iys_no_consent: 'Sans consentement (audience consentante uniquement)',
         opted_out: 'Désinscrit',
         meta_marketing_stopped: 'Marketing arrêté dans WhatsApp',
         undeliverable: 'Numéro non distribuable',
@@ -40,6 +45,15 @@ const consent: Messages['consent'] = {
         no_whatsapp_id: 'Injoignable sur WhatsApp',
     },
     reasonHelp: {
+        iys_required:
+            'Un numéro turc sans consentement marketing enregistré, et la plateforme exige l’İYS.',
+        iys_ret: 'L’İYS indique que ce numéro a refusé les messages marketing.',
+        iys_unknown:
+            'L’İYS n’a aucun enregistrement pour ce numéro ; il est envoyé avec un avertissement.',
+        iys_unavailable:
+            'L’İYS n’a pas pu être consulté ; la campagne attend au lieu d’envoyer.',
+        iys_no_consent:
+            'La campagne ne va qu’aux personnes ayant consenti, et ce numéro turc n’a pas de consentement enregistré.',
         opted_out: 'Ce contact s’est désinscrit de ce type de message.',
         meta_marketing_stopped:
             'Ce contact a désactivé vos messages marketing dans WhatsApp.',

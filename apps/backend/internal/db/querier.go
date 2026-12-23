@@ -217,6 +217,7 @@ type Querier interface {
 	ClearContactUndeliverable(ctx context.Context, id uuid.UUID) (int64, error)
 	ClearDefaultCard(ctx context.Context) error
 	ClearDefaultPhoneNumber(ctx context.Context) error
+	ClearIysCredentials(ctx context.Context) error
 	// ── Uses ─────────────────────────────────────────────────────────────────────
 	ClearMediaAssetUses(ctx context.Context, arg ClearMediaAssetUsesParams) error
 	// Expo said the token is gone (DeviceNotRegistered); only if unchanged.
@@ -323,6 +324,7 @@ type Querier interface {
 	CountAIProfilesForPlan(ctx context.Context) (int64, error)
 	CountActiveAutomationsForPlan(ctx context.Context, exceptID *uuid.UUID) (int64, error)
 	CountActiveMembersForPlan(ctx context.Context) (int64, error)
+	CountActiveMembersIn(ctx context.Context, ids []uuid.UUID) (int64, error)
 	CountActiveOwners(ctx context.Context) (int64, error)
 	CountAssistantThreads(ctx context.Context, userID uuid.UUID) (int64, error)
 	CountAutomationRuns(ctx context.Context, automationID uuid.UUID) (int64, error)
@@ -349,6 +351,8 @@ type Querier interface {
 	CountGroupMembers(ctx context.Context, groupID uuid.UUID) (int64, error)
 	CountHeld(ctx context.Context, campaignID *uuid.UUID) (int64, error)
 	CountInFlight(ctx context.Context, campaignID *uuid.UUID) (int64, error)
+	CountIysExemptions(ctx context.Context) (int64, error)
+	CountIysReportsByState(ctx context.Context) ([]CountIysReportsByStateRow, error)
 	CountLiveTechProviderAccounts(ctx context.Context) (int64, error)
 	CountMessagesForAccount(ctx context.Context, accountID uuid.UUID) (int64, error)
 	CountOAuthGrantToolCall(ctx context.Context, id uuid.UUID) error
@@ -458,6 +462,7 @@ type Querier interface {
 	DecideAIDraft(ctx context.Context, arg DecideAIDraftParams) (ConversationAiDraft, error)
 	// The platform's approval (status queued or cooling_off) or rejection.
 	DecideDataRequest(ctx context.Context, arg DecideDataRequestParams) (DataRequest, error)
+	DecideIysReport(ctx context.Context, arg DecideIysReportParams) (IysReport, error)
 	DecidePartnerApplication(ctx context.Context, arg DecidePartnerApplicationParams) (PartnerApplication, error)
 	// Meta withheld the message for ecosystem health (131049): it waits outside
 	// any campaign window until next_attempt_at.
@@ -487,6 +492,7 @@ type Querier interface {
 	DeleteExtensionConnection(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteExtensionInstallation(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteIdentity(ctx context.Context, arg DeleteIdentityParams) (UserIdentity, error)
+	DeleteIysExemption(ctx context.Context, tenantID uuid.UUID) (int64, error)
 	DeleteMediaAsset(ctx context.Context, id uuid.UUID) (MediaAsset, error)
 	DeleteMediaAssetMeta(ctx context.Context, arg DeleteMediaAssetMetaParams) error
 	DeleteMediaOfMessage(ctx context.Context, messageID *uuid.UUID) ([]*string, error)
@@ -792,6 +798,11 @@ type Querier interface {
 	GetGoogleSyncState(ctx context.Context, arg GetGoogleSyncStateParams) (GoogleSyncState, error)
 	GetIdentity(ctx context.Context, arg GetIdentityParams) (UserIdentity, error)
 	GetInvoice(ctx context.Context, id uuid.UUID) (Invoice, error)
+	GetIysReportForUpdate(ctx context.Context, id uuid.UUID) (IysReport, error)
+	// İYS (docs/IYS.md): the company's settings, the status cache, the opt-out
+	// reports and the evidence export.
+	GetIysSettings(ctx context.Context) (IysSetting, error)
+	GetIysStatuses(ctx context.Context, phones []string) ([]IysStatus, error)
 	GetLinkPreview(ctx context.Context, id uuid.UUID) (LinkPreview, error)
 	// Link previews of chat messages (docs/WHATSAPP.md, "Link previews").
 	GetLinkPreviewByHash(ctx context.Context, urlHash string) (LinkPreview, error)
@@ -965,6 +976,7 @@ type Querier interface {
 	HasContactQuotaPeriod(ctx context.Context, periodStart time.Time) (bool, error)
 	// Whether the company ever paid a plan period (first-purchase codes).
 	HasPaidSubscription(ctx context.Context) (bool, error)
+	HasTurkishContacts(ctx context.Context) (bool, error)
 	// Whether the workspace has anybody who does not count yet: only imports
 	// from a phone make such contacts.
 	HasUncountedContacts(ctx context.Context) (bool, error)
@@ -1101,6 +1113,8 @@ type Querier interface {
 	InsertInboundMessage(ctx context.Context, arg InsertInboundMessageParams) (Message, error)
 	// ── Invoices ────────────────────────────────────────────────────────────────
 	InsertInvoice(ctx context.Context, arg InsertInvoiceParams) (Invoice, error)
+	InsertIysExemption(ctx context.Context, arg InsertIysExemptionParams) (IysExemption, error)
+	InsertIysReport(ctx context.Context, arg InsertIysReportParams) (IysReport, error)
 	InsertManualRate(ctx context.Context, arg InsertManualRateParams) error
 	// Media library. Every read takes the viewer: a private
 	// asset is visible to its owner only, a team asset to the workspace.
@@ -1245,6 +1259,9 @@ type Querier interface {
 	InsightNumbers(ctx context.Context) ([]InsightNumbersRow, error)
 	InsightWebhooks(ctx context.Context) ([]InsightWebhooksRow, error)
 	InvalidatePasswordResets(ctx context.Context, userID uuid.UUID) error
+	// İYS exemptions (docs/IYS.md): written by the platform admin
+	// (messora_platform), read by the app.
+	IsIysExempt(ctx context.Context, tenantID uuid.UUID) (bool, error)
 	// Whether what the WhatsApp Business app sends about this number is wanted:
 	// it is connected with coexistence, or a coexistence onboarding of it (or
 	// one of its WABA that does not know its number yet) is under way, done or
@@ -1290,6 +1307,7 @@ type Querier interface {
 	// The customer's latest message in a thread (debounce: only the newest one
 	// of a burst is answered).
 	LatestInboundMessage(ctx context.Context, arg LatestInboundMessageParams) (Message, error)
+	LatestMarketingConsentEvent(ctx context.Context, contactID uuid.UUID) (ConsentEvent, error)
 	// The newest recorded preference of a number for a category: webhooks may
 	// arrive out of order, only the latest choice counts.
 	LatestMetaUserPreference(ctx context.Context, arg LatestMetaUserPreferenceParams) (MetaUserPreference, error)
@@ -1409,6 +1427,8 @@ type Querier interface {
 	// in the last few minutes: the periodic check verifies them once their
 	// TXT record is in place, without the admin pressing "Verify".
 	ListDomainsToRecheck(ctx context.Context) ([]uuid.UUID, error)
+	// Queued reports whose next try is due.
+	ListDueIysReports(ctx context.Context, arg ListDueIysReportsParams) ([]IysReport, error)
 	ListDuePartnerCustomers(ctx context.Context, arg ListDuePartnerCustomersParams) ([]uuid.UUID, error)
 	// Referrals whose hold ended.
 	ListDueReferrals(ctx context.Context, arg ListDueReferralsParams) ([]uuid.UUID, error)
@@ -1447,6 +1467,15 @@ type Querier interface {
 	// extension is refused while one of them names it.
 	ListInstalledExtensionRequires(ctx context.Context) ([]ListInstalledExtensionRequiresRow, error)
 	ListInvoices(ctx context.Context, lim int32) ([]ListInvoicesRow, error)
+	// One row per +90 contact whose marketing consent, İYS report or İYS
+	// status changed in the window; keyset on the contact id.
+	ListIysEvidence(ctx context.Context, arg ListIysEvidenceParams) ([]ListIysEvidenceRow, error)
+	ListIysExemptions(ctx context.Context) ([]ListIysExemptionsRow, error)
+	// Newest first; keyset on id (uuidv7).
+	ListIysReports(ctx context.Context, arg ListIysReportsParams) ([]IysReport, error)
+	// Reports waiting for approval that are due before a moment and were not
+	// escalated yet.
+	ListIysReportsDueSoon(ctx context.Context, dueBefore time.Time) ([]IysReport, error)
 	// The usable previews of a page of messages.
 	ListLinkPreviews(ctx context.Context, urlHashes []string) ([]LinkPreview, error)
 	// The same versions in the same order, without their texts: the search asks
@@ -1462,6 +1491,8 @@ type Querier interface {
 	// includes.
 	ListLiveExtensionVersions(ctx context.Context) ([]ExtensionVersion, error)
 	ListMarketCountries(ctx context.Context, market string) ([]string, error)
+	// The workspace's marketing templates (every account), for the İYS checks.
+	ListMarketingTemplates(ctx context.Context) ([]MessageTemplate, error)
 	ListMediaAssets(ctx context.Context, arg ListMediaAssetsParams) ([]MediaAsset, error)
 	// Files by id regardless of the viewer: the media of sent messages.
 	ListMediaAssetsAny(ctx context.Context, ids []uuid.UUID) ([]MediaAsset, error)
@@ -1784,6 +1815,9 @@ type Querier interface {
 	// (group_key, e.g. a conversation they just read). Served by
 	// notifications_group_idx (the group_key <> '' term matches its predicate).
 	MarkGroupNotificationsRead(ctx context.Context, arg MarkGroupNotificationsReadParams) ([]uuid.UUID, error)
+	MarkIysReportDueNotified(ctx context.Context, ids []uuid.UUID) error
+	MarkIysReportFailureNotified(ctx context.Context, id uuid.UUID) error
+	MarkIysVerified(ctx context.Context, verifiedAt *time.Time) error
 	MarkMediaAssetUsed(ctx context.Context, id uuid.UUID) error
 	MarkMediaFailed(ctx context.Context, arg MarkMediaFailedParams) error
 	// Files we sent are recorded without a type: it is Meta's answer. No row:
@@ -2283,6 +2317,10 @@ type Querier interface {
 	SetIdentityToken(ctx context.Context, arg SetIdentityTokenParams) error
 	SetInvoiceOfficial(ctx context.Context, arg SetInvoiceOfficialParams) (Invoice, error)
 	SetInvoicePDF(ctx context.Context, arg SetInvoicePDFParams) (Invoice, error)
+	SetIysCredentials(ctx context.Context, arg SetIysCredentialsParams) error
+	SetIysReportResult(ctx context.Context, arg SetIysReportResultParams) error
+	SetIysSoleTraderID(ctx context.Context, soleTraderIDEnc []byte) error
+	SetIysWebhookToken(ctx context.Context, webhookTokenEnc []byte) error
 	SetMaterializeCursor(ctx context.Context, arg SetMaterializeCursorParams) error
 	SetMembershipStatus(ctx context.Context, arg SetMembershipStatusParams) error
 	// Meta's own state for paced templates (accepted, held_for_quality_assessment, paused).
@@ -2585,6 +2623,10 @@ type Querier interface {
 	// contact created here is an unknown number (created_by_inbound_at, profile
 	// status new). An existing contact keeps its marks.
 	UpsertInboundContact(ctx context.Context, arg UpsertInboundContactParams) (Contact, error)
+	// Every non-secret field; credentials have their own queries. A provider
+	// change resets verified_at (the service passes reset_verified).
+	UpsertIysSettings(ctx context.Context, arg UpsertIysSettingsParams) (IysSetting, error)
+	UpsertIysStatus(ctx context.Context, arg UpsertIysStatusParams) error
 	UpsertLinkPreview(ctx context.Context, arg UpsertLinkPreviewParams) (LinkPreview, error)
 	UpsertMediaAssetMeta(ctx context.Context, arg UpsertMediaAssetMetaParams) error
 	// ── Daily cost (pricing_analytics) ──────────────────────────────────────────
