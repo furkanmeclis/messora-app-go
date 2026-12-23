@@ -98,7 +98,7 @@ export function TrendCard({
                                 color: 'var(--chart-1)',
                             },
                         }}
-                        className="aspect-auto h-60 w-full flex-1"
+                        className="aspect-auto min-h-48 w-full flex-1"
                     >
                         <ComposedChart
                             data={points}
