@@ -68,7 +68,7 @@ test('Today lists the tickets assigned to me and a calm system line', async ({
         FROM users WHERE email = '${PLATFORM.email}' RETURNING id;`);
     expect(id).toMatch(/^[0-9a-f-]{36}$/);
     try {
-        await signInAdmin(page);
+        await signInAdmin(page, { email: PLATFORM.email });
         await expect(page.getByTestId('admin-home-heading')).toHaveText(
             /^\d+ things? (is|are) waiting for you$/,
         );

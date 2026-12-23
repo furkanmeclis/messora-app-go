@@ -106,6 +106,7 @@
         "minimatch@^10.0.0": "11.0.10",
         "minimatch@^11.0.0": "11.0.10",
         "css-what": "^8.1.0",
+        "domutils": "^4.1.2",
         "plist": "5.2.2"
     },
     "engines": {

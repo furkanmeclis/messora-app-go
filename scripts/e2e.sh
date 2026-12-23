@@ -17,7 +17,8 @@
 #
 #   scripts/e2e.sh            # port 8090
 #   E2E_PORT=9000 scripts/e2e.sh
-#   scripts/e2e.sh --shard=1/3 billing.spec.ts   # arguments go to Playwright
+#   scripts/e2e.sh billing.spec.ts   # arguments go to Playwright
+#   scripts/e2e.sh $(scripts/e2e-shard.sh 1 6)   # the specs of one CI shard
 #
 # Images: by default they are tagged by a hash of their build inputs
 # (MESSORA_VERSION=e2e-<hash>) and built only when no image with that tag
@@ -41,6 +42,10 @@ export TENANT_BASE_DOMAIN="${E2E_BASE_DOMAIN:-e2e.localhost}" MAILPIT_HTTP_PORT=
 export FAKE_PAYTR_PORT="${E2E_PAYTR_PORT:-$((PORT + 9))}"
 ADMIN_EMAIL="pat@example.com"
 ADMIN_PASSWORD="Platform-keeper-$PROJECT-x" # gitleaks:allow (throw-away test stack)
+# More platform admins with the same password (admin-helper-N@example.com):
+# a TOTP code works once, so the specs take turns instead of waiting for the
+# next 30-second code (signInAdmin in apps/web/e2e/platform.ts).
+ADMIN_HELPERS=5
 # The hash of everything the images are built from (the build contexts as
 # their .dockerignore files see them, tracked and untracked files alike):
 # equal sources give equal tags, so parallel runs of the same tree share
@@ -150,7 +155,11 @@ compose up -d --wait --wait-timeout 300
 
 printf '%s\n' "$ADMIN_PASSWORD" |
   compose exec -T messora-api /usr/local/bin/messora admin create --email "$ADMIN_EMAIL" --name "Pat Platform" --password-stdin
-echo "platform admin created"
+for i in $(seq 1 "$ADMIN_HELPERS"); do
+  printf '%s\n' "$ADMIN_PASSWORD" |
+    compose exec -T messora-api /usr/local/bin/messora admin create --email "admin-helper-$i@example.com" --name "Helper Admin $i" --password-stdin
+done
+echo "platform admins created"
 
 # The second company of tenant-hosts.spec.ts, as a fixed fixture written
 # straight into the platform tables (as the owner): it needs no people, only
@@ -181,8 +190,29 @@ ON CONFLICT DO NOTHING;
 SQL
 echo "built-in extensions installed in the test companies"
 
+# A TL price rate of 1 (a buyer in Türkiye pays the dollar list in TL) and
+# the seller with a dollar and a lira account, before the first page opens:
+# the API keeps its billing settings for 30 seconds, so a rate or a seller
+# that a spec inserts may come too late for its own checkout. Specs never
+# write these rows themselves (billing.spec.ts edits the seller through the
+# panel, which applies at once).
+# shellcheck disable=SC2016 # expanded inside the container
+compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -q -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<SQL
+INSERT INTO try_price_rates (rate, source, valid_from, next_update_on, note)
+SELECT 1, 'manual', '2000-01-01T00:00:00Z', '2000-01-16', 'e2e'
+WHERE NOT EXISTS (SELECT 1 FROM try_price_rates);
+INSERT INTO platform_settings (key, value) VALUES ('billing_seller', '{"company_name": "Messora Teknoloji A.Ş.",
+    "tax_office": "Beşiktaş", "tax_number": "9876543210", "address": "Levent, İstanbul", "email": "", "phone": "",
+    "website": "", "invoice_note": "", "bank_accounts": [{"bank_name": "Örnek Bank",
+    "account_holder": "Messora Teknoloji A.Ş.", "iban": "TR330006100519786457841326", "currency": "USD"},
+    {"bank_name": "Örnek Bank", "account_holder": "Messora Teknoloji A.Ş.", "iban": "TR330006100519786457841326",
+    "currency": "TRY"}]}')
+ON CONFLICT (key) DO NOTHING;
+SQL
+echo "TL price rate and seller set"
+
 cd apps/web
 export E2E_BASE_URL="http://localhost:$PORT" E2E_PROJECT="$PROJECT" E2E_BASE_DOMAIN="$TENANT_BASE_DOMAIN" \
   E2E_ADMIN_URL="http://admin.$TENANT_BASE_DOMAIN:$PORT" E2E_PLATFORM_URL="http://app.$TENANT_BASE_DOMAIN:$PORT" \
-  E2E_PAYTR_URL="http://localhost:$FAKE_PAYTR_PORT" E2E_MAILPIT_URL="http://127.0.0.1:$MAILPIT_HTTP_PORT" E2E_ADMIN_EMAIL="$ADMIN_EMAIL" E2E_ADMIN_PASSWORD="$ADMIN_PASSWORD"
+  E2E_PAYTR_URL="http://localhost:$FAKE_PAYTR_PORT" E2E_MAILPIT_URL="http://127.0.0.1:$MAILPIT_HTTP_PORT" E2E_ADMIN_EMAIL="$ADMIN_EMAIL" E2E_ADMIN_PASSWORD="$ADMIN_PASSWORD" E2E_ADMIN_HELPERS="$ADMIN_HELPERS"
 npx playwright test "$@"

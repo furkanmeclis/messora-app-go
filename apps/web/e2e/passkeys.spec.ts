@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { PLATFORM, platformCode } from './platform';
+import { PLATFORM, platformCode, signInAdmin } from './platform';
 
 /**
  * Passkeys with Chromium's virtual authenticator (CDP
@@ -161,15 +161,8 @@ test('the platform admin adds a passkey after TOTP and signs in with it', async 
     const page = await ctx.newPage();
     await authenticator(ctx, page);
 
-    await page.goto(PLATFORM.adminUrl + '/login');
-    await page.getByLabel('E-mail').fill(PLATFORM.email);
-    await page.getByLabel('Password', { exact: true }).fill(PLATFORM.password);
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(page).toHaveURL(/\/login\/verify$/);
-    // Codes of steps no other sign-in of the run used (each works once).
-    await page.getByLabel('Digit 1 of 6').fill(await platformCode(page));
-    await page.getByRole('button', { name: 'Verify' }).click();
-    await expect(page.getByTestId('admin-breadcrumbs')).toBeVisible();
+    // Two codes, each works once: the sign-in and the step-up below.
+    const account = await signInAdmin(page, { codes: 2 });
 
     await page.goto(PLATFORM.adminUrl + '/sign-in');
     await expect(page.getByTestId('provider-github')).toBeVisible();
@@ -178,7 +171,9 @@ test('the platform admin adds a passkey after TOTP and signs in with it', async 
 
     await page.goto(PLATFORM.adminUrl + '/account');
     const card = page.locator('#passkeys');
-    await card.getByLabel('Authenticator code').fill(await platformCode(page));
+    await card
+        .getByLabel('Authenticator code')
+        .fill(await platformCode(page, account));
     await card.getByRole('button', { name: 'Add a passkey' }).click();
     await card.getByLabel('Device name').fill('Admin key');
     await card.getByRole('button', { name: 'Save' }).click();

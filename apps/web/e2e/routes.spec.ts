@@ -42,7 +42,7 @@ function sql(query: string): string {
 
 /**
  * Gives the session its request budget back. The walk below opens more
- * pages a minute than a person does, so it can use up the session's 600
+ * pages a minute than a person does, so it uses up the session's 600
  * requests a minute; the answer (429) would show up as a browser error in
  * whichever test runs then.
  */
@@ -145,6 +145,14 @@ test.afterAll(async () => {
     sql(`DELETE FROM campaigns WHERE name = 'Routes ${RUN}';
          DELETE FROM automations WHERE name = 'Routes ${RUN}';`);
     await context?.close();
+});
+
+// A full load of a panel page costs about 20 API requests (the panel layout
+// and top bar, the realtime connection and its sync); this spec loads about
+// one page a second, twice what the session's 600 requests a minute allow,
+// so each test starts with a fresh budget rather than inheriting the walk's.
+test.beforeEach(() => {
+    resetRateLimits();
 });
 
 test.afterEach(() => {
