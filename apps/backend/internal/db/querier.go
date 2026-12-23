@@ -2118,6 +2118,19 @@ type Querier interface {
 	// failed since day_start (the viewer's midnight). Every ops list is bounded;
 	// the conversation queries apply the visibility rule of ListConversations.
 	OpsCampaignStatusCounts(ctx context.Context, dayStart time.Time) (OpsCampaignStatusCountsRow, error)
+	// Campaigns by the messages they sent in the period, and how many were read
+	// (counted as OpsPulseCampaignRead does).
+	OpsDashboardCampaigns(ctx context.Context, arg OpsDashboardCampaignsParams) ([]OpsDashboardCampaignsRow, error)
+	// Messages per local day of the period; days without one are absent.
+	OpsDashboardDays(ctx context.Context, arg OpsDashboardDaysParams) ([]OpsDashboardDaysRow, error)
+	// Messages per number of the period, the busiest first.
+	OpsDashboardNumbers(ctx context.Context, arg OpsDashboardNumbersParams) ([]OpsDashboardNumbersRow, error)
+	// Dashboard (GET /ops/dashboard): one period [from_at, to_at) per call, bounded
+	// as the pulse above. Here: messages sent, campaigns included; failed ones
+	// were not.
+	OpsDashboardOutbound(ctx context.Context, arg OpsDashboardOutboundParams) (int64, error)
+	// Members by the messages they wrote in the panel in the period.
+	OpsDashboardPeople(ctx context.Context, arg OpsDashboardPeopleParams) ([]OpsDashboardPeopleRow, error)
 	// Automation runs that failed since since, newest first.
 	OpsFailedRuns(ctx context.Context, arg OpsFailedRunsParams) ([]OpsFailedRunsRow, error)
 	// Numbers whose quality Meta rates medium (YELLOW) or low (RED).
