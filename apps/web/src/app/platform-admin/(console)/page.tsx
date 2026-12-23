@@ -79,7 +79,7 @@ export default async function OverviewPage({
                                     value: x.value,
                                     previous: x.previous,
                                     unit: x.currency,
-                                    href: `/billing${p.query}`,
+                                    href: `/billing?from=${p.from}&to=${p.to}`,
                                 })),
                                 {
                                     id: 'signups',
