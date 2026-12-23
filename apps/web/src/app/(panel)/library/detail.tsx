@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { Copy, Download, FolderInput, Trash2 } from 'lucide-react';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { AssetThumb } from '@/components/media-library/shared';
@@ -70,21 +70,27 @@ export function DetailSheet({
     const [saving, startSave] = useTransition();
     const [loadedFor, setLoadedFor] = useState<string | null>(null);
 
-    if (id && id !== loadedFor) {
+    // Another file: its old details go at once, the new ones load below.
+    if (id !== loadedFor) {
         setLoadedFor(id);
-        setDetail(null);
-        void getAssetAction(id).then((r) => {
-            if (notify(r)) {
-                setDetail(r.data);
-                setForm({
-                    name: r.data.name,
-                    folder: r.data.folder,
-                    tags: r.data.tags.join(', '),
-                });
-            }
-        });
+        if (id) setDetail(null);
     }
-    if (!id && loadedFor) setLoadedFor(null);
+    useEffect(() => {
+        if (!id) return;
+        let current = true;
+        void getAssetAction(id).then((r) => {
+            if (!current || !notify(r)) return;
+            setDetail(r.data);
+            setForm({
+                name: r.data.name,
+                folder: r.data.folder,
+                tags: r.data.tags.join(', '),
+            });
+        });
+        return () => {
+            current = false;
+        };
+    }, [id]);
 
     const a = detail;
     const editable = a ? mayEdit(a) : false;
