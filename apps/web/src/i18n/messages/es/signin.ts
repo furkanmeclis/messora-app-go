@@ -4,6 +4,7 @@ import type { Messages } from '../en';
 const signin: Messages['signin'] = {
     passkey: {
         button: 'Usar una llave de acceso',
+        signingIn: 'Iniciando sesión…',
         or: 'o',
         unsupported: 'Este navegador no admite llaves de acceso.',
         cancelled:

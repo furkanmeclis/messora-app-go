@@ -2,6 +2,7 @@
 const signin = {
     passkey: {
         button: 'Use a passkey',
+        signingIn: 'Signing in…',
         or: 'or',
         unsupported: 'This browser cannot use passkeys.',
         cancelled: 'The passkey prompt was closed. Try again.',

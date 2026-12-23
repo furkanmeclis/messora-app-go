@@ -4,6 +4,7 @@ import type { Messages } from '../en';
 const signin: Messages['signin'] = {
     passkey: {
         button: 'Passkey verwenden',
+        signingIn: 'Anmeldung läuft…',
         or: 'oder',
         unsupported: 'Dieser Browser unterstützt keine Passkeys.',
         cancelled:

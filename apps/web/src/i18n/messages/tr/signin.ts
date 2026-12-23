@@ -3,6 +3,7 @@ import type { Messages } from '../en';
 const signin: Messages['signin'] = {
     passkey: {
         button: 'Passkey ile giriş',
+        signingIn: 'Giriş yapılıyor…',
         or: 'ya da',
         unsupported: 'Bu tarayıcı passkey kullanamıyor.',
         cancelled: 'Passkey penceresi kapatıldı. Tekrar deneyin.',

@@ -4,6 +4,7 @@ import type { Messages } from '../en';
 const signin: Messages['signin'] = {
     passkey: {
         button: 'Utiliser une clé d’accès',
+        signingIn: 'Connexion en cours…',
         or: 'ou',
         unsupported: 'Ce navigateur ne prend pas en charge les clés d’accès.',
         cancelled: 'La fenêtre de clé d’accès a été fermée. Réessayez.',

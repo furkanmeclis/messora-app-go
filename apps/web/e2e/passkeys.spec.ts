@@ -183,7 +183,22 @@ test('the platform admin adds a passkey after TOTP and signs in with it', async 
     await ctx.clearCookies();
     await page.goto(PLATFORM.adminUrl + '/login');
     await shot(page, '06-admin-login-passkey');
+    // A successful sign-in never shows the failure message on the way in.
+    const failures: string[] = [];
+    await page.exposeFunction('passkeyFailure', (text: string) => {
+        failures.push(text);
+    });
+    await page.evaluate(() => {
+        const report = (
+            window as unknown as { passkeyFailure: (t: string) => void }
+        ).passkeyFailure;
+        new MutationObserver(() => {
+            const m = /could not be verified/.exec(document.body.innerText);
+            if (m) report(m[0]);
+        }).observe(document.body, { childList: true, subtree: true });
+    });
     await passkeySignIn(page);
     await expect(page.getByTestId('admin-breadcrumbs')).toBeVisible();
+    expect(failures).toEqual([]);
     await ctx.close();
 });
