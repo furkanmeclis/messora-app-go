@@ -67,7 +67,7 @@ COVER_LOAD_RECIPIENTS ?= 10000
 # CI runs the shards as parallel jobs; `make cover` runs them here, one after
 # the other.
 COVER_REST_PKGS   = $(shell cd $(BACKEND) && go list $(GO_PKGS) | grep -v '/internal/app$$')
-# CI runs 6 app shards; locally one shard is the whole suite. APP_JOBS runs
+# CI runs 6 machines with 2 app shards each; locally one shard is the whole suite. APP_JOBS runs
 # that many shards at once (separate processes, each with its own
 # containers), e.g. make cover APP_SHARDS=6 APP_JOBS=2.
 APP_SHARDS      ?= 1
@@ -80,9 +80,9 @@ cover: ## Integration tests with race detector + coverage gate (COVERAGE_MIN)
 	$(MAKE) cover-gate
 
 .PHONY: cover-shard
-cover-shard: ## One coverage shard: SHARD=rest (all but ./internal/app) or SHARD=app INDEX=i TOTAL=n
+cover-shard: ## One coverage shard: SHARD=rest (all but ./internal/app) or SHARD=app INDEX=i TOTAL=n [JOBS=j side by side]
 	@case "$(SHARD)" in \
-	  app) MESSORA_LOAD_RECIPIENTS=$(COVER_LOAD_RECIPIENTS) ./scripts/go-shard.sh run $(or $(INDEX),1) $(or $(TOTAL),1);; \
+	  app) MESSORA_LOAD_RECIPIENTS=$(COVER_LOAD_RECIPIENTS) ./scripts/go-shard.sh run $(or $(INDEX),1) $(or $(TOTAL),1) $(or $(JOBS),1);; \
 	  rest) cd $(BACKEND) && MESSORA_LOAD_RECIPIENTS=$(COVER_LOAD_RECIPIENTS) go test -race -count=1 -tags=integration -timeout 40m -coverpkg=./internal/... -coverprofile=coverage-rest.out $(COVER_REST_PKGS);; \
 	  *) echo "SHARD must be app or rest"; exit 2;; \
 	esac

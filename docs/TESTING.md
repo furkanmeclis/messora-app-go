@@ -48,17 +48,19 @@ these are keyed by tenant ID or set once per process:
 
 A trial run with `t.Parallel()` found a data race on the opt-out observer.
 It also found a rate-limit check that missed its limit on a loaded machine.
-So the parallelism comes from processes instead. CI runs six app shards as
-separate jobs, and `make cover APP_SHARDS=6 APP_JOBS=2` runs shards side by
+So the parallelism comes from processes instead. CI runs the app tests
+on six machines, two shards side by side on each, and `make cover APP_SHARDS=6 APP_JOBS=2` runs shards side by
 side locally. Each shard is its own binary with its own containers. Making
 those caches per service would allow `t.Parallel()` later.
 
 ### Shards and the coverage gate
 
-CI runs the Go suite as five jobs:
+CI runs the Go suite as seven jobs:
 
 - `rest`: every package except `./internal/app`, in one `go test`.
-- `app 1/4` to `app 4/4`: `./internal/app`, split by `scripts/go-shard.sh`.
+- `app 1/6` to `app 6/6`: `./internal/app`, split by `scripts/go-shard.sh`
+  into twelve shards. Each job runs two of them side by side (`JOBS=2`), from
+  one binary, with a process and containers per shard.
 
 `scripts/go-shard.sh run INDEX TOTAL` builds the race-instrumented test
 binary once. It lists the tests and assigns them to shards greedily, longest
@@ -75,12 +77,12 @@ exactly one shard. The gate then merges `coverage-rest.out` with every
 `coverage-app-*.out` and enforces `COVERAGE_MIN`.
 
 Locally, `make cover` runs a single app shard (`APP_SHARDS=1`).
-`make cover APP_SHARDS=6` reproduces the CI split, and `APP_JOBS=2` runs two
+`make cover APP_SHARDS=12` reproduces the CI split, and `APP_JOBS=2` runs two
 shards at a time.
 To run a single CI shard:
 
 ```bash
-make cover-shard SHARD=app INDEX=2 TOTAL=4
+make cover-shard SHARD=app INDEX=2 TOTAL=6 JOBS=2
 ```
 
 When the shards drift out of balance, refresh the weights from a verbose

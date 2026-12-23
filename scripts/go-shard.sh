@@ -3,7 +3,7 @@
 # apps/backend) into shards, runs one, and
 # checks that the shards together ran every test exactly once.
 #
-#   scripts/go-shard.sh run INDEX TOTAL   # shard INDEX of TOTAL (1-based), with -race and coverage
+#   scripts/go-shard.sh run INDEX TOTAL [JOBS]   # shard INDEX of TOTAL (1-based), with -race and coverage
 #   scripts/go-shard.sh check [DIR]       # the manifests in DIR (default apps/backend) cover the suite exactly once
 #
 # `run` builds the test binary once (race detector, -coverpkg=./internal/...),
@@ -16,6 +16,11 @@
 #   coverage-app-INDEX.out      coverage profile (merged by make cover-gate)
 #   shard-app-INDEX.manifest    "total TOTAL", then "all NAME" for every test of the
 #                               suite and "ran NAME" for each test of this shard
+#
+# With JOBS > 1 the suite is split into TOTAL*JOBS shards and `run` runs the
+# JOBS shards of machine INDEX side by side: one binary, a process and
+# containers per shard, each with its own profile and manifest. The output of
+# a shard is printed when it ends.
 #
 # `check` reads every shard-app-*.manifest: all must agree on the suite and
 # the shard count, every shard 1..TOTAL must be present, and every test must
@@ -34,7 +39,7 @@ WEIGHTS="$ROOT/scripts/go-shard-weights.txt"
 DEFAULT_WEIGHT=10
 
 usage() {
-  sed -n '2,7p' "$0" >&2
+  sed -n '2,8p' "$0" >&2
   exit 2
 }
 
@@ -72,14 +77,38 @@ shard_of() {
 }
 
 run() {
-  local index="$1" total="$2"
+  local index="$1" total="$2" jobs="${3:-1}"
   [[ "$index" =~ ^[0-9]+$ && "$total" =~ ^[0-9]+$ && "$index" -ge 1 && "$index" -le "$total" ]] || usage
-  # One binary per shard, so shards can run side by side (make cover APP_JOBS=n).
+  [[ "$jobs" =~ ^[0-9]+$ && "$jobs" -ge 1 ]] || usage
+  # One binary per call, so calls can run side by side (make cover APP_JOBS=n).
   local bin="$MOD/bin/app-shard-$index.test"
-  local out="$MOD/coverage-app-$index.out" manifest="$MOD/shard-app-$index.manifest"
   mkdir -p "$MOD/bin"
-  rm -f "$out" "$manifest"
   (cd "$MOD" && go test -c -race -tags=integration -coverpkg=./internal/... -o "$bin" "$PKG")
+  if [ "$jobs" -eq 1 ]; then
+    run_shard "$bin" "$index" "$total"
+    return
+  fi
+  local first=$(((index - 1) * jobs + 1)) s i failed=0
+  local pids=() logs=()
+  for ((s = first; s < first + jobs; s++)); do
+    logs+=("$MOD/bin/app-shard-$s.log")
+    # A process of its own, so set -e stops it at its first error.
+    "$0" run-built "$bin" "$s" "$((total * jobs))" > "$MOD/bin/app-shard-$s.log" 2>&1 &
+    pids+=("$!")
+  done
+  for i in "${!pids[@]}"; do
+    wait "${pids[$i]}" || failed=1
+    echo "── shard $((first + i)) of $((total * jobs))"
+    cat "${logs[$i]}"
+  done
+  return "$failed"
+}
+
+# run_shard BIN INDEX TOTAL runs shard INDEX of TOTAL with the built binary.
+run_shard() {
+  local bin="$1" index="$2" total="$3"
+  local out="$MOD/coverage-app-$index.out" manifest="$MOD/shard-app-$index.manifest"
+  rm -f "$out" "$manifest"
 
   # Every test, example and fuzz target `go test` would run (not benchmarks).
   local all mine
@@ -143,7 +172,8 @@ check() {
 }
 
 case "${1:-}" in
-  run) [ $# -eq 3 ] || usage; run "$2" "$3" ;;
+  run) [ $# -eq 3 ] || [ $# -eq 4 ] || usage; run "$2" "$3" "${4:-1}" ;;
+  run-built) [ $# -eq 4 ] || usage; run_shard "$2" "$3" "$4" ;; # used by run
   check) check "${2:-$MOD}" ;;
   *) usage ;;
 esac

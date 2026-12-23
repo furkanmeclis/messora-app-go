@@ -24,6 +24,8 @@ env:
   DOCKER_BUILD_SUMMARY: false
   # Number of ./internal/app shards (the matrix of go-test lists them).
   APP_SHARDS: "6"
+  # Shards each of those machines runs side by side (scripts/go-shard.sh).
+  APP_JOBS: "2"
 
 jobs:
   # Pull requests run only the jobs their files need. Pushes to main and
@@ -178,7 +180,7 @@ jobs:
         if: matrix.shard == 'rest'
         run: make tidy-check
       - name: Unit + integration tests (real PostgreSQL 18 / Redis 8) with coverage
-        run: make cover-shard SHARD=${{ matrix.shard }} INDEX=${{ matrix.index }} TOTAL=${{ env.APP_SHARDS }}
+        run: make cover-shard SHARD=${{ matrix.shard }} INDEX=${{ matrix.index }} TOTAL=${{ env.APP_SHARDS }} JOBS=${{ env.APP_JOBS }}
       - name: Save the Go build cache
         if: always() && steps.go-cache.outputs.cache-hit != 'true' && (matrix.index == 1 || matrix.shard == 'rest') && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -219,7 +221,8 @@ jobs:
         run: |
           ./scripts/go-shard.sh check apps/backend
           n=$(find apps/backend -maxdepth 1 -name 'shard-app-*.manifest' | wc -l)
-          [ "$n" -eq "$APP_SHARDS" ] || { echo "expected $APP_SHARDS app shards, found $n"; exit 1; }
+          want=$((APP_SHARDS * APP_JOBS))
+          [ "$n" -eq "$want" ] || { echo "expected $want app shards, found $n"; exit 1; }
       - name: Merge the shards and enforce the coverage minimum
         run: make cover-gate
       - name: Coverage summary
