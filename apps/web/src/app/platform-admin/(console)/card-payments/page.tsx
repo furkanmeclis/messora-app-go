@@ -58,7 +58,11 @@ export default async function CardPaymentsPage({
                 selectParams: ['tenant_id'],
             }}
         >
-            <CardPaymentsTable key={q.toString() + from + to} rows={rows} />
+            <CardPaymentsTable
+                key={q.toString() + from + to}
+                rows={rows}
+                filtered={!!(status || sp.tenant_id || from || to)}
+            />
         </AdminListPage>
     );
 }

@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { CreditCard } from 'lucide-react';
 import { toast } from 'sonner';
 import {
     ClientDataTable,
@@ -29,7 +30,7 @@ import {
     cardPaymentStatusAction,
     refundCardPaymentAction,
 } from '../../card-actions';
-import { DetailSheet, Facts } from '../admin-table';
+import { DetailSheet, EmptyState, Facts } from '../admin-table';
 
 type Row = Schemas['CardPayment'];
 
@@ -40,7 +41,14 @@ const TONE: Record<Row['status'], string> = {
 };
 
 /** Card payments with refund and PayTR's status inquiry. */
-export function CardPaymentsTable({ rows }: { rows: Row[] }) {
+export function CardPaymentsTable({
+    rows,
+    filtered,
+}: {
+    rows: Row[];
+    /** A filter is on: an empty list then means "no match". */
+    filtered: boolean;
+}) {
     const t = useT();
     const money = useMoney();
     const fmt = useFormatDateTime();
@@ -186,6 +194,17 @@ export function CardPaymentsTable({ rows }: { rows: Row[] }) {
                     `${r.merchant_oid} ${r.proforma_number} ${r.tenant?.name ?? ''}`
                 }
                 rowTestId="card-payment"
+                empty={
+                    filtered ? (
+                        <EmptyState title={t('table.noMatch')} />
+                    ) : (
+                        <EmptyState
+                            icon={<CreditCard />}
+                            title={t('cards.admin.payments.empty')}
+                        />
+                    )
+                }
+                noMatch={<EmptyState title={t('table.noMatch')} />}
                 onRowClick={setOpen}
                 rowActions={(r) => (
                     <div className="flex gap-1">

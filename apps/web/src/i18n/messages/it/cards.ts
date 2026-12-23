@@ -124,6 +124,9 @@ const cards: Messages['cards'] = {
             reprocess: 'Rielabora',
             reprocessed: 'Rielaborata: {outcome}.',
             all: 'Tutti gli esiti',
+            empty: 'Ancora nessuna notifica PayTR.',
+            emptyHint:
+                'Qui compare l’esito che PayTR comunica per ogni pagamento.',
         },
         payments: {
             title: 'Pagamenti con carta',
@@ -139,6 +142,7 @@ const cards: Messages['cards'] = {
                 failed: 'Non riuscito',
             },
             attempt: 'Tentativo {n}',
+            empty: 'Ancora nessun pagamento con carta.',
             nextAttempt: 'Prossimo tentativo {date}',
             refunded: 'Rimborsati {amount}',
             refundedLabel: 'Rimborsato',

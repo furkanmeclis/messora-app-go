@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import { revokeAdminMcpConnectionAction } from '../../admin-actions';
+import { EmptyState } from '../admin-table';
 
 type Row = Schemas['PlatformAdminMCPConnection'];
 
@@ -35,9 +36,8 @@ export function AdminMcpConnections({ rows }: { rows: Row[] }) {
     };
     if (rows.length === 0)
         return (
-            <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed p-8 text-sm text-muted-foreground">
-                <Plug className="size-5" aria-hidden />
-                {t('mcp.gate.empty')}
+            <div className="rounded-2xl border bg-card shadow-xs">
+                <EmptyState icon={<Plug />} title={t('mcp.gate.empty')} />
             </div>
         );
     return (

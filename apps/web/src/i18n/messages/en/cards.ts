@@ -120,6 +120,8 @@ const cards = {
             reprocess: 'Process again',
             reprocessed: 'Processed again: {outcome}.',
             all: 'All outcomes',
+            empty: 'No PayTR callbacks yet.',
+            emptyHint: 'PayTR’s result of each payment appears here.',
         },
         payments: {
             title: 'Card payments',
@@ -128,6 +130,7 @@ const cards = {
             kind: { checkout: 'Payment page', recurring: 'Automatic renewal' },
             status: { pending: 'Pending', paid: 'Paid', failed: 'Failed' },
             attempt: 'Attempt {n}',
+            empty: 'No card payments yet.',
             nextAttempt: 'Next attempt {date}',
             refunded: 'Refunded {amount}',
             refundedLabel: 'Refunded',
