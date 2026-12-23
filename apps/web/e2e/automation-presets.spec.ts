@@ -177,3 +177,28 @@ test('a pack that needs a value marks the step and cannot be enabled', async () 
     await expect(page.getByTestId('setup-list')).toBeVisible();
     await expect(page.locator('#automation-active')).toBeDisabled();
 });
+
+test('a package is one card and its parts are chosen on its page', async () => {
+    await page.goto('/market');
+    const card = (key: string) =>
+        page.locator(
+            `[data-testid="extension-card"][data-extension-key="${key}"]`,
+        );
+    await expect(
+        card('departments').getByTestId('extension-parts'),
+    ).toBeVisible();
+    await expect(card('departments-notes')).toHaveCount(0);
+    // A part's own address opens its package.
+    await page.goto('/market/departments-notes');
+    await expect(page).toHaveURL(/\/market\/departments$/);
+    const part = (key: string) =>
+        page.locator(
+            `[data-testid="package-part"][data-extension-key="${key}"]`,
+        );
+    await expect(part('departments')).toBeVisible();
+    await expect(part('departments-notes')).toBeVisible();
+    await part('departments-notes').locator('summary').click();
+    await expect(
+        part('departments-notes').getByTestId('package-privacy'),
+    ).toBeVisible();
+});

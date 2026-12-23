@@ -91,7 +91,10 @@ export function foldText(s: string): string {
 type Listed = Pick<
     Schemas['Extension'],
     'name' | 'summary' | 'kind' | 'categories' | 'installed' | 'free'
->;
+> & {
+    /** A package's parts: the search finds the package by them. */
+    parts?: { name: string; summary: string }[];
+};
 
 /**
  * A filter of the catalogue: everything, installed, free, one kind
@@ -143,7 +146,11 @@ export function filterCatalogue<T extends Listed>(
         if (facet.startsWith('cat:') && !e.categories.includes(facet.slice(4)))
             return false;
         if (words.length === 0) return true;
-        const text = foldText(`${e.name} ${e.summary}`);
+        const text = foldText(
+            [e, ...(e.parts ?? [])]
+                .map((x) => `${x.name} ${x.summary}`)
+                .join(' '),
+        );
         return words.every((w) => text.includes(w));
     });
 }

@@ -31,8 +31,6 @@ const market: Messages['market'] = {
             'Votre offre ne propose pas cette extension ; une offre qui l’inclut, si.',
         title: 'Acheter',
         members: 'Parties du pack',
-        membersHint:
-            'Choisissez ce que vous voulez ; le sous-total suit votre choix.',
         subtotal: 'Sous-total',
         perMonth: '{price}/mois',
         once: '{price} en une fois',
@@ -78,6 +76,31 @@ const market: Messages['market'] = {
             free: 'Gratuit',
             manage: 'Gérer dans le Market',
         },
+    },
+    package: {
+        count: '{count} parties',
+        installed: '{installed} parties installées sur {total}',
+        hint: 'Choisissez les parties voulues. Ce dont une partie a besoin est choisi avec elle.',
+        manage: 'Gérer les parties',
+        required: 'Base',
+        needs: 'Nécessaire d’abord : {list}',
+        all: 'Tout sélectionner',
+        none: 'Effacer la sélection',
+        install: 'Installer la sélection ({count})',
+        buy: 'Acheter la sélection ({count})',
+        title: 'Installer les parties choisies',
+        intro: 'Chaque partie a sa propre déclaration de confidentialité. Ouvrez une partie pour la lire.',
+        accept: 'J’ai lu les déclarations de confidentialité de ces parties et je les accepte pour cet espace de travail.',
+        done: 'Installé : {list}.',
+        partly: 'Terminé : {done}. {failed} n’a pas pu aboutir : {error}',
+        details: 'Confidentialité et détails',
+        remove: 'Retirer le pack',
+        removeTitle: 'Retirer le pack {name} ?',
+        removeHint:
+            'Ces parties sont retirées. Vos données restent et reviennent si vous réinstallez. Les parties achetées ne sont pas renouvelées.',
+        removed: 'Pack {name} retiré.',
+        missing:
+            'La déclaration de confidentialité n’a pas pu être lue. Rechargez la page.',
     },
     hero: {
         title: 'Trouvez ce dont votre espace a besoin',
@@ -130,9 +153,6 @@ const market: Messages['market'] = {
         privacyVersion: 'Version {version} de la déclaration',
         privacyAccept:
             'Installer {name} vaut acceptation de cette déclaration.',
-        membersPrivacy: 'Confidentialité des extensions du pack',
-        membersPrivacyHint:
-            'Chaque extension du pack a sa propre déclaration. Installer une extension vaut acceptation de sa déclaration.',
     },
     preview: {
         title: 'Aperçu',

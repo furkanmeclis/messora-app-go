@@ -54,6 +54,14 @@ test('filterCatalogue matches every word of the search in name or summary', () =
     assert.equal(filterCatalogue(list, 'nothing', 'all').length, 0);
 });
 
+test('filterCatalogue finds a package by its parts', () => {
+    const mcp = {
+        ...ext('MCP', 'integration', []),
+        parts: [{ name: 'MCP: gelen kutusu', summary: '' }],
+    };
+    assert.equal(filterCatalogue([mcp], 'kutusu', 'all').length, 1);
+});
+
 test('filterCatalogue applies the facet', () => {
     const names = (f: Parameters<typeof filterCatalogue>[2]) =>
         filterCatalogue(list, '', f).map((e) => e.name);
