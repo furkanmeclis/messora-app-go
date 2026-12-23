@@ -176,6 +176,7 @@ const privacy: Messages['privacy'] = {
         empty: 'Hesap silme talebi yok.',
         card: 'Hesap silme',
         erased: 'Silinmiş hesap',
+        openAccount: 'Hesabı aç',
         columns: {
             person: 'Kişi',
             status: 'Durum',

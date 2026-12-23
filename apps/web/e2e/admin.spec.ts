@@ -80,6 +80,11 @@ test('a company is opened, visited through support access, suspended and restore
         hasText: COMPANY.name,
     });
     await expect(row.getByText('Active')).toBeVisible();
+    await row.getByText('E2E support check').click();
+    const details = page.getByTestId('detail-dialog');
+    await expect(details).toContainText(COMPANY.name);
+    await page.keyboard.press('Escape');
+    await expect(details).toBeHidden();
     await row.getByRole('button', { name: 'End now' }).click();
     await expect(row.getByText('Active')).toHaveCount(0);
 

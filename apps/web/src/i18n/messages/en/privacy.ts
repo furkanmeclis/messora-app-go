@@ -172,6 +172,7 @@ const privacy = {
         empty: 'No account deletions.',
         card: 'Account deletion',
         erased: 'Erased account',
+        openAccount: 'Open account',
         columns: {
             person: 'Person',
             status: 'Status',

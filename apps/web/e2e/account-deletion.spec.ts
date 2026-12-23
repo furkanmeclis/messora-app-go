@@ -117,6 +117,13 @@ test('the platform admin sees the scheduled deletion', async ({ page }) => {
         'scheduled',
     );
     await expect(row).toContainText('Echo E2E');
+    // The details open in a dialog.
+    await row.getByText('Echo E2E').click();
+    const details = page.getByTestId('detail-dialog');
+    await expect(details).toContainText(USER.email);
+    await expect(
+        details.getByRole('link', { name: 'Open account' }),
+    ).toHaveAttribute('href', /\/users\//);
 });
 
 test('signing in again cancels the deletion', async ({ page }) => {
