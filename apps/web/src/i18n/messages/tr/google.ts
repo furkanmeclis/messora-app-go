@@ -9,6 +9,7 @@ const google: Messages['google'] = {
         settings: 'Google',
     },
     common: {
+        breakdown: 'Neye göre',
         refresh: 'Yeniden oku',
         updated: 'Google’dan alındı: {time}',
         settings: 'Bağlantı ayarları',

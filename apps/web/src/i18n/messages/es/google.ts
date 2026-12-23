@@ -9,6 +9,7 @@ const google: Messages['google'] = {
         settings: 'Google',
     },
     common: {
+        breakdown: 'Desglose por',
         refresh: 'Volver a leer',
         updated: 'De Google a las {time}',
         settings: 'Configuración de la conexión',

@@ -73,6 +73,7 @@ test('the Google section, from connecting to publishing', async ({ page }) => {
     await expect(
         page.getByTestId('google-live').getByTestId('value'),
     ).toHaveText('6');
+    await page.getByTestId('by-campaigns').click();
     await expect(page.getByTestId('google-campaigns')).toContainText(
         'spring-whatsapp-api',
     );

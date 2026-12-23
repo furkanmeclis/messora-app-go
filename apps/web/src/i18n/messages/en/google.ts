@@ -7,6 +7,7 @@ const google = {
         settings: 'Google',
     },
     common: {
+        breakdown: 'Broken down by',
         refresh: 'Read again',
         updated: 'From Google at {time}',
         settings: 'Connection settings',
