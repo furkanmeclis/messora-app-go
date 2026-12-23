@@ -165,6 +165,11 @@ const inbox: Messages['inbox'] = {
             'No hay plantillas aprobadas. Sincronice las plantillas en la configuración del canal.',
         chooseTemplate: 'Elegir una plantilla',
         sendTemplate: 'Enviar plantilla',
+        fillIn: 'Rellenar',
+        templateFor:
+            'Para {name}. La vista previa muestra el mensaje tal como llegará.',
+        missing:
+            'Este cliente no tiene valor para: {fields}. Escriba un texto o rellene «Si está vacío».',
     },
     panel: {
         customer: 'Cliente',

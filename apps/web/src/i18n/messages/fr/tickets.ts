@@ -23,6 +23,7 @@ const tickets: Messages['tickets'] = {
         updated: 'Mis à jour',
         nobody: 'Personne',
         noDepartment: 'Aucun service',
+        created: 'Ouvert',
     },
     statuses: {
         open: 'Ouvert',
@@ -46,11 +47,18 @@ const tickets: Messages['tickets'] = {
         sent: 'Message envoyé.',
         windowClosed:
             'La fenêtre de 24 heures est fermée : seul un modèle peut être envoyé.',
+        noNumber: 'Aucun numéro WhatsApp n’est connecté.',
     },
     notes: {
         title: 'Notes',
         add: 'Ajouter une note',
         empty: 'Aucune note pour l’instant.',
+        one: 'Note',
+        placeholder:
+            'Écrivez pour votre équipe. Mentionnez un département avec @code.',
+        audience: 'Qui peut la lire',
+        everyone: 'Visible par toute l’équipe',
+        onlyDepartment: 'Seulement {name}',
     },
     events: {
         title: 'Historique',
@@ -65,6 +73,28 @@ const tickets: Messages['tickets'] = {
         note_added: 'a ajouté une note',
         archive_moved: 'déplacé depuis un service archivé',
         system: 'Messora',
+        someone: 'quelqu’un d’autre',
+    },
+    unassigned: 'Non attribués',
+    search: 'Rechercher numéro, sujet ou client',
+    emptyHint:
+        'Ouvrez-en un depuis une conversation quand une demande doit être suivie.',
+    noMatch: 'Aucun ticket ne correspond à ces filtres.',
+    clearFilters: 'Effacer les filtres',
+    details: 'Détails',
+    others: 'Autres tickets de ce client',
+    lastMessages: 'Derniers messages',
+    openConversation: 'Ouvrir la conversation',
+    any: {
+        status: 'Tous les statuts',
+        priority: 'Toutes les priorités',
+        department: 'Tous les départements',
+    },
+    actions: {
+        resolve: 'Marquer comme résolu',
+        close: 'Fermer le ticket',
+        reopen: 'Rouvrir',
+        editSubject: 'Modifier le sujet',
     },
 };
 export default tickets;

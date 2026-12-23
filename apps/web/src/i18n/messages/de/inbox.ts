@@ -166,6 +166,11 @@ const inbox: Messages['inbox'] = {
             'Keine genehmigten Vorlagen. Synchronisieren Sie Vorlagen in den Kanaleinstellungen.',
         chooseTemplate: 'Vorlage auswählen',
         sendTemplate: 'Vorlage senden',
+        fillIn: 'Ausfüllen',
+        templateFor:
+            'An {name}. Die Vorschau zeigt die Nachricht so, wie sie ankommt.',
+        missing:
+            'Für diesen Kunden fehlt: {fields}. Geben Sie stattdessen einen Text ein oder füllen Sie „Falls leer“ aus.',
     },
     panel: {
         customer: 'Kunde',

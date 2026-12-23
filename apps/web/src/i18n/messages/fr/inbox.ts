@@ -167,6 +167,10 @@ const inbox: Messages['inbox'] = {
             'Aucun modèle approuvé. Synchronisez les modèles dans les paramètres du canal.',
         chooseTemplate: 'Choisir un modèle',
         sendTemplate: 'Envoyer le modèle',
+        fillIn: 'Remplir',
+        templateFor: 'À {name}. L’aperçu montre le message tel qu’il arrivera.',
+        missing:
+            'Ce client n’a pas de valeur pour : {fields}. Saisissez un texte ou remplissez « Si vide ».',
     },
     panel: {
         customer: 'Client',

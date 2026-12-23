@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useLocale, useT } from '@/i18n/client';
 import { windowLabel } from '@/lib/sla';
 import type { Schemas } from '@/lib/types';
-import { ClockBadge } from '../tickets/[id]/ticket-client';
+import { ClockBadge } from '../tickets/ticket-ui';
 import { conversationSLAAction } from '../tickets/actions';
 
 /** The open conversation's SLA clocks and service window (nothing when

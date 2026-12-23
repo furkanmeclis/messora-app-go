@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import {
     useEffect,
     useLayoutEffect,
-    useMemo,
     useRef,
     useState,
     useTransition,
@@ -46,15 +45,10 @@ import { AdReferrals } from '@/components/ad-referrals';
 import { newIdempotencyKey, notify } from '@/components/notify';
 import { useContextMenu } from '@/components/context-menu';
 import { EmojiPicker, preloadEmojiPicker } from '@/components/emoji-picker';
-import {
-    ParamIssues,
-    TemplateParamsEditor,
-} from '@/components/template-params';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Combobox } from '@/components/ui/combobox';
 import {
     Empty,
     EmptyDescription,
@@ -94,19 +88,10 @@ import {
     useFormatTimeLabel,
 } from '@/components/display-preferences';
 import { formatTime } from '@/lib/format';
-import { WhatsAppPreview } from '@/components/whatsapp-preview';
 import { legacyTemplateName } from '@/lib/template-snapshot';
 import { useT } from '@/i18n/client';
 import type { MessageKey, Translate } from '@/i18n/translate';
-import {
-    emptyValues,
-    issuesOf,
-    paramsFromValues,
-    shapeOf,
-    templateKey,
-    type ParamValues,
-    type SampleContact,
-} from '@/lib/templates';
+import type { SampleContact } from '@/lib/templates';
 import { cn } from '@/lib/utils';
 import { isConsentReason } from '@/lib/consent';
 import { fromPhone, importEnd, isEdited } from '@/lib/coexistence';
@@ -143,6 +128,7 @@ import { TransferButton } from './transfer-sheet';
 import { SLABadge } from './sla-badge';
 import { TicketButton } from './ticket-button';
 import { TemplateBubble } from './template-bubble';
+import { TemplateComposer } from './template-composer';
 import {
     ActivityTimeline,
     AutomationRuns,
@@ -2522,154 +2508,17 @@ function ReplyBox({
             </TabsContent>
             <TabsContent value="template">
                 <TemplateComposer
-                    c={c}
+                    phoneNumberId={c.phone_number.id}
+                    optedOut={c.contact.opted_out}
                     templates={templates}
                     contact={contact}
                     pending={pending}
-                    onSend={(reply, done) => send(reply, done)}
+                    onSend={(reply, done) =>
+                        send({ type: 'template', ...reply }, done)
+                    }
                 />
             </TabsContent>
         </Tabs>
-    );
-}
-
-/** Pick a template, fill its values for this customer, see it, send it. */
-function TemplateComposer({
-    c,
-    templates,
-    contact,
-    pending,
-    onSend,
-}: {
-    c: Conversation;
-    templates: Template[];
-    contact: SampleContact;
-    pending: boolean;
-    onSend: (
-        reply: Parameters<typeof replyAction>[1],
-        done: () => void,
-    ) => void;
-}) {
-    const t = useT();
-    const [chosen, setChosen] = useState('');
-    const [values, setValues] = useState<ParamValues>(emptyValues);
-    const [tried, setTried] = useState(false);
-    const template = templates.find((x) => templateKey(x) === chosen);
-    const shape = useMemo(
-        () => (template ? shapeOf(template) : null),
-        [template],
-    );
-    const attributeKeys = Object.keys(contact.attributes ?? {});
-
-    if (c.contact.opted_out) {
-        return (
-            <Alert variant="destructive">
-                <AlertCircle />
-                <AlertDescription>{t('inbox.reply.optedOut')}</AlertDescription>
-            </Alert>
-        );
-    }
-    if (templates.length === 0) {
-        return (
-            <p className="text-sm text-muted-foreground">
-                {t('inbox.reply.noTemplates')}
-            </p>
-        );
-    }
-    const issues = shape ? issuesOf(values, shape) : [];
-    return (
-        <div className="space-y-3">
-            <div className="flex items-center gap-2">
-                <Combobox
-                    className="flex-1"
-                    aria-label={t('inbox.reply.template')}
-                    value={chosen}
-                    onValueChange={(v) => {
-                        setChosen(v);
-                        setValues(emptyValues());
-                        setTried(false);
-                    }}
-                    placeholder={t('inbox.reply.chooseTemplate')}
-                    searchPlaceholder={t('campaigns.wizard.searchTemplates')}
-                    emptyText={t('campaigns.wizard.noTemplateMatch')}
-                    options={templates.map((x) => ({
-                        value: templateKey(x),
-                        label: `${x.name} (${x.language})`,
-                        keywords: `${x.name} ${x.language} ${x.category}`,
-                    }))}
-                />
-                {template && (
-                    <Button
-                        size="icon"
-                        variant="ghost"
-                        aria-label={t('common.close')}
-                        onClick={() => {
-                            setChosen('');
-                            setValues(emptyValues());
-                            setTried(false);
-                        }}
-                    >
-                        <X />
-                    </Button>
-                )}
-            </div>
-            {template && shape && (
-                <div className="@container space-y-2">
-                    {/* Kept short so the conversation stays readable above it. */}
-                    <div className="grid max-h-[34svh] gap-4 overflow-y-auto pr-1 @2xl:grid-cols-[1fr_17rem]">
-                        <div className="space-y-3">
-                            <TemplateParamsEditor
-                                shape={shape}
-                                value={values}
-                                onChange={setValues}
-                                attributeKeys={attributeKeys}
-                                phoneNumberId={c.phone_number.id}
-                            />
-                            {tried && (
-                                <ParamIssues shape={shape} value={values} />
-                            )}
-                        </div>
-                        <WhatsAppPreview
-                            className="@2xl:self-start"
-                            components={template.components}
-                            params={values}
-                            contact={contact}
-                            mediaSrc={
-                                values.mediaPreview ??
-                                values.media?.link ??
-                                shape.exampleMedia
-                            }
-                            mediaName={values.media?.filename}
-                        />
-                    </div>
-                    <div className="flex justify-end">
-                        <Button
-                            disabled={pending}
-                            onClick={() => {
-                                setTried(true);
-                                if (issues.length > 0) return;
-                                onSend(
-                                    {
-                                        type: 'template',
-                                        name: template.name,
-                                        language: template.language,
-                                        params: paramsFromValues(values, shape),
-                                    },
-                                    () => {
-                                        setChosen('');
-                                        setValues(emptyValues());
-                                        setTried(false);
-                                    },
-                                );
-                            }}
-                        >
-                            {pending ? <Spinner /> : <Send />}{' '}
-                            {t('inbox.reply.sendTemplate')}
-                        </Button>
-                    </div>
-                </div>
-            )}
-        </div>
     );
 }
 

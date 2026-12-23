@@ -163,6 +163,11 @@ const inbox: Messages['inbox'] = {
             'Onaylı şablon yok. Şablonları kanal ayarlarından eşitleyin.',
         chooseTemplate: 'Şablon seçin',
         sendTemplate: 'Şablonu gönder',
+        fillIn: 'Doldur',
+        templateFor:
+            'Alıcı: {name}. Önizleme, mesajın ulaşacağı hâlini gösterir.',
+        missing:
+            'Bu müşteride şu bilgi yok: {fields}. Yerine metin yazın ya da “Boşsa” alanını doldurun.',
     },
     panel: {
         customer: 'Müşteri',

@@ -161,6 +161,11 @@ const inbox = {
             'No approved templates. Sync templates in the channel settings.',
         chooseTemplate: 'Choose a template',
         sendTemplate: 'Send template',
+        fillIn: 'Fill in',
+        templateFor:
+            'To {name}. The preview shows the message as it will arrive.',
+        missing:
+            'This customer has no value for: {fields}. Type a text instead, or fill in “If empty”.',
     },
     panel: {
         customer: 'Customer',
