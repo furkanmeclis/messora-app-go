@@ -23,7 +23,7 @@ env:
   DOCKER_BUILD_RECORD_UPLOAD: false
   DOCKER_BUILD_SUMMARY: false
   # Number of ./internal/app shards (the matrix of go-test lists them).
-  APP_SHARDS: "4"
+  APP_SHARDS: "6"
 
 jobs:
   # Pull requests run only the jobs their files need. Pushes to main and
@@ -137,7 +137,7 @@ jobs:
     # HTTP/worker integration suite) runs in APP_SHARDS shards, split by
     # scripts/go-shard.sh. go-coverage checks that the shards ran every test
     # exactly once and merges their coverage.
-    name: Go · tests, race detector (${{ matrix.shard }}${{ matrix.index && format(' {0}/4', matrix.index) || '' }})
+    name: Go · tests, race detector (${{ matrix.shard }}${{ matrix.index && format(' {0}/6', matrix.index) || '' }})
     needs: changes
     if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-latest
@@ -151,6 +151,8 @@ jobs:
           - { shard: app, index: 2 }
           - { shard: app, index: 3 }
           - { shard: app, index: 4 }
+          - { shard: app, index: 5 }
+          - { shard: app, index: 6 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

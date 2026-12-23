@@ -28,6 +28,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/extensions/builtin"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing"
@@ -355,11 +356,13 @@ func (s *Service) MePlan(ctx context.Context, id uuid.UUID) *api.MePlan {
 			out.Features = append(out.Features, api.PlanFeature(f))
 		}
 	}
-	// The built-in extensions' states: a locked module points to the
-	// Market with what to do there.
+	// Every built-in extension's state, not only those that replaced a plan
+	// feature: the panel's menus show an extension's pages from it, and a
+	// locked module points to the Market with what to do there.
 	if plan.Extensions != nil {
-		ext := make(map[string]api.MePlanExtensions, len(entitlements.MatrixKeys()))
-		for _, k := range entitlements.MatrixKeys() {
+		keys := builtin.Keys()
+		ext := make(map[string]api.MePlanExtensions, len(keys))
+		for _, k := range keys {
 			ext[k] = api.MePlanExtensions(plan.Extension(k))
 		}
 		out.Extensions = &ext

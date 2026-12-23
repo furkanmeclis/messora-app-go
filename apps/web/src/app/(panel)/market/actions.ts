@@ -45,7 +45,8 @@ export async function installExtensionAction(
             ).data,
         t('market.install.done', { name }),
     );
-    revalidatePath('/market', 'layout');
+    // The panel's menus list the installed extensions' pages.
+    revalidatePath('/', 'layout');
     return res;
 }
 
@@ -70,7 +71,8 @@ export async function uninstallExtensionAction(
             ).data,
         t('market.uninstall.done', { name }),
     );
-    revalidatePath('/market', 'layout');
+    // The panel's menus list the installed extensions' pages.
+    revalidatePath('/', 'layout');
     return res;
 }
 

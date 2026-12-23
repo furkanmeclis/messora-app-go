@@ -115,6 +115,15 @@ export default async function ExtensionPage({ params }: Params) {
                   )
               ).data
             : [];
+    // Departments start working only once their setup is finished.
+    const departmentsSetUp =
+        key === 'departments' &&
+        ext.installation &&
+        can(me, 'departments.manage')
+            ? await api<Schemas['DepartmentSettings']>('/departments/settings')
+                  .then((r) => !!r.data.setup_completed_at)
+                  .catch(() => null)
+            : null;
     return (
         <>
             <PageHeading
@@ -126,6 +135,21 @@ export default async function ExtensionPage({ params }: Params) {
                             <Button asChild>
                                 <Link href="/settings/iys">
                                     {t('iys.openSettings')}
+                                </Link>
+                            </Button>
+                        )}
+                        {departmentsSetUp !== null && (
+                            <Button asChild>
+                                <Link
+                                    href={
+                                        departmentsSetUp
+                                            ? '/departments'
+                                            : '/departments/setup'
+                                    }
+                                >
+                                    {departmentsSetUp
+                                        ? t('departments.title')
+                                        : t('departments.openSetup')}
                                 </Link>
                             </Button>
                         )}

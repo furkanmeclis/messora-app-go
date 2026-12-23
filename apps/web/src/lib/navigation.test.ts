@@ -98,3 +98,17 @@ test('pages of an extension show only while it is installed', () => {
     assert.equal(by('ai-profiles').extension, 'ai-agents');
     assert.equal(by('ai-assistant').extension, 'ai-assistant');
 });
+
+test('departments and tickets show once their extensions are installed', () => {
+    const perms = ['departments.read', 'tickets.read'];
+    const shown = (states: Record<string, string>) =>
+        ids(visibleNav(perms, false, [], states)).filter(
+            (id) => id === 'departments' || id === 'tickets',
+        );
+    assert.deepEqual(shown({}), []);
+    assert.deepEqual(shown({ departments: 'active' }), ['departments']);
+    assert.deepEqual(
+        shown({ departments: 'active', 'departments-tickets': 'active' }),
+        ['departments', 'tickets'],
+    );
+});
