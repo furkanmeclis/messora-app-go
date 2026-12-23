@@ -54,6 +54,9 @@ func TestPlatformOverviewAndInsight(t *testing.T) {
 		t.Fatalf("series: %d days", len(s))
 	}
 
+	// The figures are of a customer: the platform's own workspace never counts.
+	own := h.tenantID
+	h = h.tenant("firma")
 	token, phoneID := h.connect()
 	const day = 24 * time.Hour
 	h.storedMessages(phoneID, "+905550000001", 3, "inbound", "received", 0)
@@ -70,6 +73,10 @@ func TestPlatformOverviewAndInsight(t *testing.T) {
 	// A new message of a counted day is picked up by the next run.
 	h.storedMessages(phoneID, "+905550000001", 1, "inbound", "received", 0)
 	if _, err := h.svc.platform.CountActivity(ctx, h.sys); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := h.owner.Exec(ctx, `INSERT INTO tenant_activity_daily (tenant_id, day, inbound, outbound, failed) VALUES ($1, current_date - 1, 500, 500, 9)`, own); err != nil {
 		t.Fatal(err)
 	}
 
@@ -181,6 +188,66 @@ func TestPlatformOverviewAndInsight(t *testing.T) {
 	}
 	if s := strings.Join(kinds, " "); !strings.Contains(s, "ticket") || !strings.Contains(s, "payment") || !strings.Contains(s, "company_created") {
 		t.Fatalf("recent: %s", s)
+	}
+
+	// The parts the page reads one by one, for a chosen range.
+	r = h.adminDo(call{method: "GET", path: "/overview/attention"})
+	h.expect(r, 200, "")
+	if k := r.list()[0].(map[string]any)["kind"]; k != "my_tickets" {
+		t.Fatalf("attention: %s", r.raw)
+	}
+	r = h.adminDo(call{method: "GET", path: "/overview/recent"})
+	h.expect(r, 200, "")
+	if len(r.list()) != len(kinds) {
+		t.Fatalf("recent: %s", r.raw)
+	}
+	date := func(ago int) string { return time.Now().AddDate(0, 0, -ago).Format(time.DateOnly) }
+	r = h.adminDo(call{method: "GET", path: "/overview/activity?from=" + date(50) + "&to=" + date(20)})
+	h.expect(r, 200, "")
+	if d := r.data(); len(d["series"].([]any)) != 31 || len(d["previous_series"].([]any)) != 31 || d["previous_from"] != date(81) || d["previous_to"] != date(51) {
+		t.Fatalf("range: %s", r.raw)
+	}
+	if now, before := metric(r, "messages"); now != 4 || before != 0 {
+		t.Fatalf("messages of the range: %v, before %v", now, before)
+	}
+	if v := r.data()["metrics"].(map[string]any)["revenue"]; v != "1000.00" {
+		t.Fatalf("revenue of the range: %v", v)
+	}
+	r = h.adminDo(call{method: "GET", path: "/overview/top-companies"})
+	h.expect(r, 200, "")
+	if l := r.list(); len(l) != 1 || l[0].(map[string]any)["tenant"].(map[string]any)["slug"] != "firma" || l[0].(map[string]any)["messages"].(map[string]any)["value"] != 7.0 {
+		t.Fatalf("top companies: %s", r.raw)
+	}
+
+	// Revenue: a card payment in test mode and the platform's own payments
+	// do not count; a refund is told apart; the currencies never add up.
+	if _, err := h.owner.Exec(ctx, `WITH c AS (SELECT id, tenant_id, proforma_id FROM card_payments WHERE merchant_oid = 'OID0000011'),
+		refund AS (INSERT INTO card_refunds (tenant_id, card_payment_id, amount_kurus, reason, status, reference_no)
+			SELECT tenant_id, id, 4800, 'goodwill', v.status, v.ref FROM c, (VALUES ('succeeded', 'R1'), ('failed', 'R2')) v(status, ref)),
+		test AS (INSERT INTO card_payments (currency, tenant_id, proforma_id, merchant_oid, kind, status, amount_kurus, attempt, test_mode)
+			SELECT 'USD', tenant_id, proforma_id, 'OID0000012', 'recurring', 'failed', 99900, 2, true FROM c RETURNING id, tenant_id, proforma_id)
+		INSERT INTO billing_payments (currency, tenant_id, proforma_id, source, amount_kurus, received_on, card_payment_id)
+		SELECT 'USD', tenant_id, proforma_id, 'card', 99900, current_date - 1, id FROM test`); err != nil {
+		t.Fatal(err)
+	}
+	r = h.adminDo(call{method: "GET", path: "/billing/revenue"})
+	h.expect(r, 200, "")
+	cur := r.data()["currencies"].([]any)
+	if len(cur) != 2 {
+		t.Fatalf("currencies: %s", r.raw)
+	}
+	usd, lira := cur[0].(map[string]any), cur[1].(map[string]any)
+	if usd["currency"] != "USD" || usd["collected"] != "1548.00" || usd["previous_collected"] != "1000.00" || usd["refunded"] != "48.00" ||
+		len(usd["sources"].([]any)) != 2 || usd["sources"].([]any)[0].(map[string]any)["key"] != "card" || usd["companies"].(map[string]any)["value"] != 1.0 {
+		t.Fatalf("dollars: %s", r.raw)
+	}
+	if lira["currency"] != "TRY" || lira["collected"] != "700.00" || lira["kinds"].([]any)[0].(map[string]any)["key"] != "ai_credits" ||
+		len(lira["top_companies"].([]any)) != 1 {
+		t.Fatalf("lira: %s", r.raw)
+	}
+	for _, q := range []string{"?from=" + date(1) + "&to=" + date(5), "?from=2020-01-01"} {
+		h.expect(h.adminDo(call{method: "GET", path: "/billing/revenue" + q}), 422, "VALIDATION_ERROR")
+		h.expect(h.adminDo(call{method: "GET", path: "/overview/activity" + q}), 422, "VALIDATION_ERROR")
 	}
 
 	// The company's page.

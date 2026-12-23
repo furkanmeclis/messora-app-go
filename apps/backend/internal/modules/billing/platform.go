@@ -262,6 +262,9 @@ func (s *Service) PlatformOverview(ctx context.Context) (api.PlatformBillingOver
 	var mrr, mrrTRY, open, openTRY int64
 	var out api.PlatformBillingOverview
 	for _, r := range rows {
+		if r.ID == tenant.DefaultID {
+			continue // the platform's own workspace is not a customer
+		}
 		switch r.SubscriptionStatus {
 		case StatusTrial:
 			out.Counts.Trial++
