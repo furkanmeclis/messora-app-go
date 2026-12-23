@@ -13,6 +13,7 @@ import {
     LifeBuoy,
     Megaphone,
     Network,
+    Ticket,
     Phone,
     Puzzle,
     ScrollText,
@@ -81,6 +82,15 @@ export const NAV: NavItem[] = [
         permission: 'departments.read',
         group: 'workspace',
         extension: 'departments',
+    },
+    {
+        id: 'tickets',
+        href: '/tickets',
+        label: 'nav.tickets',
+        icon: Ticket,
+        permission: 'tickets.read',
+        group: 'workspace',
+        extension: 'departments-tickets',
     },
     {
         id: 'contacts',

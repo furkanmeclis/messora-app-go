@@ -326,3 +326,23 @@ export async function getMyStatusAction(): Promise<
         async () => (await api<Schemas['MemberStatus']>('/me/status')).data,
     );
 }
+
+/** Replaces a department's SLA targets. */
+export async function saveSLAPoliciesAction(
+    departmentId: string,
+    policies: Schemas['SLAPolicy'][],
+): Promise<ActionResult<Schemas['SLAPolicy'][]>> {
+    const t = await getT();
+    const r = await runAction(
+        async () =>
+            (
+                await api<Schemas['SLAPolicy'][]>(
+                    `/departments/${departmentId}/sla-policies`,
+                    { method: 'PUT', body: { policies } },
+                )
+            ).data,
+        t('sla.saved'),
+    );
+    refresh();
+    return r;
+}

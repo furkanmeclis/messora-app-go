@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
 import { notFound } from 'next/navigation';
 import { getT } from '@/i18n/server';
 import { api, ApiError } from '@/lib/server/api';
@@ -54,6 +56,13 @@ export default async function DepartmentPage({
             <PageHeading
                 title={department.name}
                 description={`@${department.code}`}
+                actions={
+                    <Button variant="outline" asChild>
+                        <Link href={`/departments/${department.id}/sla`}>
+                            {t('sla.title')}
+                        </Link>
+                    </Button>
+                }
             />
             <DepartmentClient
                 department={department}

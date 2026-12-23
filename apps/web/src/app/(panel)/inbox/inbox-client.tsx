@@ -140,6 +140,8 @@ import { shouldDropRow, type DropEvent } from '@/lib/inbox-departments';
 import { useInboxDepartments } from './departments-context';
 import { RoutingBadge, TakeButton } from './routing-badge';
 import { TransferButton } from './transfer-sheet';
+import { SLABadge } from './sla-badge';
+import { TicketButton } from './ticket-button';
 import { TemplateBubble } from './template-bubble';
 import {
     ActivityTimeline,
@@ -1932,6 +1934,8 @@ function ConversationActions({
         options.set(c.assignee.id, c.assignee.name);
     return (
         <div className="flex items-center gap-2">
+            <SLABadge conversationId={c.id} />
+            <TicketButton c={c} />
             <TransferButton c={c} />
             <Select
                 value={c.assignee?.id ?? 'none'}
