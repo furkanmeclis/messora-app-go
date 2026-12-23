@@ -235,19 +235,19 @@ func TestMediaLibrary(t *testing.T) {
 		h.expect(r, 201, "")
 		id := r.data()["id"].(string)
 		h.expect(rename(agent, "Belgeler/2027", "Agent"), 403, "FORBIDDEN")
-		h.expect(rename(owner, "Belgeler/2027", "Arşiv"), 200, "")
+		h.expect(rename(owner, "Belgeler/2027", "Dosyalar"), 200, "")
 		f := folders(agent)
-		if f["Arşiv/Sozlesme"] != 1 || f["Belgeler/2027x"] != 0 || len(f) != len(before)+3 {
+		if f["Dosyalar/Sozlesme"] != 1 || f["Belgeler/2027x"] != 0 || len(f) != len(before)+3 {
 			t.Fatalf("after rename: %v", f)
 		}
-		h.expect(rename(owner, "Arşiv", strings.Repeat("a", 118)), 422, "")
+		h.expect(rename(owner, "Dosyalar", strings.Repeat("a", 118)), 422, "")
 		// Removing keeps the files: they go one folder up.
-		h.expect(remove(agent, "Arşiv/Sozlesme"), 403, "FORBIDDEN")
-		h.expect(remove(owner, "Arşiv/Sozlesme"), 204, "")
-		if ids := h.libIDs(owner, "?folder="+url.QueryEscape("Arşiv")); len(ids) != 1 || ids[0] != id {
+		h.expect(remove(agent, "Dosyalar/Sozlesme"), 403, "FORBIDDEN")
+		h.expect(remove(owner, "Dosyalar/Sozlesme"), 204, "")
+		if ids := h.libIDs(owner, "?folder="+url.QueryEscape("Dosyalar")); len(ids) != 1 || ids[0] != id {
 			t.Fatalf("moved files: %v", ids)
 		}
-		h.expect(remove(owner, "Arşiv"), 204, "")
+		h.expect(remove(owner, "Dosyalar"), 204, "")
 		if ids := h.libIDs(owner, "?folder="); !slices.Contains(ids, id) || slices.Contains(ids, bannerID) {
 			t.Fatalf("files in no folder: %v", ids)
 		}
