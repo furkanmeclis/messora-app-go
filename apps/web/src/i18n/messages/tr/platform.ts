@@ -1,6 +1,47 @@
 import type { Messages } from '../en';
 
 const platform: Messages['platform'] = {
+    iys: {
+        nav: 'İYS',
+        title: 'İYS zorunluluğu',
+        description:
+            'Türkiye (+90) numaralarına pazarlama şablonlarının İYS eklentisi ya da kayıtlı izin gerektirip gerektirmediği ve hangi şirketlerin muaf olduğu.',
+        requirement: 'Zorunluluk',
+        requirementHint:
+            'Açık: İYS eklentisi olmayan bir şirket +90 numaralara pazarlama şablonunu yalnızca kayıtlı izni olanlara gönderir. Varsayılan olarak kapalı.',
+        on: 'Açık',
+        off: 'Kapalı',
+        turnOn: 'Zorunluluğu aç',
+        turnOff: 'Zorunluluğu kapat',
+        turnOnWarning:
+            'İYS eklentisi ya da muafiyeti olmayan her şirket için kayıtlı izni olmayan +90 numaralara pazarlama hemen durur.',
+        exemptCount: '{n} şirket muaf.',
+        saved: 'İYS zorunluluğu değiştirildi',
+        exemptions: 'Muaf şirketler',
+        exemptionsHint:
+            'Bir şirketi kendi sayfasından muaf tutun (Ayarlar sekmesi).',
+        noExemptions: 'Muaf şirket yok.',
+        tenantTitle: 'İYS',
+        required: 'İYS gerekli',
+        notRequired: 'İYS gerekli değil',
+        exempt: 'Muaf',
+        configured: 'Bağlantı test edildi',
+        extension: 'Eklenti: {state}',
+        states: {
+            active: 'etkin',
+            not_installed: 'kurulu değil',
+            not_entitled: 'dahil değil',
+            paused: 'duraklatıldı',
+            requires_inactive: 'başka bir eklenti gerekiyor',
+            none: 'yok',
+        },
+        reason: 'Neden: {reason}',
+        exemptAction: 'İYS’den muaf tut',
+        unexempt: 'Muafiyeti kaldır',
+        exemptHint: 'Platformun ve şirketin denetim kayıtlarına yazılır.',
+        exempted: 'Şirket İYS’den muaf tutuldu',
+        unexempted: 'Muafiyet kaldırıldı',
+    },
     name: 'Platform yönetimi',
     nav: {
         techProvider: 'Meta Tech Provider',

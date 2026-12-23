@@ -72,6 +72,10 @@ push or e-mail) but the notification center does not list it.
 | `sla.warning` | departments | on / on / off | — | an SLA target (first response, next response, resolution) is due within the department's `warn_before_minutes` (departments-sla): to the conversation's or ticket's assignee, and 5 minutes later to the department's leads when it is still not met. Six languages |
 | `sla.breached` | departments | on / on / on | — | an SLA target passed: to the assignee and the department's leads, once; the breach stays even after a late answer. Six languages |
 | `conversation.window_closing` | departments | on / on / off | once per customer message | the customer's 24-hour window of an open conversation closes within two hours (departments-sla): to its assignee. Wall-clock time, never an SLA breach. Six languages |
+| `iys.opt_out` | compliance | on / off / on | 1 h | a +90 contact stopped marketing; a report is queued or awaits approval ([IYS.md](IYS.md)) |
+| `iys.report_due` | compliance | on / on / on | 24 h | reports awaiting approval one business day before their deadline, once per report |
+| `iys.report_failed` | compliance | on / on / on | — | a report failed three times |
+| `iys.connection_failed` | compliance | on / on / on | 24 h | the integrator refused the credentials; the connection is unverified |
 
 Adding a kind: a `Def` in `catalog.go` (category, defaults, window, TR/EN
 words with `{param}` placeholders and `{count}`), its label in the panel's

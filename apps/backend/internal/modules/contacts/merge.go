@@ -77,8 +77,12 @@ var mergeRepoints = []struct{ table, sql string }{
 		SELECT tenant_id, $1, reason, created_at FROM partner_contact_opt_outs WHERE contact_id = $2 ON CONFLICT DO NOTHING`},
 	{"contact_referrals", `UPDATE contact_referrals SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
 	{"messages", `UPDATE messages SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
+	// İYS reports keep their phone number; the kept contact owns them.
+	{"iys_reports", `UPDATE iys_reports SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
 	{"contact_merge_snapshots", `UPDATE contact_merge_snapshots SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
 	{"conversation_transfers", `UPDATE conversation_transfers SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
+	// Tickets (departments-tickets) belong to the kept contact.
+	{"tickets", `UPDATE tickets SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
 }
 
 // mergeOwnHandling are the tables that refer to contacts and are merged by
@@ -94,7 +98,8 @@ var conversationRepoints = []struct{ table, id string }{
 	{"contact_field_sources", ""}, // no id: one row per contact and field
 	{"conversation_activity", "id"}, {"conversation_ai_drafts", "id"}, {"conversation_events", "id"},
 	{"conversation_handoffs", "id"}, {"conversation_notes", "id"},
-	{"conversation_transfers", "id"}, {"conversation_access_grants", "id"},
+	{"conversation_transfers", "id"}, {"conversation_access_grants", "id"}, {"tickets", "id"},
+	{"deferred_inbound_messages", ""}, // no id: keyed by message
 }
 
 // MergeHandledTables lists the tables a merge moves off the dropped

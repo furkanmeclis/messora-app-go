@@ -15,6 +15,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/departments"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/iys"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/offers"
@@ -38,6 +39,8 @@ func PeriodicJobs() []scheduler.Job {
 		{Name: "identity_cleanup", Every: time.Hour, TaskType: queue.TypeIdentityCleanup},
 		{Name: "campaigns_due", Every: time.Minute, TaskType: campaigns.TypeStartDue},
 		{Name: "campaign_reaper", Every: time.Minute, TaskType: campaigns.TypeReaper},
+		// İYS: send due opt-out reports, escalate those near the deadline.
+		{Name: "iys_reports", Every: 15 * time.Minute, TaskType: iys.TypeReportsTick},
 		{Name: "campaign_analytics_reconcile", Every: 5 * time.Minute, TaskType: campaigns.TypeAnalyticsReconcile},
 		{Name: "offers_tick", Every: time.Minute, TaskType: offers.TypeTick},
 		{Name: "automation_reaper", Every: time.Minute, TaskType: automation.TypeReaper},

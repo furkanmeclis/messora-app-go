@@ -96,6 +96,19 @@ func TestSourceWithoutPool(t *testing.T) {
 	}
 }
 
+func TestIYSRequirementDefaultsOff(t *testing.T) {
+	if Defaults().IYS.Required {
+		t.Fatal("İYS requirement on by default")
+	}
+	s := Decode(map[string][]byte{KeyIYS: []byte(`{"required":true}`)})
+	if !s.IYS.Required {
+		t.Fatal("stored İYS requirement not read")
+	}
+	if Decode(map[string][]byte{KeyIYS: []byte(`nope`)}).IYS.Required {
+		t.Fatal("a broken row turned the requirement on")
+	}
+}
+
 // The KVKK disclosure (shown to people in Türkiye) has a default address,
 // checked like the other legal links.
 func TestLegalKVKKDefault(t *testing.T) {

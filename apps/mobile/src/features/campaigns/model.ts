@@ -332,6 +332,8 @@ export type WizardState = {
      * campaign when it ends.
      */
     offer?: Schemas['Offer'];
+    /** Turkish numbers without recorded marketing consent are skipped. */
+    consentedOnly?: boolean;
 };
 
 /** What a linked offer fills in, so the wizard does not ask for it. */
@@ -348,6 +350,11 @@ export function offerFills(o: Schemas['Offer'] | undefined): OfferFills {
 }
 
 export function audienceOf(s: WizardState): Audience | undefined {
+    const a = baseAudience(s);
+    return a && s.consentedOnly ? { ...a, consented_only: true } : a;
+}
+
+function baseAudience(s: WizardState): Audience | undefined {
     if (s.audienceKind === 'all') return { all: true };
     if (!s.audienceId) return undefined;
     switch (s.audienceKind) {
@@ -502,6 +509,7 @@ const PAUSE_REASONS = [
     'template_unavailable',
     'spam_protection',
     'quiet_hours',
+    'iys_unavailable',
     'subscription_read_only',
     // Legacy: the message balance is retired (companies pay Meta themselves),
     // but campaigns it paused before the retirement still carry this reason.

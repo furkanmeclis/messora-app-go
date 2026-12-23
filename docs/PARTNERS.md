@@ -326,7 +326,9 @@ In one transaction, in this order:
    nothing: credits `free`);
 8. the workspace is not read-only (`402 SUBSCRIPTION_READ_ONLY`) and the
    recipient's consent is checked as for every send (`422 CONTACT_OPTED_OUT`, `CONTACT_UNDELIVERABLE`,
-   `MARKETING_STOPPED`), and the message is queued through the existing sender
+   `MARKETING_STOPPED`; for a marketing template to a +90 number also the İYS
+   rule of docs/IYS.md: `409 IYS_EXTENSION_REQUIRED`, `422 IYS_REFUSED`,
+   `503 IYS_UNAVAILABLE`), and the message is queued through the existing sender
    (`messaging.QueueTx`, source `partner`: consent, contact quota, the send
    gate, the queue, the per-number pacing and Meta's errors apply as for
    every send) and the send is recorded in `partner_messages`.
@@ -456,6 +458,15 @@ global) or from one. Sends check both.
   another contact takes it. The two are one opt-out in the list, and
   `DELETE` with the phone removes both. Partner sends themselves always name
   a phone.
+
+### İYS
+
+Partner sends are queued through `messaging.QueueTx`, so the İYS rule
+([IYS.md](IYS.md)) applies to them like to every other send: a marketing
+template to a `+90` number is refused with 409 `IYS_EXTENSION_REQUIRED`
+when the platform requires İYS and the provider's company has neither the
+İYS extension nor the recipient's recorded marketing consent, and 422
+`IYS_REFUSED` when İYS records a refusal.
 
 ## Low credit
 

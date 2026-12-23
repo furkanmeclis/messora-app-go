@@ -13,6 +13,7 @@ const settingsNav = {
     },
     items: {
         approvals: 'Approvals',
+        iys: 'İYS',
         general: 'General',
         regional: 'Language and time',
         team: 'Team and roles',
@@ -47,6 +48,11 @@ const settingsNav = {
         approvals: {
             title: 'Approvals',
             description: 'Template requests waiting for an owner or admin.',
+        },
+        iys: {
+            title: 'İYS',
+            description:
+                'Türkiye’s message management system: consent checks and opt-out reports for Turkish (+90) numbers.',
         },
         mcp: {
             title: 'Connected apps',

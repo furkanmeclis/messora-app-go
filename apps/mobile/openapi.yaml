@@ -3369,8 +3369,9 @@ components:
             channel_disconnected (its WhatsApp account is disconnected; it goes on
             by itself after the reconnect), template_unavailable (after a reconnect
             its template is missing or not approved), contact_limit (the plan''s contact
-            limit is full and the next recipient would be a new contact) … (license_restricted
-            on campaigns paused by the former licence check)'
+            limit is full and the next recipient would be a new contact), iys_unavailable
+            (İYS could not be asked while collecting recipients; resume to try again)
+            … (license_restricted on campaigns paused by the former licence check)'
           type:
             - string
             - "null"
@@ -3830,13 +3831,18 @@ components:
       type: object
     CampaignAudience:
       additionalProperties: false
-      description: Exactly one of the properties.
-      maxProperties: 1
+      description: Exactly one of the sources (every property but consented_only).
+      maxProperties: 2
       minProperties: 1
       properties:
         all:
           enum:
             - true
+          type: boolean
+        consented_only:
+          description: Send only to people who have marketing consent recorded in
+            Messora (Turkish +90 numbers; others are unaffected). The others are skipped
+            with the reason iys_no_consent.
           type: boolean
         contact_ids:
           description: An explicit list of contacts (e.g. a follow-up to a selection
@@ -4975,8 +4981,8 @@ components:
             - "null"
         reason:
           description: manual, system, messaging_limit, contact_limit, offer_expired,
-            or a later automatic reason (license_restricted on pauses made by the
-            former licence check).
+            iys_unavailable, or a later automatic reason (license_restricted on pauses
+            made by the former licence check).
           type: string
         resume_at:
           format: date-time
@@ -5086,6 +5092,8 @@ components:
         hard_blocked:
           format: int64
           type: integer
+        iys:
+          $ref: '#/components/schemas/CampaignPreflightIys'
         new_contacts:
           description: 'Of eligible: people who do not count towards the plan''s contacts
             yet (imported from a phone, nothing exchanged through Messora). Sending
@@ -5124,6 +5132,60 @@ components:
         - hard_blocked
         - blocked_reasons
         - warned_reasons
+      type: object
+    CampaignPreflightIys:
+      description: The İYS rule for a marketing template; absent for other categories.
+        in_scope counts +90 recipients the consent rules otherwise allow.
+      properties:
+        extension_active:
+          description: The İYS extension is installed and its connection verified.
+          type: boolean
+        in_scope:
+          format: int64
+          type: integer
+        required:
+          description: The platform requires İYS (or recorded consent) for this workspace.
+          type: boolean
+        ret:
+          description: With the extension, İYS records a refusal (blocked).
+          format: int64
+          type: integer
+        suggested:
+          description: The İYS extension is not installed and the audience has +90
+            recipients.
+          type: boolean
+        template_findings:
+          description: With the extension, what the template seems to lack (hints,
+            never a block).
+          items:
+            $ref: '#/components/schemas/IysTemplateFinding'
+          type: array
+        text_version:
+          description: The version of the İYS dialog text; send it back with recordIysGateChoice.
+          type: string
+        unavailable:
+          description: With the extension, not looked up now; they are looked up when
+            the campaign starts.
+          format: int64
+          type: integer
+        unconsented:
+          description: Of in_scope, without recorded marketing consent.
+          format: int64
+          type: integer
+        unknown:
+          description: With the extension, İYS has no record (sent with a warning).
+          format: int64
+          type: integer
+      required:
+        - required
+        - extension_active
+        - in_scope
+        - unconsented
+        - ret
+        - unknown
+        - unavailable
+        - suggested
+        - text_version
       type: object
     CampaignPreflightRequest:
       additionalProperties: false
@@ -10920,6 +10982,80 @@ components:
         - data
         - meta
       type: object
+    IysGateChoiceRequest:
+      additionalProperties: false
+      properties:
+        campaign_id:
+          format: uuid
+          type: string
+        choice:
+          enum:
+            - install
+            - consented_only
+            - dismissed
+          type: string
+        text_version:
+          maxLength: 40
+          minLength: 1
+          type: string
+        unconsented:
+          description: The number of unconsented recipients the dialog showed.
+          format: int64
+          minimum: 0
+          type: integer
+      required:
+        - choice
+        - text_version
+      type: object
+    IysStatus:
+      properties:
+        exempt:
+          description: The platform admin exempted the workspace.
+          type: boolean
+        extension:
+          properties:
+            configured:
+              description: The integrator connection was tested successfully.
+              type: boolean
+            state:
+              description: active, not_installed, not_entitled, paused, requires_inactive;
+                empty without the extension system.
+              type: string
+          required:
+            - state
+            - configured
+          type: object
+        required:
+          description: The platform requires İYS (or recorded consent) for marketing
+            templates to +90 numbers.
+          type: boolean
+        suggested:
+          description: The workspace has Turkish contacts and the extension is not
+            installed.
+          type: boolean
+      required:
+        - required
+        - exempt
+        - extension
+        - suggested
+      type: object
+    IysStatusResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/IysStatus'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    IysTemplateFinding:
+      enum:
+        - missing_trade_name
+        - missing_mersis
+        - missing_opt_out
+        - missing_contact
+      type: string
     LibrarySettings:
       additionalProperties: false
       properties:
@@ -15162,9 +15298,13 @@ components:
           description: A hard block cannot be overridden by any setting.
           type: boolean
         reason:
-          description: 'authentication_needs_phone: one-time code templates need a
-            phone number and the contact has none; no_whatsapp_id: the contact has
-            neither a phone number nor a user id this number can send to.'
+          description: 'iys_required: the platform requires İYS for marketing to +90
+            numbers and the contact has no recorded consent; iys_ret: İYS records
+            a refusal; iys_unknown: İYS has no record (sent with a warning); iys_unavailable:
+            İYS could not be asked; iys_no_consent: skipped by a consented-only audience.
+            authentication_needs_phone: one-time code templates need a phone number
+            and the contact has none; no_whatsapp_id: the contact has neither a phone
+            number nor a user id this number can send to.'
           enum:
             - opted_out
             - meta_marketing_stopped
@@ -15174,6 +15314,11 @@ components:
             - replied_after_opt_out
             - authentication_needs_phone
             - no_whatsapp_id
+            - iys_required
+            - iys_ret
+            - iys_unknown
+            - iys_unavailable
+            - iys_no_consent
           type: string
       required:
         - reason
@@ -22191,7 +22336,12 @@ paths:
         do not count towards the plan''s contacts yet (imported from a phone) count
         once they are written to: a campaign that does not fit is refused with 409
         PLAN_LIMIT_REACHED, and the detail new_contacts says how many of its people
-        are new.'
+        are new. A marketing campaign with Turkish (+90) recipients without recorded
+        marketing consent is refused with 409 IYS_EXTENSION_REQUIRED while the platform
+        requires İYS and the İYS extension is not set up (details: in_scope, unconsented,
+        text_version); set audience.consented_only or set up the extension. While
+        İYS cannot be asked a starting campaign pauses with the reason iys_unavailable
+        and goes on when resumed.'
       operationId: startCampaign
       parameters:
         - $ref: '#/components/parameters/CampaignId'
@@ -26002,6 +26152,60 @@ paths:
       tags:
         - users
       x-mobile: true
+  /iys/gate-choices:
+    post:
+      description: 'The panel and the app call this when a member answers the İYS
+        dialog shown before a campaign: install the extension, send only to people
+        with recorded consent, or close it. Not gated by the extension.'
+      operationId: recordIysGateChoice
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IysGateChoiceRequest'
+        required: true
+      responses:
+        "204":
+          description: Recorded
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - campaigns.start
+      summary: Record what a member chose in the İYS dialog (audited)
+      tags:
+        - iys
+      x-mobile: true
+  /iys/status:
+    get:
+      description: 'Any member. `required`: the platform requires the İYS extension
+        (or recorded consent) for marketing templates to Turkish (+90) numbers; `suggested`:
+        the workspace has +90 contacts and the extension is not installed. Answers
+        whatever the extension''s state.'
+      operationId: getIysStatus
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IysStatusResponse'
+          description: The workspace's İYS state
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Whether İYS applies to the workspace and the extension is set up
+      tags:
+        - iys
+      x-mobile: true
   /library:
     get:
       description: What the library stores (each file once) and the workspace's whole
@@ -26989,7 +27193,11 @@ paths:
         templates (422 TEMPLATE_NEEDS_PHONE), and one WhatsApp gave this number no
         user id for cannot be written to (422 CONTACT_NOT_REACHABLE). While the sending
         number''s WhatsApp account is disconnected nothing is queued (409 channel_disconnected),
-        and messages that were still queued when it happened fail with the same code.'
+        and messages that were still queued when it happened fail with the same code.
+        A marketing template to a Turkish (+90) number follows the İYS rule: 409 IYS_EXTENSION_REQUIRED
+        when the platform requires İYS, the extension is not set up and the contact
+        has no recorded marketing consent; 422 IYS_REFUSED when İYS records a refusal
+        (RET); 503 IYS_UNAVAILABLE when İYS could not be asked (try again later).'
       operationId: sendMessage
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -30684,6 +30892,10 @@ tags:
       and the workspace''s connected apps (the panel).'
     name: mcp
     x-displayName: MCP server
+  - description: 'The İYS extension: Türkiye''s consent register for marketing templates
+      to +90 numbers (the panel; docs/IYS.md).'
+    name: iys
+    x-displayName: İYS
   - description: The mobile app's own sign-in (password, TOTP, Google), token refresh,
       workspace switching and its device (push token).
     name: mobile

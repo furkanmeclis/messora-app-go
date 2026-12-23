@@ -120,6 +120,7 @@ with `WorkspaceLink`. Their "settings" link is `/account/notifications`.
 | `ticket.assigned`, `ticket.customer_replied`, `sla.warning`, `sla.breached` (ticket) | `/tickets/<id>` | `/tickets/<id>` (Departmanlar tickets; push only, `/tickets` is not in the app-link allow-list) |
 | `approval.requested`, `approval.decided` | `/settings/approvals?request=<id>` | `/templates` (my requests; deciding stays on the web) |
 | `security.new_login` | `/account/security` | `/settings/security` |
+| `iys.opt_out`, `iys.report_due`, `iys.report_failed`, `iys.connection_failed` | `/settings/iys`, `/settings/iys#reports` | browser (İYS is managed in the panel). Push opens the notification center. |
 | `plan.limit_approaching`, `plan.limit_reached` | `/settings/plan` | browser from e-mail. Push opens the notification center. |
 | `billing.payment_due`, `billing.payment_failed` | `/settings/billing` | browser from e-mail. Push opens the notification center. |
 | (no link) | `/notifications` | `/notifications` |

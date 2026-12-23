@@ -79,6 +79,8 @@
 - [ ] **Step 3:** Re-check the two legal readings the spec flags (the 250,000-address threshold for direct access; Tebliğ Art. 7(1)/14 on SaaS acting for a brand) against İYS's own published material; write the finding in `docs/IYS.md`. If either reading makes the integrator path (option a) unlawful or impossible, stop and report to the owner before Task 6.
 - [ ] **Step 4:** Commit `docs(iys): verified integrator APIs and scope`.
 
+**Findings (2026-12-22):** recorded in `docs/IYS.md` §3–4. İleti Merkezi verified from its public docs (consent check is one recipient per request; create up to 5,000; no sandbox). NetGSM and direct İYS shapes come from open-source clients and are marked UNVERIFIED; the NetGSM consent-change webhook has no public format, so it is authenticated by a per-company URL token. The integrator path is lawful under Tebliğ Art. 7; the 250,000 threshold is unconfirmed. The plan continues; the platform switch stays off until the UNVERIFIED items are confirmed.
+
 ---
 
 ## Phase 1 — Schema, extension folder, core rule

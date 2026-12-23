@@ -66,6 +66,7 @@ import {
 } from '../../../actions';
 import { CopyField } from '../../copy-field';
 import { DomainDns } from './domain-dns';
+import { TenantIys } from './tenant-iys';
 
 type Tenant = Schemas['PlatformTenantDetail'];
 
@@ -74,6 +75,7 @@ export function TenantSettings({ tenant }: { tenant: Tenant }) {
     return (
         <div className="grid gap-6">
             <Details tenant={tenant} />
+            {tenant.iys && <TenantIys tenantId={tenant.id} iys={tenant.iys} />}
             <Domains tenant={tenant} />
         </div>
     );

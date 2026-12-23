@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
+    BadgeCheck,
     Bell,
     BookOpen,
     Bot,
@@ -63,6 +64,7 @@ const ICONS: Record<string, LucideIcon> = {
     'phone-numbers': Phone,
     'meta-rates': ReceiptText,
     consent: MessageSquareOff,
+    iys: BadgeCheck,
     'campaign-protection': ShieldAlert,
     'quiet-hours': MoonStar,
     'template-defaults': FileCog,

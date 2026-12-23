@@ -33,6 +33,7 @@ import {
 } from '@/ui/kit';
 
 import { useForecast, usePreflight } from './api';
+import { IysReview } from './iys-gate';
 import { count, formatEta, money, percent, type WizardStep } from './model';
 
 /** A number that decides something: what it is, how much, and a note. */
@@ -114,6 +115,8 @@ export function ReviewStep({
     summary,
     onEdit,
     preview,
+    consentedOnly = false,
+    onConsentedOnly,
 }: {
     preflightBody: Schemas['CampaignPreflightRequest'] | null;
     forecastBody: Schemas['CampaignForecastRequest'] | null;
@@ -131,6 +134,9 @@ export function ReviewStep({
     };
     onEdit: (step: WizardStep) => void;
     preview: ReactNode;
+    /** Turkish numbers without recorded consent are skipped. */
+    consentedOnly?: boolean;
+    onConsentedOnly?: (v: boolean) => void;
 }) {
     const { t, intl } = useI18n();
     const { colors, spacing } = useTheme();
@@ -299,6 +305,13 @@ export function ReviewStep({
                               })
                             : undefined
                     }
+                />
+            ) : null}
+            {pf?.iys && onConsentedOnly ? (
+                <IysReview
+                    iys={pf.iys}
+                    consentedOnly={consentedOnly}
+                    onConsentedOnly={onConsentedOnly}
                 />
             ) : null}
             {pf?.blocked ? (

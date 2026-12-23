@@ -143,6 +143,39 @@
     }
   },
   {
+    "slug": "iys-iletimerkezi",
+    "tr": {
+      "title": "İleti Merkezi ile İYS bağlama",
+      "description": "Messora'nın ücretsiz İYS eklentisini İleti Merkezi hesabınızla bağlayın: API anahtarı, hash, İYS ve marka kodları, bağlantı testi ve ret bildirimleri."
+    },
+    "en": {
+      "title": "Connecting İYS with İleti Merkezi",
+      "description": "Connect Messora's free İYS extension to your İleti Merkezi account: API key, hash, İYS and brand codes, the connection test and opt-out reports."
+    }
+  },
+  {
+    "slug": "iys-netgsm",
+    "tr": {
+      "title": "NetGSM ile İYS kontrolü",
+      "description": "Messora'nın ücretsiz İYS eklentisini NetGSM hesabınızla bağlayın; NetGSM'in izin değişikliklerini Messora'ya bildireceği adresi ayarlayın."
+    },
+    "en": {
+      "title": "İYS checks with NetGSM",
+      "description": "Connect Messora's free İYS extension to your NetGSM account and set the address where NetGSM tells Messora about consent changes."
+    }
+  },
+  {
+    "slug": "iys-scope-and-checks",
+    "tr": {
+      "title": "İYS: neyin, ne zaman kontrol edildiği",
+      "description": "Messora'nın İYS eklentisi yalnızca Türkiye'deki müşterilerin +90 numaralarına giden pazarlama şablonlarında çalışır. Ne zaman İYS'ye sorulduğunu, retlerin nasıl bildirildiğini ve neyi yapmadığını öğrenin."
+    },
+    "en": {
+      "title": "İYS: what is checked, and when",
+      "description": "Messora's İYS extension works only on marketing templates to the +90 numbers of customers in Türkiye. Learn when İYS is asked, how opt-outs are reported and what Messora does not do."
+    }
+  },
+  {
     "slug": "mcp-connected-apps",
     "tr": {
       "title": "MCP ile Claude, ChatGPT ve Cursor'ı bağlama",

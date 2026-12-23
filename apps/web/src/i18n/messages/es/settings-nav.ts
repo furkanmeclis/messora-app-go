@@ -15,6 +15,7 @@ const settingsNav: Messages['settingsNav'] = {
     },
     items: {
         approvals: 'Aprobaciones',
+        iys: 'İYS',
         general: 'General',
         regional: 'Idioma y hora',
         team: 'Equipo y roles',
@@ -50,6 +51,11 @@ const settingsNav: Messages['settingsNav'] = {
             title: 'Aprobaciones',
             description:
                 'Solicitudes de plantilla que esperan a un propietario o administrador.',
+        },
+        iys: {
+            title: 'İYS',
+            description:
+                'El sistema turco de gestión de mensajes: comprobaciones de consentimiento y comunicación de bajas para números turcos (+90).',
         },
         mcp: {
             title: 'Aplicaciones conectadas',

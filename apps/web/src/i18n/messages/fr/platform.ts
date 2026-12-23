@@ -1,6 +1,48 @@
 import type { Messages } from '../en';
 
 const platform: Messages['platform'] = {
+    iys: {
+        nav: 'İYS',
+        title: 'Obligation İYS',
+        description:
+            'Si les modèles marketing vers des numéros turcs (+90) exigent l’extension İYS ou un consentement enregistré, et quelles entreprises en sont exemptées.',
+        requirement: 'Obligation',
+        requirementHint:
+            'Activée : une entreprise sans l’extension İYS n’envoie des modèles marketing aux numéros +90 qu’aux personnes ayant un consentement enregistré. Désactivée par défaut.',
+        on: 'Activée',
+        off: 'Désactivée',
+        turnOn: 'Activer l’obligation',
+        turnOff: 'Désactiver l’obligation',
+        turnOnWarning:
+            'Le marketing vers des numéros +90 sans consentement enregistré s’arrête immédiatement pour toute entreprise sans extension İYS ni exemption.',
+        exemptCount: '{n} entreprises sont exemptées.',
+        saved: 'Obligation İYS modifiée',
+        exemptions: 'Entreprises exemptées',
+        exemptionsHint:
+            'Exemptez une entreprise depuis sa page (onglet Réglages).',
+        noExemptions: 'Aucune entreprise n’est exemptée.',
+        tenantTitle: 'İYS',
+        required: 'İYS requis',
+        notRequired: 'İYS non requis',
+        exempt: 'Exemptée',
+        configured: 'Connexion testée',
+        extension: 'Extension : {state}',
+        states: {
+            active: 'active',
+            not_installed: 'non installée',
+            not_entitled: 'non incluse',
+            paused: 'en pause',
+            requires_inactive: 'nécessite une autre extension',
+            none: 'aucune',
+        },
+        reason: 'Raison : {reason}',
+        exemptAction: 'Exempter de l’İYS',
+        unexempt: 'Retirer l’exemption',
+        exemptHint:
+            'Consigné dans les journaux d’audit de la plateforme et de l’entreprise.',
+        exempted: 'Entreprise exemptée de l’İYS',
+        unexempted: 'Exemption retirée',
+    },
     name: 'Administrateur de la plateforme',
     nav: {
         techProvider: 'Meta Tech Provider',

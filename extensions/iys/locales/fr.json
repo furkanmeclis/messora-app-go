@@ -1,0 +1,17 @@
+{
+  "name": "İYS",
+  "summary": "Vérifications İYS pour les messages marketing vers des numéros turcs.",
+  "description": "Pour les modèles marketing envoyés à des numéros turcs (+90), Messora demande à votre propre intégrateur İYS (İleti Merkezi, NetGSM ou votre propre accès à l'API İYS) le statut İYS de chaque destinataire : un refus (RET) n'est pas envoyé, un numéro sans enregistrement est envoyé avec un avertissement. Les désinscriptions WhatsApp peuvent être déclarées à İYS sous trois jours ouvrés, automatiquement ou après votre validation. Les modèles marketing sont vérifiés (raison sociale, numéro MERSİS, coordonnées, ligne de désinscription) et vous pouvez exporter vos preuves de consentement. Seuls les numéros turcs et les modèles marketing sont vérifiés. Votre entreprise reste responsable du consentement.",
+  "privacy.role": "Vous êtes responsable du traitement des données de vos contacts et Messora les traite pour votre compte, comme le reste de votre espace de travail.",
+  "privacy.purpose.status_checks": "Avant qu'un modèle marketing parte vers un numéro turc (+90), Messora demande à votre intégrateur İYS le statut İYS de ce numéro.",
+  "privacy.purpose.opt_out_reports": "Quand un contact turc se désinscrit sur WhatsApp, Messora déclare le numéro à İYS comme refus via votre intégrateur, automatiquement ou après votre validation (désactivable).",
+  "privacy.purpose.consent_changes_in": "Votre intégrateur peut informer Messora des changements İYS de vos numéros ; Messora met seulement à jour le statut İYS affiché et ne modifie jamais le consentement propre du contact.",
+  "privacy.location.your_integrator": "Uniquement l'intégrateur İYS que vous choisissez, ou İYS lui-même",
+  "privacy.purpose.credentials": "Vos identifiants d'intégrateur (chiffrés), conservés jusqu'à ce que vous les supprimiez, même après le retrait de l'extension.",
+  "privacy.purpose.status": "Le dernier statut İYS de chaque numéro vérifié et sa date, pour ne pas redemander le même numéro dans la journée.",
+  "privacy.purpose.reports": "Les désinscriptions déclarées à İYS et leur résultat, comme trace.",
+  "privacy.not.other_parties": "Messora envoie les numéros uniquement à l'intégrateur İYS que vous choisissez, nulle part ailleurs.",
+  "privacy.responsibility": "Votre entreprise est l'expéditeur : vous restez responsable de l'obtention et de l'enregistrement du consentement, du contenu de vos messages et de votre inscription à İYS. Les vérifications réduisent les erreurs ; elles ne remplacent pas vos propres obligations.",
+  "privacy.not.sell": "Messora ne vend jamais vos données et ne les partage pas à des fins publicitaires.",
+  "privacy.not.train": "Messora n'utilise pas vos données pour entraîner des modèles d'IA."
+}

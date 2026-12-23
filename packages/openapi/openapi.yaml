@@ -108,6 +108,9 @@ tags:
   - name: mcp
     x-displayName: MCP server
     description: "Connected AI clients (Claude, ChatGPT, Cursor …): the consent screen and the workspace's connected apps (the panel)."
+  - name: iys
+    x-displayName: İYS
+    description: "The İYS extension: Türkiye's consent register for marketing templates to +90 numbers (the panel; docs/IYS.md)."
   - name: mobile
     x-displayName: Mobile app
     description: "The mobile app's own sign-in (password, TOTP, Google), token refresh, workspace switching and its device (push token)."
@@ -1499,6 +1502,222 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SmtpSettingsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /iys/status:
+    get:
+      operationId: getIysStatus
+      x-mobile: true
+      tags: [iys]
+      summary: Whether İYS applies to the workspace and the extension is set up
+      description: >-
+        Any member. `required`: the platform requires the İYS extension (or recorded consent) for marketing
+        templates to Turkish (+90) numbers; `suggested`: the workspace has +90 contacts and the extension is not
+        installed. Answers whatever the extension's state.
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: The workspace's İYS state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IysStatusResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /iys/templates:
+    get:
+      operationId: listIysTemplateChecks
+      tags: [iys]
+      summary: What İYS-related items the marketing templates seem to lack
+      description: >-
+        Hints only, never a block: whether each marketing template names the sender (trade name), the
+        MERSİS number (companies), a way to opt out and a way to reach the sender. Needs the İYS extension.
+      security: [{ session: [iys.read] }]
+      responses:
+        "200":
+          description: Templates with their findings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IysTemplateCheckListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /iys/evidence:
+    get:
+      operationId: exportIysEvidence
+      tags: [iys]
+      summary: Consent evidence of Turkish numbers as CSV (audited)
+      description: >-
+        One row per +90 contact whose marketing consent, İYS status or İYS report changed in the period
+        (at most 366 days): the consent and its source, time and wording, the channel, the latest İYS status
+        and the latest report. Needs the İYS extension.
+      security: [{ session: [iys.read] }]
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, description: Inclusive., schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: CSV (UTF-8 with header row)
+          content:
+            text/csv:
+              schema: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /iys/gate-choices:
+    post:
+      operationId: recordIysGateChoice
+      x-mobile: true
+      tags: [iys]
+      summary: Record what a member chose in the İYS dialog (audited)
+      description: >-
+        The panel and the app call this when a member answers the İYS dialog shown
+        before a campaign: install the extension, send only to people with recorded
+        consent, or close it. Not gated by the extension.
+      security: [{ session: [campaigns.start] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IysGateChoiceRequest" }
+      responses:
+        "204": { description: Recorded }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /iys/reports:
+    get:
+      operationId: listIysReports
+      tags: [iys]
+      summary: Opt-outs to report to İYS (newest first)
+      description: >-
+        Every WhatsApp opt-out of a Turkish (+90) number while the İYS extension is set up; each must reach İYS
+        within three business days (due_at). Needs the İYS extension.
+      security: [{ session: [iys.read] }]
+      parameters:
+        - { name: state, in: query, schema: { type: string, enum: [awaiting_approval, queued, sent, failed, cancelled] } }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Reports
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IysReportListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /iys/reports/{reportId}/approve:
+    post:
+      operationId: approveIysReport
+      tags: [iys]
+      summary: Send a report to İYS (awaiting approval or failed; audited)
+      security: [{ session: [iys.manage] }]
+      parameters:
+        - { name: reportId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The report, queued
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IysReportResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /iys/reports/{reportId}/cancel:
+    post:
+      operationId: cancelIysReport
+      tags: [iys]
+      summary: Do not send a report (with the reason; audited)
+      security: [{ session: [iys.manage] }]
+      parameters:
+        - { name: reportId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        "200":
+          description: The report, cancelled
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IysReportResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /iys/settings:
+    get:
+      operationId: getIysSettings
+      tags: [iys]
+      summary: The workspace's İYS settings (never a secret)
+      description: Needs the İYS extension (403 EXTENSION_NOT_ACTIVE otherwise).
+      security: [{ session: [iys.read] }]
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IysSettingsResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updateIysSettings
+      tags: [iys]
+      summary: Change the İYS settings (audited; credentials are write-only)
+      description: >-
+        Fields left out keep their value. `credentials` replaces every credential of the provider;
+        `clear_credentials` deletes them. Changing the provider or the credentials needs a new connection test.
+      security: [{ session: [iys.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IysSettingsInput" }
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IysSettingsResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /iys/settings/test:
+    post:
+      operationId: testIysConnection
+      tags: [iys]
+      summary: Test the integrator connection (success marks the settings verified)
+      security: [{ session: [iys.manage] }]
+      responses:
+        "200":
+          description: The outcome
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IysConnectionTestResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         default: { $ref: "#/components/responses/Error" }
 
   /settings/consent:
@@ -3573,7 +3792,12 @@ paths:
         this number no user id for cannot be written to (422 CONTACT_NOT_REACHABLE).
         While the sending number's WhatsApp account is disconnected nothing is
         queued (409 channel_disconnected), and messages that were still queued
-        when it happened fail with the same code.
+        when it happened fail with the same code. A marketing template to a
+        Turkish (+90) number follows the İYS rule: 409 IYS_EXTENSION_REQUIRED
+        when the platform requires İYS, the extension is not set up and the
+        contact has no recorded marketing consent; 422 IYS_REFUSED when İYS
+        records a refusal (RET); 503 IYS_UNAVAILABLE when İYS could not be
+        asked (try again later).
       security: [{ session: [messages.send] }, { apiKey: [messages.send] }]
       parameters:
         - { $ref: "#/components/parameters/IdempotencyKey" }
@@ -5262,7 +5486,13 @@ paths:
         People who do not count towards the plan's contacts yet (imported
         from a phone) count once they are written to: a campaign that does
         not fit is refused with 409 PLAN_LIMIT_REACHED, and the detail
-        new_contacts says how many of its people are new.
+        new_contacts says how many of its people are new. A marketing
+        campaign with Turkish (+90) recipients without recorded marketing
+        consent is refused with 409 IYS_EXTENSION_REQUIRED while the platform
+        requires İYS and the İYS extension is not set up (details: in_scope,
+        unconsented, text_version); set audience.consented_only or set up the
+        extension. While İYS cannot be asked a starting campaign pauses with
+        the reason iys_unavailable and goes on when resumed.
       security: [{ session: [campaigns.start] }, { apiKey: [campaigns.start] }]
       parameters:
         - { $ref: "#/components/parameters/CampaignId" }
@@ -9001,6 +9231,96 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PlatformTenantInsightResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/iys:
+    get:
+      operationId: getPlatformIysSettings
+      tags: [platform]
+      summary: The İYS requirement and how many companies are exempt
+      description: >-
+        When `required` is on, marketing templates to Turkish (+90) numbers without recorded marketing consent need
+        the İYS extension in every company that is not exempt (docs/IYS.md). Off by default.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: The requirement
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformIysSettingsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updatePlatformIysSettings
+      tags: [platform]
+      summary: Turn the İYS requirement on or off (with a reason; audited)
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdatePlatformIysSettingsRequest" }
+      responses:
+        "200":
+          description: The requirement
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformIysSettingsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/iys/exemptions:
+    get:
+      operationId: listPlatformIysExemptions
+      tags: [platform]
+      summary: Companies exempted from the İYS requirement
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Exemptions, newest first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformIysExemptionListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/tenants/{tenantId}/iys-exemption:
+    parameters: [{ $ref: "#/components/parameters/TenantId" }]
+    put:
+      operationId: setPlatformTenantIysExemption
+      tags: [platform]
+      summary: Exempt a company from the İYS requirement (with a reason; audited in both logs)
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IysExemptionRequest" }
+      responses:
+        "200":
+          description: The company's İYS state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformTenantIysResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deletePlatformTenantIysExemption
+      tags: [platform]
+      summary: End a company's İYS exemption (with a reason; audited in both logs)
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - name: reason
+          in: query
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        "200":
+          description: The company's İYS state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformTenantIysResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   /platform/tenants/{tenantId}/suspend:
@@ -13222,7 +13542,10 @@ paths:
         template's company-name variable unless `variables` gives it. The
         `Idempotency-Key` header is required and unique per provider for
         good: the same key returns the first send (`200`), a different
-        request with it is `409 IDEMPOTENCY_KEY_REUSED`. Meta bills its fee
+        request with it is `409 IDEMPOTENCY_KEY_REUSED`. A marketing template
+        to a Turkish (+90) number follows the İYS rule as every send does
+        (`409 IYS_EXTENSION_REQUIRED`, `422 IYS_REFUSED`, `503
+        IYS_UNAVAILABLE`). Meta bills its fee
         for the message to your WhatsApp Business Account, not to Messora.
       security: [{ session: [partner.manage] }, { apiKey: [partner.manage] }, { session: [partner.send] }, { apiKey: [partner.send] }]
       x-messora-feature: partner
@@ -23889,10 +24212,16 @@ components:
     CampaignAudience:
       type: object
       additionalProperties: false
-      description: Exactly one of the properties.
+      description: Exactly one of the sources (every property but consented_only).
       minProperties: 1
-      maxProperties: 1
+      maxProperties: 2
       properties:
+        consented_only:
+          type: boolean
+          description: >-
+            Send only to people who have marketing consent recorded in Messora
+            (Turkish +90 numbers; others are unaffected). The others are
+            skipped with the reason iys_no_consent.
         segment_id: { type: string, format: uuid }
         group_id: { type: string, format: uuid }
         tag_id: { type: string, format: uuid }
@@ -24070,7 +24399,7 @@ components:
         offer_id: { type: [string, "null"], format: uuid, description: The offer the campaign promotes (see Offer). }
         priority: { $ref: "#/components/schemas/CampaignPriority" }
         max_mps: { type: [number, "null"], format: double, description: Rate cap in messages per second; null = its fair share. }
-        paused_reason: { type: [string, "null"], description: "Why it is paused: manual, messaging_limit, offer_expired, channel_disconnected (its WhatsApp account is disconnected; it goes on by itself after the reconnect), template_unavailable (after a reconnect its template is missing or not approved), contact_limit (the plan's contact limit is full and the next recipient would be a new contact) … (license_restricted on campaigns paused by the former licence check)" }
+        paused_reason: { type: [string, "null"], description: "Why it is paused: manual, messaging_limit, offer_expired, channel_disconnected (its WhatsApp account is disconnected; it goes on by itself after the reconnect), template_unavailable (after a reconnect its template is missing or not approved), contact_limit (the plan's contact limit is full and the next recipient would be a new contact), iys_unavailable (İYS could not be asked while collecting recipients; resume to try again) … (license_restricted on campaigns paused by the former licence check)" }
         paused_at: { type: [string, "null"], format: date-time }
         paused_by: { type: [string, "null"], format: uuid }
         resume_at: { type: [string, "null"], format: date-time, description: "When it resumes by itself (limit frees up, or a scheduled resume)." }
@@ -24215,8 +24544,8 @@ components:
       properties:
         reason:
           type: string
-          enum: [opted_out, meta_marketing_stopped, undeliverable, opt_out_requested, consent_unknown, replied_after_opt_out, authentication_needs_phone, no_whatsapp_id]
-          description: "authentication_needs_phone: one-time code templates need a phone number and the contact has none; no_whatsapp_id: the contact has neither a phone number nor a user id this number can send to."
+          enum: [opted_out, meta_marketing_stopped, undeliverable, opt_out_requested, consent_unknown, replied_after_opt_out, authentication_needs_phone, no_whatsapp_id, iys_required, iys_ret, iys_unknown, iys_unavailable, iys_no_consent]
+          description: "iys_required: the platform requires İYS for marketing to +90 numbers and the contact has no recorded consent; iys_ret: İYS records a refusal; iys_unknown: İYS has no record (sent with a warning); iys_unavailable: İYS could not be asked; iys_no_consent: skipped by a consented-only audience. authentication_needs_phone: one-time code templates need a phone number and the contact has none; no_whatsapp_id: the contact has neither a phone number nor a user id this number can send to."
         count: { type: integer, format: int64 }
         hard: { type: boolean, description: A hard block cannot be overridden by any setting. }
 
@@ -24264,6 +24593,8 @@ components:
           description: >-
             The plan's contact limit (null without one). The campaign cannot
             start when contacts_used + new_contacts is above it.
+        iys:
+          $ref: "#/components/schemas/CampaignPreflightIys"
         by_failure_class:
           type: object
           description: >-
@@ -24271,6 +24602,27 @@ components:
             why they were not reached (all classes, including those that cannot
             be selected, and "reached").
           additionalProperties: { type: integer, format: int64 }
+
+    CampaignPreflightIys:
+      type: object
+      description: >-
+        The İYS rule for a marketing template; absent for other categories.
+        in_scope counts +90 recipients the consent rules otherwise allow.
+      required: [required, extension_active, in_scope, unconsented, ret, unknown, unavailable, suggested, text_version]
+      properties:
+        required: { type: boolean, description: The platform requires İYS (or recorded consent) for this workspace. }
+        extension_active: { type: boolean, description: The İYS extension is installed and its connection verified. }
+        in_scope: { type: integer, format: int64 }
+        unconsented: { type: integer, format: int64, description: "Of in_scope, without recorded marketing consent." }
+        ret: { type: integer, format: int64, description: "With the extension, İYS records a refusal (blocked)." }
+        unknown: { type: integer, format: int64, description: "With the extension, İYS has no record (sent with a warning)." }
+        unavailable: { type: integer, format: int64, description: "With the extension, not looked up now; they are looked up when the campaign starts." }
+        suggested: { type: boolean, description: The İYS extension is not installed and the audience has +90 recipients. }
+        text_version: { type: string, description: "The version of the İYS dialog text; send it back with recordIysGateChoice." }
+        template_findings:
+          type: array
+          description: With the extension, what the template seems to lack (hints, never a block).
+          items: { $ref: "#/components/schemas/IysTemplateFinding" }
 
     CampaignPreflightResponse:
       type: object
@@ -24322,7 +24674,7 @@ components:
         status: { $ref: "#/components/schemas/CampaignStatus" }
         reason:
           type: string
-          description: manual, system, messaging_limit, contact_limit, offer_expired, or a later automatic reason (license_restricted on pauses made by the former licence check).
+          description: manual, system, messaging_limit, contact_limit, offer_expired, iys_unavailable, or a later automatic reason (license_restricted on pauses made by the former licence check).
         detail: { type: object, additionalProperties: true }
         paused_at: { type: string, format: date-time }
         paused_by: { type: [string, "null"], format: uuid }
@@ -26592,6 +26944,7 @@ components:
           required: [domains, owners, hosting]
           properties:
             hosting: { $ref: "#/components/schemas/PlatformTenantHosting" }
+            iys: { $ref: "#/components/schemas/PlatformTenantIys" }
             domains:
               type: array
               items: { $ref: "#/components/schemas/PlatformDomain" }
@@ -26679,6 +27032,228 @@ components:
             the new region's currency and tax. The same country confirms a
             derived or backfilled region (source becomes admin).
         country_reason: { type: string, minLength: 1, maxLength: 500, description: Why the region changes (both audit logs). }
+
+    IysStatus:
+      type: object
+      required: [required, exempt, extension, suggested]
+      properties:
+        required: { type: boolean, description: "The platform requires İYS (or recorded consent) for marketing templates to +90 numbers." }
+        exempt: { type: boolean, description: The platform admin exempted the workspace. }
+        extension:
+          type: object
+          required: [state, configured]
+          properties:
+            state: { type: string, description: "active, not_installed, not_entitled, paused, requires_inactive; empty without the extension system." }
+            configured: { type: boolean, description: The integrator connection was tested successfully. }
+        suggested: { type: boolean, description: The workspace has Turkish contacts and the extension is not installed. }
+    IysStatusResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/IysStatus" }, meta: { $ref: "#/components/schemas/Meta" } }
+    IysProviderField:
+      type: object
+      required: [key, label, secret]
+      properties:
+        key: { type: string }
+        label: { type: string, description: "The panel's text key (iys.field.<key>)." }
+        secret: { type: boolean, description: Write-only. }
+        optional: { type: boolean }
+    IysProvider:
+      type: object
+      required: [key, name, fields]
+      properties:
+        key: { type: string, enum: [iletimerkezi, netgsm, direct] }
+        name: { type: string }
+        fields: { type: array, items: { $ref: "#/components/schemas/IysProviderField" } }
+    IysSettings:
+      type: object
+      required: [configured, credentials, sender_kind, recipient_type, report_mode, notify_user_ids, providers]
+      properties:
+        configured: { type: boolean, description: "Settings saved, credentials set and the connection test passed." }
+        provider: { type: string, enum: [iletimerkezi, netgsm, direct] }
+        iys_code: { type: string }
+        brand_code: { type: string }
+        sender_kind: { type: string, enum: [company, sole_trader] }
+        trade_name: { type: string }
+        mersis: { type: string }
+        sole_trader_name: { type: string }
+        sole_trader_id_set: { type: boolean, description: The sole trader's ID number is stored (it is never returned). }
+        recipient_type: { type: string, enum: [BIREYSEL, TACIR] }
+        report_mode: { type: string, enum: ["off", automatic, approval] }
+        notify_user_ids: { type: array, items: { type: string, format: uuid } }
+        credentials:
+          type: object
+          required: [set]
+          properties:
+            set: { type: boolean }
+            hint: { type: string, description: "The last four characters of a recognisable field." }
+        verified_at: { type: string, format: date-time }
+        webhook_url: { type: string, description: "NetGSM only: the address to give NetGSM for İYS changes (keep it private)." }
+        providers: { type: array, items: { $ref: "#/components/schemas/IysProvider" } }
+    IysSettingsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/IysSettings" }, meta: { $ref: "#/components/schemas/Meta" } }
+    IysSettingsInput:
+      type: object
+      additionalProperties: false
+      required: [provider]
+      properties:
+        provider: { type: string, enum: [iletimerkezi, netgsm, direct] }
+        iys_code: { type: string, maxLength: 12 }
+        brand_code: { type: string, maxLength: 12 }
+        sender_kind: { type: string, enum: [company, sole_trader] }
+        trade_name: { type: string, maxLength: 200 }
+        mersis: { type: string, maxLength: 16 }
+        sole_trader_name: { type: string, maxLength: 120 }
+        sole_trader_id: { type: string, maxLength: 11, description: Write-only. }
+        recipient_type: { type: string, enum: [BIREYSEL, TACIR] }
+        report_mode: { type: string, enum: ["off", automatic, approval] }
+        notify_user_ids: { type: array, maxItems: 20, items: { type: string, format: uuid } }
+        credentials:
+          type: object
+          description: The provider's fields (see `providers`); replaces every stored credential.
+          additionalProperties: { type: string, maxLength: 500 }
+        clear_credentials: { type: boolean }
+    IysReport:
+      type: object
+      required: [id, phone, status, consent_at, source, due_at, state, attempts, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        contact_id: { type: [string, "null"], format: uuid }
+        phone: { type: string }
+        status: { type: string, enum: [RET, ONAY] }
+        consent_at: { type: string, format: date-time, description: When the customer opted out. }
+        source: { type: string, enum: [keyword, manual, import, api, automation, meta_user_preferences] }
+        due_at: { type: string, format: date-time, description: "The legal deadline: three business days after consent_at." }
+        state: { type: string, enum: [awaiting_approval, queued, sent, failed, cancelled] }
+        attempts: { type: integer, format: int64 }
+        last_error: { type: [string, "null"] }
+        provider_ref: { type: [string, "null"] }
+        cancel_reason: { type: [string, "null"] }
+        decided_by: { type: [string, "null"], format: uuid }
+        decided_at: { type: [string, "null"], format: date-time }
+        sent_at: { type: [string, "null"], format: date-time }
+        created_at: { type: string, format: date-time }
+    IysReportResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/IysReport" }, meta: { $ref: "#/components/schemas/Meta" } }
+    IysReportListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/IysReport" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+
+    IysTemplateFinding:
+      type: string
+      enum: [missing_trade_name, missing_mersis, missing_opt_out, missing_contact]
+    IysTemplateCheck:
+      type: object
+      required: [template, findings]
+      properties:
+        template:
+          type: object
+          required: [id, name, language, status]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            language: { type: string }
+            status: { type: string }
+        findings: { type: array, items: { $ref: "#/components/schemas/IysTemplateFinding" } }
+    IysTemplateCheckListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/IysTemplateCheck" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+
+    IysGateChoiceRequest:
+      type: object
+      additionalProperties: false
+      required: [choice, text_version]
+      properties:
+        campaign_id: { type: string, format: uuid }
+        choice: { type: string, enum: [install, consented_only, dismissed] }
+        text_version: { type: string, minLength: 1, maxLength: 40 }
+        unconsented: { type: integer, format: int64, minimum: 0, description: The number of unconsented recipients the dialog showed. }
+    IysConnectionTest:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: boolean }
+        error_code: { type: string, enum: [not_configured, auth, unavailable, rate_limited, invalid] }
+        message: { type: string }
+    IysConnectionTestResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/IysConnectionTest" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    PlatformIysSettings:
+      type: object
+      required: [required, exemptions]
+      properties:
+        required: { type: boolean, description: "The İYS requirement is on for every company that is not exempt." }
+        exemptions: { type: integer, description: Companies exempted by the platform admin. }
+    PlatformIysSettingsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformIysSettings" }, meta: { $ref: "#/components/schemas/Meta" } }
+    UpdatePlatformIysSettingsRequest:
+      type: object
+      additionalProperties: false
+      required: [required, reason]
+      properties:
+        required: { type: boolean }
+        reason: { type: string, minLength: 1, maxLength: 500 }
+    IysExemptionRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 500 }
+    PlatformIysExemption:
+      type: object
+      required: [tenant, reason, created_at]
+      properties:
+        tenant:
+          type: object
+          required: [id, name, slug]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            slug: { type: string }
+        reason: { type: string }
+        created_by:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+        created_at: { type: string, format: date-time }
+    PlatformIysExemptionListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PlatformIysExemption" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    PlatformTenantIys:
+      type: object
+      description: The company's İYS state (docs/IYS.md).
+      required: [required, exempt, extension_state]
+      properties:
+        required: { type: boolean, description: "The requirement applies to the company: on globally and not exempt." }
+        exempt: { type: boolean }
+        exemption_reason: { type: string }
+        extension_state:
+          type: string
+          description: "The İYS extension's state in the company: active, not_installed, not_entitled, paused, or empty without the extension system."
+        configured: { type: boolean, description: The extension's integrator credentials were tested successfully. }
+    PlatformTenantIysResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformTenantIys" }, meta: { $ref: "#/components/schemas/Meta" } }
 
     SuspendTenantRequest:
       type: object

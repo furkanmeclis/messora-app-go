@@ -7,6 +7,32 @@
  * validation.test.ts fails when a listed one no longer exists in the API.
  */
 export const validationMessages: Record<string, string> = {
+    // İYS
+    'Choose İleti Merkezi, NetGSM or direct İYS access':
+        'İleti Merkezi, NetGSM ya da doğrudan İYS erişimini seçin',
+    "Use the İYS code's digits": 'İYS kodunu rakamlarla girin',
+    "Use the brand code's digits": 'Marka kodunu rakamlarla girin',
+    'A MERSİS number has 16 digits': 'MERSİS numarası 16 hanelidir',
+    "Enter the company's trade name": 'Şirketin ticari unvanını girin',
+    'Use at most 200 characters': 'En fazla 200 karakter kullanın',
+    'Use at most 120 characters': 'En fazla 120 karakter kullanın',
+    "Enter the sole trader's name": 'Şahıs işletmesi sahibinin adını girin',
+    "Enter the sole trader's identity number":
+        'Şahıs işletmesi sahibinin T.C. kimlik numarasını girin',
+    'Enter a valid 11-digit identity number':
+        'Geçerli, 11 haneli bir kimlik numarası girin',
+    'Choose at most 20 people': 'En fazla 20 kişi seçin',
+    'Choose active members of the workspace':
+        'Çalışma alanının etkin üyelerini seçin',
+    'Not a field of this provider': 'Bu entegratörün alanı değil',
+    'Choose install, consented_only or dismissed':
+        'install, consented_only ya da dismissed seçin',
+    'Say why the report is not sent': 'Bildirimin neden gönderilmediğini yazın',
+    'Say why (1–500 characters)': 'Nedenini yazın (1–500 karakter)',
+    'Use a date (YYYY-MM-DD)': 'Bir tarih girin (YYYY-AA-GG)',
+    'The end is before the start': 'Bitiş, başlangıçtan önce',
+    'Export at most 366 days at a time':
+        'Tek seferde en fazla 366 gün dışa aktarın',
     // Names, texts and other common fields
     'Confirm that your customers were informed and that you have a legal basis for handing over your contacts and chats.':
         'Müşterilerinizi aydınlattığınızı ve rehberinizle sohbetlerinizi aktarmak için hukuki dayanağınız olduğunu onaylayın.',

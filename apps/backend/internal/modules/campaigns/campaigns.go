@@ -185,6 +185,9 @@ type Audience struct {
 	// ContactIDs is an explicit list of contacts (e.g. a follow-up to a
 	// selection of another campaign's recipients), at most MaxAudienceContacts.
 	ContactIDs []uuid.UUID `json:"contact_ids,omitempty"`
+	// ConsentedOnly sends only to people with recorded marketing consent
+	// where the İYS rule applies (+90 numbers); not a source.
+	ConsentedOnly bool `json:"consented_only,omitempty"`
 }
 
 // MaxAudienceContacts caps an explicit contact list audience.
@@ -691,6 +694,9 @@ func (s *Service) Start(ctx context.Context, id uuid.UUID, at *time.Time, actor 
 		if err := s.checkRoom(ctx, tx, q, cur); err != nil {
 			return err
 		}
+		if err := s.checkIYS(ctx, tx, q, cur); err != nil {
+			return err
+		}
 		if at != nil && at.After(time.Now().Add(30*time.Second)) {
 			c, err = s.transition(ctx, q, tx, id, "scheduled", []string{"draft", "scheduled"}, "scheduled",
 				map[string]any{"at": at.UTC()}, actor, at)
@@ -991,7 +997,7 @@ func (s *Service) Materialize(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return s.fail(ctx, id, "The audience could not be resolved: "+err.Error())
 	}
-	rules, err := rulesFor(ctx, s.q, c.PhoneNumberID, c.TemplateName, c.TemplateLanguage)
+	rules, err := rulesOf(ctx, s.q, c.PhoneNumberID, c.TemplateName, c.TemplateLanguage, a)
 	if err != nil {
 		return err
 	}
@@ -1004,6 +1010,16 @@ func (s *Service) Materialize(ctx context.Context, id uuid.UUID) error {
 		}
 		if len(page) == 0 {
 			break
+		}
+		// İYS's answers for the page's +90 numbers, asked outside the
+		// transaction; one that cannot be had pauses the campaign (an
+		// outage is never consent) and resuming asks again from here.
+		statuses, missing, err := rules.iysStatuses(ctx, s.q, page)
+		if err != nil {
+			return err
+		}
+		if missing {
+			return s.pauseIYSUnavailable(ctx, id)
 		}
 		err = s.tx(ctx, func(_ pgx.Tx, q *db.Queries) error {
 			cur, err := q.LockCampaign(ctx, id)
@@ -1018,7 +1034,7 @@ func (s *Service) Materialize(ctx context.Context, id uuid.UUID) error {
 				state, reason := "pending", (*string)(nil)
 				// Consent blocks, and contacts the number cannot write to,
 				// are visible and counted as skipped.
-				d, _, err := rules.decide(ctx, q, ct)
+				d, _, err := rules.decide(ctx, q, ct, statuses)
 				if err != nil {
 					return err
 				}
@@ -1288,7 +1304,9 @@ func (s *Service) queue(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Camp
 	budget *limitBudget, room *batchRoom) (n int, limitHit bool, err error) {
 	var params Params
 	_ = json.Unmarshal(c.TemplateParams, &params)
-	rules, err := rulesFor(ctx, q, c.PhoneNumberID, c.TemplateName, c.TemplateLanguage)
+	var aud Audience
+	_ = json.Unmarshal(c.Audience, &aud)
+	rules, err := rulesOf(ctx, q, c.PhoneNumberID, c.TemplateName, c.TemplateLanguage, aud)
 	if err != nil {
 		return 0, false, err
 	}
@@ -1342,7 +1360,7 @@ func (s *Service) queue(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Camp
 			continue
 		}
 		// Consent may have changed since materialisation.
-		d, addr, err := rules.decide(ctx, q, ct)
+		d, addr, err := rules.decide(ctx, q, ct, nil)
 		if err != nil {
 			return n, false, err
 		}

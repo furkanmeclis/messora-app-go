@@ -1034,7 +1034,7 @@ export interface paths {
         put?: never;
         /**
          * Start now, or schedule with `scheduled_at`
-         * @description Starts a draft campaign now, or schedules it when `scheduled_at` (a future time) is given. Consent rules are checked again for every message right before it is sent. While the sender's WhatsApp account is disconnected it can be scheduled but not started (409 channel_disconnected). People who do not count towards the plan's contacts yet (imported from a phone) count once they are written to: a campaign that does not fit is refused with 409 PLAN_LIMIT_REACHED, and the detail new_contacts says how many of its people are new.
+         * @description Starts a draft campaign now, or schedules it when `scheduled_at` (a future time) is given. Consent rules are checked again for every message right before it is sent. While the sender's WhatsApp account is disconnected it can be scheduled but not started (409 channel_disconnected). People who do not count towards the plan's contacts yet (imported from a phone) count once they are written to: a campaign that does not fit is refused with 409 PLAN_LIMIT_REACHED, and the detail new_contacts says how many of its people are new. A marketing campaign with Turkish (+90) recipients without recorded marketing consent is refused with 409 IYS_EXTENSION_REQUIRED while the platform requires İYS and the İYS extension is not set up (details: in_scope, unconsented, text_version); set audience.consented_only or set up the extension. While İYS cannot be asked a starting campaign pauses with the reason iys_unavailable and goes on when resumed.
          */
         post: operations['startCampaign'];
         delete?: never;
@@ -2815,6 +2815,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/iys/gate-choices': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record what a member chose in the İYS dialog (audited)
+         * @description The panel and the app call this when a member answers the İYS dialog shown before a campaign: install the extension, send only to people with recorded consent, or close it. Not gated by the extension.
+         */
+        post: operations['recordIysGateChoice'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/iys/status': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether İYS applies to the workspace and the extension is set up
+         * @description Any member. `required`: the platform requires the İYS extension (or recorded consent) for marketing templates to Turkish (+90) numbers; `suggested`: the workspace has +90 contacts and the extension is not installed. Answers whatever the extension's state.
+         */
+        get: operations['getIysStatus'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/library': {
         parameters: {
             query?: never;
@@ -3375,7 +3415,7 @@ export interface paths {
         put?: never;
         /**
          * Queue a WhatsApp message
-         * @description The message is stored and sent asynchronously; poll GET /messages/{messageId} or use webhooks for the outcome. Outside the 24-hour customer service window only approved templates are accepted. Use Idempotency-Key to retry safely. Name the recipient by phone number (to) or by contact (contact_id): people who hide their number in WhatsApp have none. Such a contact cannot get authentication templates (422 TEMPLATE_NEEDS_PHONE), and one WhatsApp gave this number no user id for cannot be written to (422 CONTACT_NOT_REACHABLE). While the sending number's WhatsApp account is disconnected nothing is queued (409 channel_disconnected), and messages that were still queued when it happened fail with the same code.
+         * @description The message is stored and sent asynchronously; poll GET /messages/{messageId} or use webhooks for the outcome. Outside the 24-hour customer service window only approved templates are accepted. Use Idempotency-Key to retry safely. Name the recipient by phone number (to) or by contact (contact_id): people who hide their number in WhatsApp have none. Such a contact cannot get authentication templates (422 TEMPLATE_NEEDS_PHONE), and one WhatsApp gave this number no user id for cannot be written to (422 CONTACT_NOT_REACHABLE). While the sending number's WhatsApp account is disconnected nothing is queued (409 channel_disconnected), and messages that were still queued when it happened fail with the same code. A marketing template to a Turkish (+90) number follows the İYS rule: 409 IYS_EXTENSION_REQUIRED when the platform requires İYS, the extension is not set up and the contact has no recorded marketing consent; 422 IYS_REFUSED when İYS records a refusal (RET); 503 IYS_UNAVAILABLE when İYS could not be asked (try again later).
          */
         post: operations['sendMessage'];
         delete?: never;
@@ -6427,7 +6467,7 @@ export interface components {
             paused_at?: string | null;
             /** Format: uuid */
             paused_by?: string | null;
-            /** @description Why it is paused: manual, messaging_limit, offer_expired, channel_disconnected (its WhatsApp account is disconnected; it goes on by itself after the reconnect), template_unavailable (after a reconnect its template is missing or not approved), contact_limit (the plan's contact limit is full and the next recipient would be a new contact) … (license_restricted on campaigns paused by the former licence check) */
+            /** @description Why it is paused: manual, messaging_limit, offer_expired, channel_disconnected (its WhatsApp account is disconnected; it goes on by itself after the reconnect), template_unavailable (after a reconnect its template is missing or not approved), contact_limit (the plan's contact limit is full and the next recipient would be a new contact), iys_unavailable (İYS could not be asked while collecting recipients; resume to try again) … (license_restricted on campaigns paused by the former licence check) */
             paused_reason?: string | null;
             /** Format: uuid */
             phone_number_id: string;
@@ -6756,10 +6796,12 @@ export interface components {
             data: components['schemas']['CampaignAnalytics'];
             meta: components['schemas']['Meta'];
         };
-        /** @description Exactly one of the properties. */
+        /** @description Exactly one of the sources (every property but consented_only). */
         CampaignAudience: {
             /** @enum {boolean} */
             all?: true;
+            /** @description Send only to people who have marketing consent recorded in Messora (Turkish +90 numbers; others are unaffected). The others are skipped with the reason iys_no_consent. */
+            consented_only?: boolean;
             /** @description An explicit list of contacts (e.g. a follow-up to a selection of another campaign's recipients). */
             contact_ids?: string[];
             /** Format: uuid */
@@ -7522,7 +7564,7 @@ export interface components {
             paused_at: string;
             /** Format: uuid */
             paused_by?: string | null;
-            /** @description manual, system, messaging_limit, contact_limit, offer_expired, or a later automatic reason (license_restricted on pauses made by the former licence check). */
+            /** @description manual, system, messaging_limit, contact_limit, offer_expired, iys_unavailable, or a later automatic reason (license_restricted on pauses made by the former licence check). */
             reason: string;
             /** Format: date-time */
             resume_at?: string | null;
@@ -7600,6 +7642,7 @@ export interface components {
             eligible: number;
             /** Format: int64 */
             hard_blocked: number;
+            iys?: components['schemas']['CampaignPreflightIys'];
             /**
              * Format: int64
              * @description Of eligible: people who do not count towards the plan's contacts yet (imported from a phone, nothing exchanged through Messora). Sending to them counts them.
@@ -7617,6 +7660,41 @@ export interface components {
             /** Format: int64 */
             warned: number;
             warned_reasons: components['schemas']['PreflightReason'][];
+        };
+        /** @description The İYS rule for a marketing template; absent for other categories. in_scope counts +90 recipients the consent rules otherwise allow. */
+        CampaignPreflightIys: {
+            /** @description The İYS extension is installed and its connection verified. */
+            extension_active: boolean;
+            /** Format: int64 */
+            in_scope: number;
+            /** @description The platform requires İYS (or recorded consent) for this workspace. */
+            required: boolean;
+            /**
+             * Format: int64
+             * @description With the extension, İYS records a refusal (blocked).
+             */
+            ret: number;
+            /** @description The İYS extension is not installed and the audience has +90 recipients. */
+            suggested: boolean;
+            /** @description With the extension, what the template seems to lack (hints, never a block). */
+            template_findings?: components['schemas']['IysTemplateFinding'][];
+            /** @description The version of the İYS dialog text; send it back with recordIysGateChoice. */
+            text_version: string;
+            /**
+             * Format: int64
+             * @description With the extension, not looked up now; they are looked up when the campaign starts.
+             */
+            unavailable: number;
+            /**
+             * Format: int64
+             * @description Of in_scope, without recorded marketing consent.
+             */
+            unconsented: number;
+            /**
+             * Format: int64
+             * @description With the extension, İYS has no record (sent with a warning).
+             */
+            unknown: number;
         };
         /**
          * @example {
@@ -10617,6 +10695,42 @@ export interface components {
             data: components['schemas']['Invitation'][];
             meta: components['schemas']['Meta'];
         };
+        IysGateChoiceRequest: {
+            /** Format: uuid */
+            campaign_id?: string;
+            /** @enum {string} */
+            choice: 'install' | 'consented_only' | 'dismissed';
+            text_version: string;
+            /**
+             * Format: int64
+             * @description The number of unconsented recipients the dialog showed.
+             */
+            unconsented?: number;
+        };
+        IysStatus: {
+            /** @description The platform admin exempted the workspace. */
+            exempt: boolean;
+            extension: {
+                /** @description The integrator connection was tested successfully. */
+                configured: boolean;
+                /** @description active, not_installed, not_entitled, paused, requires_inactive; empty without the extension system. */
+                state: string;
+            };
+            /** @description The platform requires İYS (or recorded consent) for marketing templates to +90 numbers. */
+            required: boolean;
+            /** @description The workspace has Turkish contacts and the extension is not installed. */
+            suggested: boolean;
+        };
+        IysStatusResponse: {
+            data: components['schemas']['IysStatus'];
+            meta: components['schemas']['Meta'];
+        };
+        /** @enum {string} */
+        IysTemplateFinding:
+            | 'missing_trade_name'
+            | 'missing_mersis'
+            | 'missing_opt_out'
+            | 'missing_contact';
         LibrarySettings: {
             /** @description New uploads are shared with the team unless the uploader says otherwise. */
             share_by_default: boolean;
@@ -12738,7 +12852,7 @@ export interface components {
             /** @description A hard block cannot be overridden by any setting. */
             hard: boolean;
             /**
-             * @description authentication_needs_phone: one-time code templates need a phone number and the contact has none; no_whatsapp_id: the contact has neither a phone number nor a user id this number can send to.
+             * @description iys_required: the platform requires İYS for marketing to +90 numbers and the contact has no recorded consent; iys_ret: İYS records a refusal; iys_unknown: İYS has no record (sent with a warning); iys_unavailable: İYS could not be asked; iys_no_consent: skipped by a consented-only audience. authentication_needs_phone: one-time code templates need a phone number and the contact has none; no_whatsapp_id: the contact has neither a phone number nor a user id this number can send to.
              * @enum {string}
              */
             reason:
@@ -12749,7 +12863,12 @@ export interface components {
                 | 'consent_unknown'
                 | 'replied_after_opt_out'
                 | 'authentication_needs_phone'
-                | 'no_whatsapp_id';
+                | 'no_whatsapp_id'
+                | 'iys_required'
+                | 'iys_ret'
+                | 'iys_unknown'
+                | 'iys_unavailable'
+                | 'iys_no_consent';
         };
         /**
          * @description How many billing periods a discount applies to (repeating = duration_periods).
@@ -20266,6 +20385,54 @@ export interface operations {
                 };
                 content?: never;
             };
+            default: components['responses']['Error'];
+        };
+    };
+    recordIysGateChoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['IysGateChoiceRequest'];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
+    getIysStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The workspace's İYS state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['IysStatusResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
             default: components['responses']['Error'];
         };
     };

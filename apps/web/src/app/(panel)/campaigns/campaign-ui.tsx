@@ -213,6 +213,7 @@ const PAUSE_REASONS = [
     'offer_ended',
     'spam_protection',
     'quiet_hours',
+    'iys_unavailable',
     'subscription_read_only',
     'message_balance',
 ] as const;

@@ -93,13 +93,17 @@ var platformTables = []string{
 	// Self-service account deletions: the account is global, like
 	// users; the record outlives it.
 	"account_deletions",
+	// İYS exemptions: the platform admin's decision about a company,
+	// written by messora_platform only, read by the app for its own
+	// tenant (docs/IYS.md).
+	"iys_exemptions",
 }
 
 // routingTables are platform tables whose tenant_id names the tenant a
 // row is about: routing (read before any tenant is known), the sign-up to
 // verify, the audit subject.
 var routingTables = []string{"tenant_domains", "meta_webhook_keys", "email_verification_tokens", "platform_audit_logs", "meta_routes", "bank_transfers",
-	"tenant_attribution", "paytr_callbacks", "partner_applications"}
+	"tenant_attribution", "paytr_callbacks", "partner_applications", "iys_exemptions"}
 
 // nullableTenant may hold rows without a tenant (platform events; the
 // support tickets that came by e-mail from outside any company,
@@ -315,6 +319,13 @@ func TestRowLevelSecurityIsolatesTenants(t *testing.T) {
 		if err := db.App.QueryRow(ctxB, "SELECT count(*) FROM "+table).Scan(&n); err != nil || n != 0 {
 			t.Fatalf("%s: %d %v", table, n, err)
 		}
+	}
+	// İYS settings follow the same isolation.
+	if _, err := db.App.Exec(ctxA, "INSERT INTO iys_settings (provider) VALUES ('netgsm')"); err != nil {
+		t.Fatalf("tenant A iys_settings: %v", err)
+	}
+	if err := db.App.QueryRow(ctxB, "SELECT count(*) FROM iys_settings").Scan(&n); err != nil || n != 0 {
+		t.Fatalf("tenant B sees %d iys_settings rows (%v)", n, err)
 	}
 	// A unchanged.
 	var name string

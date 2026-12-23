@@ -109,6 +109,7 @@ export const features: Feature[] = [
           "Engellenenler nedenlerine göre ayrı ayrı sayılır",
           "İzni bilinmeyen kişiler için \"uyar\" ya da \"engelle\" politikası",
           "Gönderimden hemen önce izin bir kez daha kontrol edilir",
+          "Ücretsiz İYS eklentisiyle Türkiye'deki müşterilerin +90 numaralarında İYS kontrolü",
         ],
       },
       {
@@ -144,6 +145,10 @@ export const features: Feature[] = [
       {
         q: "WhatsApp'tan toplu mesaj göndermek kurallara uygun mu?",
         a: "Resmi WhatsApp Business API ile, Meta'nın onayladığı şablonla ve izin vermiş kişilere göndermek Meta kurallarına uygundur. Türkiye'de pazarlama mesajları ticari elektronik ileti sayılır; alıcının önceden onayı ve İYS kaydı gerekir. Messora izin kayıtlarını tutar, İYS kaydı sizin sorumluluğunuzdadır.",
+      },
+      {
+        q: "Messora İYS kontrolü yapıyor mu?",
+        a: "Evet, Market'teki ücretsiz İYS eklentisiyle ve yalnızca Türkiye'deki müşterilerin +90 numaralarında. Türkiye numarasına pazarlama şablonu gitmeden önce Messora İYS'yi entegratörünüz (İleti Merkezi ya da NetGSM) üzerinden sorgular; ret veren numaralar atlanır, WhatsApp'taki retler üç iş günü içinde İYS'ye bildirilir. Diğer ülkelerdeki numaralar etkilenmez. İzin toplamak sizin sorumluluğunuzdadır.",
       },
       {
         q: "Mesaj başına ne kadar öderim?",

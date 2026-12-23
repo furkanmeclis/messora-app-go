@@ -234,6 +234,12 @@ func ErrorCode(reason string) string {
 		return "OPT_OUT_REQUESTED"
 	case ReasonConsentUnknown:
 		return "CONSENT_UNKNOWN"
+	case ReasonIYSRequired:
+		return "IYS_EXTENSION_REQUIRED"
+	case ReasonIYSRet:
+		return "IYS_REFUSED"
+	case ReasonIYSUnavailable:
+		return "IYS_UNAVAILABLE"
 	}
 	return "BLOCKED_BY_CONSENT"
 }
@@ -251,6 +257,16 @@ func Explain(reason string) string {
 		return "The customer asked to stop receiving messages; an agent must confirm or clear the request first."
 	case ReasonConsentUnknown:
 		return "The consent settings block marketing to contacts whose consent is unknown."
+	case ReasonIYSRequired:
+		return "Marketing templates to Turkish (+90) numbers need the İYS extension, or the contact's marketing consent recorded in Messora."
+	case ReasonIYSRet:
+		return "This number refused commercial messages in İYS; marketing templates are not sent to it."
+	case ReasonIYSUnknown:
+		return "İYS has no record for this number; the message was sent with a warning."
+	case ReasonIYSUnavailable:
+		return "The İYS status of this number could not be checked; nothing was sent. Try again later."
+	case ReasonIYSNoConsent:
+		return "Skipped: the campaign goes only to Turkish numbers with recorded marketing consent."
 	}
 	return "Blocked by the contact's consent."
 }
@@ -260,5 +276,12 @@ func (d Decision) Err() error {
 	if d.Allowed() {
 		return nil
 	}
-	return &apperr.Error{Status: http.StatusUnprocessableEntity, Code: ErrorCode(d.Reason), Message: Explain(d.Reason)}
+	status := http.StatusUnprocessableEntity
+	switch d.Reason {
+	case ReasonIYSRequired:
+		status = http.StatusConflict
+	case ReasonIYSUnavailable:
+		status = http.StatusServiceUnavailable
+	}
+	return &apperr.Error{Status: status, Code: ErrorCode(d.Reason), Message: Explain(d.Reason)}
 }

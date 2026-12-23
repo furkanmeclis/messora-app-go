@@ -218,6 +218,7 @@ const campaigns: Messages['campaigns'] = {
             'Teklif sona erdiği için kalan kişilere gönderilmedi.',
         endedDisconnectedLink: 'Gönderilmeyen kişileri göster',
         pauseReasons: {
+            iys_unavailable: 'İYS’ye ulaşılamadı',
             manual: 'bir kullanıcı duraklattı',
             system: 'Messora duraklattı',
             messaging_limit: 'mesajlaşma limiti doldu',

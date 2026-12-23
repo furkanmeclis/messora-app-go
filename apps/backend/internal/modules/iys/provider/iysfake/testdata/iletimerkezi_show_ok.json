@@ -1,0 +1,14 @@
+{
+  "response": {
+    "status": { "code": 200, "message": "İşlem başarılı" },
+    "consent": {
+      "brandCode": 1234,
+      "recipient": "+905XXXXXXXXX",
+      "recipientType": "BIREYSEL",
+      "type": "MESAJ",
+      "status": "ONAY",
+      "source": "HS_WEB",
+      "consentDate": "2026-04-30 09:15:42"
+    }
+  }
+}

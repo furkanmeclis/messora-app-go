@@ -26,6 +26,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/departments"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/google"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/iys"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/offers"
@@ -133,6 +134,15 @@ func RunWorker(ctx context.Context) error {
 	registerMessaging(mux, svc.messaging, svc.contacts)
 	registerSignals(mux, svc.channels, svc.messaging, svc.campaigns, log)
 	registerCampaigns(mux, svc.campaigns, svc.messaging, log)
+	// İYS reports: an approval or an automatic opt-out wakes the sender;
+	// the 15-minute tick retries and escalates.
+	mux.HandleFunc(iys.TypeReport, func(ctx context.Context, _ *asynq.Task) error {
+		_, err := svc.iys.SendReports(ctx)
+		return err
+	})
+	mux.HandleFunc(iys.TypeReportsTick, func(ctx context.Context, _ *asynq.Task) error {
+		return svc.iys.Tick(ctx)
+	})
 	mux.HandleFunc(offers.TypeTick, func(ctx context.Context, _ *asynq.Task) error {
 		n, err := svc.offers.Tick(ctx)
 		if n > 0 {

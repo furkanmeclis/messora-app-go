@@ -71,6 +71,9 @@ var personalTables = []string{
 	// webhook and what extensions connect to (with what those sent).
 	"ai_providers", "webhook_endpoints", "meta_connections", "extension_credentials", "extension_deliveries", "extension_records",
 	"extension_connections",
+	// İYS: the integrator credentials, the numbers' cached İYS status and
+	// the opt-out reports (phone numbers).
+	"iys_settings", "iys_statuses", "iys_reports",
 	// Card tokens: nothing is charged any more.
 	"saved_cards",
 	// The phones, WhatsApp user ids and usernames of the contacts.
@@ -80,6 +83,9 @@ var personalTables = []string{
 	// Department routing and transfers of a conversation, with the
 	// transferrer's free-text note.
 	"conversation_transfers",
+	// Ticket notes are free text about the customer; ticket events carry
+	// old and new subjects.
+	"ticket_notes", "ticket_events",
 	// Last: the search queue the statements above filled (the company's
 	// documents are purged instead).
 	"search_outbox",
@@ -111,6 +117,8 @@ var anonymizeStatements = []string{
 	`UPDATE contact_referrals SET source_url = '', headline = '', body = '', image_url = '', video_url = '', thumbnail_url = '',
 		ctwa_clid = '', welcome_text = '' WHERE tenant_id = $1`,
 	`UPDATE conversation_notes SET body = '' WHERE tenant_id = $1`,
+	// Tickets keep their number, status, priority, department and times.
+	`UPDATE tickets SET subject = 'Anonymized', updated_at = now() WHERE tenant_id = $1`,
 	`UPDATE conversation_handoffs SET reason_detail = '', summary = '', detected_need = '', suggested_next_action = '',
 		collected_fields = '{}'::jsonb WHERE tenant_id = $1`,
 	`UPDATE conversation_ai_drafts SET body = '' WHERE tenant_id = $1`,

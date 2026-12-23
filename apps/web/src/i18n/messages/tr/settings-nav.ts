@@ -15,6 +15,7 @@ const settingsNav: Messages['settingsNav'] = {
     },
     items: {
         approvals: 'Onaylar',
+        iys: 'İYS',
         general: 'Genel',
         regional: 'Dil ve saat',
         team: 'Ekip ve roller',
@@ -49,6 +50,11 @@ const settingsNav: Messages['settingsNav'] = {
         approvals: {
             title: 'Onaylar',
             description: 'Sahip ya da yönetici bekleyen şablon talepleri.',
+        },
+        iys: {
+            title: 'İYS',
+            description:
+                'Türkiye’nin İleti Yönetim Sistemi: Türkiye (+90) numaraları için izin kontrolleri ve ret bildirimleri.',
         },
         mcp: {
             title: 'Bağlı uygulamalar',

@@ -437,5 +437,15 @@ const errors: Messages['errors'] = {
     CONVERSATION_TAKEN: 'Otra persona ya tiene esta conversación.',
     DEPARTMENT_IN_USE:
         'El departamento ya tuvo conversaciones o tickets; archívelo en su lugar.',
+    IYS_EXTENSION_REQUIRED:
+        'Las plantillas de marketing a números turcos (+90) requieren la extensión İYS o un consentimiento de marketing registrado. Instala İYS (gratis) o envía solo a quienes dieron su consentimiento.',
+    IYS_REFUSED:
+        'Según İYS, este número rechazó los mensajes de marketing (RET).',
+    IYS_UNAVAILABLE:
+        'No se pudo contactar con İYS, así que el mensaje de marketing no se envió. Vuelve a intentarlo en un momento.',
+    IYS_NOT_CONFIGURED:
+        'Elige primero tu integrador de İYS e introduce sus credenciales.',
+    IYS_NOT_EXEMPT: 'Esta empresa no está exenta del requisito de İYS.',
+    IYS_REPORT_STATE: 'Esta comunicación a İYS ya no se puede cambiar.',
 };
 export default errors;

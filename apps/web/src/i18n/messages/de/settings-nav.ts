@@ -15,6 +15,7 @@ const settingsNav: Messages['settingsNav'] = {
     },
     items: {
         approvals: 'Freigaben',
+        iys: 'İYS',
         general: 'Allgemein',
         regional: 'Sprache und Zeit',
         team: 'Team und Rollen',
@@ -50,6 +51,11 @@ const settingsNav: Messages['settingsNav'] = {
             title: 'Freigaben',
             description:
                 'Vorlagenanfragen, die auf einen Inhaber oder Admin warten.',
+        },
+        iys: {
+            title: 'İYS',
+            description:
+                'Das türkische Nachrichtenverwaltungssystem: Einwilligungsprüfungen und Widerspruchsmeldungen für türkische (+90) Nummern.',
         },
         mcp: {
             title: 'Verbundene Apps',

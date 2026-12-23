@@ -131,6 +131,13 @@ export const SETTINGS_ITEMS: SettingsItem[] = [
         permission: 'settings.read',
     },
     {
+        id: 'iys',
+        group: 'messaging',
+        href: '/settings/iys',
+        permission: 'iys.read',
+        extension: 'iys',
+    },
+    {
         id: 'template-defaults',
         group: 'messaging',
         href: '/settings/template-defaults',
@@ -247,17 +254,38 @@ type MeLike = {
     } | null;
 };
 
+/** Extensions the /me states map leaves out: the panel passes whether
+ * they are installed (settingsNavFor's installed). */
+const LISTED_BY_INSTALL: ReadonlySet<string> = new Set(['iys']);
+
+function itemShown(
+    i: SettingsItem,
+    states: Readonly<Record<string, string>> | null | undefined,
+    installed: readonly string[],
+): boolean {
+    if (i.extension && LISTED_BY_INSTALL.has(i.extension))
+        return installed.includes(i.extension);
+    return extensionShown(i.extension, states);
+}
+
 export type VisibleSettingsItem = SettingsItem & { locked?: GatedFeature };
 
-/** The rail for this person: permitted pages, locks, hidden packs. */
-export function settingsNavFor(me: MeLike): {
+/**
+ * The rail for this person: permitted pages, locks, hidden packs. Pages of
+ * an extension show only while it is installed (installed: extension
+ * keys; unknown = hidden).
+ */
+export function settingsNavFor(
+    me: MeLike,
+    installed: readonly string[] = [],
+): {
     group: SettingsGroup;
     items: VisibleSettingsItem[];
 }[] {
     const items: VisibleSettingsItem[] = [];
     for (const i of SETTINGS_ITEMS) {
         if (i.permission && !me.permissions.includes(i.permission)) continue;
-        if (!extensionShown(i.extension, me.tenant?.plan?.extensions)) continue;
+        if (!itemShown(i, me.tenant?.plan?.extensions, installed)) continue;
         const f = MODULE_FEATURE[i.id];
         const locked = f && !planHas(me, f) ? f : undefined;
         if (locked && i.hideWhenLocked) continue;
@@ -312,6 +340,7 @@ export function paletteSettings(
         (i) =>
             !i.external &&
             (!i.permission || permissions.includes(i.permission)) &&
-            extensionShown(i.extension, extensions),
+            (LISTED_BY_INSTALL.has(i.extension ?? '') ||
+                extensionShown(i.extension, extensions)),
     );
 }

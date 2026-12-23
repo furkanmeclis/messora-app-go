@@ -57,6 +57,7 @@ const notifications = {
     saved: 'Notification settings saved',
     saveFailed: 'Could not save. Your previous settings are back.',
     categories: {
+        compliance: 'Compliance (İYS)',
         inbox: 'Inbox',
         campaigns: 'Campaigns',
         automations: 'Automations',
@@ -70,6 +71,10 @@ const notifications = {
         other: 'Other',
     },
     kinds: {
+        iys_opt_out: 'An opt-out is to be reported to İYS',
+        iys_report_due: 'İYS reports are close to their deadline',
+        iys_report_failed: 'An İYS report could not be sent',
+        iys_connection_failed: 'The İYS connection stops working',
         conversation_assigned: 'A conversation is assigned to me',
         conversation_message: 'New message in my conversations',
         note_mention: 'Someone mentions me in a note',

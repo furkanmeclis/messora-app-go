@@ -88,6 +88,7 @@
 | Pencereli dispatcher, numara başına rate limit, AIMD | 5 | Implemented |
 | Retry, dead letter, belirsiz (`unknown`) durum | 5 | Implemented (lease reaper; kill -9 kaos betiği bekliyor) |
 | Opt-out ve 24h kuralları sistem seviyesinde | 5 | Implemented |
+| İYS (ücretsiz eklenti; yalnızca +90 numaralara pazarlama): durum kontrolü, platform zorunluluğu ve muafiyetler, ret bildirimleri, şablon ipuçları, kanıt CSV'si | – | Implemented (entegratör API'lerinin doğrulanmamış kısımları `docs/IYS.md` §3; platform anahtarı varsayılan kapalı) |
 | İstatistikler ve event log | 5 | Implemented (canlı sayılar + realtime yayın) |
 
 ## Gerçek zamanlı, inbox, otomasyon, giden webhook'lar

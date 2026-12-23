@@ -65,6 +65,8 @@ import {
     usePreflight,
 } from './api';
 import { useAudienceName } from './audience-name';
+import { gateFor } from './iys';
+import { useIysGate } from './iys-gate';
 import {
     audienceOf,
     count,
@@ -124,7 +126,9 @@ export function CampaignWizard({
     const { ws } = useApi();
     const headers = useAuthHeaders(ws);
     const readOnly = planReadOnly(me.data);
-    const key = useRef(randomUUID()).current;
+    // A new key once the audience changes after a stopped start (a new
+    // draft; the one the stopped start created stays a draft).
+    const keyRef = useRef(randomUUID());
     const [step, setStep] = useState<WizardStep>('basics');
     const [s, setS] = useState<WizardState>({
         name: '',
@@ -173,6 +177,12 @@ export function CampaignWizard({
     // The time is moved around before it is right.
     const startAt = useDebounced(scheduledAt?.toISOString(), 400);
     const create = useCreateCampaign();
+    const iysGate = useIysGate(() => {
+        keyRef.current = randomUUID();
+        create.reset();
+        update({ consentedOnly: true });
+        toast.show(t('campaigns.wizard.iys.consentedOnlySet'), 'success');
+    });
     const canStart = can('campaigns.start') && !readOnly;
 
     const goTo = (to: WizardStep) => {
@@ -215,7 +225,7 @@ export function CampaignWizard({
                 body: createBody(state),
                 start,
                 scheduledAt: scheduledAt?.toISOString(),
-                key,
+                key: keyRef.current,
             },
             {
                 onSuccess: (c) => {
@@ -231,6 +241,9 @@ export function CampaignWizard({
                         'success',
                     );
                     onDone(c);
+                },
+                onError: (err) => {
+                    if (gateFor(err)) iysGate(preflight.data?.iys);
                 },
             },
         );
@@ -568,6 +581,11 @@ export function CampaignWizard({
                                 }}
                                 onEdit={goTo}
                                 preview={preview}
+                                consentedOnly={s.consentedOnly === true}
+                                onConsentedOnly={(v) => {
+                                    keyRef.current = randomUUID();
+                                    update({ consentedOnly: v });
+                                }}
                             />
                             {create.isError ? (
                                 <ErrorNotice

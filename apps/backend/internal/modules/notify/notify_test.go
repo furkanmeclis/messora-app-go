@@ -36,7 +36,7 @@ func TestCatalogIsComplete(t *testing.T) {
 			t.Errorf("%s: kind must be <area>.<event>", d.Kind)
 		}
 	}
-	if len(seen) != 30 {
+	if len(seen) != 34 {
 		t.Fatalf("%d kinds", len(seen))
 	}
 }
@@ -348,5 +348,24 @@ func TestRenderFallsBackToEnglish(t *testing.T) {
 	tr, _ := d.Render("tr-TR", map[string]string{"campaign": "Black Friday"}, 1)
 	if tr == en {
 		t.Fatalf("Turkish is English: %q", tr)
+	}
+}
+
+func TestIYSKindsSixLanguages(t *testing.T) {
+	for _, k := range []Kind{IYSOptOut, IYSReportDue, IYSReportFailed, IYSConnectionFailed} {
+		d, ok := Lookup(k)
+		if !ok || d.Category != "compliance" {
+			t.Fatalf("%s: %+v", k, d)
+		}
+		for _, lang := range []string{"de", "fr", "it", "es"} {
+			if d.More[lang].Title == "" || d.More[lang].Body == "" {
+				t.Errorf("%s: no %s words", k, lang)
+			}
+		}
+		de, _ := d.Render("de-DE", map[string]string{"phone": "+905320000001", "contact": "Ayşe", "due": "x", "count": "2"}, 1)
+		en, _ := d.Render("en", map[string]string{"phone": "+905320000001", "contact": "Ayşe", "due": "x", "count": "2"}, 1)
+		if de == en || de == "" {
+			t.Errorf("%s: German title %q", k, de)
+		}
 	}
 }

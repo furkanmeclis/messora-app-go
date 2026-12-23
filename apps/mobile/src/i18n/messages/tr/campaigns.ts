@@ -63,6 +63,7 @@ const campaigns: Messages['campaigns'] = {
     endedDisconnected:
         'WhatsApp bağlantısı kesikken kampanyanın süresi doldu. Teklif sona erdiği için kalan kişilere gönderilmedi.',
     pausedReason: {
+        iys_unavailable: 'İYS’ye ulaşılamadı',
         manual: 'Bir ekip arkadaşı duraklattı.',
         messaging_limit:
             'Mesajlaşma limiti bekleniyor; kendiliğinden devam eder.',
@@ -114,6 +115,21 @@ const campaigns: Messages['campaigns'] = {
         'Çalışma alanı şimdilik salt okunur: kampanyalar başlatılamaz ya da devam ettirilemez.',
     showAnalytics: 'Analitik',
     wizard: {
+        iys: {
+            title: 'İYS (Türkiye numaraları)',
+            counts: '{inScope} Türkiye (+90) numarası; {unconsented} tanesinin kayıtlı pazarlama izni yok.',
+            consentedOnly: 'Yalnızca izin verenlere gönder',
+            consentedOnlyHint:
+                'Kayıtlı izni olmayan Türkiye numaraları atlanır; diğer herkes mesajı alır.',
+            gateTitle: 'Türkiye numaraları için İYS kuralı',
+            gateBody:
+                'Pazarlama şablonları Türkiye (+90) numaralarına yalnızca İYS eklentisiyle ya da kayıtlı izinle gider. Yazdığınız kişilerin izninden işletmeniz sorumludur.',
+            openMarket: 'İYS’yi Market’te aç',
+            consentedOnlySet:
+                'Bu kampanyayı yalnızca izin verenler alacak. Yeniden başlatın.',
+            checked:
+                'İYS: {ret} ret, {unknown} kayıtsız, {unavailable} başlangıçta sorulur.',
+        },
         title: 'Yeni kampanya',
         next: 'İleri',
         startShort: 'Başlat',
@@ -156,6 +172,11 @@ const campaigns: Messages['campaigns'] = {
             expiration: 'Teklif, kampanya başladıktan sonra bitmeli.',
         },
         reason: {
+            iys_required: 'İzin yok; İYS gerekli',
+            iys_ret: 'İYS’de ret',
+            iys_unknown: 'İYS’de kayıt yok',
+            iys_unavailable: 'İYS’ye ulaşılamadı',
+            iys_no_consent: 'İzinsiz',
             opted_out: 'Abonelikten çıktı',
             meta_marketing_stopped: 'WhatsApp’ta pazarlamayı durdurdu',
             undeliverable: 'Numaraya ulaşılamıyor',

@@ -102,6 +102,7 @@ const CATEGORIES: Record<string, Look> = {
     support: { icon: LifeBuoy, tone: 'primary' },
     security: { icon: ShieldAlert, tone: 'warning' },
     approvals: { icon: ClipboardCheck, tone: 'primary' },
+    compliance: { icon: ShieldAlert, tone: 'warning' },
 };
 
 export function notificationLook(kind: string, category: string): Look {

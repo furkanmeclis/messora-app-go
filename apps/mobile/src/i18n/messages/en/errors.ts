@@ -1,4 +1,8 @@
 const errors = {
+    IYS_EXTENSION_REQUIRED:
+        'Marketing templates to Turkish (+90) numbers need the İYS extension or recorded consent.',
+    IYS_REFUSED: 'İYS shows that this number refused marketing messages.',
+    IYS_UNAVAILABLE: 'İYS could not be reached. Try again shortly.',
     generic: 'Something went wrong. Try again.',
     secureStorage:
         "Messora couldn't save your sign-in on this device. Unlock it and try again.",

@@ -59,6 +59,7 @@ const notifications: Messages['notifications'] = {
     saved: 'Bildirim ayarları kaydedildi',
     saveFailed: 'Kaydedilemedi. Önceki ayarlarınız geri yüklendi.',
     categories: {
+        compliance: 'Uyum (İYS)',
         inbox: 'Gelen kutusu',
         campaigns: 'Kampanyalar',
         automations: 'Otomasyonlar',
@@ -72,6 +73,10 @@ const notifications: Messages['notifications'] = {
         other: 'Diğer',
     },
     kinds: {
+        iys_opt_out: 'İYS’ye bildirilecek bir ret var',
+        iys_report_due: 'İYS bildirimlerinin süresi dolmak üzere',
+        iys_report_failed: 'Bir İYS bildirimi gönderilemedi',
+        iys_connection_failed: 'İYS bağlantısı çalışmayı bırakıyor',
         conversation_assigned: 'Bana bir konuşma atandığında',
         conversation_message: 'Konuşmalarıma yeni mesaj geldiğinde',
         note_mention: 'Bir notta benden bahsedildiğinde',
