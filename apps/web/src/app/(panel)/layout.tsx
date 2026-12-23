@@ -1,4 +1,4 @@
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { ConfirmProvider } from '@/components/confirm';
@@ -12,9 +12,7 @@ import { HelpCenterProvider } from '@/components/help-link';
 import { RealtimeProvider } from '@/components/realtime';
 import { ReauthProvider } from '@/components/reauth';
 import { AppSidebar } from './app-sidebar';
-import { api } from '@/lib/server/api';
-import type { Campaign, Conversation } from '@/lib/types';
-import { Topbar, type RunningCampaign } from './topbar';
+import { Topbar } from './topbar';
 import { SetupBanner } from './setup-banner';
 import { HideOnHome } from './hide-on-home';
 import { SupportBanner } from './support-banner';
@@ -53,32 +51,6 @@ export default async function PanelLayout({
     const helpCenter =
         caps.links.help !== caps.links.support ? caps.links.help : '';
     const isOwner = me.user.role.key === 'owner';
-    const can = (p: string) => me.permissions.includes(p);
-    // Starting values for the live top bar; events keep them current. A
-    // failure only means the bar starts empty.
-    const [unread, running] = me.mfa_required
-        ? [[], []]
-        : await Promise.all([
-              can('conversations.read') || can('conversations.read_all')
-                  ? api<Conversation[]>(
-                        '/conversations?status=open&unread=true&limit=100',
-                    )
-                        .then((r) => r.data.map((c) => c.id))
-                        .catch(() => [] as string[])
-                  : Promise.resolve([] as string[]),
-              can('campaigns.read')
-                  ? api<Campaign[]>('/campaigns?status=running&limit=20')
-                        .then((r) =>
-                            r.data.map((c): RunningCampaign => ({
-                                id: c.id,
-                                name: c.name,
-                                total: Number(c.total_recipients),
-                                counts: c.counts as Record<string, number>,
-                            })),
-                        )
-                        .catch(() => [] as RunningCampaign[])
-                  : Promise.resolve([] as RunningCampaign[]),
-          ]);
     // The person's other workspaces (the switcher); support sessions have none.
     const workspaces =
         me.support || me.mfa_required ? [] : await myMemberships();
@@ -111,7 +83,13 @@ export default async function PanelLayout({
         >
             <HelpCenterProvider url={helpCenter}>
                 <ContextMenuProvider>
-                    <SidebarProvider>
+                    <SidebarProvider
+                        // As the person left it (ui/sidebar.tsx keeps it).
+                        defaultOpen={
+                            (await cookies()).get('sidebar_state')?.value !==
+                            'false'
+                        }
+                    >
                         <AppSidebar
                             user={me.user}
                             permissions={me.permissions}
@@ -139,8 +117,6 @@ export default async function PanelLayout({
                                 restricted={me.mfa_required}
                                 features={features}
                                 extensions={me.tenant?.plan?.extensions}
-                                initialUnread={unread}
-                                initialRunning={running}
                             />
                             <ReauthProvider mfaEnabled={me.user.mfa_enabled}>
                                 <ConfirmProvider>

@@ -203,6 +203,9 @@ const departments: Messages['departments'] = {
         offline: 'Offline',
         backAt: 'Di ritorno alle',
         backIn: 'Di ritorno tra {minutes} min',
+        breakFor: 'Quando torni?',
+        minutes: '{minutes} min',
+        until: 'Torna alle {time}',
         saved: 'Stato aggiornato.',
     },
     wizard: {

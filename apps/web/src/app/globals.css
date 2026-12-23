@@ -190,7 +190,7 @@
 
 /* Height of the panel's top bar; full-height screens (the inbox) fit below it. */
 :root {
-    --topbar-h: 3.5rem;
+    --topbar-h: 4rem;
 }
 
 @layer base {

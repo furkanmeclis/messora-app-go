@@ -47,10 +47,23 @@ export function LanguageFlag({
     locale: Locale;
     className?: string;
 }) {
-    const cls = cn(
-        'inline-block h-[0.9em] w-[1.2em] shrink-0 overflow-hidden rounded-[2px] shadow-[0_0_0_1px_rgb(0_0_0/0.08)]',
-        className,
+    // The box sets the size, the same for every flag: menus and buttons size
+    // the bare icons in them to squares, which bent the flags.
+    return (
+        <span
+            aria-hidden
+            className={cn(
+                'inline-flex h-3.5 w-[1.3125rem] shrink-0 overflow-hidden rounded-[3px] align-middle shadow-[0_0_0_1px_rgb(0_0_0/0.1)]',
+                className,
+            )}
+        >
+            <FlagSvg locale={locale} />
+        </span>
     );
+}
+
+function FlagSvg({ locale }: { locale: Locale }) {
+    const cls = 'block size-full';
     const bands = BANDS[locale];
     if (bands) {
         const [dir, parts] = bands;
@@ -92,7 +105,13 @@ export function LanguageFlag({
     }
     if (locale === 'tr') {
         return (
-            <svg viewBox="0 0 30 20" className={cls} aria-hidden data-flag="tr">
+            <svg
+                viewBox="0 0 30 20"
+                className={cls}
+                aria-hidden
+                data-flag="tr"
+                preserveAspectRatio="xMidYMid slice"
+            >
                 <rect width="30" height="20" fill="#E30A17" />
                 <circle cx="11.25" cy="10" r="5" fill="#fff" />
                 <circle cx="12.5" cy="10" r="4" fill="#E30A17" />

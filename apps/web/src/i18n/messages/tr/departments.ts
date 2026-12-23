@@ -203,6 +203,9 @@ const departments: Messages['departments'] = {
         offline: 'Çevrimdışı',
         backAt: 'Dönüş',
         backIn: '{minutes} dk sonra dönüş',
+        breakFor: 'Ne zaman dönüyorsunuz?',
+        minutes: '{minutes} dk',
+        until: 'Dönüş {time}',
         saved: 'Durum güncellendi.',
     },
     wizard: {
