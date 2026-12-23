@@ -48,7 +48,7 @@ these are keyed by tenant ID or set once per process:
 
 A trial run with `t.Parallel()` found a data race on the opt-out observer.
 It also found a rate-limit check that missed its limit on a loaded machine.
-So the parallelism comes from processes instead. CI runs four app shards as
+So the parallelism comes from processes instead. CI runs six app shards as
 separate jobs, and `make cover APP_SHARDS=6 APP_JOBS=2` runs shards side by
 side locally. Each shard is its own binary with its own containers. Making
 those caches per service would allow `t.Parallel()` later.
