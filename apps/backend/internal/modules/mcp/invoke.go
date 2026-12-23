@@ -12,8 +12,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 	"github.com/go-chi/chi/v5"
+
+	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
 // Outcome is the answer of a tool call, the same for the MCP server and
