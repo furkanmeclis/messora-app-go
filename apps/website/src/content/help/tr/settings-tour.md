@@ -54,7 +54,7 @@ Menüde yalnızca rolünüzün açabildiği sayfalar listelenir. Bir grubun hiç
 
 ### Yapay zekâ
 
-**Yapay zekâ ayarları**, **Yapay zekâ ajanları**, **Modeller** ve **Kullanım** sayfalarında yapay zekânın çalışma alanınızdaki varsayılanlarını, ajanlarınızı ve kredi kullanımını yönetirsiniz. **Sağlayıcılar** sayfası, kendi yapay zekâ anahtarlarınızı kullanmanızı sağlar ve yalnızca planınız bu özelliği içeriyorsa menüde görünür. Ayrıntılar: [Yapay zekâ ajanları](/help/ai-agents).
+**Yapay zekâ ayarları**, **Yapay zekâ ajanları**, **Modeller** ve **Kullanım** sayfalarında yapay zekânın çalışma alanınızdaki varsayılanlarını, ajanlarınızı ve kredi kullanımını yönetirsiniz. Ayrıntılar: [Yapay zekâ ajanları](/help/ai-agents).
 
 ### Geliştirici
 
@@ -93,7 +93,7 @@ Planınıza dahil olmayan bir modülün yanında kilit simgesi görürsünüz. K
 - **Planı yükselt** (sizi **Plan ve kullanım** sayfasına götürür),
 - **Daha fazla bilgi** (messora.tech'teki özellik sayfası) ve **Şimdi değil**.
 
-Kilitli olabilen modüller arasında API anahtarları, webhook'lar, yapay zekâ ajanları, kendi yapay zekâ anahtarlarınız, MCP sunucusu ve yapay zekâ asistanı bulunur.
+Kilitli olabilen modüller arasında API anahtarları, webhook'lar, yapay zekâ ajanları, MCP sunucusu ve yapay zekâ asistanı bulunur.
 
 > **Not:** Planınızı düşürdüyseniz daha önce kurduğunuz kayıtlar (API anahtarları, webhook uç noktaları, ajanlar) silinmez. Sayfanın üstünde bir uyarı görünür; kayıtları inceleyip silebilirsiniz, ama değiştiremez ya da yenisini ekleyemezsiniz.
 

@@ -149,6 +149,6 @@ A banned number, often one previously used with unofficial bulk-messaging tools,
 
 ## Setting up with Messora
 
-Messora runs on the official WhatsApp Business Cloud API. You connect your own Meta app with an App ID and a System User token; Messora checks the token with Meta, warns you before it expires and imports your numbers and templates. One-click Embedded Signup is coming soon.
+Messora runs on the WhatsApp Business Cloud API. You connect your own Meta app with an App ID and a System User token; Messora checks the token with Meta, warns you before it expires and imports your numbers and templates. One-click Embedded Signup is coming soon.
 
 Once connected, the [team inbox](/en/features/team-inbox), [template builder](/en/features/template-builder) and [campaigns](/en/features/campaigns) are ready in the same panel. To go through the setup together, [book a demo](/en/demo).

@@ -5,7 +5,7 @@ updated: 2026-12-08
 version: "1.6"
 ---
 
-Bu Gizlilik Politikası, {{unvan}} ("**{{marka}}**", "**biz**") tarafından işletilen {{web}} web sitesi ile resmi WhatsApp Business Cloud API üzerine kurulu {{marka}} yazılım hizmetinin ("**Hizmet**") kullanımı sırasında kişisel verilerin nasıl işlendiğini ve korunduğunu genel hatlarıyla açıklar.
+Bu Gizlilik Politikası, {{unvan}} ("**{{marka}}**", "**biz**") tarafından işletilen {{web}} web sitesi ile WhatsApp Business Cloud API üzerine kurulu {{marka}} yazılım hizmetinin ("**Hizmet**") kullanımı sırasında kişisel verilerin nasıl işlendiğini ve korunduğunu genel hatlarıyla açıklar.
 
 Türkiye'deki ilgili kişiler bakımından ayrıntılı bilgilendirme [KVKK Aydınlatma Metni](/legal/kvkk-notice)'nde yer alır. Avrupa Birliği veya Avrupa Ekonomik Alanı'nda bulunan ziyaretçilerimiz için, uygulanabildiği ölçüde Genel Veri Koruma Tüzüğü'ne (AB) 2016/679 ("**GDPR**") ilişkin açıklamalar 9. bölümde verilmiştir.
 

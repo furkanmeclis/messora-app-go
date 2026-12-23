@@ -31,7 +31,7 @@ Le nom ou la raison sociale, le numéro d’identité national turc ou le centre
 
 ## 3. Caractéristiques essentielles du Service
 
-- **Service :** {{marka}} — logiciel de boîte de réception partagée, de campagnes d’envoi en masse, de création de modèles, d’automatisations, d’agents IA, de statistiques et de rapports fonctionnant sur l’API officielle WhatsApp Business Cloud. Il est fourni sur internet sous forme de logiciel en tant que service (SaaS).
+- **Service :** {{marka}} — logiciel de boîte de réception partagée, de campagnes d’envoi en masse, de création de modèles, d’automatisations, d’agents IA, de statistiques et de rapports fonctionnant sur la WhatsApp Business Cloud API. Il est fourni sur internet sous forme de logiciel en tant que service (SaaS).
 - **Offre et période :** l’offre et la période d’abonnement mensuelle ou annuelle indiquées dans le récapitulatif de commande. Le contenu et les limites des offres (numéros WhatsApp, utilisateurs, agents IA, automatisations actives, crédits IA mensuels, quota API) sont publiés sur la page [Tarifs](/fr/pricing).
 - **Durée minimale du contrat :** la période d’abonnement choisie (un mois ou un an). L’abonnement se poursuit tant que l’Acheteur le renouvelle.
 - **Prérequis :** un navigateur web à jour, une connexion internet et, pour envoyer des messages, les propres comptes Meta Business et WhatsApp Business de l’Acheteur.

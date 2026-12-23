@@ -5,7 +5,7 @@ updated: 2026-12-08
 version: "1.6"
 ---
 
-La présente Politique de confidentialité explique dans les grandes lignes comment les données à caractère personnel sont traitées et protégées lorsque vous utilisez le site web {{web}} exploité par {{unvan}} (« **{{marka}}** », « **nous** ») et le service logiciel {{marka}} fondé sur l’API officielle WhatsApp Business Cloud (le « **Service** »).
+La présente Politique de confidentialité explique dans les grandes lignes comment les données à caractère personnel sont traitées et protégées lorsque vous utilisez le site web {{web}} exploité par {{unvan}} (« **{{marka}}** », « **nous** ») et le service logiciel {{marka}} fondé sur la WhatsApp Business Cloud API (le « **Service** »).
 
 La présente version française est fournie pour des raisons de commodité ; en cas de divergence, la version turque prévaut.
 

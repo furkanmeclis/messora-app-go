@@ -23,7 +23,7 @@ faq:
     a: "No. When you disconnect an account connected with Connect with Meta, conversations and history stay; the account just stops sending and receiving events."
 ---
 
-Messora works with the official interface of the WhatsApp Business Platform (Cloud API). To send and receive messages you connect your WhatsApp Business Account (WABA) in Meta to your workspace. There are two methods: **Connect with Meta** (recommended) and **Your own Meta app**.
+Messora runs on the WhatsApp Business Platform (Cloud API). To send and receive messages you connect your WhatsApp Business Account (WABA) in Meta to your workspace. There are two methods: **Connect with Meta** (recommended) and **Your own Meta app**.
 
 The connection settings are in **Settings → Channels → WhatsApp connection**. Opening the page needs permission to manage channels (owners and admins). You reach the same step from the **WhatsApp** step of the setup wizard.
 

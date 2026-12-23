@@ -54,7 +54,7 @@ The menu lists only the pages your role can open. If you have access to none of 
 
 ### AI
 
-On **AI settings**, **AI agents**, **Models** and **Usage** you manage the AI defaults of your workspace, your agents and credit usage. **Providers** lets you use your own AI keys and appears in the menu only when your plan includes that feature. Details: [AI agents](/en/help/ai-agents).
+On **AI settings**, **AI agents**, **Models** and **Usage** you manage the AI defaults of your workspace, your agents and credit usage. Details: [AI agents](/en/help/ai-agents).
 
 ### Developer
 
@@ -93,7 +93,7 @@ A module your plan does not include shows a lock icon. Clicking a locked item in
 - **Upgrade plan** (takes you to **Plan and usage**),
 - **Learn more** (the feature page on messora.tech) and **Not now**.
 
-Modules that can be locked include API keys, webhooks, AI agents, your own AI keys, the MCP server and the AI assistant.
+Modules that can be locked include API keys, webhooks, AI agents, the MCP server and the AI assistant.
 
 > **Note:** If you moved to a lower plan, what you set up earlier (API keys, webhook endpoints, agents) is not deleted. A notice appears at the top of the page; you can review and delete those items, but not change them or add new ones.
 

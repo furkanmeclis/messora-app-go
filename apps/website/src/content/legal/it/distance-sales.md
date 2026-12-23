@@ -45,7 +45,7 @@ Il Contratto ha per oggetto la determinazione, in conformità alle disposizioni 
 
 | | |
 |---|---|
-| Servizio | {{marka}} — software (SaaS) per inbox del team, campagne, template, automazioni, intelligenza artificiale e reportistica basato sulla WhatsApp Business Cloud API ufficiale |
+| Servizio | {{marka}} — software (SaaS) per inbox del team, campagne, template, automazioni, intelligenza artificiale e reportistica basato sulla WhatsApp Business Cloud API |
 | Piano | Il piano indicato nel riepilogo dell’ordine (Starter, Growth o Pro) e i contenuti e i limiti del piano pubblicati nella pagina [Prezzi](/it/pricing) alla data dell’ordine |
 | Periodo di abbonamento | Il periodo mensile o annuale indicato nel riepilogo dell’ordine |
 | Modalità di fornitura | Via internet; accesso tramite il pannello condiviso all’indirizzo `app.messora.tech`; con il piano Enterprise, tramite il sottodominio dell’Acquirente (`firma.messora.tech`) o un dominio collegato dall’Acquirente |

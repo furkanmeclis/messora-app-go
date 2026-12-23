@@ -19,7 +19,7 @@ const auth: Messages['auth'] = {
         conversation: 'Beispiel einer WhatsApp-Unterhaltung',
         value1: 'Alle Chats, Kampagnen und Kontakte an einem Ort',
         value2: 'KI, die antwortet – und übergibt, wenn sie unsicher ist',
-        value3: 'Einwilligungsbasierte Kampagnen mit der offiziellen WhatsApp-API',
+        value3: 'Einwilligungsbasierte Kampagnen über die WhatsApp Cloud API',
         privacy: 'Datenschutz',
         terms: 'Bedingungen',
         language: 'Sprache',

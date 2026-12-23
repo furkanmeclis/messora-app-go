@@ -29,7 +29,7 @@ La presente versione italiana è fornita per comodità; in caso di discrepanze p
 
 ## 3. Ambito del Servizio
 
-3.1. {{marka}} è uno strumento software che consente al Cliente di gestire il proprio account WhatsApp Business tramite la WhatsApp Business Cloud API ufficiale. {{marka}} non dichiara di essere partner o fornitore di soluzioni aziendali (BSP) di Meta; il rapporto con Meta si svolge tramite l’account Meta del Cliente e alle condizioni che il Cliente ha accettato con Meta.
+3.1. {{marka}} è uno strumento software che consente al Cliente di gestire il proprio account WhatsApp Business tramite la WhatsApp Business Cloud API. {{marka}} non dichiara di essere partner o fornitore di soluzioni aziendali (BSP) di Meta; il rapporto con Meta si svolge tramite l’account Meta del Cliente e alle condizioni che il Cliente ha accettato con Meta.
 
 3.2. Il contenuto, le funzionalità e i limiti del Servizio sono determinati dal Piano scelto. I contenuti aggiornati dei Piani sono pubblicati nella pagina [Prezzi](/it/pricing).
 

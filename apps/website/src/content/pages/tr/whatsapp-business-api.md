@@ -154,7 +154,7 @@ Başvuru adımlarını ayrıntılı anlattığımız rehber: [WhatsApp Business 
 
 ## Messora bu yapıda nerede duruyor?
 
-Messora, resmi WhatsApp Business Cloud API üzerinde çalışan, Türkiye'deki KOBİ'ler için hazırlanmış bir platform. Meta'nın altyapısını kullanır; üstüne şunları ekler:
+Messora, WhatsApp Business Cloud API üzerinde çalışan, Türkiye'deki KOBİ'ler için hazırlanmış bir platform. Meta'nın altyapısını kullanır; üstüne şunları ekler:
 
 - [Ekip gelen kutusu](/features/team-inbox): konuşma atama, sahiplik, ekibe özel notlar, 24 saat penceresinin takibi
 - [WhatsApp kampanyaları](/features/campaigns): segment ve liste bazlı gönderim, onay ve çıkış yönetimi, gönderimden önce Meta maliyeti ve ön analiz

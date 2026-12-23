@@ -29,7 +29,7 @@ Sipariş sırasında Alıcının beyan ettiği ad soyad veya unvan, T.C. kimlik 
 
 ## 3. Hizmetin temel nitelikleri
 
-- **Hizmet:** {{marka}} — resmi WhatsApp Business Cloud API üzerinde çalışan ekip gelen kutusu, toplu kampanya, şablon oluşturucu, otomasyon, yapay zekâ temsilcisi, analitik ve raporlama yazılımı. İnternet üzerinden yazılım hizmeti (SaaS) olarak sunulur.
+- **Hizmet:** {{marka}} — WhatsApp Business Cloud API üzerinde çalışan ekip gelen kutusu, toplu kampanya, şablon oluşturucu, otomasyon, yapay zekâ temsilcisi, analitik ve raporlama yazılımı. İnternet üzerinden yazılım hizmeti (SaaS) olarak sunulur.
 - **Plan ve dönem:** Sipariş özetinde belirtilen plan ve aylık veya yıllık abonelik dönemi. Plan içerikleri ve limitleri (WhatsApp numarası, kullanıcı, AI temsilcisi, aktif otomasyon, aylık AI kredisi, API kotası) [Fiyatlar](/pricing) sayfasında yayımlanır.
 - **Sözleşmenin asgari süresi:** Seçilen abonelik dönemi (bir ay veya bir yıl). Abonelik, Alıcı yenilediği sürece devam eder.
 - **Gereksinimler:** Güncel bir web tarayıcısı, internet bağlantısı ve mesaj gönderimi için Alıcının kendi Meta Business ve WhatsApp Business hesabı.

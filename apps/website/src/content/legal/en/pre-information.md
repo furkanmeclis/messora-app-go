@@ -31,7 +31,7 @@ The name or legal name, Turkish national identity number or tax office and numbe
 
 ## 3. Essential characteristics of the Service
 
-- **Service:** {{marka}} — team inbox, bulk campaign, template builder, automation, AI agent, analytics and reporting software running on the official WhatsApp Business Cloud API. It is provided over the internet as software as a service (SaaS).
+- **Service:** {{marka}} — team inbox, bulk campaign, template builder, automation, AI agent, analytics and reporting software running on the WhatsApp Business Cloud API. It is provided over the internet as software as a service (SaaS).
 - **Plan and period:** The plan and the monthly or yearly subscription period stated in the order summary. Plan contents and limits (WhatsApp numbers, users, AI agents, active automations, monthly AI credits, API quota) are published on the [Pricing](/en/pricing) page.
 - **Minimum term of the contract:** The selected subscription period (one month or one year). The subscription continues as long as the Buyer renews it.
 - **Requirements:** An up-to-date web browser, an internet connection and, to send messages, the Buyer's own Meta Business and WhatsApp Business account.

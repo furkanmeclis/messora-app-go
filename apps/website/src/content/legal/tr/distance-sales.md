@@ -43,7 +43,7 @@ Sözleşme'nin konusu, Alıcının Satıcıya ait {{marka}} yazılım hizmetine 
 
 | | |
 |---|---|
-| Hizmet | {{marka}} — resmi WhatsApp Business Cloud API üzerinde çalışan ekip gelen kutusu, kampanya, şablon, otomasyon, yapay zekâ ve raporlama yazılımı (SaaS) |
+| Hizmet | {{marka}} — WhatsApp Business Cloud API üzerinde çalışan ekip gelen kutusu, kampanya, şablon, otomasyon, yapay zekâ ve raporlama yazılımı (SaaS) |
 | Plan | Sipariş özetinde belirtilen plan (Başlangıç, Büyüme veya Pro) ve [Fiyatlar](/pricing) sayfasında sipariş tarihinde yayımlanan plan içeriği ve limitleri |
 | Abonelik dönemi | Sipariş özetinde belirtilen aylık veya yıllık dönem |
 | Sunuluş şekli | İnternet üzerinden; `app.messora.tech` ortak paneli üzerinden erişim; Kurumsal pakette Alıcıya ait `firma.messora.tech` alt alan adı veya Alıcının bağladığı alan adı üzerinden erişim |

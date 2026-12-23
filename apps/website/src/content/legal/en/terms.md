@@ -29,7 +29,7 @@ This English version is provided for convenience; the Turkish version prevails i
 
 ## 3. Scope of the Service
 
-3.1. {{marka}} is a software tool that enables the Customer to manage its own WhatsApp Business account through the official WhatsApp Business Cloud API. {{marka}} does not represent that it is a partner or business solution provider (BSP) of Meta; the relationship with Meta is conducted through the Customer's own Meta account and the terms the Customer has accepted with Meta.
+3.1. {{marka}} is a software tool that enables the Customer to manage its own WhatsApp Business account through the WhatsApp Business Cloud API. {{marka}} does not represent that it is a partner or business solution provider (BSP) of Meta; the relationship with Meta is conducted through the Customer's own Meta account and the terms the Customer has accepted with Meta.
 
 3.2. The content, features and limits of the Service are determined by the selected Plan. Current Plan contents are published on the [Pricing](/en/pricing) page.
 

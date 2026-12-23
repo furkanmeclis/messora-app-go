@@ -18,7 +18,7 @@ const auth: Messages['auth'] = {
         conversation: 'Esempio di conversazione WhatsApp',
         value1: 'Ogni chat, campagna e contatto in un unico posto',
         value2: 'Un’IA che risponde e passa la mano quando non è sicura',
-        value3: 'Campagne attente al consenso con l’API ufficiale di WhatsApp',
+        value3: 'Campagne attente al consenso con la Cloud API di WhatsApp',
         privacy: 'Privacy',
         terms: 'Termini',
         language: 'Lingua',

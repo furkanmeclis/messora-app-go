@@ -31,7 +31,7 @@ El nombre o la razón social, el número de identidad nacional turco o la oficin
 
 ## 3. Características esenciales del Servicio
 
-- **Servicio:** {{marka}} — software de bandeja de entrada compartida, campañas masivas, editor de plantillas, automatización, agente de IA, analítica e informes que funciona con la WhatsApp Business Cloud API oficial. Se presta por internet como software como servicio (SaaS).
+- **Servicio:** {{marka}} — software de bandeja de entrada compartida, campañas masivas, editor de plantillas, automatización, agente de IA, analítica e informes que funciona con la WhatsApp Business Cloud API. Se presta por internet como software como servicio (SaaS).
 - **Plan y periodo:** El plan y el periodo de suscripción mensual o anual indicados en el resumen del pedido. El contenido y los límites de los planes (números de WhatsApp, usuarios, agentes de IA, automatizaciones activas, créditos de IA mensuales, cuota de API) se publican en la página [Precios](/es/pricing).
 - **Duración mínima del contrato:** El periodo de suscripción elegido (un mes o un año). La suscripción continúa mientras el Comprador la renueve.
 - **Requisitos:** Un navegador web actualizado, conexión a internet y, para enviar mensajes, la propia cuenta de Meta Business y de WhatsApp Business del Comprador.

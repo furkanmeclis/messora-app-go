@@ -29,7 +29,7 @@ export const ui = {
     },
     footer: {
       tagline: 'Konuşmak, satmanın en kısa yolu.',
-      about: 'WhatsApp’ta satış, destek ve kampanya; Meta’nın resmi Business API’si üzerinde. Verileriniz AB’de kalır.',
+      about: 'WhatsApp’ta satış, destek ve kampanya; Meta’nın Business API’si üzerinde. Verileriniz AB’de kalır.',
       product: 'Ürün', solutions: 'Çözümler', company: 'Şirket', legal: 'Yasal',
       aboutUs: 'Hakkımızda', contact: 'İletişim', partners: 'İş ortaklığı', providers: 'Sağlayıcı programı', status: 'Sistem durumu', help: 'Yardım merkezi',
       cookiePrefs: 'Çerez tercihleri',
@@ -90,7 +90,7 @@ export const ui = {
     },
     footer: {
       tagline: 'Talking is the shortest way to sell.',
-      about: 'Sales, support and campaigns on WhatsApp, on Meta’s official Business API. Your data stays in the EU.',
+      about: 'Sales, support and campaigns on WhatsApp, on Meta’s Business API. Your data stays in the EU.',
       product: 'Product', solutions: 'Solutions', company: 'Company', legal: 'Legal',
       aboutUs: 'About', contact: 'Contact', partners: 'Partners', providers: 'Provider programme', status: 'System status', help: 'Help center',
       cookiePrefs: 'Cookie preferences',

@@ -5,7 +5,7 @@ updated: 2026-12-08
 version: "1.6"
 ---
 
-Esta Política de privacidad explica en términos generales cómo se tratan y protegen los datos personales cuando utiliza el sitio web {{web}}, gestionado por {{unvan}} («**{{marka}}**», «**nosotros**»), y el servicio de software {{marka}} basado en la WhatsApp Business Cloud API oficial (el «**Servicio**»).
+Esta Política de privacidad explica en términos generales cómo se tratan y protegen los datos personales cuando utiliza el sitio web {{web}}, gestionado por {{unvan}} («**{{marka}}**», «**nosotros**»), y el servicio de software {{marka}} basado en la WhatsApp Business Cloud API (el «**Servicio**»).
 
 Esta versión en español se ofrece para su comodidad; en caso de discrepancia prevalece la versión turca.
 

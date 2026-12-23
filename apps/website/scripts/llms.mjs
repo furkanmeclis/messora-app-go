@@ -71,8 +71,8 @@ export function llmsTxt(entries) {
   const out = [
     '# Messora', '',
     `> ${home('en')?.description ?? 'WhatsApp Business API platform: team inbox, campaigns, AI agents and automations.'}`, '',
-    'Messora is a WhatsApp Business API platform for businesses: a team inbox, consent-aware WhatsApp campaigns, AI agents and automations in one panel. It works only with Meta\'s official WhatsApp Business Cloud API, and it shows Meta\'s message fee before a campaign is sent. Plans are priced in TL + VAT per month; Meta\'s fees are separate. The free trial lasts 14 days and needs no card.', '',
-    'Messora, işletmeler için bir WhatsApp Business API platformudur: ekip gelen kutusu, izinli WhatsApp kampanyaları, yapay zekâ ajanları ve otomasyonlar tek panelde. Yalnızca Meta\'nın resmi WhatsApp Business Cloud API\'si ile çalışır ve Meta\'nın mesaj ücretini kampanya gönderilmeden önce gösterir. Fiyatlar TL + KDV, aylıktır; Meta ücretleri ayrıdır. 14 gün ücretsiz deneyin, kart gerekmez.', '',
+    'Messora is a WhatsApp Business API platform for businesses: a team inbox, consent-aware WhatsApp campaigns, AI agents and automations in one panel. It works only with Meta\'s WhatsApp Business Cloud API, and it shows Meta\'s message fee before a campaign is sent. Plans are priced in TL + VAT per month; Meta\'s fees are separate. The free trial lasts 14 days and needs no card.', '',
+    'Messora, işletmeler için bir WhatsApp Business API platformudur: ekip gelen kutusu, izinli WhatsApp kampanyaları, yapay zekâ ajanları ve otomasyonlar tek panelde. Yalnızca Meta\'nın WhatsApp Business Cloud API\'si ile çalışır ve Meta\'nın mesaj ücretini kampanya gönderilmeden önce gösterir. Fiyatlar TL + KDV, aylıktır; Meta ücretleri ayrıdır. 14 gün ücretsiz deneyin, kart gerekmez.', '',
     `The site is in Turkish (${SITE}) and English (${SITE}/en); the main pages are also in German, French, Italian and Spanish. Sign-up and the product itself are at https://app.messora.tech.`, '',
   ];
   let optional = false;
