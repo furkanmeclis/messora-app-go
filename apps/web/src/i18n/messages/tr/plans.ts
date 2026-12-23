@@ -250,7 +250,6 @@ const plans: Messages['plans'] = {
             plans: 'Planlar',
             planRequests: 'Plan talepleri',
             aiKeys: 'AI anahtarları',
-            email: 'E-posta gönderici',
         },
         plans: {
             title: 'Planlar',
@@ -380,7 +379,6 @@ const plans: Messages['plans'] = {
             testTo: 'Test e-postasının gideceği adres',
             test: 'Test gönder',
             testSent: 'Test e-postası gönderildi.',
-            replyTo: 'Yanıt adresi (platform ayarları)',
         },
         requests: {
             title: 'Plan talepleri',

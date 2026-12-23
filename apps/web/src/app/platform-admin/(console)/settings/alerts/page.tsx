@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { BellRing } from 'lucide-react';
+import { Siren } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { papi, requirePlatformMe } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
@@ -26,7 +26,7 @@ export default async function AlertsPage() {
     return (
         <>
             <Heading
-                icon={<BellRing />}
+                icon={<Siren />}
                 title={t('ops.alerts.title')}
                 description={t('ops.alerts.description')}
             />

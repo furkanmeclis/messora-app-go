@@ -253,7 +253,6 @@ const plans: Messages['plans'] = {
             plans: 'Planes',
             planRequests: 'Solicitudes de plan',
             aiKeys: 'Claves de IA',
-            email: 'Remitente de correo electrónico',
         },
         plans: {
             title: 'Planes',
@@ -388,7 +387,6 @@ const plans: Messages['plans'] = {
             testTo: 'Enviar un correo de prueba a',
             test: 'Enviar prueba',
             testSent: 'Correo de prueba enviado.',
-            replyTo: 'Dirección de respuesta (configuración de la plataforma)',
         },
         requests: {
             title: 'Solicitudes de plan',

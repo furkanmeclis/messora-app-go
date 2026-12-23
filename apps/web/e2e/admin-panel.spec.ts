@@ -87,7 +87,7 @@ test('seven sections, tabs, breadcrumbs, old addresses and the user menu', async
     // Old addresses redirect for good, the query kept.
     for (const [from, to] of [
         ['/billing-settings', '/settings/billing'],
-        ['/email', '/settings/email'],
+        ['/email', '/settings/notifications'],
         ['/alerts', '/settings/alerts'],
         ['/paytr', '/settings/paytr'],
         ['/tech-provider', '/settings/tech-provider'],
@@ -95,6 +95,10 @@ test('seven sections, tabs, breadcrumbs, old addresses and the user menu', async
         ['/ai-keys', '/settings/ai'],
         ['/support', '/support-access'],
         ['/exchange-rate', '/settings/exchange-rate'],
+        ['/settings/email', '/settings/notifications'],
+        ['/settings/web-push', '/settings/notifications'],
+        ['/settings/mobile-push', '/settings/notifications'],
+        ['/settings/legal', '/settings/branding'],
     ]) {
         await page.goto(PLATFORM.adminUrl + from + '?x=1');
         await expect(page).toHaveURL(
@@ -222,17 +226,19 @@ test('platform settings: sub-navigation, redirects and a legal link', async ({
     browser,
 }) => {
     await signInAdmin(page);
-    // The old address of the e-mail sender redirects into settings.
+    // The old address of the e-mail sender leads to the page that has it now.
     await page.goto(PLATFORM.adminUrl + '/email');
-    await expect(page).toHaveURL(/\/settings\/email$/);
+    await expect(page).toHaveURL(/\/settings\/notifications$/);
+    // E-mail, web push and mobile push are on one page.
+    for (const id of ['email', 'web-push', 'mobile-push'])
+        await expect(page.getByTestId(id)).toBeVisible();
     const nav = page.getByTestId('settings-nav');
     for (const name of [
         'Sign-up and addresses',
         'Feature flags',
-        'E-mail sender',
+        'Notifications and e-mail',
         'Meta Tech Provider',
-        'Brand and support',
-        'Legal pages',
+        'Brand and legal',
         'Fair use',
         'Files and media',
     ]) {
@@ -252,7 +258,7 @@ test('platform settings: sub-navigation, redirects and a legal link', async ({
     // "Settings saved." notices may still be on screen, so the save is
     // proven by the sign-in page itself (reloaded until it shows the link).
     const saved = page.getByText('Settings saved.');
-    await nav.getByRole('link', { name: 'Legal pages' }).click();
+    await nav.getByRole('link', { name: 'Brand and legal' }).click();
     const privacy = page.getByLabel('Privacy policy');
     const before = await privacy.inputValue();
     await privacy.fill('https://messora.tech/legal/privacy-policy?e2e=1');

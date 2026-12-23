@@ -194,6 +194,12 @@ const notifications: Messages['notifications'] = {
         clearToken: 'Rimuovi il token di accesso',
         saved: 'Impostazioni push mobile salvate.',
     },
+    platformPage: {
+        nav: 'Notifiche ed e-mail',
+        title: 'Impostazioni delle notifiche',
+        description:
+            'I tre modi in cui Messora raggiunge le persone: e-mail, browser e app mobile.',
+    },
 };
 
 export default notifications;

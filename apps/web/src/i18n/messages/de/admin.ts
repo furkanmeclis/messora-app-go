@@ -325,6 +325,7 @@ const admin: Messages['admin'] = {
             access: 'Zugang',
             messaging: 'Messaging und KI',
             billing: 'Abrechnung',
+            website: 'Marke und Website',
             platform: 'Plattform',
             alerts: 'Überwachung',
         },
@@ -346,12 +347,13 @@ const admin: Messages['admin'] = {
                 '1–90 Tage. Unternehmen, die sich bereits in der Testphase befinden, behalten ihr Enddatum.',
         },
         branding: {
-            pageTitle: 'Marke und Support',
+            pageTitle: 'Marke und Rechtliches',
             pageDescription:
-                'Name, juristische Person und Support-Links der Plattform in jeder E-Mail und auf den Anmeldeseiten.',
-            title: 'Marke',
+                'Name, Website- und Support-Links sowie rechtliche Seiten von Messora. Sie erscheinen in E-Mails und auf den Anmeldeseiten.',
             description:
                 'E-Mail-Kopf- und -Fußzeilen verwenden diese Angaben; E-Mails der Workspaces zeigen weiterhin den eigenen Namen des Unternehmens.',
+            identity: 'Name und Unternehmen',
+            links: 'Website und Support',
             product_name: 'Produktname',
             company_name: 'Firmenname',
             company_nameHint: 'In der Fußzeile jeder E-Mail.',
@@ -366,12 +368,8 @@ const admin: Messages['admin'] = {
             support_email: 'Support-E-Mail (optional)',
         },
         legal: {
-            pageTitle: 'Rechtliche Seiten',
-            pageDescription:
-                'Wohin Anmelde- und Registrierungsseiten sowie E-Mails für Datenschutz und Bedingungen verlinken. Öffentliche Adressen sind auf Englisch.',
-            title: 'Adressen',
             description:
-                'Nur https-Adressen. Die Linkprüfung der Website deckt sie ab.',
+                'Die Seiten, auf die Anmelde- und Registrierungsseiten sowie E-Mails verlinken. Nur https-Adressen.',
             privacy_url: 'Datenschutzerklärung',
             terms_url: 'Nutzungsbedingungen',
             cookies_url: 'Cookie-Richtlinie (optional)',
@@ -385,16 +383,33 @@ const admin: Messages['admin'] = {
         fairness: {
             pageTitle: 'Fair Use',
             pageDescription:
-                'Limits, die verhindern, dass ein Unternehmen die anderen ausbremst. Sie gelten innerhalb einer halben Minute, ohne Neustart.',
+                'Alle Unternehmen teilen sich dieselben Server. Diese zwei Limits verhindern, dass ein stark ausgelastetes Unternehmen die anderen warten lässt.',
             title: 'Limits pro Unternehmen',
             description:
-                'Zusätzlich zu den Limits des jeweiligen Tarifs; der niedrigere Wert gilt.',
-            share: 'Worker-Anteil',
-            shareHint:
-                'Der größte Anteil der Slots eines Workers, den die Jobs eines Unternehmens belegen dürfen (Standard 50 %).',
-            mps: 'Kampagnennachrichten / Sekunde',
+                'Für jedes Unternehmen gleich. Eine gespeicherte Änderung gilt innerhalb einer halben Minute.',
+            share: 'Anteil eines Unternehmens bei hoher Last',
+            shareHint: '5–100 %. Standard 50 %.',
+            mps: 'Höchstzahl Kampagnennachrichten pro Sekunde',
             mpsHint:
-                'Alle Kampagnen eines Unternehmens zusammen (Standard 200; 0 = keine Begrenzung).',
+                'Alle Kampagnen des Unternehmens zusammen. Standard 200; 0 hebt das Limit auf.',
+            shareExample:
+                'Beispiel: Kann der Server 20 Aufgaben gleichzeitig erledigen, bekommt ein Unternehmen bei hoher Last höchstens {n} davon.',
+            mpsExample:
+                'Beispiel: Eine Kampagne an 10.000 Personen dauert etwa {time} oder länger.',
+            mpsNone: 'Kein Limit: Es gelten nur die Raten von Tarif und Meta.',
+            guide: {
+                title: 'So funktioniert es',
+                shareTitle: 'Anteil',
+                share: 'Umfasst alle Hintergrundaufgaben: Senden, Importe, Automationen. Er greift nur, wenn der Server ausgelastet ist; solange Platz ist, darf ein Unternehmen mehr nutzen.',
+                mpsTitle: 'Kampagnentempo',
+                mps: 'Gilt immer und bremst nur Kampagnen. Antworten aus dem Posteingang sind nicht betroffen.',
+                waitTitle: 'Am Limit',
+                wait: 'Nichts geht verloren, nichts schlägt fehl. Die Aufgabe wartet kurz und läuft, wenn sie an der Reihe ist.',
+                orderTitle: 'Andere Limits',
+                order: 'Hat der Tarif des Unternehmens ein niedrigeres Kampagnentempo, gilt dieses. Zusätzlich gilt Metas eigenes Limit pro Nummer.',
+                whenTitle: 'Wann ändern?',
+                when: 'Senken, wenn während einer großen Kampagne Nachrichten anderer Unternehmen verspätet sind. Kampagnentempo erhöhen, wenn Kampagnen trotz freiem Server langsam sind.',
+            },
         },
         media: {
             pageTitle: 'Dateien und Medien',

@@ -21,7 +21,6 @@ import {
     LifeBuoy,
     LockKeyhole,
     LogIn,
-    Mail,
     Megaphone,
     MessageSquareHeart,
     MessagesSquare,
@@ -30,13 +29,13 @@ import {
     Puzzle,
     RadioTower,
     Repeat,
-    Scale,
     ScrollText,
     SearchCheck,
     Settings,
     ShieldAlert,
     ShieldCheck,
     SlidersHorizontal,
+    Siren,
     Smartphone,
     Sparkles,
     Tags,
@@ -422,19 +421,9 @@ export const SETTINGS_NAV: SettingsGroup[] = [
         label: 'admin.settings.groups.messaging',
         items: [
             {
-                href: '/settings/email',
-                label: 'plans.admin.nav.email',
-                icon: Mail,
-            },
-            {
-                href: '/settings/web-push',
-                label: 'notifications.admin.title',
+                href: '/settings/notifications',
+                label: 'notifications.platformPage.nav',
                 icon: BellRing,
-            },
-            {
-                href: '/settings/mobile-push',
-                label: 'notifications.mobileAdmin.title',
-                icon: Smartphone,
             },
             {
                 href: '/settings/iys',
@@ -475,19 +464,25 @@ export const SETTINGS_NAV: SettingsGroup[] = [
         ],
     },
     {
-        id: 'platform',
-        label: 'admin.settings.groups.platform',
+        id: 'website',
+        label: 'admin.settings.groups.website',
         items: [
             {
                 href: '/settings/branding',
-                label: 'admin.settings.nav.branding',
+                label: 'admin.settings.branding.pageTitle',
                 icon: Palette,
             },
             {
-                href: '/settings/legal',
-                label: 'admin.settings.nav.legal',
-                icon: Scale,
+                href: '/settings/google',
+                label: 'google.nav.settings',
+                icon: ChartNoAxesCombined,
             },
+        ],
+    },
+    {
+        id: 'platform',
+        label: 'admin.settings.groups.platform',
+        items: [
             {
                 href: '/settings/support',
                 label: 'support.admin.nav.settings',
@@ -503,11 +498,6 @@ export const SETTINGS_NAV: SettingsGroup[] = [
                 label: 'admin.settings.nav.media',
                 icon: ImageIcon,
             },
-            {
-                href: '/settings/google',
-                label: 'google.nav.settings',
-                icon: ChartNoAxesCombined,
-            },
         ],
     },
     {
@@ -517,7 +507,7 @@ export const SETTINGS_NAV: SettingsGroup[] = [
             {
                 href: '/settings/alerts',
                 label: 'ops.nav.alerts',
-                icon: BellRing,
+                icon: Siren,
             },
         ],
     },

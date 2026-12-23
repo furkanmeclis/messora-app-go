@@ -321,6 +321,7 @@ const admin: Messages['admin'] = {
             access: 'Erişim',
             messaging: 'Mesajlaşma ve AI',
             billing: 'Faturalama',
+            website: 'Marka ve web sitesi',
             platform: 'Platform',
             alerts: 'İzleme',
         },
@@ -342,12 +343,13 @@ const admin: Messages['admin'] = {
                 '1–90 gün. Denemedeki firmaların bitiş tarihi değişmez.',
         },
         branding: {
-            pageTitle: 'Marka ve destek',
+            pageTitle: 'Marka ve yasal bilgiler',
             pageDescription:
-                'Her e-postada ve giriş ekranlarında platformun adı, yasal unvanı ve destek bağlantıları.',
-            title: 'Marka',
+                'Messora’nın adı, web sitesi ve destek bağlantıları ile yasal sayfaları. E-postalarda ve giriş ekranlarında görünür.',
             description:
                 'E-posta başlık ve alt bilgileri bunları kullanır; firmaların e-postaları yine firmanın adıyla gider.',
+            identity: 'Ad ve unvan',
+            links: 'Web sitesi ve destek',
             product_name: 'Ürün adı',
             company_name: 'Yasal unvan',
             company_nameHint: 'Her e-postanın alt bilgisinde.',
@@ -361,12 +363,8 @@ const admin: Messages['admin'] = {
             support_email: 'Destek e-postası (isteğe bağlı)',
         },
         legal: {
-            pageTitle: 'Yasal sayfalar',
-            pageDescription:
-                'Giriş ve kayıt ekranlarıyla e-postaların gizlilik ve koşullar için bağlandığı adresler. Herkese açık adresler İngilizcedir.',
-            title: 'Adresler',
             description:
-                'Yalnızca https adresleri. Web sitesinin bağlantı denetimi bunları da kapsar.',
+                'Giriş ve kayıt ekranlarıyla e-postaların bağlandığı sayfalar. Yalnızca https adresleri.',
             privacy_url: 'Gizlilik politikası',
             terms_url: 'Kullanım koşulları',
             cookies_url: 'Çerez politikası (isteğe bağlı)',
@@ -379,16 +377,34 @@ const admin: Messages['admin'] = {
         fairness: {
             pageTitle: 'Adil kullanım',
             pageDescription:
-                'Bir firmanın diğerlerini yavaşlatmasını önleyen limitler. Yeniden başlatmadan yarım dakika içinde geçerli olur.',
+                'Bütün firmalar aynı sunucuyu paylaşır. Bu iki sınır, bir firmanın yoğunluğu yüzünden diğerlerinin beklemesini önler.',
             title: 'Firma başına limitler',
             description:
-                'Her planın kendi limitlerinin üstünde; düşük olan geçerli.',
-            share: 'Worker payı',
-            shareHint:
-                'Bir firmanın işlerinin bir worker’da tutabileceği en büyük slot payı (varsayılan %50).',
-            mps: 'Kampanya mesajı / saniye',
+                'Her firma için aynıdır. Kaydedince yarım dakika içinde geçerli olur.',
+            share: 'Yoğun anda bir firmanın payı',
+            shareHint: '%5–100. Varsayılan %50.',
+            mps: 'Saniyede en çok kampanya mesajı',
             mpsHint:
-                'Bir firmanın bütün kampanyaları birlikte (varsayılan 200; 0 = sınırsız).',
+                'Firmanın bütün kampanyaları birlikte. Varsayılan 200; 0 sınırı kaldırır.',
+            shareExample:
+                'Örnek: sunucu aynı anda 20 iş yapabiliyorsa, yoğun anda bir firma en çok {n} iş yaptırır.',
+            mpsExample:
+                'Örnek: 10.000 kişilik bir kampanya yaklaşık {time} veya daha uzun sürer.',
+            mpsNone:
+                'Sınır yok: yalnızca planın ve Meta’nın hız sınırları geçerli.',
+            guide: {
+                title: 'Nasıl çalışır?',
+                shareTitle: 'Pay',
+                share: 'Mesaj gönderme, içe aktarma ve otomasyon gibi arka plan işlerinin tümünü kapsar. Yalnızca sunucu doluyken devreye girer; boş yer varken firma payının üstüne çıkabilir.',
+                mpsTitle: 'Kampanya hızı',
+                mps: 'Her zaman geçerlidir ve yalnızca kampanyaları yavaşlatır. Gelen kutusundan yazılan yanıtları etkilemez.',
+                waitTitle: 'Sınıra gelince',
+                wait: 'Hiçbir iş silinmez, hata da vermez. Kısa bir süre bekler ve sırası gelince yapılır.',
+                orderTitle: 'Diğer sınırlar',
+                order: 'Firmanın planında daha düşük bir kampanya hızı varsa o geçerlidir. Meta’nın her numara için kendi hız sınırı da ayrıca uygulanır.',
+                whenTitle: 'Ne zaman değiştirmeli?',
+                when: 'Büyük bir kampanya sırasında diğer firmaların mesajları gecikiyorsa düşürün. Sunucu boşken kampanyalar yavaş kalıyorsa kampanya hızını artırın.',
+            },
         },
         media: {
             pageTitle: 'Dosya ve medya',

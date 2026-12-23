@@ -324,6 +324,7 @@ const admin: Messages['admin'] = {
             access: 'Acceso',
             messaging: 'Mensajería e IA',
             billing: 'Facturación',
+            website: 'Marca y sitio web',
             platform: 'Plataforma',
             alerts: 'Supervisión',
         },
@@ -345,12 +346,13 @@ const admin: Messages['admin'] = {
                 'De 1 a 90 días. Las empresas que ya están en prueba conservan su fecha de fin.',
         },
         branding: {
-            pageTitle: 'Marca y soporte',
+            pageTitle: 'Marca y aspectos legales',
             pageDescription:
-                'El nombre de la plataforma, la entidad jurídica y los enlaces de soporte en todos los correos y en las pantallas de inicio de sesión.',
-            title: 'Marca',
+                'El nombre de Messora, sus enlaces web y de soporte y sus páginas legales. Aparecen en los correos y en las pantallas de inicio de sesión.',
             description:
                 'Los encabezados y pies de los correos los usan; los correos de los espacios de trabajo siguen mostrando el nombre de la propia empresa.',
+            identity: 'Nombre y empresa',
+            links: 'Sitio web y soporte',
             product_name: 'Nombre del producto',
             company_name: 'Razón social',
             company_nameHint: 'En el pie de todos los correos.',
@@ -366,12 +368,8 @@ const admin: Messages['admin'] = {
             support_email: 'Correo electrónico de soporte (opcional)',
         },
         legal: {
-            pageTitle: 'Páginas legales',
-            pageDescription:
-                'A dónde enlazan las pantallas de inicio de sesión y registro y los correos para la privacidad y las condiciones. Las direcciones públicas están en inglés.',
-            title: 'Direcciones',
             description:
-                'Solo direcciones https. La comprobación de enlaces del sitio web las incluye.',
+                'Las páginas a las que enlazan las pantallas de inicio de sesión y registro y los correos. Solo direcciones https.',
             privacy_url: 'Política de privacidad',
             terms_url: 'Condiciones del servicio',
             cookies_url: 'Política de cookies (opcional)',
@@ -385,16 +383,33 @@ const admin: Messages['admin'] = {
         fairness: {
             pageTitle: 'Uso razonable',
             pageDescription:
-                'Límites que evitan que una empresa ralentice a las demás. Se aplican en medio minuto, sin reinicio.',
+                'Todas las empresas comparten los mismos servidores. Estos dos límites evitan que una empresa muy activa haga esperar a las demás.',
             title: 'Límites por empresa',
             description:
-                'Además de los límites propios de cada plan; prevalece el más bajo.',
-            share: 'Cuota de workers',
-            shareHint:
-                'La mayor parte de las plazas de un worker que pueden ocupar las tareas de una empresa (50 % por defecto).',
-            mps: 'Mensajes de campaña / segundo',
+                'Iguales para todas las empresas. Un cambio guardado se aplica en medio minuto.',
+            share: 'Parte de una empresa en momentos de carga',
+            shareHint: '5–100 %. Por defecto, 50 %.',
+            mps: 'Máximo de mensajes de campaña por segundo',
             mpsHint:
-                'Todas las campañas de una empresa juntas (200 por defecto; 0 = sin límite).',
+                'Todas las campañas de la empresa juntas. Por defecto, 200; 0 quita el límite.',
+            shareExample:
+                'Ejemplo: si el servidor puede hacer 20 tareas a la vez, en momentos de carga una empresa ocupa como máximo {n}.',
+            mpsExample:
+                'Ejemplo: una campaña para 10.000 personas tarda unos {time} o más.',
+            mpsNone: 'Sin límite: solo se aplican los del plan y los de Meta.',
+            guide: {
+                title: 'Cómo funciona',
+                shareTitle: 'Parte',
+                share: 'Abarca todo el trabajo en segundo plano: envíos, importaciones y automatizaciones. Solo actúa cuando el servidor está lleno; si hay sitio, la empresa puede superar su parte.',
+                mpsTitle: 'Velocidad de campañas',
+                mps: 'Se aplica siempre y solo frena las campañas. No afecta a las respuestas de la bandeja de entrada.',
+                waitTitle: 'Al llegar al límite',
+                wait: 'No se pierde nada ni falla nada. El trabajo espera un momento y se hace cuando le toca.',
+                orderTitle: 'Otros límites',
+                order: 'Si el plan de la empresa tiene una velocidad menor, se aplica esa. Además rige el límite propio de Meta por número.',
+                whenTitle: 'Cuándo cambiarlos',
+                when: 'Bájelos si los mensajes de otras empresas se retrasan durante una campaña grande. Suba la velocidad si las campañas van lentas con el servidor libre.',
+            },
         },
         media: {
             pageTitle: 'Archivos y multimedia',

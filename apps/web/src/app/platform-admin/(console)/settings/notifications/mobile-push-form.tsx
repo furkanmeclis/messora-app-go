@@ -3,13 +3,20 @@
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import { updateMobilePushAction } from '../../../mobile-push-actions';
+import { OnBadge } from './on-badge';
 
 export function MobilePushForm({
     config,
@@ -30,7 +37,20 @@ export function MobilePushForm({
             setToken('');
         });
     return (
-        <Card className="max-w-2xl">
+        <Card
+            id="mobile-push"
+            className="scroll-mt-20"
+            data-testid="mobile-push"
+        >
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                    {t('notifications.mobileAdmin.title')}
+                    <OnBadge on={cfg.enabled} />
+                </CardTitle>
+                <CardDescription>
+                    {t('notifications.mobileAdmin.description')}
+                </CardDescription>
+            </CardHeader>
             <CardContent className="grid gap-5">
                 <label className="flex items-center gap-3 text-sm font-medium">
                     <Switch

@@ -324,6 +324,7 @@ const admin: Messages['admin'] = {
             access: 'Accès',
             messaging: 'Messagerie et IA',
             billing: 'Facturation',
+            website: 'Marque et site web',
             platform: 'Plateforme',
             alerts: 'Surveillance',
         },
@@ -345,12 +346,13 @@ const admin: Messages['admin'] = {
                 '1 à 90 jours. Les entreprises déjà en essai conservent leur date de fin.',
         },
         branding: {
-            pageTitle: 'Marque et support',
+            pageTitle: 'Marque et mentions légales',
             pageDescription:
-                'Le nom de la plateforme, l’entité juridique et les liens de support dans chaque e-mail et sur les écrans de connexion.',
-            title: 'Marque',
+                'Le nom de Messora, ses liens de site web et de support et ses pages juridiques. Ils figurent dans les e-mails et sur les écrans de connexion.',
             description:
                 'Les en-têtes et pieds de page des e-mails les utilisent ; les e-mails des espaces de travail affichent toujours le nom de l’entreprise.',
+            identity: 'Nom et entreprise',
+            links: 'Site web et support',
             product_name: 'Nom du produit',
             company_name: 'Raison sociale',
             company_nameHint: 'Dans le pied de page de chaque e-mail.',
@@ -365,12 +367,8 @@ const admin: Messages['admin'] = {
             support_email: 'E-mail de support (facultatif)',
         },
         legal: {
-            pageTitle: 'Pages juridiques',
-            pageDescription:
-                'Les liens vers la confidentialité et les conditions depuis les écrans de connexion et d’inscription et les e-mails. Les adresses publiques sont en anglais.',
-            title: 'Adresses',
             description:
-                'Adresses https uniquement. La vérification des liens du site web les couvre.',
+                'Les pages vers lesquelles renvoient les écrans de connexion et d’inscription et les e-mails. Adresses https uniquement.',
             privacy_url: 'Politique de confidentialité',
             terms_url: 'Conditions d’utilisation',
             cookies_url: 'Politique relative aux cookies (facultatif)',
@@ -384,16 +382,34 @@ const admin: Messages['admin'] = {
         fairness: {
             pageTitle: 'Utilisation équitable',
             pageDescription:
-                'Des limites qui empêchent une entreprise de ralentir les autres. Elles s’appliquent en une demi-minute, sans redémarrage.',
+                'Toutes les entreprises partagent les mêmes serveurs. Ces deux limites évitent qu’une entreprise très active fasse attendre les autres.',
             title: 'Limites par entreprise',
             description:
-                'En plus des limites propres à chaque forfait ; la plus basse l’emporte.',
-            share: 'Part des workers',
-            shareHint:
-                'La plus grande part des emplacements d’un worker que les tâches d’une entreprise peuvent occuper (50 % par défaut).',
-            mps: 'Messages de campagne / seconde',
+                'Identiques pour chaque entreprise. Une modification enregistrée s’applique en une demi-minute.',
+            share: 'Part d’une entreprise aux heures chargées',
+            shareHint: '5–100 %. Par défaut 50 %.',
+            mps: 'Maximum de messages de campagne par seconde',
             mpsHint:
-                'Toutes les campagnes d’une entreprise réunies (200 par défaut ; 0 = sans plafond).',
+                'Toutes les campagnes de l’entreprise réunies. Par défaut 200 ; 0 supprime la limite.',
+            shareExample:
+                'Exemple : si le serveur peut traiter 20 tâches à la fois, une entreprise en occupe au plus {n} aux heures chargées.',
+            mpsExample:
+                'Exemple : une campagne vers 10 000 personnes dure environ {time} ou plus.',
+            mpsNone:
+                'Aucune limite : seules celles du forfait et de Meta s’appliquent.',
+            guide: {
+                title: 'Fonctionnement',
+                shareTitle: 'Part',
+                share: 'Couvre toutes les tâches de fond : envois, imports, automatisations. Elle ne joue que si le serveur est plein ; tant qu’il reste de la place, une entreprise peut la dépasser.',
+                mpsTitle: 'Vitesse des campagnes',
+                mps: 'S’applique toujours et ne ralentit que les campagnes. Les réponses de la boîte de réception ne sont pas concernées.',
+                waitTitle: 'À la limite',
+                wait: 'Rien n’est perdu, rien n’échoue. La tâche attend un instant puis s’exécute à son tour.',
+                orderTitle: 'Autres limites',
+                order: 'Si le forfait de l’entreprise prévoit une vitesse plus basse, c’est elle qui s’applique. La limite de Meta par numéro s’ajoute.',
+                whenTitle: 'Quand les modifier',
+                when: 'Baissez-les si les messages d’autres entreprises prennent du retard pendant une grosse campagne. Augmentez la vitesse si les campagnes sont lentes alors que le serveur est libre.',
+            },
         },
         media: {
             pageTitle: 'Fichiers et médias',

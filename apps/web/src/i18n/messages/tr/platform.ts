@@ -341,13 +341,8 @@ const platform: Messages['platform'] = {
         baseDomain: 'Temel alan adı',
         adminUrl: 'Yönetim paneli',
         platformUrl: 'Kayıt adresi',
-        email: 'Gönderici',
-        emailHint:
-            'Platform e-postaları kurulumun SMTP ayarlarıyla gider (üretimde Resend).',
         configured: 'Yapılandırıldı',
         notConfigured: 'Yapılandırılmadı',
-        from: 'Gönderen',
-        host: 'Sunucu',
         replyTo: 'Yanıt adresi',
         replyToHint:
             'Platform e-postalarına gelen yanıtların adresi (isteğe bağlı).',

@@ -343,13 +343,8 @@ const platform: Messages['platform'] = {
         baseDomain: 'Dominio base',
         adminUrl: 'Panel de administración',
         platformUrl: 'Dirección de registro',
-        email: 'Remitente',
-        emailHint:
-            'El correo electrónico de la plataforma se envía mediante la configuración SMTP de la instalación (Resend en producción).',
         configured: 'Configurado',
         notConfigured: 'Sin configurar',
-        from: 'Remitente',
-        host: 'Servidor',
         replyTo: 'Dirección de respuesta',
         replyToHint:
             'Adónde van las respuestas a los correos de la plataforma (opcional).',

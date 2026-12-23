@@ -253,7 +253,6 @@ const plans: Messages['plans'] = {
             plans: 'Piani',
             planRequests: 'Richieste di piano',
             aiKeys: 'Chiavi IA',
-            email: 'Mittente e-mail',
         },
         plans: {
             title: 'Piani',
@@ -391,7 +390,6 @@ const plans: Messages['plans'] = {
             testTo: 'Invia un’e-mail di prova a',
             test: 'Invia prova',
             testSent: 'E-mail di prova inviata.',
-            replyTo: 'Indirizzo di risposta (impostazioni della piattaforma)',
         },
         requests: {
             title: 'Richieste di piano',
