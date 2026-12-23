@@ -1139,3 +1139,37 @@ billing's and answer 404). Both writes drop the company's cached plan
 (`tenant.extension_grant`, `tenant.extension_revoke`) and the company's own
 (`extension.admin_grant`, `extension.admin_revoke`) with the reason. The
 company page's Billing tab shows the rights and the form.
+
+### 15.6 Packages, requirements and state hooks
+
+A built-in can belong to a **package** (`package: <key>` in its manifest;
+the Market shows the members together) and **require** other extensions
+(`requires: [<key>, …]`). The core enforces both directions:
+
+- installing an extension whose requirement is not active is refused (409
+  `EXTENSION_REQUIRES`), and an installed one whose requirement stops being active is in the state
+  `requires_inactive` (its gate answers 403 `EXTENSION_NOT_ACTIVE`);
+- uninstalling an extension that installed extensions require answers 409
+  `EXTENSION_HAS_DEPENDENTS` with `details.dependents` (uninstall them
+  first).
+
+The Departmanlar package (`departments` with `departments-tickets`,
+`departments-notes` and `departments-sla`, all requiring `departments`)
+is the first one; see docs/DEPARTMENTS.md.
+
+Modules that must act when an extension is installed or uninstalled
+register a **state hook** at startup:
+
+```go
+ext.OnStateChange("departments", func(ctx context.Context, tx pgx.Tx, active bool) error {
+	// runs inside the install or uninstall transaction, in registration order
+	return nil
+})
+```
+
+Hooks run in the transaction that changes the state, so a failing hook
+rolls the change back. They never delete data (uninstalling keeps every
+row); typical work is enqueueing a task (Departments releases conversations
+waiting for routing and backfills on reinstall; SLA pauses and resumes its
+clocks). Hooks are per `extensions.Service` instance, so an app built
+again (tests) does not stack them.
