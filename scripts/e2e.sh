@@ -190,6 +190,17 @@ ON CONFLICT DO NOTHING;
 SQL
 echo "built-in extensions installed in the test companies"
 
+# A TL price rate of 1 (a buyer in Türkiye pays the dollar list in TL), before
+# the first page opens: the API keeps its billing settings for 30 seconds, so
+# a rate that a spec inserts may come too late for its own checkout.
+# shellcheck disable=SC2016 # expanded inside the container
+compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -q -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<SQL
+INSERT INTO try_price_rates (rate, source, valid_from, next_update_on, note)
+SELECT 1, 'manual', '2000-01-01T00:00:00Z', '2000-01-16', 'e2e'
+WHERE NOT EXISTS (SELECT 1 FROM try_price_rates);
+SQL
+echo "TL price rate set"
+
 cd apps/web
 export E2E_BASE_URL="http://localhost:$PORT" E2E_PROJECT="$PROJECT" E2E_BASE_DOMAIN="$TENANT_BASE_DOMAIN" \
   E2E_ADMIN_URL="http://admin.$TENANT_BASE_DOMAIN:$PORT" E2E_PLATFORM_URL="http://app.$TENANT_BASE_DOMAIN:$PORT" \
