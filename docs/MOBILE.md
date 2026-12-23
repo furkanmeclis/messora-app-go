@@ -649,8 +649,10 @@ hosted inside React Native's views), takes the collection view outside the
 tabs' content as the sidebar list and paints that column, never anything
 wider than the list. It runs on theme changes and rotations
 (`useSidebarPaint` in `src/navigation/ipad-sidebar.ts`) and when the sidebar
-is shown or hidden. If a new iOS lays the sidebar out differently, nothing is
-painted (the system look stays) and the app sends one error report a launch.
+is shown or hidden, only while the tabs are the screen in front, and tries
+again for a few seconds while the tabs mount. If a new iOS lays the sidebar out
+differently, nothing is painted (the system look stays) and the app sends one
+error report a launch, only from an iPad window wide enough for a sidebar.
 `IPAD_SIDEBAR = false` in that file turns the sidebar off: iPad then shows the
 floating tab bar at the top, as in portrait.
 
