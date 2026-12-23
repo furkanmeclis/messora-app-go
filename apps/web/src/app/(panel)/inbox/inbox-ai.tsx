@@ -2,29 +2,24 @@
 
 import { useState, useTransition } from 'react';
 import {
-    AlertCircle,
     Bot,
     Check,
+    ChevronDown,
     Hand,
     Pencil,
+    Send,
     Sparkles,
     StickyNote,
     UserRound,
     Workflow,
     X,
 } from 'lucide-react';
+import { groupActivity } from '@/lib/activity-groups';
 import { notify } from '@/components/notify';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
@@ -41,7 +36,6 @@ import type {
     AIDraft,
     Conversation,
     ConversationActivity,
-    ConversationAIMode,
     ConversationAutomationRun,
     ConversationHandoff,
     ConversationNote,
@@ -50,19 +44,10 @@ import type {
 import {
     addConversationNoteAction,
     decideDraftAction,
-    handOffAction,
     olderActivityAction,
-    setAIModeAction,
     setContactAIAction,
     takeOverAction,
 } from './actions';
-
-const MODES: ConversationAIMode[] = [
-    'off',
-    'suggest',
-    'auto_reply',
-    'awaiting_approval',
-];
 
 /** A message the AI wrote. */
 export function isAIMessage(m: InboxMessage): boolean {
@@ -85,108 +70,6 @@ function tr(
 // ── Thread header ──────────────────────────────────────────────────────────
 
 /** Owner badge, AI status, AI mode and the handoff buttons. */
-export function OwnerControls({
-    c,
-    canReply,
-}: {
-    c: Conversation;
-    canReply: boolean;
-}) {
-    const t = useT();
-    const [pending, start] = useTransition();
-    const run = (fn: () => Promise<Parameters<typeof notify>[0]>) =>
-        start(async () => {
-            notify(await fn());
-        });
-    const ai = c.owner_type === 'ai';
-    return (
-        <div
-            className="flex flex-wrap items-center gap-2"
-            data-testid="owner-controls"
-        >
-            <Badge
-                variant={ai ? 'default' : 'secondary'}
-                data-testid="owner-badge"
-                data-owner={c.owner_type}
-                className="gap-1"
-            >
-                {ai ? <Bot /> : <UserRound />}
-                {t(`inbox.ai.owner.${c.owner_type}`)}
-            </Badge>
-            {c.ai_status === 'thinking' && (
-                <span
-                    className="inline-flex items-center gap-1 text-xs text-muted-foreground"
-                    data-testid="ai-status"
-                    data-status="thinking"
-                >
-                    <Spinner className="size-3" /> {t('inbox.ai.thinking')}
-                </span>
-            )}
-            {c.ai_status === 'error' && (
-                <span
-                    className="inline-flex items-center gap-1 text-xs text-destructive"
-                    data-testid="ai-status"
-                    data-status="error"
-                >
-                    <AlertCircle className="size-3" />
-                    {t('inbox.ai.error', {
-                        detail: aiDetail(t, c.ai_status_detail) || '—',
-                    })}
-                </span>
-            )}
-            {canReply && (
-                <>
-                    <Select
-                        value={c.ai_mode}
-                        disabled={pending}
-                        onValueChange={(v) =>
-                            run(() =>
-                                setAIModeAction(c.id, v as ConversationAIMode),
-                            )
-                        }
-                    >
-                        <SelectTrigger
-                            size="sm"
-                            className="w-40"
-                            aria-label={t('inbox.ai.mode.label')}
-                            data-testid="ai-mode"
-                        >
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {MODES.map((m) => (
-                                <SelectItem key={m} value={m}>
-                                    {t(`inbox.ai.mode.${m}`)}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    {ai || c.pending_handoff_id ? (
-                        <Button
-                            size="sm"
-                            disabled={pending}
-                            onClick={() => run(() => takeOverAction(c.id))}
-                            data-testid="take-over"
-                        >
-                            <Hand /> {t('inbox.ai.takeOver')}
-                        </Button>
-                    ) : (
-                        <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={pending}
-                            onClick={() => run(() => handOffAction(c.id, 'ai'))}
-                            data-testid="hand-to-ai"
-                        >
-                            <Bot /> {t('inbox.ai.handToAI')}
-                        </Button>
-                    )}
-                </>
-            )}
-        </div>
-    );
-}
-
 // ── Escalation banner ──────────────────────────────────────────────────────
 
 export function EscalationBanner({
@@ -563,7 +446,10 @@ function str(v: unknown): string {
 
 /** An AI failure's detail: the AI extension's state as text, else the
  * detail as the API gives it. */
-function aiDetail(t: Translate, detail: string | null | undefined): string {
+export function aiDetail(
+    t: Translate,
+    detail: string | null | undefined,
+): string {
     const ext = aiExtensionText(detail);
     return ext ? t(ext) : (detail ?? '');
 }
@@ -727,6 +613,94 @@ function ActivityIcon({ a }: { a: ConversationActivity }) {
     return <UserRound className="size-3.5" />;
 }
 
+/** One event: what happened, who did it and when. */
+function ActivityRow({ a }: { a: ConversationActivity }) {
+    const t = useT();
+    return (
+        <li
+            data-testid="activity-item"
+            data-kind={a.kind}
+            className="flex gap-2.5"
+        >
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted">
+                <ActivityIcon a={a} />
+            </span>
+            <span className="min-w-0 flex-1 pt-0.5 break-words">
+                {activityText(t, a)}
+                <span className="block text-xs text-muted-foreground">
+                    {a.actor_name && `${a.actor_name} · `}
+                    <ActivityTime at={a.created_at} />
+                </span>
+            </span>
+        </li>
+    );
+}
+
+function ActivityTime({ at }: { at: string }) {
+    const formatDateTime = useFormatDateTime();
+    return (
+        <time dateTime={at} className="tabular-nums">
+            {formatDateTime(at)}
+        </time>
+    );
+}
+
+/** Messages sent one after another: one line, opened on demand. */
+function SentGroup({ items }: { items: ConversationActivity[] }) {
+    const t = useT();
+    const [open, setOpen] = useState(false);
+    const first = items[0];
+    const last = items.at(-1);
+    if (!first || !last) return null;
+    return (
+        <li
+            data-testid="activity-group"
+            data-kind="message_sent"
+            className="flex gap-2.5"
+        >
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted">
+                <Send className="size-3.5" />
+            </span>
+            <div className="min-w-0 flex-1 pt-0.5">
+                <button
+                    type="button"
+                    aria-expanded={open}
+                    onClick={() => setOpen(!open)}
+                    className="flex w-full items-center justify-between gap-2 rounded text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                    {t('inbox.ai.activity.messages_sent', {
+                        count: items.length,
+                    })}
+                    <ChevronDown
+                        className={cn(
+                            'size-4 shrink-0 text-muted-foreground transition-transform',
+                            open && 'rotate-180',
+                        )}
+                    />
+                </button>
+                {open ? (
+                    <ul className="mt-1.5 space-y-1.5 border-l pl-3 text-xs">
+                        {items.map((a) => (
+                            <li key={a.id}>
+                                {activityText(t, a)}
+                                <span className="block text-muted-foreground">
+                                    {a.actor_name && `${a.actor_name} · `}
+                                    <ActivityTime at={a.created_at} />
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                ) : (
+                    <span className="block text-xs text-muted-foreground">
+                        <ActivityTime at={first.created_at} /> –{' '}
+                        <ActivityTime at={last.created_at} />
+                    </span>
+                )}
+            </div>
+        </li>
+    );
+}
+
 export function ActivityTimeline({
     c,
     items,
@@ -737,8 +711,6 @@ export function ActivityTimeline({
     cursor?: string;
 }) {
     const t = useT();
-    const prefs = useDisplayPrefs();
-    const formatDateTime = useFormatDateTime();
     const [older, setOlder] = useState<ConversationActivity[]>([]);
     const [next, setNext] = useState<string | undefined>();
     const [loaded, setLoaded] = useState(false);
@@ -776,34 +748,14 @@ export function ActivityTimeline({
                     {t('inbox.ai.panel.noActivity')}
                 </p>
             ) : (
-                <ol className="space-y-2 border-l pl-3 text-sm">
-                    {all.map((a) => (
-                        <li
-                            key={a.id}
-                            data-testid="activity-item"
-                            data-kind={a.kind}
-                            className="flex gap-2"
-                        >
-                            <span className="mt-0.5 shrink-0">
-                                <ActivityIcon a={a} />
-                            </span>
-                            <span>
-                                <time
-                                    dateTime={a.created_at}
-                                    title={formatDateTime(a.created_at)}
-                                    className="text-muted-foreground tabular-nums"
-                                >
-                                    {formatTime(a.created_at, prefs)}
-                                </time>{' '}
-                                — {activityText(t, a)}
-                                {a.actor_name && (
-                                    <span className="block text-xs text-muted-foreground">
-                                        {a.actor_name}
-                                    </span>
-                                )}
-                            </span>
-                        </li>
-                    ))}
+                <ol className="space-y-3 text-sm">
+                    {groupActivity(all).map((g) =>
+                        g.kind === 'one' ? (
+                            <ActivityRow key={g.item.id} a={g.item} />
+                        ) : (
+                            <SentGroup key={g.id} items={g.items} />
+                        ),
+                    )}
                 </ol>
             )}
         </section>

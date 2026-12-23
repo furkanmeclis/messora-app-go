@@ -53,6 +53,7 @@ export async function updateTicketAction(
     );
     revalidatePath(`/tickets/${id}`);
     revalidatePath('/tickets');
+    revalidatePath('/inbox');
     return r;
 }
 
@@ -87,29 +88,4 @@ export async function addTicketNoteAction(
     );
     revalidatePath(`/tickets/${id}`);
     return r;
-}
-
-/** The tickets of a conversation. */
-export async function conversationTicketsAction(
-    conversationId: string,
-): Promise<ActionResult<Ticket[]>> {
-    return runAction(
-        async () =>
-            (await api<Ticket[]>(`/conversations/${conversationId}/tickets`))
-                .data,
-    );
-}
-
-/** The SLA clocks and window of a conversation. */
-export async function conversationSLAAction(
-    conversationId: string,
-): Promise<ActionResult<Schemas['SLAStatus']>> {
-    return runAction(
-        async () =>
-            (
-                await api<Schemas['SLAStatus']>(
-                    `/conversations/${conversationId}/sla`,
-                )
-            ).data,
-    );
 }

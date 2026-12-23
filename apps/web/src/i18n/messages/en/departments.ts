@@ -197,6 +197,8 @@ const departments = {
         note: 'Note for the department',
         submit: 'Transfer',
         done: 'Transferred to {name}.',
+        hint: 'Choose who continues with {name}.',
+        noTarget: 'There is no other department.',
     },
     status: {
         title: 'My status',

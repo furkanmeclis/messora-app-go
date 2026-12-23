@@ -42,6 +42,14 @@ const inbox: Messages['inbox'] = {
         windowOpen: 'Pencere açık',
         windowClosing: 'Pencere kapanıyor',
         windowClosed: 'Pencere kapalı',
+        button: 'Filtreler',
+        clear: 'Filtreleri temizle',
+        remove: 'Filtreyi kaldır: {name}',
+        any: 'Hepsi',
+        anyStatus: 'Açık ve kapalı',
+        onlyUnread: 'Yalnızca okunmamış',
+        department: 'Departman',
+        anyDepartment: 'Tüm departmanlar',
     },
     list: {
         empty: 'Konuşma yok',
@@ -50,6 +58,7 @@ const inbox: Messages['inbox'] = {
         unread: '{count} okunmamış',
         assignedTo: 'Atanan: {name}',
         loadMore: 'Daha fazla yükle',
+        noMatch: 'Eşleşen konuşma yok.',
     },
     disconnected: {
         title: 'WhatsApp bağlantısı kesildi',
@@ -195,6 +204,8 @@ const inbox: Messages['inbox'] = {
         byCustomer: 'müşteri mesajıyla',
         by: '{name} tarafından',
         apiKey: 'bir API anahtarı',
+        title: 'Konuşma ayrıntıları',
+        toggle: 'Ayrıntıları göster veya gizle',
     },
     toast: {
         assigned: 'Konuşma atandı.',
@@ -335,6 +346,7 @@ const inbox: Messages['inbox'] = {
                 'AI’ın {field} için bulduğu değer uygun değildi, kaydedilmedi.',
             field_kept: 'AI, {field} alanındaki mevcut değeri korudu.',
             by: '{name}',
+            messages_sent: '1 mesaj gönderildi|{count} mesaj gönderildi',
         },
         run: {
             status: {
@@ -366,6 +378,12 @@ const inbox: Messages['inbox'] = {
             contactOff: 'Kişi için AI kapatıldı.',
             contactOn: 'Kişi için AI açıldı.',
         },
+    },
+    tickets: {
+        open: '1 talep|{count} talep',
+        none: 'Henüz talep yok',
+        noneHint: 'Bu isteğin takibi gerekiyorsa bir talep açın.',
+        subjectHint: 'Ne yapılması gerekiyor?',
     },
 };
 export default inbox;

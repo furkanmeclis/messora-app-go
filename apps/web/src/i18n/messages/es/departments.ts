@@ -200,6 +200,8 @@ const departments: Messages['departments'] = {
         note: 'Nota para el departamento',
         submit: 'Transferir',
         done: 'Transferida a {name}.',
+        hint: 'Elija quién continúa con {name}.',
+        noTarget: 'No hay otro departamento.',
     },
     status: {
         title: 'Mi estado',

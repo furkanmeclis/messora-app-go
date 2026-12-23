@@ -42,6 +42,14 @@ const inbox: Messages['inbox'] = {
         windowOpen: 'Finestra aperta',
         windowClosing: 'Finestra in chiusura',
         windowClosed: 'Finestra chiusa',
+        button: 'Filtri',
+        clear: 'Azzera filtri',
+        remove: 'Rimuovi filtro: {name}',
+        any: 'Tutti',
+        anyStatus: 'Aperte e chiuse',
+        onlyUnread: 'Solo non lette',
+        department: 'Reparto',
+        anyDepartment: 'Tutti i reparti',
     },
     list: {
         empty: 'Nessuna conversazione',
@@ -50,6 +58,7 @@ const inbox: Messages['inbox'] = {
         unread: '{count} non letti',
         assignedTo: 'Assegnata a {name}',
         loadMore: 'Carica altre',
+        noMatch: 'Nessuna conversazione corrisponde.',
     },
     disconnected: {
         title: 'WhatsApp è scollegato',
@@ -198,6 +207,8 @@ const inbox: Messages['inbox'] = {
         byCustomer: 'da un messaggio del cliente',
         by: 'da {name}',
         apiKey: 'una chiave API',
+        title: 'Dettagli conversazione',
+        toggle: 'Mostra o nascondi dettagli',
     },
     toast: {
         assigned: 'Conversazione assegnata.',
@@ -342,6 +353,7 @@ const inbox: Messages['inbox'] = {
                 'Il valore dell’IA per {field} non era valido e non è stato salvato.',
             field_kept: 'L’IA ha mantenuto il valore esistente di {field}.',
             by: '{name}',
+            messages_sent: '1 messaggio inviato|{count} messaggi inviati',
         },
         run: {
             status: {
@@ -373,6 +385,12 @@ const inbox: Messages['inbox'] = {
             contactOff: 'IA disattivata per il contatto.',
             contactOn: 'IA consentita per il contatto.',
         },
+    },
+    tickets: {
+        open: '1 ticket|{count} ticket',
+        none: 'Ancora nessun ticket',
+        noneHint: 'Aprine uno se la richiesta va seguita.',
+        subjectHint: 'Cosa bisogna fare?',
     },
 };
 export default inbox;

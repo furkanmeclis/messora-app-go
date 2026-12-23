@@ -19,10 +19,16 @@ import type {
     Template,
     User,
 } from '@/lib/types';
-import { ConversationList, InboxFilters, Thread } from './inbox-client';
+import {
+    activeFilters,
+    inboxApiQuery,
+    inboxParams,
+    parseInboxFilters,
+} from '@/lib/inbox-filters';
+import { ConversationList, Thread } from './inbox-client';
+import { InboxFilters } from './inbox-filters';
 import { DisconnectedBanner } from './disconnected-banner';
 import { InboxRealtime } from './inbox-realtime';
-import { DepartmentSidebar } from './department-sidebar';
 import {
     InboxDepartmentsProvider,
     type InboxDepartments,
@@ -83,6 +89,11 @@ export type ThreadData = {
     activity: ConversationActivity[];
     activityCursor?: string;
     runs: ConversationAutomationRun[];
+    /** null without the tickets extension or the right to see them. */
+    tickets: Schemas['Ticket'][] | null;
+    canManageTickets: boolean;
+    /** null while SLA is not active. */
+    sla: Schemas['SLAStatus'] | null;
 };
 
 /** Loads the selected conversation; null when it is not visible. */
@@ -99,6 +110,8 @@ async function loadThread(
             drafts,
             activity,
             runs,
+            tickets,
+            sla,
         ] = await Promise.all([
             api<Conversation>(`/conversations/${id}`),
             api<InboxMessage[]>(`/conversations/${id}/messages?limit=50`),
@@ -117,6 +130,14 @@ async function loadThread(
             )
                 .then((r) => r.data)
                 .catch(() => [] as ConversationAutomationRun[]),
+            perms.includes('tickets.read')
+                ? api<Schemas['Ticket'][]>(`/conversations/${id}/tickets`)
+                      .then((r) => r.data)
+                      .catch(() => null)
+                : null,
+            api<Schemas['SLAStatus']>(`/conversations/${id}/sla`)
+                .then((r) => r.data)
+                .catch(() => null),
         ]);
         const pendingId = conversation.data.pending_handoff_id;
         const pendingHandoff = pendingId
@@ -167,6 +188,9 @@ async function loadThread(
             activityCursor:
                 'nextCursor' in activity ? activity.nextCursor : undefined,
             runs,
+            tickets,
+            canManageTickets: perms.includes('tickets.manage'),
+            sla,
         };
     } catch (err) {
         if (err instanceof ApiError && err.status === 404) return null;
@@ -185,47 +209,15 @@ export default async function InboxPage({
     }
     const t = await getT();
     const sp = await searchParams;
-    const status =
-        sp.status === 'all'
-            ? 'all'
-            : sp.status === 'closed'
-              ? 'closed'
-              : 'open';
-    const assignee =
-        sp.assignee === 'me' || sp.assignee === 'unassigned' ? sp.assignee : '';
-    const q = (sp.q ?? '').trim().slice(0, 100);
-    const unread = sp.unread === '1' || sp.unread === 'true';
-    const ai = sp.ai === 'ai' || sp.ai === 'waiting_human' ? sp.ai : '';
-    const department =
-        sp.department && UUID.test(sp.department) ? sp.department : '';
-    const win =
-        sp.window === 'open' ||
-        sp.window === 'closing' ||
-        sp.window === 'closed'
-            ? sp.window
-            : '';
-    const query = new URLSearchParams();
-    if (ai) query.set('ai', ai);
-    if (win) query.set('window', win);
-    if (department) query.set('department_id', department);
-    if (status !== 'all') query.set('status', status);
-    if (assignee) query.set('assignee', assignee);
-    if (unread) query.set('unread', 'true');
-    if (q) query.set('q', q);
+    const filters = parseInboxFilters(sp);
+    const query = inboxApiQuery(filters);
     // Links in the page keep the UI's own parameters.
-    const ui = new URLSearchParams();
-    if (status !== 'open') ui.set('status', status);
-    if (assignee) ui.set('assignee', assignee);
-    if (unread) ui.set('unread', '1');
-    if (q) ui.set('q', q);
-    if (ai) ui.set('ai', ai);
-    if (win) ui.set('window', win);
-    if (department) ui.set('department', department);
+    const ui = inboxParams(filters);
     const backHref = ui.toString() ? `/inbox?${ui}` : '/inbox';
 
     const selected = sp.c && UUID.test(sp.c) ? sp.c : undefined;
     const [list, thread, users, inboxDepartments] = await Promise.all([
-        api<Conversation[]>(`/conversations?${query}&limit=50`),
+        api<Conversation[]>(`/conversations?${query}`),
         selected ? loadThread(selected, me.permissions) : Promise.resolve(null),
         can(me, 'users.manage') && can(me, 'conversations.assign')
             ? api<User[]>('/users')
@@ -234,10 +226,6 @@ export default async function InboxPage({
             : Promise.resolve([] as User[]),
         loadInboxDepartments(me),
     ]);
-    // The department chips keep the other filters.
-    const chipQuery = new URLSearchParams(ui);
-    chipQuery.delete('department');
-
     return (
         <InboxDepartmentsProvider value={inboxDepartments}>
             <InboxRealtime selected={thread ? selected : undefined} />
@@ -264,22 +252,18 @@ export default async function InboxPage({
                                 (n, c) => n + c.unread_count,
                                 0,
                             )}
-                            status={status}
-                            assignee={assignee}
-                            unread={unread}
-                            ai={ai}
-                            window={win}
-                            q={q}
-                        />
-                        <DepartmentSidebar
-                            selected={department || undefined}
-                            query={chipQuery.toString()}
+                            filters={filters}
                         />
                         <ConversationList
                             key={query.toString()}
                             initial={list.data}
                             initialCursor={list.nextCursor}
                             query={ui.toString()}
+                            filtered={
+                                !!filters.q ||
+                                !!filters.assignee ||
+                                activeFilters(filters).length > 0
+                            }
                             selected={selected}
                         />
                     </section>

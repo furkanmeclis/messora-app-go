@@ -202,6 +202,8 @@ const departments: Messages['departments'] = {
         note: 'Notiz für die Abteilung',
         submit: 'Übergeben',
         done: 'An {name} übergeben.',
+        hint: 'Wählen Sie, wer mit {name} weitermacht.',
+        noTarget: 'Es gibt keine andere Abteilung.',
     },
     status: {
         title: 'Mein Status',

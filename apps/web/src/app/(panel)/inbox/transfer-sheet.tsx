@@ -4,29 +4,26 @@ import { useEffect, useState, useTransition } from 'react';
 import { ArrowRightLeft } from 'lucide-react';
 import { newIdempotencyKey, notify } from '@/components/notify';
 import { Button } from '@/components/ui/button';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
+import { RadioCard, RadioCards } from '@/components/ui/radio-cards';
 import {
     Sheet,
     SheetContent,
+    SheetDescription,
     SheetFooter,
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
+import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/i18n/client';
-import { statusTone } from '@/lib/inbox-departments';
+import { contactLabel } from '@/lib/contact-label';
 import type { Conversation, Schemas } from '@/lib/types';
-import { cn } from '@/lib/utils';
 import {
     departmentPresenceAction,
     transferConversationAction,
 } from '../departments/actions';
+import { PersonAvatar } from '../departments/person-avatar';
 import { useInboxDepartments } from './departments-context';
 
 const ANYONE = '__anyone__';
@@ -80,6 +77,7 @@ export function TransferButton({ c }: { c: Conversation }) {
             setOpen(false);
             setNote('');
             setPerson(ANYONE);
+            setDepartment('');
             setKey(newIdempotencyKey());
         });
     return (
@@ -90,83 +88,131 @@ export function TransferButton({ c }: { c: Conversation }) {
                 onClick={() => setOpen(true)}
                 data-testid="transfer-open"
             >
-                <ArrowRightLeft /> {t('departments.transfer.title')}
+                <ArrowRightLeft />
+                <span className="sr-only sm:not-sr-only">
+                    {t('departments.transfer.title')}
+                </span>
             </Button>
-            <SheetContent>
+            <SheetContent className="data-[side=right]:w-full data-[side=right]:sm:max-w-md">
                 <SheetHeader>
                     <SheetTitle>{t('departments.transfer.title')}</SheetTitle>
+                    <SheetDescription>
+                        {t('departments.transfer.hint', {
+                            name: contactLabel(t, c.contact),
+                        })}
+                    </SheetDescription>
                 </SheetHeader>
-                <div className="grid gap-4 px-4">
-                    <label className="grid gap-1.5 text-sm">
-                        {t('departments.transfer.department')}
-                        <Select
-                            value={department}
-                            onValueChange={(v) => {
-                                setDepartment(v);
-                                setPerson(ANYONE);
-                                setMembers([]);
-                            }}
-                        >
-                            <SelectTrigger data-testid="transfer-department">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
+                <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 pb-4">
+                    <section className="space-y-2">
+                        <h3 className="text-sm font-medium">
+                            {t('departments.transfer.department')}
+                        </h3>
+                        {targets.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">
+                                {t('departments.transfer.noTarget')}
+                            </p>
+                        ) : (
+                            <RadioCards
+                                aria-label={t(
+                                    'departments.transfer.department',
+                                )}
+                                value={department}
+                                onValueChange={(v) => {
+                                    setDepartment(v);
+                                    setPerson(ANYONE);
+                                    setMembers([]);
+                                }}
+                                data-testid="transfer-department"
+                            >
                                 {targets.map((d) => (
-                                    <SelectItem key={d.id} value={d.id}>
-                                        {d.name}
-                                    </SelectItem>
+                                    <RadioCard
+                                        key={d.id}
+                                        value={d.id}
+                                        aria-label={d.name}
+                                    >
+                                        <span className="block font-medium">
+                                            {d.name}
+                                        </span>
+                                        <span className="text-xs text-muted-foreground">
+                                            @{d.code}
+                                        </span>
+                                    </RadioCard>
                                 ))}
-                            </SelectContent>
-                        </Select>
-                    </label>
-                    <label className="grid gap-1.5 text-sm">
-                        {t('departments.transfer.person')}
-                        <Select
-                            value={person}
-                            onValueChange={setPerson}
-                            disabled={!department}
-                        >
-                            <SelectTrigger>
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value={ANYONE}>
+                            </RadioCards>
+                        )}
+                    </section>
+                    {department && (
+                        <section className="space-y-2">
+                            <h3 className="text-sm font-medium">
+                                {t('departments.transfer.person')}
+                            </h3>
+                            <RadioCards
+                                aria-label={t('departments.transfer.person')}
+                                value={person}
+                                onValueChange={setPerson}
+                                data-testid="transfer-person"
+                            >
+                                <RadioCard
+                                    value={ANYONE}
+                                    aria-label={t(
+                                        'departments.transfer.anyone',
+                                    )}
+                                >
                                     {t('departments.transfer.anyone')}
-                                </SelectItem>
+                                </RadioCard>
                                 {members.map((m) => (
-                                    <SelectItem
+                                    <RadioCard
                                         key={m.user_id}
                                         value={m.user_id}
+                                        aria-label={m.name}
                                     >
-                                        <span
-                                            className={cn(
-                                                'mr-1 inline-block size-2 rounded-full',
-                                                statusTone(m.status),
-                                            )}
-                                        />
-                                        {m.name} ·{' '}
-                                        {t(`departments.status.${m.status}`)}
-                                    </SelectItem>
+                                        <span className="flex items-center gap-2">
+                                            <PersonAvatar
+                                                name={m.name}
+                                                status={m.status}
+                                                size="sm"
+                                            />
+                                            <span className="min-w-0 flex-1 truncate">
+                                                {m.name}
+                                            </span>
+                                            <span className="text-xs text-muted-foreground">
+                                                {t(
+                                                    `departments.status.${m.status}`,
+                                                )}{' '}
+                                                ·{' '}
+                                                <span className="tabular-nums">
+                                                    {m.open_count}
+                                                </span>
+                                            </span>
+                                        </span>
+                                    </RadioCard>
                                 ))}
-                            </SelectContent>
-                        </Select>
-                    </label>
-                    <label className="grid gap-1.5 text-sm">
-                        {t('departments.transfer.note')}
+                            </RadioCards>
+                        </section>
+                    )}
+                    <section className="space-y-2">
+                        <Label htmlFor="transfer-note">
+                            {t('departments.transfer.note')}
+                        </Label>
                         <Textarea
+                            id="transfer-note"
                             value={note}
                             maxLength={2000}
-                            rows={3}
+                            rows={4}
                             onChange={(e) => setNote(e.target.value)}
                         />
-                    </label>
+                    </section>
                 </div>
-                <SheetFooter>
+                <SheetFooter className="flex-row justify-end border-t">
+                    <Button variant="outline" onClick={() => setOpen(false)}>
+                        {t('common.cancel')}
+                    </Button>
                     <Button
                         disabled={busy || !department}
                         onClick={submit}
                         data-testid="transfer-submit"
                     >
+                        {busy ? <Spinner /> : <ArrowRightLeft />}
                         {t('departments.transfer.submit')}
                     </Button>
                 </SheetFooter>

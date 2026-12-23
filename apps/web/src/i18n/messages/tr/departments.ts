@@ -200,6 +200,8 @@ const departments: Messages['departments'] = {
         note: 'Departmana not',
         submit: 'Aktar',
         done: '{name} departmanına aktarıldı.',
+        hint: '{name} ile kimin devam edeceğini seçin.',
+        noTarget: 'Başka departman yok.',
     },
     status: {
         title: 'Durumum',
