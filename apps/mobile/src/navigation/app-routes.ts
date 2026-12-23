@@ -22,6 +22,7 @@ export const MORE_ROUTES = [
     'templates',
     'automations',
     'offers',
+    'tickets',
     'library',
     'support',
     'assistant',

@@ -6,7 +6,13 @@
  * which is unique more often than a first name.
  */
 
-export type Member = { id: string; name: string; email: string };
+export type Member = {
+    id: string;
+    name: string;
+    email: string;
+    /** A department (its code is the handle): the department's name. */
+    department?: string;
+};
 
 const fold = (s: string) => s.toLocaleLowerCase('tr').normalize('NFC');
 
@@ -104,4 +110,25 @@ export function mentioned(body: string, members: Member[]): Member[] {
         i = j - 1;
     }
     return members.filter((m) => handlesOf(m).some((h) => words.has(h)));
+}
+
+/**
+ * Who a note can mention: the members, and with the departments-notes
+ * extension the departments by their code ("@destek" notifies its members).
+ */
+export function mentionCandidates(
+    users: Member[],
+    departments: { id: string; code: string; name: string }[],
+    notesInstalled: boolean,
+): Member[] {
+    if (!notesInstalled) return users;
+    return [
+        ...users,
+        ...departments.map((d) => ({
+            id: `department:${d.id}`,
+            name: d.code,
+            email: '',
+            department: d.name,
+        })),
+    ];
 }

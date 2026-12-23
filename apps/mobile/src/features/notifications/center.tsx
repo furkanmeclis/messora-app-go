@@ -2,7 +2,10 @@ import { beforeUppercase } from '@/i18n/text';
 import { Stack, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import {
+    ArrowRightLeft,
     AtSign,
+    Clock,
+    Ticket,
     Bell,
     CheckCheck,
     CircleCheck,
@@ -80,6 +83,13 @@ const KINDS: Record<string, Look> = {
     'security.new_login': { icon: ShieldAlert, tone: 'warning' },
     'approval.requested': { icon: ClipboardCheck, tone: 'warning' },
     'approval.decided': { icon: ClipboardCheck, tone: 'primary' },
+    'conversation.transferred_in': { icon: ArrowRightLeft, tone: 'primary' },
+    'conversation.window_closing': { icon: Clock, tone: 'warning' },
+    'note.department_mention': { icon: AtSign, tone: 'primary' },
+    'ticket.assigned': { icon: Ticket, tone: 'primary' },
+    'ticket.customer_replied': { icon: Ticket, tone: 'primary' },
+    'sla.warning': { icon: Clock, tone: 'warning' },
+    'sla.breached': { icon: Clock, tone: 'danger' },
 };
 
 /** A kind this version does not know, by its area. */

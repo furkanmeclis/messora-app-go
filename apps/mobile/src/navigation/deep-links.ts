@@ -52,6 +52,10 @@ function settingsRoute(page: string | undefined): AppRoute {
             return { href: '/ai-apps', native: true };
         case 'library':
             return { href: '/library/settings', native: true };
+        case 'approvals':
+            // Requests are decided on the web; the app lists mine under
+            // templates.
+            return { href: '/templates', native: true };
         case 'security':
             return { href: '/settings/security', native: true };
         case 'billing':
@@ -130,6 +134,8 @@ export function routeForPath(path: string | null | undefined): AppRoute {
             return withId('templates', second ?? query.get('id') ?? '');
         case 'offers':
             return withId('offers', second);
+        case 'tickets':
+            return withId('tickets', second);
         case 'support':
             if (second === 'new') return { href: '/support/new', native: true };
             return withId('support', second);

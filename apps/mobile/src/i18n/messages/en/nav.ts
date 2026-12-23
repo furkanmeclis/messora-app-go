@@ -12,6 +12,7 @@ const nav = {
     automations: 'Automations',
     templates: 'Templates',
     offers: 'Offers',
+    tickets: 'Tickets',
     library: 'Library',
     assistant: 'AI assistant',
     agents: 'AI agents',

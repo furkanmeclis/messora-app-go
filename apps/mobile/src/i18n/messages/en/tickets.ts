@@ -45,7 +45,7 @@ const tickets = {
         approved: 'Approved',
         rejected: 'Rejected',
         cancelled: 'Cancelled',
-        expired: 'Expired',
+        failed: 'Failed',
         reason: 'Reason: {reason}',
         decideOnWeb: 'Requests are decided on the web panel.',
     },

@@ -14,6 +14,7 @@ const nav: Messages['nav'] = {
     automations: 'Otomasyonlar',
     templates: 'Şablonlar',
     offers: 'Teklifler',
+    tickets: 'Talepler',
     library: 'Kütüphane',
     assistant: 'AI asistan',
     agents: 'AI ajanları',

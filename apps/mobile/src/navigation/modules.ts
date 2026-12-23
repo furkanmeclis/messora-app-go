@@ -18,6 +18,7 @@ import {
     Settings,
     Sparkles,
     Tag,
+    Ticket,
     Users,
     Workflow,
     type LucideIcon,
@@ -41,6 +42,7 @@ export type ModuleKey =
     | 'automations'
     | 'templates'
     | 'offers'
+    | 'tickets'
     | 'library'
     | 'assistant'
     | 'agents'
@@ -72,6 +74,11 @@ export type AppModule = {
      * listed with a lock and opens the locked state (no upsell).
      */
     feature?: GatedFeature;
+    /**
+     * A Market extension the module comes with: hidden while it is not
+     * active (installed and managed in the web panel).
+     */
+    extension?: string;
 };
 
 export const modules: readonly AppModule[] = [
@@ -136,6 +143,14 @@ export const modules: readonly AppModule[] = [
         icon: Tag,
         title: 'nav.offers',
         group: 'tools',
+    },
+    {
+        key: 'tickets',
+        permissions: ['tickets.read'],
+        extension: 'departments-tickets',
+        icon: Ticket,
+        title: 'nav.tickets',
+        group: 'workspace',
     },
     {
         key: 'library',
@@ -242,14 +257,23 @@ export function moduleAccess(
     me:
         | {
               permissions: readonly string[];
-              tenant?: { plan?: { features: readonly string[] } | null };
+              tenant?: {
+                  plan?: {
+                      features: readonly string[];
+                      extensions?: Readonly<Record<string, string>>;
+                  } | null;
+              };
           }
         | undefined,
 ): ModuleAccess {
     if (!me) return { visible: true, locked: null };
-    const visible =
-        !m.permissions || m.permissions.some((p) => me.permissions.includes(p));
     const plan = me.tenant?.plan;
+    const visible =
+        (!m.permissions ||
+            m.permissions.some((p) => me.permissions.includes(p))) &&
+        (!m.extension ||
+            !plan?.extensions ||
+            plan.extensions[m.extension] === 'active');
     const locked =
         m.feature && plan && !plan.features.includes(m.feature)
             ? m.feature

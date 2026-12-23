@@ -48,7 +48,7 @@ const tickets: Messages['tickets'] = {
         approved: 'Aprobada',
         rejected: 'Rechazada',
         cancelled: 'Cancelada',
-        expired: 'Caducada',
+        failed: 'Fallida',
         reason: 'Motivo: {reason}',
         decideOnWeb: 'Las solicitudes se deciden en el panel web.',
     },

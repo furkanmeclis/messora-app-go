@@ -47,7 +47,7 @@ const tickets: Messages['tickets'] = {
         approved: 'Onaylandı',
         rejected: 'Reddedildi',
         cancelled: 'İptal edildi',
-        expired: 'Süresi doldu',
+        failed: 'Başarısız',
         reason: 'Gerekçe: {reason}',
         decideOnWeb: 'İstekler web panelinde karara bağlanır.',
     },
