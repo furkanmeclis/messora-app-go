@@ -2,17 +2,47 @@
 
 import { pricingCategoryLabel, pricingTypeLabel } from '@/i18n/pricing';
 import { metaValueLabel } from '../campaign-ui';
-import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useId,
+    useRef,
+    useState,
+    useTransition,
+} from 'react';
 import {
     Area,
     AreaChart,
-    Bar,
+    Bar as ChartBar,
     BarChart,
     CartesianGrid,
+    Cell,
+    Pie,
+    PieChart,
     XAxis,
     YAxis,
 } from 'recharts';
-import { Download, FileSpreadsheet, FileText, RefreshCw } from 'lucide-react';
+import {
+    Calculator,
+    ChartPie,
+    CheckCheck,
+    CircleDollarSign,
+    Download,
+    FileSpreadsheet,
+    FileText,
+    Gauge,
+    Infinity as InfinityIcon,
+    LayoutDashboard,
+    LogOut,
+    Phone,
+    RefreshCw,
+    ShieldCheck,
+    Sparkles,
+    Target,
+    TriangleAlert,
+    Users,
+    type LucideIcon,
+} from 'lucide-react';
 import { notify } from '@/components/notify';
 import { useReauth } from '@/components/reauth';
 import { useFormatDateTime } from '@/components/display-preferences';
@@ -62,6 +92,7 @@ import { intlLocale } from '@/i18n/config';
 import type { Numbers } from '@/i18n/numbers';
 import type { MessageKey, Translate } from '@/i18n/translate';
 import { formatCredits } from '@/lib/plan';
+import { cn } from '@/lib/utils';
 import type { Campaign } from '@/lib/types';
 import {
     createExportAction,
@@ -74,20 +105,51 @@ import {
     type CampaignExport,
     type ForecastVsActual,
 } from '../analytics-actions';
+import {
+    Bar,
+    Panel,
+    ToneCard,
+    ToneIcon,
+    toneOf,
+    toneStyle,
+} from './analysis-parts';
 
-/** A source tag: Meta's figure or Messora's own calculation. */
-export function SourceBadge({ source }: { source: 'meta' | 'system' }) {
+/**
+ * A source tag: Meta's figure or Messora's own calculation. compact shows
+ * only its icon, for places with many figures.
+ */
+export function SourceBadge({
+    source,
+    compact = false,
+}: {
+    source: 'meta' | 'system';
+    compact?: boolean;
+}) {
     const t = useT();
+    const Icon = source === 'meta' ? InfinityIcon : Calculator;
+    const label = t(`analytics.source.${source}`);
     return (
         <Tooltip>
             <TooltipTrigger asChild>
-                <Badge
-                    variant={source === 'meta' ? 'secondary' : 'outline'}
-                    className="text-[10px] font-normal"
-                    data-source={source}
-                >
-                    {t(`analytics.source.${source}`)}
-                </Badge>
+                {compact ? (
+                    <span
+                        role="img"
+                        aria-label={label}
+                        className="shrink-0 text-muted-foreground/70"
+                        data-source={source}
+                    >
+                        <Icon className="size-3.5" />
+                    </span>
+                ) : (
+                    <Badge
+                        variant={source === 'meta' ? 'secondary' : 'outline'}
+                        className="text-[10px] font-normal"
+                        data-source={source}
+                    >
+                        <Icon aria-hidden />
+                        {label}
+                    </Badge>
+                )}
             </TooltipTrigger>
             <TooltipContent className="max-w-64">
                 {t(
@@ -99,6 +161,15 @@ export function SourceBadge({ source }: { source: 'meta' | 'system' }) {
         </Tooltip>
     );
 }
+
+const TAB_ICONS = {
+    overview: LayoutDashboard,
+    cost: CircleDollarSign,
+    quality: ShieldCheck,
+    breakdowns: ChartPie,
+    forecast: Target,
+    reports: FileText,
+} satisfies Record<string, LucideIcon>;
 
 type Perms = { edit: boolean; start: boolean };
 
@@ -141,7 +212,15 @@ export function CampaignAnalysis({
     return (
         <Card className="min-w-0" data-testid="analysis-center">
             <CardHeader>
-                <CardTitle>{t('analytics.title')}</CardTitle>
+                <CardTitle className="flex items-center gap-2 text-lg">
+                    <span
+                        aria-hidden
+                        className="grid size-7 place-items-center rounded-lg bg-primary text-primary-foreground"
+                    >
+                        <Gauge className="size-4" />
+                    </span>
+                    {t('analytics.title')}
+                </CardTitle>
                 <CardDescription>{t('analytics.description')}</CardDescription>
             </CardHeader>
             <CardContent>
@@ -156,15 +235,19 @@ export function CampaignAnalysis({
                                 'forecast',
                                 'reports',
                             ] as const
-                        ).map((k) => (
-                            <TabsTrigger
-                                key={k}
-                                value={k}
-                                data-testid={`analysis-tab-${k}`}
-                            >
-                                {t(`analytics.tabs.${k}`)}
-                            </TabsTrigger>
-                        ))}
+                        ).map((k) => {
+                            const Icon = TAB_ICONS[k];
+                            return (
+                                <TabsTrigger
+                                    key={k}
+                                    value={k}
+                                    data-testid={`analysis-tab-${k}`}
+                                >
+                                    <Icon aria-hidden />
+                                    {t(`analytics.tabs.${k}`)}
+                                </TabsTrigger>
+                            );
+                        })}
                     </TabsList>
                     {!data ? (
                         <div className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
@@ -237,6 +320,17 @@ function liveValue(key: string, value: number, counts: Record<string, number>) {
     return k && typeof counts[k] === 'number' ? counts[k] : value;
 }
 
+/** The figures that carry the result; the others follow as a compact list. */
+const HEADLINE = [
+    { key: 'audience', rate: null },
+    { key: 'delivered', rate: 'delivery' },
+    { key: 'read', rate: 'read' },
+    { key: 'replied', rate: 'reply' },
+    { key: 'positive', rate: 'positive' },
+] as const;
+const FUNNEL = ['audience', 'sent', 'delivered', 'read', 'replied'] as const;
+const REACTIONS = ['positive', 'neutral', 'negative'] as const;
+
 function Overview({
     a,
     counts,
@@ -248,136 +342,20 @@ function Overview({
     campaign: Campaign;
     canEdit: boolean;
 }) {
-    const t = useT();
-    const { number: n, percent: pct } = useNumbers();
-    const formatDateTime = useFormatDateTime();
-    const shown = a.metrics.filter((m) => !m.key.startsWith('err_'));
-    const hourly: ChartConfig = {
-        sent: { label: t('analytics.hourly.sent'), color: 'var(--chart-1)' },
-        delivered: {
-            label: t('analytics.hourly.delivered'),
-            color: 'var(--chart-2)',
-        },
-        read: { label: t('analytics.hourly.read'), color: 'var(--chart-3)' },
-        replied: {
-            label: t('analytics.hourly.replied'),
-            color: 'var(--chart-4)',
-        },
-    };
-    const series = a.hourly.map((p) => ({
-        ...p,
-        label: formatDateTime(p.hour).replace(/:\d{2}(\s|$)/, '$1'),
-    }));
+    const metrics = a.metrics
+        .filter((m) => !m.key.startsWith('err_'))
+        .map((m) => ({ ...m, value: liveValue(m.key, m.value, counts) }));
+    const value = (key: string) =>
+        metrics.find((m) => m.key === key)?.value ?? 0;
     return (
-        <div className="space-y-6">
-            <dl
-                className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
-                data-testid="analysis-metrics"
-            >
-                {shown.map((m) => (
-                    <div
-                        key={m.key}
-                        className="space-y-1 rounded-lg border p-3"
-                        data-metric={m.key}
-                    >
-                        <dt className="flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground">
-                            <span>{metricLabel(t, m.key)}</span>
-                            <SourceBadge source={m.source} />
-                        </dt>
-                        <dd className="text-xl font-semibold tabular-nums">
-                            {n(liveValue(m.key, m.value, counts))}
-                        </dd>
-                    </div>
-                ))}
-            </dl>
-            <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
-                <div className="space-y-2">
-                    <p className="flex items-center gap-2 text-sm font-medium">
-                        {t('analytics.rates.title')}
-                        <SourceBadge source="system" />
-                    </p>
-                    <dl className="space-y-1 text-sm">
-                        {(
-                            [
-                                'sent',
-                                'delivery',
-                                'read',
-                                'reply',
-                                'positive',
-                                'negative',
-                                'opt_out',
-                            ] as const
-                        ).map((k) => (
-                            <div key={k} className="flex justify-between gap-2">
-                                <dt className="text-muted-foreground">
-                                    {t(`analytics.rates.${k}`)}
-                                </dt>
-                                <dd className="tabular-nums">
-                                    {pct(a.rates[k])}
-                                </dd>
-                            </div>
-                        ))}
-                    </dl>
-                </div>
-                <div className="min-w-0 space-y-2">
-                    <p className="text-sm font-medium">
-                        {t('analytics.hourly.title')}
-                    </p>
-                    {series.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">
-                            {t('analytics.hourly.empty')}
-                        </p>
-                    ) : (
-                        <ChartContainer
-                            config={hourly}
-                            className="aspect-auto h-56 w-full"
-                        >
-                            <AreaChart
-                                data={series}
-                                margin={{ left: 0, right: 8 }}
-                            >
-                                <CartesianGrid vertical={false} />
-                                <XAxis
-                                    dataKey="label"
-                                    tickLine={false}
-                                    axisLine={false}
-                                    minTickGap={24}
-                                />
-                                <YAxis
-                                    tickLine={false}
-                                    axisLine={false}
-                                    allowDecimals={false}
-                                    width={40}
-                                />
-                                <ChartTooltip
-                                    content={
-                                        <ChartTooltipContent indicator="dot" />
-                                    }
-                                />
-                                {(
-                                    [
-                                        'sent',
-                                        'delivered',
-                                        'read',
-                                        'replied',
-                                    ] as const
-                                ).map((k) => (
-                                    <Area
-                                        key={k}
-                                        dataKey={k}
-                                        type="monotone"
-                                        stroke={`var(--color-${k})`}
-                                        fill={`var(--color-${k})`}
-                                        fillOpacity={0.08}
-                                        strokeWidth={2}
-                                    />
-                                ))}
-                                <ChartLegend content={<ChartLegendContent />} />
-                            </AreaChart>
-                        </ChartContainer>
-                    )}
-                </div>
+        <div className="space-y-4">
+            <Metrics metrics={metrics} rates={a.rates} />
+            <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
+                <Funnel value={value} />
+                <Reactions value={value} />
             </div>
+            <Hourly points={a.hourly} />
+            <Rates rates={a.rates} />
             <ReactionMapEditor
                 campaignId={campaign.id}
                 buttons={a.quick_replies}
@@ -387,6 +365,345 @@ function Overview({
                 canEdit={canEdit}
             />
         </div>
+    );
+}
+
+function Metrics({
+    metrics,
+    rates,
+}: {
+    metrics: CampaignAnalytics['metrics'];
+    rates: CampaignAnalytics['rates'];
+}) {
+    const t = useT();
+    const { number: n, percent: pct } = useNumbers();
+    const headline = HEADLINE.flatMap((h) => {
+        const m = metrics.find((x) => x.key === h.key);
+        return m ? [{ ...m, rate: h.rate ? rates[h.rate] : null }] : [];
+    });
+    const rest = metrics.filter((m) => !HEADLINE.some((h) => h.key === m.key));
+    return (
+        <dl className="space-y-3" data-testid="analysis-metrics">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+                {headline.map((m) => {
+                    const tone = toneOf(m.key);
+                    return (
+                        <ToneCard
+                            key={m.key}
+                            color={tone.color}
+                            className="first:col-span-2 lg:first:col-span-1"
+                            data-metric={m.key}
+                        >
+                            <dt className="flex items-start justify-between gap-2 text-sm font-medium">
+                                <span className="flex min-w-0 flex-col gap-2">
+                                    <ToneIcon icon={tone.icon} />
+                                    {metricLabel(t, m.key)}
+                                </span>
+                                <SourceBadge source={m.source} compact />
+                            </dt>
+                            <dd className="mt-1 space-y-2">
+                                <span className="flex flex-wrap items-baseline gap-x-2">
+                                    <span className="text-2xl font-bold tracking-tight tabular-nums">
+                                        {n(m.value)}
+                                    </span>
+                                    {m.rate != null && (
+                                        <span className="text-sm font-medium text-muted-foreground tabular-nums">
+                                            {pct(m.rate)}
+                                        </span>
+                                    )}
+                                </span>
+                                <Bar share={m.rate ?? (m.value > 0 ? 1 : 0)} />
+                            </dd>
+                        </ToneCard>
+                    );
+                })}
+            </div>
+            <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-5">
+                {rest.map((m) => {
+                    const { color, icon: Icon } = toneOf(m.key);
+                    return (
+                        <div
+                            key={m.key}
+                            style={toneStyle(color)}
+                            className="bg-card px-3 py-2.5"
+                            data-metric={m.key}
+                        >
+                            <dt className="flex items-center justify-between gap-1 text-xs text-muted-foreground">
+                                <span className="flex min-w-0 items-center gap-1.5">
+                                    <Icon
+                                        aria-hidden
+                                        className="size-3.5 shrink-0 text-(--tone)"
+                                    />
+                                    {metricLabel(t, m.key)}
+                                </span>
+                                <SourceBadge source={m.source} compact />
+                            </dt>
+                            <dd
+                                className={cn(
+                                    'text-lg font-semibold tabular-nums',
+                                    m.value === 0 && 'text-muted-foreground',
+                                )}
+                            >
+                                {n(m.value)}
+                            </dd>
+                        </div>
+                    );
+                })}
+            </div>
+        </dl>
+    );
+}
+
+function Funnel({ value }: { value: (key: string) => number }) {
+    const t = useT();
+    const { number: n, percent: pct } = useNumbers();
+    const base = value('audience');
+    return (
+        <Panel
+            title={t('analytics.funnel.title')}
+            hint={t('analytics.funnel.hint')}
+        >
+            <ol className="space-y-2" data-testid="analysis-funnel">
+                {FUNNEL.map((k) => {
+                    const { color, icon: Icon } = toneOf(k);
+                    const v = value(k);
+                    const share = base > 0 ? v / base : 0;
+                    return (
+                        <li
+                            key={k}
+                            style={toneStyle(color)}
+                            className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[9rem_1fr_auto]"
+                        >
+                            <span className="flex min-w-0 items-center gap-2">
+                                <Icon
+                                    aria-hidden
+                                    className="size-4 shrink-0 text-(--tone)"
+                                />
+                                <span className="truncate">
+                                    {metricLabel(t, k)}
+                                </span>
+                            </span>
+                            <Bar
+                                share={share}
+                                className="order-last col-span-2 h-4 rounded-md sm:order-none sm:col-span-1 sm:h-7 [&>div]:rounded-md"
+                            />
+                            <span className="w-24 text-right tabular-nums">
+                                <span className="font-semibold">{n(v)}</span>{' '}
+                                <span className="text-xs text-muted-foreground">
+                                    {base > 0 ? pct(share, 0) : ''}
+                                </span>
+                            </span>
+                        </li>
+                    );
+                })}
+            </ol>
+        </Panel>
+    );
+}
+
+function Reactions({ value }: { value: (key: string) => number }) {
+    const t = useT();
+    const { number: n, percent: pct } = useNumbers();
+    const data = REACTIONS.map((k) => ({
+        key: k,
+        name: metricLabel(t, k),
+        value: value(k),
+        color: toneOf(k).color,
+    }));
+    const total = data.reduce((sum, d) => sum + d.value, 0);
+    const config: ChartConfig = Object.fromEntries(
+        data.map((d) => [d.key, { label: d.name, color: d.color }]),
+    );
+    return (
+        <Panel title={t('analytics.reactions.title')}>
+            {total === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                    {t('analytics.reactions.empty')}
+                </p>
+            ) : (
+                <div className="flex items-center gap-4">
+                    <div className="relative size-32 shrink-0">
+                        <ChartContainer
+                            config={config}
+                            className="aspect-square size-32"
+                        >
+                            <PieChart>
+                                <ChartTooltip
+                                    content={
+                                        <ChartTooltipContent
+                                            nameKey="key"
+                                            hideLabel
+                                        />
+                                    }
+                                />
+                                <Pie
+                                    data={data.filter((d) => d.value > 0)}
+                                    dataKey="value"
+                                    nameKey="key"
+                                    innerRadius={42}
+                                    outerRadius={60}
+                                    paddingAngle={2}
+                                    strokeWidth={0}
+                                >
+                                    {data
+                                        .filter((d) => d.value > 0)
+                                        .map((d) => (
+                                            <Cell key={d.key} fill={d.color} />
+                                        ))}
+                                </Pie>
+                            </PieChart>
+                        </ChartContainer>
+                        <span className="pointer-events-none absolute inset-0 grid place-items-center text-xl font-bold tabular-nums">
+                            {n(total)}
+                        </span>
+                    </div>
+                    <ul className="min-w-0 flex-1 space-y-2 text-sm">
+                        {data.map((d) => (
+                            <li key={d.key} className="flex items-center gap-2">
+                                <span
+                                    aria-hidden
+                                    className="size-2.5 shrink-0 rounded-full"
+                                    style={{ background: d.color }}
+                                />
+                                <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                                    {d.name}
+                                </span>
+                                <span className="font-semibold tabular-nums">
+                                    {pct(d.value / total, 0)}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+        </Panel>
+    );
+}
+
+const HOURLY = ['sent', 'delivered', 'read', 'replied'] as const;
+
+function Hourly({ points }: { points: CampaignAnalytics['hourly'] }) {
+    const t = useT();
+    const formatDateTime = useFormatDateTime();
+    const gradient = useId().replaceAll(':', '');
+    const config: ChartConfig = Object.fromEntries(
+        HOURLY.map((k) => [
+            k,
+            { label: t(`analytics.hourly.${k}`), color: toneOf(k).color },
+        ]),
+    );
+    const series = points.map((p) => ({
+        ...p,
+        label: formatDateTime(p.hour),
+    }));
+    return (
+        <Panel title={t('analytics.hourly.title')}>
+            {series.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                    {t('analytics.hourly.empty')}
+                </p>
+            ) : (
+                <ChartContainer
+                    config={config}
+                    className="aspect-auto h-64 w-full"
+                >
+                    <AreaChart data={series} margin={{ left: 0, right: 8 }}>
+                        <defs>
+                            {HOURLY.map((k) => (
+                                <linearGradient
+                                    key={k}
+                                    id={`${gradient}-${k}`}
+                                    x1="0"
+                                    y1="0"
+                                    x2="0"
+                                    y2="1"
+                                >
+                                    <stop
+                                        offset="0%"
+                                        stopColor={`var(--color-${k})`}
+                                        stopOpacity={0.35}
+                                    />
+                                    <stop
+                                        offset="100%"
+                                        stopColor={`var(--color-${k})`}
+                                        stopOpacity={0.02}
+                                    />
+                                </linearGradient>
+                            ))}
+                        </defs>
+                        <CartesianGrid vertical={false} />
+                        <XAxis
+                            dataKey="label"
+                            tickLine={false}
+                            axisLine={false}
+                            minTickGap={24}
+                        />
+                        <YAxis
+                            tickLine={false}
+                            axisLine={false}
+                            allowDecimals={false}
+                            width={40}
+                        />
+                        <ChartTooltip
+                            content={<ChartTooltipContent indicator="dot" />}
+                        />
+                        {HOURLY.map((k) => (
+                            <Area
+                                key={k}
+                                dataKey={k}
+                                type="monotone"
+                                stroke={`var(--color-${k})`}
+                                fill={`url(#${gradient}-${k})`}
+                                strokeWidth={2.5}
+                                dot={series.length === 1}
+                            />
+                        ))}
+                        <ChartLegend content={<ChartLegendContent />} />
+                    </AreaChart>
+                </ChartContainer>
+            )}
+        </Panel>
+    );
+}
+
+const RATES = [
+    ['sent', 'sent'],
+    ['delivery', 'delivered'],
+    ['read', 'read'],
+    ['reply', 'replied'],
+    ['positive', 'positive'],
+    ['negative', 'negative'],
+    ['opt_out', 'opted_out'],
+] as const;
+
+function Rates({ rates }: { rates: CampaignAnalytics['rates'] }) {
+    const t = useT();
+    const { percent: pct } = useNumbers();
+    return (
+        <Panel
+            title={t('analytics.rates.title')}
+            badge={<SourceBadge source="system" />}
+        >
+            <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
+                {RATES.map(([k, tone]) => (
+                    <div
+                        key={k}
+                        style={toneStyle(toneOf(tone).color)}
+                        className="space-y-1.5"
+                    >
+                        <div className="flex justify-between gap-2 text-sm">
+                            <dt className="text-muted-foreground">
+                                {t(`analytics.rates.${k}`)}
+                            </dt>
+                            <dd className="font-semibold tabular-nums">
+                                {pct(rates[k])}
+                            </dd>
+                        </div>
+                        <Bar share={rates[k] ?? 0} />
+                    </div>
+                ))}
+            </dl>
+        </Panel>
     );
 }
 
@@ -423,7 +740,10 @@ export function ReactionMapEditor({
         onChange?.(next);
     };
     return (
-        <div className="space-y-3" data-testid="reaction-map">
+        <div
+            className="space-y-3 rounded-xl border p-4"
+            data-testid="reaction-map"
+        >
             <div>
                 <p className="flex items-center gap-2 text-sm font-medium">
                     {t('analytics.reactionMap.title')}
@@ -441,7 +761,16 @@ export function ReactionMapEditor({
                 <div className="grid gap-2 sm:grid-cols-2">
                     {keys.map((k) => (
                         <div key={k} className="flex items-center gap-2">
-                            <span className="min-w-0 flex-1 truncate rounded border px-2 py-1 text-sm">
+                            <span
+                                aria-hidden
+                                className="size-2.5 shrink-0 rounded-full"
+                                style={{
+                                    background: map[k]
+                                        ? toneOf(map[k]).color
+                                        : 'var(--border)',
+                                }}
+                            />
+                            <span className="min-w-0 flex-1 truncate rounded-md border bg-muted/40 px-2 py-1 text-sm">
                                 {k}
                             </span>
                             <Select
@@ -526,33 +855,54 @@ function Cost({ a }: { a: CampaignAnalytics }) {
         conversations: n(sum((x) => x.conversations)),
     };
     return (
-        <div className="space-y-6">
-            <div className="space-y-1 rounded-lg border p-4">
-                <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                    {t('analytics.cost.estimate')}
-                    <SourceBadge source="system" />
-                </p>
-                <p
-                    className="text-2xl font-semibold tabular-nums"
-                    data-testid="cost-estimate"
-                >
-                    {money(a.cost_estimate, a.currency)}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                    {t('analytics.cost.estimateHint')}{' '}
-                    {t('analytics.cost.priced', { count: a.priced })}
-                    {a.unpriced > 0 &&
-                        ` · ${t('analytics.cost.unpriced', { count: a.unpriced })}`}
-                </p>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1 rounded-lg border p-4">
-                    <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                        {t('analytics.cost.ai')}
-                        <SourceBadge source="system" />
+        <div className="space-y-4">
+            <div className="grid gap-3 lg:grid-cols-3">
+                <ToneCard color="var(--primary)">
+                    <p className="flex items-center gap-2 text-sm font-medium">
+                        <ToneIcon icon={CircleDollarSign} />
+                        <span className="min-w-0 flex-1">
+                            {t('analytics.cost.total')}
+                        </span>
+                        <SourceBadge source="system" compact />
                     </p>
                     <p
-                        className="text-lg font-semibold tabular-nums"
+                        className="mt-3 text-3xl font-bold tracking-tight tabular-nums"
+                        data-testid="cost-total"
+                    >
+                        {money(a.total_cost, a.currency)}
+                    </p>
+                </ToneCard>
+                <ToneCard color="var(--chart-2)">
+                    <p className="flex items-center gap-2 text-sm font-medium">
+                        <ToneIcon icon={toneOf('sent').icon} />
+                        <span className="min-w-0 flex-1">
+                            {t('analytics.cost.estimate')}
+                        </span>
+                        <SourceBadge source="system" compact />
+                    </p>
+                    <p
+                        className="mt-3 text-2xl font-semibold tabular-nums"
+                        data-testid="cost-estimate"
+                    >
+                        {money(a.cost_estimate, a.currency)}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                        {t('analytics.cost.estimateHint')}{' '}
+                        {t('analytics.cost.priced', { count: a.priced })}
+                        {a.unpriced > 0 &&
+                            ` · ${t('analytics.cost.unpriced', { count: a.unpriced })}`}
+                    </p>
+                </ToneCard>
+                <ToneCard color="var(--chart-5)">
+                    <p className="flex items-center gap-2 text-sm font-medium">
+                        <ToneIcon icon={Sparkles} />
+                        <span className="min-w-0 flex-1">
+                            {t('analytics.cost.ai')}
+                        </span>
+                        <SourceBadge source="system" compact />
+                    </p>
+                    <p
+                        className="mt-3 text-2xl font-semibold tabular-nums"
                         data-testid="cost-ai"
                     >
                         {aiCost.length === 0
@@ -561,7 +911,7 @@ function Cost({ a }: { a: CampaignAnalytics }) {
                     </p>
                     {a.ai_cost.length > 0 && (
                         <p
-                            className="text-xs text-muted-foreground tabular-nums"
+                            className="mt-1 text-xs text-muted-foreground tabular-nums"
                             data-testid="cost-ai-usage"
                         >
                             {own.length > 0
@@ -578,27 +928,12 @@ function Cost({ a }: { a: CampaignAnalytics }) {
                                 : t('analytics.cost.aiUsageCredits', usage)}
                         </p>
                     )}
-                    <p className="text-xs text-muted-foreground">
+                    <p className="mt-1 text-xs text-muted-foreground">
                         {t('analytics.cost.aiHint')}
                     </p>
-                </div>
-                <div className="space-y-1 rounded-lg border p-4">
-                    <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                        {t('analytics.cost.total')}
-                        <SourceBadge source="system" />
-                    </p>
-                    <p
-                        className="text-lg font-semibold tabular-nums"
-                        data-testid="cost-total"
-                    >
-                        {money(a.total_cost, a.currency)}
-                    </p>
-                </div>
+                </ToneCard>
             </div>
-            <div className="space-y-2">
-                <p className="text-sm font-medium">
-                    {t('analytics.cost.byCategory')}
-                </p>
+            <Panel title={t('analytics.cost.byCategory')}>
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -636,15 +971,12 @@ function Cost({ a }: { a: CampaignAnalytics }) {
                         ))}
                     </TableBody>
                 </Table>
-            </div>
-            <div className="space-y-2">
-                <p className="flex items-center gap-2 text-sm font-medium">
-                    {t('analytics.cost.reconciled')}{' '}
-                    <SourceBadge source="meta" />
-                </p>
-                <p className="text-xs text-muted-foreground">
-                    {t('analytics.cost.reconciledHint')}
-                </p>
+            </Panel>
+            <Panel
+                title={t('analytics.cost.reconciled')}
+                badge={<SourceBadge source="meta" />}
+                hint={t('analytics.cost.reconciledHint')}
+            >
                 {a.reconciled.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
                         {t('analytics.cost.noReconciled')}
@@ -683,7 +1015,7 @@ function Cost({ a }: { a: CampaignAnalytics }) {
                         </TableBody>
                     </Table>
                 )}
-            </div>
+            </Panel>
         </div>
     );
 }
@@ -710,6 +1042,71 @@ function eventText(t: Translate, kind: string, p: Record<string, unknown>) {
     });
 }
 
+/** Green, yellow and red as Meta rates a number, a template or its state. */
+function healthColor(v: string | null | undefined): string {
+    switch (v?.toUpperCase()) {
+        case 'GREEN':
+        case 'HIGH':
+        case 'APPROVED':
+            return 'var(--success)';
+        case 'YELLOW':
+        case 'MEDIUM':
+        case 'PENDING':
+        case 'PAUSED':
+            return 'var(--warning)';
+        case 'RED':
+        case 'LOW':
+        case 'REJECTED':
+        case 'DISABLED':
+            return 'var(--destructive)';
+        default:
+            return 'var(--muted-foreground)';
+    }
+}
+
+function Signal({
+    metric,
+    icon: Icon,
+    label,
+    source,
+    bad,
+    children,
+}: {
+    metric?: string;
+    icon: LucideIcon;
+    label: string;
+    source: 'meta' | 'system';
+    bad: boolean;
+    children: React.ReactNode;
+}) {
+    return (
+        <div
+            style={toneStyle(bad ? 'var(--destructive)' : 'var(--success)')}
+            className="space-y-1 bg-card p-3"
+            data-metric={metric}
+        >
+            <dt className="flex items-start justify-between gap-1 text-xs text-muted-foreground">
+                <span className="flex min-w-0 items-start gap-1.5">
+                    <Icon
+                        aria-hidden
+                        className="size-3.5 shrink-0 text-(--tone)"
+                    />
+                    {label}
+                </span>
+                <SourceBadge source={source} compact />
+            </dt>
+            <dd
+                className={cn(
+                    'text-lg font-semibold tabular-nums',
+                    bad && 'text-destructive',
+                )}
+            >
+                {children}
+            </dd>
+        </div>
+    );
+}
+
 function Quality({
     a,
     counts,
@@ -723,79 +1120,70 @@ function Quality({
     const delivered = counts.a_delivered ?? 0;
     const optOut = delivered > 0 ? (counts.a_opted_out ?? 0) / delivered : null;
     return (
-        <div className="space-y-6">
+        <div className="space-y-4">
             <Alert>
                 <AlertDescription>
                     {t('analytics.quality.noSpamReports')}
                 </AlertDescription>
             </Alert>
-            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <dl className="grid gap-3 sm:grid-cols-3">
                 {(
                     [
-                        [
-                            'numberQuality',
-                            metaValueLabel(t, a.number_quality),
-                            'meta',
-                        ],
-                        [
-                            'templateStatus',
-                            metaValueLabel(t, a.template_status),
-                            'meta',
-                        ],
-                        [
-                            'templateQuality',
-                            metaValueLabel(t, a.template_quality),
-                            'meta',
-                        ],
+                        ['numberQuality', a.number_quality, Phone],
+                        ['templateStatus', a.template_status, CheckCheck],
+                        ['templateQuality', a.template_quality, ShieldCheck],
                     ] as const
-                ).map(([k, v, src]) => (
-                    <div key={k} className="space-y-1 rounded-lg border p-3">
-                        <dt className="flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground">
-                            {t(`analytics.quality.${k}`)}{' '}
-                            <SourceBadge source={src} />
+                ).map(([k, v, icon]) => (
+                    <ToneCard key={k} color={healthColor(v)}>
+                        <dt className="flex items-center gap-2 text-sm font-medium">
+                            <ToneIcon icon={icon} />
+                            <span className="min-w-0 flex-1">
+                                {t(`analytics.quality.${k}`)}
+                            </span>
+                            <SourceBadge source="meta" compact />
                         </dt>
-                        <dd className="font-semibold">{v}</dd>
-                    </div>
+                        <dd className="mt-2 text-xl font-bold">
+                            {metaValueLabel(t, v)}
+                        </dd>
+                    </ToneCard>
                 ))}
+            </dl>
+            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border lg:grid-cols-4">
                 {(['err_131048', 'err_131049', 'err_131050'] as const).map(
                     (k) => (
-                        <div
+                        <Signal
                             key={k}
-                            className="space-y-1 rounded-lg border p-3"
-                            data-metric={k}
+                            metric={k}
+                            icon={TriangleAlert}
+                            label={t(`analytics.metrics.${k}`)}
+                            source="meta"
+                            bad={(counts[`a_${k}`] ?? 0) > 0}
                         >
-                            <dt className="flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground">
-                                {t(`analytics.metrics.${k}`)}{' '}
-                                <SourceBadge source="meta" />
-                            </dt>
-                            <dd className="font-semibold tabular-nums">
-                                {n(counts[`a_${k}`] ?? 0)}
-                            </dd>
-                        </div>
+                            {n(counts[`a_${k}`] ?? 0)}
+                        </Signal>
                     ),
                 )}
-                <div className="space-y-1 rounded-lg border p-3">
-                    <dt className="flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground">
-                        {t('analytics.quality.optOutRate')}{' '}
-                        <SourceBadge source="system" />
-                    </dt>
-                    <dd className="font-semibold tabular-nums">
-                        {pct(optOut)}
-                    </dd>
-                </div>
+                <Signal
+                    icon={LogOut}
+                    label={t('analytics.quality.optOutRate')}
+                    source="system"
+                    bad={(optOut ?? 0) >= 0.02}
+                >
+                    {pct(optOut)}
+                </Signal>
             </dl>
-            <div className="space-y-2">
-                <p className="text-sm font-medium">
-                    {t('analytics.quality.timeline')}
-                </p>
+            <Panel title={t('analytics.quality.timeline')}>
                 {a.timeline.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
                         {t('analytics.quality.noEvents')}
                     </p>
                 ) : (
-                    <ol className="space-y-1 text-sm">
+                    <ol className="space-y-3 border-l-2 border-primary/30 pl-4 text-sm">
                         {a.timeline.map((e, i) => (
-                            <li key={i} className="flex gap-3">
+                            <li
+                                key={i}
+                                className="relative flex flex-col gap-x-3 before:absolute before:top-1.5 before:-left-5.25 before:size-2 before:rounded-full before:bg-primary sm:flex-row"
+                            >
                                 <span className="w-40 shrink-0 text-muted-foreground tabular-nums">
                                     {formatDateTime(e.occurred_at)}
                                 </span>
@@ -804,7 +1192,7 @@ function Quality({
                         ))}
                     </ol>
                 )}
-            </div>
+            </Panel>
         </div>
     );
 }
@@ -841,12 +1229,15 @@ function Breakdowns({ campaignId }: { campaignId: string }) {
     const chart: ChartConfig = {
         delivered: {
             label: t('analytics.breakdown.delivered'),
-            color: 'var(--chart-2)',
+            color: toneOf('delivered').color,
         },
-        read: { label: t('analytics.breakdown.read'), color: 'var(--chart-3)' },
+        read: {
+            label: t('analytics.breakdown.read'),
+            color: toneOf('read').color,
+        },
         replied: {
             label: t('analytics.breakdown.replied'),
-            color: 'var(--chart-4)',
+            color: toneOf('replied').color,
         },
     };
     const label = (b: BreakdownBucket) =>
@@ -933,7 +1324,7 @@ function Breakdowns({ campaignId }: { campaignId: string }) {
                                 {(
                                     ['delivered', 'read', 'replied'] as const
                                 ).map((k) => (
-                                    <Bar
+                                    <ChartBar
                                         key={k}
                                         dataKey={k}
                                         maxBarSize={40}
@@ -1040,6 +1431,35 @@ function fmtMetric(
     return number(v, metric === 'cost' ? 4 : undefined);
 }
 
+/** Metrics where more than forecast is good or bad; the others stay plain. */
+const MORE_IS_GOOD = new Set([
+    'sent',
+    'delivered',
+    'read',
+    'replied',
+    'positive',
+    'sent_rate',
+    'delivery_rate',
+    'read_rate',
+    'reply_rate',
+    'positive_rate',
+]);
+const MORE_IS_BAD = new Set([
+    'blocked',
+    'negative',
+    'opted_out',
+    'opt_out_rate',
+    'cost',
+]);
+
+function deltaClass(metric: string, delta: number | null | undefined) {
+    if (!delta) return 'text-muted-foreground';
+    if (!MORE_IS_GOOD.has(metric) && !MORE_IS_BAD.has(metric)) return undefined;
+    return delta > 0 === MORE_IS_GOOD.has(metric)
+        ? 'text-success'
+        : 'text-destructive';
+}
+
 export function ForecastVsActualView({ f }: { f: ForecastVsActual }) {
     const t = useT();
     const numbers = useNumbers();
@@ -1094,7 +1514,12 @@ export function ForecastVsActualView({ f }: { f: ForecastVsActual }) {
                             <TableCell className="text-right tabular-nums">
                                 {fmtMetric(t, numbers, m.metric, m.actual)}
                             </TableCell>
-                            <TableCell className="text-right tabular-nums">
+                            <TableCell
+                                className={cn(
+                                    'text-right font-medium tabular-nums',
+                                    deltaClass(m.metric, m.delta),
+                                )}
+                            >
                                 {m.delta == null
                                     ? '—'
                                     : `${m.delta > 0 ? '+' : ''}${fmtMetric(t, numbers, m.metric, m.delta)}${m.delta_pct != null ? ` (${m.delta_pct > 0 ? '+' : ''}${numbers.percent(m.delta_pct / 100)})` : ''}`}
@@ -1151,34 +1576,62 @@ function Reports({ campaignId }: { campaignId: string }) {
             <p className="text-sm text-muted-foreground">
                 {t('analytics.reports.description')}
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid gap-3 sm:grid-cols-3">
+                {(
+                    [
+                        [
+                            'pdf',
+                            'pdfHint',
+                            FileText,
+                            'var(--primary)',
+                            'report',
+                            'pdf',
+                        ],
+                        [
+                            'xlsx',
+                            'xlsxHint',
+                            FileSpreadsheet,
+                            'var(--success)',
+                            'report',
+                            'xlsx',
+                        ],
+                        [
+                            'recipientsXlsx',
+                            'recipientsHint',
+                            Users,
+                            'var(--chart-5)',
+                            'recipients',
+                            'xlsx',
+                        ],
+                    ] as const
+                ).map(([label, hint, icon, color, kind, format]) => (
+                    <button
+                        key={label}
+                        type="button"
+                        style={toneStyle(color)}
+                        disabled={pending}
+                        onClick={() => request(kind, format)}
+                        className="flex items-start gap-3 rounded-xl border border-(--tone)/25 bg-(--tone)/5 p-4 text-left transition-colors outline-none hover:bg-(--tone)/12 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
+                    >
+                        <ToneIcon icon={icon} />
+                        <span className="min-w-0 space-y-0.5">
+                            <span className="block text-sm font-semibold">
+                                {t(`analytics.reports.${label}`)}
+                            </span>
+                            <span className="block text-xs text-muted-foreground">
+                                {t(`analytics.reports.${hint}`)}
+                            </span>
+                        </span>
+                    </button>
+                ))}
+            </div>
+            <div className="flex justify-end">
                 <Button
-                    variant="outline"
-                    disabled={pending}
-                    onClick={() => request('report', 'xlsx')}
-                >
-                    <FileSpreadsheet /> {t('analytics.reports.xlsx')}
-                </Button>
-                <Button
-                    variant="outline"
-                    disabled={pending}
-                    onClick={() => request('report', 'pdf')}
-                >
-                    <FileText /> {t('analytics.reports.pdf')}
-                </Button>
-                <Button
-                    variant="outline"
-                    disabled={pending}
-                    onClick={() => request('recipients', 'xlsx')}
-                >
-                    <FileSpreadsheet /> {t('analytics.reports.recipientsXlsx')}
-                </Button>
-                <Button
+                    size="sm"
                     variant="ghost"
                     onClick={() => void refresh()}
-                    aria-label={t('analytics.reports.refresh')}
                 >
-                    <RefreshCw />
+                    <RefreshCw /> {t('analytics.reports.refresh')}
                 </Button>
             </div>
             {list && list.length === 0 && (

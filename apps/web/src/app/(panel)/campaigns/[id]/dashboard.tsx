@@ -264,7 +264,7 @@ export function CampaignDashboard({
                         label={t('campaigns.dashboard.campaignProgress')}
                     />
                     <dl
-                        className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
+                        className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-3 lg:grid-cols-6"
                         data-testid="campaign-counts"
                     >
                         <Stat id="recipients" value={s.recipients} />
@@ -351,6 +351,20 @@ export function CampaignDashboard({
     );
 }
 
+/** The dots of the progress bar's own segments (CampaignProgress). */
+const STAT_DOT: Record<string, string> = {
+    recipients: 'bg-primary',
+    waiting: 'bg-primary/40',
+    sending: 'bg-primary/70',
+    sent: 'bg-sky-500',
+    delivered: 'bg-emerald-400',
+    read: 'bg-emerald-600',
+    failed: 'bg-destructive',
+    unknown: 'bg-amber-400',
+    held: 'bg-amber-400',
+    deferred: 'bg-amber-400',
+};
+
 function Stat({
     id,
     value,
@@ -378,8 +392,12 @@ function Stat({
     const { number: fmt } = useNumbers();
     const label = t(`campaigns.counts.${id}`);
     return (
-        <div className="rounded-lg border p-3" data-testid={`count-${id}`}>
-            <dt className="flex items-center gap-1 text-xs text-muted-foreground">
+        <div className="bg-card px-3 py-2.5" data-testid={`count-${id}`}>
+            <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span
+                    aria-hidden
+                    className={`size-2 shrink-0 rounded-full ${STAT_DOT[id] ?? 'bg-muted-foreground/40'}`}
+                />
                 {label}
                 {help && (
                     <Tooltip>

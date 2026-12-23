@@ -49,6 +49,14 @@ const analytics: Messages['analytics'] = {
         negative: 'Negativ / zugestellt',
         opt_out: 'Abgemeldet / zugestellt',
     },
+    funnel: {
+        title: 'Von der Zielgruppe zur Antwort',
+        hint: 'Prozentwerte beziehen sich auf die Zielgruppe.',
+    },
+    reactions: {
+        title: 'Reaktionen',
+        empty: 'Noch keine Reaktionen.',
+    },
     hourly: {
         title: 'Stunde für Stunde',
         sent: 'Gesendet',
@@ -280,6 +288,10 @@ const analytics: Messages['analytics'] = {
         },
     },
     reports: {
+        pdfHint: 'Ein Bericht mit Diagrammen, fertig zum Teilen.',
+        xlsxHint:
+            'Übersicht, Kosten und Aufschlüsselungen auf eigenen Blättern.',
+        recipientsHint: 'Der Status jedes einzelnen Empfängers.',
         title: 'Berichte und Exporte',
         description:
             'Der Bericht enthält die Blätter Zusammenfassung, Kosten, Zustellung, Empfänger, Segment, Tag und Prognose vs. Ist. Dateien werden 7 Tage aufbewahrt.',
