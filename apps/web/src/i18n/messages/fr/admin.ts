@@ -267,7 +267,7 @@ const admin: Messages['admin'] = {
         nav: 'Administrateurs de la plateforme',
         title: 'Administrateurs de la plateforme',
         description:
-            'Les personnes qui peuvent se connecter à ce panneau d’administration. L’ajout ou le retrait d’un administrateur se confirme avec un code de votre application d’authentification et figure dans le journal d’audit.',
+            'Les personnes qui peuvent se connecter à ce panneau. Un motif et un code d’authentification sont demandés pour en ajouter ou en retirer une.',
         listTitle: 'Administrateurs',
         name: 'Nom',
         email: 'E-mail',
@@ -281,20 +281,37 @@ const admin: Messages['admin'] = {
         disabled: 'Désactivé',
         addTitle: 'Ajouter un administrateur',
         addDescription:
-            'Saisissez l’adresse e-mail d’un compte Messora existant. Le panneau d’administration n’envoie pas d’invitation : une personne sans compte s’inscrit d’abord (ou un opérateur exécute messora admin create). Elle configure la double authentification à sa première connexion ici.',
+            'La personne doit avoir un compte Messora. Aucune invitation n’est envoyée : sans compte, elle s’inscrit d’abord.',
         emailPlaceholder: 'nom@exemple.fr',
-        code: 'Code de votre application d’authentification',
-        codeHint:
-            'Six chiffres. Il confirme l’ajout ou le retrait d’un administrateur.',
         add: 'Ajouter l’administrateur',
-        added: '{email} est maintenant administrateur de la plateforme.',
         remove: 'Retirer',
         removeTitle: 'Retirer {email} des administrateurs de la plateforme ?',
         removeBody:
             'Ses sessions du panneau d’administration prennent fin immédiatement. Son compte et ses espaces de travail restent inchangés.',
-        removed: 'Administrateur de la plateforme retiré.',
         selfHint: 'Vous ne pouvez pas vous retirer vous-même.',
         lastHint: 'Le dernier administrateur actif ne peut pas être retiré.',
+        addReason: 'p. ex. a rejoint l’équipe de support',
+        removeReason: 'p. ex. a quitté l’équipe',
+        addSummary:
+            '{email} pourra tout voir et tout modifier dans le panneau d’administration.',
+        addedTitle: 'Administrateur ajouté',
+        addedReady:
+            '{email} peut maintenant se connecter ici avec son mot de passe et son code d’authentification.',
+        addedSetup:
+            '{email} peut maintenant se connecter ici. La double authentification se configure à la première connexion.',
+        removedTitle: 'Administrateur retiré',
+        removedBody:
+            '{email} ne peut plus se connecter ici. Ses sessions ouvertes ont pris fin.',
+    },
+    stepUp: {
+        step: 'Étape {n} sur 2',
+        reason: 'Motif',
+        reasonHint: 'Au moins 3 caractères. Figure dans le journal d’audit.',
+        code: 'Code de votre application d’authentification',
+        codeHint:
+            'Le code à six chiffres. Rien ne se passe avant cette confirmation.',
+        codeRetry:
+            'Rien n’a été modifié. Un code ne sert qu’une fois : attendez le suivant dans l’application et saisissez-le.',
     },
     settings: {
         saved: 'Paramètres enregistrés.',

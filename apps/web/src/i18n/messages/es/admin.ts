@@ -267,7 +267,7 @@ const admin: Messages['admin'] = {
         nav: 'Administradores de la plataforma',
         title: 'Administradores de la plataforma',
         description:
-            'Las personas que pueden iniciar sesión en este panel de administración. Añadir o quitar un administrador se confirma con un código de su aplicación de autenticación y queda en el registro de auditoría.',
+            'Las personas que pueden iniciar sesión en este panel. Para añadir o quitar a alguien se pide un motivo y un código de autenticación.',
         listTitle: 'Administradores',
         name: 'Nombre',
         email: 'Correo electrónico',
@@ -281,19 +281,37 @@ const admin: Messages['admin'] = {
         disabled: 'Desactivada',
         addTitle: 'Añadir un administrador',
         addDescription:
-            'Introduzca el correo electrónico de una cuenta de Messora existente. El panel de administración no envía invitaciones: quien no tenga cuenta se registra primero (o un operador ejecuta messora admin create). Configura la verificación en dos pasos en su primer inicio de sesión aquí.',
+            'La persona necesita una cuenta de Messora. No se envía ninguna invitación: quien no tenga cuenta se registra primero.',
         emailPlaceholder: 'nombre@ejemplo.es',
-        code: 'Código de su aplicación de autenticación',
-        codeHint: 'Seis dígitos. Confirma añadir o quitar un administrador.',
         add: 'Añadir administrador',
-        added: '{email} ya es administrador de la plataforma.',
         remove: 'Quitar',
         removeTitle: '¿Quitar a {email} como administrador de la plataforma?',
         removeBody:
             'Sus sesiones del panel de administración terminan de inmediato. Su cuenta y sus espacios de trabajo no cambian.',
-        removed: 'Administrador de la plataforma quitado.',
         selfHint: 'No puede quitarse a sí mismo.',
         lastHint: 'No se puede quitar al último administrador activo.',
+        addReason: 'p. ej., se ha unido al equipo de soporte',
+        removeReason: 'p. ej., ha dejado el equipo',
+        addSummary:
+            '{email} podrá ver y cambiar todo en el panel de administración.',
+        addedTitle: 'Administrador añadido',
+        addedReady:
+            '{email} ya puede iniciar sesión aquí con su contraseña y su código de autenticación.',
+        addedSetup:
+            '{email} ya puede iniciar sesión aquí. En su primer acceso configurará la verificación en dos pasos.',
+        removedTitle: 'Administrador quitado',
+        removedBody:
+            '{email} ya no puede iniciar sesión aquí. Sus sesiones abiertas se han cerrado.',
+    },
+    stepUp: {
+        step: 'Paso {n} de 2',
+        reason: 'Motivo',
+        reasonHint: 'Al menos 3 caracteres. Queda en el registro de auditoría.',
+        code: 'Código de su aplicación de autenticación',
+        codeHint:
+            'El código de seis dígitos. No se hace nada hasta que confirme con él.',
+        codeRetry:
+            'No se ha cambiado nada. Cada código sirve una sola vez: espere al siguiente en la aplicación e introdúzcalo.',
     },
     settings: {
         saved: 'Configuración guardada.',

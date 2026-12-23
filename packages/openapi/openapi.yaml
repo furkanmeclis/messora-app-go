@@ -9649,7 +9649,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/TotpConfirmRequest" }
+            schema: { $ref: "#/components/schemas/RevokePlatformAdminRequest" }
       responses:
         "204": { description: Removed }
         default: { $ref: "#/components/responses/Error" }
@@ -27328,9 +27328,18 @@ components:
     GrantPlatformAdminRequest:
       type: object
       additionalProperties: false
-      required: [email, code]
+      required: [email, reason, code]
       properties:
         email: { $ref: "#/components/schemas/Email" }
+        reason: { type: string, minLength: 3, maxLength: 500, description: Why; recorded in the platform audit log. }
+        code: { type: string, pattern: '^\d{6}$', description: A current code from the acting admin's authenticator app. }
+
+    RevokePlatformAdminRequest:
+      type: object
+      additionalProperties: false
+      required: [reason, code]
+      properties:
+        reason: { type: string, minLength: 3, maxLength: 500, description: Why; recorded in the platform audit log. }
         code: { type: string, pattern: '^\d{6}$', description: A current code from the acting admin's authenticator app. }
 
     PlatformUserDetail:

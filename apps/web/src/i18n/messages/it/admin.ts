@@ -267,7 +267,7 @@ const admin: Messages['admin'] = {
         nav: 'Amministratori della piattaforma',
         title: 'Amministratori della piattaforma',
         description:
-            'Le persone che possono accedere a questo pannello di amministrazione. Aggiungere o rimuovere un amministratore si conferma con un codice dell’app di autenticazione e resta nel registro di controllo.',
+            'Le persone che possono accedere a questo pannello. Per aggiungerne o rimuoverne una servono un motivo e un codice di autenticazione.',
         listTitle: 'Amministratori',
         name: 'Nome',
         email: 'E-mail',
@@ -281,21 +281,38 @@ const admin: Messages['admin'] = {
         disabled: 'Disattivato',
         addTitle: 'Aggiungi un amministratore',
         addDescription:
-            'Inserisca l’indirizzo e-mail di un account Messora esistente. Il pannello di amministrazione non invia inviti: chi non ha un account si registra prima (oppure un operatore esegue messora admin create). La verifica in due passaggi si configura al primo accesso qui.',
+            'La persona deve avere un account Messora. Non viene inviato alcun invito: chi non ha un account si registra prima.',
         emailPlaceholder: 'nome@esempio.it',
-        code: 'Codice dell’app di autenticazione',
-        codeHint:
-            'Sei cifre. Conferma l’aggiunta o la rimozione di un amministratore.',
         add: 'Aggiungi amministratore',
-        added: '{email} ora è amministratore della piattaforma.',
         remove: 'Rimuovi',
         removeTitle:
             'Rimuovere {email} dagli amministratori della piattaforma?',
         removeBody:
             'Le sue sessioni del pannello di amministrazione terminano subito. Account e spazi di lavoro restano invariati.',
-        removed: 'Amministratore della piattaforma rimosso.',
         selfHint: 'Non può rimuovere sé stesso.',
         lastHint: 'L’ultimo amministratore attivo non può essere rimosso.',
+        addReason: 'ad es. entra nel team di supporto',
+        removeReason: 'ad es. ha lasciato il team',
+        addSummary:
+            '{email} potrà vedere e modificare tutto nel pannello di amministrazione.',
+        addedTitle: 'Amministratore aggiunto',
+        addedReady:
+            '{email} ora può accedere qui con la propria password e il proprio codice di autenticazione.',
+        addedSetup:
+            '{email} ora può accedere qui. Al primo accesso configurerà la verifica in due passaggi.',
+        removedTitle: 'Amministratore rimosso',
+        removedBody:
+            '{email} non può più accedere qui. Le sessioni aperte sono state chiuse.',
+    },
+    stepUp: {
+        step: 'Passaggio {n} di 2',
+        reason: 'Motivo',
+        reasonHint: 'Almeno 3 caratteri. Resta nel registro di controllo.',
+        code: 'Codice dell’app di autenticazione',
+        codeHint:
+            'Il codice di sei cifre. Non succede nulla finché non conferma con esso.',
+        codeRetry:
+            'Non è stato modificato nulla. Ogni codice vale una sola volta: attenda il successivo nell’app e lo inserisca.',
     },
     settings: {
         saved: 'Impostazioni salvate.',

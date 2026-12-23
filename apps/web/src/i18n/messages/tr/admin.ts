@@ -265,7 +265,7 @@ const admin: Messages['admin'] = {
         nav: 'Platform yöneticileri',
         title: 'Platform yöneticileri',
         description:
-            'Bu yönetim paneline giriş yapabilen kişiler. Yönetici eklemek veya çıkarmak doğrulama uygulamanızdaki kodla onaylanır ve denetim kaydına yazılır.',
+            'Bu yönetim paneline giriş yapabilen kişiler. Eklemek ve çıkarmak için neden ve doğrulama kodu istenir.',
         listTitle: 'Yöneticiler',
         name: 'Ad',
         email: 'E-posta',
@@ -279,19 +279,36 @@ const admin: Messages['admin'] = {
         disabled: 'Devre dışı',
         addTitle: 'Yönetici ekle',
         addDescription:
-            'Var olan bir Messora hesabının e-posta adresini girin. Yönetim paneli davet göndermez: hesabı olmayan kişi önce kayıt olur (ya da bir operatör messora admin create komutunu çalıştırır). İki adımlı doğrulamayı burada ilk girişinde kurar.',
+            'Kişinin bir Messora hesabı olmalı. Davet gönderilmez: hesabı yoksa önce kayıt olur.',
         emailPlaceholder: 'ad@ornek.com',
-        code: 'Doğrulama uygulamanızdaki kod',
-        codeHint: 'Altı hane. Yönetici ekleme veya çıkarmayı onaylar.',
         add: 'Yönetici ekle',
-        added: '{email} artık platform yöneticisi.',
         remove: 'Çıkar',
         removeTitle: '{email} platform yöneticiliğinden çıkarılsın mı?',
         removeBody:
             'Yönetim paneli oturumları hemen sona erer. Hesabı ve çalışma alanları olduğu gibi kalır.',
-        removed: 'Platform yöneticisi çıkarıldı.',
         selfHint: 'Kendinizi çıkaramazsınız.',
         lastHint: 'Son etkin yönetici çıkarılamaz.',
+        addReason: 'Örn. destek ekibine katıldı',
+        removeReason: 'Örn. ekipten ayrıldı',
+        addSummary:
+            '{email} yönetim panelindeki her şeyi görebilecek ve değiştirebilecek.',
+        addedTitle: 'Yönetici eklendi',
+        addedReady:
+            '{email} artık bu panele kendi şifresi ve doğrulama koduyla girebilir.',
+        addedSetup:
+            '{email} artık bu panele girebilir. İlk girişinde iki adımlı doğrulamayı kurması istenir.',
+        removedTitle: 'Yönetici çıkarıldı',
+        removedBody:
+            '{email} artık bu panele giremez. Açık oturumları kapatıldı.',
+    },
+    stepUp: {
+        step: 'Adım {n} / 2',
+        reason: 'Neden',
+        reasonHint: 'En az 3 karakter. Denetim kaydına yazılır.',
+        code: 'Doğrulama uygulamanızdaki kod',
+        codeHint: 'Altı haneli kod. İşlem ancak bundan sonra yapılır.',
+        codeRetry:
+            'İşlem yapılmadı. Aynı kod iki kez kullanılamaz; uygulamadaki yeni kodu bekleyip girin.',
     },
     settings: {
         saved: 'Ayarlar kaydedildi.',

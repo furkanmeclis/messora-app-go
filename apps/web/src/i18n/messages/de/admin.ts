@@ -268,7 +268,7 @@ const admin: Messages['admin'] = {
         nav: 'Plattform-Admins',
         title: 'Plattform-Admins',
         description:
-            'Personen, die sich in diesem Admin-Bereich anmelden können. Das Hinzufügen oder Entfernen eines Admins wird mit einem Code aus Ihrer Authenticator-App bestätigt und im Audit-Log festgehalten.',
+            'Personen, die sich in diesem Admin-Bereich anmelden können. Hinzufügen und Entfernen erfordern einen Grund und einen Authenticator-Code.',
         listTitle: 'Admins',
         name: 'Name',
         email: 'E-Mail',
@@ -282,20 +282,37 @@ const admin: Messages['admin'] = {
         disabled: 'Deaktiviert',
         addTitle: 'Admin hinzufügen',
         addDescription:
-            'Geben Sie die E-Mail-Adresse eines bestehenden Messora-Kontos ein. Der Admin-Bereich verschickt keine Einladung: Wer noch kein Konto hat, registriert sich zuerst (oder ein Betreiber führt messora admin create aus). Die Zwei-Faktor-Authentifizierung wird bei der ersten Anmeldung hier eingerichtet.',
+            'Die Person braucht ein Messora-Konto. Es wird keine Einladung verschickt: Wer noch kein Konto hat, registriert sich zuerst.',
         emailPlaceholder: 'name@beispiel.de',
-        code: 'Code aus Ihrer Authenticator-App',
-        codeHint:
-            'Sechs Ziffern. Er bestätigt das Hinzufügen oder Entfernen eines Admins.',
         add: 'Admin hinzufügen',
-        added: '{email} ist jetzt Plattform-Admin.',
         remove: 'Entfernen',
         removeTitle: '{email} als Plattform-Admin entfernen?',
         removeBody:
             'Die Sitzungen im Admin-Bereich enden sofort. Konto und Arbeitsbereiche bleiben unverändert.',
-        removed: 'Plattform-Admin entfernt.',
         selfHint: 'Sie können sich nicht selbst entfernen.',
         lastHint: 'Der letzte aktive Admin kann nicht entfernt werden.',
+        addReason: 'z. B. neu im Support-Team',
+        removeReason: 'z. B. hat das Team verlassen',
+        addSummary:
+            '{email} kann danach im Admin-Bereich alles sehen und ändern.',
+        addedTitle: 'Admin hinzugefügt',
+        addedReady:
+            '{email} kann sich hier jetzt mit dem eigenen Passwort und Authenticator-Code anmelden.',
+        addedSetup:
+            '{email} kann sich hier jetzt anmelden. Bei der ersten Anmeldung wird die Zwei-Faktor-Authentifizierung eingerichtet.',
+        removedTitle: 'Admin entfernt',
+        removedBody:
+            '{email} kann sich hier nicht mehr anmelden. Offene Sitzungen wurden beendet.',
+    },
+    stepUp: {
+        step: 'Schritt {n} von 2',
+        reason: 'Grund',
+        reasonHint: 'Mindestens 3 Zeichen. Wird im Audit-Log festgehalten.',
+        code: 'Code aus Ihrer Authenticator-App',
+        codeHint:
+            'Der sechsstellige Code. Erst mit ihm wird die Änderung ausgeführt.',
+        codeRetry:
+            'Es wurde nichts geändert. Jeder Code gilt nur einmal: Warten Sie auf den nächsten in der App und geben Sie ihn ein.',
     },
     settings: {
         saved: 'Einstellungen gespeichert.',

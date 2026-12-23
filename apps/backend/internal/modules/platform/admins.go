@@ -17,8 +17,8 @@ import (
 // ── Platform admins ────────────────────────────────────────────────────────
 //
 // Admins grant and revoke the platform admin role of other accounts. Both
-// are confirmed with a current code from the acting admin's authenticator
-// app and recorded in the platform audit log. The rules hold in the
+// need a reason and a current code from the acting admin's authenticator
+// app, and are recorded with the reason in the platform audit log. The rules hold in the
 // transaction, whatever the panel shows: nobody revokes their own role, and
 // the last active admin keeps theirs.
 //
@@ -68,17 +68,31 @@ func (s *Service) admin(ctx context.Context, self, id uuid.UUID) (api.PlatformAd
 	return all[i], nil
 }
 
+// adminReason is the trimmed reason of a grant or revocation. It is checked
+// before the code, which works only once.
+func adminReason(s string) (string, error) {
+	s = strings.TrimSpace(s)
+	if len([]rune(s)) < 3 {
+		return "", apperr.Validation("reason", "Say why, in at least 3 characters")
+	}
+	return s, nil
+}
+
 // GrantAdmin makes the account at req.Email a platform admin.
 func (s *Service) GrantAdmin(ctx context.Context, admin *principal.Principal, req api.GrantPlatformAdminRequest) (api.PlatformAdminAccount, error) {
 	email := strings.TrimSpace(string(req.Email))
 	if email == "" {
 		return api.PlatformAdminAccount{}, apperr.Validation("email", "Enter a valid e-mail address")
 	}
+	reason, err := adminReason(req.Reason)
+	if err != nil {
+		return api.PlatformAdminAccount{}, err
+	}
 	if err := s.id.ConfirmPlatformStepUp(ctx, admin, &req.Code); err != nil {
 		return api.PlatformAdminAccount{}, err
 	}
 	var id uuid.UUID
-	err := s.tx(ctx, func(q *db.Queries) error {
+	err = s.tx(ctx, func(q *db.Queries) error {
 		ctx := pctx(ctx) // platform work
 		found, err := q.GetUserByEmail(ctx, email)
 		if isNoRows(err) {
@@ -102,7 +116,7 @@ func (s *Service) GrantAdmin(ctx context.Context, admin *principal.Principal, re
 		}
 		id = u.ID
 		return audit.Record(ctx, q, audit.Entry{Action: "platform.admin_grant", EntityType: "user", EntityID: &id,
-			Changes: map[string]any{"email": u.Email, "is_platform_admin": []bool{false, true}}})
+			Changes: map[string]any{"email": u.Email, "is_platform_admin": []bool{false, true}, "reason": reason}})
 	})
 	if err != nil {
 		return api.PlatformAdminAccount{}, err
@@ -112,11 +126,15 @@ func (s *Service) GrantAdmin(ctx context.Context, admin *principal.Principal, re
 
 // RevokeAdmin removes the platform admin role of account id and ends its
 // admin panel sessions (its workspace sessions stay).
-func (s *Service) RevokeAdmin(ctx context.Context, admin *principal.Principal, id uuid.UUID, code string) error {
+func (s *Service) RevokeAdmin(ctx context.Context, admin *principal.Principal, id uuid.UUID, req api.RevokePlatformAdminRequest) error {
 	if id == admin.ID {
 		return errAdminSelf
 	}
-	if err := s.id.ConfirmPlatformStepUp(ctx, admin, &code); err != nil {
+	reason, err := adminReason(req.Reason)
+	if err != nil {
+		return err
+	}
+	if err := s.id.ConfirmPlatformStepUp(ctx, admin, &req.Code); err != nil {
 		return err
 	}
 	return s.tx(ctx, func(q *db.Queries) error {
@@ -149,6 +167,6 @@ func (s *Service) RevokeAdmin(ctx context.Context, admin *principal.Principal, i
 			return err
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: "platform.admin_revoke", EntityType: "user", EntityID: &id,
-			Changes: map[string]any{"email": u.Email, "is_platform_admin": []bool{true, false}, "sessions_ended": n}})
+			Changes: map[string]any{"email": u.Email, "is_platform_admin": []bool{true, false}, "sessions_ended": n, "reason": reason}})
 	})
 }

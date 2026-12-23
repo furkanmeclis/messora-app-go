@@ -108,6 +108,37 @@ test('seven sections, tabs, breadcrumbs, old addresses and the user menu', async
     await expect(page).toHaveURL(/\/account$/);
 });
 
+test('adding a platform admin: who and why, then the code', async ({
+    page,
+}) => {
+    await signInAdmin(page);
+    await page.goto(PLATFORM.adminUrl + '/settings/admins');
+    await page.getByTestId('platform-admin-add').click();
+    const dialog = page.getByTestId('admin-add');
+    // An unknown address is refused before a code is asked for.
+    await dialog.getByLabel('E-mail').fill('nobody-here@example.com');
+    await expect(page.getByTestId('admin-add-next')).toBeDisabled();
+    await dialog.getByLabel('Reason').fill('Joined the support team');
+    await page.getByTestId('admin-add-next').click();
+    await expect(page.getByTestId('admin-add-error')).toContainText(
+        'No account uses this address',
+    );
+    await expect(page.getByTestId('admin-add-step')).toHaveText('Step 1 of 2');
+    // An account: the code is the last step, a wrong one changes nothing.
+    await dialog.getByLabel('E-mail').fill('ari@example.com');
+    await page.getByTestId('admin-add-next').click();
+    await expect(page.getByTestId('admin-add-step')).toHaveText('Step 2 of 2');
+    await dialog.getByLabel('Code from your authenticator app').fill('000000');
+    await page.getByTestId('admin-add-confirm').click();
+    await expect(page.getByTestId('admin-add-error')).toContainText(
+        'Nothing was changed',
+    );
+    await page.keyboard.press('Escape');
+    await expect(
+        page.getByTestId('platform-admins').getByText('ari@example.com'),
+    ).toHaveCount(0);
+});
+
 test('a list: quick filters, sorting, paging and CSV', async ({ page }) => {
     await signInAdmin(page);
     await page.goto(PLATFORM.adminUrl + '/tenants');

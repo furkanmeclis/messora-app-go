@@ -265,7 +265,7 @@ const admin = {
         nav: 'Platform admins',
         title: 'Platform admins',
         description:
-            'People who can sign in to this admin panel. Adding or removing an admin is confirmed with a code from your authenticator app and recorded in the audit log.',
+            'People who can sign in to this admin panel. Adding or removing one asks for a reason and an authenticator code.',
         listTitle: 'Admins',
         name: 'Name',
         email: 'E-mail',
@@ -279,19 +279,37 @@ const admin = {
         disabled: 'Disabled',
         addTitle: 'Add an admin',
         addDescription:
-            'Enter the e-mail address of an existing Messora account. The admin panel sends no invitation: someone without an account signs up first (or an operator runs messora admin create). They set up two-factor authentication at their first sign-in here.',
+            'The person needs a Messora account. No invitation is sent: someone without an account signs up first.',
         emailPlaceholder: 'name@example.com',
-        code: 'Code from your authenticator app',
-        codeHint: 'Six digits. It confirms adding or removing an admin.',
         add: 'Add admin',
-        added: '{email} is now a platform admin.',
         remove: 'Remove',
         removeTitle: 'Remove {email} as a platform admin?',
         removeBody:
             'Their admin panel sessions end at once. Their account and workspaces stay as they are.',
-        removed: 'Platform admin removed.',
         selfHint: 'You cannot remove yourself.',
         lastHint: 'The last active admin cannot be removed.',
+        addReason: 'e.g. joined the support team',
+        removeReason: 'e.g. left the team',
+        addSummary:
+            '{email} will be able to see and change everything in the admin panel.',
+        addedTitle: 'Admin added',
+        addedReady:
+            '{email} can now sign in here with their own password and authenticator code.',
+        addedSetup:
+            '{email} can now sign in here. They set up two-factor authentication at their first sign-in.',
+        removedTitle: 'Admin removed',
+        removedBody:
+            '{email} can no longer sign in here. Their open sessions were ended.',
+    },
+    stepUp: {
+        step: 'Step {n} of 2',
+        reason: 'Reason',
+        reasonHint: 'At least 3 characters. Recorded in the audit log.',
+        code: 'Code from your authenticator app',
+        codeHint:
+            'The six-digit code. Nothing happens until you confirm with it.',
+        codeRetry:
+            'Nothing was changed. A code works only once: wait for the next one in the app and enter it.',
     },
     settings: {
         saved: 'Settings saved.',

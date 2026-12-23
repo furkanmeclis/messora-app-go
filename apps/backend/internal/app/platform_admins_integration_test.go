@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
@@ -52,6 +53,17 @@ func (h *harness) platformAuditCount(action string, user uuid.UUID) int {
 	return n
 }
 
+// platformAuditReason is the reason recorded with action about user.
+func (h *harness) platformAuditReason(action string, user uuid.UUID) string {
+	h.t.Helper()
+	var reason string
+	if err := h.owner.QueryRow(context.Background(),
+		`SELECT COALESCE(changes->>'reason', '') FROM platform_audit_logs WHERE action = $1 AND entity_id = $2`, action, user).Scan(&reason); err != nil {
+		h.t.Fatal(err)
+	}
+	return reason
+}
+
 func TestPlatformAdminManagement(t *testing.T) {
 	h := newHarness(t)
 	root, rootSecret := h.platformAdminTOTP("root@messora.test")
@@ -72,13 +84,13 @@ func TestPlatformAdminManagement(t *testing.T) {
 	})
 
 	t.Run("granting needs a current code and an existing, active account", func(t *testing.T) {
-		h.expect(h.admin(root, "POST", "/admins", map[string]any{"email": "owner@example.com", "code": "000000"}), 401, "MFA_INVALID")
-		h.expect(h.admin(root, "POST", "/admins", map[string]any{"email": "nobody@example.com", "code": h.stepUp(rootSecret)}), 409, "PLATFORM_ADMIN_NO_ACCOUNT")
-		h.expect(h.admin(root, "POST", "/admins", map[string]any{"email": "root@messora.test", "code": h.stepUp(rootSecret)}), 409, "PLATFORM_ADMIN_EXISTS")
+		h.expect(h.admin(root, "POST", "/admins", map[string]any{"email": "owner@example.com", "reason": "joins the team", "code": "000000"}), 401, "MFA_INVALID")
+		h.expect(h.admin(root, "POST", "/admins", map[string]any{"email": "nobody@example.com", "reason": "joins the team", "code": h.stepUp(rootSecret)}), 409, "PLATFORM_ADMIN_NO_ACCOUNT")
+		h.expect(h.admin(root, "POST", "/admins", map[string]any{"email": "root@messora.test", "reason": "joins the team", "code": h.stepUp(rootSecret)}), 409, "PLATFORM_ADMIN_EXISTS")
 		if _, err := h.owner.Exec(context.Background(), `UPDATE users SET status = 'disabled' WHERE id = $1`, ownerID); err != nil {
 			t.Fatal(err)
 		}
-		h.expect(h.admin(root, "POST", "/admins", map[string]any{"email": "owner@example.com", "code": h.stepUp(rootSecret)}), 409, "PLATFORM_ADMIN_ACCOUNT_DISABLED")
+		h.expect(h.admin(root, "POST", "/admins", map[string]any{"email": "owner@example.com", "reason": "joins the team", "code": h.stepUp(rootSecret)}), 409, "PLATFORM_ADMIN_ACCOUNT_DISABLED")
 		if _, err := h.owner.Exec(context.Background(), `UPDATE users SET status = 'active' WHERE id = $1`, ownerID); err != nil {
 			t.Fatal(err)
 		}
@@ -87,15 +99,27 @@ func TestPlatformAdminManagement(t *testing.T) {
 		}
 	})
 
+	t.Run("a missing reason is refused before the code is spent", func(t *testing.T) {
+		code := h.stepUp(rootSecret)
+		h.expect(h.admin(root, "POST", "/admins", map[string]any{"email": "owner@example.com", "code": code}), 422, "VALIDATION_ERROR")
+		h.expect(h.admin(root, "POST", "/admins", map[string]any{"email": "owner@example.com", "reason": "   ", "code": code}), 422, "VALIDATION_ERROR")
+		h.expect(h.admin(root, "POST", "/admins/"+ownerID.String()+"/revoke", map[string]any{"code": code}), 422, "VALIDATION_ERROR")
+		// The same code still works (for an account that has the role).
+		h.expect(h.admin(root, "POST", "/admins", map[string]any{"email": "root@messora.test", "reason": "still valid", "code": code}), 409, "PLATFORM_ADMIN_EXISTS")
+	})
+
 	t.Run("grant", func(t *testing.T) {
-		r := h.admin(root, "POST", "/admins", map[string]any{"email": "Owner@Example.com", "code": h.stepUp(rootSecret)})
+		r := h.admin(root, "POST", "/admins", map[string]any{"email": "Owner@Example.com", "reason": "joins the team", "code": h.stepUp(rootSecret)})
 		h.expect(r, 201, "")
 		if d := r.data(); d["id"] != ownerID.String() || d["is_self"] != false || d["mfa_enabled"] != true || d["admin_since"] == nil {
 			t.Fatalf("granted: %s", r.raw)
 		}
-		h.expect(h.admin(root, "POST", "/admins", map[string]any{"email": "owner@example.com", "code": h.stepUp(rootSecret)}), 409, "PLATFORM_ADMIN_EXISTS")
+		h.expect(h.admin(root, "POST", "/admins", map[string]any{"email": "owner@example.com", "reason": "joins the team", "code": h.stepUp(rootSecret)}), 409, "PLATFORM_ADMIN_EXISTS")
 		if n := h.platformAuditCount("platform.admin_grant", ownerID); n != 1 {
 			t.Fatalf("grant entries: %d", n)
+		}
+		if got := h.platformAuditReason("platform.admin_grant", ownerID); got != "joins the team" {
+			t.Fatalf("grant reason: %q", got)
 		}
 		if r := h.admin(root, "GET", "/admins", nil); len(r.list()) != 2 {
 			t.Fatalf("admins: %s", r.raw)
@@ -103,9 +127,9 @@ func TestPlatformAdminManagement(t *testing.T) {
 	})
 
 	t.Run("nobody removes their own role", func(t *testing.T) {
-		h.expect(h.admin(root, "POST", "/admins/"+rootID.String()+"/revoke", map[string]any{"code": h.stepUp(rootSecret)}), 403, "SELF_MODIFICATION")
+		h.expect(h.admin(root, "POST", "/admins/"+rootID.String()+"/revoke", map[string]any{"reason": "left the team", "code": h.stepUp(rootSecret)}), 403, "SELF_MODIFICATION")
 		// The service refuses it as well, whatever the caller checked.
-		err := h.svc.platform.RevokeAdmin(context.Background(), &principal.Principal{Kind: principal.KindUser, Platform: true, ID: rootID}, rootID, h.stepUp(rootSecret))
+		err := h.svc.platform.RevokeAdmin(context.Background(), &principal.Principal{Kind: principal.KindUser, Platform: true, ID: rootID}, rootID, api.RevokePlatformAdminRequest{Reason: "left the team", Code: h.stepUp(rootSecret)})
 		var ae *apperr.Error
 		if !errors.As(err, &ae) || ae.Code != "SELF_MODIFICATION" {
 			t.Fatalf("self revocation: %v", err)
@@ -117,10 +141,10 @@ func TestPlatformAdminManagement(t *testing.T) {
 		secondID := h.userID("second@messora.test")
 		h.expect(h.admin(second, "GET", "/me", nil), 200, "")
 
-		h.expect(h.admin(root, "POST", "/admins/"+secondID.String()+"/revoke", map[string]any{"code": "000000"}), 401, "MFA_INVALID")
+		h.expect(h.admin(root, "POST", "/admins/"+secondID.String()+"/revoke", map[string]any{"reason": "left the team", "code": "000000"}), 401, "MFA_INVALID")
 		h.expect(h.admin(second, "GET", "/me", nil), 200, "")
 
-		h.expect(h.admin(root, "POST", "/admins/"+secondID.String()+"/revoke", map[string]any{"code": h.stepUp(rootSecret)}), 204, "")
+		h.expect(h.admin(root, "POST", "/admins/"+secondID.String()+"/revoke", map[string]any{"reason": "left the team", "code": h.stepUp(rootSecret)}), 204, "")
 		h.expect(h.admin(second, "GET", "/me", nil), 401, "SESSION_INVALID")
 		var admin bool
 		var since *string
@@ -137,8 +161,11 @@ func TestPlatformAdminManagement(t *testing.T) {
 		if n := h.platformAuditCount("platform.admin_revoke", secondID); n != 1 {
 			t.Fatalf("revoke entries: %d", n)
 		}
-		h.expect(h.admin(root, "POST", "/admins/"+secondID.String()+"/revoke", map[string]any{"code": h.stepUp(rootSecret)}), 404, "NOT_FOUND")
-		h.expect(h.admin(root, "POST", "/admins/"+uuid.NewString()+"/revoke", map[string]any{"code": h.stepUp(rootSecret)}), 404, "NOT_FOUND")
+		if got := h.platformAuditReason("platform.admin_revoke", secondID); got != "left the team" {
+			t.Fatalf("revoke reason: %q", got)
+		}
+		h.expect(h.admin(root, "POST", "/admins/"+secondID.String()+"/revoke", map[string]any{"reason": "left the team", "code": h.stepUp(rootSecret)}), 404, "NOT_FOUND")
+		h.expect(h.admin(root, "POST", "/admins/"+uuid.NewString()+"/revoke", map[string]any{"reason": "left the team", "code": h.stepUp(rootSecret)}), 404, "NOT_FOUND")
 	})
 
 	t.Run("the last active admin stays", func(t *testing.T) {
@@ -147,7 +174,7 @@ func TestPlatformAdminManagement(t *testing.T) {
 		if _, err := h.owner.Exec(context.Background(), `UPDATE users SET status = 'disabled' WHERE id = $1`, rootID); err != nil {
 			t.Fatal(err)
 		}
-		err := h.svc.platform.RevokeAdmin(context.Background(), &principal.Principal{Kind: principal.KindUser, Platform: true, ID: rootID}, ownerID, h.stepUp(rootSecret))
+		err := h.svc.platform.RevokeAdmin(context.Background(), &principal.Principal{Kind: principal.KindUser, Platform: true, ID: rootID}, ownerID, api.RevokePlatformAdminRequest{Reason: "left the team", Code: h.stepUp(rootSecret)})
 		var ae *apperr.Error
 		if !errors.As(err, &ae) || ae.Code != "LAST_PLATFORM_ADMIN" {
 			t.Fatalf("last admin: %v", err)
@@ -167,7 +194,7 @@ func TestPlatformAdminManagement(t *testing.T) {
 		var wg sync.WaitGroup
 		for i, p := range pairs {
 			wg.Go(func() {
-				errs[i] = h.svc.platform.RevokeAdmin(context.Background(), &principal.Principal{Kind: principal.KindUser, Platform: true, ID: p[0]}, p[1], codes[i])
+				errs[i] = h.svc.platform.RevokeAdmin(context.Background(), &principal.Principal{Kind: principal.KindUser, Platform: true, ID: p[0]}, p[1], api.RevokePlatformAdminRequest{Reason: "left the team", Code: codes[i]})
 			})
 		}
 		wg.Wait()
