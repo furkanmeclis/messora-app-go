@@ -39,7 +39,7 @@ export function ExtensionsAdmin({ extensions }: { extensions: Ext[] }) {
                         >
                             {e.name}
                         </Link>
-                        <code className="text-xs text-muted-foreground">
+                        <code className="block truncate text-xs text-muted-foreground">
                             {e.key}
                         </code>
                     </div>
