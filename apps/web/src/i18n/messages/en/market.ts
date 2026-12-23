@@ -289,6 +289,10 @@ const market = {
     },
     admin: {
         nav: 'Extensions',
+        back: 'All extensions',
+        visibility: 'Visibility',
+        requires: 'Required extensions',
+        subExtensions: 'Sub-extensions',
         title: 'Extensions',
         description:
             'The versions messora-extensions published from the registry. New versions start as drafts; only live versions appear in the workspaces’ market.',

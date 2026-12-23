@@ -44,7 +44,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useLocale, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
 import { formatBytes } from '@/lib/plan';
-import { fromGiB, toGiB } from '@/lib/plan-editor';
+import { fromGiB, RETIRED_FEATURES, toGiB } from '@/lib/plan-editor';
 import {
     draftOfOverrides,
     overrideCount,
@@ -212,7 +212,7 @@ function LimitsDialog({
         });
     const groups = ['workspace', 'messaging', 'ai', 'api'] as const;
     const features = form.catalogue.features.filter(
-        (f) => f.status !== 'planned',
+        (f) => f.status !== 'planned' && !RETIRED_FEATURES.includes(f.key),
     );
     const featureGroups = [...new Set(features.map((f) => f.group))];
     return (

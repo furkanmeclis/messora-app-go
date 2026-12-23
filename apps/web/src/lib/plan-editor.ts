@@ -49,15 +49,26 @@ type CatalogueFeature = {
 };
 
 /**
- * The features the editor switches: not the planned ones, and not those
- * that became Market extensions (the plan matrix decides them; the API
+ * AI always runs on Messora's own keys (Settings → AI keys), so the admin
+ * panel no longer offers a company's own ones.
+ */
+export const RETIRED_FEATURES: readonly string[] = ['byo_ai_keys'];
+
+/**
+ * The features the editor switches: not the planned or retired ones, and not
+ * those that became Market extensions (the plan matrix decides them; the API
  * ignores them when a plan is saved).
  */
 export function editableFeatures(
     catalogue: readonly CatalogueFeature[],
 ): string[] {
     return catalogue
-        .filter((f) => f.status !== 'planned' && !f.extension)
+        .filter(
+            (f) =>
+                f.status !== 'planned' &&
+                !f.extension &&
+                !RETIRED_FEATURES.includes(f.key),
+        )
         .map((f) => f.key);
 }
 

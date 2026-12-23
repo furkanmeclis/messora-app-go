@@ -294,6 +294,10 @@ const market: Messages['market'] = {
     },
     admin: {
         nav: 'Extensiones',
+        back: 'Todas las extensiones',
+        visibility: 'Visibilidad',
+        requires: 'Extensiones necesarias',
+        subExtensions: 'Subextensiones',
         title: 'Extensiones',
         description:
             'Las versiones que messora-extensions publicó desde el registro. Las versiones nuevas empiezan como borrador; en el mercado de los espacios de trabajo solo aparecen las publicadas.',

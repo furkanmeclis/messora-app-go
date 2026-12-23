@@ -32,6 +32,7 @@ import {
     isDirty,
     patchOf,
     priceValue,
+    RETIRED_FEATURES,
     toGiB,
     validate,
     yearlyWarning,
@@ -43,6 +44,8 @@ import { createPlanAction, updatePlanAction } from '../../plan-actions';
 import { AuditList } from '../audit/audit-list';
 import { useUnsavedGuard } from '../unsaved';
 import { ExtensionMatrixEditor } from './extension-matrix-editor';
+import { FeatureIcon } from './feature-icon';
+import { usePlanTexts } from './feature-text';
 import {
     ContactTiersEditor,
     tierDrafts,
@@ -158,6 +161,7 @@ function LimitField({
 /** How the plan shows on the public pricing page. */
 function Preview({ d }: { d: PlanDraft }) {
     const t = useT();
+    const texts = usePlanTexts();
     const [lang, setLang] = useState<'tr' | 'en'>('tr');
     const name = (lang === 'tr' ? d.name_tr : d.name_en) || d.key || '—';
     const desc = lang === 'tr' ? d.description_tr : d.description_en;
@@ -250,15 +254,13 @@ function Preview({ d }: { d: PlanDraft }) {
                         </li>
                     ))}
                     {features.map((f) => {
-                        const n = t(`plans.features.${f}.name` as MessageKey);
                         return (
                             <li key={f} className="flex items-start gap-2">
-                                <Check className="mt-0.5 size-4 shrink-0 text-success" />
-                                {n.startsWith('plans.')
-                                    ? t(
-                                          `admin.plans.featureNames.${f}` as MessageKey,
-                                      )
-                                    : n}
+                                <FeatureIcon
+                                    feature={f}
+                                    className="size-5 rounded-md [&>svg]:size-3"
+                                />
+                                {texts.feature(f)}
                             </li>
                         );
                     })}
@@ -285,6 +287,7 @@ export function PlanEditor({
     matrix: Record<string, Schemas['PlanExtensionState']> | null;
 }) {
     const t = useT();
+    const texts = usePlanTexts();
     const router = useRouter();
     const limitKeys = useMemo(
         () => catalogue.limits.map((l) => l.key),
@@ -355,7 +358,9 @@ export function PlanEditor({
 
     const groups = ['workspace', 'messaging', 'ai', 'api'] as const;
     // Features that became Market extensions are set in the matrix.
-    const planFeatures = catalogue.features.filter((f) => !f.extension);
+    const planFeatures = catalogue.features.filter(
+        (f) => !f.extension && !RETIRED_FEATURES.includes(f.key),
+    );
     const featureGroups = [...new Set(planFeatures.map((f) => f.group))];
     const trigger = (v: (typeof TAB_KEYS)[number], hasError = false) => (
         <TabsTrigger
@@ -644,12 +649,6 @@ export function PlanEditor({
                                     .filter((f) => f.group === g)
                                     .map((f: Feature) => {
                                         const planned = f.status === 'planned';
-                                        const n = t(
-                                            `plans.features.${f.key}.name` as MessageKey,
-                                        );
-                                        const h = t(
-                                            `plans.features.${f.key}.hint` as MessageKey,
-                                        );
                                         return (
                                             <li key={f.key}>
                                                 <label
@@ -673,15 +672,17 @@ export function PlanEditor({
                                                             })
                                                         }
                                                     />
+                                                    <FeatureIcon
+                                                        feature={f.key}
+                                                        muted={
+                                                            !d.features[f.key]
+                                                        }
+                                                    />
                                                     <span className="grid gap-0.5 text-sm">
                                                         <span className="flex flex-wrap items-center gap-2 font-medium">
-                                                            {n.startsWith(
-                                                                'plans.',
-                                                            )
-                                                                ? t(
-                                                                      `admin.plans.featureNames.${f.key}` as MessageKey,
-                                                                  )
-                                                                : n}
+                                                            {texts.feature(
+                                                                f.key,
+                                                            )}
                                                             {planned && (
                                                                 <Badge
                                                                     variant="outline"
@@ -695,13 +696,9 @@ export function PlanEditor({
                                                             )}
                                                         </span>
                                                         <span className="text-xs text-muted-foreground">
-                                                            {h.startsWith(
-                                                                'plans.',
-                                                            )
-                                                                ? t(
-                                                                      `admin.plans.featureHints.${f.key}` as MessageKey,
-                                                                  )
-                                                                : h}
+                                                            {texts.featureHint(
+                                                                f.key,
+                                                            )}
                                                         </span>
                                                     </span>
                                                 </label>

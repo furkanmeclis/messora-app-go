@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Gem } from 'lucide-react';
 import { getT } from '@/i18n/server';
+import { editableFeatures } from '@/lib/plan-editor';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
 import { AdminListPage } from '../list-page';
@@ -13,9 +14,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** The plan catalogue: limits, features, list prices and visibility. */
 export default async function PlatformPlansPage() {
-    const [t, plans] = await Promise.all([
+    const [t, plans, catalogue] = await Promise.all([
         getT(),
         papi<Schemas['PlatformPlan'][]>('/platform/plans').then((r) => r.data),
+        papi<Schemas['PlatformEntitlementCatalogue']>(
+            '/platform/entitlements/catalogue',
+        ).then((r) => r.data),
     ]);
     return (
         <AdminListPage
@@ -23,7 +27,10 @@ export default async function PlatformPlansPage() {
             title={t('plans.admin.plans.title')}
             description={t('plans.admin.plans.description')}
         >
-            <PlansClient plans={plans} />
+            <PlansClient
+                plans={plans}
+                features={editableFeatures(catalogue.features)}
+            />
         </AdminListPage>
     );
 }

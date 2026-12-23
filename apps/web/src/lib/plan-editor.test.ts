@@ -105,12 +105,13 @@ test('storage converts between GiB and bytes', () => {
     assert.equal(createBody(draftOf(plan, [], [])).price_yearly, null);
 });
 
-test('editableFeatures leaves out planned features and Market extensions', () => {
+test('editableFeatures leaves out planned and retired features and Market extensions', () => {
     const catalogue = [
         { key: 'custom_smtp', status: 'available' },
         { key: 'public_api', status: 'available', extension: 'public-api' },
         { key: 'mcp_insights', status: 'available', extension: 'mcp' },
         { key: 'later', status: 'planned' },
+        { key: 'byo_ai_keys', status: 'available' },
     ];
     assert.deepEqual(editableFeatures(catalogue), ['custom_smtp']);
     // A plan's draft then never carries the moved switches: neither a

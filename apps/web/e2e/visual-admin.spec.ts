@@ -113,6 +113,7 @@ test('every admin page, light and dark, 1440 and 390', async ({ page }) => {
             ['plan-editor', '/plans/growth'],
             ['plan-new', '/plans/new'],
             ['extensions', '/extensions'],
+            ['extension', '/extensions/mcp'],
             ['meta-rates', '/meta-rates'],
             ['ai-prices', '/ai-prices'],
             ['mobile-versions', '/mobile/versions'],
