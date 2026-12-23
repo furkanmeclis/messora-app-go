@@ -296,8 +296,47 @@ const google: Messages['google'] = {
         pendingNone: 'Değişiklik yok. Aşağıdakiler yayında.',
         pendingSome:
             'Bu değişiklikler yalnızca taslakta; site henüz yüklemiyor.',
-        websiteNote:
-            'Site bu kapsayıcıyı yalnızca sunucusunda GTM_ID ayarlıysa ve ziyaretçi pazarlama çerezlerini kabul ettikten sonra yükler.',
+        guide: {
+            title: 'Nasıl çalışır',
+            intro: 'Tag Manager, reklam ağlarının küçük kodlarını (piksel) tanıtım sitesine yükler. Ziyaretler burada değil, Analytics’te sayılır.',
+            done: 'Tamam',
+            todo: 'Yapılacak',
+            check: 'Kendiniz bakın',
+            steps: {
+                connected: {
+                    title: 'Kapsayıcıyı bağlayın',
+                    text: 'Bu panel {name} ({id}) kapsayıcısını okur ve değiştirir.',
+                },
+                website: {
+                    title: 'Siteye yükletin',
+                    text: 'Sitenin sunucusunda GTM_ID değeri {id} olmalı; panel bunu göremez. Kapsayıcı yalnızca pazarlama çerezlerini kabul eden ziyaretçilerde yüklenir.',
+                },
+                tag: {
+                    title: 'Piksel ekleyin',
+                    text: 'Reklam verdiğiniz ağın pikselini ekleyin. Kimliği o ağın reklam hesabında yazar.',
+                },
+                published: {
+                    title: 'Yayınlayın',
+                    text: 'Yeni etiket, siz Yayınla’ya basana kadar taslakta bekler. Google dışındaki ağlarda önce sitenin yazılımcısı ağa izin vermeli ve çerez politikasına eklemeli.',
+                },
+            },
+            blocked:
+                'Şu etiketler sitede çalışmaz, çünkü site ziyaretleri kendi Google etiketiyle sayar: {names}. Tag Manager’da kaldırabilirsiniz.',
+            tags: 'Sitede çalışan kod.',
+            triggers:
+                'Etiketin ne zaman çalışacağı; örneğin iletişim formu gönderilince.',
+            variables:
+                'Etiket ve tetikleyicilerin kullandığı değerler; örneğin sayfa adresi.',
+            connect: {
+                title: 'Google’da yapılacaklar',
+                account:
+                    'Google Cloud’da Tag Manager API’yi açın, bir hizmet hesabı oluşturup JSON anahtarını indirin.',
+                container:
+                    'Tag Manager’da tanıtım sitesi için “Web” türünde bir kapsayıcı oluşturun.',
+                access: 'Tag Manager → Yönetici → Kullanıcı yönetimi’nde hizmet hesabının adresini kapsayıcıda “Yayınla” izniyle ekleyin.',
+                ids: 'Anahtarı, hesap ve kapsayıcı numaralarını Platform ayarları → Google’a girin. Bunlar Tag Manager adresindeki iki sayıdır, GTM-… değildir.',
+            },
+        },
         conflicts:
             'Çalışma alanı daha yeni bir sürümle çakışıyor. Çakışmaları Tag Manager’da çözüp sonra yayınlayın.',
         list: 'Etiketler',
@@ -332,6 +371,8 @@ const google: Messages['google'] = {
             html: 'Özel HTML',
             img: 'Özel resim',
             built_in: 'Hazır',
+            v: 'Siteden gelen değer',
+            customEvent: 'Site etkinliği',
         },
         add: {
             button: 'Piksel ekle',

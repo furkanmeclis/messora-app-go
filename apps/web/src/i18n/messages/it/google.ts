@@ -297,8 +297,47 @@ const google: Messages['google'] = {
         pendingNone: 'Nessuna modifica. Ciò che vede qui sotto è pubblicato.',
         pendingSome:
             'Queste modifiche sono solo nella bozza; il sito web non le carica ancora.',
-        websiteNote:
-            'Il sito web carica questo contenitore solo se GTM_ID è impostato sul suo server, e solo dopo che il visitatore ha accettato i cookie di marketing.',
+        guide: {
+            title: 'Come funziona',
+            intro: 'Tag Manager carica sul sito pubblico i piccoli codici delle reti pubblicitarie (pixel). Le visite le conta Analytics, non questa pagina.',
+            done: 'Fatto',
+            todo: 'Da fare',
+            check: 'Da verificare',
+            steps: {
+                connected: {
+                    title: 'Collegare il contenitore',
+                    text: 'Questo pannello legge e modifica {name} ({id}).',
+                },
+                website: {
+                    title: 'Caricarlo sul sito',
+                    text: 'Sul server del sito, GTM_ID deve essere {id}. Il pannello non può vederlo. Il contenitore si carica solo per chi accetta i cookie di marketing.',
+                },
+                tag: {
+                    title: 'Aggiungere un pixel',
+                    text: 'Aggiunga il pixel della rete su cui fa pubblicità. L’identificativo è nell’account pubblicitario di quella rete.',
+                },
+                published: {
+                    title: 'Pubblicare',
+                    text: 'Un nuovo tag resta in bozza finché non preme Pubblica. Per le reti diverse da Google, lo sviluppatore del sito deve prima consentire la rete e aggiungerla alla cookie policy.',
+                },
+            },
+            blocked:
+                'Questi tag non hanno effetto sul sito, che conta le visite con il proprio tag Google: {names}. Può rimuoverli in Tag Manager.',
+            tags: 'Un codice eseguito sul sito.',
+            triggers:
+                'Quando un tag viene eseguito, per esempio dopo l’invio del modulo di contatto.',
+            variables:
+                'Valori usati da tag e attivatori, come l’indirizzo della pagina.',
+            connect: {
+                title: 'Da fare in Google',
+                account:
+                    'In Google Cloud attivi l’API Tag Manager, crei un account di servizio e scarichi la chiave JSON.',
+                container:
+                    'In Tag Manager crei un contenitore di tipo «Web» per il sito pubblico.',
+                access: 'In Tag Manager → Amministrazione → Gestione utenti aggiunga l’indirizzo dell’account di servizio con l’autorizzazione del contenitore «Pubblica».',
+                ids: 'Inserisca la chiave e i numeri di account e contenitore in Impostazioni della piattaforma → Google. Sono i due numeri nell’indirizzo di Tag Manager, non GTM-….',
+            },
+        },
         conflicts:
             'L’area di lavoro è in conflitto con una versione più recente. Risolva i conflitti in Tag Manager, poi pubblichi.',
         list: 'Tag',
@@ -333,6 +372,8 @@ const google: Messages['google'] = {
             html: 'HTML personalizzato',
             img: 'Immagine personalizzata',
             built_in: 'Integrato',
+            v: 'Valore dal sito',
+            customEvent: 'Evento del sito',
         },
         add: {
             button: 'Aggiungi un pixel',
