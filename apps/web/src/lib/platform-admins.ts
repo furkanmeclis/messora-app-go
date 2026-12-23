@@ -42,7 +42,11 @@ export function newAdminProblem(
         status: 'active' | 'disabled';
         is_platform_admin: boolean;
     }[],
-): string | null {
+):
+    | 'PLATFORM_ADMIN_NO_ACCOUNT'
+    | 'PLATFORM_ADMIN_EXISTS'
+    | 'PLATFORM_ADMIN_ACCOUNT_DISABLED'
+    | null {
     const want = email.trim().toLowerCase();
     const user = users.find((u) => u.email.toLowerCase() === want);
     if (!user) return 'PLATFORM_ADMIN_NO_ACCOUNT';

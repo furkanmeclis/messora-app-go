@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { dictionaries } from '@/i18n/messages';
 import { runAction } from '@/lib/server/actions';
 import { ApiError } from '@/lib/server/api';
 import { papi } from '@/lib/server/platform';
@@ -29,7 +30,11 @@ export async function checkNewAdminAction(
             `/platform/users?${new URLSearchParams({ q: email.trim().slice(0, 100), limit: '100' })}`,
         );
         const problem = newAdminProblem(email, users.data);
-        if (problem) throw new ApiError(409, problem, '', '');
+        if (problem) {
+            // English shows the error's own message, as it does for the API's.
+            const text = dictionaries.en.errors[problem];
+            throw new ApiError(409, problem, text, '');
+        }
         return undefined;
     });
 }
