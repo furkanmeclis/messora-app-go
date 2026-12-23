@@ -124,16 +124,24 @@ test('a published incident is on the public status', async ({ page }) => {
     await page.goto(PLATFORM.adminUrl + '/status-incidents');
     await page.getByRole('button', { name: 'New incident' }).click();
     const dialog = page.getByRole('dialog');
+    // Choosing a service writes the texts; typing over them wins.
+    await dialog.getByTestId('component-api').click();
+    await expect(dialog.getByLabel('Title (English)')).toHaveValue(
+        'API: slow performance',
+    );
+    await dialog.getByTestId('impact-partial_outage').click();
+    await expect(dialog.getByLabel('Title (English)')).toHaveValue(
+        'API: partial outage',
+    );
     await dialog.getByLabel('Title (Turkish)').fill(`E2E olayı ${RUN}`);
     await dialog.getByLabel('Title (English)').fill(title);
-    await dialog.getByTestId('component-api').click();
     await dialog
         .getByLabel('Message (Turkish)')
         .fill('API yanıtlarında gecikme inceleniyor.');
     await dialog
         .getByLabel('Message (English)')
         .fill('We are looking into slow API responses.');
-    await dialog.getByRole('button', { name: 'Save' }).click();
+    await dialog.getByRole('button', { name: 'Save as draft' }).click();
     await expect(dialog).toBeHidden();
 
     const card = page.getByTestId('incident').filter({ hasText: title });

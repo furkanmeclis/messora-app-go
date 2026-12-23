@@ -150,6 +150,15 @@ const ops: Messages['ops'] = {
         },
         dialog: {
             createTitle: 'Nuovo incidente o manutenzione',
+            createHint:
+                'Scelga i servizi interessati; i testi vengono proposti in automatico.',
+            texts: 'Testo sulla pagina di stato',
+            textsHint:
+                'Scritto in base alle sue scelte; lo modifichi come preferisce.',
+            startsHint: 'Vuoto: adesso.',
+            endsHint: 'Facoltativo.',
+            saveDraft: 'Salva bozza',
+            publishNow: 'Pubblica ora',
             editTitle: 'Modifica incidente',
             updateTitle: 'Pubblica un aggiornamento',
             updateDescription:
