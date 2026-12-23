@@ -693,9 +693,6 @@ const automations: Messages['automations'] = {
         blocksActive:
             'Bu otomasyonun açılabilmesi için önce kurulumu tamamlanmalı (işaretli adımlara bakın).',
     },
-    presets: {
-        title: 'Hazır otomasyonlar',
-    },
     runs: {
         metaTitle: 'Otomasyon çalışmaları',
         title: 'Çalışmalar · {name}',

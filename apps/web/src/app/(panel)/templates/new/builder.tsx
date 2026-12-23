@@ -227,8 +227,11 @@ export function TemplateBuilder({
     initial,
     draftId,
     defaults,
+    departments = [],
 }: {
     accounts: Option[];
+    /** Departments mode: where the template can be opened (else empty). */
+    departments?: Schemas['DepartmentRef'][];
     /** The workspace's defaults for a new template. */
     defaults?: TemplateDefaults;
     /** A saved draft to start from (?draft=). */
@@ -244,6 +247,7 @@ export function TemplateBuilder({
             initial ??
             emptyDraft(accounts.length === 1 ? accounts[0]!.id : '', defaults),
     );
+    const [departmentIds, setDepartmentIds] = useState<string[]>([]);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [server, setServer] = useState<{
         message: string;
@@ -392,7 +396,9 @@ export function TemplateBuilder({
             components,
         };
         startTransition(async () => {
-            const r = await guard(() => createTemplateAction(input, idem));
+            const r = await guard(() =>
+                createTemplateAction(input, idem, departmentIds),
+            );
             setIdem(newIdempotencyKey());
             if (r.ok) {
                 notify(r);
@@ -1111,6 +1117,47 @@ export function TemplateBuilder({
 
                 {d.kind === 'authentication' && (
                     <AuthSection n={++n} d={d} setD={setD} errors={errors} />
+                )}
+
+                {departments.length > 0 && (
+                    <Section
+                        n={++n}
+                        title={t('approvals.templateDepartments')}
+                        hint={t('templates.builder.departmentsHint')}
+                        testId="section-departments"
+                    >
+                        <ul className="grid gap-2 sm:grid-cols-2">
+                            {departments.map((dep) => (
+                                <li key={dep.id}>
+                                    <label className="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-muted/50 has-data-[state=checked]:border-primary/50 has-data-[state=checked]:bg-primary/5">
+                                        <Checkbox
+                                            checked={departmentIds.includes(
+                                                dep.id,
+                                            )}
+                                            onCheckedChange={(on) =>
+                                                setDepartmentIds((ids) =>
+                                                    on
+                                                        ? [...ids, dep.id]
+                                                        : ids.filter(
+                                                              (id) =>
+                                                                  id !== dep.id,
+                                                          ),
+                                                )
+                                            }
+                                        />
+                                        <span className="min-w-0 truncate">
+                                            {dep.name}
+                                        </span>
+                                    </label>
+                                </li>
+                            ))}
+                        </ul>
+                        {departmentIds.length === 0 && (
+                            <p className="text-xs text-muted-foreground">
+                                {t('templates.builder.departmentsNone')}
+                            </p>
+                        )}
+                    </Section>
                 )}
 
                 <div className="flex flex-wrap items-center gap-3">

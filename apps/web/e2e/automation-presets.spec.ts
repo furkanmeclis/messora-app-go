@@ -109,10 +109,9 @@ const canvas = () => page.getByTestId('automation-canvas');
 const node = (type: string) =>
     canvas().locator(`[data-testid="canvas-node"][data-step-type="${type}"]`);
 
-/** Opens the Market's shelf of ready automations from the automations page. */
+/** Opens the Market's shelf of ready automations. */
 async function openShelf(): Promise<void> {
-    await page.goto('/automations');
-    await page.getByTestId('presets-link').filter({ visible: true }).click();
+    await page.goto('/market?category=automation-recipes');
     await expect(page).toHaveURL(/\/market\?category=automation-recipes$/);
     await expect(
         page

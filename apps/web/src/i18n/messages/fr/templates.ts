@@ -193,6 +193,11 @@ const templates: Messages['templates'] = {
         description:
             'Construisez le modèle étape par étape ; l’aperçu l’affiche tel que WhatsApp le montrera. Les limites de Meta sont vérifiées pendant la saisie.',
         fix: 'Certains champs nécessitent votre attention.',
+        departmentsHint: 'Quels services peuvent utiliser ce modèle ?',
+        departmentsNone:
+            'Sans choix, seuls les propriétaires et administrateurs voient le modèle.',
+        departmentsLater:
+            'Les services n’ont pas été enregistrés : ouvrez le modèle et choisissez-les.',
         basics: 'Type, catégorie et langue',
         basicsHint: 'Le type détermine les composants et boutons disponibles.',
         kind: 'Type de modèle',
