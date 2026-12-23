@@ -207,12 +207,14 @@ test('a module outside the plan shows a lock and its intro', async ({
     page,
 }) => {
     test.skip(!PLATFORM.platformUrl, 'needs the shared app host');
-    // beta on Starter: no API keys (public_api).
+    // beta on Starter: no AI assistant and no API keys (public_api).
     sql(`UPDATE tenants SET plan_key = 'starter' WHERE slug = 'beta'`);
     member(LOCKED.email, LOCKED.name, betaId, true);
     await signIn(page, LOCKED.email, 'Luz', PLATFORM.platformUrl);
     // Plans are cached for 30 seconds per company.
-    const lock = page.locator('[data-locked="public_api"]');
+    const lock = page
+        .locator('[data-sidebar="sidebar"]')
+        .locator('[data-locked="ai_assistant"]');
     await expect
         .poll(
             async () => {
@@ -223,8 +225,20 @@ test('a module outside the plan shows a lock and its intro', async ({
         )
         .toBeGreaterThan(0);
     await lock.first().click();
-    const intro = page.getByRole('dialog').getByTestId('feature-intro');
-    await expect(intro.getByText('API access')).toBeVisible();
+    // The menu opens the intro over the page.
+    await expect(
+        page
+            .getByRole('dialog')
+            .getByTestId('feature-intro')
+            .getByTestId('feature-intro-plans'),
+    ).toBeVisible();
+
+    // The address of a settings page: the same intro, full page.
+    await page.goto(PLATFORM.platformUrl + '/settings/api-keys');
+    const intro = page.getByTestId('feature-intro');
+    await expect(
+        page.getByRole('heading', { level: 1, name: 'API access' }),
+    ).toBeVisible();
     await expect(intro.getByTestId('feature-intro-plans')).toContainText(
         'Growth',
     );
@@ -243,12 +257,6 @@ test('a module outside the plan shows a lock and its intro', async ({
         intro.getByRole('link', { name: 'Get it in the Market' }),
     ).toHaveAttribute('href', '/market/public-api');
 
-    // The address itself: the same intro, full page.
-    await page.goto(PLATFORM.platformUrl + '/settings/api-keys');
-    await expect(page.getByTestId('feature-intro')).toBeVisible();
-    await expect(
-        page.getByRole('heading', { level: 1, name: 'API access' }),
-    ).toBeVisible();
     // The rail shows the lock too.
     await expect(
         page.getByTestId('settings-nav').locator('[data-locked="public_api"]'),

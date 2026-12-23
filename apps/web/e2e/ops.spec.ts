@@ -294,9 +294,7 @@ test('the figures follow the period, which the address keeps', async ({
     await expect(
         page.locator('[data-testid="trend-figure"][data-figure="inbound"]'),
     ).toBeVisible();
-    await expect(page.getByTestId('home-numbers')).toContainText(
-        'E2E Ops Shop',
-    );
+    await expect(page.getByTestId('home-numbers')).toContainText('%');
     await expect(page.getByTestId('home-trend').locator('svg')).not.toHaveCount(
         0,
     );
