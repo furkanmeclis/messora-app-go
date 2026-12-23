@@ -22,6 +22,41 @@ import type {
 import { ConversationList, InboxFilters, Thread } from './inbox-client';
 import { DisconnectedBanner } from './disconnected-banner';
 import { InboxRealtime } from './inbox-realtime';
+import { DepartmentSidebar } from './department-sidebar';
+import {
+    InboxDepartmentsProvider,
+    type InboxDepartments,
+} from './departments-context';
+import type { Schemas } from '@/lib/types';
+import { loadDepartments } from '../departments/data';
+
+/** Departments mode for the inbox, null outside it (or without access). */
+async function loadInboxDepartments(
+    me: Awaited<ReturnType<typeof requireMe>>,
+): Promise<InboxDepartments | null> {
+    if (!can(me, 'departments.read')) return null;
+    try {
+        const list = await loadDepartments();
+        if (!list) return null;
+        const settings = (
+            await api<Schemas['DepartmentSettings']>('/departments/settings')
+        ).data;
+        if (!settings.mode) return null;
+        const readAll = can(me, 'conversations.read_all');
+        const mine = list.filter((d) => d.my_role).map((d) => d.id);
+        return {
+            departments: list.map((d) => ({
+                id: d.id,
+                code: d.code,
+                name: d.name,
+            })),
+            me: { id: me.user.id, departments: mine, readAll },
+            canTransfer: can(me, 'conversations.transfer'),
+        };
+    } catch {
+        return null;
+    }
+}
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -161,6 +196,8 @@ export default async function InboxPage({
     const q = (sp.q ?? '').trim().slice(0, 100);
     const unread = sp.unread === '1' || sp.unread === 'true';
     const ai = sp.ai === 'ai' || sp.ai === 'waiting_human' ? sp.ai : '';
+    const department =
+        sp.department && UUID.test(sp.department) ? sp.department : '';
     const win =
         sp.window === 'open' ||
         sp.window === 'closing' ||
@@ -170,6 +207,7 @@ export default async function InboxPage({
     const query = new URLSearchParams();
     if (ai) query.set('ai', ai);
     if (win) query.set('window', win);
+    if (department) query.set('department_id', department);
     if (status !== 'all') query.set('status', status);
     if (assignee) query.set('assignee', assignee);
     if (unread) query.set('unread', 'true');
@@ -182,10 +220,11 @@ export default async function InboxPage({
     if (q) ui.set('q', q);
     if (ai) ui.set('ai', ai);
     if (win) ui.set('window', win);
+    if (department) ui.set('department', department);
     const backHref = ui.toString() ? `/inbox?${ui}` : '/inbox';
 
     const selected = sp.c && UUID.test(sp.c) ? sp.c : undefined;
-    const [list, thread, users] = await Promise.all([
+    const [list, thread, users, inboxDepartments] = await Promise.all([
         api<Conversation[]>(`/conversations?${query}&limit=50`),
         selected ? loadThread(selected, me.permissions) : Promise.resolve(null),
         can(me, 'users.manage') && can(me, 'conversations.assign')
@@ -193,10 +232,14 @@ export default async function InboxPage({
                   .then((r) => r.data.filter((u) => u.status === 'active'))
                   .catch(() => [] as User[])
             : Promise.resolve([] as User[]),
+        loadInboxDepartments(me),
     ]);
+    // The department chips keep the other filters.
+    const chipQuery = new URLSearchParams(ui);
+    chipQuery.delete('department');
 
     return (
-        <>
+        <InboxDepartmentsProvider value={inboxDepartments}>
             <InboxRealtime selected={thread ? selected : undefined} />
             {/* Full-bleed: fills the content area below the top bar, edge to
                 edge (the panel's padding is cancelled). */}
@@ -227,6 +270,10 @@ export default async function InboxPage({
                             ai={ai}
                             window={win}
                             q={q}
+                        />
+                        <DepartmentSidebar
+                            selected={department || undefined}
+                            query={chipQuery.toString()}
                         />
                         <ConversationList
                             key={query.toString()}
@@ -260,6 +307,6 @@ export default async function InboxPage({
                     </section>
                 </div>
             </div>
-        </>
+        </InboxDepartmentsProvider>
     );
 }

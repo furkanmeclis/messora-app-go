@@ -135,6 +135,11 @@ import type {
     Template,
 } from '@/lib/types';
 import type { ThreadData } from './page';
+import { useRealtimeEvents } from '@/components/realtime';
+import { shouldDropRow, type DropEvent } from '@/lib/inbox-departments';
+import { useInboxDepartments } from './departments-context';
+import { RoutingBadge, TakeButton } from './routing-badge';
+import { TransferButton } from './transfer-sheet';
 import { TemplateBubble } from './template-bubble';
 import {
     ActivityTimeline,
@@ -438,9 +443,21 @@ export function ConversationList({
     const [cursor, setCursor] = useState<string | undefined>(undefined);
     const [loaded, setLoaded] = useState(false);
     const [pending, startTransition] = useTransition();
+    // Departments mode: a row that left the member's scope goes at once,
+    // before the refresh lands (the server decides again then).
+    const departments = useInboxDepartments();
+    const [dropped, setDropped] = useState<ReadonlySet<string>>(new Set());
+    useRealtimeEvents((_, e) => {
+        if (!departments || e.type !== 'conversation.updated') return;
+        const ev = e as unknown as DropEvent;
+        if (shouldDropRow({ id: ev.conversation_id }, ev, departments.me))
+            setDropped((d) => new Set(d).add(ev.conversation_id));
+    });
     // Live refreshes replace the first page; extra pages stay below it.
     const ids = new Set(initial.map((c) => c.id));
-    const items = [...initial, ...more.filter((c) => !ids.has(c.id))];
+    const items = [...initial, ...more.filter((c) => !ids.has(c.id))].filter(
+        (c) => !dropped.has(c.id),
+    );
     const next = loaded ? cursor : initialCursor;
 
     const sentinel = useRef<HTMLDivElement>(null);
@@ -492,7 +509,7 @@ export function ConversationList({
                     const name = contactLabel(t, c.contact);
                     const last = c.last_message;
                     return (
-                        <li key={c.id}>
+                        <li key={c.id} className="relative">
                             <Link
                                 href={inboxHref(query, { c: c.id })}
                                 aria-current={
@@ -566,6 +583,7 @@ export function ConversationList({
                                             </span>
                                         </span>
                                         <span className="flex shrink-0 items-center gap-1">
+                                            <RoutingBadge c={c} />
                                             {c.owner_type === 'ai' && (
                                                 <Badge
                                                     className="h-4 gap-0.5 bg-violet-600 px-1.5 text-[10px] text-white"
@@ -617,6 +635,9 @@ export function ConversationList({
                                     )}
                                 </span>
                             </Link>
+                            <span className="absolute right-3 bottom-1.5">
+                                <TakeButton c={c} />
+                            </span>
                         </li>
                     );
                 })}
@@ -1911,6 +1932,7 @@ function ConversationActions({
         options.set(c.assignee.id, c.assignee.name);
     return (
         <div className="flex items-center gap-2">
+            <TransferButton c={c} />
             <Select
                 value={c.assignee?.id ?? 'none'}
                 disabled={pending}

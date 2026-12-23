@@ -247,3 +247,82 @@ export async function testClassifierAction(
             ).data,
     );
 }
+
+/** Transfers a conversation; the answer is the API's real result. */
+export async function transferConversationAction(
+    conversationId: string,
+    body: Schemas['TransferConversationInput'],
+    idempotencyKey: string,
+): Promise<ActionResult<Schemas['TransferConversationResponse']['data']>> {
+    const r = await runAction(
+        async () =>
+            (
+                await api<Schemas['TransferConversationResponse']['data']>(
+                    `/conversations/${conversationId}/transfer`,
+                    {
+                        method: 'POST',
+                        body,
+                        idempotencyKey,
+                    },
+                )
+            ).data,
+    );
+    revalidatePath('/inbox');
+    return r;
+}
+
+/** Takes a waiting conversation of my department. */
+export async function takeConversationAction(
+    conversationId: string,
+): Promise<ActionResult> {
+    const t = await getT();
+    const r = await runAction(
+        () =>
+            api(`/conversations/${conversationId}/take`, {
+                method: 'POST',
+            }).then(() => undefined),
+        t('departments.inbox.taken'),
+    );
+    revalidatePath('/inbox');
+    return r;
+}
+
+/** A department's members with their status and open conversations. */
+export async function departmentPresenceAction(
+    departmentId: string,
+): Promise<ActionResult<Schemas['DepartmentPresence'][]>> {
+    return runAction(
+        async () =>
+            (
+                await api<Schemas['DepartmentPresence'][]>(
+                    `/departments/${departmentId}/presence`,
+                )
+            ).data,
+    );
+}
+
+/** Sets the caller's own status. */
+export async function setMyStatusAction(
+    body: Schemas['MemberStatusInput'],
+): Promise<ActionResult<Schemas['MemberStatus']>> {
+    const t = await getT();
+    return runAction(
+        async () =>
+            (
+                await api<Schemas['MemberStatus']>('/me/status', {
+                    method: 'PUT',
+                    body,
+                })
+            ).data,
+        t('departments.status.saved'),
+    );
+}
+
+/** The caller's own status (403 outside Departments mode). */
+export async function getMyStatusAction(): Promise<
+    ActionResult<Schemas['MemberStatus']>
+> {
+    return runAction(
+        async () => (await api<Schemas['MemberStatus']>('/me/status')).data,
+    );
+}

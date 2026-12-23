@@ -40,6 +40,8 @@ import { CommandPalette } from './command-palette';
 import { NotificationCenter } from '@/components/notification-center';
 import { campaignSummaryAction } from './topbar-actions';
 import { openAssistant } from '@/components/assistant/assistant-sheet';
+import { extensionActive } from '@/lib/feature-gates';
+import { MyStatus } from './my-status';
 
 export type RunningCampaign = {
     id: string;
@@ -541,6 +543,11 @@ export function Topbar({
                         </TooltipContent>
                     </Tooltip>
                 )}
+
+                {!restricted &&
+                    canInbox &&
+                    extensions &&
+                    extensionActive('departments', extensions) && <MyStatus />}
 
                 {!restricted && (
                     <NotificationCenter
