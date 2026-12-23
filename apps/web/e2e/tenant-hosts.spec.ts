@@ -72,6 +72,18 @@ function websocket(host: string, origin?: string) {
     });
 }
 
+// settings-nav.spec.ts puts beta on a plan without its own address and back;
+// the API keeps a company's plan for 30 seconds.
+test.beforeAll(async () => {
+    test.setTimeout(60_000);
+    await expect
+        .poll(async () => (await raw('/api/v1/me', B)).status, {
+            timeout: 45_000,
+            intervals: [1_000],
+        })
+        .toBe(401);
+});
+
 test('a session belongs to the company address that issued it', async ({
     page,
     context,
