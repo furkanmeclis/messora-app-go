@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { getT } from '@/i18n/server';
 import { api, ApiError } from '@/lib/server/api';
-import { can, requirePermission } from '@/lib/server/auth';
-import { extensionActive } from '@/lib/feature-gates';
+import { can } from '@/lib/server/auth';
 import type { Schemas, User } from '@/lib/types';
 import { PageHeading } from '../../../panel-header';
-import { loadDepartment } from '../../data';
+import { NotInstalled } from '../../not-installed';
+import { DepartmentHeading } from '../department-heading';
+import { loadDepartmentPage } from '../load';
 import { SLAClient } from './sla-client';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,15 +22,17 @@ export default async function DepartmentSLAPage({
     params: Promise<{ id: string }>;
 }) {
     const { id } = await params;
-    const me = await requirePermission('departments.read');
     const t = await getT();
-    let department: Schemas['Department'];
-    try {
-        department = await loadDepartment(id);
-    } catch (err) {
-        if (err instanceof ApiError && err.status === 404) notFound();
-        throw err;
+    const page = await loadDepartmentPage(id);
+    if (page === null) {
+        return (
+            <>
+                <PageHeading title={t('sla.title')} />
+                <NotInstalled />
+            </>
+        );
     }
+    const { me, department, manage, sla, tickets } = page;
     let policies: Schemas['SLAPolicy'][];
     try {
         policies = (
@@ -40,9 +42,7 @@ export default async function DepartmentSLAPage({
         if (err instanceof ApiError && err.code === 'EXTENSION_NOT_ACTIVE') {
             return (
                 <>
-                    <PageHeading
-                        title={`${department.name} · ${t('sla.title')}`}
-                    />
+                    <DepartmentHeading department={department} sla={sla} />
                     <Alert>
                         <AlertDescription>
                             {t('departments.notInstalled')}
@@ -72,20 +72,14 @@ export default async function DepartmentSLAPage({
     for (const m of department.members ?? []) names[m.user.id] = m.user.name;
     return (
         <>
-            <PageHeading title={`${department.name} · ${t('sla.title')}`} />
+            <DepartmentHeading department={department} sla />
             <SLAClient
                 departmentId={id}
                 policies={policies}
                 report={report}
                 names={names}
-                tickets={extensionActive(
-                    'departments-tickets',
-                    me.tenant?.plan?.extensions,
-                )}
-                manage={
-                    can(me, 'departments.manage') ||
-                    department.my_role === 'lead'
-                }
+                tickets={tickets}
+                manage={manage}
             />
         </>
     );

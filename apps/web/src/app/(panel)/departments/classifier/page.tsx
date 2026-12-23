@@ -6,6 +6,7 @@ import { extensionActive } from '@/lib/feature-gates';
 import type { Schemas } from '@/lib/types';
 import { PageHeading } from '../../panel-header';
 import { loadDepartments } from '../data';
+import { DepartmentsNav } from '../departments-nav';
 import { NotInstalled } from '../not-installed';
 import { ClassifierClient } from './classifier-client';
 
@@ -41,9 +42,10 @@ export default async function ClassifierPage() {
     return (
         <>
             <PageHeading
-                title={t('departments.classifier.title')}
+                title={t('departments.title')}
                 description={t('departments.classifier.description')}
             />
+            <DepartmentsNav manage />
             <ClassifierClient
                 classifier={classifier}
                 calls={calls}

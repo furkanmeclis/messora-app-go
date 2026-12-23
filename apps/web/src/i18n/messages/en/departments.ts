@@ -130,6 +130,7 @@ const departments = {
         threshold: 'AI confidence',
         thresholdHint: 'Below this the next method decides.',
         saved: 'Routing saved.',
+        noRules: 'No rules yet: this step places nothing.',
     },
     classifier: {
         title: 'External classifier',
@@ -162,6 +163,11 @@ const departments = {
         calls: 'Recent calls',
         noCalls: 'No calls yet.',
         saved: 'Classifier saved.',
+        connection: 'Connection',
+        codesHint: 'Your service answers with one of these.',
+        sendFieldsHint: 'Field keys, separated by commas.',
+        time: 'Time',
+        result: 'Result',
     },
     inbox: {
         all: 'All my departments',
@@ -235,6 +241,52 @@ const departments = {
         pending: '{pending} still being placed in the background.',
         done: 'Departments are on.',
         openDepartments: 'Open departments',
+    },
+    newHint: 'You add its members in the next step.',
+    noDepartmentsHint:
+        'Create the first one and add the people who answer there.',
+    noArchived: 'No archived departments.',
+    tabs: 'Department pages',
+    tabSettings: 'Settings',
+    settingsHint: 'Rules that apply to all departments.',
+    setupDone:
+        'The setup is finished. You can go through it again at any time.',
+    assignmentShort: {
+        pool: 'Shared pool',
+        round_robin: 'In turn',
+        least_busy: 'Least busy',
+    },
+    assignmentHint: {
+        pool: 'Conversations wait and members take them.',
+        round_robin: 'Each conversation goes to the next available member.',
+        least_busy:
+            'Goes to the available member with the fewest open conversations.',
+    },
+    noMembers: 'No members yet',
+    noMembersHint:
+        'Without members nobody sees the conversations that arrive here.',
+    memberAdded: '{name} added.',
+    memberRemoved: '{name} removed.',
+    removeConfirm: 'Remove {name} from the department?',
+    removeConfirmHint:
+        'They no longer see its conversations. You can add them again later.',
+    removeNamed: 'Remove {name}',
+    roleOf: 'Role of {name}',
+    openCount: '{count} open',
+    searchPeople: 'Search people',
+    everyoneIn: 'Everyone in your company is already a member.',
+    everyoneInHint:
+        'Invite someone to the company first. They appear here once they accept the invitation.',
+    everyoneInAsk: 'Ask an owner or admin to invite someone to the company.',
+    inviteTeam: 'Open Users',
+    facts: {
+        title: 'At a glance',
+        available: 'Available now',
+        availableOf: '{available} of {total} members',
+        open: 'Open conversations with members',
+        noLimit: 'No limit',
+        always: 'Around the clock',
+        change: 'Change settings',
     },
 };
 export default departments;

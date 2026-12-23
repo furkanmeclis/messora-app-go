@@ -133,6 +133,7 @@ const departments: Messages['departments'] = {
         threshold: 'Yapay zekâ güveni',
         thresholdHint: 'Bunun altında sıradaki yöntem karar verir.',
         saved: 'Yönlendirme kaydedildi.',
+        noRules: 'Henüz kural yok: bu adım hiçbir şeyi yerleştirmez.',
     },
     classifier: {
         title: 'Harici sınıflandırıcı',
@@ -165,6 +166,11 @@ const departments: Messages['departments'] = {
         calls: 'Son çağrılar',
         noCalls: 'Henüz çağrı yok.',
         saved: 'Sınıflandırıcı kaydedildi.',
+        connection: 'Bağlantı',
+        codesHint: 'Servisiniz bunlardan biriyle yanıt verir.',
+        sendFieldsHint: 'Alan anahtarları, virgülle ayrılmış.',
+        time: 'Zaman',
+        result: 'Sonuç',
     },
     inbox: {
         all: 'Tüm departmanlarım',
@@ -239,6 +245,50 @@ const departments: Messages['departments'] = {
         pending: '{pending} görüşme arka planda yerleştiriliyor.',
         done: 'Departmanlar açık.',
         openDepartments: 'Departmanları aç',
+    },
+    newHint: 'Üyelerini bir sonraki adımda eklersiniz.',
+    noDepartmentsHint:
+        'İlkini oluşturun ve orada yanıt verecek kişileri ekleyin.',
+    noArchived: 'Arşivlenmiş departman yok.',
+    tabs: 'Departman sayfaları',
+    tabSettings: 'Ayarlar',
+    settingsHint: 'Tüm departmanlar için geçerli kurallar.',
+    setupDone: 'Kurulum tamamlandı. İstediğiniz zaman yeniden açabilirsiniz.',
+    assignmentShort: {
+        pool: 'Ortak havuz',
+        round_robin: 'Sırayla',
+        least_busy: 'En az yoğun',
+    },
+    assignmentHint: {
+        pool: 'Görüşmeler bekler, üyeler alır.',
+        round_robin: 'Her görüşme sıradaki müsait üyeye gider.',
+        least_busy: 'En az açık görüşmesi olan müsait üyeye gider.',
+    },
+    noMembers: 'Henüz üye yok',
+    noMembersHint: 'Üye yoksa buraya gelen görüşmeleri kimse görmez.',
+    memberAdded: '{name} eklendi.',
+    memberRemoved: '{name} çıkarıldı.',
+    removeConfirm: '{name} departmandan çıkarılsın mı?',
+    removeConfirmHint:
+        'Departmanın görüşmelerini artık görmez. Sonra yeniden ekleyebilirsiniz.',
+    removeNamed: '{name} üyesini çıkar',
+    roleOf: '{name} üyesinin rolü',
+    openCount: '{count} açık',
+    searchPeople: 'Kişi ara',
+    everyoneIn: 'Şirketinizdeki herkes zaten üye.',
+    everyoneInHint:
+        'Önce şirkete birini davet edin. Daveti kabul edince burada görünür.',
+    everyoneInAsk:
+        'Şirkete birini davet etmesi için bir sahip ya da yöneticiye söyleyin.',
+    inviteTeam: 'Kullanıcıları aç',
+    facts: {
+        title: 'Özet',
+        available: 'Şu an müsait',
+        availableOf: '{total} üyeden {available}',
+        open: 'Üyelerdeki açık görüşmeler',
+        noLimit: 'Sınır yok',
+        always: 'Günün her saati',
+        change: 'Ayarları değiştir',
     },
 };
 export default departments;

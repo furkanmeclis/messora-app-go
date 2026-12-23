@@ -1,32 +1,30 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { Button } from '@/components/ui/button';
-import { notFound } from 'next/navigation';
 import { getT } from '@/i18n/server';
-import { api, ApiError } from '@/lib/server/api';
-import { can, requirePermission } from '@/lib/server/auth';
-import type { Schemas, User } from '@/lib/types';
+import { api } from '@/lib/server/api';
+import { can } from '@/lib/server/auth';
+import type { Schemas } from '@/lib/types';
 import { PageHeading } from '../../panel-header';
-import { loadDepartment, loadDepartments } from '../data';
 import { NotInstalled } from '../not-installed';
-import { DepartmentClient } from './department-client';
+import { DepartmentFacts } from './department-facts';
+import { DepartmentHeading } from './department-heading';
+import { loadDepartmentPage } from './load';
+import { Members } from './members';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
     return { title: t('departments.title') };
 }
 
-/** One department: details, business hours, members, archive. */
+/** One department: its members, who is available and how it works. */
 export default async function DepartmentPage({
     params,
 }: {
     params: Promise<{ id: string }>;
 }) {
     const { id } = await params;
-    const me = await requirePermission('departments.read');
-    const t = await getT();
-    const list = await loadDepartments();
-    if (list === null) {
+    const page = await loadDepartmentPage(id);
+    if (page === null) {
+        const t = await getT();
         return (
             <>
                 <PageHeading title={t('departments.title')} />
@@ -34,44 +32,36 @@ export default async function DepartmentPage({
             </>
         );
     }
-    let department: Schemas['Department'];
-    try {
-        department = await loadDepartment(id);
-    } catch (err) {
-        if (err instanceof ApiError && err.status === 404) notFound();
-        throw err;
-    }
-    const manage =
-        can(me, 'departments.manage') || department.my_role === 'lead';
-    const [users, profiles] = await Promise.all([
-        can(me, 'users.manage')
-            ? api<User[]>('/users').then((r) => r.data)
-            : Promise.resolve<User[]>([]),
-        api<Schemas['AIProfile'][]>('/ai/profiles')
+    const { me, department, manage, sla } = page;
+    const [candidates, presence] = await Promise.all([
+        // Leads set their members without users.manage, so the list comes
+        // from the department and not from /users.
+        manage
+            ? api<Schemas['DepartmentMemberCandidate'][]>(
+                  `/departments/${id}/member-candidates`,
+              ).then((r) => r.data)
+            : Promise.resolve([]),
+        api<Schemas['DepartmentPresence'][]>(`/departments/${id}/presence`)
             .then((r) => r.data)
-            .catch(() => null),
+            .catch(() => [] as Schemas['DepartmentPresence'][]),
     ]);
     return (
         <>
-            <PageHeading
-                title={department.name}
-                description={`@${department.code}`}
-                actions={
-                    <Button variant="outline" asChild>
-                        <Link href={`/departments/${department.id}/sla`}>
-                            {t('sla.title')}
-                        </Link>
-                    </Button>
-                }
-            />
-            <DepartmentClient
-                department={department}
-                departments={list}
-                users={users.filter((u) => u.status === 'active')}
-                profiles={profiles}
-                manage={manage}
-                admin={can(me, 'departments.manage')}
-            />
+            <DepartmentHeading department={department} sla={sla} />
+            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+                <Members
+                    department={department}
+                    candidates={candidates}
+                    presence={presence}
+                    manage={manage && department.status === 'active'}
+                    canInvite={can(me, 'users.manage')}
+                    live={
+                        can(me, 'conversations.read_all') ||
+                        !!department.my_role
+                    }
+                />
+                <DepartmentFacts department={department} presence={presence} />
+            </div>
         </>
     );
 }

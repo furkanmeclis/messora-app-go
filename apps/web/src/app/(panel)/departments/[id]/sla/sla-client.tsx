@@ -37,6 +37,21 @@ const blank = (p: Priority | null): Policy => ({
     warn_before_minutes: 15,
 });
 
+function Labelled({
+    label,
+    children,
+}: {
+    label: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <div className="space-y-1.5">
+            <div className="text-xs text-muted-foreground">{label}</div>
+            {children}
+        </div>
+    );
+}
+
 /** SLA targets of a department, one row per ticket priority, and its
  * breaches. */
 export function SLAClient({
@@ -75,18 +90,29 @@ export function SLAClient({
                 setRows(r.data);
             }
         });
-    const minutes = (i: number, k: keyof Policy, v: number | null) => (
-        <NumberField
-            className="w-28"
-            min={1}
-            max={525600}
-            value={v}
-            disabled={!manage}
-            onValueChange={(n) => set(i, { [k]: n } as Partial<Policy>)}
-        />
+    const target = (
+        i: number,
+        name: string,
+        label: string,
+        k:
+            | 'first_response_minutes'
+            | 'next_response_minutes'
+            | 'resolution_minutes',
+    ) => (
+        <Labelled label={label}>
+            <NumberField
+                className="w-full max-w-36"
+                aria-label={`${name}: ${label}`}
+                min={1}
+                max={525600}
+                value={rows[i]?.[k] ?? null}
+                disabled={!manage}
+                onValueChange={(n) => set(i, { [k]: n })}
+            />
+        </Labelled>
     );
     return (
-        <div className="max-w-4xl space-y-6">
+        <div className="space-y-6">
             <Section
                 title={t('sla.policies')}
                 description={t('sla.policiesHint')}
@@ -96,74 +122,23 @@ export function SLAClient({
                 onSave={save}
                 onReset={() => setRows(server)}
             >
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead />
-                            <TableHead>{t('sla.firstResponse')}</TableHead>
-                            <TableHead>{t('sla.nextResponse')}</TableHead>
-                            {tickets && (
-                                <TableHead>{t('sla.resolution')}</TableHead>
-                            )}
-                            <TableHead>{t('sla.warnBefore')}</TableHead>
-                            <TableHead />
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {rows.map((r, i) => (
-                            <TableRow key={r.ticket_priority ?? 'all'}>
-                                <TableCell className="text-sm">
-                                    {r.ticket_priority
-                                        ? t(
-                                              `tickets.priorities.${r.ticket_priority}`,
-                                          )
-                                        : t('sla.conversations')}
-                                </TableCell>
-                                <TableCell>
-                                    {minutes(
-                                        i,
-                                        'first_response_minutes',
-                                        r.first_response_minutes,
-                                    )}
-                                </TableCell>
-                                <TableCell>
-                                    {minutes(
-                                        i,
-                                        'next_response_minutes',
-                                        r.next_response_minutes,
-                                    )}
-                                </TableCell>
-                                {tickets && (
-                                    <TableCell>
-                                        {minutes(
-                                            i,
-                                            'resolution_minutes',
-                                            r.resolution_minutes,
-                                        )}
-                                    </TableCell>
-                                )}
-                                <TableCell>
-                                    <NumberField
-                                        className="w-24"
-                                        min={0}
-                                        max={10080}
-                                        value={r.warn_before_minutes}
-                                        disabled={!manage}
-                                        onValueChange={(n) =>
-                                            set(i, {
-                                                warn_before_minutes: n ?? 0,
-                                            })
-                                        }
-                                    />
-                                </TableCell>
-                                <TableCell>
+                <ul className="-my-3 divide-y">
+                    {rows.map((r, i) => {
+                        const name = r.ticket_priority
+                            ? t(`tickets.priorities.${r.ticket_priority}`)
+                            : t('sla.conversations');
+                        return (
+                            <li
+                                key={r.ticket_priority ?? 'all'}
+                                className="space-y-3 py-4"
+                            >
+                                <div className="flex min-h-8 items-center justify-between gap-2 text-sm font-medium">
+                                    {name}
                                     {manage && r.ticket_priority && (
                                         <Button
                                             variant="ghost"
-                                            size="icon"
-                                            aria-label={t(
-                                                'departments.removeMember',
-                                            )}
+                                            size="icon-sm"
+                                            aria-label={`${t('common.remove')}: ${name}`}
                                             onClick={() =>
                                                 setRows((rs) =>
                                                     rs.filter(
@@ -175,11 +150,47 @@ export function SLAClient({
                                             <Trash2 />
                                         </Button>
                                     )}
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
+                                </div>
+                                <div className="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-4">
+                                    {target(
+                                        i,
+                                        name,
+                                        t('sla.firstResponse'),
+                                        'first_response_minutes',
+                                    )}
+                                    {target(
+                                        i,
+                                        name,
+                                        t('sla.nextResponse'),
+                                        'next_response_minutes',
+                                    )}
+                                    {tickets &&
+                                        target(
+                                            i,
+                                            name,
+                                            t('sla.resolution'),
+                                            'resolution_minutes',
+                                        )}
+                                    <Labelled label={t('sla.warnBefore')}>
+                                        <NumberField
+                                            className="w-full max-w-36"
+                                            aria-label={`${name}: ${t('sla.warnBefore')}`}
+                                            min={0}
+                                            max={10080}
+                                            value={r.warn_before_minutes}
+                                            disabled={!manage}
+                                            onValueChange={(n) =>
+                                                set(i, {
+                                                    warn_before_minutes: n ?? 0,
+                                                })
+                                            }
+                                        />
+                                    </Labelled>
+                                </div>
+                            </li>
+                        );
+                    })}
+                </ul>
                 {manage && tickets && unused.length > 0 && (
                     <Select
                         value=""

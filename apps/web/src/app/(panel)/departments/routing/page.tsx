@@ -6,6 +6,7 @@ import { hasFeature } from '@/lib/plan';
 import type { PhoneNumber, Schemas, Tag } from '@/lib/types';
 import { PageHeading } from '../../panel-header';
 import { loadDepartments } from '../data';
+import { DepartmentsNav } from '../departments-nav';
 import { NotInstalled } from '../not-installed';
 import { RoutingClient } from './routing-client';
 
@@ -44,9 +45,10 @@ export default async function RoutingPage() {
     return (
         <>
             <PageHeading
-                title={t('departments.routing.title')}
+                title={t('departments.title')}
                 description={t('departments.routing.description')}
             />
+            <DepartmentsNav manage={can(me, 'departments.manage')} />
             <RoutingClient
                 routing={routing}
                 departments={list}

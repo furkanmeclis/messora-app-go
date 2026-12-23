@@ -133,6 +133,7 @@ const departments: Messages['departments'] = {
         threshold: 'Confianza de la IA',
         thresholdHint: 'Por debajo decide el método siguiente.',
         saved: 'Enrutamiento guardado.',
+        noRules: 'Aún no hay reglas: este paso no asigna nada.',
     },
     classifier: {
         title: 'Clasificador externo',
@@ -165,6 +166,11 @@ const departments: Messages['departments'] = {
         calls: 'Llamadas recientes',
         noCalls: 'Aún no hay llamadas.',
         saved: 'Clasificador guardado.',
+        connection: 'Conexión',
+        codesHint: 'Su servicio responde con uno de estos.',
+        sendFieldsHint: 'Claves de los campos, separadas por comas.',
+        time: 'Hora',
+        result: 'Resultado',
     },
     inbox: {
         all: 'Todos mis departamentos',
@@ -241,6 +247,52 @@ const departments: Messages['departments'] = {
         pending: '{pending} se siguen asignando en segundo plano.',
         done: 'Los departamentos están activos.',
         openDepartments: 'Abrir departamentos',
+    },
+    newHint: 'Los miembros se añaden en el paso siguiente.',
+    noDepartmentsHint:
+        'Crea el primero y añade a las personas que responden allí.',
+    noArchived: 'No hay departamentos archivados.',
+    tabs: 'Páginas del departamento',
+    tabSettings: 'Ajustes',
+    settingsHint: 'Reglas que valen para todos los departamentos.',
+    setupDone:
+        'La configuración está terminada. Puede repetirla cuando quiera.',
+    assignmentShort: {
+        pool: 'Bandeja común',
+        round_robin: 'Por turnos',
+        least_busy: 'El menos ocupado',
+    },
+    assignmentHint: {
+        pool: 'Las conversaciones esperan a que un miembro las tome.',
+        round_robin: 'Cada conversación va al siguiente miembro disponible.',
+        least_busy:
+            'Va al miembro disponible con menos conversaciones abiertas.',
+    },
+    noMembers: 'Aún no hay miembros',
+    noMembersHint: 'Sin miembros nadie ve las conversaciones que llegan aquí.',
+    memberAdded: 'Se añadió a {name}.',
+    memberRemoved: 'Se quitó a {name}.',
+    removeConfirm: '¿Quitar a {name} del departamento?',
+    removeConfirmHint:
+        'Ya no verá sus conversaciones. Puede volver a añadirla más tarde.',
+    removeNamed: 'Quitar a {name}',
+    roleOf: 'Rol de {name}',
+    openCount: '{count} abiertas',
+    searchPeople: 'Buscar personas',
+    everyoneIn: 'Todas las personas de su empresa ya son miembros.',
+    everyoneInHint:
+        'Invite primero a alguien a la empresa. Aparecerá aquí cuando acepte.',
+    everyoneInAsk:
+        'Pida a un propietario o administrador que invite a alguien.',
+    inviteTeam: 'Abrir usuarios',
+    facts: {
+        title: 'De un vistazo',
+        available: 'Disponibles ahora',
+        availableOf: '{available} de {total} miembros',
+        open: 'Conversaciones abiertas de los miembros',
+        noLimit: 'Sin límite',
+        always: 'A todas horas',
+        change: 'Cambiar ajustes',
     },
 };
 export default departments;
