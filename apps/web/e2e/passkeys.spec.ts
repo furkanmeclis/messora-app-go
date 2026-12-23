@@ -171,12 +171,19 @@ test('the platform admin adds a passkey after TOTP and signs in with it', async 
 
     await page.goto(PLATFORM.adminUrl + '/account');
     const card = page.locator('#passkeys');
-    await card
-        .getByLabel('Authenticator code')
-        .fill(await platformCode(page, account));
     await card.getByRole('button', { name: 'Add a passkey' }).click();
-    await card.getByLabel('Device name').fill('Admin key');
-    await card.getByRole('button', { name: 'Save' }).click();
+    // The name first, the code last.
+    const dialog = page.getByTestId('passkey-add-dialog');
+    await dialog.getByLabel('Device name').fill('Admin key');
+    await page.getByTestId('passkey-add-dialog-next').click();
+    await dialog
+        .getByLabel('Code from your authenticator app')
+        .fill(await platformCode(page, account));
+    await page.getByTestId('passkey-add-dialog-confirm').click();
+    await expect(page.getByTestId('passkey-add-dialog-done')).toContainText(
+        'Admin key',
+    );
+    await page.keyboard.press('Escape');
     await expect(card.getByText('Admin key')).toBeVisible();
     await shot(page, '05-admin-passkeys');
 

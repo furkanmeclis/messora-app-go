@@ -73,6 +73,12 @@ const signin: Messages['signin'] = {
         totpCode: 'Authenticator-Code',
         totpHint:
             'Bestätigen Sie mit einem Code aus Ihrer Authenticator-App, um einen Passkey hinzuzufügen oder zu entfernen.',
+        addHint:
+            'Nach dem Code fragt der Browser nach Fingerabdruck, Gesicht oder PIN.',
+        addedBody:
+            'Beim nächsten Mal können Sie sich mit „{name}“ ohne Passwort und Code anmelden.',
+        removedBody: '„{name}“ kann nicht mehr zur Anmeldung verwendet werden.',
+        cancelled: 'Das Browserfenster wurde geschlossen oder ist abgelaufen.',
     },
     linked: {
         title: 'Verknüpfte Konten',
@@ -93,7 +99,7 @@ const signin: Messages['signin'] = {
     },
     admin: {
         nav: 'Anmeldemethoden',
-        accountNav: 'Meine Sicherheit',
+        accountNav: 'Mein Konto',
         title: 'Anmeldemethoden',
         description:
             'Anmeldung mit GitHub, Google und Apple für die Mitarbeitenden der Unternehmen. Jede Methode ist aus, bis Sie ihre Angaben hinzufügen und sie einschalten.',
@@ -145,9 +151,17 @@ const signin: Messages['signin'] = {
                     'Apple hat für {id} nicht geantwortet. Versuchen Sie es später erneut.',
             },
         },
-        accountTitle: 'Meine Sicherheit',
+        accountTitle: 'Mein Konto',
         accountDescription:
-            'Passkeys für das Admin-Panel. Die Zwei-Faktor-Authentifizierung bleibt als Wiederherstellungsweg aktiv.',
+            'Ihre Angaben, das Aussehen des Panels und wie Sie sich hier anmelden.',
+        accountProfile: 'Meine Angaben',
+        accountName: 'Name',
+        accountEmail: 'E-Mail',
+        accountMfa: 'Zwei-Faktor-Authentifizierung',
+        accountSessionEnds: 'Diese Sitzung endet',
+        accountAppearance: 'Sprache und Darstellung',
+        accountAppearanceHint:
+            'Gilt sofort nach der Auswahl, nur in diesem Browser.',
     },
 };
 export default signin;

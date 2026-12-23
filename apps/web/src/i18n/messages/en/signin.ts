@@ -68,6 +68,12 @@ const signin = {
         totpCode: 'Authenticator code',
         totpHint:
             'Confirm with a code from your authenticator app to add or remove a passkey.',
+        addHint:
+            'After the code, the browser asks for your fingerprint, face or PIN.',
+        addedBody:
+            'Next time you can sign in with “{name}”, without a password or code.',
+        removedBody: '“{name}” can no longer be used to sign in.',
+        cancelled: 'The browser’s window was closed or timed out.',
     },
     linked: {
         title: 'Linked accounts',
@@ -88,7 +94,7 @@ const signin = {
     },
     admin: {
         nav: 'Sign-in methods',
-        accountNav: 'My security',
+        accountNav: 'My account',
         title: 'Sign-in methods',
         description:
             'GitHub, Google and Apple sign-in for companies’ people. Each is off until you add its details and turn it on.',
@@ -138,9 +144,17 @@ const signin = {
                 unknown: 'Apple did not answer for {id}. Try again later.',
             },
         },
-        accountTitle: 'My security',
+        accountTitle: 'My account',
         accountDescription:
-            'Passkeys for the admin panel. Two-factor authentication stays on as the recovery path.',
+            'Your details, how the panel looks and how you sign in here.',
+        accountProfile: 'My details',
+        accountName: 'Name',
+        accountEmail: 'E-mail',
+        accountMfa: 'Two-factor authentication',
+        accountSessionEnds: 'This session ends',
+        accountAppearance: 'Language and appearance',
+        accountAppearanceHint:
+            'Applied as soon as you choose, in this browser only.',
     },
 };
 export default signin;

@@ -72,6 +72,12 @@ const signin: Messages['signin'] = {
         totpCode: 'Código de autenticación',
         totpHint:
             'Confirme con un código de su app de autenticación para añadir o quitar una llave de acceso.',
+        addHint:
+            'Tras el código, el navegador pide su huella, su rostro o su PIN.',
+        addedBody:
+            'La próxima vez podrá entrar con «{name}», sin contraseña ni código.',
+        removedBody: '«{name}» ya no sirve para iniciar sesión.',
+        cancelled: 'La ventana del navegador se cerró o caducó.',
     },
     linked: {
         title: 'Cuentas vinculadas',
@@ -92,7 +98,7 @@ const signin: Messages['signin'] = {
     },
     admin: {
         nav: 'Métodos de inicio de sesión',
-        accountNav: 'Mi seguridad',
+        accountNav: 'Mi cuenta',
         title: 'Métodos de inicio de sesión',
         description:
             'Inicio de sesión con GitHub, Google y Apple para las personas de las empresas. Cada método está desactivado hasta que añada sus datos y lo active.',
@@ -144,9 +150,16 @@ const signin: Messages['signin'] = {
                     'Apple no ha respondido para {id}. Vuelva a intentarlo más tarde.',
             },
         },
-        accountTitle: 'Mi seguridad',
+        accountTitle: 'Mi cuenta',
         accountDescription:
-            'Llaves de acceso para el panel de administración. La autenticación en dos pasos sigue activa como vía de recuperación.',
+            'Sus datos, el aspecto del panel y cómo inicia sesión aquí.',
+        accountProfile: 'Mis datos',
+        accountName: 'Nombre',
+        accountEmail: 'Correo',
+        accountMfa: 'Verificación en dos pasos',
+        accountSessionEnds: 'Esta sesión termina',
+        accountAppearance: 'Idioma y apariencia',
+        accountAppearanceHint: 'Se aplica al elegirlo, solo en este navegador.',
     },
 };
 export default signin;

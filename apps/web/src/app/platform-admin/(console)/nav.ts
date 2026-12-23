@@ -9,7 +9,6 @@ import {
     CreditCard,
     DollarSign,
     FileText,
-    Fingerprint,
     Flag,
     Gauge,
     Gem,
@@ -45,6 +44,7 @@ import {
     Users,
     Workflow,
     type LucideIcon,
+    UserRound,
 } from 'lucide-react';
 import type { MessageKey } from '@/i18n/translate';
 
@@ -380,7 +380,7 @@ export const SETTINGS_ITEM: NavItem = {
 export const ACCOUNT_ITEM: NavItem = {
     href: '/account',
     label: 'signin.admin.accountNav',
-    icon: Fingerprint,
+    icon: UserRound,
 };
 
 /**

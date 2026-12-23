@@ -40,9 +40,11 @@ test('the shell: logo, breadcrumbs, shortcuts and language', async ({
     await page.keyboard.press('Escape');
 
     // Turkish and back.
+    await page.getByTestId('admin-user-menu').click();
     await page.getByTestId('admin-language').click();
     await page.getByRole('menuitemradio', { name: 'Türkçe' }).click();
     await expect(page.getByRole('heading', { name: 'Firmalar' })).toBeVisible();
+    await page.getByTestId('admin-user-menu').click();
     await page.getByTestId('admin-language').click();
     await page.getByRole('menuitemradio', { name: 'English' }).click();
     await expect(
