@@ -503,7 +503,7 @@ export function FolderTile({
                             <MoreHorizontal />
                         </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
+                    <DropdownMenuContent align="end" className="w-48">
                         <DropdownMenuItem onSelect={onRename}>
                             <Pencil /> {t('library.actions.rename')}
                         </DropdownMenuItem>
