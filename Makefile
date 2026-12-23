@@ -67,9 +67,9 @@ COVER_LOAD_RECIPIENTS ?= 10000
 # CI runs the shards as parallel jobs; `make cover` runs them here, one after
 # the other.
 COVER_REST_PKGS   = $(shell cd $(BACKEND) && go list $(GO_PKGS) | grep -v '/internal/app$$')
-# CI runs 6 machines with 2 app shards each; locally one shard is the whole suite. APP_JOBS runs
+# CI runs 10 machines with 2 app shards each; locally one shard is the whole suite. APP_JOBS runs
 # that many shards at once (separate processes, each with its own
-# containers), e.g. make cover APP_SHARDS=6 APP_JOBS=2.
+# containers), e.g. make cover APP_SHARDS=20 APP_JOBS=2.
 APP_SHARDS      ?= 1
 APP_JOBS        ?= 1
 
