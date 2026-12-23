@@ -4,20 +4,18 @@ const settingsNav: Messages['settingsNav'] = {
     label: 'Bereiche der Einstellungen',
     jump: 'Zu einer Einstellungsseite',
     groups: {
-        workspace: 'Workspace',
-        channels: 'Kanäle',
+        company: 'Unternehmen',
+        plan: 'Tarif und Zahlung',
+        whatsapp: 'WhatsApp',
         messaging: 'Nachrichten',
         ai: 'KI',
-        developer: 'Entwickler',
-        email: 'E-Mail',
-        security: 'Sicherheit',
-        notifications: 'Benachrichtigungen',
+        integrations: 'Integrationen',
+        records: 'Protokolle und Daten',
     },
     items: {
         approvals: 'Freigaben',
         iys: 'İYS',
-        general: 'Allgemein',
-        regional: 'Sprache und Zeit',
+        general: 'Unternehmenseinstellungen',
         team: 'Team und Rollen',
         plan: 'Tarif und Nutzung',
         billing: 'Abrechnung',
@@ -29,20 +27,15 @@ const settingsNav: Messages['settingsNav'] = {
         'campaign-protection': 'Kampagnenschutz',
         'quiet-hours': 'Ruhezeiten',
         'template-defaults': 'Vorlagen-Standards',
-        library: 'Medienbibliothek',
         'quick-replies': 'Schnellantworten',
         'ai-settings': 'KI-Einstellungen',
-        'ai-profiles': 'KI-Profile',
-        'ai-providers': 'Anbieter',
-        'ai-models': 'Modelle',
         'ai-usage': 'Nutzung',
         'api-keys': 'API-Schlüssel',
         webhooks: 'Webhooks',
         mcp: 'Verbundene Apps (MCP)',
-        'api-docs': 'API-Referenz',
         email: 'E-Mail-Server',
-        security: 'Zwei-Faktor und Sitzungen',
         'audit-log': 'Audit-Log',
+        'failed-jobs': 'Fehlgeschlagene Aufgaben',
         privacy: 'Daten und Datenschutz',
         notifications: 'Standard-Benachrichtigungen',
     },
@@ -63,18 +56,9 @@ const settingsNav: Messages['settingsNav'] = {
                 'KI-Clients wie Claude, ChatGPT und Cursor, die in diesem Workspace in Ihrem Namen arbeiten.',
         },
         general: {
-            title: 'Allgemein',
-            description: 'Name und Logo Ihrer Organisation.',
-        },
-        regional: {
-            title: 'Sprache und Zeit',
+            title: 'Unternehmenseinstellungen',
             description:
-                'Standards für neue Mitglieder: Sprache, Zeitzone, Datums- und Zeitformate.',
-        },
-        security: {
-            title: 'Zwei-Faktor und Sitzungen',
-            description:
-                'Welche Rollen die Zwei-Faktor-Authentifizierung nutzen müssen und wie lange eine Sitzung dauert.',
+                'Firmenname und Logo, Sprache und Zeit, Anmelderegeln.',
         },
         plan: {
             title: 'Tarif und Nutzung',
@@ -99,7 +83,7 @@ const settingsNav: Messages['settingsNav'] = {
         consent: {
             title: 'Einwilligung und Abmeldung',
             description:
-                'Stopp- und Wiederaufnahmewörter, Bestätigungen und der Umgang mit unbekannter Einwilligung.',
+                'Wer Marketing-Nachrichten erhält, wie Kunden sich abmelden und wieder anmelden.',
         },
         'campaign-protection': {
             title: 'Kampagnenschutz',
@@ -116,11 +100,6 @@ const settingsNav: Messages['settingsNav'] = {
             description:
                 'Womit eine neue Vorlage im Vorlagen-Editor beginnt: Sprache, Kategorie und Fußzeile.',
         },
-        library: {
-            title: 'Medienbibliothek',
-            description:
-                'Ob neue Uploads standardmäßig mit dem ganzen Team geteilt werden.',
-        },
         'quick-replies': {
             title: 'Schnellantworten',
             description:
@@ -129,7 +108,12 @@ const settingsNav: Messages['settingsNav'] = {
         ai: {
             title: 'KI',
             description:
-                'Wie KI in Ihrem Workspace funktioniert: Standards, Anbieter, Modelle und Nutzung.',
+                'Schalten Sie die KI ein, legen Sie Grenzen fest und verfolgen Sie die verbrauchten Credits.',
+        },
+        'ai-usage': {
+            title: 'KI-Nutzung',
+            description:
+                'Verbrauchte KI-Credits: nach Tag, Zweck und Kampagne.',
         },
         email: {
             title: 'E-Mail',
@@ -145,6 +129,11 @@ const settingsNav: Messages['settingsNav'] = {
             title: 'Daten und Datenschutz',
             description:
                 'Anträge auf Export, Anonymisierung oder Löschung aller Daten Ihres Unternehmens.',
+        },
+        'failed-jobs': {
+            title: 'Fehlgeschlagene Aufgaben',
+            description:
+                'Hintergrundaufgaben, die nach mehreren Versuchen nicht fertig wurden. Wiederholen oder löschen Sie sie.',
         },
         notifications: {
             title: 'Standard-Benachrichtigungen',

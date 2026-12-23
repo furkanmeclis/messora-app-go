@@ -239,10 +239,6 @@ const plans: Messages['plans'] = {
         ownFallback:
             'Tant qu’aucune de vos clés n’est choisie, ou si la clé choisie est désactivée, Messora AI est utilisée et des crédits IA sont décomptés.',
     },
-    metaRates: {
-        publicJson:
-            'La grille actuelle est aussi publiée en JSON (sans connexion) : {url}',
-    },
     gate: {
         apiKeys:
             'L’API publique n’est pas incluse dans votre forfait. Les clés API nécessitent le forfait Growth ou supérieur.',

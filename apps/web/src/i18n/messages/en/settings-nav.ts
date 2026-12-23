@@ -2,20 +2,18 @@ const settingsNav = {
     label: 'Settings sections',
     jump: 'Go to a settings page',
     groups: {
-        workspace: 'Workspace',
-        channels: 'Channels',
+        company: 'Company',
+        plan: 'Plan and billing',
+        whatsapp: 'WhatsApp',
         messaging: 'Messaging',
         ai: 'AI',
-        developer: 'Developer',
-        email: 'E-mail',
-        security: 'Security',
-        notifications: 'Notifications',
+        integrations: 'Integrations',
+        records: 'Records and data',
     },
     items: {
         approvals: 'Approvals',
         iys: 'İYS',
-        general: 'General',
-        regional: 'Language and time',
+        general: 'Company settings',
         team: 'Team and roles',
         plan: 'Plan and usage',
         billing: 'Billing',
@@ -27,20 +25,15 @@ const settingsNav = {
         'campaign-protection': 'Campaign protection',
         'quiet-hours': 'Quiet hours',
         'template-defaults': 'Template defaults',
-        library: 'Media library',
         'quick-replies': 'Quick replies',
         'ai-settings': 'AI settings',
-        'ai-profiles': 'AI profiles',
-        'ai-providers': 'Providers',
-        'ai-models': 'Models',
         'ai-usage': 'Usage',
         'api-keys': 'API keys',
         webhooks: 'Webhooks',
         mcp: 'Connected apps (MCP)',
-        'api-docs': 'API reference',
         email: 'E-mail server',
-        security: 'Two-factor and sessions',
         'audit-log': 'Audit log',
+        'failed-jobs': 'Failed jobs',
         privacy: 'Data and privacy',
         notifications: 'Notification defaults',
     },
@@ -60,18 +53,9 @@ const settingsNav = {
                 'AI clients such as Claude, ChatGPT and Cursor that work in this workspace as you.',
         },
         general: {
-            title: 'General',
-            description: 'Your organisation’s name and logo.',
-        },
-        regional: {
-            title: 'Language and time',
+            title: 'Company settings',
             description:
-                'Defaults for new members: language, time zone, date and time formats.',
-        },
-        security: {
-            title: 'Two-factor and sessions',
-            description:
-                'Which roles must use two-factor authentication, and how long a session lasts.',
+                'Company name and logo, language and time, sign-in rules.',
         },
         plan: {
             title: 'Plan and usage',
@@ -95,7 +79,7 @@ const settingsNav = {
         consent: {
             title: 'Consent and opt-out',
             description:
-                'Stop and resume words, confirmations and how unknown consent is treated.',
+                'Who gets marketing messages, how customers stop them and how they come back.',
         },
         'campaign-protection': {
             title: 'Campaign protection',
@@ -112,11 +96,6 @@ const settingsNav = {
             description:
                 'What a new template starts with in the template builder: language, category and footer.',
         },
-        library: {
-            title: 'Media library',
-            description:
-                'Whether new uploads are shared with the whole team by default.',
-        },
         'quick-replies': {
             title: 'Quick replies',
             description:
@@ -125,7 +104,11 @@ const settingsNav = {
         ai: {
             title: 'AI',
             description:
-                'How AI works in your workspace: defaults, providers, models and usage.',
+                'Turn AI on, set its limits and follow the credits it uses.',
+        },
+        'ai-usage': {
+            title: 'AI usage',
+            description: 'AI credits used: by day, purpose and campaign.',
         },
         email: {
             title: 'E-mail',
@@ -141,6 +124,11 @@ const settingsNav = {
             title: 'Data and privacy',
             description:
                 'Requests to export, anonymize or delete all of your company’s data.',
+        },
+        'failed-jobs': {
+            title: 'Failed jobs',
+            description:
+                'Background jobs that did not finish after several tries. Retry or delete them.',
         },
         notifications: {
             title: 'Notification defaults',

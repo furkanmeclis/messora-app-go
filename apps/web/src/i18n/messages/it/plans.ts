@@ -239,10 +239,6 @@ const plans: Messages['plans'] = {
         ownFallback:
             'Finché nessuna delle Sue chiavi è scelta, o se la chiave scelta è disattivata, viene usata Messora AI e vengono conteggiati i crediti IA.',
     },
-    metaRates: {
-        publicJson:
-            'Il listino attuale è pubblicato anche in JSON (senza accesso): {url}',
-    },
     gate: {
         apiKeys:
             'L’API pubblica non fa parte del Suo piano. Le chiavi API richiedono il piano Growth o superiore.',

@@ -13,21 +13,12 @@ import (
 )
 
 type Querier interface {
-	// ── Budget ──────────────────────────────────────────────────────────────────
-	// USD cost of AI requests since @since (the month's budget). Calls with the
-	// platform's keys are paid with AI credits and not counted.
-	AICostSince(ctx context.Context, since time.Time) (string, error)
 	AIUsageDepartmentNames(ctx context.Context, ids []uuid.UUID) ([]AIUsageDepartmentNamesRow, error)
 	// ── Usage metrics ───────────────────────────────────────────────────────────
 	// Usage between @from (inclusive) and @to (exclusive) grouped by @group_by
-	// (model | provider | purpose | campaign | department | day | total),
-	// of one purpose when @purpose is set. Costs are summed
-	// per currency. Calls with Messora's keys are one group, 'messora_ai'
-	// (ai.SystemKey): companies never see their provider or model. Calls
-	// refused before a key was chosen (no provider kind) count there too. For
-	// the same reason tokens and cost are those of the calls with the company's
-	// own keys (own_requests) only; the others are paid with credits
-	// (millicredits).
+	// (purpose | campaign | department | day | total), of one purpose when
+	// @purpose is set. Companies see requests and AI credits (millicredits)
+	// only, never the provider, model, tokens or cost.
 	AIUsageSummary(ctx context.Context, arg AIUsageSummaryParams) ([]AIUsageSummaryRow, error)
 	// The tenant of an API key, for the shared app host (platform role,
 	// migration 00037's read-only policy).
@@ -113,13 +104,9 @@ type Querier interface {
 	// How WhatsApp names the workspace itself: its numbers and their Meta ids.
 	BusinessNames(ctx context.Context) ([]string, error)
 	// AI usage attributed to the campaign (ai_usage.campaign_id: each request
-	// belongs to one campaign or none, docs/AI.md "Campaign attribution"), by
-	// currency. Requests without a price (currency NULL) are counted under
-	// USD with no cost, like the AI usage page does. Tokens and cost are those
-	// of calls with the company's own keys (own_requests) only; calls with
-	// Messora's keys count under USD with their credits (millicredits), so that
-	// companies cannot work out the model.
-	CampaignAICost(ctx context.Context, campaignID *uuid.UUID) ([]CampaignAICostRow, error)
+	// belongs to one campaign or none, docs/AI.md "Campaign attribution"):
+	// requests and AI credits (millicredits), never the model, tokens or cost.
+	CampaignAICost(ctx context.Context, campaignID *uuid.UUID) (CampaignAICostRow, error)
 	// Account events of the campaign's account in a period: quality and
 	// template changes, restrictions (the spam and quality section).
 	CampaignAccountEvents(ctx context.Context, arg CampaignAccountEventsParams) ([]WhatsappAccountEvent, error)
@@ -223,9 +210,6 @@ type Querier interface {
 	// @open_until (opened reports it, the count starts again).
 	ClassifierFailed(ctx context.Context, arg ClassifierFailedParams) (bool, error)
 	ClassifierSucceeded(ctx context.Context) error
-	// The model override of the profiles that use a connection which is about
-	// to be deleted (it belongs to that connection).
-	ClearAIProfileModels(ctx context.Context, providerID *uuid.UUID) error
 	ClearCampaignPauseInfo(ctx context.Context, id uuid.UUID) (Campaign, error)
 	// A newer attempt took over (or the proforma no longer needs one).
 	ClearCardRetry(ctx context.Context, proformaID uuid.UUID) error
@@ -513,7 +497,6 @@ type Querier interface {
 	DeferMessage(ctx context.Context, arg DeferMessageParams) error
 	DeleteAIPrice(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteAIProfile(ctx context.Context, id uuid.UUID) (int64, error)
-	DeleteAIProvider(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteApprovalPolicy(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteAssistantThread(ctx context.Context, arg DeleteAssistantThreadParams) (int64, error)
 	DeleteAutomation(ctx context.Context, id uuid.UUID) (int64, error)
@@ -582,7 +565,6 @@ type Querier interface {
 	DeleteSavedCard(ctx context.Context, id uuid.UUID) (SavedCard, error)
 	DeleteSegment(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteSetting(ctx context.Context, key string) error
-	DeleteStaleAIModels(ctx context.Context, arg DeleteStaleAIModelsParams) (int64, error)
 	DeleteStaleGoogleAnalyticsRows(ctx context.Context, arg DeleteStaleGoogleAnalyticsRowsParams) (int64, error)
 	// The rows of re-fetched days that Google no longer reports.
 	DeleteStaleGoogleSearchRows(ctx context.Context, arg DeleteStaleGoogleSearchRowsParams) (int64, error)
@@ -791,13 +773,11 @@ type Querier interface {
 	// Whether a person with one of these identities was deleted during the
 	// number's import, after the given moment (NULL: whenever).
 	ForgottenInImport(ctx context.Context, arg ForgottenInImportParams) (bool, error)
-	GetAIModel(ctx context.Context, arg GetAIModelParams) (AiModel, error)
 	GetAIPrice(ctx context.Context, id uuid.UUID) (GetAIPriceRow, error)
 	GetAIProfile(ctx context.Context, id uuid.UUID) (AiProfile, error)
 	// The AI profile of a department (Departments mode).
 	GetAIProfileForDepartment(ctx context.Context, departmentID uuid.UUID) (AiProfile, error)
 	GetAIProfileForNumber(ctx context.Context, phoneNumberID *uuid.UUID) (AiProfile, error)
-	GetAIProvider(ctx context.Context, id uuid.UUID) (AiProvider, error)
 	GetActiveApiKeyByHash(ctx context.Context, keyHash []byte) (ApiKey, error)
 	GetActivePlatformSession(ctx context.Context, tokenHash []byte) (GetActivePlatformSessionRow, error)
 	// A member's session needs an active account and an active membership; a
@@ -1095,7 +1075,6 @@ type Querier interface {
 	InsertAIPrice(ctx context.Context, arg InsertAIPriceParams) (InsertAIPriceRow, error)
 	InsertAIPriceIfAbsent(ctx context.Context, arg InsertAIPriceIfAbsentParams) (int64, error)
 	InsertAIProfile(ctx context.Context, arg InsertAIProfileParams) (AiProfile, error)
-	InsertAIProvider(ctx context.Context, arg InsertAIProviderParams) (AiProvider, error)
 	InsertAIUsage(ctx context.Context, arg InsertAIUsageParams) (uuid.UUID, error)
 	InsertAccessGrant(ctx context.Context, arg InsertAccessGrantParams) (ConversationAccessGrant, error)
 	// Self-service account deletion (internal/modules/privacy, account*.go).
@@ -1370,10 +1349,6 @@ type Querier interface {
 	// replaced by another signup (the events may come before it is finished),
 	// and not cancelled by a person.
 	KeepsCoexistenceEvents(ctx context.Context, arg KeepsCoexistenceEventsParams) (bool, error)
-	// The company's own AI connections, deleted ones included.
-	KnownAIConnections(ctx context.Context) ([]uuid.UUID, error)
-	// The model ids of the company's own AI connections.
-	KnownAIModels(ctx context.Context) ([]string, error)
 	// Which of phones count in the period already (existing, or created
 	// before and deleted since).
 	KnownQuotaPhones(ctx context.Context, arg KnownQuotaPhonesParams) ([]string, error)
@@ -1435,15 +1410,16 @@ type Querier interface {
 	LinkSupportAttachments(ctx context.Context, arg LinkSupportAttachmentsParams) ([]SupportAttachment, error)
 	LinkTicketMessage(ctx context.Context, arg LinkTicketMessageParams) (int64, error)
 	ListAIDrafts(ctx context.Context, arg ListAIDraftsParams) ([]ConversationAiDraft, error)
-	// Active users who manage AI (budget notices).
+	// ── Notices ─────────────────────────────────────────────────────────────────
+	// Active users who manage AI (credit notices).
 	ListAIManagers(ctx context.Context) ([]uuid.UUID, error)
-	ListAIModels(ctx context.Context) ([]ListAIModelsRow, error)
 	// Notes for the AI, newest first (the context builder keeps the latest).
 	ListAINotes(ctx context.Context, arg ListAINotesParams) ([]ConversationNote, error)
 	ListAIPrices(ctx context.Context) ([]ListAIPricesRow, error)
 	ListAIPricesForKind(ctx context.Context, providerKind string) ([]ListAIPricesForKindRow, error)
 	ListAIProfiles(ctx context.Context) ([]ListAIProfilesRow, error)
-	ListAIProviders(ctx context.Context) ([]AiProvider, error)
+	// Active members who can open the AI settings (ai.read), owners first.
+	ListAISettingsReaders(ctx context.Context) ([]ListAISettingsReadersRow, error)
 	ListAIUsage(ctx context.Context, lim int32) ([]AiUsage, error)
 	ListAccountEntries(ctx context.Context, lim int32) ([]BillingAccountEntry, error)
 	// Workspaces opened in [from, to): self sign-ups with their attribution,
@@ -1949,7 +1925,6 @@ type Querier interface {
 	// Taken first by every change between connected and disconnected.
 	LockWhatsAppAccount(ctx context.Context, id uuid.UUID) (WhatsappAccount, error)
 	MakeWorkspaceOwner(ctx context.Context, arg MakeWorkspaceOwnerParams) (int64, error)
-	MarkAIModelsSynced(ctx context.Context, id uuid.UUID) error
 	MarkAllNotificationsRead(ctx context.Context, userID uuid.UUID) (int64, error)
 	MarkCardPaymentFailed(ctx context.Context, arg MarkCardPaymentFailedParams) (CardPayment, error)
 	MarkCardPaymentPaid(ctx context.Context, arg MarkCardPaymentPaidParams) (CardPayment, error)
@@ -2169,11 +2144,6 @@ type Querier interface {
 	OverviewAttention(ctx context.Context, adminID uuid.UUID) (OverviewAttentionRow, error)
 	// The latest events across companies. Each branch reads its newest rows.
 	OverviewRecent(ctx context.Context, lim int32) ([]OverviewRecentRow, error)
-	// Which of the automation runs made AI calls with the company's own keys
-	// only (@since: the start of the oldest run).
-	OwnKeyAIRuns(ctx context.Context, arg OwnKeyAIRunsParams) ([]uuid.UUID, error)
-	// Which of the usage rows were calls with the company's own keys.
-	OwnKeyAIUsage(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error)
 	// Each customer's latest send (whenever it was).
 	PartnerLastSends(ctx context.Context, ids []uuid.UUID) ([]PartnerLastSendsRow, error)
 	// Whether a recipient opted out of every customer or of this one; also
@@ -2453,7 +2423,6 @@ type Querier interface {
 	// The tenant of a workspace session, for the shared app host (platform
 	// role, migration 00031's policy). Authentication follows in that tenant.
 	SessionTenantByHash(ctx context.Context, tokenHash []byte) (uuid.UUID, error)
-	SetAIProviderStatus(ctx context.Context, arg SetAIProviderStatusParams) (AiProvider, error)
 	// Fills the campaign of a usage row once; a row already attributed keeps
 	// its campaign (a request is never counted for two campaigns).
 	SetAIUsageCampaign(ctx context.Context, arg SetAIUsageCampaignParams) (int64, error)
@@ -2765,7 +2734,6 @@ type Querier interface {
 	UnsuspendTenant(ctx context.Context, id uuid.UUID) (Tenant, error)
 	UpdateAIPrice(ctx context.Context, arg UpdateAIPriceParams) (UpdateAIPriceRow, error)
 	UpdateAIProfile(ctx context.Context, arg UpdateAIProfileParams) (AiProfile, error)
-	UpdateAIProvider(ctx context.Context, arg UpdateAIProviderParams) (AiProvider, error)
 	UpdateAssistantMessage(ctx context.Context, arg UpdateAssistantMessageParams) error
 	UpdateAutomation(ctx context.Context, arg UpdateAutomationParams) (Automation, error)
 	UpdateCampaignDraft(ctx context.Context, arg UpdateCampaignDraftParams) (Campaign, error)
@@ -2820,7 +2788,6 @@ type Querier interface {
 	UpdateUserEmail(ctx context.Context, arg UpdateUserEmailParams) error
 	UpdateWebhookEndpoint(ctx context.Context, arg UpdateWebhookEndpointParams) (WebhookEndpoint, error)
 	UpdateWhatsAppAccount(ctx context.Context, arg UpdateWhatsAppAccountParams) (WhatsappAccount, error)
-	UpsertAIModel(ctx context.Context, arg UpsertAIModelParams) error
 	UpsertAIPrice(ctx context.Context, arg UpsertAIPriceParams) (UpsertAIPriceRow, error)
 	UpsertBillingProfile(ctx context.Context, arg UpsertBillingProfileParams) (BillingProfile, error)
 	UpsertClassifier(ctx context.Context, arg UpsertClassifierParams) (DepartmentClassifier, error)
@@ -2839,7 +2806,7 @@ type Querier interface {
 	// stay. last_inbound_at is set only when the message opened a window.
 	UpsertHistoryConversation(ctx context.Context, arg UpsertHistoryConversationParams) (Conversation, error)
 	// Lead capture, field provenance, campaign attribution of AI
-	// usage, usage metrics, the AI budget and campaign reply classification.
+	// usage, usage metrics and campaign reply classification.
 	// ── Lead capture ────────────────────────────────────────────────────────────
 	// Like UpsertContactByPhone, for the sender of an inbound message: a
 	// contact created here is an unknown number (created_by_inbound_at, profile

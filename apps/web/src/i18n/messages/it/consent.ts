@@ -173,9 +173,6 @@ const consent: Messages['consent'] = {
     },
     settings: {
         tab: 'Iscrizione e consenso',
-        title: 'Iscrizione e consenso',
-        description:
-            'Chi può ricevere quali messaggi e come i clienti possono interromperli o riattivarli scrivendoLe.',
         hardTitle: 'Sempre bloccati',
         hardBody:
             'I contatti disiscritti da una categoria, i clienti che hanno interrotto il Suo marketing in WhatsApp e i numeri a cui Meta non è riuscita a recapitare non ricevono mai quei messaggi. Impostazioni, API e automazioni non possono cambiarlo.',
@@ -190,9 +187,28 @@ const consent: Messages['consent'] = {
             blockHint:
                 'Ricevono marketing solo i contatti iscritti o iscritti di nuovo.',
         },
-        requestNote:
-            'Una richiesta di disiscrizione (una frase come “per favore smettete”) mette in pausa il marketing verso quel contatto finché un agente non conferma la disiscrizione o annulla la richiesta.',
-        keywordsTitle: 'Parole chiave',
+        steps: {
+            who: {
+                title: 'Chi riceve i messaggi di marketing?',
+                description:
+                    'Li riceve chi ha acconsentito, non chi si è disiscritto. Per chi non ha un consenso registrato decide Lei.',
+            },
+            stop: {
+                title: 'Come si disiscrive un cliente?',
+                description:
+                    'Scrivendole. Le parole esatte agiscono subito; le frasi incerte le conferma il Suo team.',
+            },
+            back: {
+                title: 'Come può tornare?',
+                description:
+                    'Un cliente disiscritto si riscrive inviando una di queste parole.',
+            },
+            reply: {
+                title: 'Che risposta riceve?',
+                description:
+                    'La risposta automatica che conferma la disiscrizione o il ritorno.',
+            },
+        },
         keywordsDescription:
             'I messaggi dei clienti vengono confrontati con questi elenchi. Maiuscole, minuscole e accenti vengono ignorati; fino a 50 voci per elenco.',
         stop: 'Parole di stop',
@@ -204,7 +220,6 @@ const consent: Messages['consent'] = {
         resume: 'Parole di reiscrizione',
         resumeHint:
             'Un messaggio che corrisponde esattamente a una di queste iscrive di nuovo il contatto al marketing.',
-        confirmTitle: 'Risposte di conferma',
         confirm: 'Rispondi con una conferma',
         confirmHint:
             'Dopo una parola di stop o di reiscrizione, il contatto riceve questa risposta nella sua lingua.',

@@ -236,10 +236,6 @@ const plans: Messages['plans'] = {
         ownFallback:
             'Kendi anahtarlarınızdan biri seçili değilse ya da seçili anahtar kapalıysa Messora AI kullanılır ve AI kredisi sayılır.',
     },
-    metaRates: {
-        publicJson:
-            'Güncel kart JSON olarak da yayımlanır (giriş gerekmez): {url}',
-    },
     gate: {
         apiKeys:
             'Public API planınıza dahil değil. API anahtarları için Büyüme ya da üstü bir plan gerekir.',

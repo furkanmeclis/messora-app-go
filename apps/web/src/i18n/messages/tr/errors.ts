@@ -131,6 +131,10 @@ const errors: Messages['errors'] = {
         "Messora'nın Meta uygulaması üzerinden bağlanma kullanılamıyor.",
     OWN_META_APP_DISABLED:
         'WhatsApp hesapları Messora üzerinden bağlanır; Meta ile bağlan’ı kullanın.',
+    AI_SETTINGS_NOT_EDITOR:
+        'Yapay zekâ ayarlarını yalnızca sahip ve seçtiği kişiler değiştirebilir.',
+    AI_SETTINGS_OWNER_ONLY:
+        'Bu ayarları kimlerin değiştirebileceğini yalnızca sahip seçer.',
     ONBOARDING_RUNNING: 'Bu hesap zaten bağlanıyor; biraz bekleyin.',
     ONBOARDING_FINISHED: 'Bu bağlantı tamamlandı; yeni bir bağlantı başlatın.',
     MANAGED_BY_MESSORA:

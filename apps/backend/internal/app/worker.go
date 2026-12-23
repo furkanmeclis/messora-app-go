@@ -167,10 +167,6 @@ func RunWorker(ctx context.Context) error {
 		}
 		return svc.inbox.HandleAIReply(ctx, p.ConversationID, p.MessageID)
 	})
-	mux.HandleFunc(ai.TypeModelSync, func(ctx context.Context, _ *asynq.Task) error {
-		// Per-provider failures are logged; the next daily run repeats them.
-		return svc.ai.SyncAll(ctx)
-	})
 	mux.HandleFunc(ai.TypeClassifyReply, func(ctx context.Context, t *asynq.Task) error {
 		var p struct {
 			ClassificationID uuid.UUID `json:"classification_id"`

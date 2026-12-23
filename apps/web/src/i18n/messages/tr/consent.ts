@@ -166,9 +166,6 @@ const consent: Messages['consent'] = {
     },
     settings: {
         tab: 'Abonelik ve izin',
-        title: 'Abonelik ve izin',
-        description:
-            'Kimin hangi mesajları alabileceği ve müşterilerin size yazarak mesajları nasıl durdurup yeniden başlatabileceği.',
         hardTitle: 'Her zaman engelli',
         hardBody:
             'Bir kategoriden çıkan kişiler, WhatsApp’ta pazarlamanızı durduran müşteriler ve Meta’nın ulaşamadığı numaralar bu mesajları hiçbir zaman almaz. Ayarlar, API ve otomasyonlar bunu değiştiremez.',
@@ -183,9 +180,28 @@ const consent: Messages['consent'] = {
             blockHint:
                 'Pazarlama mesajlarını yalnızca izin veren ya da yeniden abone olan kişiler alır.',
         },
-        requestNote:
-            'Bir çıkış talebi (“lütfen artık yazmayın” gibi bir ifade), bir temsilci çıkışı onaylayana ya da talebi kaldırana kadar o kişiye pazarlama mesajı gönderilmesini durdurur.',
-        keywordsTitle: 'Anahtar kelimeler',
+        steps: {
+            who: {
+                title: 'Pazarlama mesajını kim alır?',
+                description:
+                    'İzin verenler alır, çıkanlar almaz. İzni kayıtlı olmayanlar için siz karar verirsiniz.',
+            },
+            stop: {
+                title: 'Müşteri nasıl çıkar?',
+                description:
+                    'Müşteri size yazarak çıkar. Kesin kelimeler hemen işler, belirsiz ifadeleri ekibiniz onaylar.',
+            },
+            back: {
+                title: 'Müşteri nasıl geri döner?',
+                description:
+                    'Çıkmış bir müşteri bu kelimelerden birini yazarsa yeniden abone olur.',
+            },
+            reply: {
+                title: 'Müşteriye ne yanıt verilir?',
+                description:
+                    'Çıktığını ya da geri döndüğünü bildiren otomatik yanıt.',
+            },
+        },
         keywordsDescription:
             'Müşterilerden gelen mesajlar bu listelerle karşılaştırılır. Büyük/küçük harf ve Türkçe karakter farkı gözetilmez; her listede en fazla 50 kayıt olabilir.',
         stop: 'Durdurma kelimeleri',
@@ -197,7 +213,6 @@ const consent: Messages['consent'] = {
         resume: 'Yeniden abonelik kelimeleri',
         resumeHint:
             'Mesaj tam olarak bunlardan biriyse kişi pazarlama mesajlarına yeniden abone olur.',
-        confirmTitle: 'Onay yanıtları',
         confirm: 'Onay yanıtı gönder',
         confirmHint:
             'Durdurma ya da yeniden abonelik kelimesinden sonra kişiye kendi dilinde bu yanıt gönderilir.',

@@ -526,8 +526,5 @@ func usageDetail(res ai.Result, d map[string]any) map[string]any {
 	if res.UsageID != uuid.Nil {
 		d["ai_usage_id"] = res.UsageID
 	}
-	if res.Model != "" {
-		d["model"] = res.Model
-	}
 	return d
 }

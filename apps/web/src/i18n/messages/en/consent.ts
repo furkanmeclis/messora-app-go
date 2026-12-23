@@ -167,9 +167,6 @@ const consent = {
     },
     settings: {
         tab: 'Subscription & consent',
-        title: 'Subscription & consent',
-        description:
-            'Who may receive which messages, and how customers can stop or restart them by writing to you.',
         hardTitle: 'Always blocked',
         hardBody:
             'Contacts who opted out of a category, customers who stopped your marketing in WhatsApp and numbers Meta could not deliver to never receive those messages. Settings, the API and automations cannot override this.',
@@ -184,9 +181,28 @@ const consent = {
             blockHint:
                 'Only contacts who opted in or resubscribed receive marketing.',
         },
-        requestNote:
-            'An opt-out request (a phrase like “please stop”) pauses marketing to that contact until an agent confirms the opt-out or clears the request.',
-        keywordsTitle: 'Keywords',
+        steps: {
+            who: {
+                title: 'Who gets marketing messages?',
+                description:
+                    'People who agreed do, people who opted out do not. You decide about those with no recorded consent.',
+            },
+            stop: {
+                title: 'How does a customer stop them?',
+                description:
+                    'By writing to you. Exact words work at once; your team confirms unclear phrases.',
+            },
+            back: {
+                title: 'How do they come back?',
+                description:
+                    'A customer who opted out subscribes again by writing one of these words.',
+            },
+            reply: {
+                title: 'What are they answered?',
+                description:
+                    'The automatic reply that confirms they left or came back.',
+            },
+        },
         keywordsDescription:
             'Messages from customers are checked against these lists. Upper and lower case and accents are ignored; up to 50 entries per list.',
         stop: 'Stop words',
@@ -198,7 +214,6 @@ const consent = {
         resume: 'Resubscribe words',
         resumeHint:
             'A message that is exactly one of these subscribes the contact to marketing again.',
-        confirmTitle: 'Confirmation replies',
         confirm: 'Reply with a confirmation',
         confirmHint:
             'After a stop or resubscribe word, the contact gets this reply in their language.',

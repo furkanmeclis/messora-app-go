@@ -209,11 +209,6 @@ func (s *Service) RunClassification(ctx context.Context, id uuid.UUID) error {
 	if !st.Enabled {
 		return finish("skipped", "ai_disabled", nil)
 	}
-	if b, err := s.budgetOf(ctx, s.q, st); err != nil {
-		return err
-	} else if b.Exceeded {
-		return finish("skipped", "ai_budget", nil)
-	}
 	if row.MessageID == nil {
 		return finish("skipped", "message_deleted", nil)
 	}

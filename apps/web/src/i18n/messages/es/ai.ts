@@ -4,14 +4,7 @@ import type { Messages } from '../en';
 const ai: Messages['ai'] = {
     tab: 'IA',
     title: 'IA',
-    description:
-        'Conecte proveedores de modelos, mantenga sus precios y decida cómo responde la IA.',
-    sub: {
-        general: 'General',
-        providers: 'Proveedores',
-        models: 'Modelos y precios',
-        usage: 'Uso',
-    },
+    description: 'Decida si la IA funciona y qué les dice a sus clientes.',
     kinds: {
         openai: 'OpenAI',
         anthropic: 'Anthropic',
@@ -23,29 +16,15 @@ const ai: Messages['ai'] = {
     /** Messora's own AI: no provider or model name is ever shown. */
     system: {
         name: 'Messora AI',
-        default: 'Messora AI (predeterminada)',
-        hint: 'Messora AI responde sin ninguna configuración y se paga con créditos de IA.',
         unavailable: 'Messora AI no está disponible en este momento.',
-        ownHint:
-            'Con una clave de IA propia, usted elige el proveedor y el modelo, y no se usan créditos de IA.',
-        addKey: 'Añadir una clave de IA',
     },
     settings: {
         title: 'Configuración de IA de la empresa',
         description:
             'Mientras la IA está desactivada no se ejecuta ningún trabajo de IA: ni respuestas, ni sugerencias, ni pasos de automatización.',
         enabled: 'IA activada',
-        enabledHint:
-            'Actívela después de conectar un proveedor y elegir el modelo predeterminado.',
         enabledHintSystem:
             'Funciona sin configuración: se usa Messora AI, que se paga con créditos de IA.',
-        defaultModel: 'Modelo predeterminado',
-        defaultModelHint:
-            'Se usa cuando un perfil de IA no elige su propio modelo.',
-        chooseProvider: 'Elija un proveedor',
-        chooseModel: 'Elija un modelo',
-        noModels:
-            'Aún no hay modelos. Actualice la lista de modelos del proveedor en la pestaña Proveedores.',
         disclosure: 'Aviso de IA',
         disclosureHint:
             'Cómo indica la IA a los clientes que están hablando con un asistente de IA.',
@@ -54,18 +33,23 @@ const ai: Messages['ai'] = {
             'Explica que los mensajes se envían al proveedor de IA y nunca se usan para entrenamiento.',
         turkish: 'Turco',
         english: 'Inglés',
+        chooseModel: 'Elija un modelo',
         saved: 'Configuración de IA guardada.',
+        editors: {
+            title: 'Quién puede cambiar esta configuración',
+            description:
+                'El propietario siempre puede. Solo el propietario elige a los demás.',
+            owner: 'Propietario',
+            readOnly:
+                'Solo el propietario y las personas que eligió pueden cambiar esta configuración.',
+            saved: 'Se guardaron las personas.',
+        },
         maxReplies: 'Respuestas de IA por conversación y hora',
         maxRepliesHint:
             'Protección de ritmo y coste. Por encima, la conversación pasa a una persona.',
         contextMessages: 'Mensajes que lee la IA',
         contextMessagesHint:
             'Cuántos mensajes recientes ve cada turno de la IA.',
-        budget: 'Presupuesto mensual de IA',
-        budgetHint:
-            'Cuando el coste de IA del mes lo alcanza, las respuestas automáticas de IA se pausan y las conversaciones pasan al equipo. Vacío: sin presupuesto.',
-        noBudget: 'Sin presupuesto',
-        budgetInvalid: 'Un importe como 50 o 12.5.',
         classify: 'Clasificar las respuestas a campañas',
         classifyHint:
             'La IA interpreta la primera respuesta escrita de cada contacto a una campaña como positiva, negativa o neutra y etiqueta al destinatario (una solicitud adicional por respuesta). Se conservan las respuestas rápidas pulsadas y las etiquetas puestas por personas. La ventana de atribución se define en Protección de campañas.',
@@ -75,7 +59,7 @@ const ai: Messages['ai'] = {
     usage: {
         title: 'Uso de IA',
         description:
-            'Solicitudes de IA por modelo, proveedor, finalidad y campaña: créditos de IA para Messora AI, tokens y coste con una clave propia.',
+            'Cuántas solicitudes de IA se hicieron y cuántos créditos de IA se usaron.',
         range: 'Periodo',
         ranges: {
             '7': 'Últimos 7 días',
@@ -85,35 +69,21 @@ const ai: Messages['ai'] = {
         },
         requests: 'Solicitudes',
         replies: 'Respuestas generadas',
-        tokens: 'Tokens',
-        tokensHint: '{input} entrada · {output} salida · {cached} en caché',
-        cost: 'Coste',
         credits: 'Créditos de IA',
-        creditsHint: 'Consumidos por Messora AI',
+        creditsHint: 'Usados en este periodo',
         failed: 'Solicitudes fallidas',
         latency: 'Latencia media',
         handoffRate: 'Tasa de derivación',
         handoffHint:
             '{escalations} derivaciones en {conversations} conversaciones con IA',
-        dailyCost: 'Coste diario',
-        dailyCostHint: 'USD, por día.',
         dailyCredits: 'Créditos de IA por día',
-        dailyCreditsHint: 'Messora AI, por día.',
-        byModel: 'Por modelo',
-        byProvider: 'Por proveedor',
+        dailyCreditsHint: 'Créditos usados por día.',
         byCampaign: 'Por campaña',
         byPurpose: 'Por finalidad',
         outsideCampaigns: 'Fuera de campañas',
-        budget: 'Presupuesto mensual',
-        budgetNone: 'Sin presupuesto definido',
-        budgetSpent: '{spent} de {limit} USD',
-        budgetExceeded:
-            'Se ha agotado el presupuesto mensual de IA: las respuestas automáticas de IA están en pausa hasta el mes que viene o hasta que se aumente el presupuesto.',
         columns: {
             name: 'Nombre',
             requests: 'Solicitudes',
-            tokens: 'Tokens',
-            cost: 'Coste (USD)',
             credits: 'Créditos de IA',
             failed: 'Fallidas',
             latency: 'Latencia media',
@@ -134,39 +104,10 @@ const ai: Messages['ai'] = {
             route: 'Enrutamiento',
         },
         empty: 'No hay solicitudes de IA en este periodo.',
-        otherCurrency:
-            'No se incluyen las solicitudes valoradas en otra moneda.',
     },
+    /** Used by the platform admin panel. */
     providers: {
-        title: 'Proveedores',
-        description:
-            'Las claves de API se guardan cifradas y no se vuelven a mostrar: solo sus cuatro últimos caracteres.',
-        add: 'Añadir proveedor',
-        addTitle: 'Conectar un proveedor de IA',
-        addDescription:
-            'La clave se comprueba al momento con una llamada gratuita (la lista de modelos o el saldo de DeepSeek).',
         kind: 'Proveedor',
-        name: 'Nombre',
-        namePlaceholder: 'p. ej., OpenAI producción',
-        apiKey: 'Clave de API',
-        apiKeyHint: 'Se guarda cifrada; nadie puede volver a leerla.',
-        baseUrl: 'Endpoint personalizado (opcional)',
-        baseUrlHint:
-            'Solo para DeepSeek o un endpoint compatible con OpenAI. Debe ser https.',
-        create: 'Conectar',
-        created: 'Proveedor conectado.',
-        createdNotWorking:
-            'El proveedor se ha guardado, pero la clave no ha funcionado (estado: {status}). Compruebe la clave y el endpoint.',
-        empty: 'Aún no hay ningún proveedor de IA',
-        emptyHint:
-            'Conecte OpenAI, Anthropic, Gemini o DeepSeek con una clave de API.',
-        columns: {
-            name: 'Proveedor',
-            status: 'Estado de la clave',
-            key: 'Clave',
-            models: 'Lista de modelos',
-            enabled: 'Activado',
-        },
         status: {
             unknown: 'Sin comprobar',
             ok: 'Funciona',
@@ -174,36 +115,11 @@ const ai: Messages['ai'] = {
             no_balance: 'Sin saldo',
             error: 'Error',
         },
-        keyEndsWith: 'termina en {last4}',
-        checkedAt: 'comprobada {time}',
-        syncedAt: 'actualizada {time}',
-        neverChecked: 'Nunca comprobada',
-        neverSynced: 'Nunca actualizada',
-        check: 'Comprobar clave',
-        checked: 'Clave comprobada: {status}.',
-        sync: 'Actualizar modelos',
-        synced: '{count} modelos en el catálogo.',
-        rotate: 'Rotar clave',
-        rotateTitle: 'Sustituir la clave de API',
-        rotateDescription:
-            'La nueva clave sustituye a la guardada y se comprueba de inmediato.',
-        newKey: 'Nueva clave de API',
-        rotated: 'Clave sustituida.',
-        enable: 'Activar',
-        disable: 'Desactivar',
-        updated: 'Proveedor actualizado.',
-        delete: 'Quitar',
-        deleteTitle: '¿Quitar {name}?',
-        deleteBody:
-            'Sus modelos se quitan del catálogo. Los perfiles que lo usan pasan al valor predeterminado de la empresa.',
-        deleted: 'Proveedor quitado.',
     },
     models: {
         title: 'Catálogo de modelos',
         description:
             'Tal como los indica la lista de cada proveedor. «desconocido» significa que el proveedor no lo indica; Messora nunca lo adivina.',
-        ownOnly:
-            'Aquí aparecen los modelos de sus propias claves de IA y sus precios.',
         empty: 'Aún no hay modelos',
         emptyHint: 'Conecte un proveedor y actualice su lista de modelos.',
         columns: {
@@ -273,7 +189,7 @@ const ai: Messages['ai'] = {
         nav: 'Perfiles de IA',
         title: 'Perfiles de IA',
         description:
-            'Cómo se comporta la IA en cada número de WhatsApp: sus instrucciones, su modelo, la derivación y qué puede recopilar.',
+            'Cómo se comporta la IA en cada número de WhatsApp: sus instrucciones, cuándo deriva y qué datos puede recopilar.',
         new: 'Nuevo perfil',
         empty: 'Aún no hay ningún perfil de IA',
         emptyHint:
@@ -281,12 +197,10 @@ const ai: Messages['ai'] = {
         columns: {
             name: 'Perfil',
             number: 'Número',
-            model: 'Modelo',
             autoReply: 'Respuesta automática',
             status: 'Estado',
         },
         status: { active: 'Activo', paused: 'En pausa' },
-        companyDefault: 'Predeterminado de la empresa',
         noNumber: 'Sin número',
         aiOff: 'La IA está desactivada para la empresa. Los perfiles no hacen nada hasta que se active.',
         warnings: {
@@ -304,8 +218,6 @@ const ai: Messages['ai'] = {
         systemPromptHint:
             'Quién es la IA, qué sabe del negocio y su tono. Las reglas de la plataforma (derivación, aviso de IA, recopilación de datos) se añaden automáticamente.',
         tokens: '≈ {count} tokens',
-        model: 'Modelo',
-        provider: 'Proveedor',
         autoReply: 'Responder automáticamente',
         autoReplyHint:
             'Desactivado: la IA solo sugiere respuestas para que las envíe el equipo.',
@@ -399,10 +311,6 @@ const ai: Messages['ai'] = {
         no: 'No',
         reason: 'Motivo',
         extracted: 'Información recopilada',
-        usage: 'Tokens: {input} entrada · {cached} en caché · {output} salida',
-        cost: 'Coste',
-        noPrice: 'sin precio para este modelo',
-        estimated: 'estimado',
         credits: '{credits} créditos de IA consumidos',
         latency: '{ms} ms',
         instructions: 'Instrucciones enviadas al modelo',

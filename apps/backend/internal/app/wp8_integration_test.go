@@ -169,7 +169,6 @@ func TestPlansAndEntitlements(t *testing.T) {
 		featureErr(t, hb.do(call{method: "PUT", path: "/api/v1/settings/smtp", token: ownerB, body: map[string]any{"host": "smtp.x.test",
 			"port": 587, "username": "", "from": "a@x.test", "tls": "starttls"}}), "custom_smtp")
 		featureErr(t, hb.do(call{method: "POST", path: "/api/v1/settings/smtp/test", token: ownerB, body: map[string]any{"to": "a@x.test"}}), "custom_smtp")
-		featureErr(t, hb.do(call{method: "POST", path: "/api/v1/ai/providers", token: ownerB, body: map[string]any{"kind": "openai", "name": "Own", "api_key": aiKey}}), "byo_ai_keys")
 		// Public API is an extension: installed here, but starter does not
 		// include it (the matrix).
 		extensionErr(t, hb.do(call{method: "POST", path: "/api/v1/api-keys", token: ownerB, body: map[string]any{"name": "k", "scopes": []string{"contacts.read"}}}), "public_api", "public-api", "not_entitled")
@@ -462,12 +461,11 @@ func TestAICreditsAndKeys(t *testing.T) {
 	env := h.setupAI(nil)
 	today := time.Now().UTC().Format(time.DateOnly)
 	// Messora's own (fake) key.
-	r := h.adminDo(call{method: "POST", path: "/ai-providers", body: map[string]any{"kind": "fake", "name": "Messora fake", "api_key": aiKey}})
-	h.expect(r, 201, "")
-	if r.data()["status"] != "ok" || r.data()["model_count"] != float64(2) || strings.Contains(string(r.raw), aiKey) {
+	r := h.adminDo(call{method: "GET", path: "/ai-providers"})
+	h.expect(r, 200, "")
+	if k := r.list()[0].(map[string]any); len(r.list()) != 1 || k["status"] != "ok" || k["model_count"] != float64(2) || strings.Contains(string(r.raw), aiKey) {
 		t.Fatalf("platform key: %s", r.raw)
 	}
-	h.expect(h.adminDo(call{method: "PATCH", path: "/ai-settings", body: map[string]any{"default_provider_id": r.data()["id"], "default_model": "fake-small"}}), 200, "")
 	h.expect(h.adminDo(call{method: "POST", path: "/ai-providers", body: map[string]any{"kind": "fake", "name": "Again", "api_key": aiKey}}), 409, "PROVIDER_EXISTS")
 	test := func() resp {
 		return h.do(call{method: "POST", path: "/api/v1/ai/profiles/" + env.profileID + "/test", token: env.owner,
@@ -489,22 +487,11 @@ func TestAICreditsAndKeys(t *testing.T) {
 		return n
 	}
 
-	t.Run("enterprise with its own key consumes no credits", func(t *testing.T) {
-		h.expect(test(), 200, "")
-		if ks, c := lastUsage(); ks == nil || *ks != "tenant" || c != nil {
-			t.Fatalf("own key usage: %v %v", ks, c)
-		}
-		if used() != 0 {
-			t.Fatal("credits consumed with the company's own key")
-		}
-	})
-
-	t.Run("enterprise without its own key falls back to Messora's key and credits", func(t *testing.T) {
-		h.expect(h.do(call{method: "PATCH", path: "/api/v1/ai/providers/" + env.providerID, token: env.owner, body: map[string]any{"enabled": false}}), 200, "")
+	t.Run("a call uses Messora's key and credits", func(t *testing.T) {
 		h.expect(test(), 200, "")
 		// No price for the model yet: an unpriced call costs 5 credits.
 		if ks, c := lastUsage(); ks == nil || *ks != "platform" || c == nil || *c != 5000 {
-			t.Fatalf("fallback usage: %v %v", ks, c)
+			t.Fatalf("usage: %v %v", ks, c)
 		}
 		if used() != 5000 {
 			t.Fatalf("lots used = %d", used())
@@ -531,23 +518,6 @@ func TestAICreditsAndKeys(t *testing.T) {
 		p := h.do(call{method: "GET", path: "/api/v1/plan", token: env.owner}).data()["ai_credits"].(map[string]any)
 		if p["used_this_month"] != 5.42 || p["included"] != float64(20000) || p["exhausted"] != false {
 			t.Fatalf("plan credits: %v", p)
-		}
-	})
-
-	t.Run("other plans use Messora's keys and cannot add their own", func(t *testing.T) {
-		h.setPlan(tenant.DefaultID, "growth", "")
-		featureErr(t, h.do(call{method: "POST", path: "/api/v1/ai/providers", token: env.owner, body: map[string]any{"kind": "fake", "name": "Own 2", "api_key": aiKey}}), "byo_ai_keys")
-		featureErr(t, h.do(call{method: "PATCH", path: "/api/v1/ai/providers/" + env.providerID, token: env.owner, body: map[string]any{"enabled": true}}), "byo_ai_keys")
-		// The stored own key stays (listed, deletable) but unused.
-		if r := h.do(call{method: "GET", path: "/api/v1/ai/providers", token: env.owner}); len(r.list()) != 1 {
-			t.Fatalf("own keys: %s", r.raw)
-		}
-		if r := h.do(call{method: "GET", path: "/api/v1/ai/models", token: env.owner}); r.status != 200 || len(r.list()) != 0 {
-			t.Fatalf("models listed: %s", r.raw)
-		}
-		h.expect(test(), 200, "")
-		if ks, _ := lastUsage(); *ks != "platform" {
-			t.Fatal("growth did not use Messora's key")
 		}
 	})
 

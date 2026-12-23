@@ -53,17 +53,6 @@ func (q *Queries) AutomationExists(ctx context.Context, id uuid.UUID) (bool, err
 	return exists, err
 }
 
-const clearAIProfileModels = `-- name: ClearAIProfileModels :exec
-UPDATE ai_profiles SET model = NULL, updated_at = now() WHERE provider_id = $1
-`
-
-// The model override of the profiles that use a connection which is about
-// to be deleted (it belongs to that connection).
-func (q *Queries) ClearAIProfileModels(ctx context.Context, providerID *uuid.UUID) error {
-	_, err := q.db.Exec(ctx, clearAIProfileModels, providerID)
-	return err
-}
-
 const deleteAIPrice = `-- name: DeleteAIPrice :execrows
 DELETE FROM ai_model_prices WHERE id = $1
 `
@@ -86,61 +75,6 @@ func (q *Queries) DeleteAIProfile(ctx context.Context, id uuid.UUID) (int64, err
 		return 0, err
 	}
 	return result.RowsAffected(), nil
-}
-
-const deleteAIProvider = `-- name: DeleteAIProvider :execrows
-DELETE FROM ai_providers WHERE id = $1
-`
-
-func (q *Queries) DeleteAIProvider(ctx context.Context, id uuid.UUID) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteAIProvider, id)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
-const deleteStaleAIModels = `-- name: DeleteStaleAIModels :execrows
-DELETE FROM ai_models WHERE provider_id = $1 AND NOT (model_id = ANY ($2::text[]))
-`
-
-type DeleteStaleAIModelsParams struct {
-	ProviderID uuid.UUID
-	Keep       []string
-}
-
-func (q *Queries) DeleteStaleAIModels(ctx context.Context, arg DeleteStaleAIModelsParams) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteStaleAIModels, arg.ProviderID, arg.Keep)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
-const getAIModel = `-- name: GetAIModel :one
-SELECT provider_id, model_id, display_name, context_window, max_output, capabilities, lifecycle, synced_at, tenant_id FROM ai_models WHERE provider_id = $1 AND model_id = $2
-`
-
-type GetAIModelParams struct {
-	ProviderID uuid.UUID
-	ModelID    string
-}
-
-func (q *Queries) GetAIModel(ctx context.Context, arg GetAIModelParams) (AiModel, error) {
-	row := q.db.QueryRow(ctx, getAIModel, arg.ProviderID, arg.ModelID)
-	var i AiModel
-	err := row.Scan(
-		&i.ProviderID,
-		&i.ModelID,
-		&i.DisplayName,
-		&i.ContextWindow,
-		&i.MaxOutput,
-		&i.Capabilities,
-		&i.Lifecycle,
-		&i.SyncedAt,
-		&i.TenantID,
-	)
-	return i, err
 }
 
 const getAIPrice = `-- name: GetAIPrice :one
@@ -284,33 +218,6 @@ func (q *Queries) GetAIProfileForNumber(ctx context.Context, phoneNumberID *uuid
 	return i, err
 }
 
-const getAIProvider = `-- name: GetAIProvider :one
-SELECT id, kind, name, api_key_enc, key_last4, base_url, status, status_detail, checked_at, models_synced_at, enabled, created_by, created_at, updated_at, tenant_id FROM ai_providers WHERE id = $1
-`
-
-func (q *Queries) GetAIProvider(ctx context.Context, id uuid.UUID) (AiProvider, error) {
-	row := q.db.QueryRow(ctx, getAIProvider, id)
-	var i AiProvider
-	err := row.Scan(
-		&i.ID,
-		&i.Kind,
-		&i.Name,
-		&i.ApiKeyEnc,
-		&i.KeyLast4,
-		&i.BaseUrl,
-		&i.Status,
-		&i.StatusDetail,
-		&i.CheckedAt,
-		&i.ModelsSyncedAt,
-		&i.Enabled,
-		&i.CreatedBy,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.TenantID,
-	)
-	return i, err
-}
-
 const insertAIPrice = `-- name: InsertAIPrice :one
 INSERT INTO ai_model_prices (provider_kind, model_pattern, currency, input, cached_input, cache_write_5m, cache_write_1h, output,
                              rules, effective_from, effective_to, source, source_url, notes)
@@ -449,27 +356,24 @@ func (q *Queries) InsertAIPriceIfAbsent(ctx context.Context, arg InsertAIPriceIf
 }
 
 const insertAIProfile = `-- name: InsertAIProfile :one
-INSERT INTO ai_profiles (name, phone_number_id, system_prompt, provider_id, platform_provider_id, model, auto_reply, handoff, data_collection,
+INSERT INTO ai_profiles (name, phone_number_id, system_prompt, auto_reply, handoff, data_collection,
                          allowed_actions, disclosure_mode, status, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
-        $9, $10, $11, $12, $13)
+VALUES ($1, $2, $3, $4, $5,
+        $6, $7, $8, $9, $10)
 RETURNING id, name, phone_number_id, system_prompt, provider_id, model, auto_reply, handoff, data_collection, allowed_actions, disclosure_mode, status, created_by, created_at, updated_at, tenant_id, platform_provider_id
 `
 
 type InsertAIProfileParams struct {
-	Name               string
-	PhoneNumberID      *uuid.UUID
-	SystemPrompt       string
-	ProviderID         *uuid.UUID
-	PlatformProviderID *uuid.UUID
-	Model              *string
-	AutoReply          bool
-	Handoff            []byte
-	DataCollection     []byte
-	AllowedActions     []byte
-	DisclosureMode     string
-	Status             string
-	CreatedBy          *uuid.UUID
+	Name           string
+	PhoneNumberID  *uuid.UUID
+	SystemPrompt   string
+	AutoReply      bool
+	Handoff        []byte
+	DataCollection []byte
+	AllowedActions []byte
+	DisclosureMode string
+	Status         string
+	CreatedBy      *uuid.UUID
 }
 
 func (q *Queries) InsertAIProfile(ctx context.Context, arg InsertAIProfileParams) (AiProfile, error) {
@@ -477,9 +381,6 @@ func (q *Queries) InsertAIProfile(ctx context.Context, arg InsertAIProfileParams
 		arg.Name,
 		arg.PhoneNumberID,
 		arg.SystemPrompt,
-		arg.ProviderID,
-		arg.PlatformProviderID,
-		arg.Model,
 		arg.AutoReply,
 		arg.Handoff,
 		arg.DataCollection,
@@ -511,68 +412,18 @@ func (q *Queries) InsertAIProfile(ctx context.Context, arg InsertAIProfileParams
 	return i, err
 }
 
-const insertAIProvider = `-- name: InsertAIProvider :one
-INSERT INTO ai_providers (id, kind, name, api_key_enc, key_last4, base_url, enabled, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-RETURNING id, kind, name, api_key_enc, key_last4, base_url, status, status_detail, checked_at, models_synced_at, enabled, created_by, created_at, updated_at, tenant_id
-`
-
-type InsertAIProviderParams struct {
-	ID        uuid.UUID
-	Kind      string
-	Name      string
-	ApiKeyEnc []byte
-	KeyLast4  string
-	BaseUrl   *string
-	Enabled   bool
-	CreatedBy *uuid.UUID
-}
-
-func (q *Queries) InsertAIProvider(ctx context.Context, arg InsertAIProviderParams) (AiProvider, error) {
-	row := q.db.QueryRow(ctx, insertAIProvider,
-		arg.ID,
-		arg.Kind,
-		arg.Name,
-		arg.ApiKeyEnc,
-		arg.KeyLast4,
-		arg.BaseUrl,
-		arg.Enabled,
-		arg.CreatedBy,
-	)
-	var i AiProvider
-	err := row.Scan(
-		&i.ID,
-		&i.Kind,
-		&i.Name,
-		&i.ApiKeyEnc,
-		&i.KeyLast4,
-		&i.BaseUrl,
-		&i.Status,
-		&i.StatusDetail,
-		&i.CheckedAt,
-		&i.ModelsSyncedAt,
-		&i.Enabled,
-		&i.CreatedBy,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.TenantID,
-	)
-	return i, err
-}
-
 const insertAIUsage = `-- name: InsertAIUsage :one
-INSERT INTO ai_usage (provider_id, provider_kind, model, purpose, profile_id, conversation_id, contact_id, campaign_id, automation_run_id,
+INSERT INTO ai_usage (provider_kind, model, purpose, profile_id, conversation_id, contact_id, campaign_id, automation_run_id,
                       input_tokens, cached_tokens, cache_write_tokens, cache_write_1h_tokens, output_tokens, reasoning_tokens,
                       cost, currency, price_id, latency_ms, status, error_kind, key_source, platform_provider_id, credits, department_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7,
-        $8, $9, $10, $11, $12, $13,
-        $14, $15, ($16::text)::numeric(12, 6), $17, $18, $19, $20, $21,
-        $22, $23, $24, $25)
+VALUES ($1, $2, $3, $4, $5, $6,
+        $7, $8, $9, $10, $11, $12,
+        $13, $14, ($15::text)::numeric(12, 6), $16, $17, $18, $19, $20,
+        $21, $22, $23, $24)
 RETURNING id
 `
 
 type InsertAIUsageParams struct {
-	ProviderID         *uuid.UUID
 	ProviderKind       string
 	Model              string
 	Purpose            string
@@ -601,7 +452,6 @@ type InsertAIUsageParams struct {
 
 func (q *Queries) InsertAIUsage(ctx context.Context, arg InsertAIUsageParams) (uuid.UUID, error) {
 	row := q.db.QueryRow(ctx, insertAIUsage,
-		arg.ProviderID,
 		arg.ProviderKind,
 		arg.Model,
 		arg.Purpose,
@@ -648,58 +498,6 @@ func (q *Queries) InsertPlatformSettingIfAbsent(ctx context.Context, arg InsertP
 		return 0, err
 	}
 	return result.RowsAffected(), nil
-}
-
-const listAIModels = `-- name: ListAIModels :many
-SELECT m.provider_id, m.model_id, m.display_name, m.context_window, m.max_output, m.capabilities, m.lifecycle, m.synced_at, m.tenant_id, p.kind AS provider_kind, p.name AS provider_name
-FROM ai_models m JOIN ai_providers p ON p.id = m.provider_id
-ORDER BY p.name, m.model_id
-`
-
-type ListAIModelsRow struct {
-	ProviderID    uuid.UUID
-	ModelID       string
-	DisplayName   string
-	ContextWindow *int64
-	MaxOutput     *int64
-	Capabilities  []byte
-	Lifecycle     *string
-	SyncedAt      time.Time
-	TenantID      uuid.UUID
-	ProviderKind  string
-	ProviderName  string
-}
-
-func (q *Queries) ListAIModels(ctx context.Context) ([]ListAIModelsRow, error) {
-	rows, err := q.db.Query(ctx, listAIModels)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListAIModelsRow{}
-	for rows.Next() {
-		var i ListAIModelsRow
-		if err := rows.Scan(
-			&i.ProviderID,
-			&i.ModelID,
-			&i.DisplayName,
-			&i.ContextWindow,
-			&i.MaxOutput,
-			&i.Capabilities,
-			&i.Lifecycle,
-			&i.SyncedAt,
-			&i.TenantID,
-			&i.ProviderKind,
-			&i.ProviderName,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const listAIPrices = `-- name: ListAIPrices :many
@@ -900,35 +698,38 @@ func (q *Queries) ListAIProfiles(ctx context.Context) ([]ListAIProfilesRow, erro
 	return items, nil
 }
 
-const listAIProviders = `-- name: ListAIProviders :many
-SELECT id, kind, name, api_key_enc, key_last4, base_url, status, status_detail, checked_at, models_synced_at, enabled, created_by, created_at, updated_at, tenant_id FROM ai_providers ORDER BY created_at
+const listAISettingsReaders = `-- name: ListAISettingsReaders :many
+SELECT u.id, u.name, u.email, r.key AS role_key
+FROM tenant_memberships m
+JOIN users u ON u.id = m.user_id
+JOIN roles r ON r.id = m.role_id
+WHERE m.status = 'active' AND u.status = 'active'
+  AND EXISTS (SELECT 1 FROM role_permissions rp WHERE rp.role_id = r.id AND rp.permission_key = 'ai.read')
+ORDER BY r.rank, u.name, u.id
 `
 
-func (q *Queries) ListAIProviders(ctx context.Context) ([]AiProvider, error) {
-	rows, err := q.db.Query(ctx, listAIProviders)
+type ListAISettingsReadersRow struct {
+	ID      uuid.UUID
+	Name    string
+	Email   string
+	RoleKey string
+}
+
+// Active members who can open the AI settings (ai.read), owners first.
+func (q *Queries) ListAISettingsReaders(ctx context.Context) ([]ListAISettingsReadersRow, error) {
+	rows, err := q.db.Query(ctx, listAISettingsReaders)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []AiProvider{}
+	items := []ListAISettingsReadersRow{}
 	for rows.Next() {
-		var i AiProvider
+		var i ListAISettingsReadersRow
 		if err := rows.Scan(
 			&i.ID,
-			&i.Kind,
 			&i.Name,
-			&i.ApiKeyEnc,
-			&i.KeyLast4,
-			&i.BaseUrl,
-			&i.Status,
-			&i.StatusDetail,
-			&i.CheckedAt,
-			&i.ModelsSyncedAt,
-			&i.Enabled,
-			&i.CreatedBy,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.TenantID,
+			&i.Email,
+			&i.RoleKey,
 		); err != nil {
 			return nil, err
 		}
@@ -994,15 +795,6 @@ func (q *Queries) ListAIUsage(ctx context.Context, lim int32) ([]AiUsage, error)
 	return items, nil
 }
 
-const markAIModelsSynced = `-- name: MarkAIModelsSynced :exec
-UPDATE ai_providers SET models_synced_at = now() WHERE id = $1
-`
-
-func (q *Queries) MarkAIModelsSynced(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.Exec(ctx, markAIModelsSynced, id)
-	return err
-}
-
 const phoneNumberExists = `-- name: PhoneNumberExists :one
 SELECT EXISTS (SELECT 1 FROM phone_numbers WHERE id = $1)
 `
@@ -1012,41 +804,6 @@ func (q *Queries) PhoneNumberExists(ctx context.Context, id uuid.UUID) (bool, er
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
-}
-
-const setAIProviderStatus = `-- name: SetAIProviderStatus :one
-UPDATE ai_providers SET status = $1, status_detail = $2, checked_at = now(), updated_at = now()
-WHERE id = $3
-RETURNING id, kind, name, api_key_enc, key_last4, base_url, status, status_detail, checked_at, models_synced_at, enabled, created_by, created_at, updated_at, tenant_id
-`
-
-type SetAIProviderStatusParams struct {
-	Status       string
-	StatusDetail string
-	ID           uuid.UUID
-}
-
-func (q *Queries) SetAIProviderStatus(ctx context.Context, arg SetAIProviderStatusParams) (AiProvider, error) {
-	row := q.db.QueryRow(ctx, setAIProviderStatus, arg.Status, arg.StatusDetail, arg.ID)
-	var i AiProvider
-	err := row.Scan(
-		&i.ID,
-		&i.Kind,
-		&i.Name,
-		&i.ApiKeyEnc,
-		&i.KeyLast4,
-		&i.BaseUrl,
-		&i.Status,
-		&i.StatusDetail,
-		&i.CheckedAt,
-		&i.ModelsSyncedAt,
-		&i.Enabled,
-		&i.CreatedBy,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.TenantID,
-	)
-	return i, err
 }
 
 const setAIUsageRoute = `-- name: SetAIUsageRoute :exec
@@ -1160,27 +917,24 @@ func (q *Queries) UpdateAIPrice(ctx context.Context, arg UpdateAIPriceParams) (U
 
 const updateAIProfile = `-- name: UpdateAIProfile :one
 UPDATE ai_profiles SET
-    name = $1, phone_number_id = $2, system_prompt = $3, provider_id = $4,
-    platform_provider_id = $5, model = $6, auto_reply = $7, handoff = $8, data_collection = $9,
-    allowed_actions = $10, disclosure_mode = $11, status = $12, updated_at = now()
-WHERE id = $13
+    name = $1, phone_number_id = $2, system_prompt = $3,
+    auto_reply = $4, handoff = $5, data_collection = $6,
+    allowed_actions = $7, disclosure_mode = $8, status = $9, updated_at = now()
+WHERE id = $10
 RETURNING id, name, phone_number_id, system_prompt, provider_id, model, auto_reply, handoff, data_collection, allowed_actions, disclosure_mode, status, created_by, created_at, updated_at, tenant_id, platform_provider_id
 `
 
 type UpdateAIProfileParams struct {
-	Name               string
-	PhoneNumberID      *uuid.UUID
-	SystemPrompt       string
-	ProviderID         *uuid.UUID
-	PlatformProviderID *uuid.UUID
-	Model              *string
-	AutoReply          bool
-	Handoff            []byte
-	DataCollection     []byte
-	AllowedActions     []byte
-	DisclosureMode     string
-	Status             string
-	ID                 uuid.UUID
+	Name           string
+	PhoneNumberID  *uuid.UUID
+	SystemPrompt   string
+	AutoReply      bool
+	Handoff        []byte
+	DataCollection []byte
+	AllowedActions []byte
+	DisclosureMode string
+	Status         string
+	ID             uuid.UUID
 }
 
 func (q *Queries) UpdateAIProfile(ctx context.Context, arg UpdateAIProfileParams) (AiProfile, error) {
@@ -1188,9 +942,6 @@ func (q *Queries) UpdateAIProfile(ctx context.Context, arg UpdateAIProfileParams
 		arg.Name,
 		arg.PhoneNumberID,
 		arg.SystemPrompt,
-		arg.ProviderID,
-		arg.PlatformProviderID,
-		arg.Model,
 		arg.AutoReply,
 		arg.Handoff,
 		arg.DataCollection,
@@ -1220,93 +971,6 @@ func (q *Queries) UpdateAIProfile(ctx context.Context, arg UpdateAIProfileParams
 		&i.PlatformProviderID,
 	)
 	return i, err
-}
-
-const updateAIProvider = `-- name: UpdateAIProvider :one
-UPDATE ai_providers SET
-    name = coalesce($1, name),
-    api_key_enc = coalesce($2, api_key_enc),
-    key_last4 = coalesce($3, key_last4),
-    base_url = CASE WHEN $4::boolean THEN $5 ELSE base_url END,
-    enabled = coalesce($6, enabled),
-    -- A new key or endpoint has not been checked yet.
-    status = CASE WHEN $2::bytea IS NOT NULL OR $4::boolean THEN 'unknown' ELSE status END,
-    status_detail = CASE WHEN $2::bytea IS NOT NULL OR $4::boolean THEN '' ELSE status_detail END,
-    updated_at = now()
-WHERE id = $7
-RETURNING id, kind, name, api_key_enc, key_last4, base_url, status, status_detail, checked_at, models_synced_at, enabled, created_by, created_at, updated_at, tenant_id
-`
-
-type UpdateAIProviderParams struct {
-	Name       *string
-	ApiKeyEnc  []byte
-	KeyLast4   *string
-	SetBaseUrl bool
-	BaseUrl    *string
-	Enabled    *bool
-	ID         uuid.UUID
-}
-
-func (q *Queries) UpdateAIProvider(ctx context.Context, arg UpdateAIProviderParams) (AiProvider, error) {
-	row := q.db.QueryRow(ctx, updateAIProvider,
-		arg.Name,
-		arg.ApiKeyEnc,
-		arg.KeyLast4,
-		arg.SetBaseUrl,
-		arg.BaseUrl,
-		arg.Enabled,
-		arg.ID,
-	)
-	var i AiProvider
-	err := row.Scan(
-		&i.ID,
-		&i.Kind,
-		&i.Name,
-		&i.ApiKeyEnc,
-		&i.KeyLast4,
-		&i.BaseUrl,
-		&i.Status,
-		&i.StatusDetail,
-		&i.CheckedAt,
-		&i.ModelsSyncedAt,
-		&i.Enabled,
-		&i.CreatedBy,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.TenantID,
-	)
-	return i, err
-}
-
-const upsertAIModel = `-- name: UpsertAIModel :exec
-INSERT INTO ai_models (provider_id, model_id, display_name, context_window, max_output, capabilities, lifecycle, synced_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, now())
-ON CONFLICT (provider_id, model_id) DO UPDATE SET
-    display_name = excluded.display_name, context_window = excluded.context_window, max_output = excluded.max_output,
-    capabilities = excluded.capabilities, lifecycle = excluded.lifecycle, synced_at = now()
-`
-
-type UpsertAIModelParams struct {
-	ProviderID    uuid.UUID
-	ModelID       string
-	DisplayName   string
-	ContextWindow *int64
-	MaxOutput     *int64
-	Capabilities  []byte
-	Lifecycle     *string
-}
-
-func (q *Queries) UpsertAIModel(ctx context.Context, arg UpsertAIModelParams) error {
-	_, err := q.db.Exec(ctx, upsertAIModel,
-		arg.ProviderID,
-		arg.ModelID,
-		arg.DisplayName,
-		arg.ContextWindow,
-		arg.MaxOutput,
-		arg.Capabilities,
-		arg.Lifecycle,
-	)
-	return err
 }
 
 const upsertAIPrice = `-- name: UpsertAIPrice :one

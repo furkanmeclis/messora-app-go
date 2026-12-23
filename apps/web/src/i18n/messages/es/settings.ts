@@ -11,13 +11,9 @@ const settings: Messages['settings'] = {
         metaRates: 'Tarifas de Meta',
     },
     metaRates: {
-        managedByPlatform:
-            'Messora mantiene actualizadas las tarifas de Meta para todos los espacios de trabajo; los costes de los mensajes se calculan a partir de ellas.',
         title: 'Tarifas de Meta',
         description:
             'Meta publica sus precios por mensaje solo como tabla de tarifas, no mediante una API. Impórtela aquí para que cada mensaje facturable se valore en la moneda de su cuenta; los totales diarios de Meta se obtienen por separado para comparar.',
-        descriptionReadOnly:
-            'Meta publica sus precios por mensaje solo como tabla de tarifas, no mediante una API. Cada mensaje facturable se valora a partir de ella en la moneda de su cuenta; los totales diarios de Meta se obtienen por separado para comparar.',
         hint: 'Archivo CSV de 2 MB como máximo. Las filas sustituyen a las anteriores con la misma moneda, mercado, categoría, tramo y fecha.',
         format: 'Formato del archivo',
         formatHelp:

@@ -67,7 +67,7 @@ func TestCatalogueBuildsFromTheSpec(t *testing.T) {
 // workspace settings, nothing exports data.
 func TestCatalogueExcludesCriticalOperations(t *testing.T) {
 	forbidden := []string{"/api-keys", "/users", "/invitations", "/roles", "/billing", "/plan", "/settings", "/me", "/account",
-		"/auth", "/setup", "/support-access", "/system", "/channels/meta-connection", "/channels/tech-provider", "/ai/providers",
+		"/auth", "/setup", "/support-access", "/system", "/channels/meta-connection", "/channels/tech-provider",
 		"/ai/settings", "/library/settings", "/audit-logs", "/platform", "/contact-exports", "/contact-imports", "/realtime"}
 	// Two pages below /settings answer questions about sending and cost
 	// ("why does the campaign wait?", "what does a message cost?") and hold

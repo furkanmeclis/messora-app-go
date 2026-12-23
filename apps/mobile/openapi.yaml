@@ -257,13 +257,6 @@ components:
       schema:
         format: uuid
         type: string
-    ProviderId:
-      in: path
-      name: providerId
-      required: true
-      schema:
-        format: uuid
-        type: string
     QueuePath:
       in: path
       name: queue
@@ -471,6 +464,9 @@ components:
         names the fields.
   schemas:
     AIBudget:
+      deprecated: true
+      description: A monthly budget in USD for own AI keys, which workspaces no longer
+        have; never sent.
       properties:
         exceeded:
           type: boolean
@@ -490,31 +486,6 @@ components:
         - spent
         - month_start
         - exceeded
-      type: object
-    AICapabilities:
-      description: null = the provider does not report it (unknown).
-      properties:
-        structured_output:
-          type:
-            - boolean
-            - "null"
-        thinking:
-          type:
-            - boolean
-            - "null"
-        tools:
-          type:
-            - boolean
-            - "null"
-        vision:
-          type:
-            - boolean
-            - "null"
-      required:
-        - tools
-        - structured_output
-        - vision
-        - thinking
       type: object
     AIDataCollection:
       additionalProperties: false
@@ -721,248 +692,6 @@ components:
         - on_critical_intents
         - on_unauthorized_action
       type: object
-    AIModel:
-      properties:
-        capabilities:
-          $ref: '#/components/schemas/AICapabilities'
-        context_window:
-          format: int64
-          type:
-            - integer
-            - "null"
-        display_name:
-          type: string
-        key_source:
-          description: 'tenant: the company''s own key (no credits); platform: Messora''s
-            key (the platform admin panel only).'
-          enum:
-            - tenant
-            - platform
-          type: string
-        lifecycle:
-          type:
-            - string
-            - "null"
-        max_output:
-          format: int64
-          type:
-            - integer
-            - "null"
-        model_id:
-          type: string
-        price:
-          oneOf:
-            - $ref: '#/components/schemas/AIPrice'
-            - type: "null"
-        provider_id:
-          format: uuid
-          type: string
-        provider_kind:
-          $ref: '#/components/schemas/AIProviderKind'
-        provider_name:
-          type: string
-        synced_at:
-          format: date-time
-          type: string
-      required:
-        - provider_id
-        - provider_name
-        - provider_kind
-        - model_id
-        - display_name
-        - context_window
-        - max_output
-        - capabilities
-        - lifecycle
-        - synced_at
-        - price
-        - key_source
-      type: object
-    AIModelListResponse:
-      properties:
-        data:
-          items:
-            $ref: '#/components/schemas/AIModel'
-          type: array
-        meta:
-          $ref: '#/components/schemas/Meta'
-      required:
-        - data
-        - meta
-      type: object
-    AIModelSync:
-      properties:
-        models:
-          description: Models now in the catalogue for this provider.
-          type: integer
-      required:
-        - models
-      type: object
-    AIModelSyncResponse:
-      properties:
-        data:
-          $ref: '#/components/schemas/AIModelSync'
-        meta:
-          $ref: '#/components/schemas/Meta'
-      required:
-        - data
-        - meta
-      type: object
-    AIPrice:
-      properties:
-        cache_write_1h:
-          description: Per 1M tokens written to the 1-hour cache (Anthropic).
-          type:
-            - string
-            - "null"
-        cache_write_5m:
-          description: Per 1M tokens written to the cache (5-minute cache).
-          type:
-            - string
-            - "null"
-        cached_input:
-          description: Per 1M cached (cache read) input tokens.
-          type:
-            - string
-            - "null"
-        confirmed:
-          type: boolean
-        confirmed_at:
-          format: date-time
-          type:
-            - string
-            - "null"
-        confirmed_by:
-          format: uuid
-          type:
-            - string
-            - "null"
-        currency:
-          type: string
-        effective_from:
-          format: date
-          type: string
-        effective_to:
-          description: Exclusive.
-          format: date
-          type:
-            - string
-            - "null"
-        id:
-          format: uuid
-          type: string
-        input:
-          description: Per 1M input tokens.
-          type: string
-        model_pattern:
-          description: A model id, or a prefix ending in '*'.
-          type: string
-        notes:
-          type: string
-        output:
-          description: Per 1M output tokens (reasoning included).
-          type: string
-        provider_kind:
-          $ref: '#/components/schemas/AIProviderKind'
-        rules:
-          $ref: '#/components/schemas/AIPriceRules'
-        source:
-          enum:
-            - seed
-            - litellm
-            - manual
-          type: string
-        source_url:
-          type: string
-        updated_at:
-          format: date-time
-          type: string
-      required:
-        - id
-        - provider_kind
-        - model_pattern
-        - currency
-        - input
-        - cached_input
-        - cache_write_5m
-        - cache_write_1h
-        - output
-        - rules
-        - effective_from
-        - effective_to
-        - source
-        - source_url
-        - notes
-        - confirmed
-        - confirmed_at
-        - confirmed_by
-        - updated_at
-      type: object
-    AIPriceListResponse:
-      properties:
-        data:
-          items:
-            $ref: '#/components/schemas/AIPrice'
-          type: array
-        meta:
-          $ref: '#/components/schemas/Meta'
-      required:
-        - data
-        - meta
-      type: object
-    AIPriceRules:
-      properties:
-        thresholds:
-          items:
-            $ref: '#/components/schemas/AIPriceThreshold'
-          type: array
-        windows:
-          items:
-            $ref: '#/components/schemas/AIPriceWindow'
-          type: array
-      type: object
-    AIPriceThreshold:
-      allOf:
-        - $ref: '#/components/schemas/AIRates'
-        - properties:
-            input_tokens_over:
-              description: Applies when total input tokens exceed this.
-              format: int64
-              minimum: 1
-              type: integer
-          required:
-            - input_tokens_over
-          type: object
-    AIPriceWindow:
-      allOf:
-        - $ref: '#/components/schemas/AIRates'
-        - properties:
-            end:
-              description: Exclusive; may wrap past midnight.
-              pattern: ^[0-2][0-9]:[0-5][0-9]$
-              type: string
-            label:
-              type: string
-            multiplier:
-              pattern: ^[0-9]+(\.[0-9]+)?$
-              type: string
-            start:
-              pattern: ^[0-2][0-9]:[0-5][0-9]$
-              type: string
-            time_zone:
-              description: IANA zone, default UTC.
-              type: string
-            weekdays:
-              description: ISO weekdays (1 = Monday); empty = every day.
-              items:
-                maximum: 7
-                minimum: 1
-                type: integer
-              type: array
-          required:
-            - start
-            - end
-          type: object
     AIProfile:
       properties:
         allowed_actions:
@@ -986,7 +715,8 @@ components:
           format: uuid
           type: string
         model:
-          description: The own connection's model; null = the company default.
+          deprecated: true
+          description: Always null (kept for the released mobile app).
           type:
             - string
             - "null"
@@ -1000,7 +730,9 @@ components:
             - string
             - "null"
         provider_id:
-          description: One of the company's own connections; null = the company default.
+          deprecated: true
+          description: 'Always null (kept for the released mobile app): Messora AI
+            answers.'
           format: uuid
           type:
             - string
@@ -1011,8 +743,7 @@ components:
             - paused
           type: string
         system_ai:
-          description: 'Messora AI answers now (paid with AI credits): neither the
-            profile nor the company default has a usable connection of the company.'
+          description: 'Always true: Messora AI answers, paid with AI credits.'
           type: boolean
         system_prompt:
           type: string
@@ -1063,7 +794,8 @@ components:
         handoff:
           $ref: '#/components/schemas/AIHandoff'
         model:
-          description: A model of the own connection; not accepted without one.
+          deprecated: true
+          description: 'Only null: a workspace does not choose an AI model (422).'
           maxLength: 200
           type:
             - string
@@ -1078,7 +810,8 @@ components:
             - string
             - "null"
         provider_id:
-          description: One of the company's own connections; null = the company default.
+          deprecated: true
+          description: 'Only null: a workspace does not choose an AI provider (422).'
           format: uuid
           type:
             - string
@@ -1116,117 +849,6 @@ components:
         - data
         - meta
       type: object
-    AIProvider:
-      properties:
-        base_url:
-          description: Endpoint override (DeepSeek / OpenAI-compatible).
-          type:
-            - string
-            - "null"
-        checked_at:
-          format: date-time
-          type:
-            - string
-            - "null"
-        created_at:
-          format: date-time
-          type: string
-        enabled:
-          type: boolean
-        id:
-          format: uuid
-          type: string
-        key_last4:
-          description: Last four characters of the key (the key itself is never returned).
-          type: string
-        kind:
-          $ref: '#/components/schemas/AIProviderKind'
-        models_synced_at:
-          format: date-time
-          type:
-            - string
-            - "null"
-        name:
-          type: string
-        status:
-          description: Outcome of the last key check.
-          enum:
-            - unknown
-            - ok
-            - invalid
-            - no_balance
-            - error
-          type: string
-        status_detail:
-          type: string
-        updated_at:
-          format: date-time
-          type: string
-      required:
-        - id
-        - kind
-        - name
-        - key_last4
-        - base_url
-        - status
-        - status_detail
-        - checked_at
-        - models_synced_at
-        - enabled
-        - created_at
-        - updated_at
-      type: object
-    AIProviderKind:
-      description: '`fake` is a scriptable provider available only with AI_FAKE_PROVIDER
-        (development and test).'
-      enum:
-        - openai
-        - anthropic
-        - gemini
-        - deepseek
-        - fake
-      type: string
-    AIProviderListResponse:
-      properties:
-        data:
-          items:
-            $ref: '#/components/schemas/AIProvider'
-          type: array
-        meta:
-          $ref: '#/components/schemas/Meta'
-      required:
-        - data
-        - meta
-      type: object
-    AIProviderResponse:
-      properties:
-        data:
-          $ref: '#/components/schemas/AIProvider'
-        meta:
-          $ref: '#/components/schemas/Meta'
-      required:
-        - data
-        - meta
-      type: object
-    AIRates:
-      description: Per-1M prices as decimal strings; a missing rate keeps the row's.
-      properties:
-        cache_write_1h:
-          pattern: ^[0-9]+(\.[0-9]+)?$
-          type: string
-        cache_write_5m:
-          pattern: ^[0-9]+(\.[0-9]+)?$
-          type: string
-        cached_input:
-          pattern: ^[0-9]+(\.[0-9]+)?$
-          type: string
-        input:
-          pattern: ^[0-9]+(\.[0-9]+)?$
-          type: string
-        output:
-          pattern: ^[0-9]+(\.[0-9]+)?$
-          type: string
-      type: object
     AIReply:
       properties:
         confidence:
@@ -1255,6 +877,10 @@ components:
       type: object
     AISettings:
       properties:
+        can_edit:
+          description: Whether the caller may change the settings (the owner and the
+            people the owner chose).
+          type: boolean
         classify_campaign_replies:
           description: Whether the AI classifies the first free-text reply to a campaign
             as positive, negative or neutral (the recipient's reaction, source ai).
@@ -1265,50 +891,27 @@ components:
           type: integer
         data_sharing_notice:
           $ref: '#/components/schemas/AITexts'
-        default_model:
-          description: The model of the own connection; empty with Messora AI.
-          type: string
-        default_provider_id:
-          description: One of the company's own connections; null = Messora AI.
-          format: uuid
-          type:
-            - string
-            - "null"
         disclosure:
           $ref: '#/components/schemas/AITexts'
         enabled:
           description: Master switch; while off no AI work runs.
           type: boolean
-        fake_provider_available:
-          description: Whether the fake provider kind can be connected (development
-            and test only).
-          type: boolean
         max_replies_per_hour:
           description: AI requests per conversation and hour; above it the conversation
             goes to a person.
           type: integer
-        monthly_budget:
-          description: Monthly AI budget in USD (calendar month, UTC); null = none.
-            When used up, AI auto replies pause (escalation ai_budget).
-          type:
-            - string
-            - "null"
         system_ai_available:
-          description: Whether Messora AI (Messora's key, paid with AI credits) can
-            be used.
+          description: Whether Messora AI (paid with AI credits) can be used now.
           type: boolean
       required:
         - enabled
-        - default_provider_id
-        - default_model
         - disclosure
         - data_sharing_notice
-        - fake_provider_available
         - max_replies_per_hour
         - context_messages
-        - monthly_budget
         - classify_campaign_replies
         - system_ai_available
+        - can_edit
       type: object
     AISettingsResponse:
       properties:
@@ -1341,73 +944,28 @@ components:
       type: object
     AITestResult:
       properties:
-        cost:
-          description: Cost at today's price; null when no price matches the model
-            and for Messora AI.
-          type:
-            - string
-            - "null"
         credits:
-          description: AI credits charged for Messora AI; null with the company's
-            own key.
+          description: AI credits charged.
           format: double
-          type:
-            - number
-            - "null"
-        currency:
-          type:
-            - string
-            - "null"
-        estimated:
-          description: A rate was missing and the input price was used instead.
-          type: boolean
+          type: number
         instructions:
-          description: The full instructions sent to the model (company prompt plus
-            platform rules).
-          type: string
-        key_source:
-          description: 'tenant: the company''s own key; platform: Messora AI, paid
-            with AI credits.'
-          enum:
-            - tenant
-            - platform
+          description: The full instructions sent to the AI (company prompt plus platform
+            rules).
           type: string
         latency_ms:
           format: int64
           type: integer
-        model:
-          description: '`Messora AI` for calls paid with AI credits.'
-          type: string
-        provider_id:
-          description: The company's own connection; null with Messora AI.
-          format: uuid
-          type:
-            - string
-            - "null"
-        provider_name:
-          description: '`Messora AI` for calls paid with AI credits.'
-          type: string
         reply:
           oneOf:
             - $ref: '#/components/schemas/AIReply'
             - type: "null"
         text:
-          description: The raw model output.
+          description: The raw answer.
           type: string
-        usage:
-          $ref: '#/components/schemas/AIUsageTokens'
       required:
         - reply
         - text
-        - model
-        - provider_id
-        - provider_name
-        - key_source
-        - usage
-        - cost
-        - currency
         - credits
-        - estimated
         - latency_ms
         - instructions
       type: object
@@ -1439,9 +997,8 @@ components:
         - $ref: '#/components/schemas/AIUsageTotals'
         - properties:
             key:
-              description: The model (kind/model), provider id, `messora_ai` (calls
-                paid with AI credits, for the model and provider groups), purpose,
-                campaign id (empty = outside campaigns) or day (YYYY-MM-DD).
+              description: The purpose, campaign id (empty = outside campaigns) or
+                day (YYYY-MM-DD).
               type: string
             label:
               type: string
@@ -1455,12 +1012,6 @@ components:
           description: Conversations with an AI reply request.
           format: int64
           type: integer
-        budget:
-          $ref: '#/components/schemas/AIBudget'
-        currency:
-          enum:
-            - USD
-          type: string
         escalations:
           description: Handoffs from the AI to people.
           format: int64
@@ -1488,13 +1039,11 @@ components:
         - from
         - to
         - group_by
-        - currency
         - totals
         - ai_conversations
         - escalations
         - handoff_rate
         - groups
-        - budget
       type: object
     AIUsageSummaryResponse:
       properties:
@@ -1506,87 +1055,20 @@ components:
         - data
         - meta
       type: object
-    AIUsageTokens:
-      description: Tokens of a call with the company's own key; every field is null
-        for Messora AI.
-      properties:
-        cache_write_1h_tokens:
-          format: int64
-          type:
-            - integer
-            - "null"
-        cache_write_tokens:
-          format: int64
-          type:
-            - integer
-            - "null"
-        cached_input_tokens:
-          format: int64
-          type:
-            - integer
-            - "null"
-        input_tokens:
-          format: int64
-          type:
-            - integer
-            - "null"
-        output_tokens:
-          format: int64
-          type:
-            - integer
-            - "null"
-        reasoning_tokens:
-          format: int64
-          type:
-            - integer
-            - "null"
-      required:
-        - input_tokens
-        - cached_input_tokens
-        - cache_write_tokens
-        - cache_write_1h_tokens
-        - output_tokens
-        - reasoning_tokens
-      type: object
     AIUsageTotals:
-      description: Tokens and cost are those of requests with the company's own keys;
-        they are null when every request went to Messora AI, which is paid with AI
-        credits.
+      description: 'What the workspace used of Messora AI: requests and the AI credits
+        they cost. Provider, model, tokens and money are Messora''s and are never
+        part of an answer to a workspace.'
       properties:
         avg_latency_ms:
           type: number
-        cache_write_tokens:
-          format: int64
-          type:
-            - integer
-            - "null"
-        cached_tokens:
-          format: int64
-          type:
-            - integer
-            - "null"
-        cost:
-          description: USD (requests priced in another currency are left out).
-          type:
-            - string
-            - "null"
         credits:
-          description: AI credits charged for Messora AI.
+          description: AI credits charged.
           format: double
           type: number
         failed:
           format: int64
           type: integer
-        input_tokens:
-          format: int64
-          type:
-            - integer
-            - "null"
-        output_tokens:
-          format: int64
-          type:
-            - integer
-            - "null"
         replies:
           description: Successful reply and suggestion requests.
           format: int64
@@ -1603,11 +1085,6 @@ components:
         - requests
         - replies
         - failed
-        - input_tokens
-        - output_tokens
-        - cached_tokens
-        - cache_write_tokens
-        - cost
         - credits
         - avg_latency_ms
         - unsure_count
@@ -3592,13 +3069,11 @@ components:
         ai_cost:
           description: 'AI usage attributed to the campaign (ai_usage.campaign_id:
             each request belongs to the campaign that reached the contact last on
-            the number within the attribution window, never to two), per currency;
-            the same rows as the campaign group of GET /ai/usage/summary. Empty without
-            AI usage.'
+            the number within the attribution window, never to two); the same rows
+            as the campaign group of GET /ai/usage/summary. Empty without AI usage.'
           items:
-            description: Tokens and cost are those of requests with the company's
-              own keys; they are null when every request went to Messora AI, which
-              counts under USD with its AI credits.
+            description: 'One entry, paid with AI credits. The currency is always
+              USD, and cost and tokens are always null: they are kept for older clients.'
             properties:
               cached_tokens:
                 format: int64
@@ -3618,8 +3093,7 @@ components:
                 format: double
                 type: number
               currency:
-                description: USD; requests without a price count under USD with no
-                  cost.
+                description: Always USD.
                 type: string
               failed:
                 format: int64
@@ -3790,9 +3264,8 @@ components:
             type: object
           type: array
         total_cost:
-          description: Meta estimate + AI cost of the company's own keys (the campaign's
-            operating cost) when they share a currency. Messora AI is paid with AI
-            credits and not part of it.
+          description: The Meta estimate. AI is paid with AI credits and not part
+            of it.
           type:
             - string
             - "null"
@@ -7921,30 +7394,6 @@ components:
         - CountrySourceOwner
         - CountrySourceAdmin
         - CountrySourceBackfill
-    CreateAIProviderRequest:
-      additionalProperties: false
-      properties:
-        api_key:
-          maxLength: 500
-          minLength: 8
-          type: string
-          writeOnly: true
-        base_url:
-          maxLength: 500
-          type: string
-        enabled:
-          type: boolean
-        kind:
-          $ref: '#/components/schemas/AIProviderKind'
-        name:
-          maxLength: 120
-          minLength: 1
-          type: string
-      required:
-        - kind
-        - name
-        - api_key
-      type: object
     CreateAutomationRequest:
       additionalProperties: false
       properties:
@@ -10430,9 +9879,9 @@ components:
         - meta
       type: object
     HandoffReason:
-      description: 'ai_budget: the company''s monthly AI budget (own keys) is used
-        up; ai_credits: its AI credits (Messora''s keys) are used up; extension_inactive:
-        the AI agents extension is not active (reason_detail: its state: not_installed,
+      description: 'ai_budget: older records only (a monthly budget was used up);
+        ai_credits: the company''s AI credits are used up; extension_inactive: the
+        AI agents extension is not active (reason_detail: its state: not_installed,
         not_entitled, paused, requires_inactive).'
       enum:
         - customer_request
@@ -15230,11 +14679,11 @@ components:
         - meta
       type: object
     PlanFeature:
-      description: 'custom_smtp: the company''s own SMTP server; byo_ai_keys: the
-        company''s own AI keys; custom_domain: its own domain; public_api: API keys;
-        webhooks: outgoing webhooks; ai_agents: AI replies and AI steps; mcp_server:
-        AI clients through the MCP endpoint; mcp_*: the MCP tool packs (docs/MCP.md);
-        ai_assistant: the in-panel AI assistant (docs/ASSISTANT.md).'
+      description: 'custom_smtp: the company''s own SMTP server; byo_ai_keys: no effect
+        any more (every company uses Messora AI); custom_domain: its own domain; public_api:
+        API keys; webhooks: outgoing webhooks; ai_agents: AI replies and AI steps;
+        mcp_server: AI clients through the MCP endpoint; mcp_*: the MCP tool packs
+        (docs/MCP.md); ai_assistant: the in-panel AI assistant (docs/ASSISTANT.md).'
       enum:
         - custom_smtp
         - byo_ai_keys
@@ -19479,27 +18928,6 @@ components:
         - user_stopped_marketing
         - blocked_by_consent
       type: string
-    UpdateAIProviderRequest:
-      additionalProperties: false
-      minProperties: 1
-      properties:
-        api_key:
-          description: A new key replaces (rotates) the stored one.
-          maxLength: 500
-          minLength: 8
-          type: string
-          writeOnly: true
-        base_url:
-          description: Empty removes the override.
-          maxLength: 500
-          type: string
-        enabled:
-          type: boolean
-        name:
-          maxLength: 120
-          minLength: 1
-          type: string
-      type: object
     UpdateAISettingsRequest:
       additionalProperties: false
       properties:
@@ -19513,17 +18941,6 @@ components:
           type: integer
         data_sharing_notice:
           $ref: '#/components/schemas/AITexts'
-        default_model:
-          description: Required with an own connection, empty without one.
-          maxLength: 200
-          type: string
-        default_provider_id:
-          description: One of the company's own connections (/ai/providers); null
-            = Messora AI.
-          format: uuid
-          type:
-            - string
-            - "null"
         disclosure:
           $ref: '#/components/schemas/AITexts'
         enabled:
@@ -19533,17 +18950,8 @@ components:
           maximum: 1000
           minimum: 1
           type: integer
-        monthly_budget:
-          description: 'USD; an empty string removes the budget. Left out or null:
-            unchanged.'
-          pattern: ^$|^[0-9]{1,8}(\.[0-9]{1,6})?$
-          type:
-            - string
-            - "null"
       required:
         - enabled
-        - default_provider_id
-        - default_model
         - disclosure
         - data_sharing_notice
       type: object
@@ -20195,54 +19603,6 @@ info:
   version: 0.2.0
 openapi: 3.1.0
 paths:
-  /ai/models:
-    get:
-      description: 'Empty without own connections, or when the plan does not include
-        own AI keys: Messora AI''s model is never listed. Limits and capabilities
-        as each provider''s list endpoint reports them; `null` means the provider
-        does not say (unknown). `price` is the price row valid today, or null when
-        none matches.'
-      operationId: listAIModels
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AIModelListResponse'
-          description: Models
-        default:
-          $ref: '#/components/responses/Error'
-      security:
-        - session:
-            - ai.read
-      summary: Models of the company's own AI connections with today's prices
-      tags:
-        - ai
-      x-mobile: true
-  /ai/prices:
-    get:
-      description: No provider publishes prices through an API. Rows come from the
-        shipped seed (unconfirmed), a LiteLLM import (unconfirmed) or a platform admin;
-        `confirmed` rows were checked. The table is managed by Messora; a company
-        sees the rows of the providers it has its own connections to (none without
-        own AI keys).
-      operationId: listAIPrices
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AIPriceListResponse'
-          description: Prices
-        default:
-          $ref: '#/components/responses/Error'
-      security:
-        - session:
-            - ai.read
-      summary: AI price table (per 1M tokens)
-      tags:
-        - ai
-      x-mobile: true
   /ai/profiles:
     get:
       operationId: listAIProfiles
@@ -20353,9 +19713,9 @@ paths:
       - $ref: '#/components/parameters/ProfileId'
     post:
       description: Sends the conversation with the profile's instructions and reply
-        schema to its model and returns the structured reply. Nothing is sent to a
-        customer; the request is recorded in AI usage with purpose `test`. Fails with
-        AI_DISABLED while AI is off.
+        schema to Messora AI and returns the structured reply. Nothing is sent to
+        a customer; the request is recorded in AI usage with purpose `test`. Fails
+        with AI_DISABLED while AI is off.
       operationId: testAIProfile
       requestBody:
         content:
@@ -20379,154 +19739,13 @@ paths:
       tags:
         - ai
       x-mobile: true
-  /ai/providers:
-    get:
-      description: API keys are never returned; `key_last4` identifies the key.
-      operationId: listAIProviders
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AIProviderListResponse'
-          description: Providers
-        default:
-          $ref: '#/components/responses/Error'
-      security:
-        - session:
-            - ai.read
-      summary: Connected AI providers
-      tags:
-        - ai
-      x-mobile: true
-    post:
-      description: 'Stores the key encrypted and checks it right away (free calls:
-        the model list, or DeepSeek''s balance); the outcome is the `status`. `base_url`
-        is only accepted for DeepSeek and OpenAI-compatible endpoints and must be
-        https.'
-      operationId: createAIProvider
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CreateAIProviderRequest'
-        required: true
-      responses:
-        "201":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AIProviderResponse'
-          description: Connected
-        default:
-          $ref: '#/components/responses/Error'
-      security:
-        - session:
-            - ai.manage
-      summary: Connect an AI provider
-      tags:
-        - ai
-      x-messora-feature: byo_ai_keys
-      x-mobile: true
-  /ai/providers/{providerId}:
-    delete:
-      description: Profiles using it fall back to the company default; a deleted default
-        is cleared.
-      operationId: deleteAIProvider
-      responses:
-        "204":
-          description: Removed
-        default:
-          $ref: '#/components/responses/Error'
-      security:
-        - session:
-            - ai.manage
-      summary: Remove a provider and its models
-      tags:
-        - ai
-      x-mobile: true
-    parameters:
-      - $ref: '#/components/parameters/ProviderId'
-    patch:
-      description: A new key or endpoint is checked immediately. An empty `base_url`
-        removes the override.
-      operationId: updateAIProvider
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/UpdateAIProviderRequest'
-        required: true
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AIProviderResponse'
-          description: Updated
-        default:
-          $ref: '#/components/responses/Error'
-      security:
-        - session:
-            - ai.manage
-      summary: Rename, rotate the key, change the endpoint or disable a provider
-      tags:
-        - ai
-      x-messora-feature: byo_ai_keys
-      x-mobile: true
-  /ai/providers/{providerId}/check:
-    parameters:
-      - $ref: '#/components/parameters/ProviderId'
-    post:
-      operationId: checkAIProvider
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AIProviderResponse'
-          description: Checked; see status and status_detail
-        default:
-          $ref: '#/components/responses/Error'
-      security:
-        - session:
-            - ai.manage
-      summary: Check the stored key again
-      tags:
-        - ai
-      x-messora-feature: byo_ai_keys
-      x-mobile: true
-  /ai/providers/{providerId}/sync:
-    parameters:
-      - $ref: '#/components/parameters/ProviderId'
-    post:
-      description: The list is also refreshed daily. Models the provider no longer
-        lists are removed.
-      operationId: syncAIModels
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AIModelSyncResponse'
-          description: Synced
-        default:
-          $ref: '#/components/responses/Error'
-      security:
-        - session:
-            - ai.manage
-      summary: Refresh the provider's model list now
-      tags:
-        - ai
-      x-messora-feature: byo_ai_keys
-      x-mobile: true
   /ai/settings:
     get:
       description: The master switch (while `enabled` is false every AI request fails
-        with AI_DISABLED), the default of the company's own AI connections, and the
-        texts the AI uses to disclose itself and to explain data sharing. Without
-        a usable own connection every call uses Messora AI (`system_ai_available`),
-        paid with AI credits; its model is chosen by Messora and never shown.
+        with AI_DISABLED), the limits and the texts the AI uses to disclose itself
+        and to explain data sharing. Every call uses Messora AI (`system_ai_available`),
+        paid with AI credits; its provider and model are chosen by Messora and never
+        shown. `can_edit` tells whether the caller may change the settings.
       operationId: getAISettings
       responses:
         "200":
@@ -20545,9 +19764,8 @@ paths:
         - ai
       x-mobile: true
     put:
-      description: '`default_provider_id` is one of the company''s own connections
-        (/ai/providers) with its `default_model`; null with an empty model is Messora
-        AI.'
+      description: Only the owner and the people the owner chose (PUT /ai/settings/editors)
+        may change them; others get 403 AI_SETTINGS_NOT_EDITOR.
       operationId: updateAISettings
       requestBody:
         content:
@@ -20566,24 +19784,22 @@ paths:
           $ref: '#/components/responses/Error'
       security:
         - session:
-            - ai.manage
+            - ai.read
       summary: Change the company AI settings
       tags:
         - ai
       x-mobile: true
   /ai/usage/summary:
     get:
-      description: 'Requests, generated replies, tokens, cost (USD), failed requests,
-        average latency and the handoff rate (AI escalations divided by conversations
-        the AI answered) between `from` (inclusive) and `to` (exclusive), in total
-        and grouped by `group_by`. Rows of the `campaign` group without a campaign
-        are AI work outside campaigns ("kampanya dışı"). Calls paid with AI credits
-        (Messora AI) are one row of the `model` and `provider` groups: key `messora_ai`,
-        label `Messora AI`. Also returns the month''s spend against the monthly AI
-        budget. The `department` group (Departments mode) has the department a routing
-        call named (empty = none), labelled with the department''s name; `purpose`
-        narrows everything to one purpose (`route`: the routing calls, whose `unsure_count`
-        counts answers below the confidence threshold).'
+      description: 'Requests, generated replies, AI credits, failed requests, average
+        latency and the handoff rate (AI escalations divided by conversations the
+        AI answered) between `from` (inclusive) and `to` (exclusive), in total and
+        grouped by `group_by`. Rows of the `campaign` group without a campaign are
+        AI work outside campaigns ("kampanya dışı"). The `department` group (Departments
+        mode) has the department a routing call named (empty = none), labelled with
+        the department''s name; `purpose` narrows everything to one purpose (`route`:
+        the routing calls, whose `unsure_count` counts answers below the confidence
+        threshold).'
       operationId: getAIUsageSummary
       parameters:
         - in: query
@@ -20603,8 +19819,6 @@ paths:
           schema:
             default: day
             enum:
-              - model
-              - provider
               - purpose
               - campaign
               - department
@@ -20643,7 +19857,7 @@ paths:
       security:
         - session:
             - ai.read
-      summary: AI usage and cost between two dates
+      summary: AI usage and credits between two dates
       tags:
         - ai
       x-mobile: true

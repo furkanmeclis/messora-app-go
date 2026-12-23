@@ -66,7 +66,7 @@ Features (the keys are part of the API, see the error details below):
 | `public_api` | the workspace's API keys may call the API; creating keys | WP4 (guard) |
 | `webhooks` | registering, changing, testing, rotating and redelivering endpoints; new deliveries | WP4 (guard + fan-out) |
 | `custom_smtp` | sending through the company's own SMTP server | WP8 (`settings.Mail`, `PUT /settings/smtp`, test send) |
-| `byo_ai_keys` | the company's own AI provider keys | WP8 (provider create/update/check/sync; `ai.Service.resolve`) |
+| `byo_ai_keys` | no effect any more: every company uses Messora AI (docs/AI.md) | – |
 | `custom_domain` | adding a custom domain | WP8 (platform panel, `POST /platform/tenants/{id}/domains`) |
 | `ai_agents` | AI replies, AI steps, AI profiles | WP8 (`ai.Service.resolve`, `CreateProfile`) |
 | `mcp_server` | AI clients through the MCP endpoint (docs/MCP.md) | P10 (`/mcp`, consent, API guard for connected apps) |
@@ -344,8 +344,7 @@ A lower plan (or lower overrides) never deletes or switches off anything:
   downloadable. Open invitations hold a seat; accepting one past the limit
   is refused (409), so a downgrade cannot grow the team further.
 - **Features:** `custom_smtp` off → mail goes through the platform sender
-  (the stored server is kept); `byo_ai_keys` off → calls use Messora's keys
-  and credits (stored own keys are kept, listed and deletable, never used);
+  (the stored server is kept);
   `custom_domain` off → existing domains keep working, new ones are refused;
   `public_api` / `webhooks` off → as WP4 (API keys get 403, no new
   deliveries; lists, reads and deletes stay).
@@ -368,7 +367,6 @@ read-only mode (docs/BILLING.md).
 | campaign msg/s | `campaignCap` in `apps/backend/internal/app/server.go`: the lower of `platform_settings.fairness.tenant_campaign_mps` and the plan's `campaign_messages_per_second` | paced |
 | API calls / month | API guard; every API key call is now counted (the plan page shows it), only a plan with a quota refuses | 429 `QUOTA_EXCEEDED` |
 | `custom_smtp` | `PUT /settings/smtp`, `POST /settings/smtp/test` (`x-messora-feature`), `settings.Mail` | 403 |
-| `byo_ai_keys` | create/update/check/sync of AI providers (`x-messora-feature`); `ai.Service.resolve` | 403 |
 | `custom_domain` | platform `AddDomain` | 403 |
 | `ai_agents` | `ai.Service.resolve` (every AI call), `CreateProfile` | 403 / `not_in_plan` |
 | AI credits | `ai.Service.Generate` with Messora's keys (docs/AI.md "AI credits") | `AI_CREDITS_EXHAUSTED` (409), reply loop handoff `ai_credits`, AI steps `ai_credits_exhausted` |

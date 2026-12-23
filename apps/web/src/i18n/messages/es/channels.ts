@@ -3,12 +3,12 @@ import type { Messages } from '../en';
 const channels: Messages['channels'] = {
     title: 'Canales',
     description:
-        'Cuentas de WhatsApp Business, sus números de teléfono y el webhook al que llama Meta.',
+        'Sus cuentas de WhatsApp conectadas y sus números de teléfono.',
     loading: 'Cargando',
     accounts: {
         title: 'Cuentas de WhatsApp',
         description:
-            'Los tokens de acceso y los secretos de la aplicación se guardan cifrados y no se vuelven a mostrar.',
+            'Las cuentas de WhatsApp Business a las que pertenecen sus números.',
         label: 'Cuentas de WhatsApp',
         empty: 'No hay ninguna cuenta de WhatsApp conectada',
         emptyManage:
@@ -38,7 +38,6 @@ const channels: Messages['channels'] = {
                 token_lost: 'Meta ya no acepta el acceso de la cuenta.',
             },
         },
-        viaMessora: 'A través de la aplicación de Meta de Messora',
         noAppSecret: 'Sin secreto de la aplicación',
         wabaId: 'ID de WABA',
         appId: 'ID de la aplicación',
@@ -49,7 +48,7 @@ const channels: Messages['channels'] = {
         enable: 'Activar',
         disable: 'Desactivar',
         lastErrorHint:
-            'Los envíos fallan de inmediato hasta que se supere la comprobación de conexión o se sustituya el token.',
+            'Hasta que la conexión vuelva a funcionar, los envíos fallan de inmediato.',
         viewTemplates: 'Ver plantillas',
     },
     connect: {
@@ -79,6 +78,7 @@ const channels: Messages['channels'] = {
         title: 'Editar {name}',
         description:
             'Deje un secreto vacío para conservar el actual. Un token nuevo se comprueba primero con Meta.',
+        nameHint: 'Este nombre solo aparece en Messora.',
         name: 'Nombre',
         accessToken: 'Nuevo token de acceso',
         accessTokenHint:
@@ -110,7 +110,7 @@ const channels: Messages['channels'] = {
         code: 'Código {code}',
         metaSays: 'Mensaje de Meta: {text}',
         problemHint:
-            'No se puede enviar nada desde ella hasta que se sustituya el token. Los mensajes ya en cola fallan con este motivo.',
+            'No se puede enviar nada desde esta cuenta hasta que se renueve su conexión. Los mensajes en cola fallan por este motivo.',
     },
     guide: {
         title: 'Obtener un token que no caduque nunca',
@@ -253,12 +253,15 @@ const channels: Messages['channels'] = {
         copied: '{label} copiado',
         copyFailed: 'Aquí no se permite copiar; seleccione el texto.',
         fields: 'Suscríbase a estos campos',
-        moved: 'Su URL de devolución de llamada, el token de verificación, la prueba de conexión y el estado del webhook están en Configuración → WhatsApp / Meta.',
-        open: 'Abrir la conexión con Meta',
     },
     meta: {
         tab: 'WhatsApp / Meta',
         title: 'Conexión con WhatsApp / Meta',
+        unavailable: {
+            title: 'Por ahora no se pueden crear conexiones nuevas',
+            body: 'Sus números conectados siguen funcionando. Para conectar uno nuevo, escriba a nuestro soporte.',
+            support: 'Contactar con soporte',
+        },
         description:
             'Conecte la aplicación de Meta propia de su empresa. Messora solo usa sus credenciales: los webhooks de Meta llegan a su propia dirección y se verifican con su secreto de la aplicación.',
         method: {

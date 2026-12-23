@@ -175,9 +175,6 @@ const consent: Messages['consent'] = {
     },
     settings: {
         tab: 'Abonnement & Einwilligung',
-        title: 'Abonnement & Einwilligung',
-        description:
-            'Wer welche Nachrichten erhalten darf und wie Kunden sie per Nachricht an Sie stoppen oder wieder starten können.',
         hardTitle: 'Immer gesperrt',
         hardBody:
             'Kontakte, die sich von einer Kategorie abgemeldet haben, Kunden, die Ihr Marketing in WhatsApp gestoppt haben, und Nummern, an die Meta nicht zustellen konnte, erhalten diese Nachrichten nie. Einstellungen, die API und Automatisierungen können das nicht aufheben.',
@@ -192,9 +189,28 @@ const consent: Messages['consent'] = {
             blockHint:
                 'Nur Kontakte, die eingewilligt haben oder wieder angemeldet sind, erhalten Marketing.',
         },
-        requestNote:
-            'Eine Abmeldeanfrage (eine Formulierung wie „bitte aufhören“) pausiert Marketing an diesen Kontakt, bis ein Agent die Abmeldung bestätigt oder die Anfrage verwirft.',
-        keywordsTitle: 'Schlüsselwörter',
+        steps: {
+            who: {
+                title: 'Wer erhält Marketing-Nachrichten?',
+                description:
+                    'Wer zugestimmt hat, erhält sie; wer sich abgemeldet hat, nicht. Über Kontakte ohne erfasste Einwilligung entscheiden Sie.',
+            },
+            stop: {
+                title: 'Wie meldet sich ein Kunde ab?',
+                description:
+                    'Indem er Ihnen schreibt. Eindeutige Wörter wirken sofort, unklare Formulierungen bestätigt Ihr Team.',
+            },
+            back: {
+                title: 'Wie kommt er zurück?',
+                description:
+                    'Ein abgemeldeter Kunde meldet sich mit einem dieser Wörter wieder an.',
+            },
+            reply: {
+                title: 'Welche Antwort erhält er?',
+                description:
+                    'Die automatische Antwort, die Ab- oder Wiederanmeldung bestätigt.',
+            },
+        },
         keywordsDescription:
             'Nachrichten von Kunden werden mit diesen Listen abgeglichen. Groß- und Kleinschreibung sowie Akzente werden ignoriert; bis zu 50 Einträge pro Liste.',
         stop: 'Stoppwörter',
@@ -206,7 +222,6 @@ const consent: Messages['consent'] = {
         resume: 'Wörter für erneute Anmeldung',
         resumeHint:
             'Eine Nachricht, die genau einem dieser Wörter entspricht, meldet den Kontakt wieder für Marketing an.',
-        confirmTitle: 'Bestätigungsantworten',
         confirm: 'Mit einer Bestätigung antworten',
         confirmHint:
             'Nach einem Stopp- oder Anmeldewort erhält der Kontakt diese Antwort in seiner Sprache.',

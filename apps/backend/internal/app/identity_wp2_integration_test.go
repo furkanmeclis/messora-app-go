@@ -777,7 +777,7 @@ func TestRateCardAndAIPricesAreManagedByThePlatform(t *testing.T) {
 	if code, _ := h.rawAt(h.host, "POST", "/api/v1/settings/meta-rates/import", owner, true); code != 404 {
 		t.Fatalf("tenant rate card import: %d", code)
 	}
-	if code, _ := h.rawAt(h.host, "POST", "/api/v1/ai/prices", owner, true); code != 405 {
+	if code, _ := h.rawAt(h.host, "POST", "/api/v1/ai/prices", owner, true); code != 404 {
 		t.Fatalf("tenant AI price create: %d", code)
 	}
 	price := map[string]any{"provider_kind": "openai", "model_pattern": "gpt-test-*", "input": "1.25", "output": "10",
@@ -798,19 +798,8 @@ func TestRateCardAndAIPricesAreManagedByThePlatform(t *testing.T) {
 	if len(r.list()) != 1 {
 		t.Fatalf("tenant rate card: %s", r.raw)
 	}
-	// AI prices: those of the kinds of the workspace's own connections.
-	h.aiProvider(owner, "openai", "Own", aiKey)
-	r = h.do(call{method: "GET", path: "/api/v1/ai/prices", token: owner})
-	h.expect(r, 200, "")
-	found := false
-	for _, it := range r.list() {
-		if it.(map[string]any)["id"] == priceID {
-			found = true
-		}
-	}
-	if !found {
-		t.Fatalf("tenant does not see the platform price: %s", r.raw)
-	}
+	// AI prices are the platform's alone.
+	h.expect(h.do(call{method: "GET", path: "/api/v1/ai/prices", token: owner}), 404, "")
 	r = h.admin(admin, "GET", "/meta-rates", nil)
 	h.expect(r, 200, "")
 	h.expect(h.admin(admin, "DELETE", "/ai-prices/"+priceID, nil), 204, "")

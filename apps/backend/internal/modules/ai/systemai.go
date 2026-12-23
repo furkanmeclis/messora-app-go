@@ -4,17 +4,11 @@ import (
 	"context"
 	"errors"
 	"regexp"
-	"time"
-
-	"github.com/google/uuid"
-
-	"github.com/furkanmeclis/messora-app-go/internal/db"
 )
 
-// Messora AI is what a company sees of the platform's keys: calls without a
-// usable own connection go to the platform's default provider and model,
-// and the company never learns which those are. Every result and error that
-// leaves this package for such a call is neutral; the real provider, model
+// Messora AI is what a company sees of the platform's keys: every call goes
+// to the platform's default provider and model, and the company never learns
+// which those are. Every result and error that leaves this package is neutral; the real provider, model
 // and error kind stay in ai_usage and the platform admin panel.
 
 // SystemName stands for the provider and the model of calls with the
@@ -22,16 +16,9 @@ import (
 // translates it).
 const SystemName = "Messora AI"
 
-// SystemKey is the group of those calls in the usage summary by model and
-// by provider (queries/app/ai_intel.sql AIUsageSummary).
-const SystemKey = "messora_ai"
-
 // hideSystem removes the platform's provider and model from a recorded
 // call with the platform's keys.
 func (r *Result) hideSystem() {
-	if r.KeySource == KeySourceTenant {
-		return
-	}
 	r.PlatformProviderID, r.ProviderKind = nil, ""
 	r.ProviderName, r.Model = SystemName, SystemName
 }
@@ -71,7 +58,7 @@ func hideSystemError(err error) error {
 		return nil
 	case !errors.As(err, &e):
 		return &systemError{err}
-	case e.Provider == "" && e.Status == 0 && (e.Kind == KindCreditsExhausted || e.Kind == KindBudgetExceeded):
+	case e.Provider == "" && e.Status == 0 && e.Kind == KindCreditsExhausted:
 		return err // Messora's own refusals name nothing
 	}
 	return &Error{Kind: e.Kind, Message: systemMessage(e.Kind), RetryAfter: e.RetryAfter}
@@ -91,7 +78,7 @@ func (s *Service) logSystemError(ctx context.Context, c Call, res Result, err er
 		"status", e.Status, "code", e.Code)
 }
 
-// SystemAvailable reports whether calls without an own connection can work:
+// SystemAvailable reports whether AI calls can work:
 // the platform has a default model and its key is usable.
 func (s *Service) SystemAvailable(ctx context.Context) (bool, error) {
 	def, err := s.PlatformDefaults(ctx)
@@ -115,18 +102,15 @@ var (
 )
 
 // HideStoredError is a stored error text without the provider's name and
-// message, unless the failed call used the company's own key.
-func HideStoredError(text string, ownKey bool) string {
-	re := storedPlatformError
-	if !ownKey && !re.MatchString(text) {
-		re = storedError
+// message.
+func HideStoredError(text string) string {
+	for _, re := range []*regexp.Regexp{storedPlatformError, storedError} {
+		if m := re.FindStringSubmatchIndex(text); m != nil {
+			kind := ErrorKind(text[m[2]:m[3]])
+			return text[:m[0]] + (&Error{Kind: kind, Message: systemMessage(kind)}).Error()
+		}
 	}
-	m := re.FindStringSubmatchIndex(text)
-	if m == nil {
-		return text
-	}
-	kind := ErrorKind(text[m[2]:m[3]])
-	return text[:m[0]] + (&Error{Kind: kind, Message: systemMessage(kind)}).Error()
+	return text
 }
 
 // TrimStoredError is a stored error text down to its kind, for records that
@@ -142,87 +126,24 @@ func TrimStoredError(text string) string {
 
 // RunError is a stored error of an automation run (Text may be nil).
 type RunError struct {
-	RunID uuid.UUID
-	Text  *string
+	Text *string
 }
 
-// startedAt is the time in a run's id (UUIDv7; zero for other ids). Its AI
-// calls are later.
-func startedAt(id uuid.UUID) time.Time {
-	if id.Version() != 7 {
-		return time.Time{}
-	}
-	return time.Unix(id.Time().UnixTime())
-}
-
-// HideRunErrors neutralises the stored errors of automation runs in place
-// (runs whose AI calls all used the company's own keys keep theirs).
-func HideRunErrors(ctx context.Context, q db.Querier, runs []RunError) error {
-	var (
-		ids   []uuid.UUID
-		since = time.Now()
-	)
-	named := func(r RunError) bool {
-		return r.Text != nil && (storedError.MatchString(*r.Text) || storedPlatformError.MatchString(*r.Text))
-	}
+// HideRunErrors neutralises the stored errors of automation runs in place.
+func HideRunErrors(runs []RunError) {
 	for _, r := range runs {
-		if !named(r) {
-			continue
-		}
-		ids = append(ids, r.RunID)
-		if t := startedAt(r.RunID); t.Before(since) {
-			since = t
+		if r.Text != nil {
+			*r.Text = HideStoredError(*r.Text)
 		}
 	}
-	if len(ids) == 0 {
-		return nil
-	}
-	rows, err := q.OwnKeyAIRuns(ctx, db.OwnKeyAIRunsParams{RunIds: ids, Since: since})
-	if err != nil {
-		return err
-	}
-	own := map[uuid.UUID]bool{}
-	for _, id := range rows {
-		own[id] = true
-	}
-	for _, r := range runs {
-		if named(r) {
-			*r.Text = HideStoredError(*r.Text, own[r.RunID])
-		}
-	}
-	return nil
 }
 
 // HideStepModels replaces the model in the stored details of automation
-// steps whose AI call used the platform's keys.
-func HideStepModels(ctx context.Context, q db.Querier, details []map[string]any) error {
-	usageOf := func(d map[string]any) uuid.UUID {
-		v, _ := d["ai_usage_id"].(string)
-		id, _ := uuid.Parse(v)
-		return id
-	}
-	shown := func(d map[string]any) bool { m, _ := d["model"].(string); return m != "" && m != SystemName }
-	var ids []uuid.UUID
+// steps (records of earlier versions).
+func HideStepModels(details []map[string]any) {
 	for _, d := range details {
-		if shown(d) {
-			ids = append(ids, usageOf(d))
-		}
-	}
-	if len(ids) == 0 {
-		return nil
-	}
-	rows, err := q.OwnKeyAIUsage(ctx, ids)
-	if err != nil {
-		return err
-	}
-	own := map[uuid.UUID]bool{}
-	for _, id := range rows {
-		own[id] = true
-	}
-	for _, d := range details {
-		if shown(d) && !own[usageOf(d)] {
+		if m, _ := d["model"].(string); m != "" {
 			d["model"] = SystemName
 		}
 	}
-	return nil
 }

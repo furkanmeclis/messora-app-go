@@ -239,10 +239,6 @@ const plans: Messages['plans'] = {
         ownFallback:
             'Solange kein eigener Schlüssel gewählt oder der gewählte Schlüssel deaktiviert ist, wird Messora AI verwendet, und KI-Credits werden gezählt.',
     },
-    metaRates: {
-        publicJson:
-            'Die aktuelle Preisliste ist auch als JSON veröffentlicht (ohne Anmeldung): {url}',
-    },
     gate: {
         apiKeys:
             'Die öffentliche API ist nicht Teil Ihres Tarifs. API-Schlüssel erfordern den Tarif Growth oder höher.',

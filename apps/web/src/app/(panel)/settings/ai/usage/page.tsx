@@ -4,6 +4,7 @@ import { api } from '@/lib/server/api';
 import { requirePermission } from '@/lib/server/auth';
 import { extensionActive } from '@/lib/feature-gates';
 import type { Schemas } from '@/lib/types';
+import { SettingsHeading } from '../../heading';
 import { RANGES, type Range } from './ranges';
 import { UsageClient } from './usage-client';
 
@@ -51,10 +52,8 @@ export default async function AIUsagePage({
                 ...extra,
             })}`,
         ).then((r) => r.data);
-    const [day, model, provider, campaign, purpose] = await Promise.all([
+    const [day, campaign, purpose] = await Promise.all([
         load('day'),
-        load('model'),
-        load('provider'),
         load('campaign'),
         load('purpose'),
     ]);
@@ -63,15 +62,16 @@ export default async function AIUsagePage({
         ? await load('department', { purpose: 'route' }).catch(() => null)
         : null;
     return (
-        <UsageClient
-            range={range}
-            from={from.toISOString()}
-            summary={day}
-            byModel={model.groups}
-            byProvider={provider.groups}
-            byCampaign={campaign.groups}
-            byPurpose={purpose.groups}
-            routing={routing}
-        />
+        <>
+            <SettingsHeading page="ai-usage" />
+            <UsageClient
+                range={range}
+                from={from.toISOString()}
+                summary={day}
+                byCampaign={campaign.groups}
+                byPurpose={purpose.groups}
+                routing={routing}
+            />
+        </>
     );
 }

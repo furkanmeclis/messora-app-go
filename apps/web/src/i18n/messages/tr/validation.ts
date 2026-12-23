@@ -620,8 +620,6 @@ export const validationMessages: Record<string, string> = {
         'API anahtarı hatalı görünüyor (8–500 karakter, boşluksuz).',
     'Name is required (at most 120 characters).':
         'Ad zorunludur (en çok 120 karakter).',
-    'A provider with this name already exists.':
-        'Bu adda bir sağlayıcı zaten var.',
     'A price for this model pattern and date already exists; edit it instead.':
         'Bu model ve tarih için bir fiyat zaten var; onu düzenleyin.',
     'A price for this model pattern and date already exists.':
@@ -654,10 +652,14 @@ export const validationMessages: Record<string, string> = {
     'Between 1 and 1000 AI replies per conversation and hour.':
         'Konuşma başına saatte 1 ile 1000 arasında yapay zekâ yanıtı.',
     'Between 2 and %d messages.': '2 ile {1} arasında mesaj.',
-    'The monthly budget is an amount in USD above 0, e.g. 50 or 12.5.':
-        'Aylık bütçe 0’dan büyük bir USD tutarı olmalı, örneğin 50 ya da 12.5.',
-    "Messora's own keys cannot be DeepSeek keys; only a company can connect its own.":
-        'Messora’nın kendi anahtarı DeepSeek anahtarı olamaz; DeepSeek anahtarını yalnızca firma kendisi bağlayabilir.',
+    "Messora's own keys cannot be DeepSeek keys.":
+        'Messora’nın anahtarları DeepSeek anahtarı olamaz.',
+    'Choose active members who can open the AI settings.':
+        'Yapay zekâ ayarlarını açabilen etkin üyeleri seçin.',
+    'Messora AI answers; a provider cannot be chosen.':
+        'Messora AI yanıt verir; sağlayıcı seçilemez.',
+    'Messora AI answers; a model cannot be chosen.':
+        'Messora AI yanıt verir; model seçilemez.',
     'A DeepSeek key cannot serve Messora AI; choose another key.':
         'DeepSeek anahtarı Messora AI için kullanılamaz; başka bir anahtar seçin.',
     'Choose the default model of the provider.':
@@ -667,7 +669,6 @@ export const validationMessages: Record<string, string> = {
     "Choose the assistant's model.": 'Asistanın modelini seçin.',
     "Choose the provider of the assistant's model.":
         'Asistan modelinin sağlayıcısını seçin.',
-    'Choose the provider of the model.': 'Modelin sağlayıcısını seçin.',
     'This number already has an AI profile.':
         'Bu numaranın zaten bir yapay zekâ profili var.',
     'Use a model id, or a prefix ending in * (letters, digits and . _ : / @ -).':
@@ -914,8 +915,8 @@ export const validationMessages: Record<string, string> = {
     'The reply window is 1 to 720 hours.': 'Yanıt süresi 1–720 saattir.',
     'The default department must be an active department.':
         'Varsayılan departman etkin bir departman olmalıdır.',
-    'Group by model, provider, purpose, campaign, department or day.':
-        'Model, sağlayıcı, amaç, kampanya, departman ya da güne göre gruplayın.',
+    'Group by purpose, campaign, department or day.':
+        'Amaca, kampanyaya, departmana veya güne göre gruplayın.',
     'Unknown purpose.': 'Bilinmeyen amaç.',
     'A department AI profile needs AI access.':
         'Departman AI profili için yapay zekâ erişimi gerekir.',

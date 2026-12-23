@@ -195,6 +195,10 @@ const errors: Messages['errors'] = {
         'Il collegamento tramite l’app Meta di Messora non è disponibile.',
     OWN_META_APP_DISABLED:
         'Gli account WhatsApp si collegano tramite Messora; usa «Collega con Meta».',
+    AI_SETTINGS_NOT_EDITOR:
+        'Solo il proprietario e le persone che ha scelto possono modificare le impostazioni IA.',
+    AI_SETTINGS_OWNER_ONLY:
+        'Solo il proprietario sceglie chi può modificare queste impostazioni.',
     ONBOARDING_RUNNING:
         'Questo account è già in fase di collegamento; attenda un momento.',
     ONBOARDING_FINISHED: 'Questo collegamento è terminato; ne avvii uno nuovo.',

@@ -5,13 +5,7 @@ const ai: Messages['ai'] = {
     tab: 'KI',
     title: 'KI',
     description:
-        'Verbinden Sie Modellanbieter, pflegen Sie deren Preise und legen Sie fest, wie die KI antwortet.',
-    sub: {
-        general: 'Allgemein',
-        providers: 'Anbieter',
-        models: 'Modelle & Preise',
-        usage: 'Nutzung',
-    },
+        'Legen Sie fest, ob die KI arbeitet und was sie Ihren Kunden sagt.',
     kinds: {
         openai: 'OpenAI',
         anthropic: 'Anthropic',
@@ -23,29 +17,15 @@ const ai: Messages['ai'] = {
     /** Messora's own AI: no provider or model name is ever shown. */
     system: {
         name: 'Messora AI',
-        default: 'Messora AI (Standard)',
-        hint: 'Messora AI antwortet ohne Einrichtung und wird mit KI-Credits bezahlt.',
         unavailable: 'Messora AI ist derzeit nicht verfügbar.',
-        ownHint:
-            'Mit einem eigenen KI-Schlüssel wählen Sie Anbieter und Modell selbst, und es werden keine KI-Credits verbraucht.',
-        addKey: 'KI-Schlüssel hinzufügen',
     },
     settings: {
         title: 'KI-Einstellungen des Unternehmens',
         description:
             'Solange KI deaktiviert ist, läuft nirgends KI-Arbeit: keine Antworten, Vorschläge oder Automatisierungsschritte.',
         enabled: 'KI ist aktiviert',
-        enabledHint:
-            'Aktivieren Sie sie, nachdem Sie einen Anbieter verbunden und das Standardmodell gewählt haben.',
         enabledHintSystem:
             'Funktioniert ohne Einrichtung: Messora AI wird verwendet und mit KI-Credits bezahlt.',
-        defaultModel: 'Standardmodell',
-        defaultModelHint:
-            'Wird verwendet, wenn ein KI-Profil kein eigenes Modell wählt.',
-        chooseProvider: 'Anbieter wählen',
-        chooseModel: 'Modell wählen',
-        noModels:
-            'Noch keine Modelle. Aktualisieren Sie die Modellliste des Anbieters im Tab Anbieter.',
         disclosure: 'KI-Hinweis',
         disclosureHint:
             'Wie die KI Kunden mitteilt, dass sie mit einem KI-Assistenten sprechen.',
@@ -54,18 +34,23 @@ const ai: Messages['ai'] = {
             'Erklärt, dass Nachrichten an den KI-Anbieter gehen und nie für Training verwendet werden.',
         turkish: 'Türkisch',
         english: 'Englisch',
+        chooseModel: 'Modell wählen',
         saved: 'KI-Einstellungen gespeichert.',
+        editors: {
+            title: 'Wer diese Einstellungen ändern darf',
+            description:
+                'Der Inhaber darf es immer. Nur der Inhaber wählt die anderen aus.',
+            owner: 'Inhaber',
+            readOnly:
+                'Nur der Inhaber und die von ihm gewählten Personen können diese Einstellungen ändern.',
+            saved: 'Die Personen wurden gespeichert.',
+        },
         maxReplies: 'KI-Antworten pro Unterhaltung und Stunde',
         maxRepliesHint:
             'Schutz für Rate und Kosten. Darüber geht die Unterhaltung an eine Person.',
         contextMessages: 'Nachrichten, die die KI liest',
         contextMessagesHint:
             'Wie viele der letzten Nachrichten ein KI-Durchlauf sieht.',
-        budget: 'Monatliches KI-Budget',
-        budgetHint:
-            'Erreichen die KI-Kosten des Monats diesen Wert, pausieren automatische KI-Antworten und Unterhaltungen gehen an das Team. Leer: kein Budget.',
-        noBudget: 'Kein Budget',
-        budgetInvalid: 'Ein Betrag wie 50 oder 12.5.',
         classify: 'Antworten auf Kampagnen klassifizieren',
         classifyHint:
             'Die KI bewertet die erste geschriebene Antwort jedes Kontakts auf eine Kampagne als positiv, negativ oder neutral und kennzeichnet den Empfänger (eine zusätzliche Anfrage pro Antwort). Angetippte Schnellantworten und von Personen gesetzte Kennzeichnungen bleiben erhalten. Der Zuordnungszeitraum wird im Kampagnenschutz festgelegt.',
@@ -75,7 +60,7 @@ const ai: Messages['ai'] = {
     usage: {
         title: 'KI-Nutzung',
         description:
-            'KI-Anfragen nach Modell, Anbieter, Zweck und Kampagne: KI-Credits für Messora AI, Tokens und Kosten mit eigenem Schlüssel.',
+            'Wie viele KI-Anfragen gestellt und wie viele KI-Credits verbraucht wurden.',
         range: 'Zeitraum',
         ranges: {
             '7': 'Letzte 7 Tage',
@@ -85,35 +70,21 @@ const ai: Messages['ai'] = {
         },
         requests: 'Anfragen',
         replies: 'Erzeugte Antworten',
-        tokens: 'Tokens',
-        tokensHint: '{input} Eingabe · {output} Ausgabe · {cached} gecacht',
-        cost: 'Kosten',
         credits: 'KI-Credits',
-        creditsHint: 'Für Messora AI verbraucht',
+        creditsHint: 'In diesem Zeitraum verbraucht',
         failed: 'Fehlgeschlagene Anfragen',
         latency: 'Durchschnittliche Latenz',
         handoffRate: 'Übergabequote',
         handoffHint:
             '{escalations} Übergaben in {conversations} KI-Unterhaltungen',
-        dailyCost: 'Tägliche Kosten',
-        dailyCostHint: 'USD, pro Tag.',
         dailyCredits: 'Tägliche KI-Credits',
-        dailyCreditsHint: 'Messora AI, pro Tag.',
-        byModel: 'Nach Modell',
-        byProvider: 'Nach Anbieter',
+        dailyCreditsHint: 'Verbrauchte Credits pro Tag.',
         byCampaign: 'Nach Kampagne',
         byPurpose: 'Nach Zweck',
         outsideCampaigns: 'Außerhalb von Kampagnen',
-        budget: 'Monatliches Budget',
-        budgetNone: 'Kein Budget festgelegt',
-        budgetSpent: '{spent} von {limit} USD',
-        budgetExceeded:
-            'Das monatliche KI-Budget ist aufgebraucht: Automatische KI-Antworten sind bis zum nächsten Monat oder einem höheren Budget pausiert.',
         columns: {
             name: 'Name',
             requests: 'Anfragen',
-            tokens: 'Tokens',
-            cost: 'Kosten (USD)',
             credits: 'KI-Credits',
             failed: 'Fehlgeschlagen',
             latency: 'Ø Latenz',
@@ -134,39 +105,10 @@ const ai: Messages['ai'] = {
             route: 'Weiterleitung',
         },
         empty: 'Keine KI-Anfragen in diesem Zeitraum.',
-        otherCurrency:
-            'Anfragen, die in einer anderen Währung bepreist sind, sind nicht enthalten.',
     },
+    /** Used by the platform admin panel. */
     providers: {
-        title: 'Anbieter',
-        description:
-            'API-Schlüssel werden verschlüsselt gespeichert und nie wieder angezeigt: nur ihre letzten vier Zeichen.',
-        add: 'Anbieter hinzufügen',
-        addTitle: 'KI-Anbieter verbinden',
-        addDescription:
-            'Der Schlüssel wird sofort mit einem kostenlosen Aufruf geprüft (Modellliste oder DeepSeek-Guthaben).',
         kind: 'Anbieter',
-        name: 'Name',
-        namePlaceholder: 'z. B. OpenAI Produktion',
-        apiKey: 'API-Schlüssel',
-        apiKeyHint: 'Verschlüsselt gespeichert; niemand kann ihn auslesen.',
-        baseUrl: 'Eigener Endpunkt (optional)',
-        baseUrlHint:
-            'Nur für DeepSeek oder einen OpenAI-kompatiblen Endpunkt. Muss https sein.',
-        create: 'Verbinden',
-        created: 'Anbieter verbunden.',
-        createdNotWorking:
-            'Der Anbieter ist gespeichert, aber der Schlüssel hat nicht funktioniert (Status: {status}). Prüfen Sie Schlüssel und Endpunkt.',
-        empty: 'Noch kein KI-Anbieter',
-        emptyHint:
-            'Verbinden Sie OpenAI, Anthropic, Gemini oder DeepSeek mit einem API-Schlüssel.',
-        columns: {
-            name: 'Anbieter',
-            status: 'Schlüsselstatus',
-            key: 'Schlüssel',
-            models: 'Modellliste',
-            enabled: 'Aktiviert',
-        },
         status: {
             unknown: 'Nicht geprüft',
             ok: 'Funktioniert',
@@ -174,36 +116,11 @@ const ai: Messages['ai'] = {
             no_balance: 'Kein Guthaben',
             error: 'Fehler',
         },
-        keyEndsWith: 'endet auf {last4}',
-        checkedAt: 'geprüft {time}',
-        syncedAt: 'aktualisiert {time}',
-        neverChecked: 'Nie geprüft',
-        neverSynced: 'Nie aktualisiert',
-        check: 'Schlüssel prüfen',
-        checked: 'Schlüssel geprüft: {status}.',
-        sync: 'Modelle aktualisieren',
-        synced: '{count} Modelle im Katalog.',
-        rotate: 'Schlüssel rotieren',
-        rotateTitle: 'API-Schlüssel ersetzen',
-        rotateDescription:
-            'Der neue Schlüssel ersetzt den gespeicherten und wird sofort geprüft.',
-        newKey: 'Neuer API-Schlüssel',
-        rotated: 'Schlüssel ersetzt.',
-        enable: 'Aktivieren',
-        disable: 'Deaktivieren',
-        updated: 'Anbieter aktualisiert.',
-        delete: 'Entfernen',
-        deleteTitle: '{name} entfernen?',
-        deleteBody:
-            'Seine Modelle werden aus dem Katalog entfernt. Profile, die ihn nutzen, fallen auf den Unternehmensstandard zurück.',
-        deleted: 'Anbieter entfernt.',
     },
     models: {
         title: 'Modellkatalog',
         description:
             'So, wie die Liste jedes Anbieters sie meldet. „unbekannt“ bedeutet, dass der Anbieter es nicht angibt; Messora rät nie.',
-        ownOnly:
-            'Hier erscheinen die Modelle Ihrer eigenen KI-Schlüssel und ihre Preise.',
         empty: 'Noch keine Modelle',
         emptyHint:
             'Verbinden Sie einen Anbieter und aktualisieren Sie seine Modellliste.',
@@ -275,7 +192,7 @@ const ai: Messages['ai'] = {
         nav: 'KI-Profile',
         title: 'KI-Profile',
         description:
-            'Wie sich die KI auf jeder WhatsApp-Nummer verhält: ihre Anweisungen, ihr Modell, die Übergabe und was sie erfassen darf.',
+            'Wie sich die KI auf jeder WhatsApp-Nummer verhält: Anweisungen, Übergaberegeln und welche Angaben sie erfassen darf.',
         new: 'Neues Profil',
         empty: 'Noch kein KI-Profil',
         emptyHint:
@@ -283,12 +200,10 @@ const ai: Messages['ai'] = {
         columns: {
             name: 'Profil',
             number: 'Nummer',
-            model: 'Modell',
             autoReply: 'Automatische Antwort',
             status: 'Status',
         },
         status: { active: 'Aktiv', paused: 'Pausiert' },
-        companyDefault: 'Unternehmensstandard',
         noNumber: 'Keine Nummer',
         aiOff: 'KI ist für das Unternehmen deaktiviert. Profile bewirken nichts, bis sie aktiviert wird.',
         warnings: {
@@ -306,8 +221,6 @@ const ai: Messages['ai'] = {
         systemPromptHint:
             'Wer die KI ist, was sie über das Unternehmen weiß, ihr Tonfall. Plattformregeln (Übergabe, KI-Hinweis, Datenerfassung) werden automatisch ergänzt.',
         tokens: '≈ {count} Tokens',
-        model: 'Modell',
-        provider: 'Anbieter',
         autoReply: 'Automatisch antworten',
         autoReplyHint:
             'Aus: Die KI schlägt nur Antworten vor, die das Team sendet.',
@@ -403,10 +316,6 @@ const ai: Messages['ai'] = {
         no: 'Nein',
         reason: 'Grund',
         extracted: 'Erfasste Informationen',
-        usage: 'Tokens: {input} Eingabe · {cached} gecacht · {output} Ausgabe',
-        cost: 'Kosten',
-        noPrice: 'kein Preis für dieses Modell',
-        estimated: 'geschätzt',
         credits: '{credits} KI-Credits verbraucht',
         latency: '{ms} ms',
         instructions: 'An das Modell gesendete Anweisungen',

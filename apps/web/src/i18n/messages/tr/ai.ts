@@ -4,13 +4,7 @@ const ai: Messages['ai'] = {
     tab: 'Yapay zekâ',
     title: 'Yapay zekâ',
     description:
-        'Model sağlayıcılarını bağlayın, fiyatlarını tutun ve yapay zekânın nasıl yanıt vereceğini belirleyin.',
-    sub: {
-        general: 'Genel',
-        providers: 'Sağlayıcılar',
-        models: 'Modeller ve fiyatlar',
-        usage: 'Kullanım',
-    },
+        'Yapay zekânın çalışıp çalışmadığını ve müşteriye ne söylediğini belirleyin.',
     kinds: {
         openai: 'OpenAI',
         anthropic: 'Anthropic',
@@ -22,29 +16,15 @@ const ai: Messages['ai'] = {
     /** Messora's own AI: no provider or model name is ever shown. */
     system: {
         name: 'Messora AI',
-        default: 'Messora AI (varsayılan)',
-        hint: 'Messora AI kurulum gerektirmeden yanıt verir; ücreti yapay zekâ kredisinden düşer.',
         unavailable: 'Messora AI şu anda kullanılamıyor.',
-        ownHint:
-            'Kendi yapay zekâ anahtarınızla sağlayıcıyı ve modeli siz seçersiniz; yapay zekâ kredisi harcanmaz.',
-        addKey: 'Yapay zekâ anahtarı ekleyin',
     },
     settings: {
         title: 'Firma yapay zekâ ayarları',
         description:
             'Yapay zekâ kapalıyken hiçbir yerde AI işi çalışmaz: yanıt, öneri veya otomasyon adımı yok.',
         enabled: 'Yapay zekâ açık',
-        enabledHint:
-            'Bir sağlayıcı bağlayıp varsayılan modeli seçtikten sonra açın.',
         enabledHintSystem:
             'Kurulum gerekmez: Messora AI kullanılır, ücreti yapay zekâ kredisinden düşer.',
-        defaultModel: 'Varsayılan model',
-        defaultModelHint:
-            'Kendi modelini seçmeyen yapay zekâ profilleri bunu kullanır.',
-        chooseProvider: 'Sağlayıcı seçin',
-        chooseModel: 'Model seçin',
-        noModels:
-            'Henüz model yok. Sağlayıcılar sekmesinden model listesini yenileyin.',
         disclosure: 'Yapay zekâ bilgilendirmesi',
         disclosureHint:
             'Yapay zekânın müşteriye bir yapay zekâ asistanıyla konuştuğunu nasıl söyleyeceği.',
@@ -53,17 +33,22 @@ const ai: Messages['ai'] = {
             'Mesajların yapay zekâ sağlayıcısına iletildiğini ve eğitimde kullanılmadığını açıklar.',
         turkish: 'Türkçe',
         english: 'İngilizce',
+        chooseModel: 'Model seçin',
         saved: 'Yapay zekâ ayarları kaydedildi.',
+        editors: {
+            title: 'Kimler değiştirebilir',
+            description:
+                'Sahip her zaman değiştirebilir. Diğer kişileri yalnızca sahip seçer.',
+            owner: 'Sahip',
+            readOnly:
+                'Bu ayarları yalnızca sahip ve seçtiği kişiler değiştirebilir.',
+            saved: 'Yetkili kişiler kaydedildi.',
+        },
         maxReplies: 'Konuşma ve saat başına AI yanıtı',
         maxRepliesHint:
             'Hız ve maliyet koruması. Aşılınca konuşma bir temsilciye geçer.',
         contextMessages: 'AI’ın okuduğu mesaj sayısı',
         contextMessagesHint: 'Bir AI turunun gördüğü son mesaj sayısı.',
-        budget: 'Aylık AI bütçesi',
-        budgetHint:
-            'Ayın AI maliyeti buna ulaşınca AI otomatik cevapları durur ve konuşmalar ekibe geçer. Boş: bütçe yok.',
-        noBudget: 'Bütçe yok',
-        budgetInvalid: '50 veya 12.5 gibi bir tutar girin.',
         classify: 'Kampanya cevaplarını sınıflandır',
         classifyHint:
             'AI, her kişinin kampanyaya ilk yazılı cevabını olumlu, olumsuz veya nötr olarak okur ve alıcıyı etiketler (cevap başına bir ek istek). Basılan hızlı cevaplar ve kişilerin verdiği etiketler korunur. Atama penceresi Kampanya koruması ayarındadır.',
@@ -72,8 +57,7 @@ const ai: Messages['ai'] = {
     },
     usage: {
         title: 'AI kullanımı',
-        description:
-            'AI istekleri model, sağlayıcı, amaç ve kampanya kırılımıyla: Messora AI için AI kredisi, kendi anahtarınızla token ve maliyet.',
+        description: 'Kaç AI isteği yapıldığı ve kaç AI kredisi harcandığı.',
         range: 'Dönem',
         ranges: {
             '7': 'Son 7 gün',
@@ -83,34 +67,20 @@ const ai: Messages['ai'] = {
         },
         requests: 'İstek',
         replies: 'Üretilen cevap',
-        tokens: 'Token',
-        tokensHint: '{input} girdi · {output} çıktı · {cached} önbellek',
-        cost: 'Maliyet',
         credits: 'AI kredisi',
-        creditsHint: 'Messora AI için harcanan',
+        creditsHint: 'Bu dönemde harcanan',
         failed: 'Başarısız istek',
         latency: 'Ortalama süre',
         handoffRate: 'İnsana devir oranı',
         handoffHint: '{conversations} AI konuşmasında {escalations} devir',
-        dailyCost: 'Günlük maliyet',
-        dailyCostHint: 'USD, gün bazında.',
         dailyCredits: 'Günlük AI kredisi',
-        dailyCreditsHint: 'Messora AI, gün bazında.',
-        byModel: 'Modele göre',
-        byProvider: 'Sağlayıcıya göre',
+        dailyCreditsHint: 'Gün bazında harcanan kredi.',
         byCampaign: 'Kampanyaya göre',
         byPurpose: 'Amaca göre',
         outsideCampaigns: 'Kampanya dışı',
-        budget: 'Aylık bütçe',
-        budgetNone: 'Bütçe tanımlı değil',
-        budgetSpent: '{limit} USD’nin {spent} USD’si',
-        budgetExceeded:
-            'Aylık AI bütçesi doldu: AI otomatik cevapları gelecek aya veya bütçe artırılana kadar duruyor.',
         columns: {
             name: 'Ad',
             requests: 'İstek',
-            tokens: 'Token',
-            cost: 'Maliyet (USD)',
             credits: 'AI kredisi',
             failed: 'Başarısız',
             latency: 'Ort. süre',
@@ -131,39 +101,10 @@ const ai: Messages['ai'] = {
             route: 'Yönlendirme',
         },
         empty: 'Bu dönemde AI isteği yok.',
-        otherCurrency:
-            'Başka para biriminde fiyatlanan istekler dahil değildir.',
     },
+    /** Used by the platform admin panel. */
     providers: {
-        title: 'Sağlayıcılar',
-        description:
-            'API anahtarları şifreli saklanır ve bir daha gösterilmez; yalnızca son dört karakteri görünür.',
-        add: 'Sağlayıcı ekle',
-        addTitle: 'Yapay zekâ sağlayıcısı bağla',
-        addDescription:
-            'Anahtar hemen ücretsiz bir çağrıyla denenir (model listesi veya DeepSeek bakiyesi).',
         kind: 'Sağlayıcı',
-        name: 'Ad',
-        namePlaceholder: 'ör. OpenAI canlı',
-        apiKey: 'API anahtarı',
-        apiKeyHint: 'Şifreli saklanır; kimse geri okuyamaz.',
-        baseUrl: 'Özel uç nokta (isteğe bağlı)',
-        baseUrlHint:
-            'Yalnızca DeepSeek veya OpenAI uyumlu bir uç nokta için. https olmalı.',
-        create: 'Bağla',
-        created: 'Sağlayıcı bağlandı.',
-        createdNotWorking:
-            'Sağlayıcı kaydedildi ama anahtar çalışmadı (durum: {status}). Anahtarı ve uç noktayı kontrol edin.',
-        empty: 'Henüz yapay zekâ sağlayıcısı yok',
-        emptyHint:
-            'OpenAI, Anthropic, Gemini veya DeepSeek’i bir API anahtarıyla bağlayın.',
-        columns: {
-            name: 'Sağlayıcı',
-            status: 'Anahtar durumu',
-            key: 'Anahtar',
-            models: 'Model listesi',
-            enabled: 'Etkin',
-        },
         status: {
             unknown: 'Denenmedi',
             ok: 'Çalışıyor',
@@ -171,36 +112,11 @@ const ai: Messages['ai'] = {
             no_balance: 'Bakiye yok',
             error: 'Hata',
         },
-        keyEndsWith: '{last4} ile biter',
-        checkedAt: '{time} denendi',
-        syncedAt: '{time} yenilendi',
-        neverChecked: 'Hiç denenmedi',
-        neverSynced: 'Hiç yenilenmedi',
-        check: 'Anahtarı dene',
-        checked: 'Anahtar denendi: {status}.',
-        sync: 'Modelleri yenile',
-        synced: 'Katalogda {count} model var.',
-        rotate: 'Anahtarı değiştir',
-        rotateTitle: 'API anahtarını değiştir',
-        rotateDescription:
-            'Yeni anahtar kayıtlı olanın yerini alır ve hemen denenir.',
-        newKey: 'Yeni API anahtarı',
-        rotated: 'Anahtar değiştirildi.',
-        enable: 'Etkinleştir',
-        disable: 'Devre dışı bırak',
-        updated: 'Sağlayıcı güncellendi.',
-        delete: 'Kaldır',
-        deleteTitle: '{name} kaldırılsın mı?',
-        deleteBody:
-            'Modelleri katalogdan çıkar. Onu kullanan profiller firma varsayılanına döner.',
-        deleted: 'Sağlayıcı kaldırıldı.',
     },
     models: {
         title: 'Model kataloğu',
         description:
             'Her sağlayıcının listesinde bildirildiği gibi. “bilinmiyor”, sağlayıcının bunu bildirmediği anlamına gelir; Messora tahmin etmez.',
-        ownOnly:
-            'Kendi yapay zekâ anahtarlarınızın modelleri ve fiyatları burada görünür.',
         empty: 'Henüz model yok',
         emptyHint: 'Bir sağlayıcı bağlayıp model listesini yenileyin.',
         columns: {
@@ -269,7 +185,7 @@ const ai: Messages['ai'] = {
         nav: 'AI profilleri',
         title: 'Yapay zekâ profilleri',
         description:
-            'Yapay zekânın her WhatsApp numarasında nasıl davrandığı: talimatları, modeli, devir kuralları ve toplayabileceği bilgiler.',
+            'Yapay zekânın her WhatsApp numarasında nasıl davrandığı: talimatları, devir kuralları ve toplayabileceği bilgiler.',
         new: 'Yeni profil',
         empty: 'Henüz yapay zekâ profili yok',
         emptyHint:
@@ -277,12 +193,10 @@ const ai: Messages['ai'] = {
         columns: {
             name: 'Profil',
             number: 'Numara',
-            model: 'Model',
             autoReply: 'Otomatik yanıt',
             status: 'Durum',
         },
         status: { active: 'Etkin', paused: 'Duraklatıldı' },
-        companyDefault: 'Firma varsayılanı',
         noNumber: 'Numara yok',
         aiOff: 'Yapay zekâ firma genelinde kapalı. Açılana kadar profiller hiçbir şey yapmaz.',
         warnings: {
@@ -300,8 +214,6 @@ const ai: Messages['ai'] = {
         systemPromptHint:
             'Yapay zekânın kim olduğu, işletme hakkında bildikleri, üslubu. Platform kuralları (devir, bilgilendirme, bilgi toplama) otomatik eklenir.',
         tokens: '≈ {count} token',
-        model: 'Model',
-        provider: 'Sağlayıcı',
         autoReply: 'Otomatik yanıtla',
         autoReplyHint:
             'Kapalıyken yapay zekâ yalnızca ekibin göndereceği yanıtları önerir.',
@@ -396,10 +308,6 @@ const ai: Messages['ai'] = {
         no: 'Hayır',
         reason: 'Sebep',
         extracted: 'Toplanan bilgiler',
-        usage: 'Token: {input} girdi · {cached} önbellek · {output} çıktı',
-        cost: 'Maliyet',
-        noPrice: 'bu model için fiyat yok',
-        estimated: 'tahmini',
         credits: '{credits} AI kredisi harcandı',
         latency: '{ms} ms',
         instructions: 'Modele gönderilen talimatlar',

@@ -304,7 +304,7 @@ func (s *Service) HandleAIReply(ctx context.Context, convID, msgID uuid.UUID) er
 		return err
 	}
 	// An inactive AI agents extension decides first: before the profile,
-	// the rate cap and the budget (no budget notice), and without showing
+	// the rate cap, and without showing
 	// "thinking". The handoff summary is built from the messages.
 	if err := s.ai.AgentsRefusal(ctx); err != nil {
 		if !ai.ExtensionInactive(err) {
@@ -338,16 +338,6 @@ func (s *Service) HandleAIReply(ctx context.Context, convID, msgID uuid.UUID) er
 	}
 	if n >= int64(st.RepliesPerHour()) {
 		return s.fail(ctx, t, ReasonAIError, "rate_limited")
-	}
-	// The monthly AI budget pauses AI replies once it is used up; the
-	// people who manage AI are told once per month.
-	if b, err := s.ai.BudgetStatus(ctx); err != nil {
-		return err
-	} else if b.Exceeded {
-		if err := s.withTx(ctx, func(tx pgx.Tx, q *db.Queries) error { return s.ai.NotifyBudgetExceeded(ctx, tx, q, b) }); err != nil {
-			return err
-		}
-		return s.fail(ctx, t, ReasonAIBudget, "budget_exceeded")
 	}
 	if aiOwned && mode == ModeAutoReply && !messaging.WindowOpen(c.LastInboundAt, time.Now()) {
 		return s.fail(ctx, t, ReasonWindowClosed, "")

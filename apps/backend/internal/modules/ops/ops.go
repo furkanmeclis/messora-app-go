@@ -85,8 +85,6 @@ type Deps struct {
 	Campaigns *campaigns.Service
 	// FailedJobs counts the tenant's part of the dead letter (nil: 0).
 	FailedJobs func(context.Context) (int, error)
-	// Budget reads the monthly AI budget (nil: none).
-	Budget func(ctx context.Context) (ai.Budget, error)
 	// AIEnabled reports whether the workspace has AI switched on (nil: no).
 	AIEnabled func(ctx context.Context) bool
 	// Viewer describes the caller as a viewer of the inbox (nil: without
@@ -237,9 +235,10 @@ func (s *Service) AutomationSection(ctx context.Context) (Automations, error) {
 	}
 	errs := make([]ai.RunError, len(out.Failed))
 	for i := range out.Failed {
-		errs[i] = ai.RunError{RunID: out.Failed[i].ID, Text: &out.Failed[i].Error}
+		errs[i] = ai.RunError{Text: &out.Failed[i].Error}
 	}
-	return out, ai.HideRunErrors(ctx, s.q, errs)
+	ai.HideRunErrors(errs)
+	return out, nil
 }
 
 // Alerts is the alert section.
@@ -248,11 +247,10 @@ type Alerts struct {
 	Accounts   []db.OpsAccountProblemsRow
 	Numbers    []db.OpsLowQualityNumbersRow
 	Events     []db.OpsAccountEventsRow
-	Budget     *ai.Budget
 }
 
 // AlertSection reads failed jobs, account and number problems, Meta's
-// recent account alerts and the AI budget (when one is set).
+// recent account alerts.
 func (s *Service) AlertSection(ctx context.Context) (Alerts, error) {
 	var out Alerts
 	var err error
@@ -269,15 +267,6 @@ func (s *Service) AlertSection(ctx context.Context) (Alerts, error) {
 	}
 	if out.Events, err = s.q.OpsAccountEvents(ctx, db.OpsAccountEventsParams{Since: s.now().Add(-7 * 24 * time.Hour), Lim: eventLimit}); err != nil {
 		return out, err
-	}
-	if s.deps.Budget != nil {
-		b, err := s.deps.Budget(ctx)
-		if err != nil {
-			return out, err
-		}
-		if b.Limit != "" {
-			out.Budget = &b
-		}
 	}
 	return out, nil
 }

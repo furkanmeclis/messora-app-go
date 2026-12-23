@@ -20,9 +20,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function AIProfilesPage() {
     const me = await requirePermission('ai.read');
-    const [profiles, providers, settings, t] = await Promise.all([
+    const [profiles, settings, t] = await Promise.all([
         api<Schemas['AIProfile'][]>('/ai/profiles'),
-        api<Schemas['AIProvider'][]>('/ai/providers'),
         api<Schemas['AISettings']>('/ai/settings'),
         getT(),
     ]);
@@ -63,12 +62,7 @@ export default async function AIProfilesPage() {
                     </AlertDescription>
                 </Alert>
             )}
-            <ProfilesTable
-                profiles={profiles.data}
-                providers={providers.data}
-                settings={settings.data}
-                canManage={canManage}
-            />
+            <ProfilesTable profiles={profiles.data} canManage={canManage} />
         </>
     );
 }

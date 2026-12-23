@@ -42,6 +42,7 @@ const apiKeys: Messages['apiKeys'] = {
         expiresAfter: 'Caduca a los (días)',
         expiresHint: 'Déjelo vacío para una clave que no caduque.',
         scopes: 'Permisos',
+        search: 'Buscar un permiso',
     },
     /** What each permission allows; the same keys as the API's catalogue. */
     permissions: {
@@ -50,8 +51,9 @@ const apiKeys: Messages['apiKeys'] = {
         'iys.manage':
             'Cambiar los ajustes de İYS y aprobar o cancelar las comunicaciones a İYS',
         'ai.manage':
-            'Conectar proveedores de IA y editar precios, configuración y perfiles de IA',
-        'ai.read': 'Ver proveedores, modelos, precios y perfiles de IA',
+            'Editar los perfiles de IA y, para las personas elegidas por el propietario, la configuración de IA',
+        'ai.read':
+            'Ver la configuración de IA, los perfiles y el uso de créditos',
         'api_keys.manage': 'Crear y revocar claves de API',
         'audit.read': 'Ver el registro de auditoría',
         'automations.manage':
@@ -105,6 +107,18 @@ const apiKeys: Messages['apiKeys'] = {
         'templates.read': 'Ver plantillas de mensajes',
         'users.manage': 'Invitar usuarios, cambiar roles y desactivar cuentas',
         'webhooks.manage': 'Gestionar webhooks salientes',
+        'approvals.manage': 'Decidir sobre las solicitudes de aprobación',
+        'quick_replies.read': 'Ver y usar las respuestas rápidas del equipo',
+        'quick_replies.manage': 'Crear, editar y eliminar respuestas rápidas',
+        'departments.read': 'Ver los departamentos y sus miembros',
+        'departments.manage':
+            'Crear y modificar departamentos, miembros y enrutamiento',
+        'conversations.transfer':
+            'Transferir conversaciones entre departamentos',
+        'conversations.route':
+            'Elegir el departamento de una conversación (clasificador externo)',
+        'tickets.read': 'Ver los tickets',
+        'tickets.manage': 'Crear y modificar tickets',
     },
 };
 export default apiKeys;

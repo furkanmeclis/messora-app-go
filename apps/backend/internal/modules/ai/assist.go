@@ -10,8 +10,7 @@ import (
 // The in-panel assistant's model calls (docs/ASSISTANT.md). They always
 // use Messora's keys (the assistant's provider and model of the platform
 // settings, else the platform default) and are paid with the workspace's
-// AI credits; the company's AI switch and monthly budget apply as to
-// every other AI call. Each call is one ai_usage row of purpose
+// AI credits; the company's AI switch applies as to every other AI call. Each call is one ai_usage row of purpose
 // assistant.
 
 // assistStepTimeout bounds one model call of the assistant (the loop has
@@ -19,8 +18,7 @@ import (
 const assistStepTimeout = 2 * time.Minute
 
 // AssistantReady reports why the assistant cannot answer now (nil: it
-// can): AI switched off, not in the plan, the monthly budget or the
-// credits used up, or no key/model chosen. The model is always SystemName: the
+// can): AI switched off, not in the plan, the credits used up, or no key/model chosen. The model is always SystemName: the
 // platform's model is not shown.
 func (s *Service) AssistantReady(ctx context.Context) (model string, err error) {
 	if _, err := s.assistRoute(ctx); err != nil {
@@ -30,7 +28,7 @@ func (s *Service) AssistantReady(ctx context.Context) (model string, err error) 
 }
 
 // assistRoute resolves the assistant's key and model and checks the
-// company switch, the plan, the budget and the credits.
+// company switch, the plan and the credits.
 func (s *Service) assistRoute(ctx context.Context) (route, error) {
 	st, err := s.Settings(ctx)
 	if err != nil {
@@ -45,11 +43,6 @@ func (s *Service) assistRoute(ctx context.Context) (route, error) {
 	}
 	if err := plan.Require(entitlements.AIAssistant); err != nil {
 		return route{}, NotInPlan("the AI assistant is not included in the workspace's plan", err)
-	}
-	if b, err := s.budgetOf(ctx, s.q, st); err != nil {
-		return route{}, err
-	} else if b.Exceeded {
-		return route{}, &Error{Kind: KindBudgetExceeded, Message: "the workspace's monthly AI budget is used up"}
 	}
 	def, err := s.PlatformDefaults(ctx)
 	if err != nil {
@@ -76,7 +69,7 @@ func (s *Service) Assist(ctx context.Context, req Request, onText func(string)) 
 	}
 	if err == nil {
 		var cfg ProviderConfig
-		if cfg, err = s.routeConfig(rt); err == nil {
+		if cfg, err = s.platformConfig(*rt.platform); err == nil {
 			var client Client
 			if client, err = NewClient(cfg); err == nil {
 				r := req

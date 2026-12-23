@@ -345,8 +345,8 @@ func TestDepartmentProfileAnswers(t *testing.T) {
 
 	h.useAIEmulator()
 	h.svc.inbox.SetDebounce(0)
-	fake := h.aiProvider(owner, "fake", "Fake", aiKey)
-	h.enableAI(owner, fake["id"].(string), "fake-small")
+	h.platformAI("fake-small")
+	h.enableAI(owner)
 	profile := func(name string, number any) string {
 		r := h.do(call{method: "POST", path: "/api/v1/ai/profiles", token: owner, body: map[string]any{"name": name, "phone_number_id": number,
 			"auto_reply": true, "status": "active", "system_prompt": name, "disclosure_mode": "off"}})

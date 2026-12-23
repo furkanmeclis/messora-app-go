@@ -727,12 +727,12 @@ export interface paths {
         };
         /**
          * Company AI settings
-         * @description The master switch (while `enabled` is false every AI request fails with AI_DISABLED), the default of the company's own AI connections, and the texts the AI uses to disclose itself and to explain data sharing. Without a usable own connection every call uses Messora AI (`system_ai_available`), paid with AI credits; its model is chosen by Messora and never shown.
+         * @description The master switch (while `enabled` is false every AI request fails with AI_DISABLED), the limits and the texts the AI uses to disclose itself and to explain data sharing. Every call uses Messora AI (`system_ai_available`), paid with AI credits; its provider and model are chosen by Messora and never shown. `can_edit` tells whether the caller may change the settings.
          */
         get: operations['getAISettings'];
         /**
          * Change the company AI settings
-         * @description `default_provider_id` is one of the company's own connections (/ai/providers) with its `default_model`; null with an empty model is Messora AI.
+         * @description Only the owner and the people the owner chose (PUT /ai/settings/editors) may change them; others get 403 AI_SETTINGS_NOT_EDITOR.
          */
         put: operations['updateAISettings'];
         post?: never;
@@ -742,7 +742,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    '/ai/providers': {
+    '/ai/settings/editors': {
         parameters: {
             query?: never;
             header?: never;
@@ -750,122 +750,15 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Connected AI providers
-         * @description API keys are never returned; `key_last4` identifies the key.
+         * Who may change the AI settings
+         * @description The members who can open the AI settings (permission ai.read), and which of them may change them. The owner always may.
          */
-        get: operations['listAIProviders'];
-        put?: never;
+        get: operations['listAISettingsEditors'];
         /**
-         * Connect an AI provider
-         * @description Stores the key encrypted and checks it right away (free calls: the model list, or DeepSeek's balance); the outcome is the `status`. `base_url` is only accepted for DeepSeek and OpenAI-compatible endpoints and must be https.
+         * Choose who may change the AI settings
+         * @description Replaces the chosen members; only the owner may (403 AI_SETTINGS_OWNER_ONLY). Everybody named must be an active member who can open the AI settings.
          */
-        post: operations['createAIProvider'];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    '/ai/providers/{providerId}': {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                providerId: components['parameters']['ProviderId'];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Remove a provider and its models
-         * @description Profiles using it fall back to the company default; a deleted default is cleared.
-         */
-        delete: operations['deleteAIProvider'];
-        options?: never;
-        head?: never;
-        /**
-         * Rename, rotate the key, change the endpoint or disable a provider
-         * @description A new key or endpoint is checked immediately. An empty `base_url` removes the override.
-         */
-        patch: operations['updateAIProvider'];
-        trace?: never;
-    };
-    '/ai/providers/{providerId}/check': {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                providerId: components['parameters']['ProviderId'];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Check the stored key again */
-        post: operations['checkAIProvider'];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    '/ai/providers/{providerId}/sync': {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                providerId: components['parameters']['ProviderId'];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Refresh the provider's model list now
-         * @description The list is also refreshed daily. Models the provider no longer lists are removed.
-         */
-        post: operations['syncAIModels'];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    '/ai/models': {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Models of the company's own AI connections with today's prices
-         * @description Empty without own connections, or when the plan does not include own AI keys: Messora AI's model is never listed. Limits and capabilities as each provider's list endpoint reports them; `null` means the provider does not say (unknown). `price` is the price row valid today, or null when none matches.
-         */
-        get: operations['listAIModels'];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    '/ai/prices': {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * AI price table (per 1M tokens)
-         * @description No provider publishes prices through an API. Rows come from the shipped seed (unconfirmed), a LiteLLM import (unconfirmed) or a platform admin; `confirmed` rows were checked. The table is managed by Messora; a company sees the rows of the providers it has its own connections to (none without own AI keys).
-         */
-        get: operations['listAIPrices'];
-        put?: never;
+        put: operations['updateAISettingsEditors'];
         post?: never;
         delete?: never;
         options?: never;
@@ -926,8 +819,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * AI usage and cost between two dates
-         * @description Requests, generated replies, tokens, cost (USD), failed requests, average latency and the handoff rate (AI escalations divided by conversations the AI answered) between `from` (inclusive) and `to` (exclusive), in total and grouped by `group_by`. Rows of the `campaign` group without a campaign are AI work outside campaigns ("kampanya dışı"). Calls paid with AI credits (Messora AI) are one row of the `model` and `provider` groups: key `messora_ai`, label `Messora AI`. Also returns the month's spend against the monthly AI budget. The `department` group (Departments mode) has the department a routing call named (empty = none), labelled with the department's name; `purpose` narrows everything to one purpose (`route`: the routing calls, whose `unsure_count` counts answers below the confidence threshold).
+         * AI usage and credits between two dates
+         * @description Requests, generated replies, AI credits, failed requests, average latency and the handoff rate (AI escalations divided by conversations the AI answered) between `from` (inclusive) and `to` (exclusive), in total and grouped by `group_by`. Rows of the `campaign` group without a campaign are AI work outside campaigns ("kampanya dışı"). The `department` group (Departments mode) has the department a routing call named (empty = none), labelled with the department's name; `purpose` narrows everything to one purpose (`route`: the routing calls, whose `unsure_count` counts answers below the confidence threshold).
          */
         get: operations['getAIUsageSummary'];
         put?: never;
@@ -951,7 +844,7 @@ export interface paths {
         put?: never;
         /**
          * Run a sample conversation through the profile
-         * @description Sends the conversation with the profile's instructions and reply schema to its model and returns the structured reply. Nothing is sent to a customer; the request is recorded in AI usage with purpose `test`. Fails with AI_DISABLED while AI is off.
+         * @description Sends the conversation with the profile's instructions and reply schema to Messora AI and returns the structured reply. Nothing is sent to a customer; the request is recorded in AI usage with purpose `test`. Fails with AI_DISABLED while AI is off.
          */
         post: operations['testAIProfile'];
         delete?: never;
@@ -17436,22 +17329,6 @@ export interface components {
             base_url?: string;
             enabled?: boolean;
         };
-        AIProviderResponse: {
-            data: components['schemas']['AIProvider'];
-            meta: components['schemas']['Meta'];
-        };
-        AIProviderListResponse: {
-            data: components['schemas']['AIProvider'][];
-            meta: components['schemas']['Meta'];
-        };
-        AIModelSync: {
-            /** @description Models now in the catalogue for this provider. */
-            models: number;
-        };
-        AIModelSyncResponse: {
-            data: components['schemas']['AIModelSync'];
-            meta: components['schemas']['Meta'];
-        };
         /** @description null = the provider does not report it (unknown). */
         AICapabilities: {
             tools: boolean | null;
@@ -17461,10 +17338,10 @@ export interface components {
         };
         AIModel: {
             /**
-             * @description tenant: the company's own key (no credits); platform: Messora's key (the platform admin panel only).
+             * @description Always platform: Messora's key.
              * @enum {string}
              */
-            key_source: 'tenant' | 'platform';
+            key_source: 'platform';
             /** Format: uuid */
             provider_id: string;
             provider_name: string;
@@ -17480,10 +17357,6 @@ export interface components {
             /** Format: date-time */
             synced_at: string;
             price: components['schemas']['AIPrice'] | null;
-        };
-        AIModelListResponse: {
-            data: components['schemas']['AIModel'][];
-            meta: components['schemas']['Meta'];
         };
         /** @description Per-1M prices as decimal strings; a missing rate keeps the row's. */
         AIRates: {
@@ -17612,51 +17485,52 @@ export interface components {
         AISettings: {
             /** @description Master switch; while off no AI work runs. */
             enabled: boolean;
-            /**
-             * Format: uuid
-             * @description One of the company's own connections; null = Messora AI.
-             */
-            default_provider_id: string | null;
-            /** @description The model of the own connection; empty with Messora AI. */
-            default_model: string;
-            /** @description Whether Messora AI (Messora's key, paid with AI credits) can be used. */
+            /** @description Whether Messora AI (paid with AI credits) can be used now. */
             system_ai_available: boolean;
+            /** @description Whether the caller may change the settings (the owner and the people the owner chose). */
+            can_edit: boolean;
             disclosure: components['schemas']['AITexts'];
             data_sharing_notice: components['schemas']['AITexts'];
             /** @description AI requests per conversation and hour; above it the conversation goes to a person. */
             max_replies_per_hour: number;
             /** @description Recent messages an AI turn sees. */
             context_messages: number;
-            /** @description Monthly AI budget in USD (calendar month, UTC); null = none. When used up, AI auto replies pause (escalation ai_budget). */
-            monthly_budget: string | null;
             /** @description Whether the AI classifies the first free-text reply to a campaign as positive, negative or neutral (the recipient's reaction, source ai). The attribution window is the campaign protection setting attribution_days. */
             classify_campaign_replies: boolean;
-            /** @description Whether the fake provider kind can be connected (development and test only). */
-            fake_provider_available: boolean;
         };
         UpdateAISettingsRequest: {
             enabled: boolean;
-            /**
-             * Format: uuid
-             * @description One of the company's own connections (/ai/providers); null = Messora AI.
-             */
-            default_provider_id: string | null;
-            /** @description Required with an own connection, empty without one. */
-            default_model: string;
             disclosure: components['schemas']['AITexts'];
             data_sharing_notice: components['schemas']['AITexts'];
             /** @description Default 20. */
             max_replies_per_hour?: number;
             /** @description Default 20. */
             context_messages?: number;
-            /** @description USD; an empty string removes the budget. Left out or null: unchanged. */
-            monthly_budget?: string | null;
             /** @description Default false. Left out: unchanged. */
             classify_campaign_replies?: boolean;
         };
         AISettingsResponse: {
             data: components['schemas']['AISettings'];
             meta: components['schemas']['Meta'];
+        };
+        AISettingsEditor: {
+            /** Format: uuid */
+            user_id: string;
+            name: string;
+            email: string;
+            role_key: string;
+            /** @description The owner may always change the settings. */
+            owner: boolean;
+            /** @description May change the AI settings. */
+            editor: boolean;
+        };
+        AISettingsEditorListResponse: {
+            data: components['schemas']['AISettingsEditor'][];
+            meta: components['schemas']['Meta'];
+        };
+        UpdateAISettingsEditorsRequest: {
+            /** @description The members besides the owner who may change the AI settings; empty = only the owner. */
+            user_ids: string[];
         };
         AIHandoff: {
             /** @description Always true and not editable — Meta requires a quick path to a person when the customer asks. */
@@ -17707,12 +17581,16 @@ export interface components {
             system_prompt: string;
             /**
              * Format: uuid
-             * @description One of the company's own connections; null = the company default.
+             * @deprecated
+             * @description Always null (kept for the released mobile app): Messora AI answers.
              */
             provider_id: string | null;
-            /** @description The own connection's model; null = the company default. */
+            /**
+             * @deprecated
+             * @description Always null (kept for the released mobile app).
+             */
             model: string | null;
-            /** @description Messora AI answers now (paid with AI credits): neither the profile nor the company default has a usable connection of the company. */
+            /** @description Always true: Messora AI answers, paid with AI credits. */
             system_ai: boolean;
             auto_reply: boolean;
             handoff: components['schemas']['AIHandoff'];
@@ -17735,10 +17613,14 @@ export interface components {
             system_prompt?: string;
             /**
              * Format: uuid
-             * @description One of the company's own connections; null = the company default.
+             * @deprecated
+             * @description Only null: a workspace does not choose an AI provider (422).
              */
             provider_id?: string | null;
-            /** @description A model of the own connection; not accepted without one. */
+            /**
+             * @deprecated
+             * @description Only null: a workspace does not choose an AI model (422).
+             */
             model?: string | null;
             auto_reply?: boolean;
             handoff?: components['schemas']['AIHandoff'];
@@ -17769,21 +17651,6 @@ export interface components {
             /** @enum {string} */
             language?: 'tr' | 'en';
         };
-        /** @description Tokens of a call with the company's own key; every field is null for Messora AI. */
-        AIUsageTokens: {
-            /** Format: int64 */
-            input_tokens: number | null;
-            /** Format: int64 */
-            cached_input_tokens: number | null;
-            /** Format: int64 */
-            cache_write_tokens: number | null;
-            /** Format: int64 */
-            cache_write_1h_tokens: number | null;
-            /** Format: int64 */
-            output_tokens: number | null;
-            /** Format: int64 */
-            reasoning_tokens: number | null;
-        };
         AIReply: {
             reply: string;
             confidence: number;
@@ -17796,36 +17663,16 @@ export interface components {
         };
         AITestResult: {
             reply: components['schemas']['AIReply'] | null;
-            /** @description The raw model output. */
+            /** @description The raw answer. */
             text: string;
             /**
-             * @description tenant: the company's own key; platform: Messora AI, paid with AI credits.
-             * @enum {string}
-             */
-            key_source: 'tenant' | 'platform';
-            /** @description `Messora AI` for calls paid with AI credits. */
-            model: string;
-            /**
-             * Format: uuid
-             * @description The company's own connection; null with Messora AI.
-             */
-            provider_id: string | null;
-            /** @description `Messora AI` for calls paid with AI credits. */
-            provider_name: string;
-            usage: components['schemas']['AIUsageTokens'];
-            /** @description Cost at today's price; null when no price matches the model and for Messora AI. */
-            cost: string | null;
-            currency: string | null;
-            /**
              * Format: double
-             * @description AI credits charged for Messora AI; null with the company's own key.
+             * @description AI credits charged.
              */
-            credits: number | null;
-            /** @description A rate was missing and the input price was used instead. */
-            estimated: boolean;
+            credits: number;
             /** Format: int64 */
             latency_ms: number;
-            /** @description The full instructions sent to the model (company prompt plus platform rules). */
+            /** @description The full instructions sent to the AI (company prompt plus platform rules). */
             instructions: string;
         };
         AITestResultResponse: {
@@ -18148,7 +17995,7 @@ export interface components {
         VerifyContactFieldsRequest: {
             fields: string[];
         };
-        /** @description Tokens and cost are those of requests with the company's own keys; they are null when every request went to Messora AI, which is paid with AI credits. */
+        /** @description What the workspace used of Messora AI: requests and the AI credits they cost. Provider, model, tokens and money are Messora's and are never part of an answer to a workspace. */
         AIUsageTotals: {
             /** Format: int64 */
             requests: number;
@@ -18159,19 +18006,9 @@ export interface components {
             replies: number;
             /** Format: int64 */
             failed: number;
-            /** Format: int64 */
-            input_tokens: number | null;
-            /** Format: int64 */
-            output_tokens: number | null;
-            /** Format: int64 */
-            cached_tokens: number | null;
-            /** Format: int64 */
-            cache_write_tokens: number | null;
-            /** @description USD (requests priced in another currency are left out). */
-            cost: string | null;
             /**
              * Format: double
-             * @description AI credits charged for Messora AI.
+             * @description AI credits charged.
              */
             credits: number;
             avg_latency_ms: number;
@@ -18182,7 +18019,7 @@ export interface components {
             unsure_count: number;
         };
         AIUsageGroup: components['schemas']['AIUsageTotals'] & {
-            /** @description The model (kind/model), provider id, `messora_ai` (calls paid with AI credits, for the model and provider groups), purpose, campaign id (empty = outside campaigns) or day (YYYY-MM-DD). */
+            /** @description The purpose, campaign id (empty = outside campaigns) or day (YYYY-MM-DD). */
             key: string;
             label: string;
         };
@@ -18192,8 +18029,6 @@ export interface components {
             /** Format: date-time */
             to: string;
             group_by: string;
-            /** @enum {string} */
-            currency: 'USD';
             totals: components['schemas']['AIUsageTotals'];
             /**
              * Format: int64
@@ -18208,8 +18043,11 @@ export interface components {
             /** @description escalations / ai_conversations (null without AI conversations). */
             handoff_rate: number | null;
             groups: components['schemas']['AIUsageGroup'][];
-            budget: components['schemas']['AIBudget'];
         };
+        /**
+         * @deprecated
+         * @description A monthly budget in USD for own AI keys, which workspaces no longer have; never sent.
+         */
         AIBudget: {
             /** @description USD; null = no budget. */
             limit: string | null;
@@ -19345,7 +19183,7 @@ export interface components {
             note?: string;
         };
         /**
-         * @description ai_budget: the company's monthly AI budget (own keys) is used up; ai_credits: its AI credits (Messora's keys) are used up; extension_inactive: the AI agents extension is not active (reason_detail: its state: not_installed, not_entitled, paused, requires_inactive).
+         * @description ai_budget: older records only (a monthly budget was used up); ai_credits: the company's AI credits are used up; extension_inactive: the AI agents extension is not active (reason_detail: its state: not_installed, not_entitled, paused, requires_inactive).
          * @enum {string}
          */
         HandoffReason:
@@ -21584,9 +21422,9 @@ export interface components {
         CampaignAnalytics: {
             /** @description The template's quick reply button texts (keys for the reaction mapping). */
             quick_replies: string[];
-            /** @description AI usage attributed to the campaign (ai_usage.campaign_id: each request belongs to the campaign that reached the contact last on the number within the attribution window, never to two), per currency; the same rows as the campaign group of GET /ai/usage/summary. Empty without AI usage. */
+            /** @description AI usage attributed to the campaign (ai_usage.campaign_id: each request belongs to the campaign that reached the contact last on the number within the attribution window, never to two); the same rows as the campaign group of GET /ai/usage/summary. Empty without AI usage. */
             ai_cost: {
-                /** @description USD; requests without a price count under USD with no cost. */
+                /** @description Always USD. */
                 currency: string;
                 cost: string | null;
                 /** Format: int64 */
@@ -21610,7 +21448,7 @@ export interface components {
                  */
                 credits: number;
             }[];
-            /** @description Meta estimate + AI cost of the company's own keys (the campaign's operating cost) when they share a currency. Messora AI is paid with AI credits and not part of it. */
+            /** @description The Meta estimate. AI is paid with AI credits and not part of it. */
             total_cost?: string | null;
             counts: {
                 [key: string]: number;
@@ -23871,7 +23709,7 @@ export interface components {
             meta: components['schemas']['Meta'];
         };
         /**
-         * @description custom_smtp: the company's own SMTP server; byo_ai_keys: the company's own AI keys; custom_domain: its own domain; public_api: API keys; webhooks: outgoing webhooks; ai_agents: AI replies and AI steps; mcp_server: AI clients through the MCP endpoint; mcp_*: the MCP tool packs (docs/MCP.md); ai_assistant: the in-panel AI assistant (docs/ASSISTANT.md).
+         * @description custom_smtp: the company's own SMTP server; byo_ai_keys: no effect any more (every company uses Messora AI); custom_domain: its own domain; public_api: API keys; webhooks: outgoing webhooks; ai_agents: AI replies and AI steps; mcp_server: AI clients through the MCP endpoint; mcp_*: the MCP tool packs (docs/MCP.md); ai_assistant: the in-panel AI assistant (docs/ASSISTANT.md).
          * @enum {string}
          */
         PlanFeature:
@@ -30509,7 +30347,7 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
-    listAIProviders: {
+    listAISettingsEditors: {
         parameters: {
             query?: never;
             header?: never;
@@ -30518,19 +30356,19 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Providers */
+            /** @description Members */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    'application/json': components['schemas']['AIProviderListResponse'];
+                    'application/json': components['schemas']['AISettingsEditorListResponse'];
                 };
             };
             default: components['responses']['Error'];
         };
     };
-    createAIProvider: {
+    updateAISettingsEditors: {
         parameters: {
             query?: never;
             header?: never;
@@ -30539,153 +30377,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-                'application/json': components['schemas']['CreateAIProviderRequest'];
+                'application/json': components['schemas']['UpdateAISettingsEditorsRequest'];
             };
         };
         responses: {
-            /** @description Connected */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    'application/json': components['schemas']['AIProviderResponse'];
-                };
-            };
-            default: components['responses']['Error'];
-        };
-    };
-    deleteAIProvider: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                providerId: components['parameters']['ProviderId'];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Removed */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            default: components['responses']['Error'];
-        };
-    };
-    updateAIProvider: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                providerId: components['parameters']['ProviderId'];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                'application/json': components['schemas']['UpdateAIProviderRequest'];
-            };
-        };
-        responses: {
-            /** @description Updated */
+            /** @description Saved */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    'application/json': components['schemas']['AIProviderResponse'];
-                };
-            };
-            default: components['responses']['Error'];
-        };
-    };
-    checkAIProvider: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                providerId: components['parameters']['ProviderId'];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Checked; see status and status_detail */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    'application/json': components['schemas']['AIProviderResponse'];
-                };
-            };
-            default: components['responses']['Error'];
-        };
-    };
-    syncAIModels: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                providerId: components['parameters']['ProviderId'];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Synced */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    'application/json': components['schemas']['AIModelSyncResponse'];
-                };
-            };
-            default: components['responses']['Error'];
-        };
-    };
-    listAIModels: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Models */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    'application/json': components['schemas']['AIModelListResponse'];
-                };
-            };
-            default: components['responses']['Error'];
-        };
-    };
-    listAIPrices: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Prices */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    'application/json': components['schemas']['AIPriceListResponse'];
+                    'application/json': components['schemas']['AISettingsEditorListResponse'];
                 };
             };
             default: components['responses']['Error'];
@@ -30813,13 +30515,7 @@ export interface operations {
             query: {
                 from: string;
                 to: string;
-                group_by?:
-                    | 'model'
-                    | 'provider'
-                    | 'purpose'
-                    | 'campaign'
-                    | 'department'
-                    | 'day';
+                group_by?: 'purpose' | 'campaign' | 'department' | 'day';
                 /** @description Only the requests of this purpose. */
                 purpose?:
                     | 'reply'

@@ -209,6 +209,10 @@ const errors: Messages['errors'] = {
         'Die Verbindung über die Meta-App von Messora ist nicht verfügbar.',
     OWN_META_APP_DISABLED:
         'WhatsApp-Konten werden über Messora verbunden; nutzen Sie „Mit Meta verbinden“.',
+    AI_SETTINGS_NOT_EDITOR:
+        'Nur der Inhaber und die von ihm gewählten Personen können die KI-Einstellungen ändern.',
+    AI_SETTINGS_OWNER_ONLY:
+        'Nur der Inhaber wählt aus, wer diese Einstellungen ändern darf.',
     ONBOARDING_RUNNING:
         'Dieses Konto wird bereits verbunden; warten Sie einen Moment.',
     ONBOARDING_FINISHED:

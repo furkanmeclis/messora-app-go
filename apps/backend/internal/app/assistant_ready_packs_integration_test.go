@@ -62,7 +62,7 @@ func TestAssistantInstallsOnlyReadyPacks(t *testing.T) {
 	h.publishMarketRequiring(pack, "webhooks")
 	r := h.adminDo(call{method: "POST", path: "/ai-providers", body: map[string]any{"kind": "fake", "name": "Messora fake", "api_key": aiKey}})
 	h.expect(r, 201, "")
-	h.enableAI(owner, "", "")
+	h.enableAI(owner)
 	h.expect(h.adminDo(call{method: "PATCH", path: "/ai-settings", body: map[string]any{
 		"assistant": map[string]any{"provider_id": r.data()["id"], "model": "fake-small"}}}), 200, "")
 	detail := h.do(call{method: "GET", path: "/api/v1/extensions/" + pack, token: owner}).data()

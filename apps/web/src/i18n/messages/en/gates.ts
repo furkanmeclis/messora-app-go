@@ -43,13 +43,6 @@ const gates = {
         b2: 'Handover to a person with a summary',
         b3: 'AI steps inside your automations',
     },
-    byo_ai_keys: {
-        title: 'Your own AI keys',
-        body: 'Use your own OpenAI, Anthropic or Gemini keys instead of Messora’s AI credits.',
-        b1: 'Billing directly with your AI provider',
-        b2: 'Choose the models you prefer',
-        b3: 'No AI credit limit for your agents',
-    },
     custom_smtp: {
         title: 'Your own e-mail server',
         body: 'Send invitations and notifications from your own domain through your SMTP server.',

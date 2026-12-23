@@ -620,8 +620,6 @@ const apiTexts: ApiTexts = {
             'La clave de API no parece correcta (de 8 a 500 caracteres, sin espacios).',
         'Name is required (at most 120 characters).':
             'El nombre es obligatorio (como máximo 120 caracteres).',
-        'A provider with this name already exists.':
-            'Ya existe un proveedor con este nombre.',
         'A price for this model pattern and date already exists; edit it instead.':
             'Ya existe un precio para este patrón de modelo y fecha; edítelo.',
         'A price for this model pattern and date already exists.':
@@ -654,10 +652,14 @@ const apiTexts: ApiTexts = {
         'Between 1 and 1000 AI replies per conversation and hour.':
             'Entre 1 y 1000 respuestas de IA por conversación y hora.',
         'Between 2 and %d messages.': 'Entre 2 y {1} mensajes.',
-        'The monthly budget is an amount in USD above 0, e.g. 50 or 12.5.':
-            'El presupuesto mensual es un importe en USD superior a 0, p. ej., 50 o 12.5.',
-        "Messora's own keys cannot be DeepSeek keys; only a company can connect its own.":
-            'Las claves de Messora no pueden ser claves de DeepSeek; solo una empresa puede conectar la suya.',
+        "Messora's own keys cannot be DeepSeek keys.":
+            'Las claves de Messora no pueden ser claves de DeepSeek.',
+        'Choose active members who can open the AI settings.':
+            'Elija miembros activos que puedan abrir la configuración de IA.',
+        'Messora AI answers; a provider cannot be chosen.':
+            'Responde Messora AI; no se puede elegir un proveedor.',
+        'Messora AI answers; a model cannot be chosen.':
+            'Responde Messora AI; no se puede elegir un modelo.',
         'A DeepSeek key cannot serve Messora AI; choose another key.':
             'Una clave de DeepSeek no puede servir a Messora AI; elija otra clave.',
         'Choose the default model of the provider.':
@@ -667,7 +669,6 @@ const apiTexts: ApiTexts = {
         "Choose the assistant's model.": 'Elija el modelo del asistente.',
         "Choose the provider of the assistant's model.":
             'Elija el proveedor del modelo del asistente.',
-        'Choose the provider of the model.': 'Elija el proveedor del modelo.',
         'This number already has an AI profile.':
             'Este número ya tiene un perfil de IA.',
         'Use a model id, or a prefix ending in * (letters, digits and . _ : / @ -).':
@@ -931,8 +932,8 @@ const apiTexts: ApiTexts = {
             'El plazo de respuesta es de 1 a 720 horas.',
         'The default department must be an active department.':
             'El departamento predeterminado debe ser un departamento activo.',
-        'Group by model, provider, purpose, campaign, department or day.':
-            'Agrupa por modelo, proveedor, propósito, campaña, departamento o día.',
+        'Group by purpose, campaign, department or day.':
+            'Agrupe por finalidad, campaña, departamento o día.',
         'Unknown purpose.': 'Propósito desconocido.',
         'A department AI profile needs AI access.':
             'Un perfil de IA del departamento necesita acceso a la IA.',
@@ -1051,6 +1052,7 @@ const apiTexts: ApiTexts = {
         'ai.provider.create': 'Proveedor de IA añadido',
         'ai.provider.delete': 'Proveedor de IA eliminado',
         'ai.provider.update': 'Proveedor de IA modificado',
+        'ai.settings.editors': 'Personas de la configuración de IA modificadas',
         'ai.settings.update': 'Configuración de IA modificada',
         'api_key.create': 'Clave de API creada',
         'api_key.revoke': 'Clave de API revocada',

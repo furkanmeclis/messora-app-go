@@ -45,13 +45,6 @@ const gates: Messages['gates'] = {
         b2: 'Transferencia a una persona con un resumen',
         b3: 'Pasos de IA dentro de sus automatizaciones',
     },
-    byo_ai_keys: {
-        title: 'Sus propias claves de IA',
-        body: 'Use sus propias claves de OpenAI, Anthropic o Gemini en lugar de los créditos de IA de Messora.',
-        b1: 'Facturación directa con su proveedor de IA',
-        b2: 'Elija los modelos que prefiera',
-        b3: 'Sin límite de créditos de IA para sus agentes',
-    },
     custom_smtp: {
         title: 'Su propio servidor de correo',
         body: 'Envíe invitaciones y notificaciones desde su propio dominio a través de su servidor SMTP.',

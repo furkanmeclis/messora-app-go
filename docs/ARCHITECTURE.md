@@ -324,7 +324,6 @@ worker webhook:process (idempotent):
 | Zamanlanmış işler (`maintenance:*`, `campaign:start_due`, `campaign:reaper`, `offers:tick`, `automation:reaper`, `automation:scan`, `webhook:cleanup`, `channels:token_check`) | `default` | 2 | Bir sonraki dilimde zaten yeniden çalışır. |
 | `contacts:import_retention` (eski içe aktarmaların dosyaları ve satırları, 30 gün) | `bulk` | 2 | Bir sonraki çalışmada kalanlara devam eder. |
 | `platform:tenant_fanout` (zamanlanmış işin bir dilimini aktif her kiracı için kuyruğa alır, §11) | `critical` | 5 | Kaybolursa bütün kiracılar o dilimi kaçırır; kiracı başına task ID'si tekrarda kimseyi iki kez kuyruğa almaz. |
-| `ai:model_sync` (günlük AI model kataloğu senkronu) | `ai` | 2 | Sağlayıcı başına hata loglanır; ertesi gün tekrar çalışır. |
 | `ai:reply` (sohbette bir AI turu, bkz. docs/AI.md "Sohbet devri") | `ai` | 3 | Gelen mesaj başına en fazla bir kez gönderir veya devreder (`ai_handled_message_id`); tekrar güvenlidir. |
 | `ai:classify` (kampanya cevabının AI sınıflandırması, bkz. docs/AI.md "Maliyet ve kullanım") | `ai` | 5 | Kampanya ve kişi başına bir kayıt (`campaign_reply_classifications`, `pending` iken çalışır); sağlayıcı 429'u `Retry-After` ile tekrar denenir, diğer hatalar `failed` olarak saklanır. |
 | `ai:attribution_reconcile` (AI kullanımının kampanyaya atanması, saatlik) | `ai` | 2 | Yalnızca kampanyası boş satırları doldurur; bir sonraki saatte tekrar çalışır. |
@@ -383,7 +382,6 @@ Ayarlar `platform_settings` tablosunda `fairness` anahtarındadır (`{"tenant_sh
 | Giden webhook olay/teslim kayıtlarının temizliği | `webhook:cleanup` | 6 sa |
 | Meta'dan gelen ham webhook'ların temizliği ve silinen kişilerin bunlardan çıkarılması | `whatsapp:webhook_cleanup` | 6 sa |
 | WhatsApp erişim token'ı kontrolü | `channels:token_check` | 6 sa |
-| AI model kataloğu senkronu (etkin her sağlayıcının model listesi, bkz. docs/AI.md) | `ai:model_sync` | 24 sa |
 | AI kullanımı kampanya ataması uzlaştırması (son atama penceresi + 1 gün, kampanyası boş satırlar) | `ai:attribution_reconcile` | 1 sa |
 | 30 günden eski içe aktarmaların (bitmiş ya da hiç başlatılmamış) dosyası, hata raporu ve satırı | `contacts:import_retention` | 6 sa |
 | Arama: eski sürüm ya da bir haftalık dokümanları yeniden kurma, pencere dışı mesajları silme, üye dokümanları | `search:reconcile` | 1 sa |

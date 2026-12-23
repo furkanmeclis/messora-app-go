@@ -335,7 +335,6 @@ type Info struct {
 const (
 	ReasonNotInPlan        = "not_in_plan"
 	ReasonAIDisabled       = "ai_disabled"
-	ReasonBudgetExceeded   = "budget_exceeded"
 	ReasonCreditsExhausted = "credits_exhausted"
 	ReasonNotConfigured    = "not_configured"
 	ReasonSupportSession   = "support_session"
@@ -380,8 +379,6 @@ func reasonOf(err error) (string, bool) {
 		return ReasonNotInPlan, true
 	case ai.KindDisabled:
 		return ReasonAIDisabled, true
-	case ai.KindBudgetExceeded:
-		return ReasonBudgetExceeded, true
 	case ai.KindCreditsExhausted:
 		return ReasonCreditsExhausted, true
 	case ai.KindNotConfigured:
@@ -404,8 +401,6 @@ func refusal(err error) error {
 		return entitlements.ErrFeature(entitlements.AIAssistant)
 	case ai.KindDisabled:
 		return apperr.Conflict("AI_DISABLED", "AI is turned off for the workspace (Settings → AI)")
-	case ai.KindBudgetExceeded:
-		return apperr.Conflict("AI_BUDGET_EXCEEDED", "The workspace's monthly AI budget is used up")
 	case ai.KindCreditsExhausted:
 		return apperr.PaymentRequired("AI_CREDITS_EXHAUSTED", "The workspace's AI credits are used up")
 	case ai.KindNotConfigured:

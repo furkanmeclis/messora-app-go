@@ -239,10 +239,6 @@ const plans: Messages['plans'] = {
         ownFallback:
             'Mientras no se haya elegido ninguna clave propia, o si la clave elegida está desactivada, se usa Messora AI y se contabilizan créditos de IA.',
     },
-    metaRates: {
-        publicJson:
-            'La tarifa actual también se publica como JSON (sin iniciar sesión): {url}',
-    },
     gate: {
         apiKeys:
             'La API pública no forma parte de su plan. Las claves de API requieren el plan Growth o superior.',

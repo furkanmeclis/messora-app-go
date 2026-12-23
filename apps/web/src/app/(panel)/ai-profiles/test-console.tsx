@@ -327,40 +327,12 @@ function TestResult({
                 </pre>
             )}
             <div className="space-y-1 border-t pt-2 text-xs text-muted-foreground">
-                <p>
-                    {result.key_source === 'platform' ? (
-                        t('ai.system.name')
-                    ) : (
-                        <>
-                            {result.provider_name} ·{' '}
-                            <span className="font-mono">{result.model}</span>
-                        </>
-                    )}{' '}
-                    · {t('ai.test.latency', { ms: result.latency_ms })}
+                <p>{t('ai.test.latency', { ms: result.latency_ms })}</p>
+                <p data-testid="ai-test-credits">
+                    {t('ai.test.credits', {
+                        credits: formatCredits(result.credits, locale),
+                    })}
                 </p>
-                {result.key_source === 'platform' ? (
-                    <p data-testid="ai-test-credits">
-                        {t('ai.test.credits', {
-                            credits: formatCredits(result.credits ?? 0, locale),
-                        })}
-                    </p>
-                ) : (
-                    <>
-                        <p>
-                            {t('ai.test.usage', {
-                                input: result.usage.input_tokens ?? 0,
-                                cached: result.usage.cached_input_tokens ?? 0,
-                                output: result.usage.output_tokens ?? 0,
-                            })}
-                        </p>
-                        <p>
-                            {t('ai.test.cost')}:{' '}
-                            {result.cost
-                                ? `${result.cost} ${result.currency ?? ''}${result.estimated ? ` (${t('ai.test.estimated')})` : ''}`
-                                : t('ai.test.noPrice')}
-                        </p>
-                    </>
-                )}
                 <details>
                     <summary className="cursor-pointer">
                         {t('ai.test.instructions')}

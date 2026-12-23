@@ -145,18 +145,7 @@ func TestSensitiveFieldsAreRefused(t *testing.T) {
 	}
 }
 
-func TestBudget(t *testing.T) {
-	cases := []struct {
-		limit, spent string
-		want         bool
-	}{
-		{"", "100", false}, {"50", "49.999999", false}, {"50", "50", true}, {"50", "50.000001", true}, {"12.5", "0", false}, {"x", "9", false},
-	}
-	for _, c := range cases {
-		if got := OverBudget(c.limit, c.spent); got != c.want {
-			t.Errorf("OverBudget(%q, %q) = %v", c.limit, c.spent, got)
-		}
-	}
+func TestMonthStart(t *testing.T) {
 	if m := MonthStart(time.Date(2026, 11, 30, 23, 59, 0, 0, time.FixedZone("TRT", 3*3600))); !m.Equal(time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)) {
 		t.Errorf("month start %v", m)
 	}

@@ -14,7 +14,7 @@ import (
 )
 
 // Usage summary groups.
-var usageGroups = []string{"model", "provider", "purpose", "campaign", "department", "day"}
+var usageGroups = []string{"purpose", "campaign", "department", "day"}
 
 // maxUsageRange bounds a summary's date range.
 const maxUsageRange = 400 * 24 * time.Hour
@@ -36,7 +36,6 @@ type UsageSummary struct {
 	// conversations).
 	HandoffRate *float64
 	Groups      []UsageGroup
-	Budget      Budget
 }
 
 // Summary computes the usage metrics of [from, to) grouped by groupBy in
@@ -51,7 +50,7 @@ func (s *Service) SummaryOf(ctx context.Context, from, to time.Time, groupBy, tz
 		groupBy = "day"
 	}
 	if !slices.Contains(usageGroups, groupBy) {
-		return UsageSummary{}, &FieldError{"group_by", "Group by model, provider, purpose, campaign, department or day."}
+		return UsageSummary{}, &FieldError{"group_by", "Group by purpose, campaign, department or day."}
 	}
 	var only *string
 	if purpose != "" {
@@ -76,8 +75,6 @@ func (s *Service) SummaryOf(ctx context.Context, from, to time.Time, groupBy, tz
 	}
 	if len(tot) == 1 {
 		out.Totals = tot[0]
-	} else {
-		out.Totals.Cost = "0"
 	}
 	out.AIConversations = out.Totals.AiConversations
 	if out.Escalations, err = s.q.CountAIEscalations(ctx, db.CountAIEscalationsParams{FromAt: from, ToAt: to}); err != nil {
@@ -98,11 +95,10 @@ func (s *Service) SummaryOf(ctx context.Context, from, to time.Time, groupBy, tz
 	for _, r := range rows {
 		out.Groups = append(out.Groups, UsageGroup{Key: r.Key, Label: labels[r.Key], Row: r})
 	}
-	out.Budget, err = s.BudgetStatus(ctx)
-	return out, err
+	return out, nil
 }
 
-// usageLabels names the group keys: provider and campaign names; other
+// usageLabels names the group keys: campaign and department names; other
 // keys are their own label. An empty campaign key is AI work outside
 // campaigns.
 func (s *Service) usageLabels(ctx context.Context, groupBy string, rows []db.AIUsageSummaryRow) (map[string]string, error) {
@@ -111,23 +107,6 @@ func (s *Service) usageLabels(ctx context.Context, groupBy string, rows []db.AIU
 		labels[r.Key] = r.Key
 	}
 	switch groupBy {
-	case "model":
-		if _, ok := labels[SystemKey]; ok {
-			labels[SystemKey] = SystemName
-		}
-	case "provider":
-		if _, ok := labels[SystemKey]; ok {
-			labels[SystemKey] = SystemName
-		}
-		ps, err := s.q.ListAIProviders(ctx)
-		if err != nil {
-			return nil, err
-		}
-		for _, p := range ps {
-			if _, ok := labels[p.ID.String()]; ok {
-				labels[p.ID.String()] = p.Name
-			}
-		}
 	case "campaign":
 		var ids []uuid.UUID
 		for _, r := range rows {
@@ -166,21 +145,11 @@ func (s *Service) usageLabels(ctx context.Context, groupBy string, rows []db.AIU
 	return labels, nil
 }
 
-// totalsToAPI leaves tokens and cost null when every call was one of Messora
-// AI: a company reads its credits only.
+// totalsToAPI is what a company reads of its usage: requests and credits,
+// never the model, tokens or cost.
 func totalsToAPI(r db.AIUsageSummaryRow) api.AIUsageTotals {
-	out := api.AIUsageTotals{Requests: r.Requests, Replies: r.Replies, Failed: r.Failed,
+	return api.AIUsageTotals{Requests: r.Requests, Replies: r.Replies, Failed: r.Failed,
 		Credits: CreditsToAPI(r.Credits), AvgLatencyMs: float32(r.AvgLatencyMs), UnsureCount: r.UnsureCount}
-	if r.Requests > 0 && r.OwnRequests == 0 {
-		return out
-	}
-	cost := trimZeros(r.Cost)
-	if cost == "" {
-		cost = "0"
-	}
-	out.InputTokens, out.OutputTokens, out.CachedTokens = &r.InputTokens, &r.OutputTokens, &r.CachedTokens
-	out.CacheWriteTokens, out.Cost = &r.CacheWriteTokens, &cost
-	return out
 }
 
 // CreditsToAPI converts millicredits to AI credits.
@@ -203,16 +172,8 @@ func (h *Handler) GetAIUsageSummary(w http.ResponseWriter, r *http.Request, p ap
 		h.fail(w, r, err)
 		return
 	}
-	out := api.AIUsageSummary{From: sum.From, To: sum.To, GroupBy: sum.GroupBy, Currency: "USD", Totals: totalsToAPI(sum.Totals),
-		AiConversations: sum.AIConversations, Escalations: sum.Escalations, Groups: []api.AIUsageGroup{},
-		Budget: api.AIBudget{Spent: sum.Budget.Spent, MonthStart: sum.Budget.MonthStart, Exceeded: sum.Budget.Exceeded}}
-	if out.Budget.Spent == "" {
-		out.Budget.Spent = "0"
-	}
-	if sum.Budget.Limit != "" {
-		l := sum.Budget.Limit
-		out.Budget.Limit = &l
-	}
+	out := api.AIUsageSummary{From: sum.From, To: sum.To, GroupBy: sum.GroupBy, Totals: totalsToAPI(sum.Totals),
+		AiConversations: sum.AIConversations, Escalations: sum.Escalations, Groups: []api.AIUsageGroup{}}
 	if sum.HandoffRate != nil {
 		v := float32(*sum.HandoffRate)
 		out.HandoffRate = &v
@@ -220,8 +181,7 @@ func (h *Handler) GetAIUsageSummary(w http.ResponseWriter, r *http.Request, p ap
 	for _, g := range sum.Groups {
 		t := totalsToAPI(g.Row)
 		out.Groups = append(out.Groups, api.AIUsageGroup{Key: g.Key, Label: g.Label, Requests: t.Requests, Replies: t.Replies,
-			Failed: t.Failed, InputTokens: t.InputTokens, OutputTokens: t.OutputTokens, CachedTokens: t.CachedTokens,
-			CacheWriteTokens: t.CacheWriteTokens, Cost: t.Cost, Credits: t.Credits, AvgLatencyMs: t.AvgLatencyMs, UnsureCount: t.UnsureCount})
+			Failed: t.Failed, Credits: t.Credits, AvgLatencyMs: t.AvgLatencyMs, UnsureCount: t.UnsureCount})
 	}
 	httpx.JSON(w, r, http.StatusOK, out)
 }

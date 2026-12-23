@@ -41,6 +41,7 @@ const apiKeys: Messages['apiKeys'] = {
         expiresAfter: 'Scade dopo (giorni)',
         expiresHint: 'Lasci vuoto per una chiave senza scadenza.',
         scopes: 'Ambiti',
+        search: 'Cerca un’autorizzazione',
     },
     /** What each permission allows; the same keys as the API's catalogue. */
     permissions: {
@@ -49,8 +50,8 @@ const apiKeys: Messages['apiKeys'] = {
         'iys.manage':
             'Modificare le impostazioni İYS e approvare o annullare le comunicazioni İYS',
         'ai.manage':
-            'Collegare fornitori IA, modificare prezzi, impostazioni e profili IA',
-        'ai.read': 'Visualizzare fornitori IA, modelli, prezzi e profili',
+            'Modificare i profili IA e, per le persone scelte dal proprietario, le impostazioni IA',
+        'ai.read': 'Vedere le impostazioni IA, i profili e l’uso dei crediti',
         'api_keys.manage': 'Creare e revocare chiavi API',
         'audit.read': 'Visualizzare il registro di controllo',
         'automations.manage':
@@ -103,6 +104,18 @@ const apiKeys: Messages['apiKeys'] = {
         'templates.read': 'Visualizzare i modelli di messaggio',
         'users.manage': 'Invitare utenti, cambiare ruoli e disattivare account',
         'webhooks.manage': 'Gestire i webhook in uscita',
+        'approvals.manage': 'Decidere sulle richieste di approvazione',
+        'quick_replies.read': 'Vedere e usare le risposte rapide del team',
+        'quick_replies.manage':
+            'Creare, modificare ed eliminare risposte rapide',
+        'departments.read': 'Vedere i reparti e i loro membri',
+        'departments.manage':
+            'Creare e modificare reparti, membri e instradamento',
+        'conversations.transfer': 'Trasferire conversazioni tra reparti',
+        'conversations.route':
+            'Scegliere il reparto di una conversazione (classificatore esterno)',
+        'tickets.read': 'Vedere i ticket',
+        'tickets.manage': 'Creare e modificare ticket',
     },
 };
 export default apiKeys;

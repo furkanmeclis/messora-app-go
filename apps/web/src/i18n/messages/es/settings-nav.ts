@@ -4,20 +4,18 @@ const settingsNav: Messages['settingsNav'] = {
     label: 'Secciones de configuración',
     jump: 'Ir a una página de configuración',
     groups: {
-        workspace: 'Espacio de trabajo',
-        channels: 'Canales',
+        company: 'Empresa',
+        plan: 'Plan y pagos',
+        whatsapp: 'WhatsApp',
         messaging: 'Mensajería',
         ai: 'IA',
-        developer: 'Desarrolladores',
-        email: 'Correo electrónico',
-        security: 'Seguridad',
-        notifications: 'Notificaciones',
+        integrations: 'Integraciones',
+        records: 'Registros y datos',
     },
     items: {
         approvals: 'Aprobaciones',
         iys: 'İYS',
-        general: 'General',
-        regional: 'Idioma y hora',
+        general: 'Configuración de la empresa',
         team: 'Equipo y roles',
         plan: 'Plan y uso',
         billing: 'Facturación',
@@ -29,20 +27,15 @@ const settingsNav: Messages['settingsNav'] = {
         'campaign-protection': 'Protección de campañas',
         'quiet-hours': 'Horas de silencio',
         'template-defaults': 'Valores predeterminados de plantillas',
-        library: 'Biblioteca multimedia',
         'quick-replies': 'Respuestas rápidas',
         'ai-settings': 'Configuración de IA',
-        'ai-profiles': 'Perfiles de IA',
-        'ai-providers': 'Proveedores',
-        'ai-models': 'Modelos',
         'ai-usage': 'Uso',
         'api-keys': 'Claves de API',
         webhooks: 'Webhooks',
         mcp: 'Aplicaciones conectadas (MCP)',
-        'api-docs': 'Referencia de la API',
         email: 'Servidor de correo electrónico',
-        security: 'Verificación en dos pasos y sesiones',
         'audit-log': 'Registro de auditoría',
+        'failed-jobs': 'Tareas fallidas',
         privacy: 'Datos y privacidad',
         notifications: 'Notificaciones predeterminadas',
     },
@@ -63,18 +56,9 @@ const settingsNav: Messages['settingsNav'] = {
                 'Clientes de IA como Claude, ChatGPT y Cursor que trabajan en este espacio de trabajo en su nombre.',
         },
         general: {
-            title: 'General',
-            description: 'El nombre y el logotipo de su organización.',
-        },
-        regional: {
-            title: 'Idioma y hora',
+            title: 'Configuración de la empresa',
             description:
-                'Valores predeterminados para los nuevos miembros: idioma, zona horaria y formatos de fecha y hora.',
-        },
-        security: {
-            title: 'Verificación en dos pasos y sesiones',
-            description:
-                'Qué roles deben usar la autenticación en dos pasos y cuánto dura una sesión.',
+                'Nombre y logotipo de la empresa, idioma y hora, reglas de inicio de sesión.',
         },
         plan: {
             title: 'Plan y uso',
@@ -97,7 +81,7 @@ const settingsNav: Messages['settingsNav'] = {
         consent: {
             title: 'Consentimiento y baja',
             description:
-                'Palabras de baja y de reactivación, confirmaciones y cómo se trata el consentimiento desconocido.',
+                'Quién recibe mensajes de marketing, cómo se dan de baja los clientes y cómo vuelven.',
         },
         'campaign-protection': {
             title: 'Protección de campañas',
@@ -114,11 +98,6 @@ const settingsNav: Messages['settingsNav'] = {
             description:
                 'Con qué empieza una plantilla nueva en el editor de plantillas: idioma, categoría y pie.',
         },
-        library: {
-            title: 'Biblioteca multimedia',
-            description:
-                'Si los archivos nuevos se comparten con todo el equipo de forma predeterminada.',
-        },
         'quick-replies': {
             title: 'Respuestas rápidas',
             description:
@@ -127,7 +106,11 @@ const settingsNav: Messages['settingsNav'] = {
         ai: {
             title: 'IA',
             description:
-                'Cómo funciona la IA en su espacio de trabajo: valores predeterminados, proveedores, modelos y uso.',
+                'Active la IA, fije sus límites y siga los créditos usados.',
+        },
+        'ai-usage': {
+            title: 'Uso de la IA',
+            description: 'Créditos de IA usados: por día, finalidad y campaña.',
         },
         email: {
             title: 'Correo electrónico',
@@ -143,6 +126,11 @@ const settingsNav: Messages['settingsNav'] = {
             title: 'Datos y privacidad',
             description:
                 'Solicitudes para exportar, anonimizar o eliminar todos los datos de su empresa.',
+        },
+        'failed-jobs': {
+            title: 'Tareas fallidas',
+            description:
+                'Tareas en segundo plano que no terminaron tras varios intentos. Reinténtelas o elimínelas.',
         },
         notifications: {
             title: 'Notificaciones predeterminadas',

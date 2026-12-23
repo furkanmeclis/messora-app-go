@@ -828,7 +828,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		aiHandler:           aih,
 		platformHandler:     platform.NewHandler(svc.platform, ch.AllMetaRates, aih.ListAllPrices, sys.FailedJobs(), log),
 		opsHandler: ops.NewHandler(ops.New(pool, ops.Deps{Campaigns: svc.campaigns, FailedJobs: sys.FailedJobsTotal,
-			Budget: svc.ai.BudgetStatus, AIEnabled: svc.ai.Enabled, Viewer: svc.inbox.Viewer}), log),
+			AIEnabled: svc.ai.Enabled, Viewer: svc.inbox.Viewer}), log),
 		plansHandler:       plans.NewHandler(svc.plansSvc, svc.mail, log),
 		billingHandler:     billing.NewHandler(svc.billing, log),
 		libraryHandler:     library.NewHandler(svc.library, svc.channels, log),

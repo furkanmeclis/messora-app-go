@@ -11,13 +11,9 @@ const settings: Messages['settings'] = {
         metaRates: 'Meta-Preisliste',
     },
     metaRates: {
-        managedByPlatform:
-            'Messora hält die Meta-Preisliste für jeden Workspace aktuell; daraus werden die Nachrichtenkosten berechnet.',
         title: 'Meta-Preisliste',
         description:
             'Meta veröffentlicht seine Preise pro Nachricht nur als Preisliste, nicht über eine API. Importieren Sie sie hier, damit jede kostenpflichtige Nachricht in der Währung Ihres Kontos berechnet wird; die täglichen Summen von Meta werden zum Vergleich separat abgerufen.',
-        descriptionReadOnly:
-            'Meta veröffentlicht seine Preise pro Nachricht nur als Preisliste, nicht über eine API. Jede kostenpflichtige Nachricht wird danach in der Währung Ihres Kontos berechnet; die täglichen Summen von Meta werden zum Vergleich separat abgerufen.',
         hint: 'CSV-Datei, höchstens 2 MB. Zeilen ersetzen frühere mit gleicher Währung, gleichem Markt, gleicher Kategorie, Stufe und gleichem Datum.',
         format: 'Dateiformat',
         formatHelp:

@@ -196,8 +196,8 @@ func TestAIStepWithAIOffFailsTheRun(t *testing.T) {
 func (h *harness) setupAIOnly(token string) *aiScript {
 	h.t.Helper()
 	h.useAIEmulator()
-	fake := h.aiProvider(token, "fake", "Fake", aiKey)
-	h.enableAI(token, fake["id"].(string), "fake-small")
+	h.platformAI("fake-small")
+	h.enableAI(token)
 	s := &aiScript{}
 	h.svc.ai.SetFakeScript(s.run)
 	return s

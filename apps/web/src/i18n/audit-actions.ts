@@ -39,6 +39,11 @@ const ACTIONS: [string, string, string][] = [
         'AI provider changed',
         'AI sağlayıcısı değiştirildi',
     ],
+    [
+        'ai.settings.editors',
+        'People for AI settings changed',
+        'AI ayarlarını değiştirebilenler güncellendi',
+    ],
     ['ai.settings.update', 'AI settings changed', 'AI ayarları değiştirildi'],
     ['api_key.create', 'API key created', 'API anahtarı oluşturuldu'],
     ['api_key.revoke', 'API key revoked', 'API anahtarı iptal edildi'],

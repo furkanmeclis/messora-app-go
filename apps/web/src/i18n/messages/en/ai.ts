@@ -2,14 +2,7 @@
 const ai = {
     tab: 'AI',
     title: 'AI',
-    description:
-        'Connect model providers, keep their prices and decide how the AI answers.',
-    sub: {
-        general: 'General',
-        providers: 'Providers',
-        models: 'Models & prices',
-        usage: 'Usage',
-    },
+    description: 'Decide whether AI runs and what it tells your customers.',
     kinds: {
         openai: 'OpenAI',
         anthropic: 'Anthropic',
@@ -21,29 +14,15 @@ const ai = {
     /** Messora's own AI: no provider or model name is ever shown. */
     system: {
         name: 'Messora AI',
-        default: 'Messora AI (default)',
-        hint: 'Messora AI answers without any set-up and is paid with AI credits.',
         unavailable: 'Messora AI is not available right now.',
-        ownHint:
-            'With an AI key of your own you choose the provider and the model, and no AI credits are used.',
-        addKey: 'Add an AI key',
     },
     settings: {
         title: 'Company AI settings',
         description:
             'While AI is off no AI work runs anywhere: no replies, suggestions or automation steps.',
         enabled: 'AI is on',
-        enabledHint:
-            'Turn on after connecting a provider and choosing the default model.',
         enabledHintSystem:
             'Works without any set-up: Messora AI is used and paid with AI credits.',
-        defaultModel: 'Default model',
-        defaultModelHint:
-            'Used when an AI profile does not choose its own model.',
-        chooseProvider: 'Choose a provider',
-        chooseModel: 'Choose a model',
-        noModels:
-            'No models yet. Refresh the provider’s model list on the Providers tab.',
         disclosure: 'AI disclosure',
         disclosureHint:
             'How the AI tells customers they are talking to an AI assistant.',
@@ -52,17 +31,22 @@ const ai = {
             'Explains that messages go to the AI provider and are never used for training.',
         turkish: 'Turkish',
         english: 'English',
+        chooseModel: 'Choose a model',
         saved: 'AI settings saved.',
+        editors: {
+            title: 'Who can change these settings',
+            description:
+                'The owner always can. Only the owner chooses the others.',
+            owner: 'Owner',
+            readOnly:
+                'Only the owner and the people they chose can change these settings.',
+            saved: 'The people were saved.',
+        },
         maxReplies: 'AI replies per conversation and hour',
         maxRepliesHint:
             'Rate and cost guard. Above it the conversation goes to a person.',
         contextMessages: 'Messages the AI reads',
         contextMessagesHint: 'How many recent messages one AI turn sees.',
-        budget: 'Monthly AI budget',
-        budgetHint:
-            'When the month’s AI cost reaches it, AI auto replies pause and conversations go to the team. Empty: no budget.',
-        noBudget: 'No budget',
-        budgetInvalid: 'An amount like 50 or 12.5.',
         classify: 'Classify replies to campaigns',
         classifyHint:
             'The AI reads each contact’s first written reply to a campaign as positive, negative or neutral and labels the recipient (one extra request per reply). Tapped quick replies and labels set by people are kept. The attribution window is set in Campaign protection.',
@@ -72,7 +56,7 @@ const ai = {
     usage: {
         title: 'AI usage',
         description:
-            'AI requests by model, provider, purpose and campaign: AI credits for Messora AI, tokens and cost with a key of your own.',
+            'How many AI requests were made and how many AI credits they used.',
         range: 'Period',
         ranges: {
             '7': 'Last 7 days',
@@ -82,35 +66,21 @@ const ai = {
         },
         requests: 'Requests',
         replies: 'Replies generated',
-        tokens: 'Tokens',
-        tokensHint: '{input} in · {output} out · {cached} cached',
-        cost: 'Cost',
         credits: 'AI credits',
-        creditsHint: 'Paid for Messora AI',
+        creditsHint: 'Used in this period',
         failed: 'Failed requests',
         latency: 'Average latency',
         handoffRate: 'Handoff rate',
         handoffHint:
             '{escalations} handoffs in {conversations} AI conversations',
-        dailyCost: 'Daily cost',
-        dailyCostHint: 'USD, per day.',
         dailyCredits: 'Daily AI credits',
-        dailyCreditsHint: 'Messora AI, per day.',
-        byModel: 'By model',
-        byProvider: 'By provider',
+        dailyCreditsHint: 'Credits used per day.',
         byCampaign: 'By campaign',
         byPurpose: 'By purpose',
         outsideCampaigns: 'Outside campaigns',
-        budget: 'Monthly budget',
-        budgetNone: 'No budget set',
-        budgetSpent: '{spent} of {limit} USD',
-        budgetExceeded:
-            'The monthly AI budget is used up: AI auto replies are paused until next month or a higher budget.',
         columns: {
             name: 'Name',
             requests: 'Requests',
-            tokens: 'Tokens',
-            cost: 'Cost (USD)',
             credits: 'AI credits',
             failed: 'Failed',
             latency: 'Avg. latency',
@@ -131,38 +101,10 @@ const ai = {
             route: 'Routing',
         },
         empty: 'No AI requests in this period.',
-        otherCurrency: 'Requests priced in another currency are not included.',
     },
+    /** Used by the platform admin panel. */
     providers: {
-        title: 'Providers',
-        description:
-            'API keys are stored encrypted and never shown again: only their last four characters.',
-        add: 'Add provider',
-        addTitle: 'Connect an AI provider',
-        addDescription:
-            'The key is checked right away with a free call (the model list, or DeepSeek’s balance).',
         kind: 'Provider',
-        name: 'Name',
-        namePlaceholder: 'e.g. OpenAI production',
-        apiKey: 'API key',
-        apiKeyHint: 'Stored encrypted; nobody can read it back.',
-        baseUrl: 'Custom endpoint (optional)',
-        baseUrlHint:
-            'Only for DeepSeek or an OpenAI-compatible endpoint. Must be https.',
-        create: 'Connect',
-        created: 'Provider connected.',
-        createdNotWorking:
-            'The provider is saved, but the key did not work (status: {status}). Check the key and the endpoint.',
-        empty: 'No AI provider yet',
-        emptyHint:
-            'Connect OpenAI, Anthropic, Gemini or DeepSeek with an API key.',
-        columns: {
-            name: 'Provider',
-            status: 'Key status',
-            key: 'Key',
-            models: 'Model list',
-            enabled: 'Enabled',
-        },
         status: {
             unknown: 'Not checked',
             ok: 'Working',
@@ -170,35 +112,11 @@ const ai = {
             no_balance: 'No balance',
             error: 'Error',
         },
-        keyEndsWith: 'ends in {last4}',
-        checkedAt: 'checked {time}',
-        syncedAt: 'refreshed {time}',
-        neverChecked: 'Never checked',
-        neverSynced: 'Never refreshed',
-        check: 'Check key',
-        checked: 'Key checked: {status}.',
-        sync: 'Refresh models',
-        synced: '{count} models in the catalogue.',
-        rotate: 'Rotate key',
-        rotateTitle: 'Replace the API key',
-        rotateDescription:
-            'The new key replaces the stored one and is checked immediately.',
-        newKey: 'New API key',
-        rotated: 'Key replaced.',
-        enable: 'Enable',
-        disable: 'Disable',
-        updated: 'Provider updated.',
-        delete: 'Remove',
-        deleteTitle: 'Remove {name}?',
-        deleteBody:
-            'Its models are removed from the catalogue. Profiles using it fall back to the company default.',
-        deleted: 'Provider removed.',
     },
     models: {
         title: 'Model catalogue',
         description:
             'As each provider’s list reports them. “unknown” means the provider does not say; Messora never guesses.',
-        ownOnly: 'The models of your own AI keys and their prices appear here.',
         empty: 'No models yet',
         emptyHint: 'Connect a provider and refresh its model list.',
         columns: {
@@ -267,7 +185,7 @@ const ai = {
         nav: 'AI profiles',
         title: 'AI profiles',
         description:
-            'How the AI behaves on each WhatsApp number: its instructions, model, handoff and what it may collect.',
+            'How the AI behaves on each WhatsApp number: its instructions, when it hands over and what it may collect.',
         new: 'New profile',
         empty: 'No AI profile yet',
         emptyHint:
@@ -275,12 +193,10 @@ const ai = {
         columns: {
             name: 'Profile',
             number: 'Number',
-            model: 'Model',
             autoReply: 'Auto reply',
             status: 'Status',
         },
         status: { active: 'Active', paused: 'Paused' },
-        companyDefault: 'Company default',
         noNumber: 'No number',
         aiOff: 'AI is off for the company. Profiles do nothing until it is turned on.',
         warnings: {
@@ -298,8 +214,6 @@ const ai = {
         systemPromptHint:
             'Who the AI is, what it knows about the business, its tone. Platform rules (handoff, disclosure, data collection) are added automatically.',
         tokens: '≈ {count} tokens',
-        model: 'Model',
-        provider: 'Provider',
         autoReply: 'Reply automatically',
         autoReplyHint:
             'Off: the AI only suggests replies for the team to send.',
@@ -392,10 +306,6 @@ const ai = {
         no: 'No',
         reason: 'Reason',
         extracted: 'Collected information',
-        usage: 'Tokens: {input} in · {cached} cached · {output} out',
-        cost: 'Cost',
-        noPrice: 'no price for this model',
-        estimated: 'estimated',
         credits: 'Paid with {credits} AI credits',
         latency: '{ms} ms',
         instructions: 'Instructions sent to the model',

@@ -613,7 +613,7 @@ func (s *Service) stepClaim(ctx context.Context, cfg TechProviderConfig, row db.
 		}
 		acc, err := q.GetWhatsAppAccountByWABA(ctx, row.WabaID)
 		switch {
-		case err == nil && acc.ConnectionMethod == MethodOwnApp && acc.Status != "disabled":
+		case err == nil && acc.ConnectionMethod == MethodOwnApp && acc.Status == "active":
 			return failStep("waba_connected_own_app", "This WhatsApp Business Account is connected with your own Meta app. Disable that account under Channels first; its history is kept.")
 		case err == nil:
 			accID = acc.ID

@@ -109,7 +109,7 @@ func ModelToAPI(v ModelView) api.AIModel {
 	m := v.Model
 	out := api.AIModel{ProviderId: m.ProviderID, ProviderName: m.ProviderName, ProviderKind: api.AIProviderKind(m.ProviderKind),
 		ModelId: m.ModelID, DisplayName: m.DisplayName, ContextWindow: m.ContextWindow, MaxOutput: m.MaxOutput, Lifecycle: m.Lifecycle,
-		SyncedAt: m.SyncedAt, KeySource: api.AIModelKeySource(v.KeySource), Capabilities: api.AICapabilities{Tools: v.Capabilities.Tools,
+		SyncedAt: m.SyncedAt, KeySource: api.AIModelKeySourcePlatform, Capabilities: api.AICapabilities{Tools: v.Capabilities.Tools,
 			StructuredOutput: v.Capabilities.StructuredOutput, Vision: v.Capabilities.Vision, Thinking: v.Capabilities.Thinking}}
 	if v.Price != nil {
 		p := priceToAPI(*v.Price)

@@ -235,10 +235,6 @@ const plans = {
         ownFallback:
             'While none of your own keys is chosen, or the chosen key is switched off, Messora AI is used and AI credits are counted.',
     },
-    metaRates: {
-        publicJson:
-            'The current card is also published as JSON (no sign-in): {url}',
-    },
     gate: {
         apiKeys:
             'The public API is not part of your plan. API keys need the Growth plan or higher.',

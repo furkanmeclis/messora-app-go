@@ -11,7 +11,6 @@ import (
 	"go.foxforensics.eu/go-zip/zip"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
-	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/queue"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
@@ -98,7 +97,7 @@ func TestSettingsValidation(t *testing.T) {
 
 func TestSanitizeAndCells(t *testing.T) {
 	m, err := decodeRow([]byte(`{"id": "1", "tenant_id": "t", "password_hash": "x", "access_token_enc": "y", "name": "=cmd()",
-		"value": {"smtp": {"password": "p", "host": "h"}, "list": [{"secret": 1, "ok": 2}]}, "n": 12345678901234567890}`), entity{}, nil)
+		"value": {"smtp": {"password": "p", "host": "h"}, "list": [{"secret": 1, "ok": 2}]}, "n": 12345678901234567890}`), entity{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -191,8 +190,7 @@ func TestEntitiesAndRetention(t *testing.T) {
 
 // Keys and models of the platform that older versions stored do not leave
 // with an export.
-func TestExportHidesPlatformAI(t *testing.T) {
-	own := &audit.OwnAI{}
+func TestExportHidesAIChoices(t *testing.T) {
 	rows := map[string]string{
 		"ai_profiles":     `{"id": "1", "platform_provider_id": "p-secret", "provider_id": null, "model": "secret-model"}`,
 		"settings":        `{"key": "ai", "value": {"enabled": true, "default_provider_id": "p-secret", "default_model": "secret-model"}}`,
@@ -204,7 +202,7 @@ func TestExportHidesPlatformAI(t *testing.T) {
 		if !ok {
 			continue
 		}
-		m, err := decodeRow([]byte(raw), e, own)
+		m, err := decodeRow([]byte(raw), e)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -215,9 +213,5 @@ func TestExportHidesPlatformAI(t *testing.T) {
 	}
 	if len(rows) != 0 {
 		t.Fatalf("not exported: %v", rows)
-	}
-	m, _ := decodeRow([]byte(`{"provider_id": "own", "model": "own-model"}`), tableEntity("ai_profiles", "").hiding(hideProfileModel), own)
-	if m["model"] != "own-model" {
-		t.Fatalf("own model removed: %v", m)
 	}
 }
