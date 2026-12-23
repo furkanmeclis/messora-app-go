@@ -3,6 +3,7 @@ package webhooks
 import (
 	"context"
 	"fmt"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -315,18 +316,26 @@ type ConversationData struct {
 // unless the Departmanlar extension is active.
 type DepartmentRefFunc func(ctx context.Context, q *db.Queries, conversationID uuid.UUID) (*DepartmentRef, string, error)
 
-var departmentRef DepartmentRefFunc
+var departmentRef atomic.Pointer[DepartmentRefFunc]
 
 // SetDepartmentRef installs the departments lookup of payloads (process
-// wide, at wiring time).
-func SetDepartmentRef(fn DepartmentRefFunc) { departmentRef = fn }
+// wide, at wiring time). Installing again replaces it: apps built again
+// (tests) never stack lookups; nil removes it.
+func SetDepartmentRef(fn DepartmentRefFunc) {
+	if fn == nil {
+		departmentRef.Store(nil)
+		return
+	}
+	departmentRef.Store(&fn)
+}
 
 // withDepartment fills a payload's department fields.
 func withDepartment(ctx context.Context, q *db.Queries, conversationID *uuid.UUID, dept **DepartmentRef, reason *string) error {
-	if departmentRef == nil || conversationID == nil {
+	ref := departmentRef.Load()
+	if ref == nil || conversationID == nil {
 		return nil
 	}
-	d, r, err := departmentRef(ctx, q, *conversationID)
+	d, r, err := (*ref)(ctx, q, *conversationID)
 	if err != nil {
 		return err
 	}
