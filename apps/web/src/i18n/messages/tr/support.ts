@@ -284,6 +284,17 @@ const support: Messages['support'] = {
         ticket: {
             company: 'Firma',
             openCompany: 'Firmayı aç',
+            sections: {
+                customer: 'Müşteri',
+                handling: 'Talep bilgileri',
+                sla: 'Yanıt süreleri',
+                rating: 'Müşterinin puanı',
+                conversation: 'Yazışma',
+                answer: 'Yanıt yaz',
+                duplicate: 'Mükerrer talep',
+                duplicateHint:
+                    'Aynı konu başka bir talepte açıksa ikisini birleştirin.',
+            },
             creator: 'Açan',
             assignee: 'Atanan',
             unassigned: 'Atanmamış',

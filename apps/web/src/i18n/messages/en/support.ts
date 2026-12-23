@@ -275,6 +275,17 @@ const support = {
         ticket: {
             company: 'Company',
             openCompany: 'Open company',
+            sections: {
+                customer: 'Customer',
+                handling: 'Ticket',
+                sla: 'Response times',
+                rating: 'The customer’s rating',
+                conversation: 'Conversation',
+                answer: 'Write a reply',
+                duplicate: 'Duplicate ticket',
+                duplicateHint:
+                    'If the same matter is open in another ticket, merge the two.',
+            },
             creator: 'Opened by',
             assignee: 'Assignee',
             unassigned: 'Unassigned',

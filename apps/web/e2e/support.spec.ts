@@ -191,6 +191,9 @@ test('a member opens a ticket, support answers, the member sees the reply', asyn
     await expect(
         admin.getByTestId('admin-detail-facts').getByTestId('ticket-status'),
     ).toContainText('Waiting for customer');
+    // Every part of the ticket is a card of its own.
+    for (const part of ['conversation', 'handling', 'customer', 'sla'])
+        await expect(admin.getByTestId(`ticket-${part}`)).toBeVisible();
     await shoot(admin, 'admin-ticket');
 
     // The member sees the reply, never the note, and gets the e-mail.

@@ -282,6 +282,17 @@ const support: Messages['support'] = {
         ticket: {
             company: 'Entreprise',
             openCompany: 'Ouvrir l’entreprise',
+            sections: {
+                customer: 'Client',
+                handling: 'Demande',
+                sla: 'Délais de réponse',
+                rating: 'Note du client',
+                conversation: 'Conversation',
+                answer: 'Rédiger une réponse',
+                duplicate: 'Demande en double',
+                duplicateHint:
+                    'Si le même sujet est ouvert dans une autre demande, fusionnez les deux.',
+            },
             creator: 'Ouverte par',
             assignee: 'Attribuée à',
             unassigned: 'Non attribuée',

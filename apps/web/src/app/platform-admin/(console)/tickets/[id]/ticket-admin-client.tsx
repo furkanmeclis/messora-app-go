@@ -10,6 +10,8 @@ import {
     LifeBuoy,
     Lock,
     Mail,
+    MessagesSquare,
+    Reply,
     Send,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -52,13 +54,14 @@ import {
     statusVariant,
 } from '@/lib/support';
 import type { Schemas } from '@/lib/types';
+import { cn } from '@/lib/utils';
 import {
     mergeTicketAction,
     replyAdminTicketAction,
     ticketSupportAccessAction,
     updateTicketAction,
 } from '../../../support-actions';
-import { AdminDetailPage } from '../../detail-page';
+import { AdminDetailPage, FactsCard } from '../../detail-page';
 import { categoryLabelOf, SlaState } from '../inbox-client';
 
 type Detail = Schemas['PlatformSupportTicketDetail'];
@@ -121,7 +124,110 @@ export function AdminTicket({
             }
             facts={
                 <>
-                    <section className="grid gap-3 rounded-xl border bg-card p-4 text-sm">
+                    <FactsCard
+                        title={t('support.admin.ticket.sections.handling')}
+                        data-testid="ticket-handling"
+                    >
+                        <Field label={t('support.admin.ticket.status')}>
+                            <Select
+                                value={ticket.status}
+                                disabled={pending || !!ticket.merged_into}
+                                onValueChange={(v) =>
+                                    change({ status: v as SupportStatus })
+                                }
+                            >
+                                <SelectTrigger
+                                    size="sm"
+                                    className="w-full"
+                                    data-testid="ticket-status"
+                                >
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {STATUSES.map((s) => (
+                                        <SelectItem key={s} value={s}>
+                                            {adminStatus(t, s)}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </Field>
+                        <Field label={t('support.admin.ticket.priority')}>
+                            <Select
+                                value={ticket.priority}
+                                disabled={pending}
+                                onValueChange={(v) =>
+                                    change({
+                                        priority: v as Detail['priority'],
+                                    })
+                                }
+                            >
+                                <SelectTrigger size="sm" className="w-full">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {PRIORITIES.map((p) => (
+                                        <SelectItem key={p} value={p}>
+                                            {t(`support.priority.${p}`)}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </Field>
+                        <Field label={t('support.admin.ticket.category')}>
+                            <Select
+                                value={ticket.category}
+                                disabled={pending}
+                                onValueChange={(v) => change({ category: v })}
+                            >
+                                <SelectTrigger size="sm" className="w-full">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {settings.categories.map((c) => (
+                                        <SelectItem key={c.key} value={c.key}>
+                                            {label(c.key)}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </Field>
+                        <Field label={t('support.admin.ticket.assignee')}>
+                            <Select
+                                value={ticket.assignee?.id ?? none}
+                                disabled={pending}
+                                onValueChange={(v) =>
+                                    change(
+                                        v === none
+                                            ? { unassign: true }
+                                            : { assignee_id: v },
+                                    )
+                                }
+                            >
+                                <SelectTrigger
+                                    size="sm"
+                                    className="w-full"
+                                    data-testid="ticket-assignee"
+                                >
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value={none}>
+                                        {t('support.admin.ticket.unassigned')}
+                                    </SelectItem>
+                                    {admins.map((a) => (
+                                        <SelectItem key={a.id} value={a.id}>
+                                            {a.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </Field>
+                    </FactsCard>
+                    <FactsCard
+                        title={t('support.admin.ticket.sections.customer')}
+                        data-testid="ticket-customer"
+                    >
                         {company ? (
                             <div className="min-w-0">
                                 <div className="text-xs text-muted-foreground">
@@ -181,99 +287,11 @@ export function AdminTicket({
                                 </div>
                             )}
                         </div>
-                        <Field label={t('support.admin.ticket.status')}>
-                            <Select
-                                value={ticket.status}
-                                disabled={pending || !!ticket.merged_into}
-                                onValueChange={(v) =>
-                                    change({ status: v as SupportStatus })
-                                }
-                            >
-                                <SelectTrigger
-                                    size="sm"
-                                    data-testid="ticket-status"
-                                >
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {STATUSES.map((s) => (
-                                        <SelectItem key={s} value={s}>
-                                            {adminStatus(t, s)}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </Field>
-                        <Field label={t('support.admin.ticket.priority')}>
-                            <Select
-                                value={ticket.priority}
-                                disabled={pending}
-                                onValueChange={(v) =>
-                                    change({
-                                        priority: v as Detail['priority'],
-                                    })
-                                }
-                            >
-                                <SelectTrigger size="sm">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {PRIORITIES.map((p) => (
-                                        <SelectItem key={p} value={p}>
-                                            {t(`support.priority.${p}`)}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </Field>
-                        <Field label={t('support.admin.ticket.category')}>
-                            <Select
-                                value={ticket.category}
-                                disabled={pending}
-                                onValueChange={(v) => change({ category: v })}
-                            >
-                                <SelectTrigger size="sm">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {settings.categories.map((c) => (
-                                        <SelectItem key={c.key} value={c.key}>
-                                            {label(c.key)}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </Field>
-                        <Field label={t('support.admin.ticket.assignee')}>
-                            <Select
-                                value={ticket.assignee?.id ?? none}
-                                disabled={pending}
-                                onValueChange={(v) =>
-                                    change(
-                                        v === none
-                                            ? { unassign: true }
-                                            : { assignee_id: v },
-                                    )
-                                }
-                            >
-                                <SelectTrigger
-                                    size="sm"
-                                    data-testid="ticket-assignee"
-                                >
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value={none}>
-                                        {t('support.admin.ticket.unassigned')}
-                                    </SelectItem>
-                                    {admins.map((a) => (
-                                        <SelectItem key={a.id} value={a.id}>
-                                            {a.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </Field>
+                    </FactsCard>
+                    <FactsCard
+                        title={t('support.admin.ticket.sections.sla')}
+                        data-testid="ticket-sla"
+                    >
                         <div className="grid gap-1">
                             <SlaState
                                 s={ticket.sla.first_response}
@@ -284,8 +302,13 @@ export function AdminTicket({
                                 label={t('support.admin.sla.resolution')}
                             />
                         </div>
-                        {ticket.rating && (
-                            <div className="text-xs">
+                    </FactsCard>
+                    {ticket.rating && (
+                        <FactsCard
+                            title={t('support.admin.ticket.sections.rating')}
+                            data-testid="ticket-rating"
+                        >
+                            <div>
                                 {t('support.events.rated', {
                                     rating: ticket.rating,
                                 })}
@@ -295,16 +318,13 @@ export function AdminTicket({
                                     </p>
                                 )}
                             </div>
-                        )}
-                    </section>
-                    <section
-                        className="grid gap-2 rounded-xl border bg-card p-4 text-xs"
+                        </FactsCard>
+                    )}
+                    <FactsCard
+                        title={t('support.admin.ticket.context')}
                         data-testid="ticket-context"
                     >
-                        <h2 className="text-sm font-medium">
-                            {t('support.admin.ticket.context')}
-                        </h2>
-                        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
                             {contextKeys.map((k) => (
                                 <div key={k} className="contents">
                                     <dt className="text-muted-foreground">
@@ -322,7 +342,7 @@ export function AdminTicket({
                                 </div>
                             ))}
                         </dl>
-                    </section>
+                    </FactsCard>
                     {company && <Access ticket={ticket} />}
                     {!ticket.merged_into && siblings.length > 0 && (
                         <Merge ticket={ticket} siblings={siblings} />
@@ -331,20 +351,31 @@ export function AdminTicket({
             }
         >
             <div className="grid gap-6">
-                <Thread
-                    ticket={ticket}
-                    messages={ticket.messages}
-                    attachments={ticket.attachments}
-                    attachmentHref={(id) => `/bff/support/attachments/${id}`}
-                    categoryLabel={label}
-                    side="support"
-                    requesterName={
-                        ticket.requester
-                            ? ticket.requester.name || ticket.requester.email
-                            : undefined
-                    }
-                    emailHtmlHref={(id) => `/bff/support/messages/${id}/html`}
-                />
+                <Part
+                    icon={<MessagesSquare />}
+                    title={t('support.admin.ticket.sections.conversation')}
+                    testId="ticket-conversation"
+                >
+                    <Thread
+                        ticket={ticket}
+                        messages={ticket.messages}
+                        attachments={ticket.attachments}
+                        attachmentHref={(id) =>
+                            `/bff/support/attachments/${id}`
+                        }
+                        categoryLabel={label}
+                        side="support"
+                        requesterName={
+                            ticket.requester
+                                ? ticket.requester.name ||
+                                  ticket.requester.email
+                                : undefined
+                        }
+                        emailHtmlHref={(id) =>
+                            `/bff/support/messages/${id}/html`
+                        }
+                    />
+                </Part>
                 {!ticket.merged_into && (
                     <Composer
                         ticket={ticket}
@@ -354,6 +385,37 @@ export function AdminTicket({
                 )}
             </div>
         </AdminDetailPage>
+    );
+}
+
+/** A titled part of the ticket: the conversation, the answer. */
+function Part({
+    icon,
+    title,
+    className,
+    testId,
+    children,
+}: {
+    icon: React.ReactNode;
+    title: string;
+    className?: string;
+    testId: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <section
+            className={cn(
+                'overflow-hidden rounded-2xl border bg-card shadow-xs',
+                className,
+            )}
+            data-testid={testId}
+        >
+            <h2 className="flex items-center gap-2 border-b px-4 py-3 font-semibold [&_svg]:size-4 [&_svg]:text-muted-foreground">
+                {icon}
+                {title}
+            </h2>
+            <div className="grid gap-3 p-4">{children}</div>
+        </section>
     );
 }
 
@@ -411,9 +473,14 @@ function Composer({
             }
         });
     return (
-        <section
-            className={`grid gap-3 rounded-xl border p-4 ${mode === 'note' ? 'border-dashed border-amber-500/50 bg-amber-500/5' : 'bg-card'}`}
-            data-testid="admin-composer"
+        <Part
+            icon={mode === 'note' ? <Lock /> : <Reply />}
+            title={t('support.admin.ticket.sections.answer')}
+            className={cn(
+                mode === 'note' &&
+                    'border-dashed border-amber-500/50 bg-amber-500/5',
+            )}
+            testId="admin-composer"
         >
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <Segmented
@@ -541,7 +608,7 @@ function Composer({
                         : t('support.admin.ticket.send')}
                 </Button>
             </div>
-        </section>
+        </Part>
     );
 }
 
@@ -571,10 +638,10 @@ function Access({ ticket }: { ticket: Detail }) {
         });
     };
     return (
-        <section className="grid gap-3 rounded-xl border bg-card p-4 text-sm">
-            <h2 className="font-medium">
-                {t('support.admin.ticket.supportAccess')}
-            </h2>
+        <FactsCard
+            title={t('support.admin.ticket.supportAccess')}
+            data-testid="ticket-access"
+        >
             <p className="text-xs text-muted-foreground">
                 {t('support.admin.ticket.supportAccessHint')}
             </p>
@@ -609,7 +676,7 @@ function Access({ ticket }: { ticket: Detail }) {
                     {t('support.admin.ticket.start')}
                 </Button>
             </div>
-        </section>
+        </FactsCard>
     );
 }
 
@@ -635,11 +702,23 @@ function Merge({
             }
         });
     return (
-        <>
-            <Button variant="outline" onClick={() => setOpen(true)}>
-                <GitMerge />
-                {t('support.admin.ticket.merge')}
-            </Button>
+        <FactsCard
+            title={t('support.admin.ticket.sections.duplicate')}
+            data-testid="ticket-merge"
+        >
+            <p className="text-xs text-muted-foreground">
+                {t('support.admin.ticket.sections.duplicateHint')}
+            </p>
+            <div>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setOpen(true)}
+                >
+                    <GitMerge />
+                    {t('support.admin.ticket.merge')}
+                </Button>
+            </div>
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent>
                     <DialogHeader>
@@ -673,6 +752,6 @@ function Merge({
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-        </>
+        </FactsCard>
     );
 }
