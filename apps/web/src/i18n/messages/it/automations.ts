@@ -465,6 +465,11 @@ const automations: Messages['automations'] = {
         not_has_tag: 'non ha il tag',
     },
     fields: {
+        transferTo: 'Reparto',
+        transferHint:
+            'La conversazione viene spostata come trasferimento dell’automazione.',
+        transferNote: 'Nota per il reparto',
+        anotherDepartment: 'Un altro reparto',
         message: 'Messaggio',
         replyHint:
             'Inviato solo entro la finestra di 24 ore; altrimenti il passaggio viene saltato.',
@@ -624,6 +629,7 @@ const automations: Messages['automations'] = {
         eventValues: 'Valori dell’evento',
     },
     problems: {
+        department: 'Scegli un reparto.',
         noSteps: 'Aggiunga almeno un passaggio e lo colleghi al trigger.',
         tooMany: 'Un’automazione può avere al massimo {max} passaggi.',
         orphan: 'Non collegato: lo colleghi o lo elimini.',

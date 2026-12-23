@@ -51,6 +51,7 @@ import support from './support';
 import privacy from './privacy';
 import market from './market';
 import departments from './departments';
+import approvals from './approvals';
 import sla from './sla';
 import tickets from './tickets';
 import referrals from './referrals';
@@ -111,6 +112,7 @@ export const de: Messages = {
     privacy,
     market,
     departments,
+    approvals,
     sla,
     tickets,
     referrals,

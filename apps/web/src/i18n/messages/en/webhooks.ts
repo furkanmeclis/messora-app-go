@@ -1,4 +1,5 @@
 const webhooks = {
+    pausedEvent: 'paused',
     title: 'Webhooks',
     description:
         "Messora sends signed HTTPS requests to these URLs when events happen. Verify the Messora-Signature header with the endpoint's secret.",
@@ -150,6 +151,8 @@ const webhooks = {
         sla_breached: 'A response or resolution target passed (SLA extension).',
     },
     form: {
+        unavailable:
+            'Not delivered while the {extension} extension is not active.',
         steps: {
             address: 'Address',
             events: 'Events',

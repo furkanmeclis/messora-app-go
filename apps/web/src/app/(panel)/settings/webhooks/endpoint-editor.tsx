@@ -734,6 +734,13 @@ function EventGroupCard({
                                     <span className="text-sm text-muted-foreground">
                                         {eventDescription(t, e)}
                                     </span>
+                                    {e.available === false && (
+                                        <span className="text-xs text-amber-700 dark:text-amber-400">
+                                            {t('webhooks.form.unavailable', {
+                                                extension: e.extension ?? '',
+                                            })}
+                                        </span>
+                                    )}
                                 </Label>
                                 {hasExample(e.type) && (
                                     <Button

@@ -119,6 +119,10 @@ const ai: Messages['ai'] = {
             failed: 'Échecs',
             latency: 'Latence moy.',
         },
+        routingLine:
+            'Routage par IA : {n} appels, {unsure} incertains (envoyés au service par défaut).',
+        byDepartment: 'Routage par service',
+        noDepartment: 'Aucun service',
         purposes: {
             reply: 'Réponse',
             suggest: 'Suggestion',
@@ -128,6 +132,7 @@ const ai: Messages['ai'] = {
             automation: 'Automatisation',
             test: 'Test',
             assistant: 'Assistant IA',
+            route: 'Routage',
         },
         empty: 'Aucune requête IA sur cette période.',
         otherCurrency:

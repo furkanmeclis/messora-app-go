@@ -462,6 +462,11 @@ const automations: Messages['automations'] = {
         not_has_tag: 'n’a pas l’étiquette',
     },
     fields: {
+        transferTo: 'Service',
+        transferHint:
+            'La conversation est déplacée comme un transfert de l’automatisation.',
+        transferNote: 'Note pour le service',
+        anotherDepartment: 'Un autre service',
         message: 'Message',
         replyHint:
             'Envoyé uniquement dans la fenêtre de 24 heures ; sinon, l’étape est ignorée.',
@@ -624,6 +629,7 @@ const automations: Messages['automations'] = {
         eventValues: 'Valeurs de l’événement',
     },
     problems: {
+        department: 'Choisissez un service.',
         noSteps: 'Ajoutez au moins une étape et connectez-la au déclencheur.',
         tooMany: 'Une automatisation peut comporter au maximum {max} étapes.',
         orphan: 'Non connecté : connectez-le ou supprimez-le.',

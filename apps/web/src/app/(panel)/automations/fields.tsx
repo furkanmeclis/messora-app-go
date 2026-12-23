@@ -311,6 +311,45 @@ function StepForm(props: Props) {
                 />
             );
         }
+        case 'transfer_to_department': {
+            const opts = (options.departments ?? []).map((d) => ({
+                value: d.id,
+                label: d.label,
+            }));
+            if (
+                step.department_id &&
+                !opts.some((o) => o.value === step.department_id)
+            ) {
+                opts.push({
+                    value: step.department_id,
+                    label: t('automations.fields.anotherDepartment'),
+                });
+            }
+            return (
+                <div className="grid gap-4">
+                    <SelectField
+                        id={id('department')}
+                        label={t('automations.fields.transferTo')}
+                        value={step.department_id ?? ''}
+                        onChange={(v) => set({ department_id: v })}
+                        disabled={readOnly}
+                        options={opts}
+                        error={err('department_id')}
+                        hint={t('automations.fields.transferHint')}
+                    />
+                    <PlaceholderText
+                        id={id('note')}
+                        label={t('automations.fields.transferNote')}
+                        multiline
+                        maxLength={2000}
+                        value={step.note ?? ''}
+                        onChange={(note) => set({ note }, 'note')}
+                        error={err('note')}
+                        readOnly={readOnly}
+                    />
+                </div>
+            );
+        }
         case 'close_conversation':
             return (
                 <p className="text-sm text-muted-foreground">

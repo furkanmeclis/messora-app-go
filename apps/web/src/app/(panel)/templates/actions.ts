@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { templateSubmitOutcome } from '@/lib/approvals';
 import { api } from '@/lib/server/api';
 import { runAction } from '@/lib/server/actions';
 import type { ActionResult, Schemas, Template } from '@/lib/types';
@@ -28,11 +29,12 @@ export async function deleteTemplateDraftAction(
     return res;
 }
 
-/** Submits a template to Meta for review (it starts as PENDING). */
+/** Submits a template to Meta for review (it starts as PENDING), or, for
+ * members who need the company's approval, sends it for approval (202). */
 export async function createTemplateAction(
     input: Schemas['CreateTemplateRequest'],
     idempotencyKey: string,
-): Promise<ActionResult<Template>> {
+): Promise<ActionResult<Template | Schemas['ApprovalRequest']>> {
     const t = await getT();
     if (!UUID.test(input.account_id ?? '')) {
         const message = t('templates.validation.chooseAccount');
@@ -43,17 +45,47 @@ export async function createTemplateAction(
             fieldErrors: { account_id: message },
         };
     }
+    const sent: { outcome: 'submitted' | 'awaiting_approval' } = {
+        outcome: 'submitted',
+    };
+    const res = await runAction(async () => {
+        const r = await api<Template | Schemas['ApprovalRequest']>(
+            '/templates',
+            {
+                method: 'POST',
+                body: input,
+                idempotencyKey,
+                timeoutMs: 30_000,
+            },
+        );
+        sent.outcome = templateSubmitOutcome(r.status, r.data);
+        return r.data;
+    });
+    if (res.ok) {
+        res.message = t(
+            sent.outcome === 'awaiting_approval'
+                ? 'approvals.awaiting'
+                : 'templates.create.submitted',
+        );
+    }
+    revalidatePath('/templates');
+    return res;
+}
+
+/** Opens a template to departments (Departments mode). */
+export async function setTemplateDepartmentsAction(
+    id: string,
+    departmentIds: string[],
+): Promise<ActionResult> {
+    if (!UUID.test(id)) throw new Error('invalid id');
+    const t = await getT();
     const res = await runAction(
-        async () =>
-            (
-                await api<Template>('/templates', {
-                    method: 'POST',
-                    body: input,
-                    idempotencyKey,
-                    timeoutMs: 30_000,
-                })
-            ).data,
-        t('templates.create.submitted'),
+        () =>
+            api(`/templates/${id}/departments`, {
+                method: 'PUT',
+                body: { department_ids: departmentIds },
+            }).then(() => undefined),
+        t('approvals.templateDepartmentsSaved'),
     );
     revalidatePath('/templates');
     return res;

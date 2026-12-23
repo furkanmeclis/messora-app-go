@@ -118,6 +118,10 @@ const ai: Messages['ai'] = {
             failed: 'Fehlgeschlagen',
             latency: 'Ø Latenz',
         },
+        routingLine:
+            'KI-Weiterleitung: {n} Aufrufe, {unsure} unsicher (an die Standardabteilung).',
+        byDepartment: 'Weiterleitung nach Abteilung',
+        noDepartment: 'Keine Abteilung',
         purposes: {
             reply: 'Antwort',
             suggest: 'Vorschlag',
@@ -127,6 +131,7 @@ const ai: Messages['ai'] = {
             automation: 'Automatisierung',
             test: 'Test',
             assistant: 'KI-Assistent',
+            route: 'Weiterleitung',
         },
         empty: 'Keine KI-Anfragen in diesem Zeitraum.',
         otherCurrency:

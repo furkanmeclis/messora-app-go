@@ -1,6 +1,7 @@
 import type { Messages } from '../en';
 
 const webhooks: Messages['webhooks'] = {
+    pausedEvent: 'duraklatıldı',
     title: "Webhook'lar",
     description:
         'Messora, olaylar gerçekleştiğinde bu adreslere imzalı HTTPS istekleri gönderir. Messora-Signature başlığını uç noktanın gizli anahtarıyla doğrulayın.',
@@ -150,6 +151,7 @@ const webhooks: Messages['webhooks'] = {
         sla_breached: 'Bir yanıt ya da çözüm hedefi aşıldı (SLA eklentisi).',
     },
     form: {
+        unavailable: '{extension} eklentisi etkin değilken gönderilmez.',
         steps: {
             address: 'Adres',
             events: 'Olaylar',

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getT } from '@/i18n/server';
 import { api } from '@/lib/server/api';
 import { requirePermission } from '@/lib/server/auth';
+import { extensionActive } from '@/lib/feature-gates';
 import type { Schemas } from '@/lib/types';
 import { RANGES, type Range } from './ranges';
 import { UsageClient } from './usage-client';
@@ -35,18 +36,19 @@ export default async function AIUsagePage({
 }: {
     searchParams: Promise<Record<string, string | undefined>>;
 }) {
-    await requirePermission('ai.read');
+    const me = await requirePermission('ai.read');
     const sp = await searchParams;
     const range: Range = (RANGES as readonly string[]).includes(sp.range ?? '')
         ? (sp.range as Range)
         : '30';
     const { from, to } = period(range, new Date());
-    const load = (group: string) =>
+    const load = (group: string, extra: Record<string, string> = {}) =>
         api<Summary>(
             `/ai/usage/summary?${new URLSearchParams({
                 from: from.toISOString(),
                 to: to.toISOString(),
                 group_by: group,
+                ...extra,
             })}`,
         ).then((r) => r.data);
     const [day, model, provider, campaign, purpose] = await Promise.all([
@@ -56,6 +58,10 @@ export default async function AIUsagePage({
         load('campaign'),
         load('purpose'),
     ]);
+    // Departments mode: the AI routing calls by the department they named.
+    const routing = extensionActive('departments', me.tenant?.plan?.extensions)
+        ? await load('department', { purpose: 'route' }).catch(() => null)
+        : null;
     return (
         <UsageClient
             range={range}
@@ -65,6 +71,7 @@ export default async function AIUsagePage({
             byProvider={provider.groups}
             byCampaign={campaign.groups}
             byPurpose={purpose.groups}
+            routing={routing}
         />
     );
 }

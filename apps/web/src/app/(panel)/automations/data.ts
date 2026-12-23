@@ -38,6 +38,9 @@ export type EditorOptions = {
     attributeKeys: string[];
     /** Null when the user list is not visible (assign to me / unassign). */
     users: Option[] | null;
+    /** Departments mode: the transfer step's targets (codes for the
+     * conversation.department condition). */
+    departments?: (Option & { code: string })[];
     me: Option;
     canReadTemplates: boolean;
     /**
@@ -160,8 +163,17 @@ export async function loadEditorOptions(me: Me): Promise<EditorOptions> {
                 null,
             ),
         ]);
+    const departments = await optional(
+        can(me, 'departments.read'),
+        async () =>
+            (await api<Schemas['Department'][]>('/departments')).data.map(
+                (d) => ({ id: d.id, label: d.name, code: d.code }),
+            ),
+        [] as (Option & { code: string })[],
+    );
     return {
         ...names,
+        departments,
         aiEnabled,
         tags,
         groups,

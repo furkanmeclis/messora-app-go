@@ -14,6 +14,7 @@ const settingsNav: Messages['settingsNav'] = {
         notifications: 'Benachrichtigungen',
     },
     items: {
+        approvals: 'Freigaben',
         general: 'Allgemein',
         regional: 'Sprache und Zeit',
         team: 'Team und Rollen',
@@ -45,6 +46,11 @@ const settingsNav: Messages['settingsNav'] = {
         notifications: 'Standard-Benachrichtigungen',
     },
     pages: {
+        approvals: {
+            title: 'Freigaben',
+            description:
+                'Vorlagenanfragen, die auf einen Inhaber oder Admin warten.',
+        },
         mcp: {
             title: 'Verbundene Apps',
             description:

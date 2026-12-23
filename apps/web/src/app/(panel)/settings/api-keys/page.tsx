@@ -1,5 +1,7 @@
 import type { MessageKey } from '@/i18n/translate';
 import type { Metadata } from 'next';
+import { extensionActive } from '@/lib/feature-gates';
+import { scopeExtension } from '@/lib/approvals';
 import { headers } from 'next/headers';
 import Link from 'next/link';
 import { BookOpen } from 'lucide-react';
@@ -31,7 +33,17 @@ export default async function ApiKeysPage() {
     const scopes = me.permissions.map((key) => {
         const k = `apiKeys.permissions.${key}` as MessageKey;
         const description = t(k);
-        return { key, description: description === k ? key : description };
+        // A scope of an extension that is not active is shown greyed.
+        const ext = scopeExtension(key);
+        const locked =
+            ext && !extensionActive(ext, me.tenant?.plan?.extensions)
+                ? ext
+                : null;
+        return {
+            key,
+            description: description === k ? key : description,
+            locked,
+        };
     });
 
     const publicApi = hasFeature(me, 'public_api');

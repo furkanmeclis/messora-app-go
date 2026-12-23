@@ -115,6 +115,10 @@ const ai = {
             failed: 'Failed',
             latency: 'Avg. latency',
         },
+        routingLine:
+            'AI routing: {n} calls, {unsure} unsure (sent to the default department).',
+        byDepartment: 'Routing by department',
+        noDepartment: 'No department',
         purposes: {
             reply: 'Reply',
             suggest: 'Suggestion',
@@ -124,6 +128,7 @@ const ai = {
             automation: 'Automation',
             test: 'Test',
             assistant: 'AI assistant',
+            route: 'Routing',
         },
         empty: 'No AI requests in this period.',
         otherCurrency: 'Requests priced in another currency are not included.',

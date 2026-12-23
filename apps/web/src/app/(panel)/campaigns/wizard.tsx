@@ -128,6 +128,9 @@ type State = {
     contactIds: string[];
     /** Quick reply button → positive / negative / neutral. */
     reactionMap: Record<string, Reaction>;
+    /** Departments mode: replies go to this department ('' = routing). */
+    replyDepartment: string;
+    replyWindowHours: number;
 };
 
 /** The audience the API expects for the chosen kind. */
@@ -217,6 +220,8 @@ function initialState(
             maxMps: '',
             contactIds: initialContacts,
             reactionMap: {},
+            replyDepartment: '',
+            replyWindowHours: 72,
         };
     }
     const a = c.audience;
@@ -261,13 +266,15 @@ function initialState(
         maxMps: c.max_mps ? String(c.max_mps) : '',
         contactIds: a.contact_ids ?? [],
         reactionMap: (c.reaction_map ?? {}) as Record<string, Reaction>,
+        replyDepartment: c.reply_department_id ?? '',
+        replyWindowHours: c.reply_window_hours ?? 72,
     };
 }
 
 /** Which wizard step an API field error belongs to. */
 function stepOf(field: string): number {
     if (field === 'name' || field === 'phone_number_id') return 0;
-    if (field === 'offer_id') return 1;
+    if (field === 'offer_id' || field.startsWith('reply_')) return 1;
     if (field.startsWith('template_params')) return 2;
     if (field.startsWith('template')) return 1;
     if (field.startsWith('audience')) return 3;
@@ -544,6 +551,14 @@ export function CampaignWizard({
                 ? { offer_id: s.offerId }
                 : savedId
                   ? ({ clear_offer: true } as Partial<CampaignInput>)
+                  : {}),
+            ...(s.replyDepartment
+                ? {
+                      reply_department_id: s.replyDepartment,
+                      reply_window_hours: s.replyWindowHours,
+                  }
+                : savedId && data.departments.length > 0
+                  ? ({ clear_reply_department: true } as Partial<CampaignInput>)
                   : {}),
         };
     }
@@ -967,6 +982,67 @@ export function CampaignWizard({
                                         {t('offers.campaign.hint')}
                                     </FieldDescription>
                                     {err('offer_id')}
+                                </Field>
+                            )}
+                            {data.departments.length > 0 && (
+                                <Field
+                                    data-invalid={!!errors.reply_department_id}
+                                >
+                                    <FieldLabel htmlFor="cw-reply-department">
+                                        {t('approvals.replyDepartment')}
+                                    </FieldLabel>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <Select
+                                            value={s.replyDepartment || 'none'}
+                                            onValueChange={(v) =>
+                                                set(
+                                                    'replyDepartment',
+                                                    v === 'none' ? '' : v,
+                                                )
+                                            }
+                                        >
+                                            <SelectTrigger
+                                                id="cw-reply-department"
+                                                className="w-64"
+                                            >
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="none">
+                                                    {t(
+                                                        'approvals.replyDepartmentNone',
+                                                    )}
+                                                </SelectItem>
+                                                {data.departments.map((d) => (
+                                                    <SelectItem
+                                                        key={d.id}
+                                                        value={d.id}
+                                                    >
+                                                        {d.name}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                        {s.replyDepartment && (
+                                            <label className="flex items-center gap-2 text-sm">
+                                                {t('approvals.replyWindow')}
+                                                <NumberField
+                                                    className="w-28"
+                                                    min={1}
+                                                    max={720}
+                                                    value={s.replyWindowHours}
+                                                    onValueChange={(n) =>
+                                                        set(
+                                                            'replyWindowHours',
+                                                            n ?? 72,
+                                                        )
+                                                    }
+                                                />
+                                            </label>
+                                        )}
+                                    </div>
+                                    {err('reply_department_id') ??
+                                        err('reply_window_hours')}
                                 </Field>
                             )}
                             {template && (

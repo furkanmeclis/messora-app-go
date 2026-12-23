@@ -12,6 +12,7 @@ const settingsNav = {
         notifications: 'Notifications',
     },
     items: {
+        approvals: 'Approvals',
         general: 'General',
         regional: 'Language and time',
         team: 'Team and roles',
@@ -43,6 +44,10 @@ const settingsNav = {
         notifications: 'Notification defaults',
     },
     pages: {
+        approvals: {
+            title: 'Approvals',
+            description: 'Template requests waiting for an owner or admin.',
+        },
         mcp: {
             title: 'Connected apps',
             description:

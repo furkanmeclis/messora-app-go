@@ -14,6 +14,7 @@ const settingsNav: Messages['settingsNav'] = {
         notifications: 'Notificaciones',
     },
     items: {
+        approvals: 'Aprobaciones',
         general: 'General',
         regional: 'Idioma y hora',
         team: 'Equipo y roles',
@@ -45,6 +46,11 @@ const settingsNav: Messages['settingsNav'] = {
         notifications: 'Notificaciones predeterminadas',
     },
     pages: {
+        approvals: {
+            title: 'Aprobaciones',
+            description:
+                'Solicitudes de plantilla que esperan a un propietario o administrador.',
+        },
         mcp: {
             title: 'Aplicaciones conectadas',
             description:

@@ -1,4 +1,5 @@
 const apiKeys = {
+    requiresExtension: 'Requires the {extension} extension',
     title: 'API keys',
     description:
         'Credentials for integrations. Use them as Authorization: Bearer msk_live_….',

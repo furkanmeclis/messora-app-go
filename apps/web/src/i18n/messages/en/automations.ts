@@ -448,6 +448,10 @@ const automations = {
         not_has_tag: 'does not have the tag',
     },
     fields: {
+        transferTo: 'Department',
+        transferHint: 'The conversation moves as a transfer by the automation.',
+        transferNote: 'Note for the department',
+        anotherDepartment: 'Another department',
         message: 'Message',
         replyHint:
             'Sent only inside the 24-hour window; otherwise the step is skipped.',
@@ -604,6 +608,7 @@ const automations = {
         eventValues: 'Event values',
     },
     problems: {
+        department: 'Choose a department.',
         noSteps: 'Add at least one step and connect it to the trigger.',
         tooMany: 'An automation can have at most {max} steps.',
         orphan: 'Not connected: connect it or delete it.',

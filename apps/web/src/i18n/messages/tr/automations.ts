@@ -459,6 +459,10 @@ const automations: Messages['automations'] = {
         not_has_tag: 'etiketine sahip değil',
     },
     fields: {
+        transferTo: 'Departman',
+        transferHint: 'Konuşma otomasyonun aktarımı olarak taşınır.',
+        transferNote: 'Departmana not',
+        anotherDepartment: 'Başka bir departman',
         message: 'Mesaj',
         replyHint:
             'Yalnızca 24 saatlik pencere içinde gönderilir; aksi halde adım atlanır.',
@@ -615,6 +619,7 @@ const automations: Messages['automations'] = {
         eventValues: 'Olay değerleri',
     },
     problems: {
+        department: 'Bir departman seçin.',
         noSteps: 'En az bir adım ekleyip tetikleyiciye bağlayın.',
         tooMany: 'Bir otomasyonda en fazla {max} adım olabilir.',
         orphan: 'Bağlı değil: bağlayın ya da silin.',

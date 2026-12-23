@@ -241,7 +241,8 @@ export function ApiKeyTable({ keys }: { keys: ApiKey[] }) {
 export function CreateKeyDialog({
     scopes,
 }: {
-    scopes: { key: string; description: string }[];
+    /** locked: the extension the scope needs, when it is not active. */
+    scopes: { key: string; description: string; locked?: string | null }[];
 }) {
     const t = useT();
     const { guard } = useReauth();
@@ -366,6 +367,7 @@ export function CreateKeyDialog({
                                             id={`scope-${s.key}`}
                                             name="scopes"
                                             value={s.key}
+                                            disabled={!!s.locked}
                                         />
                                         <Label
                                             htmlFor={`scope-${s.key}`}
@@ -377,6 +379,14 @@ export function CreateKeyDialog({
                                             {s.description !== s.key && (
                                                 <span className="text-xs text-muted-foreground">
                                                     {s.description}
+                                                </span>
+                                            )}
+                                            {s.locked && (
+                                                <span className="text-xs text-amber-700 dark:text-amber-400">
+                                                    {t(
+                                                        'apiKeys.requiresExtension',
+                                                        { extension: s.locked },
+                                                    )}
                                                 </span>
                                             )}
                                         </Label>

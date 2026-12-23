@@ -14,6 +14,7 @@ const settingsNav: Messages['settingsNav'] = {
         notifications: 'Bildirimler',
     },
     items: {
+        approvals: 'Onaylar',
         general: 'Genel',
         regional: 'Dil ve saat',
         team: 'Ekip ve roller',
@@ -45,6 +46,10 @@ const settingsNav: Messages['settingsNav'] = {
         notifications: 'Bildirim varsayılanları',
     },
     pages: {
+        approvals: {
+            title: 'Onaylar',
+            description: 'Sahip ya da yönetici bekleyen şablon talepleri.',
+        },
         mcp: {
             title: 'Bağlı uygulamalar',
             description:

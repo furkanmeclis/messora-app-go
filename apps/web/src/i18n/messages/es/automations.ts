@@ -458,6 +458,11 @@ const automations: Messages['automations'] = {
         not_has_tag: 'no tiene la etiqueta',
     },
     fields: {
+        transferTo: 'Departamento',
+        transferHint:
+            'La conversación se mueve como una transferencia de la automatización.',
+        transferNote: 'Nota para el departamento',
+        anotherDepartment: 'Otro departamento',
         message: 'Mensaje',
         replyHint:
             'Solo se envía dentro de la ventana de 24 horas; si no, se omite el paso.',
@@ -617,6 +622,7 @@ const automations: Messages['automations'] = {
         eventValues: 'Valores del evento',
     },
     problems: {
+        department: 'Elija un departamento.',
         noSteps: 'Añada al menos un paso y conéctelo al disparador.',
         tooMany: 'Una automatización puede tener como máximo {max} pasos.',
         orphan: 'Sin conectar: conéctelo o elimínelo.',

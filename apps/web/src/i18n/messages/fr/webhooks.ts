@@ -1,6 +1,7 @@
 import type { Messages } from '../en';
 
 const webhooks: Messages['webhooks'] = {
+    pausedEvent: 'en pause',
     title: 'Webhooks',
     description:
         'Messora envoie des requêtes HTTPS signées à ces URL lorsque des événements se produisent. Vérifiez l’en-tête Messora-Signature avec le secret du point de terminaison.',
@@ -162,6 +163,8 @@ const webhooks: Messages['webhooks'] = {
             'Un objectif de réponse ou de résolution est dépassé (extension SLA).',
     },
     form: {
+        unavailable:
+            'Non envoyé tant que l’extension {extension} n’est pas active.',
         steps: {
             address: 'Adresse',
             events: 'Événements',

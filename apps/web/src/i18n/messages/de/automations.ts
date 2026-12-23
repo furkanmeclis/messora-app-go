@@ -465,6 +465,11 @@ const automations: Messages['automations'] = {
         not_has_tag: 'hat den Tag nicht',
     },
     fields: {
+        transferTo: 'Abteilung',
+        transferHint:
+            'Das Gespräch wird als Übergabe der Automation verschoben.',
+        transferNote: 'Notiz für die Abteilung',
+        anotherDepartment: 'Eine andere Abteilung',
         message: 'Nachricht',
         replyHint:
             'Wird nur innerhalb des 24-Stunden-Fensters gesendet; andernfalls wird der Schritt übersprungen.',
@@ -624,6 +629,7 @@ const automations: Messages['automations'] = {
         eventValues: 'Ereigniswerte',
     },
     problems: {
+        department: 'Wählen Sie eine Abteilung.',
         noSteps:
             'Fügen Sie mindestens einen Schritt hinzu und verbinden Sie ihn mit dem Auslöser.',
         tooMany: 'Eine Automatisierung kann höchstens {max} Schritte haben.',

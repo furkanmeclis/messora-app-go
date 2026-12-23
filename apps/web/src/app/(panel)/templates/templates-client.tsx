@@ -5,6 +5,7 @@ import { inSentence } from '@/i18n/text';
 import { useState, useTransition } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useOpenRecordFromQuery } from '@/hooks/use-open-from-query';
+import { TemplateDepartments } from './template-departments';
 import {
     AlertCircle,
     Braces,
@@ -73,7 +74,7 @@ import {
 } from '@/components/ui/sheet';
 import { syncAccountAction } from '../settings/phone-numbers/actions';
 import { STATUS_TONE, TEMPLATE_STATUS_ICON } from '@/lib/status-icons';
-import type { Template } from '@/lib/types';
+import type { Schemas, Template } from '@/lib/types';
 import { deleteTemplateAction, loadTemplate } from './actions';
 import { WhatsAppPreview } from '@/components/whatsapp-preview';
 import { HelpLink } from '@/components/help-link';
@@ -207,12 +208,16 @@ export function TemplateList({
     canCampaign,
     filtered,
     hasAccounts,
+    departments = [],
 }: {
     templates: Template[];
     manage: boolean;
     canCampaign: boolean;
     filtered: boolean;
     hasAccounts: boolean;
+    /** Departments mode: the departments a template can be opened to
+     * (empty: no department assignment). */
+    departments?: Schemas['DepartmentRef'][];
 }) {
     const t = useT();
     const [q, setQ] = useState('');
@@ -490,7 +495,11 @@ export function TemplateList({
                     })}
                 </ul>
             )}
-            <TemplateDetails template={open} onClose={() => setOpen(null)} />
+            <TemplateDetails
+                template={open}
+                onClose={() => setOpen(null)}
+                departments={departments}
+            />
         </div>
     );
 }
@@ -498,9 +507,11 @@ export function TemplateList({
 function TemplateDetails({
     template,
     onClose,
+    departments,
 }: {
     template: Template | null;
     onClose: () => void;
+    departments: Schemas['DepartmentRef'][];
 }) {
     const t = useT();
     const formatDateTime = useFormatDateTime();
@@ -628,6 +639,15 @@ function TemplateDetails({
                                 </Alert>
                             )}
                         </div>
+                        {departments.length > 0 && (
+                            <div className="px-4 pb-4">
+                                <TemplateDepartments
+                                    key={tpl.id}
+                                    template={tpl}
+                                    departments={departments}
+                                />
+                            </div>
+                        )}
                     </>
                 )}
             </SheetContent>

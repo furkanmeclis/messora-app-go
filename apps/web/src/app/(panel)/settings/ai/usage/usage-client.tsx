@@ -329,6 +329,7 @@ export function UsageClient({
     byProvider,
     byCampaign,
     byPurpose,
+    routing = null,
 }: {
     range: Range;
     from: string;
@@ -337,6 +338,8 @@ export function UsageClient({
     byProvider: Group[];
     byCampaign: Group[];
     byPurpose: Group[];
+    /** Departments mode: AI routing calls by the department they named. */
+    routing?: Summary | null;
 }) {
     const t = useT();
     const { number: n, percent } = useNumbers();
@@ -547,6 +550,27 @@ export function UsageClient({
                     testId="ai-usage-by-purpose"
                 />
             </div>
+            {routing && routing.totals.requests > 0 && (
+                <div className="space-y-2" data-testid="ai-usage-routing">
+                    <p className="text-sm text-muted-foreground">
+                        {t('ai.usage.routingLine', {
+                            n: n(routing.totals.requests),
+                            unsure: n(routing.totals.unsure_count),
+                        })}
+                    </p>
+                    <GroupTable
+                        title={t('ai.usage.byDepartment')}
+                        rows={routing.groups}
+                        storageKey="ai-usage-department"
+                        own={own}
+                        system={system}
+                        label={(g) =>
+                            g.key === '' ? t('ai.usage.noDepartment') : g.label
+                        }
+                        testId="ai-usage-by-department"
+                    />
+                </div>
+            )}
             {own && (
                 <p className="text-xs text-muted-foreground">
                     {t('ai.usage.otherCurrency')}
@@ -565,5 +589,6 @@ const PURPOSES = {
     automation: 1,
     test: 1,
     assistant: 1,
+    route: 1,
 } as const;
 type Purpose = keyof typeof PURPOSES;
