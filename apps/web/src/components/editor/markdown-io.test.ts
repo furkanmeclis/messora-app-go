@@ -14,7 +14,12 @@ import { MarkdownPlugin } from '@platejs/markdown';
 import remarkGfm from 'remark-gfm';
 import { parseMarkdown } from '../../lib/markdown.ts';
 import { createRoom, guardPlugin } from './guard.ts';
-import { cleanMarkdown, sanitizeNodes } from './markdown-io.ts';
+import {
+    cleanMarkdown,
+    plainMarkdown,
+    readPlain,
+    sanitizeNodes,
+} from './markdown-io.ts';
 
 // The same Markdown setup as the editor, on the headless (base) plugins.
 const blocks = ['p', 'h1', 'h2', 'h3', 'blockquote', 'code_block'];
@@ -155,4 +160,24 @@ test('guard: typing stops at the length limit', () => {
     e.tf.insertText('d');
     e.tf.insertBreak();
     assert.equal(cleanMarkdown(e.api.markdown.serialize()), 'abc');
+});
+
+test('instructions keep the text an AI reads as it was written', () => {
+    const same = [
+        'Sen {{company_name}} asistanısın.\nKısa yaz.',
+        '<rules>\nFiyat verme\n</rules>',
+        '<kimlik>\n\n# Rol\n\nSen asistansın\n\n</kimlik>',
+        'Ürün [stok] ve [KVKK], order_id sor, 5 * 3 * 2',
+        '<!-- not -->\nmetin',
+        '```json\n{"a": "\\<b>", "c": "x\\\\"}\n```',
+        'Kod `\\<b>` kalsın',
+        '[Messora](https://messora.tech) bağlantısı',
+        '- bir\n- iki\n\n1. a\n2. b',
+    ];
+    for (const md of same)
+        assert.equal(plainMarkdown(roundTrip(readPlain(md))), md);
+    // What would become a list or a link keeps its escape.
+    assert.equal(plainMarkdown('\\* yıldız'), '\\* yıldız');
+    assert.equal(plainMarkdown('\\[a]\\(b)'), '[a]\\(b)');
+    assert.equal(plainMarkdown('\\[a](b)'), '\\[a](b)');
 });
