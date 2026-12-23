@@ -129,6 +129,8 @@ const errors: Messages['errors'] = {
     NETWORK: 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edin.',
     TECH_PROVIDER_DISABLED:
         "Messora'nın Meta uygulaması üzerinden bağlanma kullanılamıyor.",
+    OWN_META_APP_DISABLED:
+        'WhatsApp hesapları Messora üzerinden bağlanır; Meta ile bağlan’ı kullanın.',
     ONBOARDING_RUNNING: 'Bu hesap zaten bağlanıyor; biraz bekleyin.',
     ONBOARDING_FINISHED: 'Bu bağlantı tamamlandı; yeni bir bağlantı başlatın.',
     MANAGED_BY_MESSORA:

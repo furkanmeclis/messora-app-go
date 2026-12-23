@@ -206,6 +206,8 @@ const errors: Messages['errors'] = {
         'No se ha podido contactar con el servidor. Compruebe su conexión.',
     TECH_PROVIDER_DISABLED:
         'La conexión a través de la aplicación de Meta de Messora no está disponible.',
+    OWN_META_APP_DISABLED:
+        'Las cuentas de WhatsApp se conectan a través de Messora; usa «Conectar con Meta».',
     ONBOARDING_RUNNING: 'Esta cuenta ya se está conectando; espere un momento.',
     ONBOARDING_FINISHED: 'Esta conexión ha terminado; inicie una nueva.',
     MANAGED_BY_MESSORA:

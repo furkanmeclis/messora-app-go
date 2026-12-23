@@ -204,6 +204,8 @@ const errors: Messages['errors'] = {
     NETWORK: 'Le serveur est injoignable. Vérifiez votre connexion.',
     TECH_PROVIDER_DISABLED:
         'La connexion via l’application Meta de Messora n’est pas disponible.',
+    OWN_META_APP_DISABLED:
+        'Les comptes WhatsApp se connectent via Messora ; utilisez « Connecter avec Meta ».',
     ONBOARDING_RUNNING:
         'Ce compte est déjà en cours de connexion ; patientez un instant.',
     ONBOARDING_FINISHED:

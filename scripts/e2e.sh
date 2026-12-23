@@ -211,6 +211,16 @@ ON CONFLICT (key) DO NOTHING;
 SQL
 echo "TL price rate and seller set"
 
+# Specs connect their WhatsApp numbers through the API with a Meta app of
+# the company; the platform keeps that off (own_app_enabled), so this
+# throw-away stack turns it on.
+# shellcheck disable=SC2016 # expanded inside the container
+compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -q -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<SQL
+INSERT INTO platform_settings (key, value) VALUES ('tech_provider', '{"enabled": false, "own_app_enabled": true}')
+ON CONFLICT (key) DO UPDATE SET value = platform_settings.value || '{"own_app_enabled": true}';
+SQL
+echo "connecting with a company's own Meta app allowed"
+
 cd apps/web
 export E2E_BASE_URL="http://localhost:$PORT" E2E_PROJECT="$PROJECT" E2E_BASE_DOMAIN="$TENANT_BASE_DOMAIN" \
   E2E_ADMIN_URL="http://admin.$TENANT_BASE_DOMAIN:$PORT" E2E_PLATFORM_URL="http://app.$TENANT_BASE_DOMAIN:$PORT" \

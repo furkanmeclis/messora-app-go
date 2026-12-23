@@ -160,6 +160,9 @@ func (s *Service) openConnection(t uuid.UUID, row db.MetaConnection) (Connection
 // one keeps working for grace (0 ends it at once), long enough to update
 // the callback URL in the Meta app.
 func (s *Service) RotateWebhookKey(ctx context.Context, grace time.Duration) (Connection, error) {
+	if err := s.requireOwnApp(ctx); err != nil {
+		return Connection{}, err
+	}
 	if grace < 0 || grace > MaxKeyGrace {
 		return Connection{}, apperr.Validation("grace_hours", "The grace period is 0 to 168 hours.")
 	}
@@ -203,6 +206,9 @@ func (s *Service) RotateWebhookKey(ctx context.Context, grace time.Duration) (Co
 // RotateVerifyToken replaces the verify token. Meta asks for it only when
 // the callback URL is (re)verified, so the old one ends at once.
 func (s *Service) RotateVerifyToken(ctx context.Context) (Connection, error) {
+	if err := s.requireOwnApp(ctx); err != nil {
+		return Connection{}, err
+	}
 	t, ok := tenant.FromCtx(ctx)
 	if !ok {
 		return Connection{}, tenant.ErrNoTenant

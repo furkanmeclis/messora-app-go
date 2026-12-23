@@ -89,6 +89,13 @@ Diğer seçenekler: `-rotate-verify-token` (yeni doğrulama belirteci; Meta'da d
 
 Dokploy/AWS: aynı komut uygulama konteynerinde çalıştırılır (Dokploy → servis → Terminal ya da `docker exec`).
 
+### Kendi Meta uygulamasıyla bağlanma (varsayılan: kapalı)
+
+Firmalar yalnızca Messora üzerinden (Embedded Signup) bağlanır. Firmanın kendi Meta uygulamasını elle girmesi platform ayarıdır: `platform_settings.tech_provider.own_app_enabled` (yönetici API'si `PATCH /platform/meta/tech-provider` ya da `messora tech-provider set -own-app=true|false`). Ayar `enabled` anahtarından bağımsızdır. Kapalıyken:
+
+- `POST /channels/accounts`, hesabın token, App secret ya da App ID'sini değiştiren `PATCH`, `POST /channels/meta-connection/webhook-key` ve `/verify-token` `403 OWN_META_APP_DISABLED` döner; panel bu alanları göstermez.
+- Daha önce kendi uygulamasıyla bağlanmış numaralar çalışmaya devam eder; yeniden adlandırma, devre dışı bırakma, eşitleme ve test çalışır. Token'ı biten bir hesap önce devre dışı bırakılır, sonra **Meta ile bağlan** ile Messora'nın uygulamasına geçer (geçmişi korunur).
+
 ## 7. Açtıktan sonra kontrol listesi (gerçek uçtan uca test)
 
 Sahte Meta ile yazılmış testler (`apps/backend/internal/app/tech_provider_integration_test.go`, `apps/web/e2e/tech-provider.spec.ts`) bütün adımları kapsar; onaydan sonra gerçek Meta ile bir kez:

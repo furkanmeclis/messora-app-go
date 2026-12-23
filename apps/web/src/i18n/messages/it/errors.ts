@@ -193,6 +193,8 @@ const errors: Messages['errors'] = {
     NETWORK: 'Impossibile raggiungere il server. Controlli la connessione.',
     TECH_PROVIDER_DISABLED:
         'Il collegamento tramite l’app Meta di Messora non è disponibile.',
+    OWN_META_APP_DISABLED:
+        'Gli account WhatsApp si collegano tramite Messora; usa «Collega con Meta».',
     ONBOARDING_RUNNING:
         'Questo account è già in fase di collegamento; attenda un momento.',
     ONBOARDING_FINISHED: 'Questo collegamento è terminato; ne avvii uno nuovo.',

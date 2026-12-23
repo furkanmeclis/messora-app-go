@@ -129,6 +129,9 @@ func metaFailure(err error) error {
 // Connect validates the credentials against Meta, then stores the account
 // and its phone numbers.
 func (s *Service) Connect(ctx context.Context, in AccountInput, actor *uuid.UUID) (db.WhatsappAccount, error) {
+	if err := s.requireOwnApp(ctx); err != nil {
+		return db.WhatsappAccount{}, err
+	}
 	in.Name, in.WABAID, in.AppID = strings.TrimSpace(in.Name), strings.TrimSpace(in.WABAID), strings.TrimSpace(in.AppID)
 	in.AppSecret, in.AccessToken = strings.TrimSpace(in.AppSecret), strings.TrimSpace(in.AccessToken)
 	switch {
@@ -374,6 +377,11 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpdateInput) (db.
 	}
 	if err != nil {
 		return acc, err
+	}
+	if acc.ConnectionMethod != MethodTechProvider && (in.AccessToken != nil || in.AppSecret != nil || in.AppID != nil) {
+		if err := s.requireOwnApp(ctx); err != nil {
+			return acc, err
+		}
 	}
 	if acc.ConnectionMethod == MethodTechProvider {
 		if in.AccessToken != nil || in.AppSecret != nil || in.AppID != nil {

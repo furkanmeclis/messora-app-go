@@ -2122,7 +2122,11 @@ paths:
       x-mobile: true
       tags: [channels]
       summary: Connect a WhatsApp Business Account
-      description: The access token is verified against Meta before anything is stored; phone numbers and templates are imported.
+      description: >-
+        With a Meta app of the company's own, only while the platform allows it
+        (own_app_enabled of GET /channels/meta-connection), else 403
+        OWN_META_APP_DISABLED. The access token is verified against Meta before
+        anything is stored; phone numbers and templates are imported.
       security: [{ session: [channels.manage] }]
       parameters:
         - { $ref: "#/components/parameters/IdempotencyKey" }
@@ -20163,7 +20167,7 @@ components:
 
     MetaConnection:
       type: object
-      required: [method, callback_url, host_callback_url, verify_token, fields, signature_verification, tech_provider_enabled,
+      required: [method, callback_url, host_callback_url, verify_token, fields, signature_verification, tech_provider_enabled, own_app_enabled,
         webhook_key_rotated_at, previous_key_expires_at, verify_token_rotated_at, health]
       properties:
         method: { type: string, enum: [own_app, tech_provider], description: "own_app: the company's own Meta app." }
@@ -20181,6 +20185,13 @@ components:
         tech_provider_enabled:
           type: boolean
           description: Whether "Connect with Meta" (Messora as Tech Provider) is offered; off until it is approved.
+        own_app_enabled:
+          type: boolean
+          description: >-
+            Whether the company may connect with a Meta app of its own (the
+            platform's switch, off by default). While it is off, connecting
+            an account by hand, changing its credentials and rotating the
+            webhook address or verify token answer 403 OWN_META_APP_DISABLED.
         webhook_key_rotated_at: { type: [string, "null"], format: date-time }
         previous_key_expires_at:
           type: [string, "null"]
@@ -20395,8 +20406,9 @@ components:
       type: object
       required: [enabled, ready, app_id, configuration_id, graph_api_version, default_graph_api_version, app_secret_configured,
         system_user_token_configured, verify_token, callback_url, scopes, unrouted_entries, last_unrouted_waba_id,
-        coexistence_enabled, coexistence_rollout, coexistence_workspaces, updated_at]
+        coexistence_enabled, coexistence_rollout, coexistence_workspaces, own_app_enabled, updated_at]
       properties:
+        own_app_enabled: { type: boolean, description: "Companies may connect with a Meta app of their own (manual form); off by default. Accounts already connected that way keep working." }
         coexistence_enabled: { type: boolean, description: The switch for numbers that stay in the WhatsApp Business app; off by default. }
         coexistence_rollout:
           type: string
@@ -20439,6 +20451,7 @@ components:
         app_secret: { type: string, minLength: 16, maxLength: 256, writeOnly: true }
         system_user_token: { type: string, maxLength: 1024, writeOnly: true, description: Empty removes it. }
         rotate_verify_token: { type: boolean }
+        own_app_enabled: { type: boolean }
         coexistence_enabled: { type: boolean }
         coexistence_rollout: { type: string, enum: [all, workspaces] }
         coexistence_workspace_ids: { type: array, maxItems: 1000, items: { type: string, format: uuid } }

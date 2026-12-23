@@ -1115,7 +1115,7 @@ export interface paths {
         put?: never;
         /**
          * Connect a WhatsApp Business Account
-         * @description The access token is verified against Meta before anything is stored; phone numbers and templates are imported.
+         * @description With a Meta app of the company's own, only while the platform allows it (own_app_enabled of GET /channels/meta-connection), else 403 OWN_META_APP_DISABLED. The access token is verified against Meta before anything is stored; phone numbers and templates are imported.
          */
         post: operations["connectWhatsAppAccount"];
         delete?: never;
@@ -11020,6 +11020,8 @@ export interface components {
              * @enum {string}
              */
             method: "own_app" | "tech_provider";
+            /** @description Whether the company may connect with a Meta app of its own (the platform's switch, off by default). While it is off, connecting an account by hand, changing its credentials and rotating the webhook address or verify token answer 403 OWN_META_APP_DISABLED. */
+            own_app_enabled: boolean;
             /**
              * Format: date-time
              * @description Until then the previous callback URL still works.

@@ -12260,6 +12260,12 @@ components:
             - own_app
             - tech_provider
           type: string
+        own_app_enabled:
+          description: Whether the company may connect with a Meta app of its own
+            (the platform's switch, off by default). While it is off, connecting an
+            account by hand, changing its credentials and rotating the webhook address
+            or verify token answer 403 OWN_META_APP_DISABLED.
+          type: boolean
         previous_key_expires_at:
           description: Until then the previous callback URL still works.
           format: date-time
@@ -12295,6 +12301,7 @@ components:
         - fields
         - signature_verification
         - tech_provider_enabled
+        - own_app_enabled
         - webhook_key_rotated_at
         - previous_key_expires_at
         - verify_token_rotated_at
@@ -22530,8 +22537,10 @@ paths:
         - channels
       x-mobile: true
     post:
-      description: The access token is verified against Meta before anything is stored;
-        phone numbers and templates are imported.
+      description: With a Meta app of the company's own, only while the platform allows
+        it (own_app_enabled of GET /channels/meta-connection), else 403 OWN_META_APP_DISABLED.
+        The access token is verified against Meta before anything is stored; phone
+        numbers and templates are imported.
       operationId: connectWhatsAppAccount
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'

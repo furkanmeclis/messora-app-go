@@ -1485,7 +1485,7 @@ export interface paths {
         put?: never;
         /**
          * Connect a WhatsApp Business Account
-         * @description The access token is verified against Meta before anything is stored; phone numbers and templates are imported.
+         * @description With a Meta app of the company's own, only while the platform allows it (own_app_enabled of GET /channels/meta-connection), else 403 OWN_META_APP_DISABLED. The access token is verified against Meta before anything is stored; phone numbers and templates are imported.
          */
         post: operations['connectWhatsAppAccount'];
         delete?: never;
@@ -15113,6 +15113,8 @@ export interface components {
             signature_verification: boolean;
             /** @description Whether "Connect with Meta" (Messora as Tech Provider) is offered; off until it is approved. */
             tech_provider_enabled: boolean;
+            /** @description Whether the company may connect with a Meta app of its own (the platform's switch, off by default). While it is off, connecting an account by hand, changing its credentials and rotating the webhook address or verify token answer 403 OWN_META_APP_DISABLED. */
+            own_app_enabled: boolean;
             /** Format: date-time */
             webhook_key_rotated_at: string | null;
             /**
@@ -15313,6 +15315,8 @@ export interface components {
             warning: string | null;
         };
         PlatformTechProvider: {
+            /** @description Companies may connect with a Meta app of their own (manual form); off by default. Accounts already connected that way keep working. */
+            own_app_enabled: boolean;
             /** @description The switch for numbers that stay in the WhatsApp Business app; off by default. */
             coexistence_enabled: boolean;
             /**
@@ -15362,6 +15366,7 @@ export interface components {
             /** @description Empty removes it. */
             system_user_token?: string;
             rotate_verify_token?: boolean;
+            own_app_enabled?: boolean;
             coexistence_enabled?: boolean;
             /** @enum {string} */
             coexistence_rollout?: 'all' | 'workspaces';
