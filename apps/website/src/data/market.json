@@ -1,0 +1,1308 @@
+{
+ "ai-agents": {
+  "package": null,
+  "free": false,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#7C3AED\"/><g fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M32 14l4 12 12 4-12 4-4 12-4-12-12-4 12-4z\"/><path d=\"M46 42l1.5 4.5L52 48l-4.5 1.5L46 54l-1.5-4.5L40 48l4.5-1.5z\"/></g></svg>",
+  "text": {
+   "tr": {
+    "name": "AI ajanları",
+    "summary": "AI yanıtları, taslaklar ve otomasyonlardaki AI adımları.",
+    "description": "AI profilleri, onlara bıraktığınız konuşmalarda müşterilerinize yanıt verir, ekibiniz için yanıt taslakları yazar ve otomasyonlardaki AI adımlarını (analiz, sınıflandırma, bilgi çıkarma, metin üretme, yönlendirme) çalıştırır. Gerektiğinde konuşmayı bir kişiye devreder. AI profili sayısı planınızdan gelir; AI kullanımı AI kredileriyle ödenir."
+   },
+   "en": {
+    "name": "AI agents",
+    "summary": "AI replies, drafts and AI automation steps.",
+    "description": "AI profiles answer your customers in the conversations you hand to them, write reply drafts for your team and run the AI steps of automations (analyse, classify, extract, generate, route). They hand a conversation to a person when they should. The number of AI profiles comes from your plan; AI usage is paid with AI credits."
+   },
+   "de": {
+    "name": "KI-Agenten",
+    "summary": "KI-Antworten, Entwürfe und KI-Automatisierungsschritte.",
+    "description": "KI-Profile antworten Ihren Kunden in den Unterhaltungen, die Sie ihnen übergeben, schreiben Antwortentwürfe für Ihr Team und führen die KI-Schritte von Automatisierungen aus (analysieren, klassifizieren, extrahieren, generieren, weiterleiten). Wenn nötig, übergeben sie eine Unterhaltung an eine Person. Die Zahl der KI-Profile kommt aus Ihrem Plan; die KI-Nutzung wird mit KI-Guthaben bezahlt."
+   },
+   "fr": {
+    "name": "Agents IA",
+    "summary": "Réponses IA, brouillons et étapes d’automatisation IA.",
+    "description": "Les profils IA répondent à vos clients dans les conversations que vous leur confiez, rédigent des brouillons de réponse pour votre équipe et exécutent les étapes IA des automatisations (analyser, classer, extraire, générer, orienter). Ils transfèrent une conversation à une personne quand il le faut. Le nombre de profils IA dépend de votre plan ; l’usage de l’IA est payé avec des crédits IA."
+   },
+   "it": {
+    "name": "Agenti IA",
+    "summary": "Risposte IA, bozze e passaggi di automazione IA.",
+    "description": "I profili IA rispondono ai Suoi clienti nelle conversazioni che affida loro, scrivono bozze di risposta per il Suo team ed eseguono i passaggi IA delle automazioni (analizzare, classificare, estrarre, generare, instradare). Quando serve, passano la conversazione a una persona. Il numero di profili IA dipende dal Suo piano; l’uso dell’IA si paga con crediti IA."
+   },
+   "es": {
+    "name": "Agentes de IA",
+    "summary": "Respuestas de IA, borradores y pasos de automatización con IA.",
+    "description": "Los perfiles de IA responden a sus clientes en las conversaciones que usted les confía, escriben borradores de respuesta para su equipo y ejecutan los pasos de IA de las automatizaciones (analizar, clasificar, extraer, generar, derivar). Cuando conviene, pasan la conversación a una persona. El número de perfiles de IA depende de su plan; el uso de la IA se paga con créditos de IA."
+   }
+  }
+ },
+ "mcp": {
+  "package": null,
+  "free": false,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#111827\"/><g fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"20\" cy=\"32\" r=\"5\"/><circle cx=\"44\" cy=\"20\" r=\"5\"/><circle cx=\"44\" cy=\"44\" r=\"5\"/><path d=\"M25 30l14-8M25 34l14 8\"/></g></svg>",
+  "text": {
+   "tr": {
+    "name": "MCP sunucusu",
+    "summary": "Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamaları MCP ile çalışma alanında çalışır.",
+    "description": "Üyeler kullandıkları yapay zekâ uygulamalarını kendi hesaplarıyla çalışma alanına bağlar; uygulama o üye olarak, rolü içinde çalışır. MCP'nin kendisi arama, raporlar, Market ve destek taleplerinizi getirir; MCP paketinin araç paketleri (kişiler, gelen kutusu, mesajlar, şablonlar, kampanyalar, otomasyonlar, webhook'lar, medya kütüphanesi, AI profilleri) ve AI asistanı yanına tek tek kurulur."
+   },
+   "en": {
+    "name": "MCP server",
+    "summary": "Claude, ChatGPT, Cursor and other AI apps work in the workspace through MCP.",
+    "description": "Members connect the AI apps they use to the workspace with their own account, and the app works as that member, within their role. MCP itself brings search, reports, the Market and your support tickets; the tool packs of the MCP package (contacts, inbox, messages, templates, campaigns, automations, webhooks, media library, AI profiles) and the AI assistant are installed next to it, one by one."
+   },
+   "de": {
+    "name": "MCP-Server",
+    "summary": "Claude, ChatGPT, Cursor und andere KI-Apps arbeiten über MCP im Workspace.",
+    "description": "Mitglieder verbinden die KI-Apps, die sie nutzen, mit ihrem eigenen Konto mit dem Workspace, und die App arbeitet als dieses Mitglied im Rahmen seiner Rolle. MCP selbst bringt Suche, Berichte, den Market und Ihre Support-Tickets; die Werkzeugpakete des MCP-Pakets (Kontakte, Posteingang, Nachrichten, Vorlagen, Kampagnen, Automatisierungen, Webhooks, Medienbibliothek, KI-Profile) und der KI-Assistent werden einzeln daneben installiert."
+   },
+   "fr": {
+    "name": "Serveur MCP",
+    "summary": "Claude, ChatGPT, Cursor et d’autres applications IA travaillent dans l’espace de travail via MCP.",
+    "description": "Les membres connectent les applications IA qu’ils utilisent à l’espace de travail avec leur propre compte, et l’application travaille en tant que ce membre, dans les limites de son rôle. MCP apporte la recherche, les rapports, le Market et vos tickets de support ; les packs d’outils du pack MCP (contacts, boîte de réception, messages, modèles, campagnes, automatisations, webhooks, médiathèque, profils IA) et l’assistant IA s’installent à côté, un par un."
+   },
+   "it": {
+    "name": "Server MCP",
+    "summary": "Claude, ChatGPT, Cursor e altre app IA lavorano nello spazio di lavoro tramite MCP.",
+    "description": "I membri collegano allo spazio di lavoro le app IA che usano con il proprio account, e l’app lavora come quel membro, entro il suo ruolo. MCP porta ricerca, report, il Market e i Suoi ticket di supporto; i pacchetti di strumenti del pacchetto MCP (contatti, posta in arrivo, messaggi, modelli, campagne, automazioni, webhook, libreria multimediale, profili IA) e l’assistente IA si installano accanto, uno per uno."
+   },
+   "es": {
+    "name": "Servidor MCP",
+    "summary": "Claude, ChatGPT, Cursor y otras aplicaciones de IA trabajan en el espacio de trabajo mediante MCP.",
+    "description": "Los miembros conectan al espacio de trabajo las aplicaciones de IA que usan con su propia cuenta, y la aplicación trabaja como ese miembro, dentro de su rol. MCP aporta búsqueda, informes, el Market y sus solicitudes de soporte; los paquetes de herramientas del paquete MCP (contactos, bandeja de entrada, mensajes, plantillas, campañas, automatizaciones, webhooks, biblioteca multimedia, perfiles de IA) y el asistente de IA se instalan a su lado, uno a uno."
+   }
+  }
+ },
+ "ai-assistant": {
+  "package": "mcp",
+  "free": false,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#DB2777\"/><g fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 18h36a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H30l-10 8v-8h-6a4 4 0 0 1-4-4V22a4 4 0 0 1 4-4z\"/><path d=\"M32 24l2.5 6.5L41 33l-6.5 2.5L32 42l-2.5-6.5L23 33l6.5-2.5z\"/></g></svg>",
+  "text": {
+   "tr": {
+    "name": "AI asistanı",
+    "summary": "Panelde verilerinizle çalışan asistan; değişiklikler onayınızla yapılır.",
+    "description": "Panelde veya mobil uygulamada sorun: asistan, MCP'nin ve çalışma alanınızın kurduğu paketlerin araçlarıyla rolünüz içinde arar, özetler ve iş hazırlar. Önerdiği her değişiklik onayınızı bekler. MCP paketinin parçasıdır: önce MCP'yi kurun. Kullanım AI kredileriyle ödenir."
+   },
+   "en": {
+    "name": "AI assistant",
+    "summary": "An assistant in the panel that works with your data; changes need your approval.",
+    "description": "Ask in the panel or the mobile app: the assistant searches, summarises and prepares work with the tools of MCP and of the packs your workspace installed, within your role. Every change it proposes waits for your approval. Part of the MCP package: install MCP first. Usage is paid with AI credits."
+   },
+   "de": {
+    "name": "KI-Assistent",
+    "summary": "Ein Assistent im Panel, der mit Ihren Daten arbeitet; Änderungen erfordern Ihre Genehmigung.",
+    "description": "Fragen Sie im Panel oder in der mobilen App: Der Assistent sucht, fasst zusammen und bereitet Arbeit vor, mit den Werkzeugen von MCP und der Pakete, die Ihr Workspace installiert hat, im Rahmen Ihrer Rolle. Jede vorgeschlagene Änderung wartet auf Ihre Genehmigung. Teil des MCP-Pakets: Installieren Sie zuerst MCP. Die Nutzung wird mit KI-Guthaben bezahlt."
+   },
+   "fr": {
+    "name": "Assistant IA",
+    "summary": "Un assistant dans le panneau qui travaille avec vos données ; les modifications nécessitent votre approbation.",
+    "description": "Posez vos questions dans le panneau ou l’application mobile : l’assistant recherche, résume et prépare le travail avec les outils de MCP et des packs installés dans votre espace de travail, dans les limites de votre rôle. Chaque modification qu’il propose attend votre approbation. Fait partie du pack MCP : installez d’abord MCP. L’usage est payé avec des crédits IA."
+   },
+   "it": {
+    "name": "Assistente IA",
+    "summary": "Un assistente nel pannello che lavora con i Suoi dati; le modifiche richiedono la Sua approvazione.",
+    "description": "Chieda nel pannello o nell’app mobile: l’assistente cerca, riassume e prepara il lavoro con gli strumenti di MCP e dei pacchetti installati nel Suo spazio di lavoro, entro il Suo ruolo. Ogni modifica che propone attende la Sua approvazione. Fa parte del pacchetto MCP: installi prima MCP. L’uso si paga con crediti IA."
+   },
+   "es": {
+    "name": "Asistente de IA",
+    "summary": "Un asistente en el panel que trabaja con sus datos; los cambios requieren su aprobación.",
+    "description": "Pregunte en el panel o en la aplicación móvil: el asistente busca, resume y prepara trabajo con las herramientas de MCP y de los paquetes instalados en su espacio de trabajo, dentro de su rol. Cada cambio que propone espera su aprobación. Forma parte del paquete MCP: instale primero MCP. El uso se paga con créditos de IA."
+   }
+  }
+ },
+ "mcp-contacts": {
+  "package": "mcp",
+  "free": false,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#374151\"/><g fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"26\" r=\"7\"/><path d=\"M18 48c2-8 8-12 14-12s12 4 14 12\"/></g></svg>",
+  "text": {
+   "tr": {
+    "name": "MCP: kişiler",
+    "summary": "Yapay zekâ uygulamaları kişileri, etiketleri ve grupları arar ve düzenler.",
+    "description": "Yapay zekâ uygulamaları kişileri, etiketleri ve grupları arar ve düzenler. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve AI asistanında, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun."
+   },
+   "en": {
+    "name": "MCP: contacts",
+    "summary": "AI apps search and edit contacts, tags and groups.",
+    "description": "AI apps search and edit contacts, tags and groups. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in the AI assistant, always within the member’s role. Part of the MCP package: install MCP first."
+   },
+   "de": {
+    "name": "MCP: Kontakte",
+    "summary": "KI-Apps suchen und bearbeiten Kontakte, Tags und Gruppen.",
+    "description": "KI-Apps suchen und bearbeiten Kontakte, Tags und Gruppen. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie im KI-Assistenten, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP."
+   },
+   "fr": {
+    "name": "MCP : contacts",
+    "summary": "Les applications IA recherchent et modifient les contacts, étiquettes et groupes.",
+    "description": "Les applications IA recherchent et modifient les contacts, étiquettes et groupes. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans l’assistant IA, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP."
+   },
+   "it": {
+    "name": "MCP: contatti",
+    "summary": "Le app IA cercano e modificano contatti, tag e gruppi.",
+    "description": "Le app IA cercano e modificano contatti, tag e gruppi. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e nell’assistente IA, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP."
+   },
+   "es": {
+    "name": "MCP: contactos",
+    "summary": "Las aplicaciones de IA buscan y editan contactos, etiquetas y grupos.",
+    "description": "Las aplicaciones de IA buscan y editan contactos, etiquetas y grupos. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en el asistente de IA, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP."
+   }
+  }
+ },
+ "mcp-inbox": {
+  "package": "mcp",
+  "free": false,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#374151\"/><g fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 34l6-16h24l6 16v12H14zM14 34h11l3 5h8l3-5h11\"/></g></svg>",
+  "text": {
+   "tr": {
+    "name": "MCP: gelen kutusu",
+    "summary": "Yapay zekâ uygulamaları konuşmaları okur, yanıtlar ve atar.",
+    "description": "Yapay zekâ uygulamaları konuşmaları okur, yanıtlar ve atar. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve AI asistanında, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun."
+   },
+   "en": {
+    "name": "MCP: inbox",
+    "summary": "AI apps read conversations, reply and assign.",
+    "description": "AI apps read conversations, reply and assign. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in the AI assistant, always within the member’s role. Part of the MCP package: install MCP first."
+   },
+   "de": {
+    "name": "MCP: Posteingang",
+    "summary": "KI-Apps lesen Unterhaltungen, antworten und weisen zu.",
+    "description": "KI-Apps lesen Unterhaltungen, antworten und weisen zu. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie im KI-Assistenten, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP."
+   },
+   "fr": {
+    "name": "MCP : boîte de réception",
+    "summary": "Les applications IA lisent les conversations, répondent et les attribuent.",
+    "description": "Les applications IA lisent les conversations, répondent et les attribuent. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans l’assistant IA, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP."
+   },
+   "it": {
+    "name": "MCP: posta in arrivo",
+    "summary": "Le app IA leggono le conversazioni, rispondono e assegnano.",
+    "description": "Le app IA leggono le conversazioni, rispondono e assegnano. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e nell’assistente IA, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP."
+   },
+   "es": {
+    "name": "MCP: bandeja de entrada",
+    "summary": "Las aplicaciones de IA leen conversaciones, responden y asignan.",
+    "description": "Las aplicaciones de IA leen conversaciones, responden y asignan. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en el asistente de IA, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP."
+   }
+  }
+ },
+ "mcp-messaging": {
+  "package": "mcp",
+  "free": false,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#374151\"/><g fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 32l36-14-10 32-8-12zM32 38l18-20\"/></g></svg>",
+  "text": {
+   "tr": {
+    "name": "MCP: mesajlar",
+    "summary": "Yapay zekâ uygulamaları mesaj ve şablon gönderir.",
+    "description": "Yapay zekâ uygulamaları mesaj ve şablon gönderir. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve AI asistanında, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun."
+   },
+   "en": {
+    "name": "MCP: messages",
+    "summary": "AI apps send messages and templates.",
+    "description": "AI apps send messages and templates. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in the AI assistant, always within the member’s role. Part of the MCP package: install MCP first."
+   },
+   "de": {
+    "name": "MCP: Nachrichten",
+    "summary": "KI-Apps senden Nachrichten und Vorlagen.",
+    "description": "KI-Apps senden Nachrichten und Vorlagen. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie im KI-Assistenten, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP."
+   },
+   "fr": {
+    "name": "MCP : messages",
+    "summary": "Les applications IA envoient des messages et des modèles.",
+    "description": "Les applications IA envoient des messages et des modèles. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans l’assistant IA, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP."
+   },
+   "it": {
+    "name": "MCP: messaggi",
+    "summary": "Le app IA inviano messaggi e modelli.",
+    "description": "Le app IA inviano messaggi e modelli. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e nell’assistente IA, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP."
+   },
+   "es": {
+    "name": "MCP: mensajes",
+    "summary": "Las aplicaciones de IA envían mensajes y plantillas.",
+    "description": "Las aplicaciones de IA envían mensajes y plantillas. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en el asistente de IA, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP."
+   }
+  }
+ },
+ "mcp-templates": {
+  "package": "mcp",
+  "free": false,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#374151\"/><g fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"18\" y=\"14\" width=\"28\" height=\"36\" rx=\"3\"/><path d=\"M24 24h16M24 32h16M24 40h10\"/></g></svg>",
+  "text": {
+   "tr": {
+    "name": "MCP: şablonlar ve teklifler",
+    "summary": "Yapay zekâ uygulamaları şablon taslağı ve teklif oluşturur.",
+    "description": "Yapay zekâ uygulamaları şablon taslağı ve teklif oluşturur. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve AI asistanında, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun."
+   },
+   "en": {
+    "name": "MCP: templates and offers",
+    "summary": "AI apps create template drafts and offers.",
+    "description": "AI apps create template drafts and offers. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in the AI assistant, always within the member’s role. Part of the MCP package: install MCP first."
+   },
+   "de": {
+    "name": "MCP: Vorlagen und Angebote",
+    "summary": "KI-Apps erstellen Vorlagenentwürfe und Angebote.",
+    "description": "KI-Apps erstellen Vorlagenentwürfe und Angebote. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie im KI-Assistenten, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP."
+   },
+   "fr": {
+    "name": "MCP : modèles et offres",
+    "summary": "Les applications IA créent des brouillons de modèles et des offres.",
+    "description": "Les applications IA créent des brouillons de modèles et des offres. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans l’assistant IA, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP."
+   },
+   "it": {
+    "name": "MCP: modelli e offerte",
+    "summary": "Le app IA creano bozze di modelli e offerte.",
+    "description": "Le app IA creano bozze di modelli e offerte. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e nell’assistente IA, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP."
+   },
+   "es": {
+    "name": "MCP: plantillas y ofertas",
+    "summary": "Las aplicaciones de IA crean borradores de plantilla y ofertas.",
+    "description": "Las aplicaciones de IA crean borradores de plantilla y ofertas. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en el asistente de IA, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP."
+   }
+  }
+ },
+ "mcp-campaigns": {
+  "package": "mcp",
+  "free": false,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#374151\"/><g fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 28v8h8l16 10V18L24 28zM46 26a8 8 0 0 1 0 12\"/></g></svg>",
+  "text": {
+   "tr": {
+    "name": "MCP: kampanyalar",
+    "summary": "Yapay zekâ uygulamaları kampanya taslağı hazırlar, zamanlar ve analiz eder.",
+    "description": "Yapay zekâ uygulamaları kampanya taslağı hazırlar, zamanlar ve analiz eder. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve AI asistanında, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun."
+   },
+   "en": {
+    "name": "MCP: campaigns",
+    "summary": "AI apps draft, schedule and analyse campaigns.",
+    "description": "AI apps draft, schedule and analyse campaigns. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in the AI assistant, always within the member’s role. Part of the MCP package: install MCP first."
+   },
+   "de": {
+    "name": "MCP: Kampagnen",
+    "summary": "KI-Apps entwerfen, planen und analysieren Kampagnen.",
+    "description": "KI-Apps entwerfen, planen und analysieren Kampagnen. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie im KI-Assistenten, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP."
+   },
+   "fr": {
+    "name": "MCP : campagnes",
+    "summary": "Les applications IA préparent, planifient et analysent les campagnes.",
+    "description": "Les applications IA préparent, planifient et analysent les campagnes. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans l’assistant IA, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP."
+   },
+   "it": {
+    "name": "MCP: campagne",
+    "summary": "Le app IA preparano, pianificano e analizzano campagne.",
+    "description": "Le app IA preparano, pianificano e analizzano campagne. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e nell’assistente IA, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP."
+   },
+   "es": {
+    "name": "MCP: campañas",
+    "summary": "Las aplicaciones de IA preparan, programan y analizan campañas.",
+    "description": "Las aplicaciones de IA preparan, programan y analizan campañas. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en el asistente de IA, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP."
+   }
+  }
+ },
+ "mcp-automations": {
+  "package": "mcp",
+  "free": false,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#374151\"/><g fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M35 12L20 34h12l-3 18 15-22H32z\"/></g></svg>",
+  "text": {
+   "tr": {
+    "name": "MCP: otomasyonlar",
+    "summary": "Yapay zekâ uygulamaları otomasyon oluşturur, açıp kapatır.",
+    "description": "Yapay zekâ uygulamaları otomasyon oluşturur, açıp kapatır. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve AI asistanında, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun."
+   },
+   "en": {
+    "name": "MCP: automations",
+    "summary": "AI apps create automations and switch them on or off.",
+    "description": "AI apps create automations and switch them on or off. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in the AI assistant, always within the member’s role. Part of the MCP package: install MCP first."
+   },
+   "de": {
+    "name": "MCP: Automatisierungen",
+    "summary": "KI-Apps erstellen Automatisierungen und schalten sie um.",
+    "description": "KI-Apps erstellen Automatisierungen und schalten sie um. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie im KI-Assistenten, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP."
+   },
+   "fr": {
+    "name": "MCP : automatisations",
+    "summary": "Les applications IA créent et activent ou désactivent des automatisations.",
+    "description": "Les applications IA créent et activent ou désactivent des automatisations. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans l’assistant IA, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP."
+   },
+   "it": {
+    "name": "MCP: automazioni",
+    "summary": "Le app IA creano e attivano o disattivano automazioni.",
+    "description": "Le app IA creano e attivano o disattivano automazioni. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e nell’assistente IA, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP."
+   },
+   "es": {
+    "name": "MCP: automatizaciones",
+    "summary": "Las aplicaciones de IA crean, activan y desactivan automatizaciones.",
+    "description": "Las aplicaciones de IA crean, activan y desactivan automatizaciones. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en el asistente de IA, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP."
+   }
+  }
+ },
+ "mcp-departments": {
+  "package": "mcp",
+  "free": true,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#374151\"/><g fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 46V30h10v16M27 46V18h10v28M40 46V24h10v22\"/><path d=\"M10 50h44\"/></g></svg>",
+  "text": {
+   "tr": {
+    "name": "MCP: departmanlar",
+    "summary": "Yapay zekâ uygulamaları departmanları görür ve konuşma aktarır.",
+    "description": "Yapay zekâ uygulamaları departmanlarınızı ve üyelerini okur, bir konuşmanın nerede olduğunu görür ve onu başka bir departmana aktarır. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve AI asistanında, her zaman üyenin rolü içinde çalışır. MCP ve Departmanlar gerekir."
+   },
+   "en": {
+    "name": "MCP: departments",
+    "summary": "AI apps see departments and transfer conversations.",
+    "description": "AI apps read your departments and their members, see where a conversation is and transfer it to another department. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in the AI assistant, always within the member’s role. Needs MCP and Departments."
+   },
+   "de": {
+    "name": "MCP: Abteilungen",
+    "summary": "KI-Apps sehen Abteilungen und übergeben Gespräche.",
+    "description": "KI-Apps lesen Ihre Abteilungen und deren Mitglieder, sehen, wo ein Gespräch liegt, und übergeben es an eine andere Abteilung. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie im KI-Assistenten, immer im Rahmen der Rolle des Mitglieds. Benötigt MCP und Abteilungen."
+   },
+   "fr": {
+    "name": "MCP : départements",
+    "summary": "Les applications IA voient les départements et transfèrent les conversations.",
+    "description": "Les applications IA lisent vos départements et leurs membres, voient où se trouve une conversation et la transfèrent vers un autre département. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans l’assistant IA, toujours dans les limites du rôle du membre. Nécessite MCP et Départements."
+   },
+   "it": {
+    "name": "MCP: reparti",
+    "summary": "Le app IA vedono i reparti e trasferiscono le conversazioni.",
+    "description": "Le app IA leggono i Suoi reparti e i loro membri, vedono dove si trova una conversazione e la trasferiscono a un altro reparto. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e nell’assistente IA, sempre entro il ruolo del membro. Richiede MCP e Reparti."
+   },
+   "es": {
+    "name": "MCP: departamentos",
+    "summary": "Las aplicaciones de IA ven los departamentos y transfieren conversaciones.",
+    "description": "Las aplicaciones de IA leen sus departamentos y sus miembros, ven dónde está una conversación y la transfieren a otro departamento. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en el asistente de IA, siempre dentro del rol del miembro. Necesita MCP y Departamentos."
+   }
+  }
+ },
+ "mcp-tickets": {
+  "package": "mcp",
+  "free": true,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#374151\"/><g fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 22h36v8a4 4 0 0 0 0 8v8H14v-8a4 4 0 0 0 0-8z\"/></g></svg>",
+  "text": {
+   "tr": {
+    "name": "MCP: talepler",
+    "summary": "Yapay zekâ uygulamaları talepleri okur ve günceller.",
+    "description": "Yapay zekâ uygulamaları talepleri listeler, okur, açar ve günceller. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve AI asistanında, her zaman üyenin rolü içinde çalışır. MCP ve Departmanlar: talepler gerekir."
+   },
+   "en": {
+    "name": "MCP: tickets",
+    "summary": "AI apps read and update tickets.",
+    "description": "AI apps list, read, open and update tickets. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in the AI assistant, always within the member’s role. Needs MCP and Departments: tickets."
+   },
+   "de": {
+    "name": "MCP: Tickets",
+    "summary": "KI-Apps lesen und aktualisieren Tickets.",
+    "description": "KI-Apps listen, lesen, eröffnen und aktualisieren Tickets. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie im KI-Assistenten, immer im Rahmen der Rolle des Mitglieds. Benötigt MCP und Abteilungen: Tickets."
+   },
+   "fr": {
+    "name": "MCP : tickets",
+    "summary": "Les applications IA lisent et mettent à jour les tickets.",
+    "description": "Les applications IA listent, lisent, ouvrent et mettent à jour les tickets. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans l’assistant IA, toujours dans les limites du rôle du membre. Nécessite MCP et Départements : tickets."
+   },
+   "it": {
+    "name": "MCP: ticket",
+    "summary": "Le app IA leggono e aggiornano i ticket.",
+    "description": "Le app IA elencano, leggono, aprono e aggiornano i ticket. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e nell’assistente IA, sempre entro il ruolo del membro. Richiede MCP e Reparti: ticket."
+   },
+   "es": {
+    "name": "MCP: tickets",
+    "summary": "Las aplicaciones de IA leen y actualizan tickets.",
+    "description": "Las aplicaciones de IA listan, leen, abren y actualizan tickets. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en el asistente de IA, siempre dentro del rol del miembro. Necesita MCP y Departamentos: tickets."
+   }
+  }
+ },
+ "mcp-ai-profiles": {
+  "package": "mcp",
+  "free": false,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#374151\"/><g fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"26\" cy=\"26\" r=\"7\"/><path d=\"M12 48c2-8 8-12 14-12s12 4 14 12\"/><path d=\"M46 16l2 6 6 2-6 2-2 6-2-6-6-2 6-2z\"/></g></svg>",
+  "text": {
+   "tr": {
+    "name": "MCP: AI profilleri",
+    "summary": "Yapay zekâ uygulamaları AI profillerini okur ve değiştirir; araçlar AI ajanlarını da gerektirir.",
+    "description": "Yapay zekâ uygulamaları AI profillerini okur ve değiştirir; araçlar AI ajanlarını da gerektirir. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve AI asistanında, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun."
+   },
+   "en": {
+    "name": "MCP: AI profiles",
+    "summary": "AI apps read and change AI profiles; the tools also need AI agents.",
+    "description": "AI apps read and change AI profiles; the tools also need AI agents. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in the AI assistant, always within the member’s role. Part of the MCP package: install MCP first."
+   },
+   "de": {
+    "name": "MCP: KI-Profile",
+    "summary": "KI-Apps lesen und ändern KI-Profile; die Werkzeuge benötigen auch KI-Agenten.",
+    "description": "KI-Apps lesen und ändern KI-Profile; die Werkzeuge benötigen auch KI-Agenten. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie im KI-Assistenten, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP."
+   },
+   "fr": {
+    "name": "MCP : profils IA",
+    "summary": "Les applications IA lisent et modifient les profils IA ; les outils nécessitent aussi les agents IA.",
+    "description": "Les applications IA lisent et modifient les profils IA ; les outils nécessitent aussi les agents IA. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans l’assistant IA, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP."
+   },
+   "it": {
+    "name": "MCP: profili IA",
+    "summary": "Le app IA leggono e modificano i profili IA; gli strumenti richiedono anche gli agenti IA.",
+    "description": "Le app IA leggono e modificano i profili IA; gli strumenti richiedono anche gli agenti IA. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e nell’assistente IA, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP."
+   },
+   "es": {
+    "name": "MCP: perfiles de IA",
+    "summary": "Las aplicaciones de IA leen y cambian los perfiles de IA; las herramientas también necesitan agentes de IA.",
+    "description": "Las aplicaciones de IA leen y cambian los perfiles de IA; las herramientas también necesitan agentes de IA. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en el asistente de IA, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP."
+   }
+  }
+ },
+ "mcp-library": {
+  "package": "mcp",
+  "free": false,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#374151\"/><g fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"14\" y=\"18\" width=\"36\" height=\"28\" rx=\"3\"/><circle cx=\"25\" cy=\"28\" r=\"4\"/><path d=\"M14 42l12-10 10 8 6-5 8 7\"/></g></svg>",
+  "text": {
+   "tr": {
+    "name": "MCP: medya kütüphanesi",
+    "summary": "Yapay zekâ uygulamaları medya kütüphanesini listeler.",
+    "description": "Yapay zekâ uygulamaları medya kütüphanesini listeler. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve AI asistanında, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun."
+   },
+   "en": {
+    "name": "MCP: media library",
+    "summary": "AI apps list the media library.",
+    "description": "AI apps list the media library. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in the AI assistant, always within the member’s role. Part of the MCP package: install MCP first."
+   },
+   "de": {
+    "name": "MCP: Medienbibliothek",
+    "summary": "KI-Apps listen die Medienbibliothek auf.",
+    "description": "KI-Apps listen die Medienbibliothek auf. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie im KI-Assistenten, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP."
+   },
+   "fr": {
+    "name": "MCP : médiathèque",
+    "summary": "Les applications IA listent la médiathèque.",
+    "description": "Les applications IA listent la médiathèque. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans l’assistant IA, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP."
+   },
+   "it": {
+    "name": "MCP: libreria multimediale",
+    "summary": "Le app IA elencano la libreria multimediale.",
+    "description": "Le app IA elencano la libreria multimediale. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e nell’assistente IA, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP."
+   },
+   "es": {
+    "name": "MCP: biblioteca multimedia",
+    "summary": "Las aplicaciones de IA consultan la biblioteca multimedia.",
+    "description": "Las aplicaciones de IA consultan la biblioteca multimedia. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en el asistente de IA, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP."
+   }
+  }
+ },
+ "mcp-webhooks": {
+  "package": "mcp",
+  "free": false,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#374151\"/><g fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"20\" r=\"6\"/><path d=\"M29 25l-8 13M21 44a6 6 0 1 1 1-6M35 25l8 13a6 6 0 1 1-5 9H26\"/></g></svg>",
+  "text": {
+   "tr": {
+    "name": "MCP: webhook’lar",
+    "summary": "Yapay zekâ uygulamaları webhook uç noktalarını yapılandırır.",
+    "description": "Yapay zekâ uygulamaları webhook uç noktalarını yapılandırır. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve AI asistanında, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun."
+   },
+   "en": {
+    "name": "MCP: webhooks",
+    "summary": "AI apps configure webhook endpoints.",
+    "description": "AI apps configure webhook endpoints. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in the AI assistant, always within the member’s role. Part of the MCP package: install MCP first."
+   },
+   "de": {
+    "name": "MCP: Webhooks",
+    "summary": "KI-Apps konfigurieren Webhook-Endpunkte.",
+    "description": "KI-Apps konfigurieren Webhook-Endpunkte. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie im KI-Assistenten, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP."
+   },
+   "fr": {
+    "name": "MCP : webhooks",
+    "summary": "Les applications IA configurent les endpoints de webhook.",
+    "description": "Les applications IA configurent les endpoints de webhook. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans l’assistant IA, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP."
+   },
+   "it": {
+    "name": "MCP: webhook",
+    "summary": "Le app IA configurano gli endpoint webhook.",
+    "description": "Le app IA configurano gli endpoint webhook. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e nell’assistente IA, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP."
+   },
+   "es": {
+    "name": "MCP: webhooks",
+    "summary": "Las aplicaciones de IA configuran endpoints de webhook.",
+    "description": "Las aplicaciones de IA configuran endpoints de webhook. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en el asistente de IA, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP."
+   }
+  }
+ },
+ "departments": {
+  "package": null,
+  "free": true,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#0F766E\"/><g fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 46V30h10v16M27 46V18h10v28M40 46V24h10v22\"/><path d=\"M10 50h44\"/></g></svg>",
+  "text": {
+   "tr": {
+    "name": "Departmanlar",
+    "summary": "Satış, destek, muhasebe: her konuşma doğru ekibe gider.",
+    "description": "Üyeleri ve liderleriyle departmanlar kurun, her yeni konuşmayı doğru departmana yönlendirin (numaraya, etikete, yapay zekâya veya kendi sınıflandırıcınıza göre), departmanlar arasında kayıtlı aktarım yapın ve her ekip kendi gelen kutusunu görsün. Departman liderleri şirket onayıyla şablon oluşturabilir. Her planda ücretsiz."
+   },
+   "en": {
+    "name": "Departments",
+    "summary": "Sales, support, billing: each conversation goes to the right team.",
+    "description": "Set up departments with members and leads, route every new conversation to the right one (by number, tag, AI or your own classifier), transfer between departments with a log, and let each team see its own inbox. Department leads can create templates through company approval. Free on every plan."
+   },
+   "de": {
+    "name": "Abteilungen",
+    "summary": "Vertrieb, Support, Buchhaltung: Jedes Gespräch geht an das richtige Team.",
+    "description": "Richten Sie Abteilungen mit Mitgliedern und Leitungen ein, leiten Sie jedes neue Gespräch an die richtige weiter (nach Nummer, Tag, KI oder Ihrem eigenen Klassifikator), übergeben Sie zwischen Abteilungen mit Protokoll und lassen Sie jedes Team seinen eigenen Posteingang sehen. Abteilungsleitungen können Vorlagen mit Freigabe des Unternehmens erstellen. In jedem Plan kostenlos."
+   },
+   "fr": {
+    "name": "Départements",
+    "summary": "Ventes, support, facturation : chaque conversation va à la bonne équipe.",
+    "description": "Créez des départements avec membres et responsables, orientez chaque nouvelle conversation vers le bon (par numéro, étiquette, IA ou votre propre classifieur), transférez entre départements avec un journal et laissez chaque équipe voir sa propre boîte de réception. Les responsables de département peuvent créer des modèles avec l’approbation de l’entreprise. Gratuit dans tous les plans."
+   },
+   "it": {
+    "name": "Reparti",
+    "summary": "Vendite, assistenza, contabilità: ogni conversazione va al team giusto.",
+    "description": "Crei reparti con membri e responsabili, instradi ogni nuova conversazione a quello giusto (per numero, tag, IA o il Suo classificatore), trasferisca tra reparti con un registro e lasci che ogni team veda la propria casella. I responsabili di reparto possono creare modelli con l’approvazione dell’azienda. Gratuito in ogni piano."
+   },
+   "es": {
+    "name": "Departamentos",
+    "summary": "Ventas, soporte, facturación: cada conversación llega al equipo adecuado.",
+    "description": "Cree departamentos con miembros y responsables, dirija cada conversación nueva al adecuado (por número, etiqueta, IA o su propio clasificador), transfiera entre departamentos con registro y deje que cada equipo vea su propia bandeja. Los responsables de departamento pueden crear plantillas con la aprobación de la empresa. Gratis en todos los planes."
+   }
+  }
+ },
+ "departments-tickets": {
+  "package": "departments",
+  "free": true,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#0F766E\"/><g fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 22h36v8a4 4 0 0 0 0 8v8H14v-8a4 4 0 0 0 0-8z\"/><path d=\"M30 26v16\" stroke-dasharray=\"3 4\"/></g></svg>",
+  "text": {
+   "tr": {
+    "name": "Departmanlar: talepler",
+    "summary": "Konuşmaları durumu, önceliği ve sorumlusu olan taleplere dönüştürün.",
+    "description": "Konuşmalardan talep açın, bir departmanda durum, öncelik ve sorumlu verin ve sonuna kadar takip edin. Departmanlar paketinin parçasıdır: önce Departmanlar'ı kurun."
+   },
+   "en": {
+    "name": "Departments: tickets",
+    "summary": "Turn conversations into tickets with a status, priority and owner.",
+    "description": "Open tickets from conversations, give them a status, priority and owner in a department, and follow them to the end. Part of the Departments package: install Departments first."
+   },
+   "de": {
+    "name": "Abteilungen: Tickets",
+    "summary": "Machen Sie Gespräche zu Tickets mit Status, Priorität und Verantwortlichem.",
+    "description": "Eröffnen Sie Tickets aus Gesprächen, geben Sie ihnen in einer Abteilung Status, Priorität und Verantwortliche und verfolgen Sie sie bis zum Ende. Teil des Abteilungen-Pakets: Installieren Sie zuerst Abteilungen."
+   },
+   "fr": {
+    "name": "Départements : tickets",
+    "summary": "Transformez les conversations en tickets avec statut, priorité et responsable.",
+    "description": "Ouvrez des tickets depuis les conversations, donnez-leur un statut, une priorité et un responsable dans un département, et suivez-les jusqu’au bout. Fait partie du pack Départements : installez d’abord Départements."
+   },
+   "it": {
+    "name": "Reparti: ticket",
+    "summary": "Trasformi le conversazioni in ticket con stato, priorità e responsabile.",
+    "description": "Apra ticket dalle conversazioni, assegni stato, priorità e responsabile in un reparto e li segua fino alla fine. Fa parte del pacchetto Reparti: installi prima Reparti."
+   },
+   "es": {
+    "name": "Departamentos: tickets",
+    "summary": "Convierta conversaciones en tickets con estado, prioridad y responsable.",
+    "description": "Abra tickets desde conversaciones, asígneles estado, prioridad y responsable en un departamento y sígalos hasta el final. Forma parte del paquete Departamentos: instale primero Departamentos."
+   }
+  }
+ },
+ "departments-sla": {
+  "package": "departments",
+  "free": true,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#0F766E\"/><g fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"34\" r=\"16\"/><path d=\"M32 24v10l7 5M26 12h12\"/></g></svg>",
+  "text": {
+   "tr": {
+    "name": "Departmanlar: SLA",
+    "summary": "Departman başına yanıt ve çözüm hedefleri, uyarılarla.",
+    "description": "Departman ve önceliğe göre ilk yanıt ve çözüm hedefleri belirleyin, sınıra yaklaşanları görün ve bir hedef kaçmadan uyarı alın. Departmanlar paketinin parçasıdır: önce Departmanlar'ı kurun."
+   },
+   "en": {
+    "name": "Departments: SLA",
+    "summary": "Response and resolution targets per department, with alerts.",
+    "description": "Set first-response and resolution targets per department and priority, see what is close to the limit and get alerted before a target is missed. Part of the Departments package: install Departments first."
+   },
+   "de": {
+    "name": "Abteilungen: SLA",
+    "summary": "Antwort- und Lösungsziele pro Abteilung, mit Warnungen.",
+    "description": "Legen Sie Ziele für Erstantwort und Lösung pro Abteilung und Priorität fest, sehen Sie, was nahe am Limit ist, und werden Sie gewarnt, bevor ein Ziel verfehlt wird. Teil des Abteilungen-Pakets: Installieren Sie zuerst Abteilungen."
+   },
+   "fr": {
+    "name": "Départements : SLA",
+    "summary": "Objectifs de réponse et de résolution par département, avec alertes.",
+    "description": "Fixez des objectifs de première réponse et de résolution par département et priorité, voyez ce qui approche de la limite et soyez alerté avant qu’un objectif soit manqué. Fait partie du pack Départements : installez d’abord Départements."
+   },
+   "it": {
+    "name": "Reparti: SLA",
+    "summary": "Obiettivi di risposta e risoluzione per reparto, con avvisi.",
+    "description": "Imposti obiettivi di prima risposta e risoluzione per reparto e priorità, veda ciò che è vicino al limite e riceva un avviso prima che un obiettivo venga mancato. Fa parte del pacchetto Reparti: installi prima Reparti."
+   },
+   "es": {
+    "name": "Departamentos: SLA",
+    "summary": "Objetivos de respuesta y resolución por departamento, con avisos.",
+    "description": "Fije objetivos de primera respuesta y de resolución por departamento y prioridad, vea lo que está cerca del límite y reciba un aviso antes de incumplir un objetivo. Forma parte del paquete Departamentos: instale primero Departamentos."
+   }
+  }
+ },
+ "departments-notes": {
+  "package": "departments",
+  "free": true,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#0F766E\"/><g fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 14h22l8 8v28H18z\"/><path d=\"M40 14v8h8M24 32h16M24 40h12\"/></g></svg>",
+  "text": {
+   "tr": {
+    "name": "Departmanlar: notlar",
+    "summary": "Bir departmanın kişiler ve konuşmalar üzerine tuttuğu iç notlar.",
+    "description": "Kişiler ve konuşmalar üzerine bir departmanın veya tüm ekibin görebildiği, bahsetmeli iç notlar tutun. Müşteriler bunları asla görmez. Departmanlar paketinin parçasıdır: önce Departmanlar'ı kurun."
+   },
+   "en": {
+    "name": "Departments: notes",
+    "summary": "Internal notes a department keeps on contacts and conversations.",
+    "description": "Keep internal notes on contacts and conversations, visible to a department or the whole team, with mentions. Customers never see them. Part of the Departments package: install Departments first."
+   },
+   "de": {
+    "name": "Abteilungen: Notizen",
+    "summary": "Interne Notizen einer Abteilung zu Kontakten und Gesprächen.",
+    "description": "Führen Sie interne Notizen zu Kontakten und Gesprächen, sichtbar für eine Abteilung oder das ganze Team, mit Erwähnungen. Kunden sehen sie nie. Teil des Abteilungen-Pakets: Installieren Sie zuerst Abteilungen."
+   },
+   "fr": {
+    "name": "Départements : notes",
+    "summary": "Notes internes d’un département sur les contacts et les conversations.",
+    "description": "Tenez des notes internes sur les contacts et les conversations, visibles par un département ou toute l’équipe, avec mentions. Les clients ne les voient jamais. Fait partie du pack Départements : installez d’abord Départements."
+   },
+   "it": {
+    "name": "Reparti: note",
+    "summary": "Note interne di un reparto su contatti e conversazioni.",
+    "description": "Tenga note interne su contatti e conversazioni, visibili a un reparto o a tutto il team, con menzioni. I clienti non le vedono mai. Fa parte del pacchetto Reparti: installi prima Reparti."
+   },
+   "es": {
+    "name": "Departamentos: notas",
+    "summary": "Notas internas de un departamento sobre contactos y conversaciones.",
+    "description": "Guarde notas internas sobre contactos y conversaciones, visibles para un departamento o para todo el equipo, con menciones. Los clientes nunca las ven. Forma parte del paquete Departamentos: instale primero Departamentos."
+   }
+  }
+ },
+ "woocommerce": {
+  "package": null,
+  "free": true,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><defs><linearGradient id=\"woocommerce-woo-bubble\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#9166C6\"/><stop offset=\"1\" stop-color=\"#7F54B3\"/></linearGradient></defs><path d=\"M14 12h36a10 10 0 0 1 10 10v14a10 10 0 0 1-10 10H28l-12 8.5L17.5 46H14A10 10 0 0 1 4 36V22a10 10 0 0 1 10-10Z\" fill=\"url(#woocommerce-woo-bubble)\"/><g fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8.4 23.5l3.5 13 3.5-9 3.5 9 3.5-13\"/><circle cx=\"34.1\" cy=\"30\" r=\"4.6\"/><circle cx=\"50.7\" cy=\"30\" r=\"4.6\"/></g></svg>",
+  "text": {
+   "tr": {
+    "name": "WooCommerce",
+    "summary": "WooCommerce mağazalarınızın sipariş ve müşteri olayları WhatsApp otomasyonlarını başlatır; adımlar sipariş notu ve durumu yazar.",
+    "description": "Bir ya da birden fazla WooCommerce mağazası bağlayın. Yeni siparişler, durum değişiklikleri (hazırlanıyor, tamamlandı, kargoda …), ödenmemiş siparişler ve yeni müşteriler WhatsApp otomasyonlarınızı siparişin bilgileriyle başlatır; otomasyon adımları mağazada siparişe not ekleyebilir ya da siparişin durumunu değiştirebilir. Bağlantıyı mağazanızın yönetim panelinde onaylarsınız; Messora WordPress şifrenizi hiçbir zaman görmez.",
+    "points": [
+     "sipariş oluşturuldu",
+     "sipariş durumu değişti",
+     "ödeme hâlâ bekleniyor",
+     "müşteri oluşturuldu",
+     "siparişe not ekle",
+     "sipariş durumunu değiştir"
+    ]
+   },
+   "en": {
+    "name": "WooCommerce",
+    "summary": "Order and customer events from your WooCommerce stores start WhatsApp automations; steps write order notes and statuses back.",
+    "description": "Connect one or more WooCommerce stores. New orders, status changes (processing, completed, shipped …), unpaid orders and new customers start your WhatsApp automations with the order's details, and automation steps can add an order note or change an order's status in the store. You approve the connection in your store's admin; Messora never sees your WordPress password.",
+    "points": [
+     "order created",
+     "order status changed",
+     "payment still pending",
+     "customer created",
+     "add order note",
+     "update order status"
+    ]
+   },
+   "de": {
+    "name": "WooCommerce",
+    "summary": "Bestell- und Kundenereignisse Ihrer WooCommerce-Shops starten WhatsApp-Automationen; Schritte schreiben Bestellnotizen und -status zurück.",
+    "description": "Verbinden Sie einen oder mehrere WooCommerce-Shops. Neue Bestellungen, Statuswechsel (in Bearbeitung, abgeschlossen, versendet …), unbezahlte Bestellungen und neue Kunden starten Ihre WhatsApp-Automationen mit den Daten der Bestellung, und Automationsschritte können eine Bestellnotiz hinzufügen oder den Status einer Bestellung im Shop ändern. Sie bestätigen die Verbindung im Adminbereich Ihres Shops; Messora sieht Ihr WordPress-Passwort nie.",
+    "points": [
+     "Bestellung erstellt",
+     "Bestellstatus geändert",
+     "Zahlung noch ausstehend",
+     "Kunde angelegt",
+     "Bestellnotiz hinzufügen",
+     "Bestellstatus ändern"
+    ]
+   },
+   "fr": {
+    "name": "WooCommerce",
+    "summary": "Les commandes et clients de vos boutiques WooCommerce déclenchent des automatisations WhatsApp ; des étapes écrivent notes et statuts de commande.",
+    "description": "Connectez une ou plusieurs boutiques WooCommerce. Les nouvelles commandes, les changements de statut (en cours, terminée, expédiée …), les commandes impayées et les nouveaux clients déclenchent vos automatisations WhatsApp avec les détails de la commande, et des étapes peuvent ajouter une note à la commande ou modifier son statut dans la boutique. Vous approuvez la connexion dans l’administration de votre boutique ; Messora ne voit jamais votre mot de passe WordPress.",
+    "points": [
+     "commande créée",
+     "statut de commande modifié",
+     "paiement toujours en attente",
+     "client créé",
+     "ajouter une note de commande",
+     "modifier le statut de commande"
+    ]
+   },
+   "it": {
+    "name": "WooCommerce",
+    "summary": "Ordini e clienti dei tuoi negozi WooCommerce avviano automazioni WhatsApp; i passaggi scrivono note e stati degli ordini.",
+    "description": "Collega uno o più negozi WooCommerce. Nuovi ordini, cambi di stato (in lavorazione, completato, spedito …), ordini non pagati e nuovi clienti avviano le tue automazioni WhatsApp con i dettagli dell’ordine, e i passaggi delle automazioni possono aggiungere una nota all’ordine o cambiarne lo stato nel negozio. Approvi la connessione nell’amministrazione del negozio; Messora non vede mai la tua password di WordPress.",
+    "points": [
+     "ordine creato",
+     "stato dell’ordine cambiato",
+     "pagamento ancora in attesa",
+     "cliente creato",
+     "aggiungi nota all’ordine",
+     "cambia stato dell’ordine"
+    ]
+   },
+   "es": {
+    "name": "WooCommerce",
+    "summary": "Los pedidos y clientes de tus tiendas WooCommerce inician automatizaciones de WhatsApp; los pasos escriben notas y estados de pedido.",
+    "description": "Conecta una o varias tiendas WooCommerce. Los pedidos nuevos, los cambios de estado (procesando, completado, enviado …), los pedidos sin pagar y los clientes nuevos inician tus automatizaciones de WhatsApp con los datos del pedido, y los pasos de automatización pueden añadir una nota al pedido o cambiar su estado en la tienda. Apruebas la conexión en la administración de tu tienda; Messora nunca ve tu contraseña de WordPress.",
+    "points": [
+     "pedido creado",
+     "estado del pedido cambiado",
+     "pago todavía pendiente",
+     "cliente creado",
+     "añadir nota al pedido",
+     "cambiar estado del pedido"
+    ]
+   }
+  }
+ },
+ "ecommerce-starter": {
+  "package": null,
+  "free": true,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#3B4CCA\"/><path d=\"M22 24v-3a10 10 0 0 1 20 0v3\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><path d=\"M16 24h32l-2.6 24.4A4 4 0 0 1 41.4 52H22.6a4 4 0 0 1-4-3.6Z\" fill=\"#FFFFFF\"/><path d=\"M25 36.5l5 5 9.5-9.5\" fill=\"none\" stroke=\"#2DD4A7\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "text": {
+   "tr": {
+    "name": "E-ticaret başlangıç paketi",
+    "summary": "Online mağazalar için hazır etiketler, kitleler, sipariş ve sepet şablonları ve gelen kutusu otomasyonları, tek tıkla.",
+    "description": "Bir online mağazanın WhatsApp'taki ilk gününde ihtiyaç duyduğu her şey: yedi müşteri etiketi (yeni, düzenli, VIP, sepette bıraktı, ödeme bekleniyor, kargoya verildi, iade talebi), üç hazır kitle, bir kampanya test listesi; sipariş, ödeme, kargo, değerlendirme, sepet hatırlatma ve stok bildirimi için altı mesaj şablonu ve karşılama, iade ve sipariş soruları için üç gelen kutusu otomasyonu. Şablonlar, inceleyip Meta'ya kendiniz göndermeniz için taslak olarak eklenir; otomasyonlar kapalı başlar. Paketi kurduğunuzda kimseye mesaj gönderilmez."
+   },
+   "en": {
+    "name": "E-commerce starter pack",
+    "summary": "Ready tags, audiences, order and cart templates and inbox automations for online stores, in one click.",
+    "description": "Everything an online store needs on its first day with WhatsApp: seven customer tags (new, repeat, VIP, abandoned cart, awaiting payment, shipped, return request), three ready audiences, a campaign test list, six message templates for orders, payments, shipping, reviews, cart reminders and restocks, and three inbox automations for welcomes, returns and order questions. Templates are added as drafts for you to review and submit to Meta; automations start switched off. Nothing is sent to anyone when you install the pack."
+   },
+   "de": {
+    "name": "E-Commerce-Startpaket",
+    "summary": "Fertige Tags, Zielgruppen, Bestell- und Warenkorbvorlagen und Posteingangs-Automationen für Onlineshops, mit einem Klick.",
+    "description": "Alles, was ein Onlineshop am ersten Tag mit WhatsApp braucht: sieben Kunden-Tags (neu, Stammkunde, VIP, verlassener Warenkorb, Zahlung ausstehend, versendet, Rücksendeanfrage), drei fertige Zielgruppen, eine Testliste für Kampagnen, sechs Nachrichtenvorlagen für Bestellungen, Zahlungen, Versand, Bewertungen, Warenkorb-Erinnerungen und wieder verfügbare Artikel sowie drei Posteingangs-Automationen für Begrüßungen, Rücksendungen und Fragen zu Bestellungen. Die Vorlagen werden als Entwürfe angelegt, die Sie prüfen und selbst bei Meta einreichen; Automationen starten ausgeschaltet. Bei der Installation wird niemandem eine Nachricht gesendet."
+   },
+   "fr": {
+    "name": "Pack de démarrage e-commerce",
+    "summary": "Étiquettes, audiences, modèles de commande et de panier et automatisations de la boîte de réception prêts pour les boutiques en ligne, en un clic.",
+    "description": "Tout ce dont une boutique en ligne a besoin dès son premier jour sur WhatsApp : sept étiquettes clients (nouveau, fidèle, VIP, panier abandonné, paiement en attente, expédié, demande de retour), trois audiences prêtes, une liste de test pour les campagnes, six modèles de message pour les commandes, les paiements, l'expédition, les avis, les relances de panier et le retour en stock, et trois automatisations de la boîte de réception pour l'accueil, les retours et les questions sur les commandes. Les modèles sont ajoutés comme brouillons, que vous vérifiez et soumettez vous-même à Meta ; les automatisations démarrent désactivées. L'installation n'envoie aucun message à personne."
+   },
+   "it": {
+    "name": "Pacchetto di base e-commerce",
+    "summary": "Tag, pubblici, modelli per ordini e carrelli e automazioni della posta in arrivo pronti per i negozi online, con un clic.",
+    "description": "Tutto ciò che serve a un negozio online dal primo giorno su WhatsApp: sette tag clienti (nuovo, abituale, VIP, carrello abbandonato, pagamento in attesa, spedito, richiesta di reso), tre pubblici pronti, una lista di prova per le campagne, sei modelli di messaggio per ordini, pagamenti, spedizioni, recensioni, promemoria del carrello e prodotti di nuovo disponibili, e tre automazioni della posta in arrivo per benvenuto, resi e domande sugli ordini. I modelli vengono aggiunti come bozze da verificare e inviare a Meta personalmente; le automazioni partono disattivate. L'installazione non invia messaggi a nessuno."
+   },
+   "es": {
+    "name": "Paquete de inicio de comercio electrónico",
+    "summary": "Etiquetas, audiencias, plantillas de pedidos y carritos y automatizaciones de la bandeja de entrada listas para tiendas online, con un clic.",
+    "description": "Todo lo que una tienda online necesita desde su primer día en WhatsApp: siete etiquetas de clientes (nuevo, habitual, VIP, carrito abandonado, pago pendiente, enviado, solicitud de devolución), tres audiencias listas, una lista de prueba para campañas, seis plantillas de mensaje para pedidos, pagos, envíos, reseñas, recordatorios de carrito y productos de nuevo en stock, y tres automatizaciones de la bandeja de entrada para bienvenidas, devoluciones y preguntas sobre pedidos. Las plantillas se añaden como borradores que revisas y envías tú mismo a Meta; las automatizaciones empiezan desactivadas. Al instalar el paquete no se envía ningún mensaje a nadie."
+   }
+  }
+ },
+ "automation-welcome": {
+  "package": null,
+  "free": true,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#16A34A\"/><rect x=\"16\" y=\"16\" width=\"14\" height=\"10\" rx=\"3\" fill=\"#FFFFFF\"/><rect x=\"34\" y=\"38\" width=\"14\" height=\"10\" rx=\"3\" fill=\"#FFFFFF\"/><path d=\"M23 26v7a5 5 0 0 0 5 5h6\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>",
+  "text": {
+   "tr": {
+    "name": "Yeni müşteri karşılama",
+    "summary": "Size ilk kez yazan kişiyi karşılar ve yeni müşteri olarak etiketler.",
+    "description": "Size ilk kez yazan kişiye kısa bir karşılama mesajı gönderir ve onu \"Yeni müşteri\" etiketiyle işaretler. Otomasyon kapalı eklenir: inceleyip Otomasyonlar'dan açın."
+   },
+   "en": {
+    "name": "Welcome new customers",
+    "summary": "Greets people who write to you for the first time and tags them as new customers.",
+    "description": "Sends a short welcome to someone who writes to you for the first time and tags them as a new customer. The automation is added switched off: review it and switch it on in Automations."
+   },
+   "de": {
+    "name": "Neue Kunden begrüßen",
+    "summary": "Begrüßt Personen, die Ihnen zum ersten Mal schreiben, und markiert sie als Neukunden.",
+    "description": "Sendet Personen, die Ihnen zum ersten Mal schreiben, eine kurze Begrüßung und markiert sie mit dem Tag „Neukunde“. Die Automation wird ausgeschaltet hinzugefügt: Prüfen Sie sie und schalten Sie sie unter Automationen ein."
+   },
+   "fr": {
+    "name": "Accueillir les nouveaux clients",
+    "summary": "Accueille les personnes qui vous écrivent pour la première fois et les marque comme nouveaux clients.",
+    "description": "Envoie un court message de bienvenue à la personne qui vous écrit pour la première fois et lui ajoute le tag « Nouveau client ». L'automatisation est ajoutée désactivée : vérifiez-la puis activez-la dans Automatisations."
+   },
+   "it": {
+    "name": "Benvenuto ai nuovi clienti",
+    "summary": "Accoglie chi ti scrive per la prima volta e lo etichetta come nuovo cliente.",
+    "description": "Invia un breve messaggio di benvenuto a chi ti scrive per la prima volta e gli assegna il tag \"Nuovo cliente\". L'automazione viene aggiunta disattivata: controllala e attivala in Automazioni."
+   },
+   "es": {
+    "name": "Bienvenida a clientes nuevos",
+    "summary": "Da la bienvenida a quien te escribe por primera vez y lo etiqueta como cliente nuevo.",
+    "description": "Envía un breve mensaje de bienvenida a quien te escribe por primera vez y le añade la etiqueta \"Cliente nuevo\". La automatización se añade desactivada: revísala y actívala en Automatizaciones."
+   }
+  }
+ },
+ "automation-ai-reply": {
+  "package": null,
+  "free": true,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#6D28D9\"/><path d=\"M32 15l3.6 9.4L45 28l-9.4 3.6L32 41l-3.6-9.4L19 28l9.4-3.6Z\" fill=\"#FFFFFF\"/><circle cx=\"45\" cy=\"44\" r=\"4\" fill=\"#FFFFFF\"/></svg>",
+  "text": {
+   "tr": {
+    "name": "AI ile otomatik cevap",
+    "summary": "Gelen her mesaja numaranın AI profiliyle bir kez cevap yazar.",
+    "description": "Gelen her mesaja numaranın AI profiliyle tek bir cevap yazar. Profilin devir kuralları geçerlidir: AI emin değilse veya müşteri insan isterse konuşma ekibe devredilir. Otomasyon kapalı eklenir: inceleyip Otomasyonlar'dan açın. AI ajanları eklentisinin kurulu ve etkin olmasını gerektirir."
+   },
+   "en": {
+    "name": "Answer with AI",
+    "summary": "Answers each incoming message once with the number's AI profile.",
+    "description": "Answers each incoming message once with the number's AI profile. The profile's handoff rules apply: when the AI is unsure or the customer asks for a person, the conversation goes to the team. The automation is added switched off: review it and switch it on in Automations. Needs the AI agents extension installed and active."
+   },
+   "de": {
+    "name": "Mit KI antworten",
+    "summary": "Beantwortet jede eingehende Nachricht einmal mit dem KI-Profil der Nummer.",
+    "description": "Beantwortet jede eingehende Nachricht einmal mit dem KI-Profil der Nummer. Die Übergaberegeln des Profils gelten: Ist sich die KI unsicher oder verlangt der Kunde einen Menschen, geht das Gespräch an das Team. Die Automation wird ausgeschaltet hinzugefügt: Prüfen Sie sie und schalten Sie sie unter Automationen ein. Erfordert die installierte und aktive Erweiterung KI-Agenten."
+   },
+   "fr": {
+    "name": "Répondre avec l'IA",
+    "summary": "Répond une fois à chaque message reçu avec le profil IA du numéro.",
+    "description": "Répond une fois à chaque message reçu avec le profil IA du numéro. Les règles de transfert du profil s'appliquent : si l'IA n'est pas sûre ou si le client demande une personne, la conversation passe à l'équipe. L'automatisation est ajoutée désactivée : vérifiez-la puis activez-la dans Automatisations. Nécessite l'extension Agents IA installée et active."
+   },
+   "it": {
+    "name": "Rispondere con l'IA",
+    "summary": "Risponde una volta a ogni messaggio in arrivo con il profilo IA del numero.",
+    "description": "Risponde una volta a ogni messaggio in arrivo con il profilo IA del numero. Valgono le regole di passaggio del profilo: se l'IA non è sicura o il cliente chiede una persona, la conversazione passa al team. L'automazione viene aggiunta disattivata: controllala e attivala in Automazioni. Richiede l'estensione Agenti IA installata e attiva."
+   },
+   "es": {
+    "name": "Responder con IA",
+    "summary": "Responde una vez a cada mensaje entrante con el perfil de IA del número.",
+    "description": "Responde una vez a cada mensaje entrante con el perfil de IA del número. Se aplican las reglas de traspaso del perfil: si la IA no está segura o el cliente pide una persona, la conversación pasa al equipo. La automatización se añade desactivada: revísala y actívala en Automatizaciones. Requiere la extensión Agentes de IA instalada y activa."
+   }
+  }
+ },
+ "automation-handoff": {
+  "package": null,
+  "free": true,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#DB2777\"/><rect x=\"16\" y=\"16\" width=\"14\" height=\"10\" rx=\"3\" fill=\"#FFFFFF\"/><rect x=\"34\" y=\"38\" width=\"14\" height=\"10\" rx=\"3\" fill=\"#FFFFFF\"/><path d=\"M23 26v7a5 5 0 0 0 5 5h6\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>",
+  "text": {
+   "tr": {
+    "name": "Temsilciye devir",
+    "summary": "Müşteri bir insan istediğinde konuşmayı ekibe devreder ve müşteriye bilgi verir.",
+    "description": "Müşteri \"temsilci\", \"yetkili\", \"canlı destek\" gibi bir ifadeyle insan istediğinde konuşmayı ekibe devreder, müşteriye bilgi verir ve iç not bırakır. Otomasyon kapalı eklenir: inceleyip Otomasyonlar'dan açın."
+   },
+   "en": {
+    "name": "Hand over to an agent",
+    "summary": "Hands the conversation to your team when the customer asks for a person, and tells them.",
+    "description": "When the customer asks for a person (\"agent\", \"live support\", \"real person\" …), hands the conversation to the team, tells the customer and leaves an internal note. The automation is added switched off: review it and switch it on in Automations."
+   },
+   "de": {
+    "name": "An einen Mitarbeiter übergeben",
+    "summary": "Übergibt das Gespräch an Ihr Team, wenn der Kunde einen Menschen verlangt, und sagt ihm Bescheid.",
+    "description": "Wenn der Kunde einen Menschen verlangt („Mitarbeiter“, „Kundenservice“, „echte Person“ …), übergibt sie das Gespräch an das Team, informiert den Kunden und hinterlässt eine interne Notiz. Die Automation wird ausgeschaltet hinzugefügt: Prüfen Sie sie und schalten Sie sie unter Automationen ein."
+   },
+   "fr": {
+    "name": "Transférer à un conseiller",
+    "summary": "Transmet la conversation à votre équipe quand le client demande à parler à quelqu'un, et le prévient.",
+    "description": "Quand le client demande à parler à quelqu'un (« conseiller », « service client », « une vraie personne »…), transmet la conversation à l'équipe, prévient le client et laisse une note interne. L'automatisation est ajoutée désactivée : vérifiez-la puis activez-la dans Automatisations."
+   },
+   "it": {
+    "name": "Passare a un operatore",
+    "summary": "Passa la conversazione al tuo team quando il cliente chiede di una persona, e lo avvisa.",
+    "description": "Quando il cliente chiede di una persona (\"operatore\", \"servizio clienti\", \"persona reale\" …), passa la conversazione al team, avvisa il cliente e lascia una nota interna. L'automazione viene aggiunta disattivata: controllala e attivala in Automazioni."
+   },
+   "es": {
+    "name": "Pasar a un agente",
+    "summary": "Pasa la conversación a tu equipo cuando el cliente pide hablar con una persona, y se lo comunica.",
+    "description": "Cuando el cliente pide hablar con una persona (\"agente\", \"atención al cliente\", \"persona real\"…), pasa la conversación al equipo, avisa al cliente y deja una nota interna. La automatización se añade desactivada: revísala y actívala en Automatizaciones."
+   }
+  }
+ },
+ "automation-follow-up": {
+  "package": null,
+  "free": true,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#0EA5E9\"/><rect x=\"16\" y=\"16\" width=\"14\" height=\"10\" rx=\"3\" fill=\"#FFFFFF\"/><rect x=\"34\" y=\"38\" width=\"14\" height=\"10\" rx=\"3\" fill=\"#FFFFFF\"/><path d=\"M23 26v7a5 5 0 0 0 5 5h6\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>",
+  "text": {
+   "tr": {
+    "name": "Cevapsız müşteriyi takip etme",
+    "summary": "Mesajınız 24 saat cevapsız kalırsa onaylı bir şablonla takip eder.",
+    "description": "Mesajınıza müşteri 24 saat içinde cevap vermezse seçtiğiniz onaylı şablonla bir takip mesajı gönderir ve kişiyi etiketler. Pencere kapanmış olabileceği için takip bir şablonla yapılır. Otomasyon kapalı eklenir: inceleyip Otomasyonlar'dan açın."
+   },
+   "en": {
+    "name": "Follow up when the customer goes quiet",
+    "summary": "Follows up with an approved template when your message stays unanswered for 24 hours.",
+    "description": "When the customer has not answered your message for 24 hours, sends a follow-up with the approved template you choose and tags the contact. The window may have closed, so the follow-up is a template. The automation is added switched off: review it and switch it on in Automations."
+   },
+   "de": {
+    "name": "Nachfassen, wenn der Kunde schweigt",
+    "summary": "Fasst mit einer freigegebenen Vorlage nach, wenn Ihre Nachricht 24 Stunden unbeantwortet bleibt.",
+    "description": "Hat der Kunde 24 Stunden nicht auf Ihre Nachricht geantwortet, sendet sie eine Nachfass-Nachricht mit der von Ihnen gewählten freigegebenen Vorlage und markiert den Kontakt. Das Fenster kann bereits geschlossen sein, daher erfolgt das Nachfassen mit einer Vorlage. Die Automation wird ausgeschaltet hinzugefügt: Prüfen Sie sie und schalten Sie sie unter Automationen ein."
+   },
+   "fr": {
+    "name": "Relancer un client qui ne répond plus",
+    "summary": "Relance avec un modèle approuvé quand votre message reste sans réponse pendant 24 heures.",
+    "description": "Si le client n'a pas répondu à votre message depuis 24 heures, envoie une relance avec le modèle approuvé de votre choix et ajoute un tag au contact. La fenêtre a pu se fermer : la relance se fait donc avec un modèle. L'automatisation est ajoutée désactivée : vérifiez-la puis activez-la dans Automatisations."
+   },
+   "it": {
+    "name": "Ricontattare chi non risponde",
+    "summary": "Ricontatta con un modello approvato quando il tuo messaggio resta senza risposta per 24 ore.",
+    "description": "Se il cliente non risponde al tuo messaggio entro 24 ore, invia un follow-up con il modello approvato che scegli ed etichetta il contatto. La finestra potrebbe essere chiusa, per questo il follow-up usa un modello. L'automazione viene aggiunta disattivata: controllala e attivala in Automazioni."
+   },
+   "es": {
+    "name": "Seguimiento si el cliente no responde",
+    "summary": "Hace seguimiento con una plantilla aprobada cuando tu mensaje lleva 24 horas sin respuesta.",
+    "description": "Si el cliente no ha respondido a tu mensaje en 24 horas, envía un seguimiento con la plantilla aprobada que elijas y etiqueta el contacto. La ventana puede haberse cerrado, por eso el seguimiento se hace con una plantilla. La automatización se añade desactivada: revísala y actívala en Automatizaciones."
+   }
+  }
+ },
+ "automation-window-reminder": {
+  "package": null,
+  "free": true,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#CA8A04\"/><rect x=\"16\" y=\"16\" width=\"14\" height=\"10\" rx=\"3\" fill=\"#FFFFFF\"/><rect x=\"34\" y=\"38\" width=\"14\" height=\"10\" rx=\"3\" fill=\"#FFFFFF\"/><path d=\"M23 26v7a5 5 0 0 0 5 5h6\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>",
+  "text": {
+   "tr": {
+    "name": "24 saatlik pencere hatırlatması",
+    "summary": "Pencere kapanmadan 60 dakika önce cevapsız konuşmayı ekibe devreder.",
+    "description": "Müşterinin cevaplanmamış mesajı varken 24 saatlik müşteri hizmeti penceresi kapanmadan 60 dakika önce konuşmayı ekibe devreder ve iç not bırakır; böylece pencere kapanmadan gerçek bir cevap verilebilir. Meta kuralı: pencereyi yalnızca müşterinin mesajı yeniden açar; pencereyi \"açık tutmak\" için anlamsız mesaj göndermeyin. Otomasyon kapalı eklenir: inceleyip Otomasyonlar'dan açın."
+   },
+   "en": {
+    "name": "24-hour window reminder",
+    "summary": "Hands unanswered conversations to your team 60 minutes before the window closes.",
+    "description": "When a customer's message is still unanswered 60 minutes before the 24-hour customer service window closes, hands the conversation to the team with an internal note, so a real answer goes out while the window is open. Meta's rule: only a message from the customer reopens the window; do not send filler to \"keep it open\". The automation is added switched off: review it and switch it on in Automations."
+   },
+   "de": {
+    "name": "Erinnerung an das 24-Stunden-Fenster",
+    "summary": "Übergibt unbeantwortete Gespräche 60 Minuten vor Fensterschluss an Ihr Team.",
+    "description": "Ist die Nachricht eines Kunden 60 Minuten vor Schließen des 24-Stunden-Kundenservicefensters noch unbeantwortet, übergibt sie das Gespräch mit einer internen Notiz an das Team, damit eine echte Antwort rausgeht, solange das Fenster offen ist. Metas Regel: Nur eine Nachricht des Kunden öffnet das Fenster wieder; senden Sie keine Füllnachrichten, um es „offen zu halten“. Die Automation wird ausgeschaltet hinzugefügt: Prüfen Sie sie und schalten Sie sie unter Automationen ein."
+   },
+   "fr": {
+    "name": "Rappel de la fenêtre de 24 heures",
+    "summary": "Transmet les conversations sans réponse à votre équipe 60 minutes avant la fermeture de la fenêtre.",
+    "description": "Quand le message d'un client est toujours sans réponse 60 minutes avant la fermeture de la fenêtre de service client de 24 heures, transmet la conversation à l'équipe avec une note interne, pour qu'une vraie réponse parte tant que la fenêtre est ouverte. Règle de Meta : seul un message du client rouvre la fenêtre ; n'envoyez pas de message de remplissage pour « la garder ouverte ». L'automatisation est ajoutée désactivée : vérifiez-la puis activez-la dans Automatisations."
+   },
+   "it": {
+    "name": "Promemoria della finestra di 24 ore",
+    "summary": "Passa al tuo team le conversazioni senza risposta 60 minuti prima che la finestra si chiuda.",
+    "description": "Quando il messaggio di un cliente è ancora senza risposta 60 minuti prima che si chiuda la finestra di assistenza clienti di 24 ore, passa la conversazione al team con una nota interna, così una risposta vera parte mentre la finestra è aperta. Regola di Meta: solo un messaggio del cliente riapre la finestra; non inviare messaggi riempitivi per \"tenerla aperta\". L'automazione viene aggiunta disattivata: controllala e attivala in Automazioni."
+   },
+   "es": {
+    "name": "Aviso de la ventana de 24 horas",
+    "summary": "Pasa a tu equipo las conversaciones sin respuesta 60 minutos antes de que se cierre la ventana.",
+    "description": "Cuando el mensaje de un cliente sigue sin respuesta 60 minutos antes de que se cierre la ventana de atención al cliente de 24 horas, pasa la conversación al equipo con una nota interna, para que salga una respuesta real mientras la ventana está abierta. Regla de Meta: solo un mensaje del cliente vuelve a abrir la ventana; no envíes mensajes de relleno para \"mantenerla abierta\". La automatización se añade desactivada: revísala y actívala en Automatizaciones."
+   }
+  }
+ },
+ "automation-campaign-follow-up": {
+  "package": null,
+  "free": true,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#F97316\"/><rect x=\"16\" y=\"16\" width=\"14\" height=\"10\" rx=\"3\" fill=\"#FFFFFF\"/><rect x=\"34\" y=\"38\" width=\"14\" height=\"10\" rx=\"3\" fill=\"#FFFFFF\"/><path d=\"M23 26v7a5 5 0 0 0 5 5h6\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>",
+  "text": {
+   "tr": {
+    "name": "Kampanya sonrası takip",
+    "summary": "Kampanyaya cevap veren müşteriyi etiketler ve hemen ekibe devreder.",
+    "description": "Bir kampanya mesajına cevap veren müşteriyi etiketler, cevabını iç not olarak kaydeder ve konuşmayı ekibe devreder; ilgilenen müşteri bekletilmez. İsterseniz belirli bir kampanyayla sınırlayabilirsiniz. Otomasyon kapalı eklenir: inceleyip Otomasyonlar'dan açın."
+   },
+   "en": {
+    "name": "Campaign follow-up",
+    "summary": "Tags customers who answer a campaign and hands them to your team right away.",
+    "description": "Tags a customer who answers a campaign message, keeps the answer as an internal note and hands the conversation to the team, so interested customers are not kept waiting. You can limit it to one campaign. The automation is added switched off: review it and switch it on in Automations."
+   },
+   "de": {
+    "name": "Nachfassen nach Kampagnen",
+    "summary": "Markiert Kunden, die auf eine Kampagne antworten, und übergibt sie sofort an Ihr Team.",
+    "description": "Markiert Kunden, die auf eine Kampagnennachricht antworten, speichert die Antwort als interne Notiz und übergibt das Gespräch an das Team, damit interessierte Kunden nicht warten. Sie können sie auf eine Kampagne beschränken. Die Automation wird ausgeschaltet hinzugefügt: Prüfen Sie sie und schalten Sie sie unter Automationen ein."
+   },
+   "fr": {
+    "name": "Suivi après une campagne",
+    "summary": "Ajoute un tag aux clients qui répondent à une campagne et les transmet aussitôt à votre équipe.",
+    "description": "Ajoute un tag au client qui répond à un message de campagne, garde sa réponse en note interne et transmet la conversation à l'équipe : un client intéressé n'attend pas. Vous pouvez la limiter à une campagne. L'automatisation est ajoutée désactivée : vérifiez-la puis activez-la dans Automatisations."
+   },
+   "it": {
+    "name": "Follow-up delle campagne",
+    "summary": "Etichetta i clienti che rispondono a una campagna e li passa subito al tuo team.",
+    "description": "Etichetta il cliente che risponde a un messaggio della campagna, salva la risposta come nota interna e passa la conversazione al team, così chi è interessato non aspetta. Puoi limitarla a una sola campagna. L'automazione viene aggiunta disattivata: controllala e attivala in Automazioni."
+   },
+   "es": {
+    "name": "Seguimiento de campañas",
+    "summary": "Etiqueta a los clientes que responden a una campaña y los pasa enseguida a tu equipo.",
+    "description": "Etiqueta al cliente que responde a un mensaje de campaña, guarda su respuesta como nota interna y pasa la conversación al equipo, para que nadie interesado espere. Puedes limitarla a una campaña. La automatización se añade desactivada: revísala y actívala en Automatizaciones."
+   }
+  }
+ },
+ "automation-positive": {
+  "package": null,
+  "free": true,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#059669\"/><rect x=\"16\" y=\"16\" width=\"14\" height=\"10\" rx=\"3\" fill=\"#FFFFFF\"/><rect x=\"34\" y=\"38\" width=\"14\" height=\"10\" rx=\"3\" fill=\"#FFFFFF\"/><path d=\"M23 26v7a5 5 0 0 0 5 5h6\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>",
+  "text": {
+   "tr": {
+    "name": "Olumlu müşteri dönüşü",
+    "summary": "Olumlu tepki veren müşteriyi etiketler ve satış temsilcinize atar.",
+    "description": "Müşteri bir mesajınıza ya da kampanyanıza olumlu tepki verdiğinde (👍, ❤️ …, olumlu hızlı yanıt butonu veya AI'ın olumlu bulduğu cevap) kişiyi \"Olumlu dönüş\" ile etiketler ve konuşmayı seçtiğiniz satış temsilcisine atar. Otomasyon kapalı eklenir: inceleyip Otomasyonlar'dan açın."
+   },
+   "en": {
+    "name": "Positive customer response",
+    "summary": "Tags customers who respond positively and assigns them to your sales agent.",
+    "description": "When a customer responds positively to a message or a campaign (👍, ❤️ …, a positive quick-reply button or a reply the AI finds positive), tags them as a positive response and assigns the conversation to the sales agent you choose. The automation is added switched off: review it and switch it on in Automations."
+   },
+   "de": {
+    "name": "Positive Kundenreaktion",
+    "summary": "Markiert Kunden mit positiver Reaktion und weist sie Ihrem Vertrieb zu.",
+    "description": "Reagiert ein Kunde positiv auf eine Nachricht oder Kampagne (👍, ❤️ …, eine positive Schnellantwort-Schaltfläche oder eine Antwort, die die KI als positiv einstuft), erhält er den Tag „Positive Rückmeldung“ und das Gespräch geht an den Vertriebsmitarbeiter Ihrer Wahl. Die Automation wird ausgeschaltet hinzugefügt: Prüfen Sie sie und schalten Sie sie unter Automationen ein."
+   },
+   "fr": {
+    "name": "Réaction positive d'un client",
+    "summary": "Ajoute un tag aux clients qui réagissent positivement et les attribue à votre commercial.",
+    "description": "Quand un client réagit positivement à un message ou à une campagne (👍, ❤️…, un bouton de réponse rapide positif ou une réponse que l'IA juge positive), lui ajoute le tag « Retour positif » et attribue la conversation au commercial de votre choix. L'automatisation est ajoutée désactivée : vérifiez-la puis activez-la dans Automatisations."
+   },
+   "it": {
+    "name": "Reazione positiva del cliente",
+    "summary": "Etichetta i clienti che reagiscono positivamente e li assegna al tuo addetto vendite.",
+    "description": "Quando un cliente reagisce positivamente a un messaggio o a una campagna (👍, ❤️ …, un pulsante di risposta rapida positivo o una risposta che l'IA giudica positiva), gli assegna il tag \"Riscontro positivo\" e affida la conversazione all'addetto vendite che scegli. L'automazione viene aggiunta disattivata: controllala e attivala in Automazioni."
+   },
+   "es": {
+    "name": "Reacción positiva del cliente",
+    "summary": "Etiqueta a los clientes que reaccionan positivamente y los asigna a tu agente de ventas.",
+    "description": "Cuando un cliente reacciona positivamente a un mensaje o una campaña (👍, ❤️…, un botón de respuesta rápida positivo o una respuesta que la IA considera positiva), le añade la etiqueta \"Respuesta positiva\" y asigna la conversación al agente de ventas que elijas. La automatización se añade desactivada: revísala y actívala en Automatizaciones."
+   }
+  }
+ },
+ "automation-negative": {
+  "package": null,
+  "free": true,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#DC2626\"/><rect x=\"16\" y=\"16\" width=\"14\" height=\"10\" rx=\"3\" fill=\"#FFFFFF\"/><rect x=\"34\" y=\"38\" width=\"14\" height=\"10\" rx=\"3\" fill=\"#FFFFFF\"/><path d=\"M23 26v7a5 5 0 0 0 5 5h6\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>",
+  "text": {
+   "tr": {
+    "name": "Olumsuz müşteri dönüşü",
+    "summary": "Olumsuz tepki veren müşteriyi etiketler, not bırakır ve bir temsilciye devreder.",
+    "description": "Müşteri bir mesajınıza ya da kampanyanıza olumsuz tepki verdiğinde (👎, 😡 …, olumsuz hızlı yanıt butonu veya AI'ın olumsuz bulduğu cevap) kişiyi \"Olumsuz dönüş\" ile etiketler, ekibe iç not bırakır ve konuşmayı bir temsilciye devreder. Otomasyon kapalı eklenir: inceleyip Otomasyonlar'dan açın."
+   },
+   "en": {
+    "name": "Negative customer response",
+    "summary": "Tags customers who respond negatively, leaves a note and hands them to an agent.",
+    "description": "When a customer responds negatively to a message or a campaign (👎, 😡 …, a negative quick-reply button or a reply the AI finds negative), tags them as a negative response, leaves the team an internal note and hands the conversation to an agent. The automation is added switched off: review it and switch it on in Automations."
+   },
+   "de": {
+    "name": "Negative Kundenreaktion",
+    "summary": "Markiert Kunden mit negativer Reaktion, hinterlässt eine Notiz und übergibt sie an einen Mitarbeiter.",
+    "description": "Reagiert ein Kunde negativ auf eine Nachricht oder Kampagne (👎, 😡 …, eine negative Schnellantwort-Schaltfläche oder eine Antwort, die die KI als negativ einstuft), erhält er den Tag „Negative Rückmeldung“, das Team eine interne Notiz und das Gespräch geht an einen Mitarbeiter. Die Automation wird ausgeschaltet hinzugefügt: Prüfen Sie sie und schalten Sie sie unter Automationen ein."
+   },
+   "fr": {
+    "name": "Réaction négative d'un client",
+    "summary": "Ajoute un tag aux clients qui réagissent négativement, laisse une note et les transmet à un conseiller.",
+    "description": "Quand un client réagit négativement à un message ou à une campagne (👎, 😡…, un bouton de réponse rapide négatif ou une réponse que l'IA juge négative), lui ajoute le tag « Retour négatif », laisse une note interne à l'équipe et transmet la conversation à un conseiller. L'automatisation est ajoutée désactivée : vérifiez-la puis activez-la dans Automatisations."
+   },
+   "it": {
+    "name": "Reazione negativa del cliente",
+    "summary": "Etichetta i clienti che reagiscono negativamente, lascia una nota e li passa a un operatore.",
+    "description": "Quando un cliente reagisce negativamente a un messaggio o a una campagna (👎, 😡 …, un pulsante di risposta rapida negativo o una risposta che l'IA giudica negativa), gli assegna il tag \"Riscontro negativo\", lascia una nota interna al team e passa la conversazione a un operatore. L'automazione viene aggiunta disattivata: controllala e attivala in Automazioni."
+   },
+   "es": {
+    "name": "Reacción negativa del cliente",
+    "summary": "Etiqueta a los clientes que reaccionan negativamente, deja una nota y los pasa a un agente.",
+    "description": "Cuando un cliente reacciona negativamente a un mensaje o una campaña (👎, 😡…, un botón de respuesta rápida negativo o una respuesta que la IA considera negativa), le añade la etiqueta \"Respuesta negativa\", deja una nota interna al equipo y pasa la conversación a un agente. La automatización se añade desactivada: revísala y actívala en Automatizaciones."
+   }
+  }
+ },
+ "automation-collect-info": {
+  "package": null,
+  "free": true,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#7C3AED\"/><path d=\"M32 15l3.6 9.4L45 28l-9.4 3.6L32 41l-3.6-9.4L19 28l9.4-3.6Z\" fill=\"#FFFFFF\"/><circle cx=\"45\" cy=\"44\" r=\"4\" fill=\"#FFFFFF\"/></svg>",
+  "text": {
+   "tr": {
+    "name": "Müşteri bilgisi toplama",
+    "summary": "Mesajlardaki ad, e-posta ve şehir bilgisini AI ile kişi kartına yazar.",
+    "description": "Müşterinin mesajlarında geçen ad ve e-posta gibi bilgileri AI ile çıkarır ve kişi kartına \"AI, doğrulanmamış\" kaynağıyla yazar. Günde en fazla bir kez çalışır. Otomasyon kapalı eklenir: inceleyip Otomasyonlar'dan açın. AI ajanları eklentisinin kurulu ve etkin olmasını gerektirir."
+   },
+   "en": {
+    "name": "Collect customer details",
+    "summary": "Uses AI to write the name, e-mail and city found in messages to the contact.",
+    "description": "Uses the AI to pick up details such as name and e-mail from the customer's messages and writes them to the contact, marked \"AI, unverified\". Runs at most once a day per contact. The automation is added switched off: review it and switch it on in Automations. Needs the AI agents extension installed and active."
+   },
+   "de": {
+    "name": "Kundendaten erfassen",
+    "summary": "Schreibt Name, E-Mail und Stadt aus den Nachrichten per KI in den Kontakt.",
+    "description": "Liest mit KI Angaben wie Name und E-Mail aus den Nachrichten des Kunden und schreibt sie mit der Quelle „KI, nicht geprüft“ in den Kontakt. Läuft höchstens einmal am Tag pro Kontakt. Die Automation wird ausgeschaltet hinzugefügt: Prüfen Sie sie und schalten Sie sie unter Automationen ein. Erfordert die installierte und aktive Erweiterung KI-Agenten."
+   },
+   "fr": {
+    "name": "Recueillir les coordonnées des clients",
+    "summary": "Inscrit avec l'IA le nom, l'e-mail et la ville trouvés dans les messages sur la fiche du contact.",
+    "description": "Repère avec l'IA des informations comme le nom et l'e-mail dans les messages du client et les inscrit sur sa fiche avec la source « IA, non vérifié ». S'exécute au plus une fois par jour et par contact. L'automatisation est ajoutée désactivée : vérifiez-la puis activez-la dans Automatisations. Nécessite l'extension Agents IA installée et active."
+   },
+   "it": {
+    "name": "Raccogliere i dati dei clienti",
+    "summary": "Con l'IA scrive nel contatto il nome, l'e-mail e la città trovati nei messaggi.",
+    "description": "Con l'IA ricava dai messaggi del cliente dati come nome ed e-mail e li scrive nel contatto con la fonte \"IA, non verificato\". Si attiva al massimo una volta al giorno per contatto. L'automazione viene aggiunta disattivata: controllala e attivala in Automazioni. Richiede l'estensione Agenti IA installata e attiva."
+   },
+   "es": {
+    "name": "Recoger los datos del cliente",
+    "summary": "Con IA guarda en el contacto el nombre, el correo y la ciudad que aparecen en los mensajes.",
+    "description": "Con IA extrae de los mensajes del cliente datos como el nombre y el correo y los guarda en el contacto con la fuente \"IA, sin verificar\". Se ejecuta como mucho una vez al día por contacto. La automatización se añade desactivada: revísala y actívala en Automatizaciones. Requiere la extensión Agentes de IA instalada y activa."
+   }
+  }
+ },
+ "automation-silent": {
+  "package": null,
+  "free": true,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#64748B\"/><rect x=\"16\" y=\"16\" width=\"14\" height=\"10\" rx=\"3\" fill=\"#FFFFFF\"/><rect x=\"34\" y=\"38\" width=\"14\" height=\"10\" rx=\"3\" fill=\"#FFFFFF\"/><path d=\"M23 26v7a5 5 0 0 0 5 5h6\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>",
+  "text": {
+   "tr": {
+    "name": "Sessizleşen müşterileri tespit etme",
+    "summary": "3 gündür cevap vermeyen müşterileri etiketler; segment ve kampanyalarda kullanın.",
+    "description": "Mesajınıza 3 gün boyunca cevap vermeyen müşterileri \"Sessiz\" etiketiyle işaretler; bu etiketle segment ya da kampanya kitlesi oluşturabilirsiniz. Süreyi tetikleyiciden değiştirebilirsiniz. Otomasyon kapalı eklenir: inceleyip Otomasyonlar'dan açın."
+   },
+   "en": {
+    "name": "Detect customers who went silent",
+    "summary": "Tags customers who have not answered for 3 days, for segments and campaigns.",
+    "description": "Tags customers who have not answered your message for 3 days as \"Silent\", so you can build a segment or campaign audience from them. Change the time on the trigger. The automation is added switched off: review it and switch it on in Automations."
+   },
+   "de": {
+    "name": "Verstummte Kunden erkennen",
+    "summary": "Markiert Kunden, die seit 3 Tagen nicht antworten, für Segmente und Kampagnen.",
+    "description": "Markiert Kunden, die 3 Tage lang nicht auf Ihre Nachricht geantwortet haben, mit dem Tag „Ohne Antwort“, damit Sie daraus ein Segment oder eine Kampagnenzielgruppe bilden können. Die Zeit ändern Sie im Auslöser. Die Automation wird ausgeschaltet hinzugefügt: Prüfen Sie sie und schalten Sie sie unter Automationen ein."
+   },
+   "fr": {
+    "name": "Repérer les clients silencieux",
+    "summary": "Ajoute un tag aux clients qui ne répondent plus depuis 3 jours, pour vos segments et campagnes.",
+    "description": "Ajoute le tag « Silencieux » aux clients qui n'ont pas répondu à votre message depuis 3 jours, pour en faire un segment ou une audience de campagne. Modifiez la durée dans le déclencheur. L'automatisation est ajoutée désactivée : vérifiez-la puis activez-la dans Automatisations."
+   },
+   "it": {
+    "name": "Individuare i clienti silenziosi",
+    "summary": "Etichetta i clienti che non rispondono da 3 giorni, per segmenti e campagne.",
+    "description": "Assegna il tag \"Silenzioso\" ai clienti che non rispondono al tuo messaggio da 3 giorni, così puoi creare un segmento o un pubblico per le campagne. Cambia la durata nel trigger. L'automazione viene aggiunta disattivata: controllala e attivala in Automazioni."
+   },
+   "es": {
+    "name": "Detectar clientes sin respuesta",
+    "summary": "Etiqueta a los clientes que llevan 3 días sin responder, para segmentos y campañas.",
+    "description": "Añade la etiqueta \"Sin respuesta\" a los clientes que llevan 3 días sin responder a tu mensaje, para crear con ellos un segmento o una audiencia de campaña. Cambia el tiempo en el disparador. La automatización se añade desactivada: revísala y actívala en Automatizaciones."
+   }
+  }
+ },
+ "automation-unsubscribe": {
+  "package": null,
+  "free": true,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#475569\"/><rect x=\"16\" y=\"16\" width=\"14\" height=\"10\" rx=\"3\" fill=\"#FFFFFF\"/><rect x=\"34\" y=\"38\" width=\"14\" height=\"10\" rx=\"3\" fill=\"#FFFFFF\"/><path d=\"M23 26v7a5 5 0 0 0 5 5h6\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>",
+  "text": {
+   "tr": {
+    "name": "Abonelikten çıkma talebi",
+    "summary": "Mesaj almak istemeyen müşteriden onay ister, teşekkür eder ve ekibe not bırakır.",
+    "description": "Müşteri \"mesaj istemiyorum\" gibi bir talep yazdığında onay ister; DUR yazıp çıktığında teşekkür eder. Her durumda kişiyi etiketler ve ekibe iç not bırakır. İzin değişikliğinin kendisi otomatik uygulanır (bkz. İzin ayarları). Otomasyon kapalı eklenir: inceleyip Otomasyonlar'dan açın."
+   },
+   "en": {
+    "name": "Unsubscribe request",
+    "summary": "Asks customers who want no more messages to confirm, thanks them and notes it for the team.",
+    "description": "When a customer asks to stop messages, asks them to confirm; when they opt out with STOP, thanks them. Either way the contact is tagged and the team gets an internal note. The consent change itself is applied automatically (see Consent settings). The automation is added switched off: review it and switch it on in Automations."
+   },
+   "de": {
+    "name": "Abmeldewunsch",
+    "summary": "Bittet Kunden, die keine Nachrichten mehr möchten, um Bestätigung, dankt ihnen und informiert das Team.",
+    "description": "Bittet der Kunde darum, keine Nachrichten mehr zu erhalten, fragt sie nach einer Bestätigung; meldet er sich mit STOP ab, bedankt sie sich. In beiden Fällen wird der Kontakt markiert und das Team erhält eine interne Notiz. Die Einwilligung selbst wird automatisch geändert (siehe Einwilligungseinstellungen). Die Automation wird ausgeschaltet hinzugefügt: Prüfen Sie sie und schalten Sie sie unter Automationen ein."
+   },
+   "fr": {
+    "name": "Demande de désabonnement",
+    "summary": "Demande confirmation aux clients qui ne veulent plus de messages, les remercie et prévient l'équipe.",
+    "description": "Quand un client demande à ne plus recevoir de messages, lui demande de confirmer ; quand il se désabonne avec STOP, le remercie. Dans les deux cas, le contact reçoit un tag et l'équipe une note interne. Le changement de consentement lui-même est appliqué automatiquement (voir les paramètres de consentement). L'automatisation est ajoutée désactivée : vérifiez-la puis activez-la dans Automatisations."
+   },
+   "it": {
+    "name": "Richiesta di disiscrizione",
+    "summary": "Chiede conferma a chi non vuole più messaggi, lo ringrazia e avvisa il team.",
+    "description": "Quando un cliente chiede di non ricevere più messaggi, gli chiede di confermare; quando si disiscrive con STOP, lo ringrazia. In ogni caso il contatto viene etichettato e il team riceve una nota interna. La modifica del consenso viene applicata automaticamente (vedi le impostazioni del consenso). L'automazione viene aggiunta disattivata: controllala e attivala in Automazioni."
+   },
+   "es": {
+    "name": "Solicitud de baja",
+    "summary": "Pide confirmación a quien no quiere más mensajes, le da las gracias y avisa al equipo.",
+    "description": "Cuando un cliente pide dejar de recibir mensajes, le pide que lo confirme; cuando se da de baja con STOP, le da las gracias. En ambos casos el contacto recibe una etiqueta y el equipo una nota interna. El cambio de consentimiento se aplica automáticamente (ver los ajustes de consentimiento). La automatización se añade desactivada: revísala y actívala en Automatizaciones."
+   }
+  }
+ },
+ "public-api": {
+  "package": null,
+  "free": false,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#2563EB\"/><g fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M25 22l-9 10 9 10M39 22l9 10-9 10M35 18l-6 28\"/></g></svg>",
+  "text": {
+   "tr": {
+    "name": "Public API",
+    "summary": "Kendi sistemleriniz için API anahtarları.",
+    "description": "CRM'iniz, mağazanız, ERP'niz veya kendi kodunuz çalışma alanınızla çalışabilsin diye seçtiğiniz yetkilerle API anahtarları oluşturun: kişileri okuyup yazın, mesaj ve şablon gönderin, konuşmaları, kampanyaları ve raporları okuyun. Kullanım planınızın aylık API çağrısı limitinden düşer."
+   },
+   "en": {
+    "name": "Public API",
+    "summary": "API keys for your own systems.",
+    "description": "Create API keys with the scopes you choose so that your CRM, shop, ERP or your own code can work with your workspace: read and write contacts, send messages and templates, read conversations, campaigns and reports. Usage counts towards your plan’s monthly API calls."
+   },
+   "de": {
+    "name": "Öffentliche API",
+    "summary": "API-Schlüssel für Ihre eigenen Systeme.",
+    "description": "Erstellen Sie API-Schlüssel mit den Berechtigungen Ihrer Wahl, damit Ihr CRM, Ihr Shop, Ihr ERP oder Ihr eigener Code mit Ihrem Workspace arbeiten kann: Kontakte lesen und schreiben, Nachrichten und Vorlagen senden, Unterhaltungen, Kampagnen und Berichte lesen. Die Nutzung zählt zu den monatlichen API-Aufrufen Ihres Plans."
+   },
+   "fr": {
+    "name": "API publique",
+    "summary": "Des clés API pour vos propres systèmes.",
+    "description": "Créez des clés API avec les autorisations de votre choix pour que votre CRM, votre boutique, votre ERP ou votre propre code travaillent avec votre espace de travail : lire et écrire des contacts, envoyer des messages et des modèles, lire les conversations, campagnes et rapports. L’utilisation compte dans les appels API mensuels de votre plan."
+   },
+   "it": {
+    "name": "API pubblica",
+    "summary": "Chiavi API per i Suoi sistemi.",
+    "description": "Crei chiavi API con le autorizzazioni che sceglie, così che il Suo CRM, il negozio, l’ERP o il Suo codice possano lavorare con lo spazio di lavoro: leggere e scrivere contatti, inviare messaggi e modelli, leggere conversazioni, campagne e report. L’uso rientra nelle chiamate API mensili del Suo piano."
+   },
+   "es": {
+    "name": "API pública",
+    "summary": "Claves de API para sus propios sistemas.",
+    "description": "Cree claves de API con los permisos que elija para que su CRM, su tienda, su ERP o su propio código trabajen con su espacio de trabajo: leer y escribir contactos, enviar mensajes y plantillas, leer conversaciones, campañas e informes. El uso cuenta para las llamadas a la API mensuales de su plan."
+   }
+  }
+ },
+ "webhooks": {
+  "package": null,
+  "free": false,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#0D9488\"/><g fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"32\" cy=\"20\" r=\"6\"/><path d=\"M29 25l-8 13M21 44a6 6 0 1 1 1-6M35 25l8 13a6 6 0 1 1-5 9H26\"/></g></svg>",
+  "text": {
+   "tr": {
+    "name": "Webhook'lar",
+    "summary": "Sistemlerinize imzalı olay bildirimleri.",
+    "description": "Messora seçtiğiniz olayları (yeni mesajlar, teslim ve okundu durumları, kişiler, kampanyalar, şablonlar ve daha fazlası) yalnızca sisteminizin bildiği bir anahtarla imzalayarak, yeniden denemeler ve teslimat kaydıyla kendi adreslerinize gönderir. Otomasyonlardaki HTTP isteği adımı da bu eklentiyle gelir."
+   },
+   "en": {
+    "name": "Webhooks",
+    "summary": "Signed event notifications to your systems.",
+    "description": "Messora sends the events you choose (new messages, delivery and read status, contacts, campaigns, templates and more) to your own addresses, signed with a secret only your system knows, with retries and a delivery log. The HTTP request step of automations comes with this extension too."
+   },
+   "de": {
+    "name": "Webhooks",
+    "summary": "Signierte Ereignisbenachrichtigungen an Ihre Systeme.",
+    "description": "Messora sendet die Ereignisse Ihrer Wahl (neue Nachrichten, Zustell- und Lesestatus, Kontakte, Kampagnen, Vorlagen und mehr) an Ihre eigenen Adressen, signiert mit einem Geheimnis, das nur Ihr System kennt, mit Wiederholungen und Zustellprotokoll. Auch der HTTP-Anfrage-Schritt von Automatisierungen gehört zu dieser Erweiterung."
+   },
+   "fr": {
+    "name": "Webhooks",
+    "summary": "Notifications d’événements signées vers vos systèmes.",
+    "description": "Messora envoie les événements de votre choix (nouveaux messages, statuts de remise et de lecture, contacts, campagnes, modèles, etc.) à vos propres adresses, signés avec un secret que seul votre système connaît, avec nouvelles tentatives et journal des livraisons. L’étape de requête HTTP des automatisations est aussi fournie par cette extension."
+   },
+   "it": {
+    "name": "Webhook",
+    "summary": "Notifiche di eventi firmate verso i Suoi sistemi.",
+    "description": "Messora invia gli eventi che sceglie (nuovi messaggi, stati di consegna e lettura, contatti, campagne, modelli e altro) ai Suoi indirizzi, firmati con un segreto che conosce solo il Suo sistema, con nuovi tentativi e registro delle consegne. Anche il passaggio di richiesta HTTP delle automazioni fa parte di questa estensione."
+   },
+   "es": {
+    "name": "Webhooks",
+    "summary": "Notificaciones de eventos firmadas a sus sistemas.",
+    "description": "Messora envía los eventos que usted elija (mensajes nuevos, estados de entrega y lectura, contactos, campañas, plantillas y más) a sus propias direcciones, firmados con un secreto que solo conoce su sistema, con reintentos y registro de entregas. El paso de solicitud HTTP de las automatizaciones también viene con esta extensión."
+   }
+  }
+ },
+ "iys": {
+  "package": null,
+  "free": true,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#B91C1C\"/><g fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M32 12l16 6v12c0 10-7 18-16 22c-9-4-16-12-16-22V18z\"/><path d=\"M25 32l5 5l9-10\"/></g></svg>",
+  "text": {
+   "tr": {
+    "name": "İYS",
+    "summary": "Türk numaralarına giden pazarlama mesajları için İYS kontrolü.",
+    "description": "Türk (+90) telefon numaralarına gönderilen pazarlama şablonlarında Messora her alıcının İYS durumunu kendi İYS entegratörünüze (İleti Merkezi, NetGSM ya da kendi İYS API erişiminiz) sorar: ret (RET) olan numaraya gönderilmez, kaydı olmayan numaraya uyarıyla gönderilir. WhatsApp'tan gelen ret talepleri üç iş günü içinde İYS'ye otomatik ya da sizin onayınızla bildirilebilir. Pazarlama şablonları ticari unvan, MERSİS numarası, iletişim bilgisi ve ret satırı açısından kontrol edilir; izin kayıtlarınızı dışa aktarabilirsiniz. Yalnızca Türk numaraları ve pazarlama şablonları kontrol edilir. İzin almanın sorumluluğu işletmenizdedir."
+   },
+   "en": {
+    "name": "İYS",
+    "summary": "İYS checks for marketing messages to Turkish numbers.",
+    "description": "For marketing templates sent to Turkish (+90) phone numbers, Messora asks your own İYS integrator (İleti Merkezi, NetGSM, or your own İYS API access) for each recipient's İYS status: a refusal (RET) is not sent, a number without a record is sent with a warning. WhatsApp opt-outs can be reported to İYS within three business days, automatically or after your approval. Marketing templates are checked for your trade name, MERSİS number, contact details and opt-out line, and you can export your consent records. Only Turkish numbers and marketing templates are checked. Your business remains responsible for having consent."
+   },
+   "de": {
+    "name": "İYS",
+    "summary": "İYS-Prüfung für Marketingnachrichten an türkische Nummern.",
+    "description": "Bei Marketing-Vorlagen an türkische (+90) Telefonnummern fragt Messora Ihren eigenen İYS-Integrator (İleti Merkezi, NetGSM oder Ihren eigenen İYS-API-Zugang) nach dem İYS-Status jedes Empfängers: Eine Ablehnung (RET) wird nicht gesendet, eine Nummer ohne Eintrag wird mit einer Warnung gesendet. Abmeldungen über WhatsApp können innerhalb von drei Werktagen automatisch oder nach Ihrer Freigabe an İYS gemeldet werden. Marketing-Vorlagen werden auf Firmenname, MERSİS-Nummer, Kontaktangaben und Abmeldezeile geprüft, und Sie können Ihre Einwilligungsnachweise exportieren. Geprüft werden nur türkische Nummern und Marketing-Vorlagen. Für die Einwilligung bleibt Ihr Unternehmen verantwortlich."
+   },
+   "fr": {
+    "name": "İYS",
+    "summary": "Vérifications İYS pour les messages marketing vers des numéros turcs.",
+    "description": "Pour les modèles marketing envoyés à des numéros turcs (+90), Messora demande à votre propre intégrateur İYS (İleti Merkezi, NetGSM ou votre propre accès à l'API İYS) le statut İYS de chaque destinataire : un refus (RET) n'est pas envoyé, un numéro sans enregistrement est envoyé avec un avertissement. Les désinscriptions WhatsApp peuvent être déclarées à İYS sous trois jours ouvrés, automatiquement ou après votre validation. Les modèles marketing sont vérifiés (raison sociale, numéro MERSİS, coordonnées, ligne de désinscription) et vous pouvez exporter vos preuves de consentement. Seuls les numéros turcs et les modèles marketing sont vérifiés. Votre entreprise reste responsable du consentement."
+   },
+   "it": {
+    "name": "İYS",
+    "summary": "Controlli İYS per i messaggi di marketing verso numeri turchi.",
+    "description": "Per i modelli di marketing inviati a numeri turchi (+90), Messora chiede al vostro integratore İYS (İleti Merkezi, NetGSM o il vostro accesso all'API İYS) lo stato İYS di ogni destinatario: un rifiuto (RET) non viene inviato, un numero senza registrazione viene inviato con un avviso. Le disiscrizioni da WhatsApp possono essere segnalate a İYS entro tre giorni lavorativi, automaticamente o dopo la vostra approvazione. I modelli di marketing vengono controllati per ragione sociale, numero MERSİS, contatti e riga di disiscrizione, e potete esportare le prove del consenso. Vengono controllati solo i numeri turchi e i modelli di marketing. La responsabilità del consenso resta della vostra azienda."
+   },
+   "es": {
+    "name": "İYS",
+    "summary": "Comprobaciones İYS para mensajes de marketing a números turcos.",
+    "description": "Para las plantillas de marketing enviadas a números turcos (+90), Messora consulta a su propio integrador İYS (İleti Merkezi, NetGSM o su propio acceso a la API de İYS) el estado İYS de cada destinatario: un rechazo (RET) no se envía, un número sin registro se envía con un aviso. Las bajas recibidas por WhatsApp pueden comunicarse a İYS en tres días hábiles, automáticamente o tras su aprobación. Las plantillas de marketing se revisan (razón social, número MERSİS, datos de contacto y línea de baja) y puede exportar sus registros de consentimiento. Solo se comprueban números turcos y plantillas de marketing. Su empresa sigue siendo responsable del consentimiento."
+   }
+  }
+ }
+}

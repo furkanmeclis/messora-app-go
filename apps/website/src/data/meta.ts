@@ -32,6 +32,12 @@ const written: Written = {
     en: { title: 'Pricing: WhatsApp Business API plans', og: 'Clear prices, Meta fees shown separately', eyebrow: 'Pricing',
       description: 'Messora plans and prices. Meta message fees are separate and shown before you send.' /* the page builds its own from live plan data */ },
   },
+  market: {
+    tr: { title: 'Market: WhatsApp eklentileri ve entegrasyonları', og: 'Messora’ya ekleyebilecekleriniz', eyebrow: 'Market',
+      description: 'Messora Market’teki eklentiler: AI ajanları, WooCommerce, MCP sunucusu, departmanlar, hazır otomasyonlar, API, webhook ve İYS. Ne yaptıklarını ve hangi pakette olduklarını görün.' },
+    en: { title: 'Market: WhatsApp extensions and integrations', og: 'What you can add to Messora', eyebrow: 'Market',
+      description: 'The extensions in the Messora Market: AI agents, WooCommerce, an MCP server, departments, ready automations, the API, webhooks and İYS. See what each does and which plans include it.' },
+  },
   security: {
     tr: { title: 'Güvenlik ve veri: KVKK, AB’de barındırma, şifreleme', og: 'Verileriniz AB’de, ayrık ve şifreli', eyebrow: 'Güvenlik',
       description: 'Messora verinizi nasıl korur: firma bazında ayrım, şifreli sırlar, her gece şifreli yedek, roller ve denetim kaydı. Barındırma: AWS Avrupa, AB içinde.' },

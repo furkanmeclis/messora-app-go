@@ -2,7 +2,8 @@
 // for the generated OpenGraph images.
 import { getCollection } from 'astro:content';
 import type { Lang } from '../data/types';
-import { staticRoutes, legalRoutes, blogBase, coreOnly, type StaticKey, type LegalKey } from '../data/routes';
+import { marketPage } from './market';
+import { marketPaths, staticRoutes, legalRoutes, blogBase, coreOnly, type StaticKey, type LegalKey } from '../data/routes';
 import { meta } from '../data/meta';
 import { features, solutions, fPath, sPath } from './site';
 import { landings } from '../data/landings';
@@ -23,6 +24,7 @@ export async function allPages(): Promise<PageInfo[]> {
     }
     for (const f of features(lang)) out.push({ path: fPath(lang, f.key), title: f.h1, eyebrow: f.eyebrow, lang });
     for (const s of solutions(lang)) out.push({ path: sPath(lang, s.key), title: s.h1, eyebrow: s.eyebrow, lang });
+    for (const slug of Object.keys(marketPaths)) out.push({ path: marketPaths[slug][lang], title: marketPage(slug, lang).title, eyebrow: T('Market', 'Market'), lang });
     const legal = await getCollection('legal', (e) => e.data.lang === lang && e.data.slug !== 'index');
     for (const d of legal) {
       const p = legalRoutes[d.data.slug as LegalKey]?.[lang];

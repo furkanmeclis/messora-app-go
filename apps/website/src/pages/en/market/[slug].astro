@@ -1,0 +1,9 @@
+---
+import V from '../../../views/MarketPage.astro';
+import { marketSlugs } from '../../../lib/market';
+export function getStaticPaths() {
+  return marketSlugs.map((slug) => ({ params: { slug } }));
+}
+const { slug } = Astro.params;
+---
+<V lang="en" slug={slug} />

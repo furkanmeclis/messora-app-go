@@ -1,7 +1,7 @@
 ---
 import { translator, colon } from '../i18n/tx';
 // @ts-ignore plain ES module shared with the server
-import { fill, panelUrl } from '../../server/i18n.mjs';
+import { fill } from '../../server/i18n.mjs';
 import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
 import Icon from '../components/Icon.astro';
@@ -78,7 +78,7 @@ const faqs: Faq[] = (T([
       <div class="tbl-wrap" tabindex="0" role="region" aria-label={T('Paketlere dahil eklentiler', 'Extensions included in each plan')}>
         <Fragment set:html={P.slot(`exts:${lang}`, P.extensionsTable(plans, lang))} />
       </div>
-      <p class="note center"><a href={panelUrl('/market', lang)}>{T('Market’teki tüm eklentiler', 'Every extension in the Market')}</a></p>
+      <p class="note center"><a href={r(lang, 'market')}>{T('Market’teki tüm eklentiler', 'Every extension in the Market')}</a></p>
     </div>
   </section>
   )}

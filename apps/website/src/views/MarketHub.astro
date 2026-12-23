@@ -1,0 +1,59 @@
+---
+import { translator } from '../i18n/tx';
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import CtaBand from '../components/CtaBand.astro';
+import Icon from '../components/Icon.astro';
+import type { Lang } from '../data/types';
+import { meta } from '../data/meta';
+import { staticRoutes, appUrls } from '../data/routes';
+import { t } from '../i18n/ui';
+import { abs, r } from '../lib/site';
+import { marketPages } from '../lib/market';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = translator(lang);
+const u = t(lang);
+const m = meta.market[lang];
+const list = marketPages(lang);
+const crumbs = [{ name: T('Market', 'Market'), path: r(lang, 'market') }];
+const ld = { '@type': 'ItemList', name: m.title, itemListElement: list.map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: p.name, url: abs(p.path) })) };
+---
+<Base lang={lang} title={m.title} description={m.description} path={r(lang, 'market')} alt={staticRoutes.market} crumbs={crumbs} jsonLd={[ld]}>
+  <PageHero lang={lang} eyebrow={m.eyebrow} crumbs={crumbs}
+    title={T('Messora’yı ihtiyacınız kadar büyütün.', 'Add to Messora only what you need.')}
+    lead={T('Mağazanızı bağlayın, yapay zekâyı devreye alın, ekiplerinizi ayırın. Eklentileri panelin içindeki Market’ten kurar, istediğinizde kaldırırsınız.', 'Connect your store, put AI to work, split your teams. You install extensions from the Market inside the panel and remove them whenever you like.')}>
+    <div class="actions">
+      <a class="btn btn-lg" href={appUrls(lang).signup} data-signup>{u.trialLong}<Icon name="arrow-right" /></a>
+      <a class="btn btn-ghost btn-lg" href={r(lang, 'pricing')}>{T('Paketleri karşılaştırın', 'Compare plans')}</a>
+    </div>
+  </PageHero>
+  <section class="sec">
+    <div class="wrap">
+      <h2 class="sr-only">{T('Bütün eklentiler', 'All extensions')}</h2>
+      <div class="grid g3">
+        {list.map((p) => (
+          <a class="card rv ext-card" href={p.path}>
+            <span class="ext-top"><span class="ext-ic" set:html={p.icon} />
+              <span class="ext-chips">
+                {p.parts.length > 0 && <span class="chip gray">{T('{0} parça', '{0} parts', p.parts.length)}</span>}
+                {p.free && <span class="chip">{T('Ücretsiz', 'Free')}</span>}
+              </span></span>
+            <h3>{p.name}</h3>
+            <p>{p.summary}</p>
+            <span class="more">{u.learnMore}<Icon name="arrow-right" /></span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+  <CtaBand lang={lang} fog title={T('Aradığınız entegrasyon yok mu?', 'Missing an integration?')} text={T('Bize yazın; sıradaki eklentileri müşterilerimizin isteklerine göre seçiyoruz.', 'Write to us: we choose the next extensions from what customers ask for.')} />
+</Base>
+<style>
+  .ext-card { display: flex; flex-direction: column; }
+  .ext-card .more { margin-top: auto; padding-top: 18px; }
+  .ext-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; }
+  .ext-ic { width: 52px; height: 52px; flex: none; }
+  .ext-ic :global(svg) { width: 100%; height: 100%; display: block; }
+  .ext-chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+</style>

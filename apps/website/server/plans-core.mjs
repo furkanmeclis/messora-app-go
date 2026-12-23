@@ -21,6 +21,7 @@
 // and invoiced in TL); without TL prices for every plan they show dollars.
 
 import { LANGS, LANG_INFO, fill, panelUrl, phrase, picker, prefix } from './i18n.mjs';
+import { marketUrl } from './market-pages.mjs';
 
 export const PLANS_API_URL = 'https://app.messora.tech/api/v1/plans';
 const SITE = 'https://messora.tech';
@@ -368,8 +369,6 @@ export function compareTable(plans, lang) {
 }
 
 // ── Extensions ─────────────────────────────────────────────
-/** An extension's page in the Market (the panel). */
-export const marketUrl = (key, lang) => panelUrl(`/market/${key}`, lang);
 /** The extensions any plan offers, in the order of the first plan that lists them (main extension before its packs). */
 function offeredExtensions(plans) {
   const seen = new Map();
