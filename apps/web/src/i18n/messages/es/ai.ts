@@ -54,7 +54,7 @@ const ai: Messages['ai'] = {
         classifyHint:
             'La IA interpreta la primera respuesta escrita de cada contacto a una campaña como positiva, negativa o neutra y etiqueta al destinatario (una solicitud adicional por respuesta). Se conservan las respuestas rápidas pulsadas y las etiquetas puestas por personas. La ventana de atribución se define en Protección de campañas.',
         training:
-            'Messora pide a los proveedores que no conserven ni usen para entrenamiento los datos de las conversaciones cuando ofrecen esa opción (OpenAI: store=false).',
+            'Messora pide a los proveedores que no conserven ni usen para entrenamiento los datos de las conversaciones cuando ofrecen esa opción.',
     },
     usage: {
         title: 'Uso de IA',

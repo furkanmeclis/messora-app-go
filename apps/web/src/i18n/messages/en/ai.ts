@@ -51,7 +51,7 @@ const ai = {
         classifyHint:
             'The AI reads each contact’s first written reply to a campaign as positive, negative or neutral and labels the recipient (one extra request per reply). Tapped quick replies and labels set by people are kept. The attribution window is set in Campaign protection.',
         training:
-            'Messora asks providers not to retain or train on conversation data where they offer the option (OpenAI: store=false).',
+            'Messora asks providers not to retain or train on conversation data where they offer the option.',
     },
     usage: {
         title: 'AI usage',

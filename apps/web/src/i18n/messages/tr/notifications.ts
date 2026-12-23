@@ -97,6 +97,7 @@ const notifications: Messages['notifications'] = {
         title: 'Bildirimler',
         description: 'Hangi olaydan nerede haberdar olacağınızı seçin.',
         matrix: 'Neyi, nerede almak istersiniz?',
+        event: 'Olay',
         matrixHint:
             'Seçimleriniz yalnızca bu çalışma alanında geçerlidir. Değiştirmediğiniz her şey çalışma alanının varsayılanını izler.',
         saved: 'Bildirim ayarları kaydedildi.',

@@ -94,6 +94,7 @@ const notifications = {
         title: 'Notifications',
         description: 'Choose what you hear about, and where.',
         matrix: 'What do you want, and where?',
+        event: 'Event',
         matrixHint:
             'Your choices apply in this workspace only. Anything you leave as it is follows the workspace default.',
         saved: 'Notification settings saved.',

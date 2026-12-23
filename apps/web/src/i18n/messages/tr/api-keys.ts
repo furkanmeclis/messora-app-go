@@ -42,6 +42,7 @@ const apiKeys: Messages['apiKeys'] = {
         expiresHint: 'Süresiz bir anahtar için boş bırakın.',
         scopes: 'Yetki kapsamları',
         search: 'Yetki ara',
+        selectedCount: '{count} yetki seçili|{count} yetki seçili',
     },
     /** What each permission allows; the same keys as the API's catalogue. */
     permissions: {

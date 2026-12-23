@@ -41,6 +41,8 @@ const apiKeys: Messages['apiKeys'] = {
         expiresHint: 'Laissez vide pour une clé sans expiration.',
         scopes: 'Portées',
         search: 'Rechercher une autorisation',
+        selectedCount:
+            '{count} autorisation sélectionnée|{count} autorisations sélectionnées',
     },
     /** What each permission allows; the same keys as the API's catalogue. */
     permissions: {

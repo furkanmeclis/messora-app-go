@@ -55,7 +55,7 @@ const ai: Messages['ai'] = {
         classifyHint:
             'Die KI bewertet die erste geschriebene Antwort jedes Kontakts auf eine Kampagne als positiv, negativ oder neutral und kennzeichnet den Empfänger (eine zusätzliche Anfrage pro Antwort). Angetippte Schnellantworten und von Personen gesetzte Kennzeichnungen bleiben erhalten. Der Zuordnungszeitraum wird im Kampagnenschutz festgelegt.',
         training:
-            'Messora bittet Anbieter, Unterhaltungsdaten nicht zu speichern oder zum Training zu verwenden, wo sie diese Option anbieten (OpenAI: store=false).',
+            'Messora bittet Anbieter, Unterhaltungsdaten nicht zu speichern oder zum Training zu verwenden, wo sie diese Option anbieten.',
     },
     usage: {
         title: 'KI-Nutzung',

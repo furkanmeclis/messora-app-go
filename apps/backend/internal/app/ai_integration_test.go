@@ -304,7 +304,9 @@ func TestAIProfilesSettingsAndTestConsole(t *testing.T) {
 	r = h.do(call{method: "PUT", path: "/api/v1/ai/settings", token: owner, body: aiSettings(false, nil)})
 	h.expect(r, 200, "")
 	h.expect(h.do(call{method: "POST", path: "/api/v1/ai/profiles/" + pid + "/test", token: owner, body: map[string]any{"messages": msgs}}), 409, "AI_DISABLED")
-	if n := h.count(`SELECT count(*) FROM audit_logs WHERE action IN ('ai.settings.update', 'ai.profile.create', 'ai.profile.update')`); n < 5 {
+	// Two profiles created, AI turned on and off; switching the model was the
+	// platform's change, not the company's.
+	if n := h.count(`SELECT count(*) FROM audit_logs WHERE action IN ('ai.settings.update', 'ai.profile.create', 'ai.profile.update')`); n != 4 {
 		t.Fatalf("audit rows = %d", n)
 	}
 	// Prices are platform data: the platform's audit trail has them.

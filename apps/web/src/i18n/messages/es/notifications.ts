@@ -97,6 +97,7 @@ const notifications: Messages['notifications'] = {
         title: 'Notificaciones',
         description: 'Elija de qué y dónde se le avisa.',
         matrix: '¿Qué quiere recibir y dónde?',
+        event: 'Evento',
         matrixHint:
             'Sus preferencias solo se aplican en este espacio de trabajo. Lo que no cambie sigue la configuración predeterminada del espacio de trabajo.',
         saved: 'Configuración de notificaciones guardada.',

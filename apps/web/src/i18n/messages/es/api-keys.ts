@@ -43,6 +43,8 @@ const apiKeys: Messages['apiKeys'] = {
         expiresHint: 'Déjelo vacío para una clave que no caduque.',
         scopes: 'Permisos',
         search: 'Buscar un permiso',
+        selectedCount:
+            '{count} permiso seleccionado|{count} permisos seleccionados',
     },
     /** What each permission allows; the same keys as the API's catalogue. */
     permissions: {

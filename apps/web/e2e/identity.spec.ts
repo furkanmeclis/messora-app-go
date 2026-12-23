@@ -271,9 +271,20 @@ test('owner signs in with an authenticator code and creates an API key', async (
         'api_key.create',
     ]) {
         await expect(
-            page.getByRole('button', { name: action }).first(),
+            page.getByTestId('audit-row').filter({ hasText: action }).first(),
         ).toBeVisible();
     }
+    // A click opens the entry; filtering by its action is a button there.
+    await page
+        .getByTestId('audit-row')
+        .filter({ hasText: 'api_key.create' })
+        .first()
+        .click();
+    const entry = page.getByTestId('audit-detail');
+    await expect(entry).toContainText('api_key.create');
+    await expect(page).not.toHaveURL(/action=/);
+    await entry.getByRole('button', { name: 'Show only this action' }).click();
+    await expect(page).toHaveURL(/action=api_key\.create/);
     noErrors();
 });
 

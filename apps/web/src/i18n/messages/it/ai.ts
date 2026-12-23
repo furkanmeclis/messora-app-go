@@ -53,7 +53,7 @@ const ai: Messages['ai'] = {
         classifyHint:
             'L’IA valuta la prima risposta scritta di ogni contatto a una campagna come positiva, negativa o neutra ed etichetta il destinatario (una richiesta in più per risposta). Le risposte rapide toccate e le etichette impostate da persone vengono mantenute. La finestra di attribuzione si imposta in Protezione campagne.',
         training:
-            'Messora chiede ai fornitori di non conservare i dati delle conversazioni né di usarli per l’addestramento, dove offrono questa opzione (OpenAI: store=false).',
+            'Messora chiede ai fornitori di non conservare i dati delle conversazioni né di usarli per l’addestramento, dove offrono questa opzione.',
     },
     usage: {
         title: 'Utilizzo IA',

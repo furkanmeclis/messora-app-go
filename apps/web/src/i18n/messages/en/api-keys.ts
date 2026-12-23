@@ -39,6 +39,8 @@ const apiKeys = {
         expiresHint: 'Leave empty for a key that does not expire.',
         scopes: 'Scopes',
         search: 'Search scopes',
+        selectedCount:
+            '{count} permission selected|{count} permissions selected',
     },
     /** What each permission allows; the same keys as the API's catalogue. */
     permissions: {

@@ -45,6 +45,8 @@ const apiKeys: Messages['apiKeys'] = {
         expiresHint: 'Leer lassen für einen Schlüssel ohne Ablauf.',
         scopes: 'Berechtigungen',
         search: 'Berechtigung suchen',
+        selectedCount:
+            '{count} Berechtigung ausgewählt|{count} Berechtigungen ausgewählt',
     },
     /** What each permission allows; the same keys as the API's catalogue. */
     permissions: {

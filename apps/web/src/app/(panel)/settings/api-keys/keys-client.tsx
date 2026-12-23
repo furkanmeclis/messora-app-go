@@ -441,7 +441,7 @@ export function CreateKeyDialog({ scopes }: { scopes: Scope[] }) {
                                         className="gap-1"
                                     >
                                         <ListChecks className="size-3.5" />
-                                        {t('webhooks.form.selectedCount', {
+                                        {t('apiKeys.create.selectedCount', {
                                             count: selected.size,
                                         })}
                                     </Badge>

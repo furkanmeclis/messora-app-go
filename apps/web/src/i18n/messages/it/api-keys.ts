@@ -42,6 +42,8 @@ const apiKeys: Messages['apiKeys'] = {
         expiresHint: 'Lasci vuoto per una chiave senza scadenza.',
         scopes: 'Ambiti',
         search: 'Cerca un’autorizzazione',
+        selectedCount:
+            '{count} permesso selezionato|{count} permessi selezionati',
     },
     /** What each permission allows; the same keys as the API's catalogue. */
     permissions: {

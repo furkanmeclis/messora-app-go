@@ -39,16 +39,16 @@ export function NotificationMatrix({
     const categories = [...new Set(rows.map((r) => r.category))];
     return (
         <div className="overflow-x-auto rounded-xl border">
-            <table className="w-full min-w-[24rem] text-sm sm:min-w-[38rem]">
+            <table className="w-full text-sm sm:min-w-[38rem]">
                 <thead>
                     <tr className="border-b bg-muted/40 text-xs text-muted-foreground">
                         <th className="px-3 py-2.5 text-left font-medium sm:px-4">
-                            {t('notifications.prefs.matrix')}
+                            {t('notifications.prefs.event')}
                         </th>
                         {CHANNELS.map((c) => (
                             <th
                                 key={c}
-                                className="w-16 px-1 py-2.5 text-center font-medium sm:w-24 sm:px-2"
+                                className="w-[3.25rem] px-0.5 py-2.5 text-center text-[10px] font-medium sm:w-24 sm:px-2 sm:text-xs"
                             >
                                 {t(`notifications.channels.${c}`)}
                             </th>

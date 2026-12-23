@@ -53,7 +53,7 @@ const ai: Messages['ai'] = {
         classifyHint:
             'AI, her kişinin kampanyaya ilk yazılı cevabını olumlu, olumsuz veya nötr olarak okur ve alıcıyı etiketler (cevap başına bir ek istek). Basılan hızlı cevaplar ve kişilerin verdiği etiketler korunur. Atama penceresi Kampanya koruması ayarındadır.',
         training:
-            'Messora, seçenek sunan sağlayıcılardan konuşma verisini saklamamalarını ve eğitimde kullanmamalarını ister (OpenAI: store=false).',
+            'Messora, seçenek sunan sağlayıcılardan konuşma verisini saklamamalarını ve eğitimde kullanmamalarını ister.',
     },
     usage: {
         title: 'AI kullanımı',

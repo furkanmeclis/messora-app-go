@@ -54,7 +54,7 @@ const ai: Messages['ai'] = {
         classifyHint:
             'L’IA lit la première réponse écrite de chaque contact à une campagne, la classe comme positive, négative ou neutre et étiquette le destinataire (une requête supplémentaire par réponse). Les réponses rapides touchées et les étiquettes posées par des personnes sont conservées. La fenêtre d’attribution se règle dans Protection des campagnes.',
         training:
-            'Messora demande aux fournisseurs de ne pas conserver les données de conversation ni de s’en servir pour l’entraînement lorsqu’ils le permettent (OpenAI : store=false).',
+            'Messora demande aux fournisseurs de ne pas conserver les données de conversation ni de s’en servir pour l’entraînement lorsqu’ils le permettent.',
     },
     usage: {
         title: 'Utilisation de l’IA',

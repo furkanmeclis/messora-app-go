@@ -98,6 +98,7 @@ const notifications: Messages['notifications'] = {
         title: 'Benachrichtigungen',
         description: 'Wählen Sie, worüber und wo Sie informiert werden.',
         matrix: 'Was möchten Sie wo erhalten?',
+        event: 'Ereignis',
         matrixHint:
             'Ihre Auswahl gilt nur in diesem Workspace. Alles, was Sie unverändert lassen, folgt dem Standard des Workspace.',
         saved: 'Benachrichtigungseinstellungen gespeichert.',

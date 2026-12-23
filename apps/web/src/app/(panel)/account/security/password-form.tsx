@@ -105,14 +105,18 @@ export function PasswordCard() {
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                     <KeyRound className="size-5" />
                 </span>
-                <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="min-w-0 flex-1 space-y-1.5 max-sm:basis-[calc(100%-4rem)]">
                     <CardTitle>{t('account.password.title')}</CardTitle>
                     <CardDescription>
                         {t('account.password.description')}
                     </CardDescription>
                 </div>
                 {!open && (
-                    <Button variant="outline" onClick={() => setOpen(true)}>
+                    <Button
+                        variant="outline"
+                        className="max-sm:ml-[3.75rem]"
+                        onClick={() => setOpen(true)}
+                    >
                         {t('account.password.submit')}
                     </Button>
                 )}
