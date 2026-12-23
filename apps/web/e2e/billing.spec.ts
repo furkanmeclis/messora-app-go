@@ -71,10 +71,6 @@ test.beforeAll(() => {
     // A company on trial (growth limits) with one member who manages
     // settings (a custom role: no mandatory second factor).
     sql(`
-        -- A TL price rate of 1: a buyer in Türkiye pays the dollar list in TL.
-        INSERT INTO try_price_rates (rate, source, valid_from, next_update_on, note)
-        SELECT 1, 'manual', '2000-01-01T00:00:00Z', '2000-01-16', 'e2e'
-        WHERE NOT EXISTS (SELECT 1 FROM try_price_rates);
         INSERT INTO tenants (slug, name, subscription_status, trial_ends_at, plan_key)
         VALUES ('${SLUG}', 'Gamma E2E', 'trial', now() + interval '10 days', 'growth')
         ON CONFLICT (slug) DO NOTHING;
@@ -100,7 +96,7 @@ let reference = '';
 test('the admin enters the seller and its bank account', async ({ page }) => {
     await signInAdmin(page);
     await page.goto(PLATFORM.adminUrl + '/billing-settings');
-    // The TL price rate buyers in Türkiye are priced with (set above).
+    // The TL price rate buyers in Türkiye are priced with (scripts/e2e.sh sets it).
     await expect(page.getByTestId('try-rate-current')).toContainText(
         '1 USD = 1 TL',
     );

@@ -51,18 +51,17 @@ test.beforeAll(() => {
         `SELECT password_hash FROM users WHERE email = 'ari@example.com'`,
     );
     expect(hash, 'identity.spec.ts must run first').toMatch(/^\$argon2id\$/);
-    // The seller, a company on trial with its invoice details and one
-    // billing member, and a bonus code.
+    // The seller (with a TL account: the company pays in TL, and cards may
+    // be off), a company on trial with its invoice details and one billing
+    // member, and a bonus code.
     sql(`
         INSERT INTO platform_settings (key, value) VALUES ('billing_seller', '{"company_name": "Messora Teknoloji A.Ş.",
             "tax_office": "Beşiktaş", "tax_number": "9876543210", "address": "Levent, İstanbul", "email": "", "phone": "",
             "website": "", "invoice_note": "", "bank_accounts": [{"bank_name": "Örnek Bank",
-            "account_holder": "Messora Teknoloji A.Ş.", "iban": "TR330006100519786457841326", "currency": "USD"}]}')
+            "account_holder": "Messora Teknoloji A.Ş.", "iban": "TR330006100519786457841326", "currency": "USD"},
+            {"bank_name": "Örnek Bank", "account_holder": "Messora Teknoloji A.Ş.", "iban": "TR330006100519786457841326",
+            "currency": "TRY"}]}')
         ON CONFLICT (key) DO NOTHING;
-        -- A TL price rate of 1: a buyer in Türkiye pays the dollar list in TL.
-        INSERT INTO try_price_rates (rate, source, valid_from, next_update_on, note)
-        SELECT 1, 'manual', '2000-01-01T00:00:00Z', '2000-01-16', 'e2e'
-        WHERE NOT EXISTS (SELECT 1 FROM try_price_rates);
         INSERT INTO tenants (slug, name, subscription_status, trial_ends_at, plan_key)
         VALUES ('${SLUG}', 'Epsilon E2E', 'trial', now() + interval '10 days', 'growth')
         ON CONFLICT (slug) DO NOTHING;
