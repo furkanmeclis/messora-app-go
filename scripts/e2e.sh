@@ -190,16 +190,26 @@ ON CONFLICT DO NOTHING;
 SQL
 echo "built-in extensions installed in the test companies"
 
-# A TL price rate of 1 (a buyer in Türkiye pays the dollar list in TL), before
-# the first page opens: the API keeps its billing settings for 30 seconds, so
-# a rate that a spec inserts may come too late for its own checkout.
+# A TL price rate of 1 (a buyer in Türkiye pays the dollar list in TL) and
+# the seller with a dollar and a lira account, before the first page opens:
+# the API keeps its billing settings for 30 seconds, so a rate or a seller
+# that a spec inserts may come too late for its own checkout. Specs never
+# write these rows themselves (billing.spec.ts edits the seller through the
+# panel, which applies at once).
 # shellcheck disable=SC2016 # expanded inside the container
 compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -q -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<SQL
 INSERT INTO try_price_rates (rate, source, valid_from, next_update_on, note)
 SELECT 1, 'manual', '2000-01-01T00:00:00Z', '2000-01-16', 'e2e'
 WHERE NOT EXISTS (SELECT 1 FROM try_price_rates);
+INSERT INTO platform_settings (key, value) VALUES ('billing_seller', '{"company_name": "Messora Teknoloji A.Ş.",
+    "tax_office": "Beşiktaş", "tax_number": "9876543210", "address": "Levent, İstanbul", "email": "", "phone": "",
+    "website": "", "invoice_note": "", "bank_accounts": [{"bank_name": "Örnek Bank",
+    "account_holder": "Messora Teknoloji A.Ş.", "iban": "TR330006100519786457841326", "currency": "USD"},
+    {"bank_name": "Örnek Bank", "account_holder": "Messora Teknoloji A.Ş.", "iban": "TR330006100519786457841326",
+    "currency": "TRY"}]}')
+ON CONFLICT (key) DO NOTHING;
 SQL
-echo "TL price rate set"
+echo "TL price rate and seller set"
 
 cd apps/web
 export E2E_BASE_URL="http://localhost:$PORT" E2E_PROJECT="$PROJECT" E2E_BASE_DOMAIN="$TENANT_BASE_DOMAIN" \

@@ -57,14 +57,10 @@ test.beforeAll(() => {
         `SELECT password_hash FROM users WHERE email = 'ari@example.com'`,
     );
     expect(hash, 'identity.spec.ts must run first').toMatch(/^\$argon2id\$/);
-    // The seller (billing.spec.ts enters it through the panel) and a
-    // company on trial with its invoice details and one billing member.
+    // A company on trial with its invoice details and one billing member.
+    // The seller and the TL price rate are set by scripts/e2e.sh, before the
+    // API reads its billing settings.
     sql(`
-        INSERT INTO platform_settings (key, value) VALUES ('billing_seller', '{"company_name": "Messora Teknoloji A.Ş.",
-            "tax_office": "Beşiktaş", "tax_number": "9876543210", "address": "Levent, İstanbul", "email": "", "phone": "",
-            "website": "", "invoice_note": "", "bank_accounts": [{"bank_name": "Örnek Bank",
-            "account_holder": "Messora Teknoloji A.Ş.", "iban": "TR330006100519786457841326", "currency": "USD"}]}')
-        ON CONFLICT (key) DO NOTHING;
         INSERT INTO tenants (slug, name, subscription_status, trial_ends_at, plan_key)
         VALUES ('${SLUG}', 'Delta E2E', 'trial', now() + interval '10 days', 'growth')
         ON CONFLICT (slug) DO NOTHING;
