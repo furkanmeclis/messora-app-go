@@ -51,7 +51,7 @@ func (s *Service) SetMembers(ctx context.Context, p *principal.Principal, id uui
 		rows := make([]row, len(members))
 		for i, m := range members {
 			ids[i] = m.UserID
-			rows[i] = row{m.UserID, m.Role}
+			rows[i] = row(m)
 		}
 		active, err := q.ListActiveMemberIDs(ctx, ids)
 		if err != nil {

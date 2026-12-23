@@ -226,7 +226,7 @@ var defs = []Def{
 		EN: Words{Title: "{actor} is waiting for your approval", TitleMany: "{count} requests are waiting for your approval", Body: "{summary}"},
 		DE: Words{Title: "{actor} wartet auf Ihre Freigabe", TitleMany: "{count} Anfragen warten auf Ihre Freigabe", Body: "{summary}"},
 		ES: Words{Title: "{actor} espera tu aprobación", TitleMany: "{count} solicitudes esperan tu aprobación", Body: "{summary}"},
-		FR: Words{Title: "{actor} attend votre approbation", TitleMany: "{count} demandes attendent votre approbation", Body: "{summary}"},
+		FR: Words{Title: "{actor} attend votre approbation", TitleMany: "{count} requêtes à approuver", Body: "{summary}"},
 		IT: Words{Title: "{actor} attende la tua approvazione", TitleMany: "{count} richieste attendono la tua approvazione", Body: "{summary}"}},
 	{Kind: ApprovalDecided, Category: "approvals", Defaults: Channels{true, false, true, true}, Urgency: "normal",
 		TR: Words{Title: "Onay isteği: {decision}", Body: "{summary} · {reason}"},
@@ -256,7 +256,7 @@ var defs = []Def{
 		TR: Words{Title: "{actor} size #{number} numaralı talebi atadı", Body: "{subject}"},
 		EN: Words{Title: "{actor} assigned you ticket #{number}", Body: "{subject}"},
 		DE: Words{Title: "{actor} hat Ihnen Ticket #{number} zugewiesen", Body: "{subject}"},
-		ES: Words{Title: "{actor} te asignó el ticket #{number}", Body: "{subject}"},
+		ES: Words{Title: "{actor} te ha asignado el ticket #{number}", Body: "{subject}"},
 		FR: Words{Title: "{actor} vous a attribué le ticket #{number}", Body: "{subject}"},
 		IT: Words{Title: "{actor} ti ha assegnato il ticket #{number}", Body: "{subject}"}},
 	// The customer wrote in the conversation of the person's ticket.
@@ -300,7 +300,7 @@ var defs = []Def{
 		DE: Words{Title: "Der Klassifikator antwortet nicht", Body: "Der externe Klassifikator ist 5-mal hintereinander fehlgeschlagen; das Routing überspringt ihn 5 Minuten lang und macht mit der nächsten Methode weiter."},
 		ES: Words{Title: "El clasificador no responde", Body: "El clasificador externo falló 5 veces seguidas; el enrutamiento lo omite durante 5 minutos y continúa con el siguiente método."},
 		FR: Words{Title: "Le classificateur ne répond pas", Body: "Le classificateur externe a échoué 5 fois de suite ; le routage l’ignore pendant 5 minutes et passe à la méthode suivante."},
-		IT: Words{Title: "Il classificatore non risponde", Body: "Il classificatore esterno ha fallito 5 volte di seguito; l’instradamento lo salta per 5 minuti e prosegue con il metodo successivo."}},
+		IT: Words{Title: "Il classificatore non risponde", Body: "Il classificatore esterno ha fallito 5 volte di seguito; l’instradamento lo salta per 5 minuti e prosegue con il metodo seguente."}},
 }
 
 var byKind = func() map[Kind]Def {

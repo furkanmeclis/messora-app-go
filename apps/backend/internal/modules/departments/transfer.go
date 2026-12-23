@@ -74,7 +74,6 @@ func (s *Service) SetConversationAccess(fn func(ctx context.Context, q *db.Queri
 	s.convAccess = fn
 }
 
-// transferError is the 422 of a refused transfer with its detail code.
 // TransferHook is told about a done transfer in its transaction (SLA
 // clocks follow the new department).
 type TransferHook func(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conversation, to uuid.UUID) error
@@ -82,6 +81,7 @@ type TransferHook func(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conve
 // OnTransfer adds a transfer hook.
 func (s *Service) OnTransfer(h TransferHook) { s.transferHooks = append(s.transferHooks, h) }
 
+// transferError is the 422 of a refused transfer with its detail code.
 func transferError(field, code, message string) *apperr.Error {
 	e := apperr.Validation(field, message)
 	e.Details = []apperr.Detail{{Field: field, Code: code, Message: message}}
@@ -216,12 +216,12 @@ func (s *Service) transfer(ctx context.Context, tx pgx.Tx, q *db.Queries, p *pri
 		from = &d
 	}
 	reason := "transfer"
-	updated, err := q.SetConversationDepartment(ctx, db.SetConversationDepartmentParams{ID: c.ID, DepartmentID: &to.ID,
-		RoutingState: "placed", RoutingReason: &reason})
-	if err != nil {
+	if _, err := q.SetConversationDepartment(ctx, db.SetConversationDepartmentParams{ID: c.ID, DepartmentID: &to.ID,
+		RoutingState: "placed", RoutingReason: &reason}); err != nil {
 		return TransferResult{}, err
 	}
-	if updated, err = q.SetConversationAssignee(ctx, db.SetConversationAssigneeParams{ID: c.ID, AssigneeID: in.AssigneeID}); err != nil {
+	updated, err := q.SetConversationAssignee(ctx, db.SetConversationAssigneeParams{ID: c.ID, AssigneeID: in.AssigneeID})
+	if err != nil {
 		return TransferResult{}, err
 	}
 	if in.AssigneeID == nil {
