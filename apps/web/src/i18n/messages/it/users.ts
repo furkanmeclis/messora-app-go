@@ -55,6 +55,10 @@ const users: Messages['users'] = {
         agent: 'Risponde ai clienti nella posta in arrivo.',
     },
     areas: {
+        approvals: 'Approvazioni',
+        departments: 'Reparti',
+        quick_replies: 'Risposte rapide',
+        tickets: 'Ticket',
         iys: 'İYS',
         ai: 'IA',
         api_keys: 'Chiavi API',
