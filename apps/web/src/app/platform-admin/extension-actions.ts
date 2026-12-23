@@ -9,7 +9,7 @@ import type { ActionResult, Schemas } from '@/lib/types';
 const KEY = /^[a-z0-9][a-z0-9-]{1,39}$/;
 const VERSION = /^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$/;
 
-const done = () => revalidatePath('/platform-admin/extensions');
+const done = () => revalidatePath('/platform-admin/extensions', 'layout');
 
 /** Features an extension or changes who sees it. */
 export async function updateExtensionAction(

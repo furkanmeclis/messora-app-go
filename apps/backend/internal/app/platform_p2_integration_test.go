@@ -115,15 +115,14 @@ func TestPlatformRuntimeSettings(t *testing.T) {
 	r := h.adminDo(call{method: "GET", path: "/runtime-settings"})
 	h.expect(r, 200, "")
 	d := r.data()
-	if d["signup"].(map[string]any)["trial_days"] != float64(14) || d["media"].(map[string]any)["import_max_mb"] != float64(50) ||
-		d["flags"].(map[string]any)["passkeys"] != false || len(d["catalogue"].(map[string]any)["flags"].([]any)) == 0 {
+	if d["signup"].(map[string]any)["trial_days"] != float64(14) || d["media"].(map[string]any)["import_max_mb"] != float64(50) {
 		t.Fatalf("defaults: %s", r.raw)
 	}
 
 	t.Run("validation", func(t *testing.T) {
 		h.expect(h.adminDo(call{method: "PATCH", path: "/runtime-settings", body: map[string]any{"legal": map[string]any{
 			"privacy_url": "http://insecure.example", "terms_url": "https://x.example", "cookies_url": "", "data_request_url": ""}}}), 422, "")
-		h.expect(h.adminDo(call{method: "PATCH", path: "/runtime-settings", body: map[string]any{"flags": map[string]any{"teleport": true}}}), 422, "")
+		h.expect(h.adminDo(call{method: "PATCH", path: "/runtime-settings", body: map[string]any{"flags": map[string]any{"mcp_server": false}}}), 422, "")
 	})
 
 	t.Run("a change applies at once and is audited", func(t *testing.T) {
@@ -135,13 +134,9 @@ func TestPlatformRuntimeSettings(t *testing.T) {
 				"cookies_url": "", "data_request_url": ""},
 			"branding": map[string]any{"product_name": "Messora", "company_name": "Messora Teknoloji A.Ş.", "company_address": "",
 				"website_url": "https://messora.tech", "support_url": "https://messora.tech/help", "support_email": "help@messora.tech",
-				"help_url": "", "status_url": ""},
-			"flags": map[string]any{"passkeys": true}}})
+				"help_url": "", "status_url": ""}}})
 		h.expect(r, 200, "")
-		if r.data()["flags"].(map[string]any)["passkeys"] != true || r.data()["flags"].(map[string]any)["oauth_github"] != false {
-			t.Fatalf("flags: %s", r.raw)
-		}
-		if n := h.platformCount(`SELECT count(*) FROM platform_audit_logs WHERE action = 'platform.settings_update' AND changes ? 'section'`); n != 6 {
+		if n := h.platformCount(`SELECT count(*) FROM platform_audit_logs WHERE action = 'platform.settings_update' AND changes ? 'section'`); n != 5 {
 			t.Fatalf("audit entries = %d", n)
 		}
 		if v := h.svc.fairness.Get(context.Background()); v.TenantShare != 0.25 {

@@ -1,8 +1,10 @@
 'use client';
 
 import { useMemo, useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CornerDownRight, Loader2, RotateCcw, Save } from 'lucide-react';
+import { ExtensionIcon } from '@/components/extension-icon';
 import { notify } from '@/components/notify';
 import { Button } from '@/components/ui/button';
 import { Segmented } from '@/components/ui/segmented';
@@ -42,6 +44,7 @@ export function ExtensionMatrixEditor({
         () => matrixRows(matrixExtensions(extensions, rules)),
         [extensions, rules],
     );
+    const icons = new Map(extensions.map((e) => [e.key, e.icon_svg]));
     const [base, setBase] = useState<Record<string, Cell>>(rules);
     const [cells, setCells] = useState<Record<string, Cell>>(rules);
     const [grace, setGrace] = useState<{
@@ -75,7 +78,7 @@ export function ExtensionMatrixEditor({
         <div className="grid gap-4" data-testid="plan-extension-matrix">
             <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-                    <thead>
+                    <thead className="max-md:sr-only">
                         <tr className="border-b text-left text-muted-foreground">
                             <th className="py-2 pr-4 font-medium">
                                 {t('market.admin.matrix.extension')}
@@ -91,7 +94,7 @@ export function ExtensionMatrixEditor({
                             return (
                                 <tr
                                     key={row.key}
-                                    className="border-b last:border-0"
+                                    className="border-b last:border-0 max-md:grid max-md:gap-1 max-md:py-2"
                                     data-testid="plan-extension-row"
                                     data-extension-key={row.key}
                                     data-depth={row.depth}
@@ -102,16 +105,25 @@ export function ExtensionMatrixEditor({
                                             row.depth === 1 && 'pl-6',
                                         )}
                                     >
-                                        <span className="flex items-center gap-1.5">
+                                        <span className="flex items-center gap-2">
                                             {row.depth === 1 && (
                                                 <CornerDownRight className="size-3.5 text-muted-foreground" />
                                             )}
-                                            <span className="font-medium">
-                                                {row.name}
+                                            <ExtensionIcon
+                                                svg={icons.get(row.key)}
+                                                className="size-7 rounded-lg"
+                                            />
+                                            <span className="grid">
+                                                <Link
+                                                    href={`/extensions/${row.key}`}
+                                                    className="font-medium hover:underline"
+                                                >
+                                                    {row.name}
+                                                </Link>
+                                                <code className="text-xs text-muted-foreground">
+                                                    {row.key}
+                                                </code>
                                             </span>
-                                            <code className="text-xs text-muted-foreground">
-                                                {row.key}
-                                            </code>
                                         </span>
                                     </td>
                                     <td className="py-2">

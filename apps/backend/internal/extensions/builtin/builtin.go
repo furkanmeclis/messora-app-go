@@ -77,28 +77,6 @@ func PublishBuiltins(ctx context.Context, pool *pgxpool.Pool) ([]registry.Result
 	return registry.PublishWith(ctx, pool, exts, registry.Options{State: registry.StateLive, Promote: true})
 }
 
-// platformFlags are the platform-wide switches (platformcfg.Flags) a
-// built-in needs on to exist at all; the Market hides it while one is off.
-var platformFlags = map[string][]string{
-	"mcp":             {"mcp_server"},
-	"mcp-contacts":    {"mcp_server"},
-	"mcp-inbox":       {"mcp_server"},
-	"mcp-messaging":   {"mcp_server"},
-	"mcp-templates":   {"mcp_server"},
-	"mcp-campaigns":   {"mcp_server"},
-	"mcp-automations": {"mcp_server"},
-	"mcp-webhooks":    {"mcp_server"},
-	"mcp-library":     {"mcp_server"},
-	"mcp-ai-profiles": {"mcp_server"},
-	"mcp-departments": {"mcp_server"},
-	"mcp-tickets":     {"mcp_server"},
-	"ai-assistant":    {"mcp_server", "ai_assistant"},
-}
-
-// PlatformFlags are the platform switches the extension key needs on (none
-// for most).
-func PlatformFlags(key string) []string { return platformFlags[key] }
-
 // keys are the embedded built-ins' keys (not the bundled packs), read
 // once.
 var keys = sync.OnceValue(func() []string {

@@ -169,8 +169,8 @@ test('an item shown only with a capability is hidden without it', () => {
     assert.equal(activeItem('/onboardings', ALL)?.item.href, '/onboardings');
 });
 
-test('the old addresses: thirteen, each to a page', () => {
-    assert.equal(Object.keys(ADMIN_REDIRECTS).length, 13);
+test('the old addresses: fourteen, each to a page', () => {
+    assert.equal(Object.keys(ADMIN_REDIRECTS).length, 14);
     const all = new Set(routes());
     for (const [from, to] of Object.entries(ADMIN_REDIRECTS)) {
         assert.equal(adminRedirect(from), to);

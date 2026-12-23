@@ -17,7 +17,6 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/extensions"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/database"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
-	"github.com/furkanmeclis/messora-app-go/internal/platform/platformcfg"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tracing"
 )
 
@@ -138,11 +137,11 @@ func extensionsReport(ctx context.Context, r reportRun, out io.Writer) error {
 		}
 		return rep.WriteText(out)
 	}
-	run := rep.InstallPlan(ctx, platformcfg.NewSource(r.RO).Flag)
+	run := rep.InstallPlan()
 	if r.RW != nil {
 		planDB := entitlements.NewDBProvider(r.RW, entitlements.NewSettingsProvider(r.RW))
 		svc := extensions.New(r.RW, extensions.Options{Plans: func() entitlements.Provider { return planDB }, Logger: r.Log,
-			Invalidate: planDB.Invalidate, Flag: platformcfg.NewSource(r.RW).Flag})
+			Invalidate: planDB.Invalidate})
 		run = extensions.RunHandInstalls(ctx, run, r.Operator, svc.InstallIncluded, extensions.RecordHandInstall(r.RW))
 		// The plans read the installations: drop every cached one. Other
 		// processes follow within their cache's TTL (docs/EXTENSIONS.md §15.3).

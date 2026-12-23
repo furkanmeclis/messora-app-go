@@ -268,3 +268,17 @@ DELETE FROM platform_ai_models WHERE provider_id = @provider_id AND NOT (model_i
 
 -- name: MarkPlatformAIModelsSynced :exec
 UPDATE platform_ai_providers SET models_synced_at = now() WHERE id = @id;
+
+-- ── Limit templates (a company's own limits, reusable) ──────────────────────
+
+-- name: ListLimitTemplates :many
+SELECT * FROM plan_limit_templates ORDER BY lower(name);
+
+-- name: CreateLimitTemplate :one
+INSERT INTO plan_limit_templates (name, overrides) VALUES (@name, @overrides) RETURNING *;
+
+-- name: UpdateLimitTemplate :one
+UPDATE plan_limit_templates SET name = @name, overrides = @overrides, updated_at = now() WHERE id = @id RETURNING *;
+
+-- name: DeleteLimitTemplate :one
+DELETE FROM plan_limit_templates WHERE id = @id RETURNING *;

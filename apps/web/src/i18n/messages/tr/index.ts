@@ -41,6 +41,7 @@ import ops from './ops';
 import company from './company';
 import adminHome from './admin-home';
 import dashboard from './dashboard';
+import priceCheck from './price-check';
 import signin from './signin';
 import acquisition from './acquisition';
 import google from './google';
@@ -104,6 +105,7 @@ export const tr: Messages = {
     company,
     adminHome,
     dashboard,
+    priceCheck,
     signin,
     acquisition,
     google,

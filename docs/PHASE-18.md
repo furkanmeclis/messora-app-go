@@ -207,7 +207,7 @@ Ayrıntı: docs/OPERATIONS.md "Durum sayfası, izleme ve uyarılar".
 | İçe aktarma 50 MB, logo 2 MB, müşteri dosyası 100 MB | kod sabitleri | `media_limits` (yalnızca daraltır) |
 | E-posta markası (ürün adı, unvan, adres, site, destek) | `templates.DefaultBrand` sabiti | `branding` |
 | Yasal sayfalar (gizlilik, koşullar, çerez, veri talebi) | panel sabiti `LEGAL_LINKS` | `legal_links` (sabit yalnızca API'ye ulaşılamazken yedek) |
-| Özellik anahtarları | yok | `feature_flags` |
+| Özellik anahtarları | yok | kaldırıldı: bitmiş her özellik açıktır (docs/EXTENSIONS.md §15.1) |
 | E-posta gönderici (SMTP) | panel (WP8), `SMTP_*` yedek | aynı; `SMTP_*` ilk kurulum yedeği olarak ortamda |
 | AI anahtarları, kredi dönüşümü, varsayılan model | panel (WP8) | aynı, Platform ayarları → AI anahtarları |
 | Tech Provider (App ID/secret, config ID, Graph sürümü) | panel (WP6) | aynı; `META_GRAPH_API_VERSION` yalnızca varsayılan |

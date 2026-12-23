@@ -64,6 +64,7 @@ const KINDS: Kind[] = [
     'failed_jobs_spike',
     'payment_callback_failed',
     'error_new',
+    'price_check',
 ];
 const SEVERITIES: Severity[] = ['critical', 'warning', 'info'];
 const URLS = [

@@ -6,7 +6,6 @@ import {
     extensionTextKey,
     formatPrice,
     hasFeature,
-    parseOverrides,
     planError,
     usagePercent,
     usageTone,
@@ -85,35 +84,6 @@ test('planError reads limit and feature details', () => {
     );
     assert.equal(planError('VALIDATION_FAILED', []), null);
     assert.equal(planError(undefined, null), null);
-});
-
-test('parseOverrides validates keys and values', () => {
-    assert.deepEqual(parseOverrides(''), { ok: true, value: {} });
-    assert.deepEqual(
-        parseOverrides('{"users": 50, "features": {"custom_smtp": true}}'),
-        {
-            ok: true,
-            value: { users: 50, features: { custom_smtp: true } },
-        },
-    );
-    assert.equal(parseOverrides('[1]').ok, false);
-    assert.equal(parseOverrides('{').ok, false);
-    assert.deepEqual(parseOverrides('{"seats": 3}'), {
-        ok: false,
-        error: 'unknown:seats',
-    });
-    assert.deepEqual(parseOverrides('{"users": -1}'), {
-        ok: false,
-        error: 'users',
-    });
-    assert.deepEqual(parseOverrides('{"features": {"x": true}}'), {
-        ok: false,
-        error: 'unknown:x',
-    });
-    assert.deepEqual(parseOverrides('{"features": {"webhooks": 1}}'), {
-        ok: false,
-        error: 'features.webhooks',
-    });
 });
 
 test('planError reads EXTENSION_NOT_ACTIVE with its extension and state', () => {

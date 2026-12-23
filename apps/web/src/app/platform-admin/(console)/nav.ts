@@ -9,7 +9,6 @@ import {
     CreditCard,
     DollarSign,
     FileText,
-    Flag,
     Gauge,
     Gem,
     Handshake,
@@ -402,11 +401,6 @@ export const SETTINGS_NAV: SettingsGroup[] = [
                 href: '/settings',
                 label: 'admin.settings.nav.general',
                 icon: UserPlus,
-            },
-            {
-                href: '/settings/flags',
-                label: 'admin.settings.nav.flags',
-                icon: Flag,
             },
             {
                 href: '/settings/sign-in',

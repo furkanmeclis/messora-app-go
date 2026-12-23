@@ -41,6 +41,8 @@ var platformTables = []string{
 	"platform_sessions", "email_verification_tokens", "platform_audit_logs",
 	// Plans and Messora's own AI keys.
 	"plans", "platform_ai_providers", "platform_ai_models",
+	// Reusable sets of a company's own limits.
+	"plan_limit_templates",
 	// The taxes by country and the TL price rate, the same for every
 	// company.
 	"tax_rates", "try_price_rates",

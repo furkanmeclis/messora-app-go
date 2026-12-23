@@ -11,6 +11,8 @@ import { formatBytes, formatPrice } from '@/lib/plan';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { CsvButton, EmptyState, type AdminClientColumn } from '../admin-table';
+import { FeatureIcon } from './feature-icon';
+import { usePlanTexts } from './feature-text';
 
 type Plan = Schemas['PlatformPlan'];
 
@@ -29,8 +31,12 @@ export function usePlanText() {
 }
 
 /** Plan cards: price, companies on it, visibility and the key limits. */
-function PlanCard({ plan: p }: { plan: Plan }) {
+function PlanCard({ plan: p, features }: { plan: Plan; features: string[] }) {
     const t = useT();
+    const texts = usePlanTexts();
+    const on = features.filter(
+        (f) => (p.features as unknown as Record<string, boolean>)[f],
+    );
     const { num, price, name, locale } = usePlanText();
     return (
         <article
@@ -124,6 +130,25 @@ function PlanCard({ plan: p }: { plan: Plan }) {
                     {num(p.limits.ai_credits_per_month)}
                 </dd>
             </dl>
+            {on.length > 0 && (
+                <ul
+                    className="grid gap-1.5 text-sm"
+                    aria-label={t('plans.featuresTitle')}
+                    data-testid="plan-card-features"
+                >
+                    {on.map((f) => (
+                        <li key={f} className="flex items-center gap-2">
+                            <FeatureIcon
+                                feature={f}
+                                className="size-6 rounded-md [&>svg]:size-3.5"
+                            />
+                            <span className="min-w-0 truncate">
+                                {texts.feature(f)}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            )}
             <div className="mt-auto flex items-center justify-between gap-2 border-t pt-3">
                 <Link
                     href={`/tenants?plan=${encodeURIComponent(p.key)}`}
@@ -146,7 +171,14 @@ function PlanCard({ plan: p }: { plan: Plan }) {
     );
 }
 
-export function PlansClient({ plans }: { plans: Plan[] }) {
+export function PlansClient({
+    plans,
+    features,
+}: {
+    plans: Plan[];
+    /** The features a plan switches (not those of Market extensions). */
+    features: string[];
+}) {
     const t = useT();
     const router = useRouter();
     const { num, price, name } = usePlanText();
@@ -234,7 +266,7 @@ export function PlansClient({ plans }: { plans: Plan[] }) {
                 data-testid="plan-cards"
             >
                 {plans.map((p) => (
-                    <PlanCard key={p.key} plan={p} />
+                    <PlanCard key={p.key} plan={p} features={features} />
                 ))}
                 <Link
                     href="/plans/new"

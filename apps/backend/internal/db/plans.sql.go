@@ -157,6 +157,28 @@ func (q *Queries) CountSeatsForPlan(ctx context.Context) (int64, error) {
 	return column_1, err
 }
 
+const createLimitTemplate = `-- name: CreateLimitTemplate :one
+INSERT INTO plan_limit_templates (name, overrides) VALUES ($1, $2) RETURNING id, name, overrides, created_at, updated_at
+`
+
+type CreateLimitTemplateParams struct {
+	Name      string
+	Overrides []byte
+}
+
+func (q *Queries) CreateLimitTemplate(ctx context.Context, arg CreateLimitTemplateParams) (PlanLimitTemplate, error) {
+	row := q.db.QueryRow(ctx, createLimitTemplate, arg.Name, arg.Overrides)
+	var i PlanLimitTemplate
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Overrides,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const createPlan = `-- name: CreatePlan :one
 INSERT INTO plans (key, name_tr, name_en, description_tr, description_en, sort_order, limits, features,
                    price_monthly_cents, price_yearly_cents, custom_pricing, active, public)
@@ -233,6 +255,23 @@ func (q *Queries) CreditsUsedSince(ctx context.Context, since time.Time) (int64,
 	var column_1 int64
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const deleteLimitTemplate = `-- name: DeleteLimitTemplate :one
+DELETE FROM plan_limit_templates WHERE id = $1 RETURNING id, name, overrides, created_at, updated_at
+`
+
+func (q *Queries) DeleteLimitTemplate(ctx context.Context, id uuid.UUID) (PlanLimitTemplate, error) {
+	row := q.db.QueryRow(ctx, deleteLimitTemplate, id)
+	var i PlanLimitTemplate
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Overrides,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const deletePlatformAIProvider = `-- name: DeletePlatformAIProvider :execrows
@@ -656,6 +695,38 @@ func (q *Queries) ListCreditLots(ctx context.Context, lim int32) ([]AiCreditLot,
 			&i.Note,
 			&i.Reference,
 			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listLimitTemplates = `-- name: ListLimitTemplates :many
+
+SELECT id, name, overrides, created_at, updated_at FROM plan_limit_templates ORDER BY lower(name)
+`
+
+// ── Limit templates (a company's own limits, reusable) ──────────────────────
+func (q *Queries) ListLimitTemplates(ctx context.Context) ([]PlanLimitTemplate, error) {
+	rows, err := q.db.Query(ctx, listLimitTemplates)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PlanLimitTemplate{}
+	for rows.Next() {
+		var i PlanLimitTemplate
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Overrides,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -1317,6 +1388,29 @@ func (q *Queries) UncountedContacts(ctx context.Context, ids []uuid.UUID) ([]Unc
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateLimitTemplate = `-- name: UpdateLimitTemplate :one
+UPDATE plan_limit_templates SET name = $1, overrides = $2, updated_at = now() WHERE id = $3 RETURNING id, name, overrides, created_at, updated_at
+`
+
+type UpdateLimitTemplateParams struct {
+	Name      string
+	Overrides []byte
+	ID        uuid.UUID
+}
+
+func (q *Queries) UpdateLimitTemplate(ctx context.Context, arg UpdateLimitTemplateParams) (PlanLimitTemplate, error) {
+	row := q.db.QueryRow(ctx, updateLimitTemplate, arg.Name, arg.Overrides, arg.ID)
+	var i PlanLimitTemplate
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Overrides,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const updatePlan = `-- name: UpdatePlan :one

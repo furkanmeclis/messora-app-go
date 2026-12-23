@@ -34,6 +34,7 @@ x-messora-app: &messora-app
     # development mode with the fake AI provider (refused in production).
     APP_ENV: ${APP_ENV:-production}
     AI_FAKE_PROVIDER: ${AI_FAKE_PROVIDER:-false}
+    PRICE_CHECKS: ${PRICE_CHECKS:-}
   volumes:
     - type: volume
       source: messora-secrets

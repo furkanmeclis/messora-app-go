@@ -19,6 +19,8 @@ export const ADMIN_REDIRECTS: Record<string, string> = {
     '/settings/web-push': '/settings/notifications',
     '/settings/mobile-push': '/settings/notifications',
     '/settings/legal': '/settings/branding',
+    // The feature switches are gone: every finished feature is on.
+    '/settings/flags': '/settings',
 };
 
 /** The new address of an old admin path, or null. */

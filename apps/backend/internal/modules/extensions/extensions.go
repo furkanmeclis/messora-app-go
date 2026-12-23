@@ -25,7 +25,6 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
-	"github.com/furkanmeclis/messora-app-go/internal/extensions/builtin"
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/connect"
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/registry"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
@@ -49,11 +48,7 @@ type Options struct {
 	// DBProvider.InvalidateAll): a matrix edit changes the plan of every
 	// company on it. nil: nothing is cached.
 	InvalidateAll func()
-	// Flag reads a platform-wide switch (platformcfg); a built-in whose
-	// switch is off (the MCP server, the assistant) is not in the Market.
-	// nil: every switch is on.
-	Flag   func(ctx context.Context, key string) bool
-	Logger *slog.Logger
+	Logger        *slog.Logger
 	// Sealer seals connection credentials (APP_ENCRYPTION_KEY); nil
 	// refuses connections.
 	Sealer *crypto.Sealer
@@ -94,7 +89,6 @@ type Service struct {
 	deleteTemplate func(ctx context.Context, id uuid.UUID) error
 	invalidatePlan func(ids ...uuid.UUID)
 	invalidateAll  func()
-	flag           func(ctx context.Context, key string) bool
 	onInstalled    func(ctx context.Context, key string)
 	onRemoving     func(ctx context.Context, key string) (func(context.Context), error)
 	decorateOffers func(ctx context.Context, offers map[string]*api.ExtensionOffer) error
@@ -113,7 +107,7 @@ func New(pool *pgxpool.Pool, o Options) *Service {
 		o.PublicURL = connect.DefaultPublicURL
 	}
 	return &Service{pool: pool, q: db.New(pool), plans: o.Plans, log: o.Logger, sealer: o.Sealer, publicURL: o.PublicURL, origin: o.Origin,
-		deleteTemplate: o.DeleteTemplate, invalidatePlan: o.Invalidate, invalidateAll: o.InvalidateAll, flag: o.Flag, onInstalled: o.OnInstalled, onRemoving: o.OnRemoving,
+		deleteTemplate: o.DeleteTemplate, invalidatePlan: o.Invalidate, invalidateAll: o.InvalidateAll, onInstalled: o.OnInstalled, onRemoving: o.OnRemoving,
 		decorateOffers: o.DecorateOffers}
 }
 
@@ -416,15 +410,11 @@ func (s *Service) gate(ctx context.Context, q *db.Queries) (*gate, error) {
 	return g, nil
 }
 
-// shows reports whether the extension's rollout includes the workspace and
-// the platform switches it needs are on.
+// shows reports whether the extension's rollout includes the workspace.
 func (g *gate) shows(ctx context.Context, key string) bool {
 	st, ok := g.settings[key]
-	return (!ok || st.Rollout != "workspaces" || slices.Contains(st.WorkspaceIds, tenant.ID(ctx))) && g.s.flagsOn(ctx, key)
+	return !ok || st.Rollout != "workspaces" || slices.Contains(st.WorkspaceIds, tenant.ID(ctx))
 }
-
-// builtinFlags are the platform switches a built-in needs on.
-var builtinFlags = builtin.PlatformFlags
 
 // visible returns the newest live version of every extension the
 // workspace may see, by key, in key order.

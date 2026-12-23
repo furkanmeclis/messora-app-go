@@ -31,7 +31,10 @@ var platformTasks = map[string]bool{
 	// tenants' documents (search module; no database rows).
 	TypeSearchMaintenance: true,
 	// The TCMB exchange rate fetch (billing, platform settings only).
-	TypeFXFetch:       true,
+	TypeFXFetch: true,
+	// The published prices of Meta and the AI providers (pricewatch):
+	// platform tables only; it changes no price.
+	TypePriceCheck:    true,
 	TypeStatusMonitor: true,
 	// The support inbox's e-mail tickets (no company) and KVKK deadline
 	// alerts (support.TypeInboxTick; platform role).
@@ -112,6 +115,10 @@ const TypeSupportInboxTick = "support:inbox_tick"
 // TypeFXFetch is billing's exchange rate job (billing.TypeFXFetch; named
 // here so the allowlist does not import billing).
 const TypeFXFetch = "billing:fx_fetch"
+
+// TypePriceCheck compares our price tables with the pages Meta and the AI
+// providers publish (pricewatch.TypeCheck).
+const TypePriceCheck = "platform:price_check"
 
 // IsPlatformTask reports whether taskType may run without a tenant.
 func IsPlatformTask(taskType string) bool { return platformTasks[taskType] }

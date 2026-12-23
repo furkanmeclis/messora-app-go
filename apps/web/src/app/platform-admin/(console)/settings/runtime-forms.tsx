@@ -17,7 +17,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NumberField } from '@/components/ui/number-field';
-import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
@@ -520,58 +519,6 @@ export function MediaForm({ settings }: { settings: Runtime }) {
                     </Field>
                 ))}
             </div>
-        </SectionCard>
-    );
-}
-
-export function FlagsForm({ settings }: { settings: Runtime }) {
-    const t = useT();
-    const s = useSection('flags', settings.flags);
-    return (
-        <SectionCard
-            testId="runtime-flags"
-            title={t('admin.settings.flags.title')}
-            description={t('admin.settings.flags.description')}
-            dirty={s.dirty}
-            pending={s.pending}
-            onSave={s.save}
-            onReset={s.reset}
-        >
-            <ul className="divide-y rounded-xl border">
-                {settings.catalogue.flags.map((f) => {
-                    const name = t(
-                        `admin.settings.flags.items.${f.key}.name` as MessageKey,
-                    );
-                    const hint = t(
-                        `admin.settings.flags.items.${f.key}.hint` as MessageKey,
-                    );
-                    return (
-                        <li key={f.key} className="flex items-start gap-4 p-3">
-                            <Switch
-                                id={`flag-${f.key}`}
-                                data-testid={`flag-${f.key}`}
-                                checked={s.draft[f.key] ?? false}
-                                onCheckedChange={(v) =>
-                                    s.setDraft({ ...s.draft, [f.key]: v })
-                                }
-                            />
-                            <Label
-                                htmlFor={`flag-${f.key}`}
-                                className="grid gap-0.5 font-normal"
-                            >
-                                <span className="flex flex-wrap items-center gap-2 font-medium">
-                                    {name.startsWith('admin.') ? f.key : name}
-                                </span>
-                                {!hint.startsWith('admin.') && (
-                                    <span className="text-xs text-muted-foreground">
-                                        {hint}
-                                    </span>
-                                )}
-                            </Label>
-                        </li>
-                    );
-                })}
-            </ul>
         </SectionCard>
     );
 }

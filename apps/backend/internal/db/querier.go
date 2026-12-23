@@ -468,6 +468,7 @@ type Querier interface {
 	CreateImportedContact(ctx context.Context, arg CreateImportedContactParams) (uuid.UUID, error)
 	// ── Invitations ─────────────────────────────────────────────────────────────
 	CreateInvitation(ctx context.Context, arg CreateInvitationParams) (CreateInvitationRow, error)
+	CreateLimitTemplate(ctx context.Context, arg CreateLimitTemplateParams) (PlanLimitTemplate, error)
 	// Adds the user to the connection's tenant with role_key.
 	CreateMembership(ctx context.Context, arg CreateMembershipParams) error
 	// Adds the user to tenant_id (platform role: sign-up and tenant creation).
@@ -542,6 +543,7 @@ type Querier interface {
 	DeleteExtensionInstallation(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteIdentity(ctx context.Context, arg DeleteIdentityParams) (UserIdentity, error)
 	DeleteIysExemption(ctx context.Context, tenantID uuid.UUID) (int64, error)
+	DeleteLimitTemplate(ctx context.Context, id uuid.UUID) (PlanLimitTemplate, error)
 	DeleteMediaAsset(ctx context.Context, id uuid.UUID) (MediaAsset, error)
 	DeleteMediaAssetMeta(ctx context.Context, arg DeleteMediaAssetMetaParams) error
 	DeleteMediaOfMessage(ctx context.Context, messageID *uuid.UUID) ([]*string, error)
@@ -1609,6 +1611,8 @@ type Querier interface {
 	// Reports waiting for approval that are due before a moment and were not
 	// escalated yet.
 	ListIysReportsDueSoon(ctx context.Context, dueBefore time.Time) ([]IysReport, error)
+	// ── Limit templates (a company's own limits, reusable) ──────────────────────
+	ListLimitTemplates(ctx context.Context) ([]PlanLimitTemplate, error)
 	// The usable previews of a page of messages.
 	ListLinkPreviews(ctx context.Context, urlHashes []string) ([]LinkPreview, error)
 	// The same versions in the same order, without their texts: the search asks
@@ -1945,6 +1949,8 @@ type Querier interface {
 	// Serialises the limit checks of campaigns sharing an account. Advisory
 	// locks are database-wide, so the key names the tenant too.
 	LockPortfolio(ctx context.Context, accountID uuid.UUID) error
+	// One change of the price checks' state at a time (pricewatch).
+	LockPriceChecks(ctx context.Context) error
 	// Redeeming takes the code's lock first: concurrent redemptions of one
 	// code count one after the other.
 	LockPromoCode(ctx context.Context, id uuid.UUID) (PromoCode, error)
@@ -2039,6 +2045,9 @@ type Querier interface {
 	// The rates that can price a message to country in category: its own
 	// market's and the "Other" market's.
 	MetaRateCandidates(ctx context.Context, arg MetaRateCandidatesParams) ([]MetaRateCandidatesRow, error)
+	// The start dates of the imported rate cards and when each was imported
+	// (the price check compares them with the cards Meta publishes).
+	MetaRateDates(ctx context.Context) ([]MetaRateDatesRow, error)
 	MoveConversationToContact(ctx context.Context, arg MoveConversationToContactParams) error
 	MoveConversationToDepartment(ctx context.Context, arg MoveConversationToDepartmentParams) (Conversation, error)
 	// The number and tag rules of an archived department name its successor.
@@ -2810,6 +2819,7 @@ type Querier interface {
 	// trial length of an extension.
 	UpdateExtensionSettings(ctx context.Context, arg UpdateExtensionSettingsParams) (ExtensionSetting, error)
 	UpdateFeedbackItem(ctx context.Context, arg UpdateFeedbackItemParams) (FeedbackItem, error)
+	UpdateLimitTemplate(ctx context.Context, arg UpdateLimitTemplateParams) (PlanLimitTemplate, error)
 	UpdateMediaAsset(ctx context.Context, arg UpdateMediaAssetParams) (MediaAsset, error)
 	UpdateMergedContact(ctx context.Context, arg UpdateMergedContactParams) error
 	UpdateMobileDevice(ctx context.Context, arg UpdateMobileDeviceParams) (MobileDevice, error)

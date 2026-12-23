@@ -2357,6 +2357,14 @@ type PlanLimitNotice struct {
 	CreatedAt   time.Time
 }
 
+type PlanLimitTemplate struct {
+	ID        uuid.UUID
+	Name      string
+	Overrides []byte
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type PlatformAiModel struct {
 	ProviderID    uuid.UUID
 	ModelID       string

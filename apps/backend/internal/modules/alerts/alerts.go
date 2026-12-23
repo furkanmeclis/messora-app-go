@@ -394,6 +394,7 @@ func EventLabel(k Kind, tr bool) string {
 		PaymentCallbackFailed: {"Payment callback failed", "Ödeme bildirimi başarısız"},
 		ErrorNew:              {"New error", "Yeni hata"},
 		SupportSLADue:         {"Support deadline approaching", "Destek talebinin süresi doluyor"},
+		PriceCheck:            {"Price check", "Fiyat kontrolü"},
 		Test:                  {"Test", "Test"},
 	}
 	l, ok := labels[k]

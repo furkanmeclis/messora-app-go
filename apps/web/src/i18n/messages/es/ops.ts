@@ -212,6 +212,7 @@ const ops: Messages['ops'] = {
             payment_callback_failed: 'Ha fallado una notificación de pago',
             error_new: 'Nuevo grupo de errores',
             support_sla_due: 'Se acerca el plazo de soporte',
+            price_check: 'Comprobación de precios',
             test: 'Alerta de prueba',
         },
         severity: {

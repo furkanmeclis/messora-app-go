@@ -114,6 +114,7 @@ test('every admin page, light and dark, 1440 and 390', async ({ page }) => {
             ['plan-editor', '/plans/growth'],
             ['plan-new', '/plans/new'],
             ['extensions', '/extensions'],
+            ['extension', '/extensions/mcp'],
             ['meta-rates', '/meta-rates'],
             ['ai-prices', '/ai-prices'],
             ['mobile-versions', '/mobile/versions'],
@@ -130,7 +131,6 @@ test('every admin page, light and dark, 1440 and 390', async ({ page }) => {
             // Settings and account
             ['account', '/account'],
             ['settings-general', '/settings'],
-            ['settings-flags', '/settings/flags'],
             ['settings-sign-in', '/settings/sign-in'],
             ['settings-admins', '/settings/admins'],
             ['settings-notifications', '/settings/notifications'],

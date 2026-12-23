@@ -327,7 +327,6 @@ const admin = {
         },
         nav: {
             general: 'Sign-up and addresses',
-            flags: 'Feature flags',
             branding: 'Brand and support',
             legal: 'Legal pages',
             limits: 'Fair use',
@@ -418,56 +417,6 @@ const admin = {
             logo_max_kb: 'Workspace logo',
             inbound_max_mb: 'Stored customer file',
             range: '{min}–{max} {unit}',
-        },
-        flags: {
-            pageTitle: 'Feature flags',
-            pageDescription:
-                'Platform-wide switches of capabilities that are being rolled out. Plans decide who gets a feature; a flag decides whether it exists at all.',
-            title: 'Flags',
-            description:
-                'A flag that is off hides the feature across the platform; once on, it shows in the workspaces whose plan includes it.',
-            items: {
-                oauth_github: {
-                    name: 'Sign in with GitHub',
-                    hint: 'Needs the GitHub OAuth app.',
-                },
-                oauth_google: {
-                    name: 'Sign in with Google',
-                    hint: 'Needs the Google OAuth client.',
-                },
-                passkeys: {
-                    name: 'Passkeys',
-                    hint: 'Passwordless sign-in with WebAuthn.',
-                },
-                global_search: {
-                    name: 'Global search',
-                    hint: 'The command palette over contacts, conversations and more.',
-                },
-                web_push: {
-                    name: 'Web push notifications',
-                    hint: 'Browser notifications next to e-mail and in-app.',
-                },
-                support_tickets: {
-                    name: 'Support tickets',
-                    hint: 'Feedback and support requests from the panel.',
-                },
-                media_library: {
-                    name: 'Media library',
-                    hint: 'The company’s shared file library.',
-                },
-                mcp_server: {
-                    name: 'MCP server',
-                    hint: 'One MCP endpoint with OAuth for AI clients.',
-                },
-                ai_assistant: {
-                    name: 'AI assistant',
-                    hint: 'The in-panel assistant.',
-                },
-                status_page: {
-                    name: 'Status page',
-                    hint: 'status.messora.tech with the public summary.',
-                },
-            },
         },
     },
 };

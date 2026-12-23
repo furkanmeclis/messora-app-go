@@ -331,7 +331,6 @@ const admin: Messages['admin'] = {
         },
         nav: {
             general: 'Registrazione e indirizzi',
-            flags: 'Feature flag',
             branding: 'Brand e supporto',
             legal: 'Pagine legali',
             limits: 'Uso equo',
@@ -421,56 +420,6 @@ const admin: Messages['admin'] = {
             logo_max_kb: 'Logo dello spazio di lavoro',
             inbound_max_mb: 'File del cliente salvato',
             range: '{min}–{max} {unit}',
-        },
-        flags: {
-            pageTitle: 'Feature flag',
-            pageDescription:
-                'Interruttori a livello di piattaforma per funzionalità in fase di rilascio. I piani decidono chi ottiene una funzionalità; un flag decide se esiste del tutto.',
-            title: 'Flag',
-            description:
-                'Un flag disattivato nasconde la funzionalità in tutta la piattaforma; una volta attivo, compare negli spazi di lavoro il cui piano la include.',
-            items: {
-                oauth_github: {
-                    name: 'Accesso con GitHub',
-                    hint: 'Richiede l’app OAuth di GitHub.',
-                },
-                oauth_google: {
-                    name: 'Accesso con Google',
-                    hint: 'Richiede il client OAuth di Google.',
-                },
-                passkeys: {
-                    name: 'Passkey',
-                    hint: 'Accesso senza password con WebAuthn.',
-                },
-                global_search: {
-                    name: 'Ricerca globale',
-                    hint: 'La palette dei comandi su contatti, conversazioni e altro.',
-                },
-                web_push: {
-                    name: 'Notifiche web push',
-                    hint: 'Notifiche del browser oltre a e-mail e notifiche in-app.',
-                },
-                support_tickets: {
-                    name: 'Richieste di assistenza',
-                    hint: 'Feedback e richieste di supporto dal pannello.',
-                },
-                media_library: {
-                    name: 'Libreria multimediale',
-                    hint: 'La libreria di file condivisa dell’azienda.',
-                },
-                mcp_server: {
-                    name: 'Server MCP',
-                    hint: 'Un unico endpoint MCP con OAuth per i client IA.',
-                },
-                ai_assistant: {
-                    name: 'Assistente IA',
-                    hint: 'L’assistente nel pannello.',
-                },
-                status_page: {
-                    name: 'Pagina di stato',
-                    hint: 'status.messora.tech con il riepilogo pubblico.',
-                },
-            },
         },
     },
 };
