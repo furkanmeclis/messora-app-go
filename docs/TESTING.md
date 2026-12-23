@@ -49,7 +49,7 @@ these are keyed by tenant ID or set once per process:
 A trial run with `t.Parallel()` found a data race on the opt-out observer.
 It also found a rate-limit check that missed its limit on a loaded machine.
 So the parallelism comes from processes instead. CI runs four app shards as
-separate jobs, and `make cover APP_SHARDS=4 APP_JOBS=2` runs shards side by
+separate jobs, and `make cover APP_SHARDS=6 APP_JOBS=2` runs shards side by
 side locally. Each shard is its own binary with its own containers. Making
 those caches per service would allow `t.Parallel()` later.
 
@@ -75,7 +75,7 @@ exactly one shard. The gate then merges `coverage-rest.out` with every
 `coverage-app-*.out` and enforces `COVERAGE_MIN`.
 
 Locally, `make cover` runs a single app shard (`APP_SHARDS=1`).
-`make cover APP_SHARDS=4` reproduces the CI split, and `APP_JOBS=2` runs two
+`make cover APP_SHARDS=6` reproduces the CI split, and `APP_JOBS=2` runs two
 shards at a time.
 To run a single CI shard:
 
@@ -134,7 +134,7 @@ runs it in every shard, so each shard works on its own stack.
 
 | Job | Needs | Notes |
 | --- | --- | --- |
-| Go tests (rest, app 1/4 to 4/4) | none | race detector; build cache per shard, saved by `main` |
+| Go tests (rest, app 1/6 to 6/6) | none | race detector; build cache per shard, saved by `main` |
 | Go coverage gate | Go tests | every app test in exactly one shard; merged coverage ≥ `COVERAGE_MIN` |
 | Go static | none | golangci-lint with its caches (`LINT_CACHE`) persisted |
 | Images | none | builds all four images with per-image layer caches, scans them, uploads them as an artifact |
