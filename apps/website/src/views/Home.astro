@@ -15,6 +15,7 @@ import appInboxTr from '../assets/app/iphone-inbox-tr.jpg';
 import appInboxEn from '../assets/app/iphone-inbox-en.jpg';
 import type { Lang, Faq } from '../data/types';
 import { meta } from '../data/meta';
+import { pageDates } from '../data/dates';
 import { persona } from '../data/personas';
 import { appUrls, staticRoutes } from '../data/routes';
 import { plans, P } from '../lib/plans';
@@ -75,7 +76,7 @@ const faqs: Faq[] = T([
   { q: 'Where is our data stored?', a: 'On AWS in Europe, inside the European Union. Each company’s data is kept apart from every other company’s, and an encrypted backup is taken every night. More on the [security page](/en/security).' },
 ]);
 ---
-<Base lang={lang} title={m.title} description={m.description} path={r(lang, 'home')} alt={staticRoutes.home} jsonLd={[faqLd(faqs)]} plansLd="home">
+<Base lang={lang} updated={pageDates.home} title={m.title} description={m.description} path={r(lang, 'home')} alt={staticRoutes.home} jsonLd={[faqLd(faqs)]} plansLd="home">
   <section class="hero-home dark lit">
     <div class="wrap hh-copy">
       <h1 class="ld-h">{T('WhatsApp’ta satış, destek ve kampanya.', 'Sales, support and campaigns on WhatsApp.')} <span class="grad-text">{T('Tek panelde.', 'In one place.')}</span></h1>

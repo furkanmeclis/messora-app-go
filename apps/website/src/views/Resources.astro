@@ -6,6 +6,7 @@ import Icon from '../components/Icon.astro';
 import CtaBand from '../components/CtaBand.astro';
 import type { Lang } from '../data/types';
 import { meta } from '../data/meta';
+import { pageDates, latestDate } from '../data/dates';
 import { staticRoutes, blogBase } from '../data/routes';
 import { t } from '../i18n/ui';
 import { r, readingMinutes, fmtDate } from '../lib/site';
@@ -20,10 +21,11 @@ const m = meta.resources[lang];
 const bl = lang === 'tr' ? 'tr' : 'en';
 const foreign = bl !== lang;
 const posts = (await getCollection('blog', (e) => e.data.lang === bl)).sort((a, b) => +b.data.date - +a.data.date);
+const updated = latestDate(pageDates.resources, ...posts.map((p) => p.data.updated ?? p.data.date));
 const crumbs = [{ name: u.nav.resources, path: r(lang, 'resources') }];
 const list = { '@type': 'ItemList', itemListElement: posts.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: `https://messora.tech${blogBase[bl]}/${p.data.slug}`, name: p.data.title })) };
 ---
-<Base lang={lang} title={m.title} description={m.description} path={r(lang, 'resources')} alt={staticRoutes.resources} crumbs={crumbs} jsonLd={[list]}>
+<Base lang={lang} updated={updated} title={m.title} description={m.description} path={r(lang, 'resources')} alt={staticRoutes.resources} crumbs={crumbs} jsonLd={[list]}>
   <PageHero lang={lang} eyebrow={m.eyebrow} crumbs={crumbs}
     title={T('WhatsApp Business API’yi doğru kullanmak için rehberler', 'Guides to using the WhatsApp Business API well')}
     lead={T('Başvurudan Meta ücretlerine, izin kurallarından şablon onayına kadar; işletmenize gerçekten lazım olan bilgiler.', 'From applying to Meta pricing, from consent rules to template approval — what your business actually needs to know.')} />

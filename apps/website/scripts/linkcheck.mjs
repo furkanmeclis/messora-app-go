@@ -16,9 +16,11 @@
 //   - no page lives at a retired path, every redirect target is a page
 //   - every public path is English: ASCII only, no Turkish route words
 //   - the sitemaps list exactly the indexable pages, once each, under their
-//     canonical address; a lastmod is the date the page states and not in the future
+//     canonical address; every page states the date its text last changed (dateModified), not in
+//     the future, and the lastmod is that date
 //   - every indexable page is reachable from the home pages by links, and no two share
 //     a title or a description
+//   - a title is 30 to 60 characters and a description 70 to 160, counted as shown
 //
 // --base (crawl): starts at / and /en, follows every internal link, and fails
 // on any internal answer other than 200, on a missing anchor, and when a
@@ -36,6 +38,10 @@ const args = process.argv.slice(2);
 const flag = (n) => args.includes(n);
 const opt = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
 
+// Characters of a title and a description: shorter says too little in a search
+// result, longer is cut off.
+const LENGTHS = { title: [30, 60], description: [70, 160] };
+
 // Words of the retired Turkish routes. A built path containing one of them
 // as a segment fails the check, so a new Turkish slug cannot slip in.
 const TURKISH_WORDS = /(^|[/-])(ozellikler|cozumler|fiyatlar|guvenlik|hakkimizda|iletisim|sss|is-ortakligi|ortakligi|yasal|kvkk-basvuru|basvuru|durum|kaynaklar|nedir|gizlilik|kosullar|kullanim|sozlesme(si)?|politikasi|cerez|aydinlatma|metni|iade|iptal|cayma|teslimat|ifasi|isleyenler|veri|silme|destek|yardim|rehberi?|ucretleri|entegrasyonu|sablon|mesajlari|onay|sureci|toplu|mesaj|gonderme|yasal|cerceve|yapay|zeka|musteri|hizmetleri|egitim|emlak|perakende|saglik|klinikler|turizm|otel|e-ticaret|ekip|gelen|kutusu|kampanyalari|ajanlari|otomasyonlar|olusturucu|analitik|raporlar|farki|uygulamasi|nasil|basvurulur)(?=$|[/-])/;
@@ -51,8 +57,8 @@ async function walk(dir) {
 }
 
 // One pass, so an entity that decodes to '&' is never decoded a second time.
-const ENTITIES = { '&amp;': '&', '&#38;': '&', '&quot;': '"', '&#39;': "'" };
-const decodeEntities = (s) => s.replace(/&(?:amp|#38|quot|#39);/g, (e) => ENTITIES[e]);
+const ENTITIES = { '&amp;': '&', '&#38;': '&', '&quot;': '"', '&#34;': '"', '&#39;': "'", '&lt;': '<', '&gt;': '>' };
+const decodeEntities = (s) => s.replace(/&(?:amp|#38|quot|#34|#39|lt|gt);/g, (e) => ENTITIES[e]);
 
 /** ids and anchor names of an HTML page */
 function idsOf(html) {
@@ -173,7 +179,8 @@ export async function checkDist(dist) {
       const { html } = pages.get(p);
       if (html.match(/<link rel="canonical" href="([^"]+)"/)?.[1] !== url) err(`${name}: ${url} is not the canonical address of the page`);
       const mod = entry.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1];
-      if (mod && (mod > latest || !html.includes(`"dateModified":"${mod}`))) err(`${name}: lastmod ${mod} of ${url} is not a date the page states`);
+      if (!mod) err(`${name}: ${url} has no lastmod (the page states no dateModified)`);
+      else if (mod > latest || !html.includes(`"dateModified":"${mod}`)) err(`${name}: lastmod ${mod} of ${url} is not a date the page states`);
     }
   }
   for (const p of indexable) if (!listed.has(p)) err(`${p}: indexable page is in no sitemap`);
@@ -195,6 +202,9 @@ export async function checkDist(dist) {
       if (!v) err(`${p}: no ${what}`);
       else if (used.has(key)) err(`${p}: same ${what} as ${used.get(key)}`);
       else used.set(key, p);
+      const [min, max] = LENGTHS[what];
+      const length = [...decodeEntities(v ?? '')].length;
+      if (v && (length < min || length > max)) err(`${p}: ${what} of ${length} characters, not ${min} to ${max}: ${decodeEntities(v)}`);
     }
   }
   for (const [from, to] of redirects) {

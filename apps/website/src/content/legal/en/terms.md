@@ -1,5 +1,6 @@
 ---
 title: "Terms of Service"
+seoTitle: "Terms of Service for using Messora"
 description: "Terms of use for the Messora WhatsApp Business API software service: account, free trial, fees, Meta policies, data, limitation of liability and termination."
 updated: 2026-12-09
 version: "1.3"

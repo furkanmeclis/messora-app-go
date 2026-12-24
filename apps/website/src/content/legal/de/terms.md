@@ -1,5 +1,6 @@
 ---
 title: "Nutzungsbedingungen"
+seoTitle: "Nutzungsbedingungen für den Messora-Dienst"
 description: "Nutzungsbedingungen des WhatsApp-Business-API-Dienstes Messora: Konto, Testphase, Entgelte, Meta-Richtlinien, Daten, Haftungsbeschränkung und Kündigung."
 updated: 2026-12-09
 version: "1.3"

@@ -7,6 +7,7 @@ import FormBlock from '../components/FormBlock.astro';
 import CompanyCard from '../components/CompanyCard.astro';
 import type { Lang } from '../data/types';
 import { meta } from '../data/meta';
+import { pageDates } from '../data/dates';
 import { staticRoutes, appUrls } from '../data/routes';
 import { t } from '../i18n/ui';
 import { r } from '../lib/site';
@@ -19,7 +20,7 @@ const m = meta.contact[lang];
 const crumbs = [{ name: u.footer.contact, path: r(lang, 'contact') }];
 const ld = { '@type': 'ContactPage', name: m.title, url: `https://messora.tech${r(lang, 'contact')}` };
 ---
-<Base lang={lang} title={m.title} description={m.description} path={r(lang, 'contact')} alt={staticRoutes.contact} crumbs={crumbs} jsonLd={[ld]}>
+<Base lang={lang} updated={pageDates.contact} title={m.title} description={m.description} path={r(lang, 'contact')} alt={staticRoutes.contact} crumbs={crumbs} jsonLd={[ld]}>
   <PageHero lang={lang} eyebrow={m.eyebrow} crumbs={crumbs}
     title={T('Bize yazın. İş günlerinde yanıt veriyoruz.', 'Write to us. We reply on business days.')}
     lead={T('Satış, teknik destek, fatura ya da iş ortaklığı — formu doldurun, talebiniz doğru kişiye ulaşsın. Size bir referans numarası ve e-posta ile kopya gönderiyoruz.', 'Sales, support, billing or partnerships — fill in the form and it reaches the right person. You get a reference number and a copy by e-mail.')} />

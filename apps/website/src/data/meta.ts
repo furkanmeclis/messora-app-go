@@ -4,7 +4,9 @@ import type { Lang } from './types';
 import type { StaticKey } from './routes';
 import { deepT, EXTRA } from '../i18n/tx';
 
-export interface PageMeta { title: string; description: string; og?: string; eyebrow?: string }
+// seoTitle: the <title> where the heading alone is too short for one (30 to 60 characters
+// with the suffix, scripts/linkcheck.mjs).
+export interface PageMeta { title: string; seoTitle?: string; description: string; og?: string; eyebrow?: string }
 
 type Written = Record<StaticKey, Record<'tr' | 'en', PageMeta>>;
 const written: Written = {
@@ -34,12 +36,12 @@ const written: Written = {
   },
   market: {
     tr: { title: 'Market: WhatsApp eklentileri ve entegrasyonları', og: 'Messora’ya ekleyebilecekleriniz', eyebrow: 'Market',
-      description: 'Messora Market’teki eklentiler: AI ajanları, WooCommerce, MCP sunucusu, departmanlar, hazır otomasyonlar, API, webhook ve İYS. Ne yaptıklarını ve hangi pakette olduklarını görün.' },
+      description: 'Messora Market eklentileri: AI ajanları, WooCommerce, MCP sunucusu, departmanlar, hazır otomasyonlar, API, webhook ve İYS; işlevleri ve bulundukları paketler.' },
     en: { title: 'Market: WhatsApp extensions and integrations', og: 'What you can add to Messora', eyebrow: 'Market',
-      description: 'The extensions in the Messora Market: AI agents, WooCommerce, an MCP server, departments, ready automations, the API, webhooks and İYS. See what each does and which plans include it.' },
+      description: 'Extensions in the Messora Market: AI agents, WooCommerce, MCP server, departments, ready automations, API, webhooks and İYS. What each does and in which plans.' },
   },
   security: {
-    tr: { title: 'Güvenlik ve veri: KVKK, AB’de barındırma, şifreleme', og: 'Verileriniz AB’de, ayrık ve şifreli', eyebrow: 'Güvenlik',
+    tr: { title: 'Güvenlik: KVKK, AB’de barındırma ve şifreleme', og: 'Verileriniz AB’de, ayrık ve şifreli', eyebrow: 'Güvenlik',
       description: 'Messora verinizi nasıl korur: firma bazında ayrım, şifreli sırlar, her gece şifreli yedek, roller ve denetim kaydı. Barındırma: AWS Avrupa, AB içinde.' },
     en: { title: 'Security: GDPR, EU hosting and encryption', og: 'Your data in the EU, isolated and encrypted', eyebrow: 'Security',
       description: 'How Messora protects your data: each company’s data kept apart, encrypted secrets, nightly encrypted backups, roles and an audit log, hosted on AWS in Europe.' },
@@ -81,9 +83,9 @@ const written: Written = {
       description: 'Short answers to the questions we hear most about the WhatsApp Business API, Meta fees, the trial, payment, data security and getting set up.' },
   },
   partners: {
-    tr: { title: 'İş ortaklığı programı', og: 'Messora iş ortaklığı', eyebrow: 'İş ortaklığı',
+    tr: { title: 'İş ortaklığı programı: ajanslar ve danışmanlar', og: 'Messora iş ortaklığı', eyebrow: 'İş ortaklığı',
       description: 'Ajans, yazılım evi ya da danışmansanız müşterilerinize Messora ile WhatsApp Business API kurun. İş ortaklığı başvurusu için formu doldurun.' },
-    en: { title: 'Partner programme', og: 'Partner with Messora', eyebrow: 'Partners',
+    en: { title: 'Partner programme for agencies and consultants', og: 'Partner with Messora', eyebrow: 'Partners',
       description: 'Agencies, software houses and consultants: set up the WhatsApp Business API for your clients with Messora. Apply with the partner form.' },
   },
   providers: {
@@ -93,21 +95,21 @@ const written: Written = {
       description: 'Send WhatsApp notifications instead of SMS to your software’s customers: from your own number and name, with expiring credits per customer. Apply with the form.' },
   },
   legal: {
-    tr: { title: 'Yasal belgeler', og: 'Yasal belgeler', eyebrow: 'Yasal',
+    tr: { title: 'Yasal belgeler', seoTitle: 'Yasal belgeler: KVKK, gizlilik ve sözleşmeler', og: 'Yasal belgeler', eyebrow: 'Yasal',
       description: 'Messora’nın KVKK aydınlatma metni, gizlilik ve çerez politikaları, hizmet sözleşmesi, mesafeli satış, iade koşulları, veri işleme sözleşmesi ve alt işleyenler.' },
-    en: { title: 'Legal documents', og: 'Legal documents', eyebrow: 'Legal',
+    en: { title: 'Legal documents', seoTitle: 'Legal documents: privacy, terms and refunds', og: 'Legal documents', eyebrow: 'Legal',
       description: 'Messora’s privacy notice, privacy and cookie policies, terms of service, distance sales, refund terms, data processing agreement and sub-processors.' },
   },
   dataRequest: {
     tr: { title: 'KVKK başvurusu ve veri silme talebi', og: 'KVKK başvurusu ve veri silme', eyebrow: 'Veri talepleri',
-      description: 'Kişisel verilerinizle ilgili KVKK md.11 kapsamındaki taleplerinizi ve WhatsApp/Meta kullanıcı verisi silme isteğinizi bu formla iletin. 30 gün içinde yanıtlanır.' },
+      description: 'KVKK md.11 kapsamındaki taleplerinizi ve WhatsApp/Meta kullanıcı verisi silme isteğinizi bu formla iletin. 30 gün içinde yanıtlanır.' },
     en: { title: 'Data requests and data deletion', og: 'Data requests and deletion', eyebrow: 'Data requests',
       description: 'Use this form to exercise your rights over your personal data and to ask for deletion of your data, including WhatsApp/Meta user data. Answered within 30 days.' },
   },
   deleteAccount: {
-    tr: { title: 'Messora hesabınızı silme', og: 'Hesabınızı silme', eyebrow: 'Hesap silme',
+    tr: { title: 'Messora hesabınızı silme', seoTitle: 'Messora hesabı silme: adımlar ve saklanan veriler', og: 'Hesabınızı silme', eyebrow: 'Hesap silme',
       description: 'Messora hesabınızı web panelinden ya da mobil uygulamadan nasıl silersiniz; neler silinir, yasa gereği neler saklanır ve bekleme süresinde nasıl iptal edilir.' },
-    en: { title: 'Delete your Messora account', og: 'Delete your account', eyebrow: 'Account deletion',
+    en: { title: 'Delete your Messora account', seoTitle: 'Delete your Messora account: steps and data kept', og: 'Delete your account', eyebrow: 'Account deletion',
       description: 'How to delete your Messora account in the web panel or the mobile app, what is erased, what is kept by law and how to cancel within the grace period.' },
   },
   status: {
@@ -118,8 +120,8 @@ const written: Written = {
   },
   help: {
     tr: { title: 'Yardım merkezi: Messora kullanım rehberleri', og: 'Messora yardım merkezi', eyebrow: 'Yardım',
-      description: 'Messora yardım merkezi: kurulum, WhatsApp’ı Meta ile bağlama, gelen kutusu, şablonlar, kampanyalar, otomasyonlar, API ve faturalama için ekran görüntülü rehberler.' },
-    en: { title: 'Help center: Messora guides', og: 'Messora help center', eyebrow: 'Help',
+      description: 'Messora yardım merkezi: kurulum, WhatsApp’ı Meta ile bağlama, gelen kutusu, şablonlar, kampanyalar, otomasyonlar, API ve faturalama için resimli rehberler.' },
+    en: { title: 'Help center: illustrated Messora guides', og: 'Messora help center', eyebrow: 'Help',
       description: 'The Messora help center: illustrated guides to setup, connecting WhatsApp with Meta, the inbox, templates, campaigns, automations, the API and billing.' },
   },
 };

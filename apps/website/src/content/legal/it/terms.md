@@ -1,5 +1,6 @@
 ---
 title: "Termini di servizio"
+seoTitle: "Termini di servizio della piattaforma Messora"
 description: "Condizioni d’uso del servizio software Messora per la WhatsApp Business API: account, prova gratuita, prezzi, regole Meta, dati, responsabilità e cessazione."
 updated: 2026-12-09
 version: "1.3"

@@ -21,9 +21,9 @@ const pages: Record<string, Written> = {
     ],
   },
   'mcp': {
-    title: ["MCP sunucusu: Claude ve ChatGPT’yi WhatsApp panelinize bağlayın",
-      "MCP server: connect Claude and ChatGPT to your WhatsApp panel"],
-    description: ["Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamaları MCP ile Messora’da çalışır: kişiler, gelen kutusu, şablonlar, kampanyalar ve raporlar, rol yetkileri içinde.",
+    title: ["WhatsApp MCP sunucusu: Claude ve ChatGPT",
+      "WhatsApp MCP server for Claude and ChatGPT"],
+    description: ["Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamaları MCP ile Messora’da çalışır: kişiler, gelen kutusu, şablonlar, kampanyalar, raporlar; rol yetkisiyle.",
       "Claude, ChatGPT, Cursor and other AI apps work in Messora over MCP: contacts, the inbox, templates, campaigns and reports, within each member’s role."],
     uses: [
       ["“Dün yanıtsız kalan konuşmaları özetle” deyin", "Ask “summarise yesterday’s unanswered conversations”"],
@@ -34,7 +34,7 @@ const pages: Record<string, Written> = {
   'departments': {
     title: ["WhatsApp departmanları, talepler ve SLA",
       "WhatsApp departments, tickets and SLA"],
-    description: ["Satış, destek ve muhasebe tek WhatsApp numarasında: konuşmaları doğru departmana yönlendirin, talep açın, yanıt süresi hedefi koyun. Messora’da ücretsiz eklenti.",
+    description: ["Satış, destek ve muhasebe tek WhatsApp numarasında: konuşmaları departmana yönlendirin, talep açın, yanıt süresi hedefi koyun. Messora’da ücretsiz eklenti.",
       "Sales, support and billing on one WhatsApp number: route conversations to the right department, open tickets and set response targets. A free Messora extension."],
     uses: [
       ["Yeni konuşmayı numaraya, etikete ya da yapay zekâya göre yönlendirir", "Routes a new conversation by number, tag or AI"],
@@ -54,8 +54,8 @@ const pages: Record<string, Written> = {
     ],
   },
   'ecommerce-starter': {
-    title: ["E-ticaret için hazır WhatsApp şablonları ve otomasyonları",
-      "Ready WhatsApp templates and automations for online stores"],
+    title: ["E-ticaret için hazır WhatsApp şablonları",
+      "Ready WhatsApp templates for online stores"],
     description: ["Online mağazanız için etiketler, kitleler, sipariş ve sepet şablonları ile üç otomasyon tek tıkla Messora’da. Ücretsiz e-ticaret başlangıç paketi.",
       "Tags, audiences, order and cart templates and three automations for your online store, added to Messora in one click. The free e-commerce starter pack."],
     uses: [
@@ -82,8 +82,8 @@ const pages: Record<string, Written> = {
     ],
   },
   'public-api': {
-    title: ["WhatsApp REST API eklentisi: kendi sisteminizi bağlayın",
-      "WhatsApp REST API extension: connect your own system"],
+    title: ["WhatsApp REST API: kendi sisteminizi bağlayın",
+      "WhatsApp REST API: connect your own system"],
     description: ["CRM’iniz, mağazanız ya da kendi kodunuz Messora API’siyle kişi yazsın, WhatsApp mesajı ve şablon göndersin, raporları okusun. Yetkileri siz seçersiniz.",
       "Your CRM, shop or own code writes contacts, sends WhatsApp messages and templates and reads reports through the Messora API, with the scopes you choose."],
     uses: [
@@ -93,8 +93,8 @@ const pages: Record<string, Written> = {
     ],
   },
   'webhooks': {
-    title: ["WhatsApp webhook eklentisi: imzalı olay bildirimleri",
-      "WhatsApp webhooks extension: signed event notifications"],
+    title: ["WhatsApp webhook’ları: imzalı olay bildirimleri",
+      "WhatsApp webhooks: signed event notifications"],
     description: ["Yeni mesaj, teslim, okundu ve kampanya olaylarını kendi sisteminize imzalı webhook ile alın. Yeniden deneme ve teslimat kaydı hazır.",
       "Receive new messages, delivery and read status and campaign events in your own system as signed webhooks, with retries and a delivery log."],
     uses: [

@@ -6,6 +6,7 @@ import Mock from '../components/Mock.astro';
 import CtaBand from '../components/CtaBand.astro';
 import type { Lang } from '../data/types';
 import { meta } from '../data/meta';
+import { pageDates } from '../data/dates';
 import { staticRoutes } from '../data/routes';
 import { t } from '../i18n/ui';
 import { features, fPath, r } from '../lib/site';
@@ -21,7 +22,7 @@ const list = {
   itemListElement: features(lang).map((f, i) => ({ '@type': 'ListItem', position: i + 1, name: f.nav, url: `https://messora.tech${fPath(lang, f.key)}` })),
 };
 ---
-<Base lang={lang} title={m.title} description={m.description} path={r(lang, 'features')} alt={staticRoutes.features} crumbs={crumbs} jsonLd={[list]}>
+<Base lang={lang} updated={pageDates.features} title={m.title} description={m.description} path={r(lang, 'features')} alt={staticRoutes.features} crumbs={crumbs} jsonLd={[list]}>
   <PageHero lang={lang} eyebrow={m.eyebrow} crumbs={crumbs}
     title={T('Ekibiniz, kampanyalarınız ve yapay zekâ — aynı konuşmada.', 'Your team, your campaigns and AI — in the same conversation.')}
     lead={T('Messora’nın her parçası aynı veriye bakar: gelen kutusundaki not otomasyonu tetikler, kampanyaya gelen yanıt doğru kişiye atanır, AI’ın yakaladığı e-posta kişi kartına yazılır.', 'Every part of Messora looks at the same data: a note in the inbox can trigger an automation, a reply to a campaign lands with the right person, and the e-mail the AI captures goes into the contact card.')} />

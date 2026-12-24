@@ -9,6 +9,7 @@ import CtaBand from '../components/CtaBand.astro';
 import FaqList from '../components/FaqList.astro';
 import type { Lang, Faq } from '../data/types';
 import { meta } from '../data/meta';
+import { pageDates } from '../data/dates';
 import { staticRoutes, legalRoutes } from '../data/routes';
 import { plans, P } from '../lib/plans';
 import { t } from '../i18n/ui';
@@ -41,7 +42,7 @@ const faqs: Faq[] = (T([
   { q: 'What is an AI credit?', a: 'The unit that measures use of AI agents and AI steps in automations. On the standard model one credit is roughly one AI reply. Included credits renew every month.' }
 ]) as Faq[]).map((f) => ({ q: f.q, a: fill(f.a, [ph.tax, ph.taxExample, ph.yearly]) }));
 ---
-<Base lang={lang} title={m.title} description={description} path={r(lang, 'pricing')} alt={staticRoutes.pricing} crumbs={crumbs} jsonLd={[faqLd(faqs)]} plansLd="pricing">
+<Base lang={lang} updated={pageDates.pricing} title={m.title} description={description} path={r(lang, 'pricing')} alt={staticRoutes.pricing} crumbs={crumbs} jsonLd={[faqLd(faqs)]} plansLd="pricing">
   <PageHero lang={lang} eyebrow={m.eyebrow} crumbs={crumbs}
     title={T('Sade paketler. Meta ücreti ayrı ve göndermeden önce ekranda.', 'Simple plans. Meta fees separate — and on screen before you send.')}
     lead={`${ph.lead} ${ph.yearly} ${T('14 gün ücretsiz deneyin, kart gerekmez.', 'Try it free for 14 days, no card needed.')}`} />

@@ -1,6 +1,6 @@
 ---
 title: "WhatsApp Business API nedir?"
-seoTitle: "WhatsApp Business API nedir? Fiyat ve başvuru rehberi"
+seoTitle: "WhatsApp Business API nedir? Fiyat ve başvuru"
 description: "WhatsApp Business API nedir, nasıl başvurulur, ne kadar tutar? 2026 Meta ücretleri, Cloud API gereksinimleri, mesaj limitleri ve şablon kuralları tek rehberde."
 updated: 2026-12-22
 faq:

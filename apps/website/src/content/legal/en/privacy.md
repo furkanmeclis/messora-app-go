@@ -1,5 +1,6 @@
 ---
 title: "Privacy Policy"
+seoTitle: "Privacy Policy: website and service"
 description: "How personal data are protected on the Messora website and WhatsApp Business API service: our roles, the data we collect, security measures and your rights."
 updated: 2026-12-08
 version: "1.6"

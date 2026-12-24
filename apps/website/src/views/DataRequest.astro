@@ -7,6 +7,7 @@ import FormBlock from '../components/FormBlock.astro';
 import CompanyCard from '../components/CompanyCard.astro';
 import type { Lang } from '../data/types';
 import { meta } from '../data/meta';
+import { pageDates } from '../data/dates';
 import { staticRoutes, legalRoutes } from '../data/routes';
 import { t } from '../i18n/ui';
 import { r } from '../lib/site';
@@ -28,7 +29,7 @@ const deleteOption: string = (forms.kvkk.fields[0] as any).options.find((o: any)
 // browser keeps the fragment.
 const oldDelId = lang === 'tr' ? 'veri-silme' : 'user-data-deletion';
 ---
-<Base lang={lang} title={m.title} description={m.description} path={r(lang, 'dataRequest')} alt={staticRoutes.dataRequest} crumbs={crumbs}>
+<Base lang={lang} updated={pageDates.dataRequest} title={m.title} description={m.description} path={r(lang, 'dataRequest')} alt={staticRoutes.dataRequest} crumbs={crumbs}>
   <PageHero lang={lang} eyebrow={m.eyebrow} crumbs={crumbs}
     title={T('Kişisel verilerinizle ilgili başvuru ve veri silme talebi', 'Requests about your personal data, and data deletion')}
     lead={T('KVKK’nın 11. maddesindeki haklarınızı kullanmak ya da WhatsApp üzerinden Messora’ya ulaşan verilerinizin silinmesini istemek için bu sayfayı kullanın. Başvurunuzu en geç 30 gün içinde ücretsiz yanıtlarız.', 'Use this page to exercise your rights under Article 11 of KVKK (and the GDPR where it applies), or to ask for deletion of your data that reached Messora through WhatsApp. We answer free of charge within 30 days at the latest.')} />

@@ -16,12 +16,12 @@ const entry = (await getEntry('legal', `${lang}/${k}`))!;
 const { Content, headings } = await render(entry);
 const h2 = headings.filter((h) => h.depth === 2);
 const path = legalRoutes[k][lang];
-const { title, description } = entry.data;
+const { title, seoTitle, description } = entry.data;
 // dateModified is also the page's lastmod in the sitemap (scripts/postbuild.mjs).
 const ld = [{ '@type': 'WebPage', '@id': abs(path), url: abs(path), name: title, inLanguage: LANG_INFO[lang].ld, dateModified: entry.data.updated.toISOString() }];
 const crumbs = [{ name: u.footer.legal, path: r(lang, 'legal') }, { name: title, path }];
 ---
-<Base lang={lang} title={title} description={description} path={path} alt={legalRoutes[k]} crumbs={crumbs} jsonLd={ld}>
+<Base lang={lang} title={seoTitle ?? title} description={description} path={path} alt={legalRoutes[k]} crumbs={crumbs} jsonLd={ld}>
   <PageHero lang={lang} eyebrow={u.footer.legal} title={title} crumbs={crumbs}>
     <p class="docmeta"><span>{u.updated}: {fmtDate(entry.data.updated, lang)}</span>{entry.data.version && <span>{u.version} {entry.data.version}</span>}</p>
   </PageHero>

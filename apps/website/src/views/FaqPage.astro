@@ -6,6 +6,7 @@ import FaqList from '../components/FaqList.astro';
 import CtaBand from '../components/CtaBand.astro';
 import type { Lang, Faq } from '../data/types';
 import { meta } from '../data/meta';
+import { pageDates } from '../data/dates';
 import { staticRoutes } from '../data/routes';
 import { t } from '../i18n/ui';
 import { r } from '../lib/site';
@@ -66,7 +67,7 @@ const groups: { h: string; items: Faq[] }[] = T([
 ]);
 const all = groups.flatMap((g) => g.items);
 ---
-<Base lang={lang} title={m.title} description={m.description} path={r(lang, 'faq')} alt={staticRoutes.faq} crumbs={crumbs} jsonLd={[faqLd(all)]}>
+<Base lang={lang} updated={pageDates.faq} title={m.title} description={m.description} path={r(lang, 'faq')} alt={staticRoutes.faq} crumbs={crumbs} jsonLd={[faqLd(all)]}>
   <PageHero lang={lang} eyebrow={m.eyebrow} crumbs={crumbs} title={m.og} lead={T('Bulamadığınız bir soru varsa iletişim formundan yazın.', 'If your question isn’t here, use the contact form.')} />
   <section class="sec">
     {groups.map((g) => (<div class="wrap faq-wrap"><div class="sec-head"><h2 style="font-size:clamp(1.4rem, 1.1rem + 1vw, 1.9rem)">{g.h}</h2></div><FaqList items={g.items} /></div>))}

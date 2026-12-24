@@ -1,5 +1,6 @@
 ---
 title: "Fernabsatzvertrag"
+seoTitle: "Fernabsatzvertrag für Messora-Abonnements"
 description: "Vertrag über den Online-Kauf von Messora-Abonnements nach dem türkischen Verbraucherschutzgesetz Nr. 6502 und der Verordnung über Fernabsatzverträge."
 updated: 2026-12-04
 version: "1.1"

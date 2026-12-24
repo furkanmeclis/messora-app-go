@@ -7,6 +7,7 @@ import CtaBand from '../components/CtaBand.astro';
 import FaqList from '../components/FaqList.astro';
 import type { Lang, SolutionKey } from '../data/types';
 import { solutionPaths, appUrls } from '../data/routes';
+import { solutionDates } from '../data/dates';
 import { t } from '../i18n/ui';
 import { solution, feature, fPath, sPath, r } from '../lib/site';
 import { faqLd } from '../lib/schema';
@@ -22,7 +23,7 @@ const cat = { marketing: T('Pazarlama', 'Marketing'), utility: T('Hizmet bildiri
 const catCls = { marketing: 'coral', utility: '', authentication: 'gray' } as const;
 const fill = (b: string) => b.replace(/\{\{(\d+)\}\}/g, '<mark>{{$1}}</mark>');
 ---
-<Base lang={lang} title={s.seoTitle} description={s.seoDescription} path={path} alt={solutionPaths[k]} crumbs={crumbs} jsonLd={[faqLd(s.faq)]}>
+<Base lang={lang} updated={solutionDates[k]} title={s.seoTitle} description={s.seoDescription} path={path} alt={solutionPaths[k]} crumbs={crumbs} jsonLd={[faqLd(s.faq)]}>
   <PageHero lang={lang} eyebrow={s.eyebrow} title={s.h1} lead={s.lead} crumbs={crumbs}>
     <div class="actions">
       <a class="btn btn-lg" href={appUrls(lang).signup} data-signup>{u.trialLong}<Icon name="arrow-right" /></a>

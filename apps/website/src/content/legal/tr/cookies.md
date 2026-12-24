@@ -1,5 +1,6 @@
 ---
 title: "Çerez Politikası"
+seoTitle: "Çerez Politikası: çerezler ve tercihleriniz"
 description: "Messora web sitesinde kullanılan zorunlu, analitik ve pazarlama çerezleri, süreleri ve çerez tercihlerinizi nasıl değiştirebileceğiniz hakkında bilgi."
 updated: 2026-12-08
 version: "1.4"

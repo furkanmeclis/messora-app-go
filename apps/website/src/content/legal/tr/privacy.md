@@ -1,5 +1,6 @@
 ---
 title: "Gizlilik Politikası"
+seoTitle: "Gizlilik Politikası: web sitesi ve hizmet"
 description: "Messora web sitesi ve WhatsApp Business API hizmetinde kişisel verilerin nasıl korunduğunu, rollerimizi, güvenlik önlemlerini ve haklarınızı açıklar."
 updated: 2026-12-08
 version: "1.6"

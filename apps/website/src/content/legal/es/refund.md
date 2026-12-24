@@ -1,5 +1,6 @@
 ---
 title: "Condiciones de cancelación, reembolso y desistimiento"
+seoTitle: "Cancelación, reembolso y desistimiento"
 description: "Reembolsos en Messora: prueba gratuita, cancelación de planes mensuales y anuales, derecho de desistimiento, créditos extra, tarifas de Meta y solicitudes."
 updated: 2026-12-08
 version: "1.2"

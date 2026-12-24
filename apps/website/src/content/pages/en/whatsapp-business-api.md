@@ -1,6 +1,6 @@
 ---
 title: "What is the WhatsApp Business API?"
-seoTitle: "What is the WhatsApp Business API? Pricing and setup"
+seoTitle: "What is the WhatsApp Business API? Cost and setup"
 description: "What the WhatsApp Business API is, how to apply and what it costs in 2026: Meta fees, Cloud API requirements, messaging limits and template rules in one guide."
 updated: 2026-12-22
 faq:

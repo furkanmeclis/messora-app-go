@@ -6,6 +6,7 @@ import CtaBand from '../components/CtaBand.astro';
 import Icon from '../components/Icon.astro';
 import type { Lang } from '../data/types';
 import { appUrls, marketPaths } from '../data/routes';
+import { marketDate } from '../data/dates';
 import { t } from '../i18n/ui';
 import { abs, ogFor, r, SITE } from '../lib/site';
 import { marketPage, marketPages } from '../lib/market';
@@ -31,7 +32,7 @@ const ld = {
   ...(p.free ? { offers: { '@type': 'Offer', price: 0, priceCurrency: lang === 'tr' ? 'TRY' : 'EUR' } } : {}),
 };
 ---
-<Base lang={lang} title={p.title} description={p.seoDescription} path={p.path} alt={marketPaths[slug]} crumbs={crumbs} jsonLd={[ld]}>
+<Base lang={lang} updated={marketDate} title={p.title} description={p.seoDescription} path={p.path} alt={marketPaths[slug]} crumbs={crumbs} jsonLd={[ld]}>
   <PageHero lang={lang} eyebrow={T('Market', 'Market')} title={p.name} lead={p.summary} crumbs={crumbs} split ai={slug === 'ai-agents'}>
     <div class="actions">
       <a class="btn btn-lg" href={appUrls(lang).signup} data-signup>{u.trialLong}<Icon name="arrow-right" /></a>

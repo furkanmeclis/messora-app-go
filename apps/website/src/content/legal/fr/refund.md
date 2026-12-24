@@ -1,5 +1,6 @@
 ---
 title: "Conditions d’annulation, de remboursement et de rétractation"
+seoTitle: "Annulation, remboursement et rétractation"
 description: "Remboursement chez Messora : essai gratuit, annulation des offres mensuelles et annuelles, rétractation, crédits, frais Meta et façon de faire une demande."
 updated: 2026-12-08
 version: "1.2"

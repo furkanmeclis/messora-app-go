@@ -50,9 +50,9 @@ for (const f of htmlFiles) {
   // Only pages that are their own canonical page are listed.
   if (canonical !== SITE + (rel === '/' ? '' : rel)) continue;
   const alts = [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g)].map((m) => ({ lang: m[1], href: m[2] }));
-  // lastmod is the date the page itself states (articles, help, legal texts). Pages
-  // without one get none: a build date says "changed" on every deploy, and Google
-  // stops trusting the lastmod of the whole site.
+  // lastmod is the date the page itself states (src/data/dates.ts; `updated` of
+  // articles, help and legal texts), never the build date: that says "changed" on every
+  // deploy, and Google stops trusting the lastmod of the whole site.
   const mod = html.match(/"dateModified":"(\d{4}-\d{2}-\d{2})/)?.[1];
   entries.push({ loc: canonical, alts, lastmod: mod, blog: /\/blog\//.test(canonical), help: /\/help(\/|$)/.test(canonical), ...pageInfo(html) });
 }

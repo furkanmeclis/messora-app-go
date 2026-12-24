@@ -21,6 +21,7 @@ interface Props {
   description: string;
   path: string;             // this page's path
   alt?: Paths;              // the page in other languages (hreflang)
+  updated?: string;          // YYYY-MM-DD the text last changed (src/data/dates.ts); articles use `article`
   noindex?: boolean;
   jsonLd?: Record<string, unknown>[];
   crumbs?: Crumb[];
@@ -31,7 +32,7 @@ interface Props {
   plansLd?: 'home' | 'pricing';   // plan/price structured data (re-rendered live by the server)
   pageType?: 'WebPage' | 'AboutPage';   // Schema.org type of the page's own node
 }
-const { lang, title, description, path, alt = {}, noindex = false, jsonLd = [], crumbs, minimal = false, ogType = 'website', ogImage, article, plansLd, pageType = 'WebPage' } = Astro.props;
+const { lang, title, description, path, alt = {}, updated, noindex = false, jsonLd = [], crumbs, minimal = false, ogType = 'website', ogImage, article, plansLd, pageType = 'WebPage' } = Astro.props;
 const u = t(lang);
 const T = translator(lang);
 const fullTitle = /messora/i.test(title) ? title : `${title} | Messora`;
@@ -56,9 +57,11 @@ const org = {
 };
 const website = { '@type': 'WebSite', '@id': `${SITE}/#website`, url: SITE, name: 'Messora', inLanguage: LANGS.map((l) => LANG_INFO[l].ld), publisher: { '@id': `${SITE}/#org` } };
 const graph: Record<string, unknown>[] = [org, website, ...jsonLd];
-// Every indexable page says which language it is in (a view may add its own WebPage node).
+// The sitemap's lastmod is taken from this date (scripts/postbuild.mjs).
+const dateModified = updated ?? (article?.modified ?? article?.published)?.toISOString();
+// Every indexable page says which language it is in and when it last changed (a view may add its own WebPage node).
 if (!noindex && !jsonLd.some((n) => n['@id'] === abs(path))) {
-  graph.push({ '@type': pageType, '@id': abs(path), url: abs(path), name: fullTitle, description, inLanguage: LANG_INFO[lang].ld, isPartOf: { '@id': `${SITE}/#website` } });
+  graph.push({ '@type': pageType, '@id': abs(path), url: abs(path), name: fullTitle, description, inLanguage: LANG_INFO[lang].ld, ...(dateModified && { dateModified }), isPartOf: { '@id': `${SITE}/#website` } });
 }
 if (crumbs?.length) {
   graph.push({
