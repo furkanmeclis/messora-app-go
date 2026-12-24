@@ -112,7 +112,7 @@ const departments: Messages['departments'] = {
             number: 'Yazılan numaraya göre',
             tag: 'Kişinin etiketlerine göre',
             ai: 'Yapay zekâ ile',
-            external: 'Kendi sınıflandırıcınızla',
+            external: 'Kendi sisteminizle',
         },
         methodHints: {
             number: 'Her numaranız bir departmana gidebilir.',
@@ -122,7 +122,7 @@ const departments: Messages['departments'] = {
         },
         aiUnavailable:
             'Yapay zekânın açık olması ve bir modele erişimi gerekir.',
-        externalSetup: 'Sınıflandırıcıyı kur',
+        externalSetup: 'Kendi sisteminizi kurun',
         up: 'Yukarı taşı',
         down: 'Aşağı taşı',
         defaultLast: 'Sonra: varsayılan departman',
@@ -136,41 +136,187 @@ const departments: Messages['departments'] = {
         noRules: 'Henüz kural yok: bu adım hiçbir şeyi yerleştirmez.',
     },
     classifier: {
-        title: 'Harici sınıflandırıcı',
+        title: 'Kendi sisteminiz',
         description:
-            'Servisiniz görüşmeyi alır ve bir departman koduyla yanıt verir.',
-        url: 'URL',
-        secret: 'İmza anahtarı',
-        secretHint:
-            'İstekler bununla imzalanır (X-Messora-Signature). Yenilendikten sonra bir kez gösterilir.',
-        rotate: 'Anahtarı yenile',
-        rotated: 'Yeni anahtar: şimdi kopyalayın, bir daha gösterilmez.',
-        copy: 'Kopyala',
-        copied: 'Kopyalandı.',
-        mode: 'Mod',
+            'Departmanı kendi servisiniz seçsin. Örnek: Müşteri 10482 numaralı siparişi için yazar, servisiniz siparişi ERP’nizde bulup iade edildiğini görür ve görüşme İade departmanına gider.',
+        setup: 'Kurulum',
+        progress: '{total} adımdan {done} tanesi tamam',
+        stepDone: 'Tamam',
+        stepOpen: 'Yapılacak',
+        paused: 'Servisiniz art arda {count} kez başarısız oldu. Yönlendirme {time} zamanına kadar onu atlıyor.',
+        steps: {
+            write: 'Servisi yazın',
+            address: 'Adresini girin',
+            secret: 'Anahtarı oluşturun',
+            webhook: 'Webhook’u ve API anahtarını bağlayın',
+            test: 'Deneyin',
+            route: 'Yönlendirmede açın',
+        },
+        mode: 'Servisiniz ne zaman yanıt verir?',
         modes: {
-            direct: 'Doğrudan: yanıtı bekleriz',
-            webhook: 'Webhook: sonra API üzerinden yanıtlarsınız',
+            direct: 'Hemen',
+            webhook: 'Sonra, API üzerinden',
+        },
+        modeHints: {
+            direct: 'Messora servisinize sorar ve yanıtı en fazla 5 saniye bekler. En kolay yol budur: sisteminiz hemen yanıt verebiliyorsa bunu seçin.',
+            webhook:
+                'Messora bir webhook olayı gönderir, servisiniz yanıtı 10 ile 300 saniye içinde API’ye iletir. Sorgu daha uzun sürüyorsa bunu seçin.',
         },
         webhookUnavailable: 'Webhooks ve Public API eklentileri gerekir.',
-        timeout: 'Zaman aşımı (saniye)',
-        wait: 'Yanıt bekleme (saniye)',
-        sendFields: 'Gönderilecek kişi alanları',
+        request: 'Messora ne gönderir?',
+        requestHint: {
+            direct: 'Bu yönlendirme adımına gelen her yeni görüşme için adresinize bir POST isteği.',
+            webhook:
+                'Bu yönlendirme adımına gelen her yeni görüşme için webhook’unuza {event} olayı.',
+        },
         sendPhone: 'Telefon numarasını gönder',
-        codes: 'Departman kodları',
-        test: 'Örnek mesajla dene',
-        sample: 'Örnek mesaj',
-        run: 'Denemeyi çalıştır',
-        outcome: 'Sonuç: {outcome}, {ms} ms',
-        answer: 'Yanıt',
+        sendFields: 'Gönderilecek kişi alanları',
+        sendFieldsHint:
+            'Alan anahtarlarını virgülle ayırın. Aşağıdaki örnek ayarlarınıza göre değişir.',
+        savedWithAddress: 'Bu ayarlar 2. adımdaki adresle birlikte kaydedilir.',
+        exampleRequest: 'Örnek istek',
+        exampleEvent: 'Örnek olay',
+        fields: {
+            messages:
+                'Müşterinin en fazla {count} mesajı, eskiden yeniye. media_type dosyalarda dolu gelir.',
+            conversation:
+                'Müşterinin yazdığı numara, görüşmenin yeniden açılıp açılmadığı ve en son ne zaman kapatıldığı.',
+            contact:
+                'Müşteri: adı, etiketleri, dili, telefon numarası ve seçtiğiniz alanlar. Kişide olmayan alan gönderilmez.',
+            previous:
+                'Görüşmenin daha önce bulunduğu en fazla {count} departman, yeniden eskiye.',
+            departments:
+                'Etkin departmanlarınız. Yanıtınızda bunlardan birini belirtirsiniz.',
+            before: 'Yanıtı bu zamandan önce gönderin.',
+        },
+        signature:
+            'Her istekte {header} başlığı bulunur: zaman (t) ve zaman, nokta ve ham gövdenin anahtarınızla üretilen HMAC-SHA256 imzası (v1). Örnekler bu imzayı doğrular ve 5 dakikadan eski istekleri reddeder.',
+        reply: 'Siz ne yanıt verirsiniz?',
+        replyHint: {
+            direct: '200 durum koduyla bu JSON, en fazla {size} KB.',
+            webhook:
+                'Bu JSON’u API anahtarınızla API’ye gönderin. Görüşmenin kimliği olayın içindedir.',
+        },
+        exampleAnswer: 'Örnek yanıt',
+        answerFields: {
+            department: 'Etkin bir departmanın kodu ya da kimliği.',
+            assignee:
+                'İsteğe bağlı. O departmandaki bir üyenin e-posta adresi ya da kimliği; başka biri yazılırsa dikkate alınmaz.',
+            note: 'İsteğe bağlı. En fazla {count} karakterlik açıklama; yönlendirme kaydında saklanır.',
+        },
+        code: 'Örnek servis',
+        codeHint:
+            'Eksiksizdir ve hemen çalışır. Sipariş numarasını örnek verilerde arar; o bölümü kendi sorgunuzla değiştirin.',
+        codeWebhook:
+            'Adrese doğrudan soran bu sayfadaki denemeye de yanıt verir.',
+        language: 'Programlama dili',
+        start: 'Başlatın',
+        curlRequest: 'Servisinizi curl ile deneyin',
+        curlAnswer: 'Yanıtı curl ile gönderin',
+        address: 'Adres',
+        addressHint: {
+            direct: 'Herkese açık bir HTTPS adresi. Yönlendirilen adresler izlenmez.',
+            webhook:
+                'Herkese açık bir HTTPS adresi; webhook’unuzdakiyle aynı olsun. Bu seçenekte adrese yalnızca bu sayfadaki deneme doğrudan sorar, ancak adres girilmezse yönlendirme bu adımı atlar.',
+        },
+        timeout: 'Yanıt için en uzun bekleme',
+        seconds: '{n} sn',
+        wait: 'Yanıt için en uzun bekleme (saniye)',
+        failures: 'Bir sorun çıkarsa',
+        failureRules: {
+            next: 'Yanıt zamanında gelmezse, hata kodu dönerse, JSON geçersizse ya da departman bilinmiyorsa görüşme sıradaki yönlendirme adımıyla devam eder. Messora yeniden sormaz.',
+            fallback:
+                'Hiçbir adım departman bulamazsa görüşmeyi varsayılan departman alır.',
+            pause: 'Art arda {count} hatadan sonra yönlendirme servisinizi {minutes} dakika atlar ve departmanları yönetenlere bildirim gönderir. Bilinmeyen departman hata sayılmaz.',
+            late: 'Yanıt zamanında gelmezse görüşme sıradaki yönlendirme adımıyla devam eder. Geç gelen yanıta 409 döner ve hiçbir şey değişmez.',
+            unknown:
+                'Departman bilinmiyorsa API 422 döner. Görüşme beklemeye devam eder, yanıtı düzeltip yeniden gönderebilirsiniz.',
+            reply: 'Otomasyonlar ve yapay zekâ yanıtı departmanı en fazla {seconds} saniye bekler.',
+        },
+        secret: 'İmza anahtarı',
+        secretHint:
+            'Servisiniz, isteğin gerçekten Messora’dan geldiğini bununla doğrular.',
+        secretNew:
+            'Anahtarı şimdi kopyalayın, bir daha gösterilmez. Örneklerdeki adı MESSORA_SECRET.',
+        create: 'Anahtar oluştur',
+        rotate: 'Anahtarı yenile',
+        rotateHint:
+            'Eski anahtar {hours} saat daha geçerli kalır: bu sürede her istek iki anahtarın da imzasını taşır.',
+        webhookHint:
+            'Olay servisinize webhook ile ulaşır; yanıt için API anahtarı gerekir.',
+        endpoint: '{event} olayı için webhook',
+        endpointHint:
+            'Aynı adresi kullanın. Webhook’un kendi anahtarı vardır; örneklerdeki adı MESSORA_WEBHOOK_SECRET.',
+        openWebhooks: 'Webhook’ları aç',
+        key: '{scope} yetkili API anahtarı',
+        keyHint: 'Örneklerdeki adı MESSORA_API_KEY.',
+        openKeys: 'API anahtarlarını aç',
+        testHint:
+            'Kayıtlı adrese bir deneme kişisiyle istek gönderir. Hiçbir görüşme değişmez, başarısız deneme servisinizi duraklatmaz.',
+        testWebhook:
+            'Deneme adrese doğrudan sorar ve yanıtı dönen cevaptan okur; olayı göndermez.',
+        testDirty:
+            'Kaydedilmemiş değişiklikleriniz var. Deneme kayıtlı ayarları kullanır.',
+        testNeeds: 'Önce adresi girin ve anahtarı oluşturun.',
+        samples: 'Örnek mesajlar',
+        sampleTexts: {
+            returned: '10482 numaralı siparişimi iade etmek istiyorum',
+            shipped: '10517 numaralı siparişim nerede?',
+            other: 'Merhaba, saat kaçta açılıyorsunuz?',
+        },
+        sample: 'Mesaj',
+        run: 'Dene',
+        testOk: 'Çalışıyor: görüşme {name} departmanına giderdi.',
+        testFailed: 'Departman seçilemedi',
+        duration: '{ms} ms',
+        status: 'HTTP {status}',
+        sent: 'Gönderilen istek',
+        received: 'Gelen yanıt',
+        outcomes: {
+            ok: 'Departman seçildi',
+            timeout: 'Zamanında yanıt yok',
+            http_error: 'Hata ya da bağlantı yok',
+            invalid_json: 'Geçersiz JSON',
+            unknown_department: 'Bilinmeyen departman',
+            breaker_open: 'Atlandı, servis duraklatıldı',
+            late: 'Yanıt geç geldi',
+            not_member: 'Kişi departmanda değil',
+        },
+        fixes: {
+            timeout:
+                'Servisiniz {seconds} saniye içinde yanıt vermedi. Servisi hızlandırın, 2. adımda süreyi uzatın ya da yanıtı sonra API üzerinden gönderin.',
+            connection:
+                'Messora adrese ulaşamadı. Servisin çalıştığını, adresin herkese açık olduğunu ve HTTPS sertifikasının geçerli olduğunu kontrol edin.',
+            redirect:
+                'Adres başka bir adrese yönlendirdi ({status}). Son adresi girin.',
+            signature:
+                'Servisiniz isteği reddetti ({status}). Güncel anahtarı kullandığını ve imzayı JSON çözülmeden önce, ham gövdeyle doğruladığını kontrol edin.',
+            path: 'Adres {status} döndü. Yolun doğru olduğunu ve POST kabul ettiğini kontrol edin.',
+            status: 'Servisiniz {status} döndü. Servisin hata kaydına bakın.',
+            size: 'Yanıt {size} KB’tan büyük. Yalnızca 1. adımdaki JSON’u gönderin.',
+            json: 'Yanıt, 1. adımdaki gibi bir JSON nesnesi değil.',
+            unknown:
+                '“{code}” kodlu etkin bir departman yok. Şunlardan birini kullanın: {codes}',
+            empty: 'Yanıtta departman yok. Şunlardan birini kullanın: {codes}',
+        },
+        routeOn: 'Yönlendirme servisinize {n}. adımda sorar.',
+        routeOff:
+            'Yönlendirme servisinize henüz sormuyor. Orada “{step}” adımını açın ve sıradaki yerini seçin.',
+        openRouting: 'Yönlendirmeyi aç',
         calls: 'Son çağrılar',
-        noCalls: 'Henüz çağrı yok.',
-        saved: 'Sınıflandırıcı kaydedildi.',
-        connection: 'Bağlantı',
-        codesHint: 'Servisiniz bunlardan biriyle yanıt verir.',
-        sendFieldsHint: 'Alan anahtarları, virgülle ayrılmış.',
+        callsHint: 'Son 20 çağrı. Çağrılar 30 gün saklanır.',
+        noCalls: 'Henüz çağrı yok',
+        noCallsHint:
+            'Denemeler ve gerçek görüşmelerin çağrıları burada görünür.',
+        way: 'Yanıt yolu',
+        testCall: 'Deneme',
         time: 'Zaman',
         result: 'Sonuç',
+        durationHead: 'Süre',
+        codes: 'Departman kodları',
+        codesHint: 'Servisiniz bunlardan biriyle yanıt verir.',
+        copyCode: '{code} kodunu kopyala',
+        saved: 'Ayarlar kaydedildi.',
     },
     inbox: {
         all: 'Tüm departmanlarım',
@@ -184,7 +330,7 @@ const departments: Messages['departments'] = {
             number: 'Yazılan numaraya göre',
             tag: 'Kişi etiketine göre',
             ai: 'Yapay zekâ ile',
-            external: 'Sınıflandırıcınızla',
+            external: 'Kendi sisteminizle',
             default: 'Varsayılan departman',
             manual: 'Elle yerleştirildi',
             transfer: 'Aktarıldı',

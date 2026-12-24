@@ -115,12 +115,14 @@ Node.js:
 import crypto from 'node:crypto';
 
 function verify(secret, header, rawBody, toleranceSec = 300) {
-  const parts = Object.fromEntries(header.split(',').map((p) => p.split('=')));
-  const t = Number(parts.t);
+  const parts = header.split(',').map((p) => p.split('='));
+  const t = Number(parts.find(([k]) => k === 't')?.[1]);
   if (!t || Math.abs(Date.now() / 1000 - t) > toleranceSec) return false;
   const want = crypto.createHmac('sha256', secret).update(`${t}.${rawBody}`).digest();
-  const got = Buffer.from(parts.v1 ?? '', 'hex');
-  return got.length === want.length && crypto.timingSafeEqual(got, want);
+  return parts.some(([k, v]) => {
+    const got = Buffer.from(k === 'v1' ? (v ?? '') : '', 'hex');
+    return got.length === want.length && crypto.timingSafeEqual(got, want);
+  });
 }
 ```
 
@@ -130,12 +132,12 @@ Python:
 import hashlib, hmac, time
 
 def verify(secret: str, header: str, raw_body: bytes, tolerance: int = 300) -> bool:
-    parts = dict(p.split("=", 1) for p in header.split(","))
-    t = int(parts.get("t", "0"))
+    parts = [p.partition("=")[::2] for p in header.split(",")]
+    t = int(next((v for k, v in parts if k == "t"), "0"))
     if abs(time.time() - t) > tolerance:
         return False
     want = hmac.new(secret.encode(), f"{t}.".encode() + raw_body, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(want, parts.get("v1", ""))
+    return any(hmac.compare_digest(want, v) for k, v in parts if k == "v1")
 ```
 
 Go receivers can use `webhooks.Verify` from
@@ -539,7 +541,9 @@ a member of the department (otherwise the conversation is placed without
 one and `detail.assignee_ignored` is set); `note` is kept on the routing
 record. A timeout, a non-2xx status or a body that is not JSON goes on to
 the next method; five such failures in a row skip the classifier for five
-minutes and tell the department managers once (`classifier.unavailable`).
+minutes and tell the department managers once (`classifier.unavailable`). In
+webhook mode nothing is counted or skipped. Ready services for Node.js, PHP,
+Python and Go are on the panel's page Departments › Your own system.
 Every call is in `GET /departments/classifier/calls` for 30 days.
 
 ## For operators

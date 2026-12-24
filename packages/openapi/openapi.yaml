@@ -2937,7 +2937,8 @@ paths:
       description: >-
         Sends a sample customer message from a synthetic contact named "Test" to the classifier, the same request
         and signature as direct mode (whatever the mode), and shows what came back: the outcome, the latency,
-        the HTTP status, the answer and the department it names. The call is logged as a test; it never routes
+        the HTTP status, the answer, the department it names, and the request and the response as they were on
+        the wire. The call is logged as a test; it never routes
         a conversation and never counts toward the breaker.
       security: [{ session: [departments.manage] }, { apiKey: [departments.manage] }]
       requestBody:
@@ -21793,15 +21794,20 @@ components:
         phone_number_id: { type: string, format: uuid, description: The receiving number the request names. }
     DepartmentClassifierTestResult:
       type: object
-      required: [outcome, latency_ms, http_status, answer, department]
+      required: [outcome, latency_ms, http_status, answer, department, request_body, request_signature, response_body]
       example: { outcome: ok, latency_ms: 184, http_status: 200, answer: { department: billing },
-        department: { id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f, code: billing, name: Muhasebe } }
+        department: { id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f, code: billing, name: Muhasebe },
+        request_body: "{\"messages\":[{\"id\":\"00000000-0000-0000-0000-000000000000\",\"text\":\"Faturam yanlış geldi\",\"type\":\"text\",\"media_type\":null}]}",
+        request_signature: "t=1766395864,v1=5f8d", response_body: "{\"department\":\"billing\"}" }
       properties:
         outcome: { type: string, enum: [ok, timeout, http_error, invalid_json, unknown_department] }
         latency_ms: { type: integer }
         http_status: { type: [integer, "null"] }
         answer: { oneOf: [{ $ref: "#/components/schemas/ClassifierAnswer" }, { type: "null" }] }
         department: { oneOf: [{ $ref: "#/components/schemas/DepartmentRef" }, { type: "null" }] }
+        request_body: { type: string, description: "The JSON sent, byte for byte (what the signature covers)." }
+        request_signature: { type: string, description: The Messora-Signature header sent. }
+        response_body: { type: [string, "null"], description: The first 2048 bytes of the response; null when none came. }
     DepartmentClassifierTestResponse:
       type: object
       required: [data, meta]
