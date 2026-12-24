@@ -1,5 +1,6 @@
 ---
 title: "Terms of Service"
+seoTitle: "Terms of Service for using Messora"
 description: "Terms of use for the Messora WhatsApp Business API software service: account, free trial, fees, Meta policies, data, limitation of liability and termination."
 updated: 2026-12-09
 version: "1.3"
@@ -54,9 +55,9 @@ This English version is provided for convenience; the Turkish version prevails i
 When using the WhatsApp Business Platform, the Customer agrees to comply with all applicable terms and policies of Meta, including in particular:
 
 - the WhatsApp Business Terms and Meta's related commercial terms,
-- the [WhatsApp Business Messaging Policy](https://business.whatsapp.com/policy),
+- the [WhatsApp Business Messaging Policy](https://whatsappbusiness.com/policy/),
 - the WhatsApp Commerce Policy,
-- Meta's rules on template messages, message categories, pricing and quality ([developers.facebook.com](https://developers.facebook.com/docs/whatsapp)).
+- Meta's rules on template messages, message categories, pricing and quality ([developers.facebook.com](https://developers.facebook.com/documentation/business-messaging/whatsapp/overview)).
 
 {{marka}} is not responsible if Meta restricts, suspends or closes the Customer's account, number or templates because of a breach of Meta policies. The Service includes supporting controls such as blocking free-form text outside the 24-hour customer service window, not sending to persons who have opted out and stopping campaigns on quality warnings. These controls do not remove the Customer's compliance obligation.
 

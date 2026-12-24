@@ -7,6 +7,7 @@ import Mock from '../components/Mock.astro';
 import CtaBand from '../components/CtaBand.astro';
 import type { Lang, IconName } from '../data/types';
 import { meta } from '../data/meta';
+import { pageDates } from '../data/dates';
 import { staticRoutes, legalRoutes } from '../data/routes';
 import { t } from '../i18n/ui';
 import { r } from '../lib/site';
@@ -27,7 +28,7 @@ const items: { i: IconName; h: string; p: string }[] = [
   { i: 'sparkle', h: T('Yapay zekâ ve veri', 'AI and your data'), p: T('AI özellikleri yalnızca siz açarsanız çalışır. OpenAI’dan yanıtları saklamamasını isteriz; sağlayıcılar ticari koşullarında API verisini model eğitimi için kullanmaz. Meta da WhatsApp verisinin model eğitiminde kullanılmasını yasaklar.', 'AI features run only if you turn them on. We ask OpenAI not to store the answers; under their commercial terms the providers don’t use API data for training. Meta also forbids using WhatsApp data to train models.') },
 ];
 ---
-<Base lang={lang} title={m.title} description={m.description} path={r(lang, 'security')} alt={staticRoutes.security} crumbs={crumbs}>
+<Base lang={lang} updated={pageDates.security} title={m.title} description={m.description} path={r(lang, 'security')} alt={staticRoutes.security} crumbs={crumbs}>
   <PageHero lang={lang} eyebrow={m.eyebrow} crumbs={crumbs} split
     title={T('Müşterinizin konuşması size emanet. Biz de öyle davranıyoruz.', 'Your customers trust you with their conversations. We act like it.')}
     lead={T('Burada abartısız biçimde, Messora’nın verinizi bugün nasıl koruduğunu anlatıyoruz. Sertifika iddiası yok; yapılanların listesi var.', 'Here is, plainly, how Messora protects your data today. No certificate claims — just a list of what is in place.')}>
@@ -56,11 +57,11 @@ const items: { i: IconName; h: string; p: string }[] = [
       <div class="card">
         <h3>{T('Belgeler', 'Documents')}</h3>
         <ul class="checks" style="margin-top:14px">
-          <li><Icon name="check" /><a href={legalRoutes.dpa[lang]}>{T('Veri İşleme Sözleşmesi', 'Data Processing Agreement')}</a></li>
-          <li><Icon name="check" /><a href={legalRoutes.subprocessors[lang]}>{T('Alt işleyenler listesi', 'Sub-processors')}</a></li>
-          <li><Icon name="check" /><a href={legalRoutes.kvkk[lang]}>{T('KVKK Aydınlatma Metni', 'Privacy Notice (KVKK)')}</a></li>
-          <li><Icon name="check" /><a href={legalRoutes.privacy[lang]}>{T('Gizlilik Politikası', 'Privacy Policy')}</a></li>
-          <li><Icon name="check" /><a href={r(lang, 'dataRequest')}>{T('KVKK başvurusu ve veri silme', 'Data requests and deletion')}</a></li>
+          <li><a href={legalRoutes.dpa[lang]}>{T('Veri İşleme Sözleşmesi', 'Data Processing Agreement')}</a></li>
+          <li><a href={legalRoutes.subprocessors[lang]}>{T('Alt işleyenler listesi', 'Sub-processors')}</a></li>
+          <li><a href={legalRoutes.kvkk[lang]}>{T('KVKK Aydınlatma Metni', 'Privacy Notice (KVKK)')}</a></li>
+          <li><a href={legalRoutes.privacy[lang]}>{T('Gizlilik Politikası', 'Privacy Policy')}</a></li>
+          <li><a href={r(lang, 'dataRequest')}>{T('KVKK başvurusu ve veri silme', 'Data requests and deletion')}</a></li>
         </ul>
         <p class="note">{T('Güvenlik açığı bildirmek için iletişim formunda “Teknik destek” konusunu seçin; bildiriminizi önceliklendiririz.', 'To report a vulnerability, choose “Technical support” in the contact form; we prioritise it.')}</p>
       </div>

@@ -1,5 +1,6 @@
 ---
 title: "Cookie Policy"
+seoTitle: "Cookie Policy for the Messora website"
 description: "Information about the essential, analytics and marketing cookies used on the Messora website, how long they last and how you can change your cookie preferences."
 updated: 2026-12-08
 version: "1.4"

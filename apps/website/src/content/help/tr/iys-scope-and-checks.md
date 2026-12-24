@@ -1,7 +1,7 @@
 ---
 title: "İYS: neyin, ne zaman kontrol edildiği"
 seoTitle: "İYS izin kontrolleri ve kapsamı | Messora"
-description: "Messora'nın İYS eklentisi yalnızca Türkiye'deki müşterilerin +90 numaralarına giden pazarlama şablonlarında çalışır. Ne zaman İYS'ye sorulduğunu, retlerin nasıl bildirildiğini ve neyi yapmadığını öğrenin."
+description: "İYS kontrolü yalnızca Türkiye'deki müşterilerin +90 numaralarına giden pazarlama şablonlarında çalışır. İYS'ye ne zaman sorulur, retler nasıl bildirilir?"
 category: "messaging"
 order: 6
 updated: 2026-12-22

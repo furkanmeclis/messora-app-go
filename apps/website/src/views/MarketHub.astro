@@ -6,6 +6,7 @@ import CtaBand from '../components/CtaBand.astro';
 import Icon from '../components/Icon.astro';
 import type { Lang } from '../data/types';
 import { meta } from '../data/meta';
+import { pageDates } from '../data/dates';
 import { staticRoutes, appUrls } from '../data/routes';
 import { t } from '../i18n/ui';
 import { abs, r } from '../lib/site';
@@ -19,7 +20,7 @@ const list = marketPages(lang);
 const crumbs = [{ name: T('Market', 'Market'), path: r(lang, 'market') }];
 const ld = { '@type': 'ItemList', name: m.title, itemListElement: list.map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: p.name, url: abs(p.path) })) };
 ---
-<Base lang={lang} title={m.title} description={m.description} path={r(lang, 'market')} alt={staticRoutes.market} crumbs={crumbs} jsonLd={[ld]}>
+<Base lang={lang} updated={pageDates.market} title={m.title} description={m.description} path={r(lang, 'market')} alt={staticRoutes.market} crumbs={crumbs} jsonLd={[ld]}>
   <PageHero lang={lang} eyebrow={m.eyebrow} crumbs={crumbs}
     title={T('Messora’yı ihtiyacınız kadar büyütün.', 'Add to Messora only what you need.')}
     lead={T('Mağazanızı bağlayın, yapay zekâyı devreye alın, ekiplerinizi ayırın. Eklentileri panelin içindeki Market’ten kurar, istediğinizde kaldırırsınız.', 'Connect your store, put AI to work, split your teams. You install extensions from the Market inside the panel and remove them whenever you like.')}>
@@ -41,7 +42,7 @@ const ld = { '@type': 'ItemList', name: m.title, itemListElement: list.map((p, i
               </span></span>
             <h3>{p.name}</h3>
             <p>{p.summary}</p>
-            <span class="more">{u.learnMore}<Icon name="arrow-right" /></span>
+            <span class="more">{u.learnMore}</span>
           </a>
         ))}
       </div>

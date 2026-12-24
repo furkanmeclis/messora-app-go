@@ -1,5 +1,6 @@
 ---
 title: "Cookie-Richtlinie"
+seoTitle: "Cookie-Richtlinie der Website"
 description: "Informationen zu den notwendigen, Analyse- und Marketing-Cookies der Messora-Website, zu ihrer Speicherdauer und zur Änderung Ihrer Cookie-Einstellungen."
 updated: 2026-12-08
 version: "1.4"

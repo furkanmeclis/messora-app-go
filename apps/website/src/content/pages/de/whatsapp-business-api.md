@@ -94,7 +94,7 @@ Entscheidend ist eher, wie Sie WhatsApp nutzen, als die Unternehmensgröße. Die
 | Authentifizierung | Jede zugestellte Nachricht; meist deutlich günstiger als Marketing |
 | Service (Antworten) | 1.000 pro Nummer und Monat kostenlos; darüber seit dem 1. Oktober 2026 kostenpflichtig |
 
-Meta ändert die Preise nur zum 1. Januar, 1. April, 1. Juli und 1. Oktober. Die Preise für Ihr Land finden Sie auf der [Preisseite von Meta](https://developers.facebook.com/docs/whatsapp/pricing), Rechenbeispiele in unserem [Leitfaden zu WhatsApp-Preisen](/en/blog/whatsapp-pricing-2026-guide).
+Meta ändert die Preise nur zum 1. Januar, 1. April, 1. Juli und 1. Oktober. Die Preise für Ihr Land finden Sie auf der [Preisseite von Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing), Rechenbeispiele in unserem [Leitfaden zu WhatsApp-Preisen](/en/blog/whatsapp-pricing-2026-guide).
 
 **2. Plattformgebühren.** Das Abonnement für die Software, über die Sie die API nutzen: Inbox, Kampagnen, Automatisierungen und KI.
 

@@ -6,6 +6,7 @@ import Icon from '../components/Icon.astro';
 import FormBlock from '../components/FormBlock.astro';
 import type { Lang } from '../data/types';
 import { meta } from '../data/meta';
+import { pageDates } from '../data/dates';
 import { staticRoutes } from '../data/routes';
 import { t } from '../i18n/ui';
 import { r } from '../lib/site';
@@ -19,7 +20,7 @@ const crumbs = [{ name: u.demo, path: r(lang, 'demo') }];
 const agenda = T(['Kendi senaryonuz: hangi mesajlar geliyor, kim yanıtlıyor', 'Gelen kutusu, atama ve AI devri canlı', 'İlk kampanyanızın kitlesi ve tahmini Meta ücreti', 'Meta hesabı, numara ve şablon onayı için yol haritası'],
   ['Your scenario: which messages come in and who answers', 'The inbox, assignment and AI hand-over, live', 'Your first campaign’s audience and estimated Meta fee', 'A roadmap for the Meta account, number and template approval']) as string[];
 ---
-<Base lang={lang} title={m.title} description={m.description} path={r(lang, 'demo')} alt={staticRoutes.demo} crumbs={crumbs}>
+<Base lang={lang} updated={pageDates.demo} title={m.title} description={m.description} path={r(lang, 'demo')} alt={staticRoutes.demo} crumbs={crumbs}>
   <PageHero lang={lang} eyebrow={m.eyebrow} crumbs={crumbs}
     title={T('Messora’yı kendi iş akışınızla görün.', 'See Messora with your own workflow.')}
     lead={T('30 dakikalık bir görüşmede genel bir sunum değil, sizin mesaj trafiğinize göre bir kurulum gösteriyoruz.', 'In a 30-minute call we don’t give a generic pitch — we show a setup built around your own message traffic.')} />

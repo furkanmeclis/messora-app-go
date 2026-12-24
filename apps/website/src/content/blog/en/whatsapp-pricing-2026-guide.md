@@ -26,7 +26,7 @@ Two costs are worth separating first:
 - **Meta's fees**: what Meta charges for each delivered message, whichever platform you use.
 - **Platform fees**: the subscription for the software that gives you an inbox, campaigns and automations. This guide covers Meta's fees only.
 
-> Figures in this guide were compiled on 28 November 2026. Meta can update prices four times a year. Always check [Meta's official pricing page](https://developers.facebook.com/docs/whatsapp/pricing) before making decisions.
+> Figures in this guide were compiled on 28 November 2026. Meta can update prices four times a year. Always check [Meta's official pricing page](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing) before making decisions.
 
 ## The model: per-message pricing
 

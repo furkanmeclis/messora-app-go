@@ -9,6 +9,7 @@ import type { Lang } from '../data/types';
 import { helpBase, helpCategories, helpText } from '../data/help';
 import { appUrls, staticRoutes, core } from '../data/routes';
 import { meta } from '../data/meta';
+import { latestDate } from '../data/dates';
 import { t } from '../i18n/ui';
 import { r, abs } from '../lib/site';
 import { helpArticles, helpPath } from '../lib/help';
@@ -28,7 +29,7 @@ const ld = [
   },
 ];
 ---
-<Base lang={lang} title={m.title} description={m.description} path={path} alt={core(staticRoutes.help)} crumbs={crumbs} jsonLd={ld}>
+<Base lang={lang} updated={latestDate(...articles.map((a) => a.data.updated))} title={m.title} description={m.description} path={path} alt={core(staticRoutes.help)} crumbs={crumbs} jsonLd={ld}>
   <section class="page-hero dark lit help-hero">
     <div class="wrap">
       <nav aria-label={T('Sayfa yolu', 'Breadcrumb')}>

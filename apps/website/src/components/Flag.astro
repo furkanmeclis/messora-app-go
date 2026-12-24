@@ -1,16 +1,9 @@
 ---
 // The flag beside a language's name. Decorative: the name always stands next to it,
 // so it is hidden from screen readers. English uses the flag of the United Kingdom.
-// No ids inside: the same flag is on a page several times.
+// The drawings are in styles/global.css (.flag-<lang>).
 import type { Lang } from '../data/types';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 ---
-<span class="flag" aria-hidden="true">
-  {lang === 'tr' && <svg viewBox="0 0 24 16"><path fill="#E30A17" d="M0 0h24v16H0z"/><circle cx="8.6" cy="8" r="4" fill="#fff"/><circle cx="9.6" cy="8" r="3.2" fill="#E30A17"/><path fill="#fff" d="m15.9 8-3.62 1.18 2.24-3.08v3.8l-2.24-3.08z"/></svg>}
-  {lang === 'en' && <svg viewBox="0 0 24 16"><path fill="#012169" d="M0 0h24v16H0z"/><path stroke="#fff" stroke-width="3.2" d="m0 0 24 16M24 0 0 16"/><path stroke="#C8102E" stroke-width="1.2" d="m0 0 24 16M24 0 0 16"/><path stroke="#fff" stroke-width="5.4" d="M12 0v16M0 8h24"/><path stroke="#C8102E" stroke-width="3.2" d="M12 0v16M0 8h24"/></svg>}
-  {lang === 'de' && <svg viewBox="0 0 24 16"><path d="M0 0h24v5.34H0z"/><path fill="#D00" d="M0 5.33h24v5.34H0z"/><path fill="#FFCE00" d="M0 10.66h24V16H0z"/></svg>}
-  {lang === 'fr' && <svg viewBox="0 0 24 16"><path fill="#fff" d="M0 0h24v16H0z"/><path fill="#000091" d="M0 0h8v16H0z"/><path fill="#E1000F" d="M16 0h8v16h-8z"/></svg>}
-  {lang === 'it' && <svg viewBox="0 0 24 16"><path fill="#fff" d="M0 0h24v16H0z"/><path fill="#008C45" d="M0 0h8v16H0z"/><path fill="#CD212A" d="M16 0h8v16h-8z"/></svg>}
-  {lang === 'es' && <svg viewBox="0 0 24 16"><path fill="#AA151B" d="M0 0h24v16H0z"/><path fill="#F1BF00" d="M0 4h24v8H0z"/></svg>}
-</span>
+<span class:list={['flag', `flag-${lang}`]} aria-hidden="true"></span>

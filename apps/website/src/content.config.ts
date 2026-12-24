@@ -52,7 +52,8 @@ const date = z.union([z.string(), z.date()]).transform((v) => new Date(v));
 const legal = defineCollection({
   loader: markdownLoader('legal'),
   schema: z.object({
-    title: z.string(), description: z.string(), updated: date, version: z.string().optional(),
+    // seoTitle: the <title> of a document whose name alone is too short or too long for one.
+    title: z.string(), seoTitle: z.string().optional(), description: z.string(), updated: date, version: z.string().optional(),
     lang: z.enum(['tr', 'en', 'de', 'fr', 'it', 'es']), slug: z.string(), words: z.number(),
   }),
 });

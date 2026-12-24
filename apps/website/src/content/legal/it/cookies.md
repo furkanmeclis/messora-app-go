@@ -1,5 +1,6 @@
 ---
 title: "Cookie policy"
+seoTitle: "Cookie policy del sito web"
 description: "Informazioni sui cookie necessari, analitici e di marketing usati sul sito web di Messora, sulla loro durata e su come modificare le preferenze cookie."
 updated: 2026-12-08
 version: "1.4"

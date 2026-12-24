@@ -1,6 +1,6 @@
 ---
 title: "WooCommerce mağazanızı WhatsApp'a bağlama"
-seoTitle: "WooCommerce WhatsApp entegrasyonu: sipariş bildirimleri | Messora"
+seoTitle: "WooCommerce WhatsApp entegrasyonu: kurulum | Messora"
 description: "WooCommerce mağazanızı Messora'ya bağlayın: sipariş onayı, kargo, teslimat ve ödeme hatırlatması mesajlarını WhatsApp'tan otomatik gönderin."
 category: "developers"
 order: 3

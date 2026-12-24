@@ -10,6 +10,7 @@ import Icon from '../components/Icon.astro';
 import FormBlock from '../components/FormBlock.astro';
 import type { Lang, IconName } from '../data/types';
 import { meta } from '../data/meta';
+import { pageDates } from '../data/dates';
 import { staticRoutes } from '../data/routes';
 import { t } from '../i18n/ui';
 import { r } from '../lib/site';
@@ -41,7 +42,7 @@ const steps = [
   { h: T('API ile entegre edin', 'Integrate with the API'), p: T('Alt müşterilerinizi ve kredilerini Partner API ile yönetin.', 'Manage your sub-customers and their credits with the Partner API.') },
 ];
 ---
-<Base lang={lang} title={m.title} description={m.description} path={r(lang, 'providers')} alt={staticRoutes.providers} crumbs={crumbs}>
+<Base lang={lang} updated={pageDates.providers} title={m.title} description={m.description} path={r(lang, 'providers')} alt={staticRoutes.providers} crumbs={crumbs}>
   <PageHero lang={lang} eyebrow={m.eyebrow} crumbs={crumbs}
     title={T('Müşterilerinize SMS yerine WhatsApp ile bildirim gönderin.', 'Notify your customers on WhatsApp instead of SMS.')}
     lead={T('Yazılımınızı kullanan firmalara — örneğin muhasebe müşterilerinize — kendi WhatsApp numaranızdan, kendi adınızla bildirim gönderin. Kredileri müşterilerinize siz dağıtır ve satarsınız; Messora krediyi denetler.', 'Send notifications to the companies that use your software — your accounting clients, for example — from your own WhatsApp number, under your own name. You hand out and sell credits to your customers; Messora keeps track of them.')}>

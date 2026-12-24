@@ -308,9 +308,7 @@ export function phrasePairs(oldPlans, newPlans) {
 }
 
 // ── HTML blocks (wrapped in markers the server can find) ───
-const ICON = (d, cls = 'ic') => `<svg class="${cls}" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
-const CHECK = '<path d="m5 12.5 4.5 4.5L19 7.5"/>';
-const ARROW = '<path d="M5 12h14M13.5 6.5 19 12l-5.5 5.5"/>';
+// The ticks of lists and tables are drawn by the style sheet (.checks, .tbl .y in global.css).
 export const slot = (name, html) => `<i hidden data-ps="${name}"></i>${html}<i hidden data-pe="${name}"></i>`;
 export const SLOT_RE = /<i hidden data-ps="([a-z]+(?:\.[a-z0-9-]+)*):(tr|en|de|fr|it|es)"><\/i>[\s\S]*?<i hidden data-pe="\1:\2"><\/i>/g;
 
@@ -330,7 +328,7 @@ export function pricingCards(plans, lang, contactHref) {
     const cta = p.custom
       ? `<a class="btn btn-ghost" href="${esc(contactHref)}">${T('Teklif isteyin', 'Get a quote')}</a>`
       : `<a class="btn${pop ? '' : ' btn-ghost'}" href="${panelUrl('/signup', lang)}" data-signup>${T('14 gün ücretsiz deneyin', 'Try free for 14 days')}</a>`;
-    return `<div class="plan card rv${pop ? ' pop' : ''}" style="--rd:${i * 70}ms">${pop ? `<span class="badge">${T('Önerilen', 'Recommended')}</span>` : ''}<h2>${esc(planName(p, lang))}</h2><p class="bl">${esc(planDesc(p, lang))}</p><div class="pbox"><div class="mo">${mPrice}<p class="per">${mPer}</p></div><div class="yr">${yPrice}<p class="per">${yPer}</p></div></div><ul class="checks">${keyPoints(p, lang).map((x) => `<li>${ICON(CHECK)}${esc(x)}</li>`).join('')}</ul>${cta}</div>`;
+    return `<div class="plan card rv${pop ? ' pop' : ''}" style="--rd:${i * 70}ms">${pop ? `<span class="badge">${T('Önerilen', 'Recommended')}</span>` : ''}<h2>${esc(planName(p, lang))}</h2><p class="bl">${esc(planDesc(p, lang))}</p><div class="pbox"><div class="mo">${mPrice}<p class="per">${mPer}</p></div><div class="yr">${yPrice}<p class="per">${yPer}</p></div></div><ul class="checks">${keyPoints(p, lang).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>${cta}</div>`;
   }).join('')}</div>`;
 }
 
@@ -350,9 +348,9 @@ export function taxNote(plans, lang) {
 
 export function compareTable(plans, lang) {
   const T = L(lang);
-  const tick = `${ICON(CHECK)}<span class="sr-only">${T('Var', 'Included')}</span>`;
+  const tick = `<span class="sr-only">${T('Var', 'Included')}</span>`;
   const no = `<span class="no"><span aria-hidden="true">—</span><span class="sr-only">${T('Yok', 'Not included')}</span></span>`;
-  const row = (label, cells, hint) => `<tr><th scope="row">${esc(label)}${hint ? `<span class="hint">${esc(hint)}</span>` : ''}</th>${cells.map((c) => `<td>${c}</td>`).join('')}</tr>`;
+  const row = (label, cells, hint) => `<tr><th scope="row">${esc(label)}${hint ? `<span class="hint">${esc(hint)}</span>` : ''}</th>${cells.map((c) => `<td${c === tick ? ' class="y"' : ''}>${c}</td>`).join('')}</tr>`;
   const rows = [];
   for (const [k, tr, en, htr, hen] of LIMIT_ROWS) {
     if (!plans.some((p) => p.limits[k] !== undefined)) continue;
@@ -384,12 +382,12 @@ export function extensionsTable(plans, lang) {
   const T = L(lang);
   const list = offeredExtensions(plans);
   if (!list.length) return '';
-  const tick = `${ICON(CHECK)}<span class="sr-only">${T('Dahil', 'Included')}</span>`;
+  const tick = `<span class="sr-only">${T('Dahil', 'Included')}</span>`;
   const buy = `<span class="buy">${T('Satın alınabilir', 'Available to buy')}</span>`;
   const no = `<span class="no"><span aria-hidden="true">—</span><span class="sr-only">${T('Sunulmuyor', 'Not offered')}</span></span>`;
   const rows = list.map((e) => {
     const cells = plans.map((p) => ({ included: tick, purchasable: buy }[stateOf(p, e.key)] ?? no));
-    return `<tr${e.package ? ' class="sub"' : ''}><th scope="row"><a href="${esc(marketUrl(e.key, lang))}">${esc(e.name[lang] ?? e.name.en)}</a></th>${cells.map((c) => `<td>${c}</td>`).join('')}</tr>`;
+    return `<tr${e.package ? ' class="sub"' : ''}><th scope="row"><a href="${esc(marketUrl(e.key, lang))}">${esc(e.name[lang] ?? e.name.en)}</a></th>${cells.map((c) => `<td${c === tick ? ' class="y"' : ''}>${c}</td>`).join('')}</tr>`;
   });
   return `<table class="tbl ext"><caption class="sr-only">${T('Paketlere dahil eklentiler', 'Extensions included in each plan')}</caption><thead><tr><th scope="col">${T('Eklenti', 'Extension')}</th>${plans.map((p) => `<th scope="col"${p.key === POPULAR ? ' class="pop"' : ''}>${esc(planName(p, lang))}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
 }

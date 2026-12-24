@@ -1,5 +1,6 @@
 ---
 title: "Alt İşleyenler"
+seoTitle: "Alt İşleyenler: sağlayıcılar ve konumları"
 description: "Messora'nın hizmeti sunmak için kullandığı alt işleyenler: barındırma, e-posta, yapay zekâ ve ödeme sağlayıcıları, konumları ve değişiklik bildirimi süreci."
 updated: 2026-12-08
 version: "1.5"

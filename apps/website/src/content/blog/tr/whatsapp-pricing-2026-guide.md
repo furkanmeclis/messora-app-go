@@ -26,7 +26,7 @@ API'nin kendisine yeniyseniz önce [WhatsApp Business API nedir?](/what-is-whats
 - **Meta ücretleri:** Meta'nın her teslim edilen mesaj için aldığı ücret. Hangi platformu kullanırsanız kullanın ödersiniz.
 - **Platform ücreti:** Gelen kutusu, kampanya ve otomasyon için kullandığınız yazılımın abonelik bedeli. Bu yazı yalnızca Meta ücretlerini anlatıyor.
 
-> Bu yazıdaki rakamlar 28 Kasım 2026 itibarıyla derlenmiştir. Meta fiyatlarını yılda dört kez güncelleyebiliyor. Karar vermeden önce mutlaka [Meta'nın resmi fiyat sayfasını](https://developers.facebook.com/docs/whatsapp/pricing) kontrol edin.
+> Bu yazıdaki rakamlar 28 Kasım 2026 itibarıyla derlenmiştir. Meta fiyatlarını yılda dört kez güncelleyebiliyor. Karar vermeden önce mutlaka [Meta'nın resmi fiyat sayfasını](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing) kontrol edin.
 
 ## Fiyatlandırma modeli: mesaj başı ücret
 

@@ -1,6 +1,6 @@
 ---
 title: "WhatsApp Business API nedir?"
-seoTitle: "WhatsApp Business API nedir? Fiyat ve başvuru rehberi"
+seoTitle: "WhatsApp Business API nedir? Fiyat ve başvuru"
 description: "WhatsApp Business API nedir, nasıl başvurulur, ne kadar tutar? 2026 Meta ücretleri, Cloud API gereksinimleri, mesaj limitleri ve şablon kuralları tek rehberde."
 updated: 2026-12-22
 faq:
@@ -129,7 +129,7 @@ WhatsApp Business API maliyeti iki parçadan oluşur.
 | Doğrulama | ≈ 0,0009 |
 | Servis (müşteriye cevap) | Numara başına ayda 1.000 ücretsiz; aşan kısım ücretli (1 Ekim 2026'dan beri) |
 
-Meta fiyatları yalnızca 1 Ocak, 1 Nisan, 1 Temmuz ve 1 Ekim'de değiştirebiliyor ve TRY fatura para birimleri arasında yok. Güncel fiyatları her zaman [Meta'nın resmi sayfasından](https://developers.facebook.com/docs/whatsapp/pricing) kontrol edin. TL hesap örnekleri için: [Meta WhatsApp ücretleri 2026 rehberi](/blog/whatsapp-pricing-2026-guide).
+Meta fiyatları yalnızca 1 Ocak, 1 Nisan, 1 Temmuz ve 1 Ekim'de değiştirebiliyor ve TRY fatura para birimleri arasında yok. Güncel fiyatları her zaman [Meta'nın resmi sayfasından](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing) kontrol edin. TL hesap örnekleri için: [Meta WhatsApp ücretleri 2026 rehberi](/blog/whatsapp-pricing-2026-guide).
 
 **2. Platform ücreti.** API'yi kullandığınız yazılımın aylık aboneliği. Ekip gelen kutusu, kampanya aracı, otomasyon ve yapay zeka bu katmanda gelir.
 

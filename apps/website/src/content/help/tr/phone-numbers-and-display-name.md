@@ -62,7 +62,7 @@ Kalite orta ya da düşük seviyeye inerse **Genel bakış** panosundaki **Uyar�
 Mesajlaşma limiti, 24 saatlik müşteri hizmeti penceresi dışında, kayan 24 saatlik süre içinde mesaj başlatabileceğiniz **tekil müşteri** sayısıdır. Limit Meta tarafından işletme portföyünüz için belirlenir; aynı portföydeki numaralar aynı limiti paylaşır.
 
 - Size yazan bir müşteriye 24 saat içinde verdiğiniz yanıtlar bu limite sayılmaz.
-- Meta, kaliteniz iyi kaldıkça ve gönderim hacminiz arttıkça limiti kademeli olarak yükseltir. Güncel kademeleri ve koşulları [Meta'nın mesajlaşma limitleri sayfasında](https://developers.facebook.com/docs/whatsapp/messaging-limits) bulabilirsiniz.
+- Meta, kaliteniz iyi kaldıkça ve gönderim hacminiz arttıkça limiti kademeli olarak yükseltir. Güncel kademeleri ve koşulları [Meta'nın mesajlaşma limitleri sayfasında](https://developers.facebook.com/documentation/business-messaging/whatsapp/messaging-limits) bulabilirsiniz.
 - Meta, yeni bağlanan bir numaranın limitini hemen bildirmeyebilir. Bildirene kadar kampanyalar günde en fazla **250 kişiye** gider; kalanlar bekler ve sonraki günlerde gönderilir. Size yazan müşterilere verdiğiniz yanıtlar bundan etkilenmez.
 - Kampanya sihirbazının kontrol adımındaki **Ön analiz**, gönderimin kalan limite sığıp sığmadığını gösterir.
 - Limit dolduğunda kampanya **Limit bekleniyor** durumuna geçer; kuyruktaki mesajlar yine gönderilir ve kampanya limit açıldığında kendiliğinden devam eder.
@@ -79,7 +79,7 @@ Görünen ad, müşterilerinizin WhatsApp'ta işletmeniz için gördüğü addı
 - Onaylanan ad, **Kanallar** sayfasındaki **Doğrulanmış ad** sütununda görünür.
 - Adı değiştirmek için Meta'da WhatsApp Manager'ı açın; yeni ad yeniden incelenir. Değişiklik onaylandıktan sonra **Eşitle** ile Messora'daki bilgiyi yenileyin.
 
-Ayrıntılı kurallar için [Meta'nın telefon numaraları belgelerine](https://developers.facebook.com/docs/whatsapp/cloud-api/phone-numbers) bakın.
+Ayrıntılı kurallar için [Meta'nın telefon numaraları belgelerine](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/phone-numbers) bakın.
 
 ## İşletme profili
 

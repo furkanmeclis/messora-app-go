@@ -1,5 +1,6 @@
 ---
 title: "Privacy policy"
+seoTitle: "Privacy policy del sito e del servizio"
 description: "Come sono protetti i dati personali sul sito e nel servizio WhatsApp Business API di Messora: ruoli, dati raccolti, misure di sicurezza e diritti."
 updated: 2026-12-08
 version: "1.6"

@@ -60,8 +60,9 @@ PORT=4321 RESEND_API_KEY=… FORMS_TO=… npm start
 
 `npm run build` checks `dist/`: every internal link and `#anchor` resolves, hreflang
 pairs link back, canonicals are pages, redirects point at pages, paths are English; the
-sitemaps list exactly the indexable pages under their canonical address; every indexable
-page can be reached by links and has its own title and description.
+sitemaps list exactly the indexable pages under their canonical address, each with the date
+its text last changed; every indexable page can be reached by links and has its own title
+(30 to 60 characters) and description (70 to 160).
 `npm run linkcheck:serve` starts the server on `dist/` and crawls it;
 `npm run linkcheck:crawl -- <url>` crawls a running server
 from `/`, `/en`, the sitemaps and the ad landing pages: every internal answer must be 200,
@@ -110,7 +111,7 @@ follow its brand rules on colour and clear space.
    ```yaml
    ---
    title: "Başlık (H1)"
-   seoTitle: "≤ 55 karakter <title>"
+   seoTitle: "20–50 karakter <title>"   # + " | Messora"
    description: "140–160 karakter meta açıklama"
    date: 2026-12-01
    updated: 2026-12-01
@@ -279,8 +280,12 @@ use the cross-domain linker for app.messora.tech.
 ## Search engines
 
 - `sitemap.xml` (index of pages, blog and help) is built from the pages' own canonical and
-  hreflang tags. `lastmod` is the date a page states (`updated` of articles, help and legal
-  texts); other pages have none. Change `updated` when a text really changes.
+  hreflang tags. `lastmod` is the date a page states as `dateModified`: `updated` of articles,
+  help and legal texts, `src/data/dates.ts` for the other pages. Change it when a text really
+  changes; never take it from the build.
+- Titles are 30 to 60 characters with the " | Messora" suffix and descriptions 70 to 160, in
+  every language; the build fails otherwise. Where a heading is too short or too long for a
+  title, set `seoTitle` (front matter, or `src/data/meta.ts`).
 - The sitemap is submitted in Search Console (property `sc-domain:messora.tech`).
 - `robots.txt` lets every crawler in (only `/api/` is closed) and names the AI crawlers
   (GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-User, PerplexityBot,

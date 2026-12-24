@@ -41,7 +41,7 @@ Aşağıdaki süreçler **Meta'ya bağlıdır ve {{marka}}'nın kontrolü dış�
 - mesajlaşma limitleri (tier) ve kalite puanı,
 - Meta ücretlerinin tahsili.
 
-Bu süreçlerin sonuçlanma süresi Meta tarafından belirlenir. Meta süreçlerindeki gecikmeler, {{marka}} hizmetinin ifa edilmediği anlamına gelmez; bu süreçlerde size panel ve destek kanallarımız üzerinden yol gösteririz. Meta'nın resmi belgeleri: [developers.facebook.com/docs/whatsapp](https://developers.facebook.com/docs/whatsapp).
+Bu süreçlerin sonuçlanma süresi Meta tarafından belirlenir. Meta süreçlerindeki gecikmeler, {{marka}} hizmetinin ifa edilmediği anlamına gelmez; bu süreçlerde size panel ve destek kanallarımız üzerinden yol gösteririz. Meta'nın resmi belgeleri: [developers.facebook.com/docs/whatsapp](https://developers.facebook.com/documentation/business-messaging/whatsapp/overview).
 
 ## 5. Hizmetin sürekliliği
 

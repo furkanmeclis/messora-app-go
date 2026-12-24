@@ -23,7 +23,7 @@ const { d } = Astro.props;
         <p class="eyebrow">{d.eyebrow}</p>
         <h1>{d.h1}</h1>
         <p class="lead">{d.lead}</p>
-        <ul class="checks" style="margin-top:24px">{d.points.map((p) => <li><Icon name="check" />{p}</li>)}</ul>
+        <ul class="checks" style="margin-top:24px">{d.points.map((p) => <li>{p}</li>)}</ul>
         <div class="actions" style="margin-top:28px">
           <a class="btn btn-lg" href={appUrls('tr').signup} data-signup>14 gün ücretsiz deneyin<Icon name="arrow-right" /></a>
         </div>

@@ -52,9 +52,9 @@ Bu Kullanım Koşulları ve Hizmet Sözleşmesi ("**Sözleşme**"), {{marka}} ya
 Müşteri, WhatsApp Business Platformu'nu kullanırken Meta'nın yürürlükteki tüm koşul ve politikalarına uymayı kabul eder. Bunlar başta olmak üzere:
 
 - WhatsApp Business Koşulları ve Meta'nın ilgili ticari koşulları,
-- [WhatsApp Business Messaging Policy](https://business.whatsapp.com/policy) (WhatsApp Business Mesajlaşma Politikası),
+- [WhatsApp Business Messaging Policy](https://whatsappbusiness.com/policy/) (WhatsApp Business Mesajlaşma Politikası),
 - WhatsApp Commerce Policy (WhatsApp Ticaret Politikası),
-- Meta'nın şablon mesaj, mesaj kategorisi, ücretlendirme ve kalite kuralları ([developers.facebook.com](https://developers.facebook.com/docs/whatsapp)).
+- Meta'nın şablon mesaj, mesaj kategorisi, ücretlendirme ve kalite kuralları ([developers.facebook.com](https://developers.facebook.com/documentation/business-messaging/whatsapp/overview)).
 
 Meta politikalarının ihlali nedeniyle Meta'nın Müşterinin hesabını, numarasını veya şablonlarını kısıtlaması, askıya alması ya da kapatması {{marka}}'nın sorumluluğunda değildir. Hizmet; 24 saatlik müşteri hizmetleri penceresi dışında serbest metin gönderilmesini engelleme, abonelikten çıkan kişilere gönderim yapmama ve kalite uyarılarında kampanyaları durdurma gibi yardımcı kontroller içerir. Bu kontroller Müşterinin uyum yükümlülüğünü ortadan kaldırmaz.
 

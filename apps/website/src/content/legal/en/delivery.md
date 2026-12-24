@@ -43,7 +43,7 @@ The following processes **depend on Meta and are outside {{marka}}'s control:**
 - messaging limits (tiers) and quality rating,
 - collection of Meta fees.
 
-The time these processes take is determined by Meta. Delays in Meta's processes do not mean that the {{marka}} service has not been performed; we guide you through these processes via the panel and our support channels. Meta's official documentation: [developers.facebook.com/docs/whatsapp](https://developers.facebook.com/docs/whatsapp).
+The time these processes take is determined by Meta. Delays in Meta's processes do not mean that the {{marka}} service has not been performed; we guide you through these processes via the panel and our support channels. Meta's official documentation: [developers.facebook.com/docs/whatsapp](https://developers.facebook.com/documentation/business-messaging/whatsapp/overview).
 
 ## 5. Continuity of the Service
 

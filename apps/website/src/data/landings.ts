@@ -46,7 +46,7 @@ export const landings: Record<string, LandingData> = {
   'whatsapp-chatbot': {
     ...common,
     path: '/lp/whatsapp-chatbot',
-    title: 'WhatsApp chatbot — yapay zekâ ajanı, insana devirle',
+    title: 'WhatsApp chatbot — insana devreden yapay zekâ',
     description: 'WhatsApp chatbot yerine ekibin yanında çalışan AI ajanı: sık soruları yanıtlar, bilgileri toplar, emin olmadığında temsilciye devreder. 14 gün ücretsiz.',
     eyebrow: 'WhatsApp yapay zekâ ajanı',
     h1: 'WhatsApp chatbot’tan fazlası: emin olmadığında ekibe devreden AI.',
@@ -62,7 +62,7 @@ export const landings: Record<string, LandingData> = {
   'whatsapp-crm': {
     ...common,
     path: '/lp/whatsapp-crm',
-    title: 'WhatsApp CRM — kişiler, etiketler ve ekip gelen kutusu',
+    title: 'WhatsApp CRM — kişiler ve ekip gelen kutusu',
     description: 'WhatsApp CRM: kişileri etiketleyin, segmentleyin, konuşmaları ekibe atayın. API ve imzalı webhook’larla kendi sisteminize bağlayın. 14 gün ücretsiz.',
     eyebrow: 'WhatsApp CRM',
     h1: 'WhatsApp CRM: her müşteri, geçmişiyle ve izniyle tek yerde.',

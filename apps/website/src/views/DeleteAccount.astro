@@ -8,6 +8,7 @@ import PageHero from '../components/PageHero.astro';
 import Icon from '../components/Icon.astro';
 import type { Lang } from '../data/types';
 import { meta } from '../data/meta';
+import { pageDates } from '../data/dates';
 import { staticRoutes, legalRoutes } from '../data/routes';
 import { t } from '../i18n/ui';
 import { r } from '../lib/site';
@@ -20,7 +21,7 @@ const m = meta.deleteAccount[lang];
 const crumbs = [{ name: u.footer.legal, path: r(lang, 'legal') }, { name: m.title, path: r(lang, 'deleteAccount') }];
 const GRACE = 30;
 ---
-<Base lang={lang} title={m.title} description={m.description} path={r(lang, 'deleteAccount')} alt={staticRoutes.deleteAccount} crumbs={crumbs}>
+<Base lang={lang} updated={pageDates.deleteAccount} title={m.seoTitle ?? m.title} description={m.description} path={r(lang, 'deleteAccount')} alt={staticRoutes.deleteAccount} crumbs={crumbs}>
   <PageHero lang={lang} eyebrow={m.eyebrow} crumbs={crumbs}
     title={T('Messora hesabınızı nasıl silersiniz?', 'How to delete your Messora account')}
     lead={T('Hesabınızı istediğiniz zaman web panelinden ya da iPhone ve Android için Messora uygulamasından kendiniz silebilirsiniz. Hesap {0} günlük bekleme süresinin sonunda silinir; bu süre içinde yeniden giriş yaparsanız silme iptal edilir.', 'You can delete your account yourself at any time, in the web panel or in the Messora app for iPhone and Android. The account is erased at the end of a {0}-day grace period; signing in again during it cancels the deletion.', GRACE)} />

@@ -179,11 +179,11 @@
     "slug": "iys-scope-and-checks",
     "tr": {
       "title": "İYS: neyin, ne zaman kontrol edildiği",
-      "description": "Messora'nın İYS eklentisi yalnızca Türkiye'deki müşterilerin +90 numaralarına giden pazarlama şablonlarında çalışır. Ne zaman İYS'ye sorulduğunu, retlerin nasıl bildirildiğini ve neyi yapmadığını öğrenin."
+      "description": "İYS kontrolü yalnızca Türkiye'deki müşterilerin +90 numaralarına giden pazarlama şablonlarında çalışır. İYS'ye ne zaman sorulur, retler nasıl bildirilir?"
     },
     "en": {
       "title": "İYS: what is checked, and when",
-      "description": "Messora's İYS extension works only on marketing templates to the +90 numbers of customers in Türkiye. Learn when İYS is asked, how opt-outs are reported and what Messora does not do."
+      "description": "İYS checks in Messora cover only marketing templates to the +90 numbers of customers in Türkiye: when İYS is asked, how opt-outs are reported and the limits."
     }
   },
   {

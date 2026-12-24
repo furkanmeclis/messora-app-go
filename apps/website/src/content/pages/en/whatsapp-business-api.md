@@ -1,6 +1,6 @@
 ---
 title: "What is the WhatsApp Business API?"
-seoTitle: "What is the WhatsApp Business API? Pricing and setup"
+seoTitle: "What is the WhatsApp Business API? Cost and setup"
 description: "What the WhatsApp Business API is, how to apply and what it costs in 2026: Meta fees, Cloud API requirements, messaging limits and template rules in one guide."
 updated: 2026-12-22
 faq:
@@ -94,7 +94,7 @@ It's about how you use WhatsApp more than company size. Consider the API if:
 | Authentication | Every delivered message; usually much cheaper than marketing |
 | Service (replies) | 1,000 free per number per month; charged above that since 1 October 2026 |
 
-Meta changes rates only on 1 January, 1 April, 1 July and 1 October. Check [Meta's pricing page](https://developers.facebook.com/docs/whatsapp/pricing) for the rates of your country, and see our [WhatsApp pricing guide](/en/blog/whatsapp-pricing-2026-guide) for worked examples.
+Meta changes rates only on 1 January, 1 April, 1 July and 1 October. Check [Meta's pricing page](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing) for the rates of your country, and see our [WhatsApp pricing guide](/en/blog/whatsapp-pricing-2026-guide) for worked examples.
 
 **2. Platform fees.** The subscription for the software you use the API through: inbox, campaigns, automations and AI.
 

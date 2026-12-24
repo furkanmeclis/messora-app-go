@@ -6,6 +6,7 @@ import Icon from '../components/Icon.astro';
 import FormBlock from '../components/FormBlock.astro';
 import type { Lang, IconName } from '../data/types';
 import { meta } from '../data/meta';
+import { pageDates } from '../data/dates';
 import { staticRoutes } from '../data/routes';
 import { t } from '../i18n/ui';
 import { r } from '../lib/site';
@@ -26,7 +27,7 @@ const who: { i: IconName; h: string; p: string }[] = T([
   { i: 'users', h: 'Consultants and referrers', p: 'Refer businesses moving to WhatsApp to us, and plan the setup together.' },
 ]);
 ---
-<Base lang={lang} title={m.title} description={m.description} path={r(lang, 'partners')} alt={staticRoutes.partners} crumbs={crumbs}>
+<Base lang={lang} updated={pageDates.partners} title={m.title} description={m.description} path={r(lang, 'partners')} alt={staticRoutes.partners} crumbs={crumbs}>
   <PageHero lang={lang} eyebrow={m.eyebrow} crumbs={crumbs}
     title={T('Müşterilerinize WhatsApp API’yi birlikte kuralım.', 'Let’s bring the WhatsApp API to your clients together.')}
     lead={T('İş ortaklığı programımızı ilk ortaklarımızla birlikte şekillendiriyoruz. Koşulları — komisyon, indirim, ortak destek — başvurunuzu aldıktan sonra sizinle konuşarak belirliyoruz.', 'We are shaping our partner programme with our first partners. Terms — commission, discounts, shared support — are agreed with you after we receive your application.')} />

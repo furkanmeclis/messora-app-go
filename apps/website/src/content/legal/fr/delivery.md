@@ -43,7 +43,7 @@ Les processus suivants **dépendent de Meta et échappent au contrôle de {{mark
 - les limites d’envoi (paliers) et l’évaluation de la qualité,
 - la perception des frais Meta.
 
-La durée de ces processus est déterminée par Meta. Les retards dans les processus de Meta ne signifient pas que le service {{marka}} n’a pas été exécuté ; nous vous guidons dans ces processus par le panneau et nos canaux d’assistance. Documentation officielle de Meta : [developers.facebook.com/docs/whatsapp](https://developers.facebook.com/docs/whatsapp).
+La durée de ces processus est déterminée par Meta. Les retards dans les processus de Meta ne signifient pas que le service {{marka}} n’a pas été exécuté ; nous vous guidons dans ces processus par le panneau et nos canaux d’assistance. Documentation officielle de Meta : [developers.facebook.com/docs/whatsapp](https://developers.facebook.com/documentation/business-messaging/whatsapp/overview).
 
 ## 5. Continuité du Service
 

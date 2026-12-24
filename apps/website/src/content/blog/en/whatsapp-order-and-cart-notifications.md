@@ -1,7 +1,7 @@
 ---
 title: "WhatsApp order and cart notifications for online stores"
 seoTitle: "WhatsApp order and cart notifications"
-description: "WhatsApp order confirmations, shipping updates and abandoned cart messages for your store: the right category, consent, timing, sample templates and WooCommerce."
+description: "WhatsApp order confirmations, shipping updates and abandoned cart messages for your store: category, consent, timing, sample templates and WooCommerce."
 date: 2026-12-23
 updated: 2026-12-23
 translationKey: "ecommerce-notifications"

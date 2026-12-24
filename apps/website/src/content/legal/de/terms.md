@@ -1,5 +1,6 @@
 ---
 title: "Nutzungsbedingungen"
+seoTitle: "Nutzungsbedingungen für den Messora-Dienst"
 description: "Nutzungsbedingungen des WhatsApp-Business-API-Dienstes Messora: Konto, Testphase, Entgelte, Meta-Richtlinien, Daten, Haftungsbeschränkung und Kündigung."
 updated: 2026-12-09
 version: "1.3"
@@ -54,9 +55,9 @@ Diese deutsche Fassung dient nur der besseren Verständlichkeit; bei Abweichunge
 Bei der Nutzung der WhatsApp-Business-Plattform verpflichtet sich der Kunde, alle geltenden Bedingungen und Richtlinien von Meta einzuhalten, insbesondere:
 
 - die WhatsApp-Business-Nutzungsbedingungen und die zugehörigen kommerziellen Bedingungen von Meta,
-- die [WhatsApp Business Messaging Policy](https://business.whatsapp.com/policy),
+- die [WhatsApp Business Messaging Policy](https://whatsappbusiness.com/policy/),
 - die WhatsApp Commerce Policy,
-- die Regeln von Meta zu Vorlagennachrichten, Nachrichtenkategorien, Preisen und Qualität ([developers.facebook.com](https://developers.facebook.com/docs/whatsapp)).
+- die Regeln von Meta zu Vorlagennachrichten, Nachrichtenkategorien, Preisen und Qualität ([developers.facebook.com](https://developers.facebook.com/documentation/business-messaging/whatsapp/overview)).
 
 {{marka}} ist nicht verantwortlich, wenn Meta das Konto, die Nummer oder die Vorlagen des Kunden wegen eines Verstoßes gegen Meta-Richtlinien einschränkt, sperrt oder schließt. Der Dienst enthält unterstützende Kontrollen: Er blockiert beispielsweise Freitext außerhalb des 24-Stunden-Kundenservicefensters, sendet nicht an Personen, die sich abgemeldet haben, und stoppt Kampagnen bei Qualitätswarnungen. Diese Kontrollen heben die Pflicht des Kunden zur Einhaltung der Vorschriften nicht auf.
 

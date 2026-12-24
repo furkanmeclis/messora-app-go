@@ -70,6 +70,7 @@ export function footerLine(c, lang) {
   return `<span data-co-line="${lang}"${parts.length ? '' : ' hidden'}>${parts.join(' · ')}</span>`;
 }
 
+/** The spaces between label, value and rows keep them apart when the page is read as plain text. */
 /** The list of the company card: brand, website and privacy address always, the other fields when they are set. */
 export function cardList(c, lang) {
   const T = (tr, en) => phrase(lang, tr, en);
@@ -82,7 +83,7 @@ export function cardList(c, lang) {
     [T('KVKK başvuruları', 'Privacy requests'), null, '<a href="mailto:kvkk@messora.tech">kvkk@messora.tech</a>'],
     [T('Veri sorumlusu irtibat kişisi', 'Data controller contact'), c.temsilci],
   ].filter(([, v, html]) => v || html);
-  return `<dl data-co-card="${lang}">${rows.map(([l, v, html]) => `<div><dt>${esc(l)}</dt><dd>${html ?? esc(v)}</dd></div>`).join('')}</dl>`;
+  return `<dl data-co-card="${lang}">${rows.map(([l, v, html]) => `<div><dt>${esc(l)}</dt> <dd>${html ?? esc(v)}</dd></div>`).join(' ')}</dl>`;
 }
 
 const ORG_KEYS = ['legalName', 'address', 'telephone', 'taxID', 'identifier'];

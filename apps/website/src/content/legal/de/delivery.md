@@ -43,7 +43,7 @@ Die folgenden Vorgänge **hängen von Meta ab und liegen außerhalb der Kontroll
 - Nachrichtenlimits (Stufen) und Qualitätsbewertung,
 - Einzug der Meta-Gebühren.
 
-Wie lange diese Vorgänge dauern, bestimmt Meta. Verzögerungen bei Vorgängen von Meta bedeuten nicht, dass der Dienst {{marka}} nicht erbracht wurde; wir begleiten Sie bei diesen Vorgängen über das Panel und unsere Supportkanäle. Offizielle Dokumentation von Meta: [developers.facebook.com/docs/whatsapp](https://developers.facebook.com/docs/whatsapp).
+Wie lange diese Vorgänge dauern, bestimmt Meta. Verzögerungen bei Vorgängen von Meta bedeuten nicht, dass der Dienst {{marka}} nicht erbracht wurde; wir begleiten Sie bei diesen Vorgängen über das Panel und unsere Supportkanäle. Offizielle Dokumentation von Meta: [developers.facebook.com/docs/whatsapp](https://developers.facebook.com/documentation/business-messaging/whatsapp/overview).
 
 ## 5. Kontinuität des Dienstes
 

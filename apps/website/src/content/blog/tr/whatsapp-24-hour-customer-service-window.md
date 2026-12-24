@@ -92,7 +92,7 @@ Messora'nın [ekip gelen kutusu](/features/team-inbox) her konuşmanın üstünd
 
 ## Kaynaklar
 
-- [Meta: Sending messages, customer service windows](https://developers.facebook.com/docs/whatsapp/cloud-api/guides/send-messages)
+- [Meta: Sending messages, customer service windows](https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages)
 - [Meta: Pricing on the WhatsApp Business Platform](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing)
 
 Bu yazıdaki kurallar 23 Aralık 2026'da Meta'nın belgelerinden kontrol edildi. Meta bu kuralları değiştirebilir.

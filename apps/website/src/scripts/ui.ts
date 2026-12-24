@@ -251,6 +251,13 @@ idle(() => {
     const steps = [...story.querySelectorAll<HTMLElement>('[data-step]')];
     const vis = [...story.querySelectorAll<HTMLElement>('[data-vis]')];
     const dots = [...story.querySelectorAll<HTMLElement>('[data-dot]')];
+    // The page holds each picture once, in its step; beside the steps (wide screens) it stands in the stage.
+    const inline = [...story.querySelectorAll<HTMLElement>('[data-mock]')];
+    const pictures = inline.map((box) => box.firstElementChild!);
+    const wide = matchMedia('(min-width: 960.02px)');
+    const place = () => pictures.forEach((p, j) => (wide.matches ? vis[j] : inline[j]).append(p));
+    place();
+    wide.addEventListener('change', place);
     const set = (i: number) => {
       steps.forEach((s, j) => s.classList.toggle('on', j === i));
       vis.forEach((v, j) => v.classList.toggle('on', j === i));

@@ -52,7 +52,7 @@ const links = [['pricing', u.nav.pricing], ['security', u.nav.security], ['resou
                       <li><a class="mega-item" href={fPath(lang, f.key)}><span class:list={['mi', { ai: f.key === 'ai' }]}><Icon name={f.icon} /></span><span><strong>{f.nav}</strong><span class="d">{desc(f.key, f.summary)}</span></span></a></li>
                     ))}
                   </ul>
-                  <p class="mega-foot"><span>{T('Hepsi tek panelde, aynı veriye bakar.', 'All in one panel, on the same data.')}</span><a class="link-arrow" href={r(lang, 'features')}>{u.nav.allFeatures}<Icon name="arrow-right" /></a></p>
+                  <p class="mega-foot"><span>{T('Hepsi tek panelde, aynı veriye bakar.', 'All in one panel, on the same data.')}</span><a class="link-arrow" href={r(lang, 'features')}>{u.nav.allFeatures}</a></p>
                 </div>
                 {ai && (
                   <a class="mega-feat" href={fPath(lang, 'ai')}>
@@ -64,7 +64,7 @@ const links = [['pricing', u.nav.pricing], ['security', u.nav.security], ['resou
                     <span class="chip ai">{who.ai}</span>
                     <strong>{ai.nav}</strong>
                     <span class="t">{T('Sık soruları yanıtlar, bilgileri kişi kartına yazar, emin olmadığında ekibe devreder.', 'Answers common questions, saves details to the contact card and hands over when unsure.')}</span>
-                    <span class="link-arrow">{u.learnMore}<Icon name="arrow-right" /></span>
+                    <span class="link-arrow">{u.learnMore}</span>
                   </a>
                 )}
               </div>
@@ -80,7 +80,7 @@ const links = [['pricing', u.nav.pricing], ['security', u.nav.security], ['resou
                       <li><a class="mega-item" href={sPath(lang, s.key)}><span class="mi"><Icon name={s.icon} /></span><span><strong>{s.nav}</strong><span class="d">{desc(s.key, s.summary)}</span></span></a></li>
                     ))}
                   </ul>
-                  <p class="mega-foot"><span>{T('Her sektör için akış ve şablon örnekleri.', 'Flows and template examples for each industry.')}</span><a class="link-arrow" href={r(lang, 'solutions')}>{u.nav.allSolutions}<Icon name="arrow-right" /></a></p>
+                  <p class="mega-foot"><span>{T('Her sektör için akış ve şablon örnekleri.', 'Flows and template examples for each industry.')}</span><a class="link-arrow" href={r(lang, 'solutions')}>{u.nav.allSolutions}</a></p>
                 </div>
                 <a class="mega-feat" href={r(lang, 'guide')}>
                   <span class="mf-vis" aria-hidden="true">
@@ -90,7 +90,7 @@ const links = [['pricing', u.nav.pricing], ['security', u.nav.security], ['resou
                   <span class="chip">{T('Rehber', 'Guide')}</span>
                   <strong>{u.nav.guide}</strong>
                   <span class="t">{T('Başvurudan şablon onayına, adım adım.', 'From applying to template approval, step by step.')}</span>
-                  <span class="link-arrow">{T('Rehberi okuyun', 'Read the guide')}<Icon name="arrow-right" /></span>
+                  <span class="link-arrow">{T('Rehberi okuyun', 'Read the guide')}</span>
                 </a>
               </div>
             </div>

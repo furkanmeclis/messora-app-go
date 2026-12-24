@@ -1,6 +1,6 @@
 ---
 title: "Getting started with Messora: sign-up, setup wizard and first steps"
-seoTitle: "Getting started with Messora"
+seoTitle: "Getting started with Messora: setup and first steps"
 description: "Create a Messora account, verify your e-mail, go through the setup wizard and sector suggestions, and learn the Overview dashboard, step by step."
 category: "start"
 order: 1

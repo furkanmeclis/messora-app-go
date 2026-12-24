@@ -1,5 +1,6 @@
 ---
 title: "Sub-processors"
+seoTitle: "Sub-processors: providers and locations"
 description: "The sub-processors Messora uses to provide its service: hosting, e-mail, AI and payment providers, where they are located and how changes are notified."
 updated: 2026-12-08
 version: "1.5"

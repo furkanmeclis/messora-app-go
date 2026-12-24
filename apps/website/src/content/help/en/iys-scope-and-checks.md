@@ -1,7 +1,7 @@
 ---
 title: "İYS: what is checked, and when"
 seoTitle: "İYS consent checks and scope | Messora"
-description: "Messora's İYS extension works only on marketing templates to the +90 numbers of customers in Türkiye. Learn when İYS is asked, how opt-outs are reported and what Messora does not do."
+description: "İYS checks in Messora cover only marketing templates to the +90 numbers of customers in Türkiye: when İYS is asked, how opt-outs are reported and the limits."
 category: "messaging"
 order: 6
 updated: 2026-12-22

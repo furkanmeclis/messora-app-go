@@ -43,7 +43,7 @@ I seguenti processi **dipendono da Meta e sono al di fuori del controllo di {{ma
 - limiti di messaggistica (livelli) e valutazione della qualità,
 - riscossione delle tariffe Meta.
 
-La durata di questi processi è determinata da Meta. I ritardi nei processi di Meta non significano che il servizio {{marka}} non sia stato eseguito; la guidiamo in questi processi tramite il pannello e i nostri canali di assistenza. Documentazione ufficiale di Meta: [developers.facebook.com/docs/whatsapp](https://developers.facebook.com/docs/whatsapp).
+La durata di questi processi è determinata da Meta. I ritardi nei processi di Meta non significano che il servizio {{marka}} non sia stato eseguito; la guidiamo in questi processi tramite il pannello e i nostri canali di assistenza. Documentazione ufficiale di Meta: [developers.facebook.com/docs/whatsapp](https://developers.facebook.com/documentation/business-messaging/whatsapp/overview).
 
 ## 5. Continuità del Servizio
 

@@ -7,6 +7,7 @@ import CtaBand from '../components/CtaBand.astro';
 import FaqList from '../components/FaqList.astro';
 import type { Lang, SolutionKey } from '../data/types';
 import { solutionPaths, appUrls } from '../data/routes';
+import { solutionDates } from '../data/dates';
 import { t } from '../i18n/ui';
 import { solution, feature, fPath, sPath, r } from '../lib/site';
 import { faqLd } from '../lib/schema';
@@ -22,7 +23,7 @@ const cat = { marketing: T('Pazarlama', 'Marketing'), utility: T('Hizmet bildiri
 const catCls = { marketing: 'coral', utility: '', authentication: 'gray' } as const;
 const fill = (b: string) => b.replace(/\{\{(\d+)\}\}/g, '<mark>{{$1}}</mark>');
 ---
-<Base lang={lang} title={s.seoTitle} description={s.seoDescription} path={path} alt={solutionPaths[k]} crumbs={crumbs} jsonLd={[faqLd(s.faq)]}>
+<Base lang={lang} updated={solutionDates[k]} title={s.seoTitle} description={s.seoDescription} path={path} alt={solutionPaths[k]} crumbs={crumbs} jsonLd={[faqLd(s.faq)]}>
   <PageHero lang={lang} eyebrow={s.eyebrow} title={s.h1} lead={s.lead} crumbs={crumbs}>
     <div class="actions">
       <a class="btn btn-lg" href={appUrls(lang).signup} data-signup>{u.trialLong}<Icon name="arrow-right" /></a>
@@ -35,7 +36,7 @@ const fill = (b: string) => b.replace(/\{\{(\d+)\}\}/g, '<mark>{{$1}}</mark>');
       <div class="sec-head"><p class="eyebrow">{T('Tanıdık sorunlar', 'Familiar problems')}</p><h2>{T('Bugün nerede tıkanıyor?', 'Where does it get stuck today?')}</h2></div>
       <div class="grid g3">
         {s.pains.map((p) => (
-          <div class="card rv"><h3>{p.title}</h3><p>{p.body}</p>{p.points && <ul class="checks" style="margin-top:14px">{p.points.map((x) => <li><Icon name="check" />{x}</li>)}</ul>}</div>
+          <div class="card rv"><h3>{p.title}</h3><p>{p.body}</p>{p.points && <ul class="checks" style="margin-top:14px">{p.points.map((x) => <li>{x}</li>)}</ul>}</div>
         ))}
       </div>
     </div>
@@ -89,7 +90,7 @@ const fill = (b: string) => b.replace(/\{\{(\d+)\}\}/g, '<mark>{{$1}}</mark>');
       <div class="sec-head"><h2 style="font-size:clamp(1.4rem,2.4vw,1.9rem)">{T('Bu sektörde en çok kullanılan özellikler', 'Most used features in this industry')}</h2></div>
       <div class="grid g4">
         {s.features.map((fk) => { const x = feature(lang, fk); return (
-          <a class="card" href={fPath(lang, fk)}><span class:list={['ibox', { ai: fk === 'ai' }]}><Icon name={x.icon} /></span><h3>{x.nav}</h3><span class="more">{u.learnMore}<Icon name="arrow-right" /></span></a>
+          <a class="card" href={fPath(lang, fk)}><span class:list={['ibox', { ai: fk === 'ai' }]}><Icon name={x.icon} /></span><h3>{x.nav}</h3><span class="more">{u.learnMore}</span></a>
         ); })}
       </div>
     </div>
