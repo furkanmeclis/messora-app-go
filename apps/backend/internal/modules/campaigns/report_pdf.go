@@ -652,11 +652,6 @@ func (p *reportPDF) cost() {
 	for _, c := range a.CostBreakdown {
 		rows = append(rows, []string{l.name(c.Category) + " · " + l.name(c.Type), l.num(c.Messages), l.money(c.Cost, c.Currency)})
 	}
-	for _, x := range a.AICost {
-		if x.OwnRequests > 0 {
-			rows = append(rows, []string{l.t("Yapay zekâ", "AI"), l.num(x.OwnRequests), l.money(x.Cost, x.Currency)})
-		}
-	}
 	total := a.TotalCost
 	if total == "" {
 		total = a.CostEstimate

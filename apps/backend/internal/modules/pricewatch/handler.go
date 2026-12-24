@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"slices"
 	"time"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
@@ -49,11 +50,13 @@ func (h *Handler) RunPlatformPriceChecks(w http.ResponseWriter, r *http.Request)
 		if err != nil {
 			break
 		}
-		if h.svc.url(Source(s)) == "" {
+		// The known source, never the request's own text: it is logged.
+		i := slices.Index(Sources, Source(s))
+		if i < 0 {
 			err = apperr.Validation("sources", "Choose meta, openai, anthropic or gemini.")
 			break
 		}
-		err = h.svc.Check(r.Context(), Source(s))
+		err = h.svc.Check(r.Context(), Sources[i])
 	}
 	h.overview(w, r, err)
 }

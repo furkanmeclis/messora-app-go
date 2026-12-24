@@ -231,6 +231,28 @@ export function TechProviderForm({ config: c }: { config: Config }) {
                 </CardContent>
             </Card>
 
+            <Card data-testid="tp-own-app">
+                <CardHeader>
+                    <CardTitle>{t('platform.techProvider.ownApp')}</CardTitle>
+                    <CardDescription>
+                        {t('platform.techProvider.ownAppHint')}
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Label className="flex items-center gap-3 font-normal">
+                        <Switch
+                            data-testid="tp-own-app-enabled"
+                            checked={c.own_app_enabled}
+                            disabled={pending}
+                            onCheckedChange={(v) =>
+                                save({ own_app_enabled: v })
+                            }
+                        />
+                        {c.own_app_enabled ? t('common.on') : t('common.off')}
+                    </Label>
+                </CardContent>
+            </Card>
+
             <Card>
                 <CardHeader>
                     <CardTitle>{t('platform.techProvider.app')}</CardTitle>

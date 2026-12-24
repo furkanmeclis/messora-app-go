@@ -445,6 +445,9 @@ const platform: Messages['platform'] = {
         description:
             'Die eigene Meta-App von Messora, mit der Unternehmen WhatsApp über Embedded Signup („Mit Meta verbinden“) verbinden.',
         switch: 'Mit Meta verbinden',
+        ownApp: 'Eigene Meta-App der Firma',
+        ownAppHint:
+            'Wenn aktiv, können Firmen sich auch manuell mit einer eigenen Meta-App verbinden. Wenn aus, werden neue Nummern nur über Meta verbunden; bereits verbundene Nummern funktionieren weiter.',
         switchHint:
             'Wenn aktiviert, sieht jedes Unternehmen „Mit Meta verbinden“. Schalten Sie es erst ein, nachdem Meta Messora als Tech Provider genehmigt hat. Das Ausschalten stoppt auch die Ereignisse der auf diesem Weg verbundenen Unternehmen.',
         ready: 'Eingerichtet',

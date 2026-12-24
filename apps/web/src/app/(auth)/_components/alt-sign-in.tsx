@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { AlertCircle, Fingerprint } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import { useT } from '@/i18n/client';
 import type { SignupAttribution } from '@/lib/attribution';
 import {
@@ -167,32 +168,41 @@ export function OAuthButtons({
  * the browser's own dialog.
  */
 export function PasskeySignIn({
-    platform = false,
     next = '/',
     workspace,
 }: {
-    platform?: boolean;
     next?: string;
     workspace?: string;
 }) {
     const t = useT();
     const [error, setError] = useState<string | null>(null);
     const [pending, startTransition] = useTransition();
+    // Busy from the authenticator's answer until the panel is there.
+    const [opening, setOpening] = useState(false);
     const conditional = useRef<AbortController | null>(null);
 
     const finish = async (
         ceremony: string,
         credential: Record<string, unknown>,
     ) => {
-        const r = await finishPasskeyLoginAction(
-            platform,
-            ceremony,
-            credential,
-            next,
-            workspace,
-        );
-        // A success redirects; only failures return.
-        if (r && !r.ok) setError(r.message ?? t('signin.passkey.failed'));
+        setError(null);
+        setOpening(true);
+        try {
+            const r = await finishPasskeyLoginAction(
+                ceremony,
+                credential,
+                next,
+                workspace,
+            );
+            if (r.ok) {
+                window.location.assign(r.data.to);
+                return;
+            }
+            setError(r.message ?? t('signin.passkey.failed'));
+        } catch {
+            setError(t('signin.passkey.failed'));
+        }
+        setOpening(false);
     };
 
     useEffect(() => {
@@ -200,7 +210,7 @@ export function PasskeySignIn({
         let stopped = false;
         void (async () => {
             if (!(await conditionalMediationAvailable()) || stopped) return;
-            const o = await startPasskeyLoginAction(platform);
+            const o = await startPasskeyLoginAction(false);
             if (!o.ok || stopped) return;
             const ctrl = new AbortController();
             conditional.current = ctrl;
@@ -215,11 +225,7 @@ export function PasskeySignIn({
                 // the button reports its own problems.
                 return;
             }
-            try {
-                if (cred) await finish(o.data.ceremony_token, cred);
-            } catch {
-                setError(t('signin.passkey.failed'));
-            }
+            if (cred) await finish(o.data.ceremony_token, cred);
         })();
         return () => {
             stopped = true;
@@ -236,7 +242,7 @@ export function PasskeySignIn({
                 return;
             }
             conditional.current?.abort();
-            const o = await startPasskeyLoginAction(platform);
+            const o = await startPasskeyLoginAction(false);
             if (!o.ok) {
                 setError(o.message ?? t('signin.passkey.failed'));
                 return;
@@ -268,11 +274,18 @@ export function PasskeySignIn({
                 type="button"
                 variant="outline"
                 className="h-11 w-full rounded-xl text-[15px]"
-                disabled={pending}
+                disabled={pending || opening}
+                aria-busy={pending || opening || undefined}
                 onClick={onClick}
             >
-                <Fingerprint aria-hidden />
-                {t('signin.passkey.button')}
+                {opening ? (
+                    <Spinner aria-hidden />
+                ) : (
+                    <Fingerprint aria-hidden />
+                )}
+                {opening
+                    ? t('signin.passkey.signingIn')
+                    : t('signin.passkey.button')}
             </Button>
         </div>
     );

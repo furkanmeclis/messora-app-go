@@ -438,6 +438,9 @@ const platform = {
         description:
             "Messora's own Meta app, with which companies connect WhatsApp through Embedded Signup (“Connect with Meta”).",
         switch: 'Connect with Meta',
+        ownApp: "The company's own Meta app",
+        ownAppHint:
+            'While on, companies can also connect by hand with a Meta app of their own. While off, new numbers connect only with “Connect with Meta”; connected numbers keep working.',
         switchHint:
             'When on, every company sees “Connect with Meta”. Turn it on only after Meta approved Messora as Tech Provider. Turning it off also stops the events of companies connected this way.',
         ready: 'Set up',

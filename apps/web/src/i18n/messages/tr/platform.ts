@@ -440,6 +440,9 @@ const platform: Messages['platform'] = {
         description:
             "Firmaların Embedded Signup ile (“Meta ile bağlan”) WhatsApp'ı bağladığı, Messora'nın kendi Meta uygulaması.",
         switch: 'Meta ile bağlan',
+        ownApp: 'Firmanın kendi Meta uygulaması',
+        ownAppHint:
+            'Açıkken firmalar kendi Meta uygulamalarıyla elle de bağlanabilir. Kapalıyken yeni numaralar yalnızca “Meta ile bağlan” ile bağlanır; bağlı numaralar çalışmaya devam eder.',
         switchHint:
             "Açıkken bütün firmalar “Meta ile bağlan”ı görür. Yalnızca Meta, Messora'yı Tech Provider olarak onayladıktan sonra açın. Kapatmak bu yolla bağlı firmaların olaylarını da durdurur.",
         ready: 'Hazır',

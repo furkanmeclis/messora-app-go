@@ -448,6 +448,9 @@ const platform: Messages['platform'] = {
         description:
             'La aplicación de Meta propia de Messora, con la que las empresas conectan WhatsApp mediante el registro insertado («Conectar con Meta»).',
         switch: 'Conectar con Meta',
+        ownApp: 'App de Meta de la empresa',
+        ownAppHint:
+            'Si está activado, las empresas también pueden conectarse manualmente con su propia app de Meta. Si no, los números nuevos solo se conectan a través de Meta; los números ya conectados siguen funcionando.',
         switchHint:
             'Cuando está activado, todas las empresas ven «Conectar con Meta». Actívelo solo después de que Meta haya aprobado a Messora como Tech Provider. Al desactivarlo también se detienen los eventos de las empresas conectadas de esta forma.',
         ready: 'Configurado',
