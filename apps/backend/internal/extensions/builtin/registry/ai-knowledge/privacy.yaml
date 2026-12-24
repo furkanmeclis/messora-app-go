@@ -1,0 +1,18 @@
+# The data declaration of the AI knowledge base: content the company chooses,
+# read and kept by Messora. This version sends none of it to an AI provider.
+# Texts are locale keys (locales/*.json).
+version: 1
+role: privacy.role
+flows:
+  - id: read_websites
+    direction: third_party_to_messora
+    data: [website.pages]
+    purpose: privacy.purpose.read_websites
+    trigger: on_request
+    destination: { party: customer_chosen, location: privacy.location.your_websites }
+    optional: true
+stored_by_messora:
+  - { data: [knowledge.sources, knowledge.texts, knowledge.files], form: plain, retention: until_uninstalled, purpose: privacy.purpose.stored }
+not_done: [privacy.not.ai_provider, privacy.not.sell, privacy.not.train]
+responsibility: privacy.responsibility
+subprocessor: false

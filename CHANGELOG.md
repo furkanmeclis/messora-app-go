@@ -8,6 +8,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **AI knowledge base** (docs/KNOWLEDGE.md), a free Market extension for
+  workspaces with AI agents: add websites (one page or a whole site, with a
+  preview), PDF, DOCX, TXT and MD files, and questions with answers, typed or
+  imported from CSV. The panel shows each source's state, the text that was
+  read and what went wrong. Limits come from the plan. The AI answers from
+  this content with the next step.
 - **Departments › Your own system** (before: "External classifier") leads a
   company's developer through connecting its own routing service: examples
   built from the form and the company's department codes, sample services in

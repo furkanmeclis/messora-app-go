@@ -50,6 +50,9 @@ const apiKeys: Messages['apiKeys'] = {
     },
     /** What each permission allows; the same keys as the API's catalogue. */
     permissions: {
+        'knowledge.read': 'KI-Wissensdatenbank ansehen',
+        'knowledge.manage':
+            'Quellen der KI-Wissensdatenbank hinzufügen, aktualisieren und löschen',
         'iys.read':
             'İYS-Einstellungen, Widerspruchsmeldungen und Vorlagenprüfungen ansehen',
         'iys.manage':

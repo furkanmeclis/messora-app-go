@@ -36,6 +36,43 @@
    }
   }
  },
+ "ai-knowledge": {
+  "package": "ai-agents",
+  "free": true,
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#6D28D9\"/><g fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M31 22c-4-4-10-5-17-5v28c7 0 13 1 17 5 4-4 10-5 17-5V34\"/><path d=\"M31 22v28\"/><path d=\"M45 12l2 6 6 2-6 2-2 6-2-6-6-2 6-2z\"/></g></svg>",
+  "text": {
+   "tr": {
+    "name": "AI bilgi bankası",
+    "summary": "Yapay zekânıza web sitenizi, dosyalarınızı ve yanıtlarınızı verin.",
+    "description": "Yapay zekânızın bilmesi gerekenleri tek yerde toplayın: web siteniz, PDF, Word ve metin dosyalarınız, sorular ve verilmesini istediğiniz yanıtlar. Messora bunları okur, okuduğu metni size aynen gösterir ve web sitelerini istediğiniz sıklıkta yeniden okur. Bu sürüm içeriği hazırlar; AI profilleriniz bir sonraki sürümle bu içerikten yanıt vermeye başlar. Kaç kaynak, sayfa ve ne kadar metin tutabileceğiniz planınızdan gelir. AI ajanları eklentisi gerekir."
+   },
+   "en": {
+    "name": "AI knowledge base",
+    "summary": "Give your AI your website, files and answers.",
+    "description": "Collect what your AI should know in one place: your website, PDF, Word and text files, and questions with the answers you want given. Messora reads them, shows you exactly the text it read and reads websites again as often as you like. This version prepares the content; your AI profiles start answering from it with the next version. How many sources, pages and how much text you can keep comes from your plan. Needs AI agents."
+   },
+   "de": {
+    "name": "KI-Wissensdatenbank",
+    "summary": "Geben Sie Ihrer KI Ihre Website, Dateien und Antworten.",
+    "description": "Sammeln Sie an einem Ort, was Ihre KI wissen soll: Ihre Website, PDF-, Word- und Textdateien sowie Fragen mit den gewünschten Antworten. Messora liest sie, zeigt Ihnen genau den gelesenen Text und liest Websites so oft neu, wie Sie möchten. Diese Version bereitet die Inhalte vor; Ihre KI-Profile antworten ab der nächsten Version daraus. Wie viele Quellen, Seiten und wie viel Text Sie speichern können, bestimmt Ihr Tarif. Benötigt KI-Agenten."
+   },
+   "fr": {
+    "name": "Base de connaissances IA",
+    "summary": "Donnez à votre IA votre site, vos fichiers et vos réponses.",
+    "description": "Réunissez au même endroit ce que votre IA doit savoir : votre site web, vos fichiers PDF, Word et texte, et des questions avec les réponses à donner. Messora les lit, vous montre exactement le texte lu et relit les sites aussi souvent que vous le souhaitez. Cette version prépare le contenu ; vos profils IA y puiseront leurs réponses à partir de la prochaine version. Le nombre de sources et de pages et la quantité de texte dépendent de votre forfait. Nécessite Agents IA."
+   },
+   "it": {
+    "name": "Base di conoscenza IA",
+    "summary": "Dai alla tua IA il tuo sito, i file e le risposte.",
+    "description": "Raccogli in un solo posto ciò che la tua IA deve sapere: il sito web, i file PDF, Word e di testo, e le domande con le risposte da dare. Messora li legge, ti mostra esattamente il testo letto e rilegge i siti con la frequenza che preferisci. Questa versione prepara i contenuti; i tuoi profili IA inizieranno a rispondere da questi con la prossima versione. Il numero di fonti e pagine e la quantità di testo dipendono dal tuo piano. Richiede Agenti IA."
+   },
+   "es": {
+    "name": "Base de conocimiento de IA",
+    "summary": "Dale a tu IA tu web, tus archivos y tus respuestas.",
+    "description": "Reúne en un solo lugar lo que tu IA debe saber: tu sitio web, archivos PDF, Word y de texto, y preguntas con las respuestas que quieres dar. Messora los lee, te muestra exactamente el texto leído y vuelve a leer los sitios con la frecuencia que quieras. Esta versión prepara el contenido; tus perfiles de IA empezarán a responder a partir de él en la próxima versión. El número de fuentes y páginas y la cantidad de texto dependen de tu plan. Requiere Agentes de IA."
+   }
+  }
+ },
  "mcp": {
   "package": null,
   "free": false,

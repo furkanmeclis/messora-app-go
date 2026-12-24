@@ -46,6 +46,9 @@ const apiKeys: Messages['apiKeys'] = {
     },
     /** What each permission allows; the same keys as the API's catalogue. */
     permissions: {
+        'knowledge.read': 'AI bilgi bankasını görüntüleme',
+        'knowledge.manage':
+            'AI bilgi bankası kaynaklarını ekleme, yenileme ve silme',
         'iys.read':
             'İYS ayarlarını, ret bildirimlerini ve şablon kontrollerini görme',
         'iys.manage':

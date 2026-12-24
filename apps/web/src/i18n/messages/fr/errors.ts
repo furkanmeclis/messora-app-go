@@ -451,6 +451,7 @@ const errors: Messages['errors'] = {
         'Le département a déjà eu des conversations ou des tickets ; archivez-le plutôt.',
     IYS_EXTENSION_REQUIRED:
         'Les modèles marketing vers des numéros turcs (+90) nécessitent l’extension İYS ou un consentement marketing enregistré. Installez İYS (gratuit) ou envoyez uniquement aux personnes ayant consenti.',
+    KNOWLEDGE_READING: 'Cette source est déjà en cours de lecture.',
     IYS_REFUSED:
         'Selon l’İYS, ce numéro a refusé les messages marketing (RET).',
     IYS_UNAVAILABLE:

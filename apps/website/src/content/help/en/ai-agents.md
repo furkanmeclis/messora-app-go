@@ -46,7 +46,7 @@ On the **AI profiles** page, click **New profile**. Each number has at most one 
 
 ### Instructions
 
-The **Instructions (system prompt)** field is the agent's source of knowledge: who it is, what it knows about the business (products, pricing policy, opening hours, return terms, frequent questions) and its tone. There is no separate document upload; write everything the agent needs to know here. Messora adds the platform rules itself, such as handoff, disclosure and information collection.
+The **Instructions (system prompt)** field is the agent's source of knowledge: who it is, what it knows about the business (products, pricing policy, opening hours, return terms, frequent questions) and its tone. Write everything the agent needs to know here; the [AI knowledge base](/en/help/ai-knowledge-base) already collects your website and files, and agents start answering from them with its next version. Messora adds the platform rules itself, such as handoff, disclosure and information collection.
 
 Format the text with headings, lists and bold in the **Editor** view, or write it plainly in the **Markdown text** view. Headings and short lists help the agent follow long instructions. Very long texts open in the Markdown view only.
 

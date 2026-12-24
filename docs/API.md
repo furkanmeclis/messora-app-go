@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-125 operations.
+138 operations.
 
 ## Messaging
 
@@ -202,6 +202,24 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | PUT | `/departments/{departmentId}/sla-policies` | Replace the department's SLA targets | `departments.manage` | 300/min per key |
 | GET | `/sla/report` | Missed targets per day, department and member | `departments.manage` | 300/min per key |
 | PUT | `/templates/{templateId}/departments` | Open a template to departments | `departments.manage` | 300/min per key |
+
+### AI knowledge base
+
+| Method | Path | Summary | Scope | Rate limit |
+|---|---|---|---|---|
+| GET | `/knowledge/sources` | Sources of the AI knowledge base, newest first | `knowledge.read` | 300/min per key |
+| POST | `/knowledge/sources` | Add a website or a list of questions | `knowledge.manage` | 300/min per key |
+| POST | `/knowledge/sources/preview` | What a website source would read | `knowledge.manage` | 300/min per key |
+| GET | `/knowledge/sources/{sourceId}` | One source | `knowledge.read` | 300/min per key |
+| PATCH | `/knowledge/sources/{sourceId}` | Change a source | `knowledge.manage` | 300/min per key |
+| DELETE | `/knowledge/sources/{sourceId}` | Delete a source | `knowledge.manage` | 300/min per key |
+| GET | `/knowledge/sources/{sourceId}/documents` | What was read from a source | `knowledge.read` | 300/min per key |
+| GET | `/knowledge/sources/{sourceId}/documents/{documentId}` | The whole text of one page, file or answer | `knowledge.read` | 300/min per key |
+| POST | `/knowledge/sources/{sourceId}/entries` | Add a question with its answer | `knowledge.manage` | 300/min per key |
+| PUT | `/knowledge/sources/{sourceId}/entries/{documentId}` | Change a question or its answer | `knowledge.manage` | 300/min per key |
+| DELETE | `/knowledge/sources/{sourceId}/entries/{documentId}` | Delete a question with its answer | `knowledge.manage` | 300/min per key |
+| POST | `/knowledge/sources/{sourceId}/refresh` | Read a source again now | `knowledge.manage` | 300/min per key |
+| GET | `/knowledge/usage` | What the knowledge base uses of the plan | `knowledge.read` | 300/min per key |
 
 ### Search
 

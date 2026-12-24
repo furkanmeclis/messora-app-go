@@ -23,7 +23,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
-import { formatBytes, formatPrice } from '@/lib/plan';
+import { formatBytes, formatPrice, isBytes } from '@/lib/plan';
 import {
     createBody,
     draftOf,
@@ -173,7 +173,7 @@ function Preview({ d }: { d: PlanDraft }) {
         const shown =
             v === 0
                 ? t('plans.unlimited')
-                : key === 'storage_bytes'
+                : isBytes(key)
                   ? formatBytes(v, lang)
                   : new Intl.NumberFormat(lang).format(v);
         return `${shown} · ${label}`;

@@ -1195,6 +1195,19 @@ const apiTexts: ApiTexts = {
         'invitation.accept': 'Invitation acceptée',
         'invitation.create': 'Invitation envoyée',
         'invitation.revoke': 'Invitation retirée',
+        'knowledge.entry_create': 'Question ajoutée à la base de connaissances',
+        'knowledge.entry_delete':
+            'Question de la base de connaissances supprimée',
+        'knowledge.entry_update':
+            'Question de la base de connaissances modifiée',
+        'knowledge.import': 'Questions importées dans la base de connaissances',
+        'knowledge.source_create': 'Source ajoutée à la base de connaissances',
+        'knowledge.source_delete':
+            'Source de la base de connaissances supprimée',
+        'knowledge.source_refresh':
+            'Source de la base de connaissances actualisée',
+        'knowledge.source_update':
+            'Source de la base de connaissances modifiée',
         'library.delete': 'Fichier de la médiathèque supprimé',
         'library.folder_create': 'Dossier de la médiathèque créé',
         'library.folder_delete': 'Dossier de la médiathèque retiré',

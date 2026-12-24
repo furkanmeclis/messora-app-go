@@ -10,6 +10,7 @@ import (
 	"syscall"
 
 	"github.com/furkanmeclis/messora-app-go/internal/app"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/knowledge/extract"
 	statuspage "github.com/furkanmeclis/messora-app-go/status"
 )
 
@@ -76,6 +77,10 @@ func main() {
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
 		}
+	case extract.Command:
+		// Internal: the worker reads one uploaded file in this child
+		// process (no settings, limited memory and time).
+		err = extract.Child(os.Args[2:])
 	case "search":
 		err = app.RunSearch(ctx, os.Args[2:])
 	case "purge":

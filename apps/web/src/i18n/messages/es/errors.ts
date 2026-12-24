@@ -452,6 +452,7 @@ const errors: Messages['errors'] = {
         'El departamento ya tuvo conversaciones o tickets; archívelo en su lugar.',
     IYS_EXTENSION_REQUIRED:
         'Las plantillas de marketing a números turcos (+90) requieren la extensión İYS o un consentimiento de marketing registrado. Instala İYS (gratis) o envía solo a quienes dieron su consentimiento.',
+    KNOWLEDGE_READING: 'Esta fuente ya se está leyendo.',
     IYS_REFUSED:
         'Según İYS, este número rechazó los mensajes de marketing (RET).',
     IYS_UNAVAILABLE:

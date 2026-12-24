@@ -390,6 +390,7 @@ const errors: Messages['errors'] = {
         'Departman görüşme ya da talep barındırdı; bunun yerine arşivleyin.',
     IYS_EXTENSION_REQUIRED:
         'Türkiye (+90) numaralarına pazarlama şablonu için İYS eklentisi ya da kayıtlı pazarlama izni gerekir. İYS’yi (ücretsiz) kurun ya da yalnızca izin verenlere gönderin.',
+    KNOWLEDGE_READING: 'Bu kaynak zaten okunuyor.',
     IYS_REFUSED: 'İYS’ye göre bu numara pazarlama mesajlarını reddetmiş (RET).',
     IYS_UNAVAILABLE:
         'İYS’ye ulaşılamadığı için pazarlama mesajı gönderilmedi. Biraz sonra yeniden deneyin.',

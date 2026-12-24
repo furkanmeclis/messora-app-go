@@ -289,6 +289,6 @@ export const config = {
         // mobile app's association files are served on every host as they
         // are: no sign-in redirect, no workspace host rules, never a
         // redirect (Apple and Google refuse one; docs/DEEP_LINKS.md).
-        '/((?!_next/static|_next/image|favicon.ico|robots.txt|bff/contact-imports|bff/media-upload|bff/library-upload|bff/template-sample|bff/support-upload|mcp-clients/|sw\\.js|push-sw\\.js|\\.well-known/assetlinks\\.json|\\.well-known/apple-app-site-association).*)',
+        '/((?!_next/static|_next/image|favicon.ico|robots.txt|bff/contact-imports|bff/media-upload|bff/library-upload|bff/knowledge-upload|bff/template-sample|bff/support-upload|mcp-clients/|sw\\.js|push-sw\\.js|\\.well-known/assetlinks\\.json|\\.well-known/apple-app-site-association).*)',
     ],
 };

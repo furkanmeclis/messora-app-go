@@ -1,0 +1,13 @@
+{
+  "name": "AI bilgi bankası",
+  "summary": "Yapay zekânıza web sitenizi, dosyalarınızı ve yanıtlarınızı verin.",
+  "description": "Yapay zekânızın bilmesi gerekenleri tek yerde toplayın: web siteniz, PDF, Word ve metin dosyalarınız, sorular ve verilmesini istediğiniz yanıtlar. Messora bunları okur, okuduğu metni size aynen gösterir ve web sitelerini istediğiniz sıklıkta yeniden okur. Bu sürüm içeriği hazırlar; AI profilleriniz bir sonraki sürümle bu içerikten yanıt vermeye başlar. Kaç kaynak, sayfa ve ne kadar metin tutabileceğiniz planınızdan gelir. AI ajanları eklentisi gerekir.",
+  "privacy.role": "Çalışma alanınızdaki verilerin sorumlusu sizsiniz; Messora, çalışma alanınızın geri kalanında olduğu gibi bu verileri sizin adınıza işler.",
+  "privacy.purpose.read_websites": "Messora, eklediğiniz web sitelerinin herkese açık sayfalarını eklediğinizde ve seçtiğiniz aralıklarla okur; sitenin robots.txt kurallarına uyar.",
+  "privacy.location.your_websites": "Yalnızca eklediğiniz web siteleri",
+  "privacy.purpose.stored": "Kaynaklarınız: web adresleri, oralardan okunan metin, dosyalarınız, sorularınız ve yanıtları. Kaynağı silene veya eklentiyi kaldırana kadar tutulur; eklentiyi kaldırmak hepsini siler.",
+  "privacy.not.ai_provider": "Bu sürüm bu içeriğin hiçbirini bir AI sağlayıcısına göndermez.",
+  "privacy.not.sell": "Messora verilerinizi asla satmaz ve reklam amacıyla paylaşmaz.",
+  "privacy.not.train": "Messora verilerinizi yapay zekâ modellerini eğitmek için kullanmaz.",
+  "privacy.responsibility": "Yalnızca kullanma hakkınız olan ve müşterilerinizin görebileceği içeriği ekleyin; kişisel veri, parola veya şirket içi belge eklemeyin. İçeriğin doğru ve güncel olmasından siz sorumlusunuz."
+}

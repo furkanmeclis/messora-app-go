@@ -398,6 +398,7 @@ const errors = {
         'The department has held conversations or tickets; archive it instead.',
     IYS_EXTENSION_REQUIRED:
         'Marketing templates to Turkish (+90) numbers need the İYS extension or recorded marketing consent. Install İYS (free) or send only to people who consented.',
+    KNOWLEDGE_READING: 'This source is being read already.',
     IYS_REFUSED: 'İYS shows that this number refused marketing messages (RET).',
     IYS_UNAVAILABLE:
         'İYS could not be reached, so the marketing message was not sent. Try again shortly.',

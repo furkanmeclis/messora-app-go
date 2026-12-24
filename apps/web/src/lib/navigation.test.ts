@@ -162,5 +162,6 @@ test('the assistant and the AI profiles are one group', () => {
     assert.deepEqual(ids(NAV.filter((i) => i.group === 'ai')), [
         'ai-assistant',
         'ai-profiles',
+        'ai-knowledge',
     ]);
 });

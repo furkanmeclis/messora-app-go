@@ -27,6 +27,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/departments"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/google"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/iys"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/knowledge"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/offers"
@@ -143,6 +144,7 @@ func RunWorker(ctx context.Context) error {
 	mux.HandleFunc(iys.TypeReportsTick, func(ctx context.Context, _ *asynq.Task) error {
 		return svc.iys.Tick(ctx)
 	})
+	registerKnowledge(mux, svc.knowledge)
 	mux.HandleFunc(offers.TypeTick, func(ctx context.Context, _ *asynq.Task) error {
 		n, err := svc.offers.Tick(ctx)
 		if n > 0 {
@@ -875,5 +877,24 @@ func widgetRefreshTrigger(next outbox.Publisher, client *asynq.Client, log *slog
 			}
 		}
 		return nil
+	})
+}
+
+// registerKnowledge handles the AI knowledge base's reads (docs/KNOWLEDGE.md).
+func registerKnowledge(mux *asynq.ServeMux, svc *knowledge.Service) {
+	mux.HandleFunc(knowledge.TypeRead, func(ctx context.Context, t *asynq.Task) error {
+		var p knowledge.ReadPayload
+		if err := json.Unmarshal(t.Payload(), &p); err != nil {
+			return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
+		}
+		return svc.Read(ctx, p)
+	})
+	mux.HandleFunc(knowledge.TypeTick, func(ctx context.Context, _ *asynq.Task) error { return svc.Tick(ctx) })
+	mux.HandleFunc(knowledge.TypeDeleteFiles, func(ctx context.Context, t *asynq.Task) error {
+		var p knowledge.FilesPayload
+		if err := json.Unmarshal(t.Payload(), &p); err != nil {
+			return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
+		}
+		return svc.DeleteFiles(ctx, p)
 	})
 }

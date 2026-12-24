@@ -190,6 +190,12 @@ var policies = map[string]Policy{
 	// schedule; the task and the 15-minute tick only wake the sender.
 	"iys:report":  {Default, 3},
 	"iys:reports": {Default, periodicMaxRetry},
+	// The AI knowledge base (docs/KNOWLEDGE.md): one source's read, a few
+	// minutes at a time (every page is saved on its own; the tick wakes a
+	// lost one), and the stored files of deleted sources.
+	"knowledge:read":         {Bulk, 3},
+	"knowledge:tick":         {Default, periodicMaxRetry},
+	"knowledge:delete_files": {Bulk, 10},
 }
 
 // campaignAware task types move to the Campaigns queue when their payload

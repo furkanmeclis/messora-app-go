@@ -45,6 +45,7 @@ const team: Messages['team'] = {
         contacts: 'Contatti',
         conversations: 'Conversazioni',
         extensions: 'Market',
+        knowledge: 'Base di conoscenza',
         library: 'Libreria',
         messages: 'Messaggi',
         partner: 'API Partner',
@@ -59,6 +60,8 @@ const team: Messages['team'] = {
     },
     /** What each permission allows (contacts.read → contacts_read). */
     permissions: {
+        knowledge_manage: 'Aggiungere, aggiornare ed eliminare fonti della base di conoscenza IA',
+        knowledge_read: 'Vedere la base di conoscenza IA',
         ai_manage:
             'Collegare fornitori IA, modificare prezzi, impostazioni e profili IA',
         ai_read: 'Vedere fornitori, modelli, prezzi e profili IA',

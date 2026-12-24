@@ -555,6 +555,46 @@ const ACTIONS: [string, string, string][] = [
         'İYS settings changed',
         'İYS ayarları değiştirildi',
     ],
+    [
+        'knowledge.entry_create',
+        'Knowledge base question added',
+        'Bilgi bankası sorusu eklendi',
+    ],
+    [
+        'knowledge.entry_delete',
+        'Knowledge base question deleted',
+        'Bilgi bankası sorusu silindi',
+    ],
+    [
+        'knowledge.entry_update',
+        'Knowledge base question changed',
+        'Bilgi bankası sorusu değiştirildi',
+    ],
+    [
+        'knowledge.import',
+        'Knowledge base questions imported',
+        'Bilgi bankası soruları içe aktarıldı',
+    ],
+    [
+        'knowledge.source_create',
+        'Knowledge base source added',
+        'Bilgi bankası kaynağı eklendi',
+    ],
+    [
+        'knowledge.source_delete',
+        'Knowledge base source deleted',
+        'Bilgi bankası kaynağı silindi',
+    ],
+    [
+        'knowledge.source_refresh',
+        'Knowledge base source refreshed',
+        'Bilgi bankası kaynağı yenilendi',
+    ],
+    [
+        'knowledge.source_update',
+        'Knowledge base source changed',
+        'Bilgi bankası kaynağı değiştirildi',
+    ],
     ['library.delete', 'Library file deleted', 'Kütüphane dosyası silindi'],
     [
         'library.folder_create',

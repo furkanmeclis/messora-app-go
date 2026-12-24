@@ -3,6 +3,7 @@ import {
     Bell,
     BellRing,
     BookUser,
+    BookOpenText,
     Bot,
     FileText,
     Handshake,
@@ -169,6 +170,16 @@ export const NAV: NavItem[] = [
         permission: 'ai.read',
         group: 'ai',
         extension: 'ai-agents',
+    },
+    {
+        // The AI knowledge base (docs/KNOWLEDGE.md).
+        id: 'ai-knowledge',
+        href: '/ai-knowledge',
+        label: 'nav.knowledge',
+        icon: BookOpenText,
+        permission: 'knowledge.read',
+        group: 'ai',
+        extension: 'ai-knowledge',
     },
     {
         // The provider programme's sub-customers (docs/PARTNERS.md "Panel").

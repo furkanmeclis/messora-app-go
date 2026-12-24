@@ -46,7 +46,7 @@ AI ayarlarını ve profilleri **Sahip**, **Yönetici** ve **Müdür** görebilir
 
 ### Talimatlar
 
-**Talimatlar (sistem promptu)** alanı ajanın bilgi kaynağıdır: kim olduğu, işletme hakkında bildikleri (ürünler, fiyat politikası, çalışma saatleri, iade koşulları, sık sorulan sorular) ve üslubu. Ayrı bir belge yükleme alanı yoktur; ajanın bilmesi gereken her şeyi buraya yazın. Devir, bilgilendirme ve bilgi toplama gibi platform kurallarını Messora kendisi ekler.
+**Talimatlar (sistem promptu)** alanı ajanın bilgi kaynağıdır: kim olduğu, işletme hakkında bildikleri (ürünler, fiyat politikası, çalışma saatleri, iade koşulları, sık sorulan sorular) ve üslubu. Ajanın bilmesi gereken her şeyi buraya yazın; [AI bilgi bankası](/help/ai-knowledge-base) web sitenizi ve dosyalarınızı şimdiden toplar, ajanlar bir sonraki sürümle bunlardan yanıt vermeye başlar. Devir, bilgilendirme ve bilgi toplama gibi platform kurallarını Messora kendisi ekler.
 
 Metni **Düzenleyici** görünümünde başlık, liste ve kalın yazıyla biçimlendirebilir ya da **Markdown metni** görünümünde düz yazabilirsiniz. Başlıklar ve kısa listeler, ajanın uzun talimatları daha doğru izlemesine yardım eder. Çok uzun metinler yalnızca Markdown görünümünde açılır.
 

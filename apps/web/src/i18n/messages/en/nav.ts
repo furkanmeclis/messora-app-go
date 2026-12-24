@@ -22,6 +22,7 @@ const nav = {
     settings: 'Settings',
     webhooks: 'Webhooks',
     aiProfiles: 'AI profiles',
+    knowledge: 'Knowledge base',
     assistant: 'AI assistant',
     profile: 'Profile',
     security: 'Security',

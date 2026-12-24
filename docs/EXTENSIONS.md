@@ -792,6 +792,11 @@ and observes opt-outs through `consent.ObserveOptOuts`. Pausing or
 uninstalling it keeps its data; the guard then treats the company as having
 no extension. See [IYS.md](IYS.md).
 
+**AI knowledge base** (`ai-knowledge`) is a free built-in that needs
+`ai-agents`. Pausing it keeps its content; uninstalling deletes all of it
+(`RegisterLifecycle` in `internal/modules/knowledge`). See
+[KNOWLEDGE.md](KNOWLEDGE.md).
+
 ### 15.1 Shipping and publishing
 
 - The folders live in `extensions/<key>/` like any extension (six locales

@@ -463,6 +463,7 @@ const errors: Messages['errors'] = {
         'Die Abteilung hatte bereits Gespräche oder Tickets; archivieren Sie sie stattdessen.',
     IYS_EXTENSION_REQUIRED:
         'Marketingvorlagen an türkische (+90) Nummern erfordern die İYS-Erweiterung oder eine erfasste Marketingeinwilligung. Installieren Sie İYS (kostenlos) oder senden Sie nur an Personen mit Einwilligung.',
+    KNOWLEDGE_READING: 'Diese Quelle wird bereits gelesen.',
     IYS_REFUSED:
         'Laut İYS hat diese Nummer Marketingnachrichten abgelehnt (RET).',
     IYS_UNAVAILABLE:

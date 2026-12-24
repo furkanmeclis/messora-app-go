@@ -22,6 +22,9 @@ export const PLAN_LIMIT_KEYS = [
     'ai_credits_per_month',
     'api_calls_per_month',
     'storage_bytes',
+    'knowledge_sources',
+    'knowledge_pages',
+    'knowledge_text_bytes',
     'webhook_endpoints',
     'webhook_deliveries_per_minute',
     'campaign_messages_per_second',
@@ -45,6 +48,9 @@ export function hasFeature(me: MeLike, feature: PlanFeature): boolean {
     if (!plan) return true;
     return plan.features.includes(feature);
 }
+
+/** Limits counted in bytes. */
+export const isBytes = (key: string) => key.endsWith('_bytes');
 
 /** Share of a limit in use, 0–100 (0 for unlimited limits). */
 export function usagePercent(used: number, limit: number): number {

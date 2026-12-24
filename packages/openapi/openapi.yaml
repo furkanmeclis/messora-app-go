@@ -77,6 +77,9 @@ tags:
   - name: library
     x-displayName: Media library
     description: "The workspace's shared files: upload once, reuse in campaigns, templates, the inbox and automations."
+  - name: knowledge
+    x-displayName: AI knowledge base
+    description: "The ai-knowledge extension: websites, files and questions with answers the company's AI answers from."
   - name: ai
   - name: search
     x-displayName: Search
@@ -3815,6 +3818,389 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/TemplateSampleResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /knowledge/usage:
+    get:
+      operationId: getKnowledgeUsage
+      tags: [knowledge]
+      summary: What the knowledge base uses of the plan
+      description: >-
+        Sources, website pages and bytes of text, each with the plan's limit (0 = no limit).
+      security: [{ session: [knowledge.read] }, { apiKey: [knowledge.read] }]
+      responses:
+        "200":
+          description: Usage
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeUsageResponse" }
+              example: {"data": {"sources": {"used": 3, "limit": 20}, "pages": {"used": 24, "limit": 300}, "text_bytes": {"used": 48210, "limit": 5242880}}, "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /knowledge/sources:
+    get:
+      operationId: listKnowledgeSources
+      tags: [knowledge]
+      summary: Sources of the AI knowledge base, newest first
+      description: >-
+        Every source with its state, when it was last read and how many of its pages could not be read. Answers 403 EXTENSION_NOT_ACTIVE (`extension: ai-knowledge`) while the extension is not active, as every operation here.
+      security: [{ session: [knowledge.read] }, { apiKey: [knowledge.read] }]
+      responses:
+        "200":
+          description: Sources
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeSourceListResponse" }
+              example: {"data": [{"id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01", "kind": "website", "name": "example.com", "status": "ready", "url": "https://example.com/", "scope": "site", "page_limit": 50, "refresh_every": "weekly", "next_read_at": "2026-12-08T09:32:00Z", "size_bytes": 0, "text_bytes": 48210, "documents": 24, "documents_ready": 23, "documents_with_problems": 1, "documents_pending": 0, "last_read_at": "2026-12-01T09:32:00Z", "created_at": "2026-12-01T09:30:00Z", "updated_at": "2026-12-01T09:30:00Z"}], "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createKnowledgeSource
+      tags: [knowledge]
+      summary: Add a website or a list of questions
+      description: >-
+        A website is read in the background: `status` goes from waiting to reading to ready or failed. `scope` page reads the address alone, site the pages at and below it (from the sitemap, else from the page's links), at most `page_limit`. 409 PLAN_LIMIT_REACHED (knowledge_sources, knowledge_pages) when the plan has no room.
+      security: [{ session: [knowledge.manage] }, { apiKey: [knowledge.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateKnowledgeSourceRequest" }
+            example: {"kind": "website", "url": "https://example.com/", "scope": "site", "page_limit": 50, "refresh_every": "weekly"}
+      responses:
+        "201":
+          description: The source
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeSourceResponse" }
+              example: {"data": {"id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01", "kind": "website", "name": "example.com", "status": "waiting", "url": "https://example.com/", "scope": "site", "page_limit": 50, "refresh_every": "weekly", "size_bytes": 0, "text_bytes": 0, "documents": 0, "documents_ready": 0, "documents_with_problems": 0, "documents_pending": 0, "created_at": "2026-12-01T09:30:00Z", "updated_at": "2026-12-01T09:30:00Z"}, "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /knowledge/sources/preview:
+    post:
+      operationId: previewKnowledgeWebsite
+      tags: [knowledge]
+      summary: What a website source would read
+      description: >-
+        Reads the address, the site's robots.txt and its sitemap now and lists the pages a source would read. Nothing is saved. A site that cannot be read answers 422 with the reason as the detail's code.
+      security: [{ session: [knowledge.manage] }, { apiKey: [knowledge.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PreviewKnowledgeWebsiteRequest" }
+            example: {"url": "https://example.com/", "scope": "site", "page_limit": 50}
+      responses:
+        "200":
+          description: The pages
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgePreviewResponse" }
+              example: {"data": {"url": "https://example.com/", "title": "Example", "excerpt": "Welcome to our shop.", "found_by": "sitemap", "found": 24, "will_read": 24, "pages": ["https://example.com/", "https://example.com/shipping"]}, "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /knowledge/sources/file:
+    post:
+      operationId: uploadKnowledgeFile
+      tags: [knowledge]
+      summary: Add a file
+      description: >-
+        Send the raw file as the body: PDF, DOCX, plain text or Markdown, at most 20 MB. The type is checked by content. The text is read in the background. Counts toward the plan's storage, sources and text.
+      security: [{ session: [knowledge.manage] }]
+      x-messora-raw-body: 20971520
+      parameters:
+        - { name: filename, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 240 } }
+        - { name: name, in: query, schema: { type: string, maxLength: 200 }, description: "Default: the file name." }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "201":
+          description: The source
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeSourceResponse" }
+              example: {"data": {"id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01", "kind": "website", "name": "example.com", "status": "waiting", "url": "https://example.com/", "scope": "site", "page_limit": 50, "refresh_every": "weekly", "size_bytes": 0, "text_bytes": 0, "documents": 0, "documents_ready": 0, "documents_with_problems": 0, "documents_pending": 0, "created_at": "2026-12-01T09:30:00Z", "updated_at": "2026-12-01T09:30:00Z"}, "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /knowledge/sources/{sourceId}:
+    get:
+      operationId: getKnowledgeSource
+      tags: [knowledge]
+      summary: One source
+      description: >-
+        The source with its state and counts.
+      security: [{ session: [knowledge.read] }, { apiKey: [knowledge.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/KnowledgeSourceId" }
+      responses:
+        "200":
+          description: The source
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeSourceResponse" }
+              example: {"data": {"id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01", "kind": "website", "name": "example.com", "status": "ready", "url": "https://example.com/", "scope": "site", "page_limit": 50, "refresh_every": "weekly", "next_read_at": "2026-12-08T09:32:00Z", "size_bytes": 0, "text_bytes": 48210, "documents": 24, "documents_ready": 23, "documents_with_problems": 1, "documents_pending": 0, "last_read_at": "2026-12-01T09:32:00Z", "created_at": "2026-12-01T09:30:00Z", "updated_at": "2026-12-01T09:30:00Z"}, "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateKnowledgeSource
+      tags: [knowledge]
+      summary: Change a source
+      description: >-
+        The name of any source; of a website also how often it is read again and how many pages at most (used from the next read on).
+      security: [{ session: [knowledge.manage] }, { apiKey: [knowledge.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/KnowledgeSourceId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateKnowledgeSourceRequest" }
+            example: {"refresh_every": "daily"}
+      responses:
+        "200":
+          description: The source
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeSourceResponse" }
+              example: {"data": {"id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01", "kind": "website", "name": "example.com", "status": "ready", "url": "https://example.com/", "scope": "site", "page_limit": 50, "refresh_every": "weekly", "next_read_at": "2026-12-08T09:32:00Z", "size_bytes": 0, "text_bytes": 48210, "documents": 24, "documents_ready": 23, "documents_with_problems": 1, "documents_pending": 0, "last_read_at": "2026-12-01T09:32:00Z", "created_at": "2026-12-01T09:30:00Z", "updated_at": "2026-12-01T09:30:00Z"}, "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteKnowledgeSource
+      tags: [knowledge]
+      summary: Delete a source
+      description: >-
+        Deletes the source, everything read from it and its stored file. The AI stops using it at once.
+      security: [{ session: [knowledge.manage] }, { apiKey: [knowledge.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/KnowledgeSourceId" }
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /knowledge/sources/{sourceId}/refresh:
+    post:
+      operationId: refreshKnowledgeSource
+      tags: [knowledge]
+      summary: Read a source again now
+      description: >-
+        Starts a new read of a website or a file; what was read before stays in use until it is replaced. 409 KNOWLEDGE_READING while a read is going on.
+      security: [{ session: [knowledge.manage] }, { apiKey: [knowledge.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/KnowledgeSourceId" }
+      responses:
+        "202":
+          description: The source
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeSourceResponse" }
+              example: {"data": {"id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01", "kind": "website", "name": "example.com", "status": "waiting", "url": "https://example.com/", "scope": "site", "page_limit": 50, "refresh_every": "weekly", "size_bytes": 0, "text_bytes": 0, "documents": 0, "documents_ready": 0, "documents_with_problems": 0, "documents_pending": 0, "created_at": "2026-12-01T09:30:00Z", "updated_at": "2026-12-01T09:30:00Z"}, "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /knowledge/sources/{sourceId}/documents:
+    get:
+      operationId: listKnowledgeDocuments
+      tags: [knowledge]
+      summary: What was read from a source
+      description: >-
+        The pages of a website, the text of a file or the questions of a list, with the start of each text. `problems` keeps those that could not be read. Paged with `cursor`.
+      security: [{ session: [knowledge.read] }, { apiKey: [knowledge.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/KnowledgeSourceId" }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: problems, in: query, schema: { type: boolean } }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Documents
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeDocumentListResponse" }
+              example: {"data": [{"id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000a02", "source_id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01", "url": "https://example.com/shipping", "title": "Shipping", "text": "Orders over 500 TL ship free of charge.", "excerpt_only": false, "text_bytes": 47, "status": "ready", "pending": false, "read_at": "2026-12-01T09:30:00Z", "updated_at": "2026-12-01T09:30:00Z"}], "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /knowledge/sources/{sourceId}/documents/{documentId}:
+    get:
+      operationId: getKnowledgeDocument
+      tags: [knowledge]
+      summary: The whole text of one page, file or answer
+      description: >-
+        The text as the AI gets it.
+      security: [{ session: [knowledge.read] }, { apiKey: [knowledge.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/KnowledgeSourceId" }
+        - { $ref: "#/components/parameters/KnowledgeDocumentId" }
+      responses:
+        "200":
+          description: The document
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeDocumentResponse" }
+              example: {"data": {"id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000a02", "source_id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01", "url": "https://example.com/shipping", "title": "Shipping", "text": "Orders over 500 TL ship free of charge.", "excerpt_only": false, "text_bytes": 47, "status": "ready", "pending": false, "read_at": "2026-12-01T09:30:00Z", "updated_at": "2026-12-01T09:30:00Z"}, "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /knowledge/sources/{sourceId}/entries:
+    post:
+      operationId: createKnowledgeEntry
+      tags: [knowledge]
+      summary: Add a question with its answer
+      description: >-
+        Only for a source of kind faq. 409 PLAN_LIMIT_REACHED (knowledge_text_bytes) when the plan has no room.
+      security: [{ session: [knowledge.manage] }, { apiKey: [knowledge.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/KnowledgeSourceId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/KnowledgeEntryInput" }
+            example: {"question": "Is there cash on delivery?", "answer": "Yes, for an extra 25 TL."}
+      responses:
+        "201":
+          description: The entry
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeDocumentResponse" }
+              example: {"data": {"id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000a02", "source_id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01", "title": "Is there cash on delivery?", "text": "Yes, for an extra 25 TL.", "excerpt_only": false, "text_bytes": 47, "status": "ready", "pending": false, "read_at": "2026-12-01T09:30:00Z", "updated_at": "2026-12-01T09:30:00Z"}, "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /knowledge/sources/{sourceId}/entries/import:
+    post:
+      operationId: importKnowledgeEntries
+      tags: [knowledge]
+      summary: Import questions with answers from a CSV file
+      description: >-
+        Send the raw CSV as the body (at most 2 MB and 2,000 rows): the first column is the question and the second the answer, or columns named question and answer in any panel language. Comma, semicolon and tab are recognised. A question that is in the list already gets the new answer; rows that cannot be used are reported and left out.
+      security: [{ session: [knowledge.manage] }]
+      x-messora-raw-body: 2097152
+      parameters:
+        - { $ref: "#/components/parameters/KnowledgeSourceId" }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "200":
+          description: What was imported
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeImportResponse" }
+              example: {"data": {"added": 12, "updated": 1, "unchanged": 0, "skipped": 1, "errors": [{"row": 9, "code": "no_answer"}]}, "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /knowledge/sources/{sourceId}/entries/{documentId}:
+    put:
+      operationId: updateKnowledgeEntry
+      tags: [knowledge]
+      summary: Change a question or its answer
+      description: >-
+        Only for a source of kind faq.
+      security: [{ session: [knowledge.manage] }, { apiKey: [knowledge.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/KnowledgeSourceId" }
+        - { $ref: "#/components/parameters/KnowledgeDocumentId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/KnowledgeEntryInput" }
+            example: {"question": "Is there cash on delivery?", "answer": "Yes, for an extra 25 TL."}
+      responses:
+        "200":
+          description: The entry
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeDocumentResponse" }
+              example: {"data": {"id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000a02", "source_id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01", "title": "Is there cash on delivery?", "text": "Yes, for an extra 25 TL.", "excerpt_only": false, "text_bytes": 47, "status": "ready", "pending": false, "read_at": "2026-12-01T09:30:00Z", "updated_at": "2026-12-01T09:30:00Z"}, "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteKnowledgeEntry
+      tags: [knowledge]
+      summary: Delete a question with its answer
+      description: >-
+        Only for a source of kind faq.
+      security: [{ session: [knowledge.manage] }, { apiKey: [knowledge.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/KnowledgeSourceId" }
+        - { $ref: "#/components/parameters/KnowledgeDocumentId" }
+      responses:
+        "204": { description: Deleted }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -16671,6 +17057,16 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    KnowledgeSourceId:
+      name: sourceId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    KnowledgeDocumentId:
+      name: documentId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     AssetId:
       name: assetId
       in: path
@@ -22126,6 +22522,191 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/MediaAssetDetail" }, meta: { $ref: "#/components/schemas/Meta" } }
+    KnowledgeKind:
+      type: string
+      enum: [website, file, faq]
+      x-enum-varnames: [KnowledgeKindWebsite, KnowledgeKindFile, KnowledgeKindFaq]
+    KnowledgeStatus:
+      type: string
+      enum: [waiting, reading, ready, failed]
+      x-enum-varnames: [KnowledgeStatusWaiting, KnowledgeStatusReading, KnowledgeStatusReady, KnowledgeStatusFailed]
+    KnowledgeScope:
+      type: string
+      enum: [page, site]
+      x-enum-varnames: [KnowledgeScopePage, KnowledgeScopeSite]
+    KnowledgeRefresh:
+      type: string
+      enum: [never, daily, weekly, monthly]
+      x-enum-varnames: [KnowledgeRefreshNever, KnowledgeRefreshDaily, KnowledgeRefreshWeekly, KnowledgeRefreshMonthly]
+      description: How often a website is read again by itself.
+    KnowledgeProblem:
+      type: string
+      description: >-
+        Why something could not be read. Pages and sites: unreachable, timeout, blocked_address (not a public
+        https address), robots (the site's robots.txt forbids it), not_found, forbidden, server_error,
+        http_error, not_html, too_large, empty (no readable text), other_site, not_tried (the site stopped
+        answering before). sitemap (a list of
+        the site's pages did not answer: some may be missing). Files: type, broken, password, empty, too_big. Limits: plan_pages, plan_text,
+        truncated (only the start was kept). More codes may be added.
+    KnowledgeSource:
+      type: object
+      required: [id, kind, name, status, refresh_every, size_bytes, text_bytes, documents, documents_ready, documents_with_problems,
+                 documents_pending, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/KnowledgeKind" }
+        name: { type: string }
+        status: { $ref: "#/components/schemas/KnowledgeStatus" }
+        problem: { $ref: "#/components/schemas/KnowledgeProblem" }
+        url: { type: string, description: The website's address. }
+        scope: { $ref: "#/components/schemas/KnowledgeScope" }
+        page_limit: { type: integer }
+        refresh_every: { $ref: "#/components/schemas/KnowledgeRefresh" }
+        next_read_at: { type: string, format: date-time }
+        file_name: { type: string }
+        mime_type: { type: string }
+        size_bytes: { type: integer, format: int64, description: Size of the stored file. }
+        text_bytes: { type: integer, format: int64, description: Size of the text that was read. }
+        documents: { type: integer, format: int64, description: "Pages, or questions with answers (a file has one)." }
+        documents_ready: { type: integer, format: int64, description: Those with text the AI can use. }
+        documents_with_problems: { type: integer, format: int64, description: Those whose last read failed. }
+        documents_pending: { type: integer, format: int64, description: Those the read going on has not reached yet. }
+        last_read_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    KnowledgeDocument:
+      type: object
+      required: [id, source_id, title, text, excerpt_only, text_bytes, status, pending, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        source_id: { type: string, format: uuid }
+        url: { type: string }
+        title: { type: string, description: "The page's title, the file's title or the question." }
+        text: { type: string, description: "The text that was read, or the answer; in lists only its first 300 characters." }
+        excerpt_only: { type: boolean, description: Whether `text` is only the start. }
+        text_bytes: { type: integer, format: int64 }
+        status: { type: string, enum: [waiting, ready, failed], x-enum-varnames: [KnowledgeDocumentWaiting, KnowledgeDocumentReady, KnowledgeDocumentFailed] }
+        pending: { type: boolean, description: Whether the read going on still has to fetch it. }
+        problem: { $ref: "#/components/schemas/KnowledgeProblem" }
+        read_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    KnowledgeUsageItem:
+      type: object
+      required: [used, limit]
+      properties:
+        used: { type: integer, format: int64 }
+        limit: { type: integer, format: int64, description: 0 = no limit. }
+    KnowledgeUsage:
+      type: object
+      required: [sources, pages, text_bytes]
+      properties:
+        sources: { $ref: "#/components/schemas/KnowledgeUsageItem" }
+        pages: { $ref: "#/components/schemas/KnowledgeUsageItem" }
+        text_bytes: { $ref: "#/components/schemas/KnowledgeUsageItem" }
+    CreateKnowledgeSourceRequest:
+      type: object
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind: { type: string, enum: [website, faq], x-enum-varnames: [NewKnowledgeWebsite, NewKnowledgeFaq] }
+        name: { type: string, maxLength: 200, description: "Needed for faq; a website is named after its host by default." }
+        url: { type: string, maxLength: 2000, description: "Website: its https address." }
+        scope: { $ref: "#/components/schemas/KnowledgeScope" }
+        page_limit: { type: integer, minimum: 1, maximum: 1000, description: "Site: pages at most (default 50)." }
+        refresh_every: { $ref: "#/components/schemas/KnowledgeRefresh" }
+    UpdateKnowledgeSourceRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        page_limit: { type: integer, minimum: 1, maximum: 1000 }
+        refresh_every: { $ref: "#/components/schemas/KnowledgeRefresh" }
+    PreviewKnowledgeWebsiteRequest:
+      type: object
+      additionalProperties: false
+      required: [url]
+      properties:
+        url: { type: string, minLength: 1, maxLength: 2000 }
+        scope: { $ref: "#/components/schemas/KnowledgeScope" }
+        page_limit: { type: integer, minimum: 1, maximum: 1000 }
+    KnowledgePreview:
+      type: object
+      required: [url, title, excerpt, found_by, found, pages, will_read]
+      properties:
+        url: { type: string, description: "The address that answered, after redirects." }
+        title: { type: string }
+        excerpt: { type: string, description: The start of the first page's text. }
+        problem: { $ref: "#/components/schemas/KnowledgeProblem" }
+        found_by: { type: string, enum: [address, sitemap, links], x-enum-varnames: [KnowledgeFoundByAddress, KnowledgeFoundBySitemap, KnowledgeFoundByLinks] }
+        found: { type: integer, description: Pages found on the site. }
+        will_read: { type: integer, description: "Pages a source would read, by page_limit and the plan." }
+        pages: { type: array, items: { type: string }, description: "The first 100 of the pages it would read." }
+    KnowledgeEntryInput:
+      type: object
+      additionalProperties: false
+      required: [question, answer]
+      properties:
+        question: { type: string, minLength: 1, maxLength: 500 }
+        answer: { type: string, minLength: 1, maxLength: 8000 }
+    KnowledgeImport:
+      type: object
+      required: [added, updated, unchanged, skipped, errors]
+      properties:
+        added: { type: integer }
+        updated: { type: integer }
+        unchanged: { type: integer }
+        skipped: { type: integer, description: Rows that could not be used. }
+        errors:
+          type: array
+          description: The first 20 of them.
+          items:
+            type: object
+            required: [row, code]
+            properties:
+              row: { type: integer, description: Line in the file. }
+              code: { type: string, enum: [no_question, no_answer, question_too_long, answer_too_long, too_many_rows, plan_text], x-enum-varnames: [KnowledgeRowNoQuestion, KnowledgeRowNoAnswer, KnowledgeRowQuestionTooLong, KnowledgeRowAnswerTooLong, KnowledgeRowTooManyRows, KnowledgeRowPlanText] }
+    KnowledgeUsageResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/KnowledgeUsage" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    KnowledgeSourceResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/KnowledgeSource" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    KnowledgeSourceListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/KnowledgeSource" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    KnowledgePreviewResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/KnowledgePreview" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    KnowledgeDocumentResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/KnowledgeDocument" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    KnowledgeDocumentListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/KnowledgeDocument" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    KnowledgeImportResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/KnowledgeImport" }
+        meta: { $ref: "#/components/schemas/Meta" }
     MediaAssetListResponse:
       type: object
       required: [data, meta]
@@ -28303,7 +28884,8 @@ components:
       description: Every count and quota of a plan; 0 means no limit.
       required: [session_requests_per_minute, api_key_requests_per_minute, api_calls_per_month, webhook_endpoints,
                  webhook_deliveries_per_minute, contacts, users, phone_numbers, ai_agents, automation_flows,
-                 ai_credits_per_month, storage_bytes, campaign_messages_per_second]
+                 ai_credits_per_month, storage_bytes, campaign_messages_per_second,
+                 knowledge_sources, knowledge_pages, knowledge_text_bytes]
       properties:
         session_requests_per_minute: { type: integer, format: int64 }
         api_key_requests_per_minute: { type: integer, format: int64 }
@@ -28318,6 +28900,9 @@ components:
         ai_credits_per_month: { type: integer, format: int64 }
         storage_bytes: { type: integer, format: int64 }
         campaign_messages_per_second: { type: integer, format: int64 }
+        knowledge_sources: { type: integer, format: int64, description: Sources of the AI knowledge base. }
+        knowledge_pages: { type: integer, format: int64, description: Website pages the AI knowledge base reads. }
+        knowledge_text_bytes: { type: integer, format: int64, description: Bytes of text the AI knowledge base keeps. }
     PlanLimitsInput:
       type: object
       additionalProperties: false
@@ -28336,6 +28921,9 @@ components:
         ai_credits_per_month: { type: integer, format: int64, minimum: 0, maximum: 1000000000 }
         storage_bytes: { type: integer, format: int64, minimum: 0 }
         campaign_messages_per_second: { type: integer, format: int64, minimum: 0, maximum: 100000 }
+        knowledge_sources: { type: integer, format: int64, minimum: 0, maximum: 10000 }
+        knowledge_pages: { type: integer, format: int64, minimum: 0, maximum: 1000000 }
+        knowledge_text_bytes: { type: integer, format: int64, minimum: 0 }
     PlanFeatures:
       type: object
       description: Every feature of the catalogue; features added later appear as further keys.

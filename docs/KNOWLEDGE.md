@@ -1,0 +1,217 @@
+# AI knowledge base
+
+A company adds its own content (websites, files, questions with answers) and
+its AI answers customers from it. The feature is the built-in Market extension
+`ai-knowledge` (free, `requires: [ai-agents]`).
+
+It is built in three steps, each of them usable alone:
+
+| Step | What it adds | State |
+|---|---|---|
+| 1. Sources and reading | add, read, refresh and delete sources; see what was read and what went wrong | this document, §2 to §8 |
+| 2. Search and AI answers | passages, search, sources per AI profile, "try a question", sources under an AI answer in the inbox | designed in §9 and §10 |
+| 3. Unanswered questions | the list of questions without an answer, one step to an answer, the evaluation test | designed in §11 |
+
+**Step 1 sends nothing to an AI provider.** Step 2 will; its pull request
+changes the extension's `privacy.yaml` and the AI documents.
+
+## 1. Design in short
+
+- **One place for content.** `knowledge_sources` is what the company added,
+  `knowledge_documents` is what was read from it: a page, the text of a file,
+  or one question with its answer. Everything later (passages, search,
+  answers) is built from the documents and can be built again.
+- **Reading is background work.** The API records the source and an outbox
+  row in one transaction; the worker reads. A page load never waits for
+  somebody else's website, except the preview, which has its own short limits.
+- **Everything read is data.** A web page or a PDF can contain "ignore your
+  instructions". Step 1 stores text and shows it as text; step 2 gives it to
+  the model marked as reference material, never as instructions.
+- **What a visitor cannot see is not read.** Hidden elements, comments,
+  scripts and white-space tricks are left out of the text where the markup
+  says so (`hidden`, `aria-hidden`, `display:none`, Word's "hidden" runs).
+  This is a filter, not the protection: the protection is the line above.
+- **The company sees exactly what Messora read**, with the reason in plain
+  words when something could not be read.
+
+## 2. Sources
+
+| Kind | Added by | Read | Refreshed |
+|---|---|---|---|
+| `website` | an address; `scope` `page` or `site`; `page_limit` (1 to 1,000, default 50) | every page: title and text | by hand; `daily`, `weekly`, `monthly` or `never` |
+| `file` | an upload: PDF, DOCX, TXT, MD, up to 20 MB | the text | by hand (reads the stored file again) |
+| `faq` | a name | typed, or imported from CSV | nothing to read |
+
+States: `waiting`, `reading`, `ready`, `failed`. A source that is `ready` can
+still carry a `problem` (part of it could not be read), and so can each
+document. The codes are listed at `KnowledgeProblem` in the API document; the
+panel's words for them are `knowledge.problems.*`
+(`src/lib/knowledge.test.ts` fails when a code has none).
+
+**Permissions:** `knowledge.read` and `knowledge.manage`; owner, admin and
+manager have both.
+
+**Questions:** at most 2,000 per list, 500 characters for a question, 8,000
+for an answer. A CSV file (2 MB; separator `;`, `,` or tab, found by itself)
+has the question in the first column and the answer in the second, or names
+its columns in one of the six languages. The same question again gets the new
+answer. Rows that cannot be used are left out and listed with their number.
+
+## 3. Reading a website
+
+Code: `internal/modules/knowledge/site`, `extract`, `read.go`.
+
+1. **Which pages.** `page`: the one address. `site`: the sitemaps named in
+   `robots.txt` or `/sitemap.xml` (indexes and `.gz` too); without a sitemap,
+   the links found on the pages read. Only pages of the same host, at or below
+   the address given.
+2. **The rules of the site.** `robots.txt` is read first, for the agent
+   `MessoraBot`, and `Crawl-delay` is kept within limits. A `robots.txt` that
+   answers with a server error means "do not read". Pages with
+   `noindex` are the company's own choice for search engines and are read.
+3. **The address.** All requests go through `safehttp`: public addresses
+   only, checked after name resolution and again when connecting, on every
+   redirect. `http` addresses are read over `https`. A redirect to another
+   site is not followed (`other_site`).
+4. **Limits.** Size and time per page, three minutes per task; a task that
+   runs out of time goes on in a new one, from the pages not read yet.
+5. **When the site fails.** After five pages in a row without an answer the
+   read stops; the rest is marked `not_tried`. Pages read earlier **keep their
+   text**: a site that is down for an hour must not empty the knowledge base.
+   Only a clear answer removes text: the page is gone, refused, or disallowed
+   by `robots.txt`. When a sitemap does not answer, pages missing from the
+   list are kept too.
+
+A refresh by interval is started by `knowledge:tick` every five minutes. The
+panel polls while a source is being read; there is no notification for a
+refresh that failed (the list shows it).
+
+## 4. Reading a file
+
+The type is found from the content, not from the name.
+
+- **DOCX** is a ZIP of XML: entry count, unpacked size and text length are
+  bounded while reading, so a small file cannot unpack into a large one.
+- **TXT, MD**: UTF-8, UTF-16 or Windows-1254.
+- **PDF** is read in a **child process** (`messora extract-text`) with a time
+  limit, a memory limit and an output limit. A PDF that makes the parser loop,
+  panic or allocate ends that process, not the worker.
+
+**Which PDF reader.** `ledongthuc/pdf` (pure Go) for the file structure with
+our own reading of the text operators (spaces, line order, fonts with their own character
+maps). Compared with PDFium as WebAssembly on the same files:
+
+| | 400-page file | memory | start |
+|---|---|---|---|
+| `ledongthuc/pdf`, own text reading | 0.8 s | 9 MB | none |
+| PDFium (WebAssembly) | similar text | about 319 MB | about 3.9 s |
+
+The worker has 512 MB, and the image has no C library, so the first one.
+**A scanned PDF has no text** and gets the problem `empty`: there is no text
+recognition from pictures.
+
+## 5. Limits
+
+From the plan matrix (docs/ENTITLEMENTS.md); 0 means no limit.
+
+| Plan | Sources (`knowledge_sources`) | Web pages (`knowledge_pages`) | Text (`knowledge_text_bytes`) |
+|---|---|---|---|
+| Starter | 5 | 50 | 2 MB |
+| Growth | 20 | 300 | 5 MB |
+| Pro | 50 | 1,000 | 10 MB |
+| Enterprise | 100 | 3,000 | 25 MB |
+
+AI agents, which the extension needs, decide who can use it in the first
+place. A platform admin can change the numbers in the plan editor or for one
+company. Stored files also count towards the company's storage.
+
+For everybody: 500 sources, 1,000 pages per website, 10 previews a minute and
+30 refreshes an hour per company.
+
+When a plan becomes smaller nothing is deleted: what is there stays, new
+content is refused (`PLAN_LIMIT_REACHED`, or the problems `plan_pages` and
+`plan_text`). Usage is at `GET /knowledge/usage` and on the page itself.
+
+## 6. Security
+
+- Forced row-level security on every table; the integration test
+  `TestKnowledgeTenantIsolation` checks that a second company can neither read
+  nor change anything by id.
+- Files are private objects under `t/<tenant>/knowledge/…` and are never
+  offered for download.
+- The upload route takes sessions only, no API keys.
+- Changes are in the audit log (`knowledge.*`), without the content.
+- The MCP tools do not include the knowledge base yet.
+
+## 7. Deleting
+
+| What | Then |
+|---|---|
+| a source is deleted | its documents go with it in the same transaction; its file is deleted by `knowledge:delete_files` (retried up to 10 times) |
+| the extension is uninstalled | all sources, documents and files of the company |
+| the extension is paused | everything stays, nothing is read, the API answers `EXTENSION_NOT_ACTIVE` |
+| the company is purged | everything, with the other tables and files (docs/PURGE.md) |
+
+## 8. Operations
+
+| Task | Queue | Does |
+|---|---|---|
+| `knowledge:read` | `bulk`, 3 retries | reads one source, in parts of three minutes |
+| `knowledge:tick` | `default` | every five minutes: starts due refreshes, and reads whose task was lost |
+| `knowledge:delete_files` | `bulk`, 10 retries | deletes the stored files of deleted sources |
+
+No new container, no change to the database image, no new environment
+variable. Migration: `00240_knowledge_sources.sql`.
+
+## 9. Search: the comparison
+
+The search must work for Turkish (suffixes, dotted and dotless i) and across
+languages: an English question about Turkish content. Methods compared on an
+invented shop (content mostly Turkish) with 55 questions, 30 Turkish and 25
+English, each with the source that answers it
+(`internal/modules/knowledge/testdata/eval`). Numbers are questions whose
+right source came **first / among the first five**.
+
+| Method | Turkish (30) | English (25) |
+|---|---|---|
+| PostgreSQL full text (Snowball) | 17 / 25 | 1 / 2 |
+| the same, with search words written by a model | 27 / 30 | 21 / 25 |
+| BM25 over 5-letter word beginnings | 21 / 26 | 3 / 3 |
+| **BM25 over 5-letter word beginnings, with search words** | **30 / 30** | **24 / 25** |
+| the same, whole words | 27 / 30 | 20 / 24 |
+| vectors, MiniLM (small, multilingual) | 17 / 27 | 20 / 24 |
+| vectors, multilingual-e5-large | 29 / 29 | 22 / 24 |
+| e5-large and BM25 with search words, merged | 29 / 29 | 22 / 25 |
+
+"Search words": a small model gets the customer's question and writes the
+words a page answering it would contain, in the languages of the content.
+
+**Chosen: BM25 over word beginnings with search words.** It is the best here,
+needs no `pgvector` (which would change the production database image) and no
+second index of the content at a provider; a cut to five letters does for
+Turkish suffixes what a stemmer does, and `İ/I/ı/i` and the other Turkish
+letters are folded first. Vectors were not clearly better, so nothing in the
+deployment has to change.
+
+**What these numbers do not say:** the content is small, the questions are our
+own, and the search words were recorded from one small model. OpenAI's
+embeddings were not measured. The evaluation set stays as a test (step 3), so
+another method can be compared at any time.
+
+## 10. Step 2, planned
+
+- Passages of the documents, with their words, written when a document
+  changes; existing documents are filled in by a background task.
+- The search is offered to the AI as a lookup (docs/AI.md "Lookups",
+  `ai.RegisterLookups`), behind a small interface of its own.
+- Passages reach the model marked as data. The reply names the passages it
+  used; nothing fitting means "I do not know" or a handover by the profile's
+  rules, never a guess.
+- Search words cost AI credits like every other AI call.
+
+## 11. Step 3, planned
+
+- Questions without an answer are kept grouped and counted, without phone
+  numbers and e-mail addresses, and are deleted with the contact.
+- One step turns such a question into a question with an answer.
+- The evaluation set runs as a test with a minimum hit rate.

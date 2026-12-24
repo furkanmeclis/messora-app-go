@@ -39,6 +39,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/google"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/identity"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/iys"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/knowledge"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/library"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/mcp"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
@@ -126,6 +127,7 @@ type (
 	ticketsHandler      = tickets.Handler
 	slaHandler          = sla.Handler
 	iysHandler          = iys.Handler
+	knowledgeHandler    = knowledge.Handler
 )
 
 // apiServer composes every module handler into api.ServerInterface; the
@@ -173,6 +175,7 @@ type apiServer struct {
 	*ticketsHandler
 	*slaHandler
 	*iysHandler
+	*knowledgeHandler
 }
 
 var _ api.ServerInterface = apiServer{}
@@ -276,6 +279,8 @@ type services struct {
 	classifier *departments.Classifier
 	// iys is the İYS extension (docs/IYS.md).
 	iys *iys.Service
+	// knowledge is the AI knowledge base (docs/KNOWLEDGE.md).
+	knowledge *knowledge.Service
 }
 
 // planOf is the services' plan provider as it is at call time.
@@ -756,6 +761,11 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	plat.SetTenantIYS(out.iys.TenantState)
 	consent.SetMarketingGuard(out.iys)
 	iys.InstallObservers()
+	// The AI knowledge base (docs/KNOWLEDGE.md): removing the extension
+	// deletes what it read.
+	out.knowledge = knowledge.New(pool, knowledge.Options{Plans: func() entitlements.Provider { return out.plans }, Stores: stores,
+		Limiter: ratelimit.New(rdb, "messora:rl"), Logger: log})
+	out.knowledge.RegisterLifecycle(out.market)
 	// Webhook limits and the webhooks feature come from the tenant's plan;
 	// an endpoint switched off automatically is reported to the
 	// workspace's owners and admins by e-mail.
@@ -869,7 +879,8 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 				return t.ConversationID, err
 			},
 		}, log),
-		iysHandler: iys.NewHandler(svc.iys, log),
+		iysHandler:       iys.NewHandler(svc.iys, log),
+		knowledgeHandler: knowledge.NewHandler(svc.knowledge, log),
 	}
 	// Templates of members without templates.manage wait for the
 	// company's approval; an approved one is submitted as its requester.

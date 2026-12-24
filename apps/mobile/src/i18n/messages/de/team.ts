@@ -49,6 +49,7 @@ const team: Messages['team'] = {
         contacts: 'Kontakte',
         conversations: 'Unterhaltungen',
         extensions: 'Markt',
+        knowledge: 'Wissensdatenbank',
         library: 'Bibliothek',
         messages: 'Nachrichten',
         partner: 'Partner-API',
@@ -63,6 +64,8 @@ const team: Messages['team'] = {
     },
     /** What each permission allows (contacts.read → contacts_read). */
     permissions: {
+        knowledge_manage: 'Quellen der KI-Wissensdatenbank hinzufügen, aktualisieren und löschen',
+        knowledge_read: 'KI-Wissensdatenbank ansehen',
         ai_manage:
             'KI-Anbieter verbinden, Preise, KI-Einstellungen und Profile bearbeiten',
         ai_read: 'KI-Anbieter, Modelle, Preise und Profile ansehen',

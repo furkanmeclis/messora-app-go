@@ -1,0 +1,13 @@
+{
+  "name": "Base di conoscenza IA",
+  "summary": "Dai alla tua IA il tuo sito, i file e le risposte.",
+  "description": "Raccogli in un solo posto ciò che la tua IA deve sapere: il sito web, i file PDF, Word e di testo, e le domande con le risposte da dare. Messora li legge, ti mostra esattamente il testo letto e rilegge i siti con la frequenza che preferisci. Questa versione prepara i contenuti; i tuoi profili IA inizieranno a rispondere da questi con la prossima versione. Il numero di fonti e pagine e la quantità di testo dipendono dal tuo piano. Richiede Agenti IA.",
+  "privacy.role": "Sei il titolare dei dati del tuo spazio di lavoro e Messora li tratta per tuo conto, come per il resto dello spazio.",
+  "privacy.purpose.read_websites": "Messora legge le pagine pubbliche dei siti che aggiungi, subito e all’intervallo scelto, rispettando le regole del file robots.txt.",
+  "privacy.location.your_websites": "Solo i siti che aggiungi",
+  "privacy.purpose.stored": "Le tue fonti: indirizzi web, testo letto, file e domande con risposte. Conservate finché non elimini la fonte o rimuovi l’estensione; rimuovere l’estensione elimina tutto.",
+  "privacy.not.ai_provider": "Questa versione non invia nulla di questi contenuti a un fornitore di IA.",
+  "privacy.not.sell": "Messora non vende mai i tuoi dati e non li condivide a fini pubblicitari.",
+  "privacy.not.train": "Messora non usa i tuoi dati per addestrare modelli di IA.",
+  "privacy.responsibility": "Aggiungi solo contenuti che puoi usare e che i clienti possono vedere: niente dati personali, password o documenti interni. Sei responsabile della loro correttezza e del loro aggiornamento."
+}

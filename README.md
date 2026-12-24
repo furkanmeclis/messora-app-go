@@ -151,6 +151,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 | [docs/WHATSAPP.md](docs/WHATSAPP.md) | WhatsApp setup, delivery guarantees, inbox rules |
 | [docs/STORAGE.md](docs/STORAGE.md) | File storage: local and S3 drivers, keys, presigned links, CDN |
 | [docs/AUTOMATIONS.md](docs/AUTOMATIONS.md) | Automation triggers, steps and guarantees |
+| [docs/KNOWLEDGE.md](docs/KNOWLEDGE.md) | AI knowledge base: sources, reading, limits, search comparison |
 | [docs/GOOGLE.md](docs/GOOGLE.md) | Analytics, Search Console and Tag Manager in the admin panel |
 | [docs/WEBHOOKS.md](docs/WEBHOOKS.md) | Outgoing webhooks for integrators |
 | [docs/ACCOUNT_DELETION.md](docs/ACCOUNT_DELETION.md) | Self-service account deletion: rules, erasure, what is kept |

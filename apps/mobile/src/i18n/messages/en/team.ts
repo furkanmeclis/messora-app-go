@@ -43,6 +43,7 @@ const team = {
         contacts: 'Contacts',
         conversations: 'Conversations',
         extensions: 'Market',
+        knowledge: 'Knowledge base',
         library: 'Library',
         messages: 'Messages',
         partner: 'Partner API',
@@ -57,6 +58,8 @@ const team = {
     },
     /** What each permission allows (contacts.read → contacts_read). */
     permissions: {
+        knowledge_manage: 'Add, refresh and delete sources of the AI knowledge base',
+        knowledge_read: 'View the AI knowledge base',
         ai_manage:
             'Connect AI providers, edit prices, AI settings and profiles',
         ai_read: 'View AI providers, models, prices and profiles',

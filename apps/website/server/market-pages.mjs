@@ -7,7 +7,7 @@ import { prefix, panelUrl } from './i18n.mjs';
 
 /** Page slug → the extensions on it, the one that gives the page its name first. */
 export const MARKET_PAGES = {
-  'ai-agents': ['ai-agents'],
+  'ai-agents': ['ai-agents', 'ai-knowledge'],
   mcp: ['mcp', 'ai-assistant', 'mcp-contacts', 'mcp-inbox', 'mcp-messaging', 'mcp-templates', 'mcp-campaigns', 'mcp-automations', 'mcp-departments', 'mcp-tickets', 'mcp-ai-profiles', 'mcp-library', 'mcp-webhooks'],
   departments: ['departments', 'departments-tickets', 'departments-sla', 'departments-notes'],
   woocommerce: ['woocommerce'],

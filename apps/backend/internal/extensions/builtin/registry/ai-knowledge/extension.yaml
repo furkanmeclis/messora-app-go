@@ -1,0 +1,33 @@
+# AI knowledge base: websites, files and questions with answers the company's
+# AI answers from (docs/KNOWLEDGE.md).
+# Format: docs/EXTENSIONS.md, schema: ../schema/extension.schema.json
+# A built-in extension: its code is the main app's own and the main app
+# publishes it (messora migrate, embedded copy: make builtins).
+key: ai-knowledge
+version: 1.0.0
+kind: addon
+publisher: messora
+categories: [addon]
+runtime: builtin
+requires: [ai-agents]
+package: ai-agents
+
+name: name
+summary: summary
+description: description
+links:
+  docs: docs/{lang}/guide.md
+  support: https://messora.tech/help
+
+assets:
+  icon: assets/icon.svg
+
+# Free on its own; it needs AI agents, and the plan limits its sources,
+# pages and text (docs/ENTITLEMENTS.md).
+pricing:
+  - { id: free, model: free }
+
+# The main app's own code does the work; the extension grants no new
+# permissions inside Messora (knowledge.read and knowledge.manage are role
+# permissions).
+permissions: []

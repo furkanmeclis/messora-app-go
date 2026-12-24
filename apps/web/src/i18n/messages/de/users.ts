@@ -61,6 +61,7 @@ const users: Messages['users'] = {
         quick_replies: 'Schnellantworten',
         tickets: 'Tickets',
         iys: 'İYS',
+        knowledge: 'KI-Wissensdatenbank',
         ai: 'KI',
         api_keys: 'API-Schlüssel',
         audit: 'Audit-Log',

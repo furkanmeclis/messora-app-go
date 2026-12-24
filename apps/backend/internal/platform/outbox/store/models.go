@@ -1527,6 +1527,50 @@ type IysStatus struct {
 	CheckedAt     pgtype.Timestamptz
 }
 
+type KnowledgeDocument struct {
+	ID          pgtype.UUID
+	TenantID    pgtype.UUID
+	SourceID    pgtype.UUID
+	Position    int64
+	Url         *string
+	Title       string
+	Content     string
+	TextBytes   *int64
+	ContentHash string
+	Status      string
+	Problem     *string
+	ListedRun   pgtype.UUID
+	PendingRun  pgtype.UUID
+	ReadAt      pgtype.Timestamptz
+	CreatedAt   pgtype.Timestamptz
+	UpdatedAt   pgtype.Timestamptz
+}
+
+type KnowledgeSource struct {
+	ID           pgtype.UUID
+	TenantID     pgtype.UUID
+	Kind         string
+	Name         string
+	Status       string
+	Problem      *string
+	Url          *string
+	Scope        *string
+	PageLimit    *int64
+	RefreshEvery string
+	NextReadAt   pgtype.Timestamptz
+	FileName     *string
+	MimeType     *string
+	StorageKey   *string
+	SizeBytes    int64
+	RunID        pgtype.UUID
+	RunListed    bool
+	RunSeenAt    pgtype.Timestamptz
+	LastReadAt   pgtype.Timestamptz
+	CreatedBy    pgtype.UUID
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+}
+
 type LinkPreview struct {
 	ID          pgtype.UUID
 	TenantID    pgtype.UUID

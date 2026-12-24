@@ -60,6 +60,7 @@ const users: Messages['users'] = {
         quick_replies: 'Hazır yanıtlar',
         tickets: 'Talepler',
         iys: 'İYS',
+        knowledge: 'AI bilgi bankası',
         ai: 'Yapay zekâ',
         api_keys: 'API anahtarları',
         audit: 'Denetim kaydı',

@@ -47,6 +47,9 @@ const apiKeys: Messages['apiKeys'] = {
     },
     /** What each permission allows; the same keys as the API's catalogue. */
     permissions: {
+        'knowledge.read': 'Vedere la base di conoscenza IA',
+        'knowledge.manage':
+            'Aggiungere, aggiornare ed eliminare fonti della base di conoscenza IA',
         'iys.read':
             'Vedere impostazioni İYS, comunicazioni di opposizione e controlli dei modelli',
         'iys.manage':

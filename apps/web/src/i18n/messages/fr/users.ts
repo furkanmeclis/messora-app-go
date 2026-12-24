@@ -62,6 +62,7 @@ const users: Messages['users'] = {
         quick_replies: 'Réponses rapides',
         tickets: 'Tickets',
         iys: 'İYS',
+        knowledge: 'Base de connaissances IA',
         ai: 'IA',
         api_keys: 'Clés API',
         audit: 'Journal d’audit',

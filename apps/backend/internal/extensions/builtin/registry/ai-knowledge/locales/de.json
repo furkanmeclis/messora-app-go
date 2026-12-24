@@ -1,0 +1,13 @@
+{
+  "name": "KI-Wissensdatenbank",
+  "summary": "Geben Sie Ihrer KI Ihre Website, Dateien und Antworten.",
+  "description": "Sammeln Sie an einem Ort, was Ihre KI wissen soll: Ihre Website, PDF-, Word- und Textdateien sowie Fragen mit den gewünschten Antworten. Messora liest sie, zeigt Ihnen genau den gelesenen Text und liest Websites so oft neu, wie Sie möchten. Diese Version bereitet die Inhalte vor; Ihre KI-Profile antworten ab der nächsten Version daraus. Wie viele Quellen, Seiten und wie viel Text Sie speichern können, bestimmt Ihr Tarif. Benötigt KI-Agenten.",
+  "privacy.role": "Sie sind für die Daten Ihres Arbeitsbereichs verantwortlich; Messora verarbeitet sie in Ihrem Auftrag, wie im übrigen Arbeitsbereich.",
+  "privacy.purpose.read_websites": "Messora liest die öffentlichen Seiten der Websites, die Sie hinzufügen, sofort und im gewählten Abstand, und beachtet die Regeln der robots.txt.",
+  "privacy.location.your_websites": "Nur die Websites, die Sie hinzufügen",
+  "privacy.purpose.stored": "Ihre Quellen: Webadressen, der daraus gelesene Text, Ihre Dateien und Ihre Fragen mit Antworten. Gespeichert, bis Sie die Quelle löschen oder die Erweiterung entfernen; beim Entfernen wird alles gelöscht.",
+  "privacy.not.ai_provider": "Diese Version sendet nichts davon an einen KI-Anbieter.",
+  "privacy.not.sell": "Messora verkauft Ihre Daten nie und gibt sie nicht für Werbung weiter.",
+  "privacy.not.train": "Messora verwendet Ihre Daten nicht zum Trainieren von KI-Modellen.",
+  "privacy.responsibility": "Fügen Sie nur Inhalte hinzu, die Sie verwenden dürfen und die Kunden sehen dürfen: keine personenbezogenen Daten, Passwörter oder internen Dokumente. Sie sind für Richtigkeit und Aktualität verantwortlich."
+}

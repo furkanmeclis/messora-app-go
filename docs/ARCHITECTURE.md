@@ -327,6 +327,9 @@ worker webhook:process (idempotent):
 | `ai:reply` (sohbette bir AI turu, bkz. docs/AI.md "Sohbet devri") | `ai` | 3 | Gelen mesaj başına en fazla bir kez gönderir veya devreder (`ai_handled_message_id`); tekrar güvenlidir. |
 | `ai:classify` (kampanya cevabının AI sınıflandırması, bkz. docs/AI.md "Maliyet ve kullanım") | `ai` | 5 | Kampanya ve kişi başına bir kayıt (`campaign_reply_classifications`, `pending` iken çalışır); sağlayıcı 429'u `Retry-After` ile tekrar denenir, diğer hatalar `failed` olarak saklanır. |
 | `ai:attribution_reconcile` (AI kullanımının kampanyaya atanması, saatlik) | `ai` | 2 | Yalnızca kampanyası boş satırları doldurur; bir sonraki saatte tekrar çalışır. |
+| `knowledge:read` (AI bilgi bankasının bir kaynağını okuma, docs/KNOWLEDGE.md) | `bulk` | 3 | Üç dakikalık parçalarla ilerler, okunmamış sayfalardan devam eder; okunamayan sayfa hata sayılmaz, kaynağa yazılır. |
+| `knowledge:tick` (zamanı gelen yenilemeler, kaybolan okumalar) | `default` | 2 | Beş dakikada bir çalışır. |
+| `knowledge:delete_files` (silinen kaynakların dosyaları) | `bulk` | 10 | Silinmiş dosya hata sayılmaz; tekrar güvenlidir. |
 | `search:sync` (değişen kayıtların arama dokümanları, docs/PHASE-18.md §P5) | `default` | 10 | Kaydı o anki haliyle okur: varsa ekler/günceller, yoksa siler; tekrar güvenlidir. |
 | `search:reindex`, `search:reconcile` (kiracının dokümanlarını yeniden kurma, saatlik uzlaştırma) | `bulk` | 3 / 2 | Bitince yazmadığı dokümanları (`rev`) siler; bir sonraki çalışma tamamlar. |
 | `search:maintenance` (platform: indeks ayarları, silinmiş kiracıların dokümanları) | `default` | 2 | Platform task'i (`tenant.System`); arama motoru kapalıyken iş yapmaz. |

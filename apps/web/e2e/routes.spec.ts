@@ -207,6 +207,7 @@ const routes: [string, () => string][] = [
     ['/settings/ai', () => '/settings/ai'],
     ['/ai-profiles', () => '/ai-profiles'],
     ['/ai-profiles/new', () => '/ai-profiles/new'],
+    ['/ai-knowledge', () => '/ai-knowledge'],
     ['/account/profile', () => '/account/profile'],
     ['/account/security', () => '/account/security'],
     ['/account/notifications', () => '/account/notifications'],

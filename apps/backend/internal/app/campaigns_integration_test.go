@@ -22,6 +22,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/departments"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/knowledge"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
 	"github.com/furkanmeclis/messora-app-go/internal/testutil"
@@ -93,6 +94,13 @@ func (h *harness) pump(ctx context.Context, workers int) int {
 			err = h.svc.inbox.HandleAIReply(ctx, id("conversation_id"), id("message_id"))
 		case "task:" + ai.TypeClassifyReply:
 			err = h.svc.ai.RunClassification(ctx, id("classification_id"))
+		case "task:" + knowledge.TypeRead:
+			err = h.svc.knowledge.Read(ctx, knowledge.ReadPayload{SourceID: id("source_id"), RunID: id("run_id")})
+		case "task:" + knowledge.TypeDeleteFiles:
+			var p knowledge.FilesPayload
+			raw, _ := json.Marshal(e.payload)
+			_ = json.Unmarshal(raw, &p)
+			err = h.svc.knowledge.DeleteFiles(ctx, p)
 		case "task:" + messaging.TypeHistoryImport:
 			err = h.svc.messaging.ImportCoexistence(ctx, e.payload["phone_number_id"].(string))
 		case "task:" + messaging.TypeMediaDelete:

@@ -2480,6 +2480,242 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/knowledge/usage': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the knowledge base uses of the plan
+         * @description Sources, website pages and bytes of text, each with the plan's limit (0 = no limit).
+         */
+        get: operations['getKnowledgeUsage'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/sources': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sources of the AI knowledge base, newest first
+         * @description Every source with its state, when it was last read and how many of its pages could not be read. Answers 403 EXTENSION_NOT_ACTIVE (`extension: ai-knowledge`) while the extension is not active, as every operation here.
+         */
+        get: operations['listKnowledgeSources'];
+        put?: never;
+        /**
+         * Add a website or a list of questions
+         * @description A website is read in the background: `status` goes from waiting to reading to ready or failed. `scope` page reads the address alone, site the pages at and below it (from the sitemap, else from the page's links), at most `page_limit`. 409 PLAN_LIMIT_REACHED (knowledge_sources, knowledge_pages) when the plan has no room.
+         */
+        post: operations['createKnowledgeSource'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/sources/preview': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What a website source would read
+         * @description Reads the address, the site's robots.txt and its sitemap now and lists the pages a source would read. Nothing is saved. A site that cannot be read answers 422 with the reason as the detail's code.
+         */
+        post: operations['previewKnowledgeWebsite'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/sources/file': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a file
+         * @description Send the raw file as the body: PDF, DOCX, plain text or Markdown, at most 20 MB. The type is checked by content. The text is read in the background. Counts toward the plan's storage, sources and text.
+         */
+        post: operations['uploadKnowledgeFile'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/sources/{sourceId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One source
+         * @description The source with its state and counts.
+         */
+        get: operations['getKnowledgeSource'];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a source
+         * @description Deletes the source, everything read from it and its stored file. The AI stops using it at once.
+         */
+        delete: operations['deleteKnowledgeSource'];
+        options?: never;
+        head?: never;
+        /**
+         * Change a source
+         * @description The name of any source; of a website also how often it is read again and how many pages at most (used from the next read on).
+         */
+        patch: operations['updateKnowledgeSource'];
+        trace?: never;
+    };
+    '/knowledge/sources/{sourceId}/refresh': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a source again now
+         * @description Starts a new read of a website or a file; what was read before stays in use until it is replaced. 409 KNOWLEDGE_READING while a read is going on.
+         */
+        post: operations['refreshKnowledgeSource'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/sources/{sourceId}/documents': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What was read from a source
+         * @description The pages of a website, the text of a file or the questions of a list, with the start of each text. `problems` keeps those that could not be read. Paged with `cursor`.
+         */
+        get: operations['listKnowledgeDocuments'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/sources/{sourceId}/documents/{documentId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The whole text of one page, file or answer
+         * @description The text as the AI gets it.
+         */
+        get: operations['getKnowledgeDocument'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/sources/{sourceId}/entries': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a question with its answer
+         * @description Only for a source of kind faq. 409 PLAN_LIMIT_REACHED (knowledge_text_bytes) when the plan has no room.
+         */
+        post: operations['createKnowledgeEntry'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/sources/{sourceId}/entries/import': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import questions with answers from a CSV file
+         * @description Send the raw CSV as the body (at most 2 MB and 2,000 rows): the first column is the question and the second the answer, or columns named question and answer in any panel language. Comma, semicolon and tab are recognised. A question that is in the list already gets the new answer; rows that cannot be used are reported and left out.
+         */
+        post: operations['importKnowledgeEntries'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/sources/{sourceId}/entries/{documentId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a question or its answer
+         * @description Only for a source of kind faq.
+         */
+        put: operations['updateKnowledgeEntry'];
+        post?: never;
+        /**
+         * Delete a question with its answer
+         * @description Only for a source of kind faq.
+         */
+        delete: operations['deleteKnowledgeEntry'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/library': {
         parameters: {
             query?: never;
@@ -17553,6 +17789,200 @@ export interface components {
             data: components['schemas']['MediaAssetDetail'];
             meta: components['schemas']['Meta'];
         };
+        /** @enum {string} */
+        KnowledgeKind: 'website' | 'file' | 'faq';
+        /** @enum {string} */
+        KnowledgeStatus: 'waiting' | 'reading' | 'ready' | 'failed';
+        /** @enum {string} */
+        KnowledgeScope: 'page' | 'site';
+        /**
+         * @description How often a website is read again by itself.
+         * @enum {string}
+         */
+        KnowledgeRefresh: 'never' | 'daily' | 'weekly' | 'monthly';
+        /** @description Why something could not be read. Pages and sites: unreachable, timeout, blocked_address (not a public https address), robots (the site's robots.txt forbids it), not_found, forbidden, server_error, http_error, not_html, too_large, empty (no readable text), other_site, not_tried (the site stopped answering before). sitemap (a list of the site's pages did not answer: some may be missing). Files: type, broken, password, empty, too_big. Limits: plan_pages, plan_text, truncated (only the start was kept). More codes may be added. */
+        KnowledgeProblem: string;
+        KnowledgeSource: {
+            /** Format: uuid */
+            id: string;
+            kind: components['schemas']['KnowledgeKind'];
+            name: string;
+            status: components['schemas']['KnowledgeStatus'];
+            problem?: components['schemas']['KnowledgeProblem'];
+            /** @description The website's address. */
+            url?: string;
+            scope?: components['schemas']['KnowledgeScope'];
+            page_limit?: number;
+            refresh_every: components['schemas']['KnowledgeRefresh'];
+            /** Format: date-time */
+            next_read_at?: string;
+            file_name?: string;
+            mime_type?: string;
+            /**
+             * Format: int64
+             * @description Size of the stored file.
+             */
+            size_bytes: number;
+            /**
+             * Format: int64
+             * @description Size of the text that was read.
+             */
+            text_bytes: number;
+            /**
+             * Format: int64
+             * @description Pages, or questions with answers (a file has one).
+             */
+            documents: number;
+            /**
+             * Format: int64
+             * @description Those with text the AI can use.
+             */
+            documents_ready: number;
+            /**
+             * Format: int64
+             * @description Those whose last read failed.
+             */
+            documents_with_problems: number;
+            /**
+             * Format: int64
+             * @description Those the read going on has not reached yet.
+             */
+            documents_pending: number;
+            /** Format: date-time */
+            last_read_at?: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        KnowledgeDocument: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            source_id: string;
+            url?: string;
+            /** @description The page's title, the file's title or the question. */
+            title: string;
+            /** @description The text that was read, or the answer; in lists only its first 300 characters. */
+            text: string;
+            /** @description Whether `text` is only the start. */
+            excerpt_only: boolean;
+            /** Format: int64 */
+            text_bytes: number;
+            /** @enum {string} */
+            status: 'waiting' | 'ready' | 'failed';
+            /** @description Whether the read going on still has to fetch it. */
+            pending: boolean;
+            problem?: components['schemas']['KnowledgeProblem'];
+            /** Format: date-time */
+            read_at?: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        KnowledgeUsageItem: {
+            /** Format: int64 */
+            used: number;
+            /**
+             * Format: int64
+             * @description 0 = no limit.
+             */
+            limit: number;
+        };
+        KnowledgeUsage: {
+            sources: components['schemas']['KnowledgeUsageItem'];
+            pages: components['schemas']['KnowledgeUsageItem'];
+            text_bytes: components['schemas']['KnowledgeUsageItem'];
+        };
+        CreateKnowledgeSourceRequest: {
+            /** @enum {string} */
+            kind: 'website' | 'faq';
+            /** @description Needed for faq; a website is named after its host by default. */
+            name?: string;
+            /** @description Website: its https address. */
+            url?: string;
+            scope?: components['schemas']['KnowledgeScope'];
+            /** @description Site: pages at most (default 50). */
+            page_limit?: number;
+            refresh_every?: components['schemas']['KnowledgeRefresh'];
+        };
+        UpdateKnowledgeSourceRequest: {
+            name?: string;
+            page_limit?: number;
+            refresh_every?: components['schemas']['KnowledgeRefresh'];
+        };
+        PreviewKnowledgeWebsiteRequest: {
+            url: string;
+            scope?: components['schemas']['KnowledgeScope'];
+            page_limit?: number;
+        };
+        KnowledgePreview: {
+            /** @description The address that answered, after redirects. */
+            url: string;
+            title: string;
+            /** @description The start of the first page's text. */
+            excerpt: string;
+            problem?: components['schemas']['KnowledgeProblem'];
+            /** @enum {string} */
+            found_by: 'address' | 'sitemap' | 'links';
+            /** @description Pages found on the site. */
+            found: number;
+            /** @description Pages a source would read, by page_limit and the plan. */
+            will_read: number;
+            /** @description The first 100 of the pages it would read. */
+            pages: string[];
+        };
+        KnowledgeEntryInput: {
+            question: string;
+            answer: string;
+        };
+        KnowledgeImport: {
+            added: number;
+            updated: number;
+            unchanged: number;
+            /** @description Rows that could not be used. */
+            skipped: number;
+            /** @description The first 20 of them. */
+            errors: {
+                /** @description Line in the file. */
+                row: number;
+                /** @enum {string} */
+                code:
+                    | 'no_question'
+                    | 'no_answer'
+                    | 'question_too_long'
+                    | 'answer_too_long'
+                    | 'too_many_rows'
+                    | 'plan_text';
+            }[];
+        };
+        KnowledgeUsageResponse: {
+            data: components['schemas']['KnowledgeUsage'];
+            meta: components['schemas']['Meta'];
+        };
+        KnowledgeSourceResponse: {
+            data: components['schemas']['KnowledgeSource'];
+            meta: components['schemas']['Meta'];
+        };
+        KnowledgeSourceListResponse: {
+            data: components['schemas']['KnowledgeSource'][];
+            meta: components['schemas']['Meta'];
+        };
+        KnowledgePreviewResponse: {
+            data: components['schemas']['KnowledgePreview'];
+            meta: components['schemas']['Meta'];
+        };
+        KnowledgeDocumentResponse: {
+            data: components['schemas']['KnowledgeDocument'];
+            meta: components['schemas']['Meta'];
+        };
+        KnowledgeDocumentListResponse: {
+            data: components['schemas']['KnowledgeDocument'][];
+            meta: components['schemas']['Meta'];
+        };
+        KnowledgeImportResponse: {
+            data: components['schemas']['KnowledgeImport'];
+            meta: components['schemas']['Meta'];
+        };
         MediaAssetListResponse: {
             data: components['schemas']['MediaAsset'][];
             meta: components['schemas']['Meta'];
@@ -24584,6 +25014,21 @@ export interface components {
             storage_bytes: number;
             /** Format: int64 */
             campaign_messages_per_second: number;
+            /**
+             * Format: int64
+             * @description Sources of the AI knowledge base.
+             */
+            knowledge_sources: number;
+            /**
+             * Format: int64
+             * @description Website pages the AI knowledge base reads.
+             */
+            knowledge_pages: number;
+            /**
+             * Format: int64
+             * @description Bytes of text the AI knowledge base keeps.
+             */
+            knowledge_text_bytes: number;
         };
         /** @description Limits to set; left-out keys keep their value. 0 means no limit. */
         PlanLimitsInput: {
@@ -24613,6 +25058,12 @@ export interface components {
             storage_bytes?: number;
             /** Format: int64 */
             campaign_messages_per_second?: number;
+            /** Format: int64 */
+            knowledge_sources?: number;
+            /** Format: int64 */
+            knowledge_pages?: number;
+            /** Format: int64 */
+            knowledge_text_bytes?: number;
         };
         /** @description Every feature of the catalogue; features added later appear as further keys. */
         PlanFeatures: {
@@ -30025,6 +30476,8 @@ export interface components {
         TemplateDraftId: string;
         EndpointId: string;
         DeliveryId: string;
+        KnowledgeSourceId: string;
+        KnowledgeDocumentId: string;
         AssetId: string;
         /** @description Opaque cursor from `meta.next_cursor`. */
         Cursor: string;
@@ -34249,6 +34702,782 @@ export interface operations {
                 content: {
                     'application/json': components['schemas']['TemplateSampleResponse'];
                 };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getKnowledgeUsage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Usage */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "sources": {
+                     *           "used": 3,
+                     *           "limit": 20
+                     *         },
+                     *         "pages": {
+                     *           "used": 24,
+                     *           "limit": 300
+                     *         },
+                     *         "text_bytes": {
+                     *           "used": 48210,
+                     *           "limit": 5242880
+                     *         }
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeUsageResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listKnowledgeSources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sources */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *           "kind": "website",
+                     *           "name": "example.com",
+                     *           "status": "ready",
+                     *           "url": "https://example.com/",
+                     *           "scope": "site",
+                     *           "page_limit": 50,
+                     *           "refresh_every": "weekly",
+                     *           "next_read_at": "2026-12-08T09:32:00Z",
+                     *           "size_bytes": 0,
+                     *           "text_bytes": 48210,
+                     *           "documents": 24,
+                     *           "documents_ready": 23,
+                     *           "documents_with_problems": 1,
+                     *           "documents_pending": 0,
+                     *           "last_read_at": "2026-12-01T09:32:00Z",
+                     *           "created_at": "2026-12-01T09:30:00Z",
+                     *           "updated_at": "2026-12-01T09:30:00Z"
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeSourceListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    createKnowledgeSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "kind": "website",
+                 *       "url": "https://example.com/",
+                 *       "scope": "site",
+                 *       "page_limit": 50,
+                 *       "refresh_every": "weekly"
+                 *     }
+                 */
+                'application/json': components['schemas']['CreateKnowledgeSourceRequest'];
+            };
+        };
+        responses: {
+            /** @description The source */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *         "kind": "website",
+                     *         "name": "example.com",
+                     *         "status": "waiting",
+                     *         "url": "https://example.com/",
+                     *         "scope": "site",
+                     *         "page_limit": 50,
+                     *         "refresh_every": "weekly",
+                     *         "size_bytes": 0,
+                     *         "text_bytes": 0,
+                     *         "documents": 0,
+                     *         "documents_ready": 0,
+                     *         "documents_with_problems": 0,
+                     *         "documents_pending": 0,
+                     *         "created_at": "2026-12-01T09:30:00Z",
+                     *         "updated_at": "2026-12-01T09:30:00Z"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeSourceResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    previewKnowledgeWebsite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "url": "https://example.com/",
+                 *       "scope": "site",
+                 *       "page_limit": 50
+                 *     }
+                 */
+                'application/json': components['schemas']['PreviewKnowledgeWebsiteRequest'];
+            };
+        };
+        responses: {
+            /** @description The pages */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "url": "https://example.com/",
+                     *         "title": "Example",
+                     *         "excerpt": "Welcome to our shop.",
+                     *         "found_by": "sitemap",
+                     *         "found": 24,
+                     *         "will_read": 24,
+                     *         "pages": [
+                     *           "https://example.com/",
+                     *           "https://example.com/shipping"
+                     *         ]
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgePreviewResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    uploadKnowledgeFile: {
+        parameters: {
+            query: {
+                filename: string;
+                /** @description Default: the file name. */
+                name?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/octet-stream': string;
+            };
+        };
+        responses: {
+            /** @description The source */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *         "kind": "website",
+                     *         "name": "example.com",
+                     *         "status": "waiting",
+                     *         "url": "https://example.com/",
+                     *         "scope": "site",
+                     *         "page_limit": 50,
+                     *         "refresh_every": "weekly",
+                     *         "size_bytes": 0,
+                     *         "text_bytes": 0,
+                     *         "documents": 0,
+                     *         "documents_ready": 0,
+                     *         "documents_with_problems": 0,
+                     *         "documents_pending": 0,
+                     *         "created_at": "2026-12-01T09:30:00Z",
+                     *         "updated_at": "2026-12-01T09:30:00Z"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeSourceResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getKnowledgeSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: components['parameters']['KnowledgeSourceId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The source */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *         "kind": "website",
+                     *         "name": "example.com",
+                     *         "status": "ready",
+                     *         "url": "https://example.com/",
+                     *         "scope": "site",
+                     *         "page_limit": 50,
+                     *         "refresh_every": "weekly",
+                     *         "next_read_at": "2026-12-08T09:32:00Z",
+                     *         "size_bytes": 0,
+                     *         "text_bytes": 48210,
+                     *         "documents": 24,
+                     *         "documents_ready": 23,
+                     *         "documents_with_problems": 1,
+                     *         "documents_pending": 0,
+                     *         "last_read_at": "2026-12-01T09:32:00Z",
+                     *         "created_at": "2026-12-01T09:30:00Z",
+                     *         "updated_at": "2026-12-01T09:30:00Z"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeSourceResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    deleteKnowledgeSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: components['parameters']['KnowledgeSourceId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    updateKnowledgeSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: components['parameters']['KnowledgeSourceId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "refresh_every": "daily"
+                 *     }
+                 */
+                'application/json': components['schemas']['UpdateKnowledgeSourceRequest'];
+            };
+        };
+        responses: {
+            /** @description The source */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *         "kind": "website",
+                     *         "name": "example.com",
+                     *         "status": "ready",
+                     *         "url": "https://example.com/",
+                     *         "scope": "site",
+                     *         "page_limit": 50,
+                     *         "refresh_every": "weekly",
+                     *         "next_read_at": "2026-12-08T09:32:00Z",
+                     *         "size_bytes": 0,
+                     *         "text_bytes": 48210,
+                     *         "documents": 24,
+                     *         "documents_ready": 23,
+                     *         "documents_with_problems": 1,
+                     *         "documents_pending": 0,
+                     *         "last_read_at": "2026-12-01T09:32:00Z",
+                     *         "created_at": "2026-12-01T09:30:00Z",
+                     *         "updated_at": "2026-12-01T09:30:00Z"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeSourceResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    refreshKnowledgeSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: components['parameters']['KnowledgeSourceId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The source */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *         "kind": "website",
+                     *         "name": "example.com",
+                     *         "status": "waiting",
+                     *         "url": "https://example.com/",
+                     *         "scope": "site",
+                     *         "page_limit": 50,
+                     *         "refresh_every": "weekly",
+                     *         "size_bytes": 0,
+                     *         "text_bytes": 0,
+                     *         "documents": 0,
+                     *         "documents_ready": 0,
+                     *         "documents_with_problems": 0,
+                     *         "documents_pending": 0,
+                     *         "created_at": "2026-12-01T09:30:00Z",
+                     *         "updated_at": "2026-12-01T09:30:00Z"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeSourceResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listKnowledgeDocuments: {
+        parameters: {
+            query?: {
+                q?: string;
+                problems?: boolean;
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: components['parameters']['Cursor'];
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path: {
+                sourceId: components['parameters']['KnowledgeSourceId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Documents */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000a02",
+                     *           "source_id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *           "url": "https://example.com/shipping",
+                     *           "title": "Shipping",
+                     *           "text": "Orders over 500 TL ship free of charge.",
+                     *           "excerpt_only": false,
+                     *           "text_bytes": 47,
+                     *           "status": "ready",
+                     *           "pending": false,
+                     *           "read_at": "2026-12-01T09:30:00Z",
+                     *           "updated_at": "2026-12-01T09:30:00Z"
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeDocumentListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getKnowledgeDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: components['parameters']['KnowledgeSourceId'];
+                documentId: components['parameters']['KnowledgeDocumentId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The document */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000a02",
+                     *         "source_id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *         "url": "https://example.com/shipping",
+                     *         "title": "Shipping",
+                     *         "text": "Orders over 500 TL ship free of charge.",
+                     *         "excerpt_only": false,
+                     *         "text_bytes": 47,
+                     *         "status": "ready",
+                     *         "pending": false,
+                     *         "read_at": "2026-12-01T09:30:00Z",
+                     *         "updated_at": "2026-12-01T09:30:00Z"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeDocumentResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    createKnowledgeEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: components['parameters']['KnowledgeSourceId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "question": "Is there cash on delivery?",
+                 *       "answer": "Yes, for an extra 25 TL."
+                 *     }
+                 */
+                'application/json': components['schemas']['KnowledgeEntryInput'];
+            };
+        };
+        responses: {
+            /** @description The entry */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000a02",
+                     *         "source_id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *         "title": "Is there cash on delivery?",
+                     *         "text": "Yes, for an extra 25 TL.",
+                     *         "excerpt_only": false,
+                     *         "text_bytes": 47,
+                     *         "status": "ready",
+                     *         "pending": false,
+                     *         "read_at": "2026-12-01T09:30:00Z",
+                     *         "updated_at": "2026-12-01T09:30:00Z"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeDocumentResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    importKnowledgeEntries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: components['parameters']['KnowledgeSourceId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/octet-stream': string;
+            };
+        };
+        responses: {
+            /** @description What was imported */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "added": 12,
+                     *         "updated": 1,
+                     *         "unchanged": 0,
+                     *         "skipped": 1,
+                     *         "errors": [
+                     *           {
+                     *             "row": 9,
+                     *             "code": "no_answer"
+                     *           }
+                     *         ]
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeImportResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    updateKnowledgeEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: components['parameters']['KnowledgeSourceId'];
+                documentId: components['parameters']['KnowledgeDocumentId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "question": "Is there cash on delivery?",
+                 *       "answer": "Yes, for an extra 25 TL."
+                 *     }
+                 */
+                'application/json': components['schemas']['KnowledgeEntryInput'];
+            };
+        };
+        responses: {
+            /** @description The entry */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000a02",
+                     *         "source_id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *         "title": "Is there cash on delivery?",
+                     *         "text": "Yes, for an extra 25 TL.",
+                     *         "excerpt_only": false,
+                     *         "text_bytes": 47,
+                     *         "status": "ready",
+                     *         "pending": false,
+                     *         "read_at": "2026-12-01T09:30:00Z",
+                     *         "updated_at": "2026-12-01T09:30:00Z"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['KnowledgeDocumentResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    deleteKnowledgeEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: components['parameters']['KnowledgeSourceId'];
+                documentId: components['parameters']['KnowledgeDocumentId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             401: components['responses']['Unauthorized'];
             403: components['responses']['Forbidden'];

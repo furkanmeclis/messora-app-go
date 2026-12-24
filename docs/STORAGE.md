@@ -39,6 +39,7 @@ t/<tenant_id>/<kind>/<yyyy>/<mm>/<uuid>[.<ext>]
 | `import-errors` | the error report of an import |
 | `exports` | background campaign exports (CSV, XLSX, PDF) |
 | `library` | media library files and their JPEG previews (docs/LIBRARY.md); one object per content and tenant, shared by rows with the same checksum |
+| `knowledge` | files of the AI knowledge base (docs/KNOWLEDGE.md); private, never offered for download, deleted with their source |
 | `branding/logo-<version>` | the logo (public; a new key per upload so a CDN never serves a stale one) |
 
 `storage.Key(tenantID, kind, ext)` builds keys. `storage.ValidateKey` refuses

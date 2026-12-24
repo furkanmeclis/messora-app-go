@@ -1,0 +1,13 @@
+{
+  "name": "AI knowledge base",
+  "summary": "Give your AI your website, files and answers.",
+  "description": "Collect what your AI should know in one place: your website, PDF, Word and text files, and questions with the answers you want given. Messora reads them, shows you exactly the text it read and reads websites again as often as you like. This version prepares the content; your AI profiles start answering from it with the next version. How many sources, pages and how much text you can keep comes from your plan. Needs AI agents.",
+  "privacy.role": "You are the controller of your workspace’s data and Messora processes it on your behalf, as for the rest of your workspace.",
+  "privacy.purpose.read_websites": "Messora reads the public pages of the websites you add, now and at the interval you choose, and follows the rules of the site’s robots.txt.",
+  "privacy.location.your_websites": "Only the websites you add",
+  "privacy.purpose.stored": "Your sources: website addresses, the text read from them, your files and your questions with answers. Kept until you delete the source or remove the extension; removing the extension deletes all of it.",
+  "privacy.not.ai_provider": "This version sends none of this content to an AI provider.",
+  "privacy.not.sell": "Messora never sells your data or shares it for advertising.",
+  "privacy.not.train": "Messora does not use your data to train AI models.",
+  "privacy.responsibility": "Add only content you may use and that customers may see: no personal data, passwords or internal documents. You are responsible for its being correct and up to date."
+}

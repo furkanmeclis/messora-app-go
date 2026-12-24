@@ -66,6 +66,7 @@ import settingsNav from './settings-nav';
 import emoji from './emoji';
 import mobileApp from './mobile-app';
 import iys from './iys';
+import knowledge from './knowledge';
 
 /**
  * The English dictionary defines the shape every language must match.
@@ -134,6 +135,7 @@ export const en = {
     emoji,
     mobileApp,
     iys,
+    knowledge,
     auth,
     overview,
     inbox,

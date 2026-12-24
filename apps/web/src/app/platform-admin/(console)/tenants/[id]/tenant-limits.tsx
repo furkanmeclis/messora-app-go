@@ -43,7 +43,7 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useLocale, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
-import { formatBytes } from '@/lib/plan';
+import { formatBytes, isBytes } from '@/lib/plan';
 import { fromGiB, RETIRED_FEATURES, toGiB } from '@/lib/plan-editor';
 import {
     draftOfOverrides,
@@ -75,7 +75,7 @@ function useLimitValue() {
     return (key: string, v: number) =>
         v === 0
             ? t('plans.unlimited')
-            : key === 'storage_bytes'
+            : isBytes(key)
               ? formatBytes(v, locale)
               : new Intl.NumberFormat(locale).format(v);
 }
