@@ -571,8 +571,31 @@ type manifest struct {
 	Connection *struct {
 		Fields []labelled `json:"fields"`
 	} `json:"connection"`
-	Settings    []labelled            `json:"settings"`
-	Contributes map[string][]labelled `json:"contributes"`
+	Settings    []labelled  `json:"settings"`
+	Contributes contributed `json:"contributes"`
+}
+
+// contributed are the labels of the extension points, which are lists; a
+// point that is an object (store) has none.
+type contributed map[string][]labelled
+
+func (c *contributed) UnmarshalJSON(b []byte) error {
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(b, &raw); err != nil {
+		return err
+	}
+	*c = contributed{}
+	for k, v := range raw {
+		if len(v) == 0 || v[0] != '[' {
+			continue
+		}
+		var l []labelled
+		if err := json.Unmarshal(v, &l); err != nil {
+			return err
+		}
+		(*c)[k] = l
+	}
+	return nil
 }
 
 type labelled struct {

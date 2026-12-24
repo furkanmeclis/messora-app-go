@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"strconv"
 	"strings"
+
+	"github.com/furkanmeclis/messora-app-go/internal/extensions/sdk"
 )
 
 // order is the part of a WooCommerce order (REST API v3) Messora reads.
@@ -14,6 +16,12 @@ type order struct {
 	Currency        string `json:"currency"`
 	Total           string `json:"total"`
 	DateModifiedGMT string `json:"date_modified_gmt"`
+	DateCreatedGMT  string `json:"date_created_gmt"`
+	DatePaidGMT     string `json:"date_paid_gmt"`
+	ShippingTotal   string `json:"shipping_total"`
+	DiscountTotal   string `json:"discount_total"`
+	CustomerID      int64  `json:"customer_id"`
+	PaymentMethod   string `json:"payment_method"`
 	PaymentTitle    string `json:"payment_method_title"`
 	PaymentURL      string `json:"payment_url"`
 	Billing         struct {
@@ -24,9 +32,22 @@ type order struct {
 		Country   string `json:"country"`
 	} `json:"billing"`
 	LineItems []struct {
-		Name     string  `json:"name"`
-		Quantity float64 `json:"quantity"`
+		Name        string      `json:"name"`
+		Quantity    float64     `json:"quantity"`
+		ProductID   int64       `json:"product_id"`
+		VariationID int64       `json:"variation_id"`
+		SKU         string      `json:"sku"`
+		Total       string      `json:"total"`
+		Price       json.Number `json:"price"`
+		MetaData    []struct {
+			Key          string          `json:"key"`
+			DisplayKey   string          `json:"display_key"`
+			DisplayValue json.RawMessage `json:"display_value"`
+		} `json:"meta_data"`
 	} `json:"line_items"`
+	Refunds []struct {
+		Total string `json:"total"`
+	} `json:"refunds"`
 	MetaData []struct {
 		Key   string          `json:"key"`
 		Value json.RawMessage `json:"value"`
@@ -53,6 +74,8 @@ type compactOrder struct {
 	Country        string `json:"country,omitempty"`
 	TrackingNumber string `json:"tracking_number,omitempty"`
 	TrackingURL    string `json:"tracking_url,omitempty"`
+	// Store is the order for the common store model.
+	Store *sdk.Order `json:"store,omitempty"`
 }
 
 // maxItems is how many products the items variable names.
@@ -94,6 +117,9 @@ func (o order) compact() compactOrder {
 	}
 	c.Items = clip(strings.Join(names, ", "), 500)
 	c.TrackingNumber, c.TrackingURL = o.tracking()
+	if so, ok := o.store(); ok {
+		c.Store = &so
+	}
 	return c
 }
 

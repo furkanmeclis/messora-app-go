@@ -201,6 +201,10 @@ type Querier interface {
 	// row: nothing to ask now.
 	ClaimSMBSync(ctx context.Context, arg ClaimSMBSyncParams) (MetaOnboarding, error)
 	ClaimSignupEvent(ctx context.Context, tenantID uuid.UUID) (int64, error)
+	// The next resource of a store to read a page of: none while another
+	// worker has one, or before its time. A run under way goes first, then
+	// orders.
+	ClaimStoreSync(ctx context.Context, storeID uuid.UUID) (StoreSync, error)
 	// Takes a due delivery, or one whose previous worker vanished mid-request.
 	ClaimWebhookDelivery(ctx context.Context, arg ClaimWebhookDeliveryParams) (WebhookDelivery, error)
 	// The workspace's signed-in devices with widgets and a push token that got
@@ -389,6 +393,7 @@ type Querier interface {
 	CountPendingApprovalRequests(ctx context.Context) (int64, error)
 	CountPendingInvoices(ctx context.Context) (int64, error)
 	CountPendingRecipients(ctx context.Context, campaignID uuid.UUID) (int64, error)
+	CountPendingStoreLookups(ctx context.Context, ids []uuid.UUID) (int64, error)
 	CountPhoneNumbersForPlan(ctx context.Context) (int64, error)
 	// How many of these Meta numbers the plan already counts: a number the
 	// workspace moves from another of its active accounts is not added twice.
@@ -549,6 +554,9 @@ type Querier interface {
 	DeleteOldOutgoingWebhookEvents(ctx context.Context, arg DeleteOldOutgoingWebhookEventsParams) (int64, error)
 	// A check names its target in the report; it is of no use after a day.
 	DeleteOldPurgeChecks(ctx context.Context, before time.Time) error
+	DeleteOldStoreLookups(ctx context.Context) (int64, error)
+	// Orders are kept for two years.
+	DeleteOldStoreOrders(ctx context.Context) (int64, error)
 	// One batch of the raw webhooks that are old enough to go, those that were
 	// never processed later. One that a worker has at this moment stays.
 	DeleteOldWebhookEvents(ctx context.Context, arg DeleteOldWebhookEventsParams) (int64, error)
@@ -601,6 +609,8 @@ type Querier interface {
 	// Only a rate that has not taken effect yet.
 	DeleteTryPriceRate(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteUnlistedGooglePages(ctx context.Context, arg DeleteUnlistedGooglePagesParams) (int64, error)
+	// After a full run: the products the store no longer has.
+	DeleteUnseenStoreProducts(ctx context.Context, arg DeleteUnseenStoreProductsParams) (int64, error)
 	DeleteWebhookEndpoint(ctx context.Context, id uuid.UUID) (int64, error)
 	// The people of one pass, unless one was deleted again since, or a webhook
 	// from before the deletion is not processed yet.
@@ -677,6 +687,7 @@ type Querier interface {
 	EnsureGoogleSyncState(ctx context.Context, arg EnsureGoogleSyncStateParams) error
 	// ── AI credits (tenant context; amounts in millicredits) ───────────────────
 	EnsurePlanCreditLot(ctx context.Context, arg EnsurePlanCreditLotParams) error
+	EnsureStoreSync(ctx context.Context, arg EnsureStoreSyncParams) error
 	// First step of erasing contacts: their orders are emptied (by their
 	// numbers and by the store customers linked to them).
 	EraseStoreOrdersOfContacts(ctx context.Context, contactIds []uuid.UUID) ([]uuid.UUID, error)
@@ -776,6 +787,7 @@ type Querier interface {
 	// Meta accepted the request (request_id is NULL when its answer was lost),
 	// or says that another app had made it (elsewhere).
 	FinishSMBSync(ctx context.Context, arg FinishSMBSyncParams) (MetaOnboarding, error)
+	FinishStoreLookup(ctx context.Context, arg FinishStoreLookupParams) error
 	FinishSupportInboundEmail(ctx context.Context, arg FinishSupportInboundEmailParams) error
 	FinishWebhookDelivery(ctx context.Context, arg FinishWebhookDeliveryParams) (int64, error)
 	// Two conversations of one person on the same number become keep: open if
@@ -996,6 +1008,8 @@ type Querier interface {
 	GetSavedCard(ctx context.Context, id uuid.UUID) (SavedCard, error)
 	GetSegment(ctx context.Context, id uuid.UUID) (Segment, error)
 	GetSetting(ctx context.Context, key string) ([]byte, error)
+	GetStoreByConnection(ctx context.Context, connectionID uuid.UUID) (Store, error)
+	GetStoreLookup(ctx context.Context, id uuid.UUID) (GetStoreLookupRow, error)
 	// Subscriptions and billing (docs/BILLING.md). Billing rows
 	// are tenant rows under row-level security, written by platform
 	// transactions scoped to the company (SetTenantLocal); the platform panel
@@ -1562,6 +1576,9 @@ type Querier interface {
 	ListDuePartnerCustomers(ctx context.Context, arg ListDuePartnerCustomersParams) ([]uuid.UUID, error)
 	// Referrals whose hold ended.
 	ListDueReferrals(ctx context.Context, arg ListDueReferralsParams) ([]uuid.UUID, error)
+	// Connections with something to read whose task is missing or due (the
+	// extensions service's tick).
+	ListDueStoreSyncs(ctx context.Context) ([]uuid.UUID, error)
 	// A workspace's connections of one extension (not those being removed).
 	ListExtensionConnections(ctx context.Context, extensionKey string) ([]ExtensionConnection, error)
 	ListExtensionCredentials(ctx context.Context, connectionID uuid.UUID) ([]ExtensionCredential, error)
@@ -1625,6 +1642,8 @@ type Querier interface {
 	// The versions in the market; the workspace sees the newest one its rollout
 	// includes.
 	ListLiveExtensionVersions(ctx context.Context) ([]ExtensionVersion, error)
+	// Stores an order can be read from now.
+	ListLiveStores(ctx context.Context) ([]Store, error)
 	ListMarketCountries(ctx context.Context, market string) ([]string, error)
 	// The workspace's marketing templates (every account), for the İYS checks.
 	ListMarketingTemplates(ctx context.Context) ([]MessageTemplate, error)
@@ -1961,6 +1980,8 @@ type Querier interface {
 	// Redeeming takes the code's lock first: concurrent redemptions of one
 	// code count one after the other.
 	LockPromoCode(ctx context.Context, id uuid.UUID) (PromoCode, error)
+	// Claims of one store run one after the other.
+	LockStore(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
 	// Serializes changes of the rates (their overlaps are checked in Go).
 	LockTaxRates(ctx context.Context) error
 	// Serialises the creating transactions of one counted resource of the
@@ -1968,6 +1989,8 @@ type Querier interface {
 	LockTenantPlanCounter(ctx context.Context, resource string) error
 	// Taken first by every change between connected and disconnected.
 	LockWhatsAppAccount(ctx context.Context, id uuid.UUID) (WhatsappAccount, error)
+	// A customer's stored order, for reading it again.
+	LookupOrderRef(ctx context.Context, arg LookupOrderRefParams) (LookupOrderRefRow, error)
 	// Missing amounts are ''. The AI's orders of a phone number: this comparison decides whose orders
 	// are given (docs/COMMERCE.md §4). number narrows to one order.
 	LookupOrdersByPhone(ctx context.Context, arg LookupOrdersByPhoneParams) ([]LookupOrdersByPhoneRow, error)
@@ -2215,6 +2238,8 @@ type Querier interface {
 	// The latest events across companies (@excluded, the platform's own
 	// workspace, is no new company). Each branch reads its newest rows.
 	OverviewRecent(ctx context.Context, arg OverviewRecentParams) ([]OverviewRecentRow, error)
+	// The store's other resource waits too: both share one rate limit.
+	PaceStoreSyncs(ctx context.Context, arg PaceStoreSyncsParams) error
 	// Each customer's latest send (whenever it was).
 	PartnerLastSends(ctx context.Context, ids []uuid.UUID) ([]PartnerLastSendsRow, error)
 	// Whether a recipient opted out of every customer or of this one; also
@@ -2431,6 +2456,9 @@ type Querier interface {
 	RequestGoogleIndexRun(ctx context.Context, arg RequestGoogleIndexRunParams) error
 	RequestGoogleSync(ctx context.Context, arg RequestGoogleSyncParams) error
 	RequestImportCancel(ctx context.Context, id uuid.UUID) (ContactImport, error)
+	// No row when the same order was asked for within the last minute, or when
+	// the store has answered many lookups in it.
+	RequestStoreLookup(ctx context.Context, arg RequestStoreLookupParams) (uuid.UUID, error)
 	RequirePasswordReset(ctx context.Context, id uuid.UUID) error
 	// Manual redelivery: a fresh attempt budget, due now.
 	ResetWebhookDelivery(ctx context.Context, id uuid.UUID) (WebhookDelivery, error)
@@ -2492,6 +2520,8 @@ type Querier interface {
 	// goes on from there.
 	SaveGoogleSyncProgress(ctx context.Context, arg SaveGoogleSyncProgressParams) error
 	SaveSLAClock(ctx context.Context, arg SaveSLAClockParams) (SlaClock, error)
+	// After a page (or a failure): the lock is given back.
+	SaveStoreSync(ctx context.Context, arg SaveStoreSyncParams) error
 	// Meta withheld an accepted campaign message (131049 in the status
 	// webhook): its recipient gets a new message no earlier than after_seconds,
 	// once, while the campaign is still running or paused and the recipient has
@@ -2729,6 +2759,8 @@ type Querier interface {
 	// (each stored object once, with its preview). Logos and template samples
 	// are small and not counted.
 	StorageBytesUsed(ctx context.Context) (int64, error)
+	// A webhook could not be used: the next catch-up brings what it was about.
+	StoreCatchUpSoon(ctx context.Context, storeID uuid.UUID) error
 	// Claimed more than the given age ago and never settled: the worker died.
 	StuckSendingMessages(ctx context.Context, olderThanSeconds float64) ([]uuid.UUID, error)
 	// A report's figures in a range, summed by day (@by_day) or by its
@@ -2819,6 +2851,8 @@ type Querier interface {
 	TouchPlatformOAuthGrant(ctx context.Context, arg TouchPlatformOAuthGrantParams) error
 	TouchPlatformSession(ctx context.Context, id uuid.UUID) error
 	TouchSession(ctx context.Context, id uuid.UUID) error
+	// The store still has the product (its stored version is the newer one).
+	TouchStoreProduct(ctx context.Context, arg TouchStoreProductParams) error
 	TouchSupportTicket(ctx context.Context, id uuid.UUID) error
 	// Whether the context company ever had a trial of the extension (one per
 	// company and extension, even after it ended).

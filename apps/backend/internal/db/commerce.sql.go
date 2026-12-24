@@ -12,6 +12,58 @@ import (
 	"github.com/google/uuid"
 )
 
+const claimStoreSync = `-- name: ClaimStoreSync :one
+UPDATE store_syncs SET locked_until = now() + interval '3 minutes'
+WHERE store_syncs.store_id = $1
+  AND store_syncs.resource = (SELECT x.resource FROM store_syncs x WHERE x.store_id = $1 AND x.next_run_at <= now()
+        ORDER BY (x.run_started_at IS NULL), x.resource LIMIT 1)
+  AND NOT EXISTS (SELECT 1 FROM store_syncs y WHERE y.store_id = $1 AND y.locked_until > now())
+  AND EXISTS (SELECT 1 FROM stores s JOIN extension_connections c ON c.id = s.connection_id
+        JOIN extension_installations i ON i.id = c.installation_id
+        WHERE s.id = $1 AND c.status = 'active' AND i.status = 'active')
+RETURNING store_id, resource, tenant_id, mode, run_started_at, changes_since, cursor, items, skipped, next_run_at, locked_until, full_requested, synced_to, last_full_at, last_success_at, failures, error_code, error_message
+`
+
+// The next resource of a store to read a page of: none while another
+// worker has one, or before its time. A run under way goes first, then
+// orders.
+func (q *Queries) ClaimStoreSync(ctx context.Context, storeID uuid.UUID) (StoreSync, error) {
+	row := q.db.QueryRow(ctx, claimStoreSync, storeID)
+	var i StoreSync
+	err := row.Scan(
+		&i.StoreID,
+		&i.Resource,
+		&i.TenantID,
+		&i.Mode,
+		&i.RunStartedAt,
+		&i.ChangesSince,
+		&i.Cursor,
+		&i.Items,
+		&i.Skipped,
+		&i.NextRunAt,
+		&i.LockedUntil,
+		&i.FullRequested,
+		&i.SyncedTo,
+		&i.LastFullAt,
+		&i.LastSuccessAt,
+		&i.Failures,
+		&i.ErrorCode,
+		&i.ErrorMessage,
+	)
+	return i, err
+}
+
+const countPendingStoreLookups = `-- name: CountPendingStoreLookups :one
+SELECT count(*) FROM store_lookups WHERE id = ANY($1::uuid[]) AND status = 'pending'
+`
+
+func (q *Queries) CountPendingStoreLookups(ctx context.Context, ids []uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countPendingStoreLookups, ids)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const deleteErasedOrderLines = `-- name: DeleteErasedOrderLines :exec
 DELETE FROM store_order_lines WHERE order_id = ANY($1::uuid[])
 `
@@ -28,6 +80,31 @@ DELETE FROM store_shipments WHERE order_id = ANY($1::uuid[])
 func (q *Queries) DeleteErasedShipments(ctx context.Context, orderIds []uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteErasedShipments, orderIds)
 	return err
+}
+
+const deleteOldStoreLookups = `-- name: DeleteOldStoreLookups :execrows
+DELETE FROM store_lookups WHERE tenant_id = app_tenant_id() AND requested_at < now() - interval '1 day'
+`
+
+func (q *Queries) DeleteOldStoreLookups(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteOldStoreLookups)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteOldStoreOrders = `-- name: DeleteOldStoreOrders :execrows
+DELETE FROM store_orders WHERE tenant_id = app_tenant_id() AND placed_at < now() - interval '2 years'
+`
+
+// Orders are kept for two years.
+func (q *Queries) DeleteOldStoreOrders(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteOldStoreOrders)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const deleteStoreCustomersOfContacts = `-- name: DeleteStoreCustomersOfContacts :exec
@@ -102,6 +179,38 @@ func (q *Queries) DeleteStoreVariants(ctx context.Context, productID uuid.UUID) 
 	return err
 }
 
+const deleteUnseenStoreProducts = `-- name: DeleteUnseenStoreProducts :execrows
+DELETE FROM store_products WHERE store_id = $1 AND synced_at < $2
+`
+
+type DeleteUnseenStoreProductsParams struct {
+	StoreID uuid.UUID
+	Before  time.Time
+}
+
+// After a full run: the products the store no longer has.
+func (q *Queries) DeleteUnseenStoreProducts(ctx context.Context, arg DeleteUnseenStoreProductsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteUnseenStoreProducts, arg.StoreID, arg.Before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const ensureStoreSync = `-- name: EnsureStoreSync :exec
+INSERT INTO store_syncs (store_id, resource) VALUES ($1, $2) ON CONFLICT DO NOTHING
+`
+
+type EnsureStoreSyncParams struct {
+	StoreID  uuid.UUID
+	Resource string
+}
+
+func (q *Queries) EnsureStoreSync(ctx context.Context, arg EnsureStoreSyncParams) error {
+	_, err := q.db.Exec(ctx, ensureStoreSync, arg.StoreID, arg.Resource)
+	return err
+}
+
 const eraseStoreOrdersOfContacts = `-- name: EraseStoreOrdersOfContacts :many
 UPDATE store_orders o SET number = '', status = 'other', original_status = '', payment_status = 'unknown', payment_method = 'unknown',
     payment_label = '', currency = '', total = NULL, shipping_total = NULL, discount_total = NULL, phone_e164 = NULL, customer_id = NULL,
@@ -132,6 +241,75 @@ func (q *Queries) EraseStoreOrdersOfContacts(ctx context.Context, contactIds []u
 		return nil, err
 	}
 	return items, nil
+}
+
+const finishStoreLookup = `-- name: FinishStoreLookup :exec
+UPDATE store_lookups SET status = $1, finished_at = now() WHERE id = $2 AND status = 'pending'
+`
+
+type FinishStoreLookupParams struct {
+	Status string
+	ID     uuid.UUID
+}
+
+func (q *Queries) FinishStoreLookup(ctx context.Context, arg FinishStoreLookupParams) error {
+	_, err := q.db.Exec(ctx, finishStoreLookup, arg.Status, arg.ID)
+	return err
+}
+
+const getStoreByConnection = `-- name: GetStoreByConnection :one
+SELECT id, tenant_id, connection_id, extension_key, name, url, currency, ai_lookups, created_at, updated_at FROM stores WHERE connection_id = $1
+`
+
+func (q *Queries) GetStoreByConnection(ctx context.Context, connectionID uuid.UUID) (Store, error) {
+	row := q.db.QueryRow(ctx, getStoreByConnection, connectionID)
+	var i Store
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.ConnectionID,
+		&i.ExtensionKey,
+		&i.Name,
+		&i.Url,
+		&i.Currency,
+		&i.AiLookups,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getStoreLookup = `-- name: GetStoreLookup :one
+SELECT l.id, l.tenant_id, l.store_id, l.external_id, l.number, l.status, l.requested_at, l.finished_at, s.connection_id FROM store_lookups l JOIN stores s ON s.id = l.store_id WHERE l.id = $1
+`
+
+type GetStoreLookupRow struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	StoreID      uuid.UUID
+	ExternalID   string
+	Number       string
+	Status       string
+	RequestedAt  time.Time
+	FinishedAt   *time.Time
+	ConnectionID uuid.UUID
+}
+
+func (q *Queries) GetStoreLookup(ctx context.Context, id uuid.UUID) (GetStoreLookupRow, error) {
+	row := q.db.QueryRow(ctx, getStoreLookup, id)
+	var i GetStoreLookupRow
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.StoreID,
+		&i.ExternalID,
+		&i.Number,
+		&i.Status,
+		&i.RequestedAt,
+		&i.FinishedAt,
+		&i.ConnectionID,
+	)
+	return i, err
 }
 
 const hasLookupStores = `-- name: HasLookupStores :one
@@ -246,6 +424,77 @@ func (q *Queries) InsertStoreVariant(ctx context.Context, arg InsertStoreVariant
 		arg.StockQuantity,
 	)
 	return err
+}
+
+const listDueStoreSyncs = `-- name: ListDueStoreSyncs :many
+SELECT DISTINCT s.connection_id FROM store_syncs y
+JOIN stores s ON s.id = y.store_id
+JOIN extension_connections c ON c.id = s.connection_id
+JOIN extension_installations i ON i.id = c.installation_id
+WHERE y.next_run_at <= now() AND (y.locked_until IS NULL OR y.locked_until < now()) AND c.status = 'active' AND i.status = 'active'
+LIMIT 200
+`
+
+// Connections with something to read whose task is missing or due (the
+// extensions service's tick).
+func (q *Queries) ListDueStoreSyncs(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listDueStoreSyncs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var connection_id uuid.UUID
+		if err := rows.Scan(&connection_id); err != nil {
+			return nil, err
+		}
+		items = append(items, connection_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listLiveStores = `-- name: ListLiveStores :many
+SELECT s.id, s.tenant_id, s.connection_id, s.extension_key, s.name, s.url, s.currency, s.ai_lookups, s.created_at, s.updated_at FROM stores s
+JOIN extension_connections c ON c.id = s.connection_id
+JOIN extension_installations i ON i.id = c.installation_id
+WHERE s.ai_lookups AND c.status = 'active' AND i.status = 'active'
+ORDER BY s.created_at, s.id LIMIT 3
+`
+
+// Stores an order can be read from now.
+func (q *Queries) ListLiveStores(ctx context.Context) ([]Store, error) {
+	rows, err := q.db.Query(ctx, listLiveStores)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Store{}
+	for rows.Next() {
+		var i Store
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.ConnectionID,
+			&i.ExtensionKey,
+			&i.Name,
+			&i.Url,
+			&i.Currency,
+			&i.AiLookups,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listStoreOrderLines = `-- name: ListStoreOrderLines :many
@@ -377,6 +626,44 @@ func (q *Queries) ListStoreVariants(ctx context.Context, arg ListStoreVariantsPa
 	return items, nil
 }
 
+const lockStore = `-- name: LockStore :one
+SELECT id FROM stores WHERE id = $1 FOR UPDATE
+`
+
+// Claims of one store run one after the other.
+func (q *Queries) LockStore(ctx context.Context, id uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, lockStore, id)
+	var id_2 uuid.UUID
+	err := row.Scan(&id_2)
+	return id_2, err
+}
+
+const lookupOrderRef = `-- name: LookupOrderRef :one
+SELECT o.store_id, o.external_id, o.synced_at FROM store_orders o
+JOIN stores s ON s.id = o.store_id
+WHERE o.tenant_id = app_tenant_id() AND o.phone_e164 = $1::text AND o.erased_at IS NULL AND s.ai_lookups AND lower(o.number) = lower($2::text)
+ORDER BY o.placed_at DESC, o.id DESC LIMIT 1
+`
+
+type LookupOrderRefParams struct {
+	Phone  string
+	Number string
+}
+
+type LookupOrderRefRow struct {
+	StoreID    uuid.UUID
+	ExternalID string
+	SyncedAt   time.Time
+}
+
+// A customer's stored order, for reading it again.
+func (q *Queries) LookupOrderRef(ctx context.Context, arg LookupOrderRefParams) (LookupOrderRefRow, error) {
+	row := q.db.QueryRow(ctx, lookupOrderRef, arg.Phone, arg.Number)
+	var i LookupOrderRefRow
+	err := row.Scan(&i.StoreID, &i.ExternalID, &i.SyncedAt)
+	return i, err
+}
+
 const lookupOrdersByPhone = `-- name: LookupOrdersByPhone :many
 SELECT o.id, o.number, o.status, o.original_status, o.payment_status, o.payment_method, o.payment_label, o.currency,
        COALESCE(trim_scale(o.total)::text, '')::text AS total, COALESCE(trim_scale(o.shipping_total)::text, '')::text AS shipping_total, COALESCE(trim_scale(o.discount_total)::text, '')::text AS discount_total,
@@ -496,6 +783,96 @@ func (q *Queries) LookupStoreProduct(ctx context.Context, id uuid.UUID) (LookupS
 		&i.StoreName,
 	)
 	return i, err
+}
+
+const paceStoreSyncs = `-- name: PaceStoreSyncs :exec
+UPDATE store_syncs SET next_run_at = greatest(next_run_at, now() + make_interval(secs => $1::float8)) WHERE store_id = $2
+`
+
+type PaceStoreSyncsParams struct {
+	WaitSeconds float64
+	StoreID     uuid.UUID
+}
+
+// The store's other resource waits too: both share one rate limit.
+func (q *Queries) PaceStoreSyncs(ctx context.Context, arg PaceStoreSyncsParams) error {
+	_, err := q.db.Exec(ctx, paceStoreSyncs, arg.WaitSeconds, arg.StoreID)
+	return err
+}
+
+const requestStoreLookup = `-- name: RequestStoreLookup :one
+INSERT INTO store_lookups (store_id, external_id, number)
+SELECT $1, $2, $3
+WHERE NOT EXISTS (SELECT 1 FROM store_lookups l WHERE l.store_id = $1 AND l.external_id = $2 AND l.number = $3
+    AND l.requested_at > now() - interval '1 minute')
+  AND (SELECT count(*) FROM store_lookups l WHERE l.store_id = $1 AND l.requested_at > now() - interval '1 minute') < 30
+RETURNING id
+`
+
+type RequestStoreLookupParams struct {
+	StoreID    uuid.UUID
+	ExternalID string
+	Number     string
+}
+
+// No row when the same order was asked for within the last minute, or when
+// the store has answered many lookups in it.
+func (q *Queries) RequestStoreLookup(ctx context.Context, arg RequestStoreLookupParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, requestStoreLookup, arg.StoreID, arg.ExternalID, arg.Number)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const saveStoreSync = `-- name: SaveStoreSync :exec
+UPDATE store_syncs SET mode = $1, run_started_at = $2, changes_since = $3, cursor = $4,
+    items = $5, skipped = $6, synced_to = $7, last_full_at = $8,
+    last_success_at = $9, failures = $10, error_code = $11, error_message = $12,
+    full_requested = store_syncs.full_requested AND NOT $13::boolean, locked_until = NULL,
+    next_run_at = now() + make_interval(secs => $14::float8)
+WHERE store_id = $15 AND resource = $16
+`
+
+type SaveStoreSyncParams struct {
+	Mode          string
+	RunStartedAt  *time.Time
+	ChangesSince  *time.Time
+	Cursor        string
+	Items         int64
+	Skipped       int64
+	SyncedTo      *time.Time
+	LastFullAt    *time.Time
+	LastSuccessAt *time.Time
+	Failures      int32
+	ErrorCode     string
+	ErrorMessage  string
+	FullStarted   bool
+	WaitSeconds   float64
+	StoreID       uuid.UUID
+	Resource      string
+}
+
+// After a page (or a failure): the lock is given back.
+func (q *Queries) SaveStoreSync(ctx context.Context, arg SaveStoreSyncParams) error {
+	_, err := q.db.Exec(ctx, saveStoreSync,
+		arg.Mode,
+		arg.RunStartedAt,
+		arg.ChangesSince,
+		arg.Cursor,
+		arg.Items,
+		arg.Skipped,
+		arg.SyncedTo,
+		arg.LastFullAt,
+		arg.LastSuccessAt,
+		arg.Failures,
+		arg.ErrorCode,
+		arg.ErrorMessage,
+		arg.FullStarted,
+		arg.WaitSeconds,
+		arg.StoreID,
+		arg.Resource,
+	)
+	return err
 }
 
 const searchStoreProducts = `-- name: SearchStoreProducts :many
@@ -659,6 +1036,31 @@ func (q *Queries) SimilarStoreProducts(ctx context.Context, arg SimilarStoreProd
 		return nil, err
 	}
 	return items, nil
+}
+
+const storeCatchUpSoon = `-- name: StoreCatchUpSoon :exec
+UPDATE store_syncs SET next_run_at = least(next_run_at, now() + interval '1 minute') WHERE store_id = $1 AND failures = 0
+`
+
+// A webhook could not be used: the next catch-up brings what it was about.
+func (q *Queries) StoreCatchUpSoon(ctx context.Context, storeID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, storeCatchUpSoon, storeID)
+	return err
+}
+
+const touchStoreProduct = `-- name: TouchStoreProduct :exec
+UPDATE store_products SET synced_at = now() WHERE store_id = $1 AND external_id = $2
+`
+
+type TouchStoreProductParams struct {
+	StoreID    uuid.UUID
+	ExternalID string
+}
+
+// The store still has the product (its stored version is the newer one).
+func (q *Queries) TouchStoreProduct(ctx context.Context, arg TouchStoreProductParams) error {
+	_, err := q.db.Exec(ctx, touchStoreProduct, arg.StoreID, arg.ExternalID)
+	return err
 }
 
 const upsertStore = `-- name: UpsertStore :one

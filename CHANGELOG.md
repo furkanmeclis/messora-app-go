@@ -15,8 +15,13 @@ All notable changes to this project are documented here. The format follows
   the conversation goes to a person.
 - **Common store model** (docs/COMMERCE.md): stores, products, orders and
   shipments of any store extension, with the first AI tools on it. An order is
-  given only to the phone number it was placed with. Nothing fills the model
-  yet.
+  given only to the phone number it was placed with.
+- **Stores stay in sync** (docs/COMMERCE.md "Store adapter"): a store
+  extension implements `sdk.StoreAdapter`; the extensions service imports
+  products and orders page by page, follows webhooks, catches up every 15
+  minutes and reads an order live before the AI answers about it. New manifest
+  permission `stores.write` and extension point `store`. WooCommerce 1.1.0 is
+  the first adapter; its data declaration is version 2.
 - **Permanent purge** of a suspended or deleted company, or of an account
   (docs/PURGE.md): a check with counts first, then a typed confirmation in the
   admin panel or `messora purge … --execute`. Companies with invoices or

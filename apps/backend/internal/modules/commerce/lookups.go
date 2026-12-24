@@ -173,6 +173,9 @@ func (s *Service) getOrder(ctx context.Context, sc ai.LookupScope, args json.Raw
 	if sc.Phone == "" || number == "" {
 		return refused(), nil
 	}
+	if err := s.refresh(ctx, sc.Phone, number); err != nil {
+		return ai.LookupAnswer{}, err
+	}
 	rows, err := s.q.LookupOrdersByPhone(ctx, db.LookupOrdersByPhoneParams{Phone: sc.Phone, Number: &number, MaxRows: 1})
 	if err != nil {
 		return ai.LookupAnswer{}, err

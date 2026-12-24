@@ -42,7 +42,8 @@ const (
 const hookPath = "events"
 
 // Topics are the store webhooks Messora registers.
-var Topics = []string{"order.created", "order.updated", "customer.created"}
+var Topics = []string{"order.created", "order.updated", "order.deleted", "customer.created",
+	"product.created", "product.updated", "product.deleted"}
 
 // PaymentCheckDelay is how long after an unpaid order payment_pending is
 // checked.
@@ -259,6 +260,8 @@ func (*Runtime) Webhook(_ context.Context, c *sdk.Conn, _ string, h http.Header,
 		return sdk.Delivery{}, sdk.ErrIgnore
 	}
 	switch {
+	case strings.HasSuffix(topic, ".deleted"), strings.HasPrefix(topic, "product."):
+		return storeDelivery(topic, body)
 	case strings.HasPrefix(topic, "order."):
 		var o order
 		if err := json.Unmarshal(body, &o); err != nil || o.ID <= 0 {
@@ -351,7 +354,7 @@ func (r *Runtime) Process(ctx context.Context, c *sdk.Conn, h sdk.Host, d sdk.De
 			Data: map[string]string{"customer_id": strconv.FormatInt(cu.ID, 10), "first_name": cu.FirstName, "last_name": cu.LastName,
 				"email": cu.Email, "store_name": c.Name}})
 	}
-	return nil
+	return sdk.ErrIgnore // products and deletions concern the store model only
 }
 
 func (r *Runtime) processOrder(ctx context.Context, c *sdk.Conn, h sdk.Host, created bool, o compactOrder) error {

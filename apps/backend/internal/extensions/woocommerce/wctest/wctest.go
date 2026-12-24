@@ -1,5 +1,5 @@
 // Package wctest is a fake WooCommerce store for tests: the REST API parts
-// Messora uses (orders, order notes, webhooks) with consumer key
+// Messora uses (orders, order notes, products, webhooks) with consumer key
 // authentication, and webhook deliveries signed like WooCommerce's.
 package wctest
 
@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -28,15 +29,21 @@ type Store struct {
 
 	mu       sync.Mutex
 	orders   map[int64]map[string]any
-	notes    map[int64][]map[string]any
-	webhooks map[int64]*Webhook
-	nextID   int64
+	products map[int64]map[string]any
+	// variations by product id.
+	variations map[int64][]map[string]any
+	notes      map[int64][]map[string]any
+	webhooks   map[int64]*Webhook
+	nextID     int64
 	// Fail makes every API request answer this status (0: none).
 	Fail int
 	// StripAuth drops the Authorization header (some hosts do): only the
 	// key in the query works.
 	StripAuth bool
-	Requests  []string
+	// Currency is the store's, read from its settings.
+	Currency string
+	// Requests are the calls made, "GET /path".
+	Requests []string
 }
 
 // Webhook is a webhook registered in the store.
@@ -52,7 +59,8 @@ type Webhook struct {
 // New starts a store.
 func New() *Store {
 	s := &Store{Key: "ck_" + strings.Repeat("a", 40), Secret: "cs_" + strings.Repeat("b", 40),
-		orders: map[int64]map[string]any{}, notes: map[int64][]map[string]any{}, webhooks: map[int64]*Webhook{}, nextID: 100}
+		orders: map[int64]map[string]any{}, products: map[int64]map[string]any{},
+		variations: map[int64][]map[string]any{}, Currency: "TRY", notes: map[int64][]map[string]any{}, webhooks: map[int64]*Webhook{}, nextID: 100}
 	s.Server = httptest.NewServer(http.HandlerFunc(s.serve))
 	return s
 }
@@ -83,9 +91,140 @@ func (s *Store) AddOrder(o map[string]any) int64 {
 	if _, ok := o["number"]; !ok {
 		o["number"] = strconv.FormatInt(id, 10)
 	}
-	o["date_modified_gmt"] = time.Now().UTC().Format("2006-01-02T15:04:05.000000000")
+	now := time.Now().UTC().Format(gmt)
+	o["date_modified_gmt"] = now
+	if _, ok := o["date_created_gmt"]; !ok {
+		o["date_created_gmt"] = now
+	}
 	s.orders[id] = o
 	return id
+}
+
+// gmt is the format of the store's times (with a fraction WooCommerce
+// does not have, so that quick changes in a test have an order).
+const gmt = "2006-01-02T15:04:05.000000000"
+
+// AddProduct stores a product with its variations (fields as WooCommerce
+// returns them) and returns its id.
+func (s *Store) AddProduct(p map[string]any, variations ...map[string]any) int64 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.nextID++
+	id := s.nextID
+	p["id"] = id
+	for k, v := range map[string]any{"type": "simple", "status": "publish", "catalog_visibility": "visible", "stock_status": "instock"} {
+		if _, ok := p[k]; !ok {
+			p[k] = v
+		}
+	}
+	if len(variations) > 0 {
+		p["type"] = "variable"
+	}
+	for _, v := range variations {
+		s.nextID++
+		v["id"], v["parent_id"], v["type"], v["status"] = s.nextID, id, "variation", "publish"
+	}
+	p["date_modified_gmt"] = time.Now().UTC().Format(gmt)
+	s.products[id], s.variations[id] = p, variations
+	return id
+}
+
+// ChangeProduct sets a product's fields and returns the product.
+func (s *Store) ChangeProduct(id int64, fields map[string]any) map[string]any {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p := s.products[id]
+	for k, v := range fields {
+		p[k] = v
+	}
+	p["date_modified_gmt"] = time.Now().UTC().Format(gmt)
+	return clone(p)
+}
+
+// Delete removes an order or a product.
+func (s *Store) Delete(id int64) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.orders, id)
+	delete(s.products, id)
+	delete(s.variations, id)
+}
+
+// Calls counts the requests that begin with prefix.
+func (s *Store) Calls(prefix string) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	n := 0
+	for _, r := range s.Requests {
+		if strings.HasPrefix(r, prefix) {
+			n++
+		}
+	}
+	return n
+}
+
+// list answers a list of orders or products: filtered, ordered by id,
+// paged by offset and cut to _fields, as the REST API does.
+func list(w http.ResponseWriter, all map[int64]map[string]any, q url.Values) {
+	ids := make([]int64, 0, len(all))
+	for id, o := range all {
+		at := func(k string) string { v, _ := o[k].(string); return v }
+		if v := q.Get("modified_after"); v != "" && at("date_modified_gmt") <= v {
+			continue
+		}
+		if v := q.Get("after"); v != "" && at("date_created_gmt") <= v {
+			continue
+		}
+		if v := q.Get("search"); v != "" && !strings.Contains(at("number"), v) {
+			continue
+		}
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	if q.Get("order") != "asc" {
+		slices.Reverse(ids)
+	}
+	limit, offset := 10, 0
+	if n, err := strconv.Atoi(q.Get("per_page")); err == nil {
+		limit = n
+	}
+	if n, err := strconv.Atoi(q.Get("offset")); err == nil {
+		offset = n
+	}
+	ids = ids[min(offset, len(ids)):min(offset+limit, len(ids))]
+	out := make([]map[string]any, len(ids))
+	for i, id := range ids {
+		out[i] = pick(all[id], q.Get("_fields"))
+	}
+	write(w, 200, out)
+}
+
+// pick keeps the asked fields of an object ("a,b,c.d"), all for none.
+func pick(o map[string]any, fields string) map[string]any {
+	if fields == "" {
+		return o
+	}
+	src, out := clone(o), map[string]any{}
+	for _, f := range strings.Split(fields, ",") {
+		outer, inner, nested := strings.Cut(f, ".")
+		v, ok := src[outer]
+		if !ok {
+			continue
+		}
+		if !nested {
+			out[outer] = v
+			continue
+		}
+		m, _ := out[outer].(map[string]any)
+		if m == nil {
+			m = map[string]any{}
+			out[outer] = m
+		}
+		if from, ok := v.(map[string]any); ok && from[inner] != nil {
+			m[inner] = from[inner]
+		}
+	}
+	return out
 }
 
 // SetStatus changes an order's status (as the shop manager would).
@@ -94,7 +233,7 @@ func (s *Store) SetStatus(id int64, status string) map[string]any {
 	defer s.mu.Unlock()
 	o := s.orders[id]
 	o["status"] = status
-	o["date_modified_gmt"] = time.Now().UTC().Format("2006-01-02T15:04:05.000000000")
+	o["date_modified_gmt"] = time.Now().UTC().Format(gmt)
 	return clone(o)
 }
 
@@ -233,12 +372,26 @@ func (s *Store) serve(w http.ResponseWriter, r *http.Request) {
 	defer s.mu.Unlock()
 	switch {
 	case parts[0] == "orders" && len(parts) == 1 && r.Method == http.MethodGet:
-		out := []map[string]any{}
-		for _, o := range s.orders {
-			out = append(out, o)
-			break
+		list(w, s.orders, r.URL.Query())
+	case parts[0] == "products" && len(parts) == 1 && r.Method == http.MethodGet:
+		list(w, s.products, r.URL.Query())
+	case parts[0] == "products" && len(parts) >= 2 && r.Method == http.MethodGet:
+		id, _ := strconv.ParseInt(parts[1], 10, 64)
+		p, ok := s.products[id]
+		switch {
+		case !ok:
+			wcErr(w, 404, "woocommerce_rest_product_invalid_id", "Invalid ID.")
+		case len(parts) == 2:
+			write(w, 200, pick(p, r.URL.Query().Get("_fields")))
+		default:
+			out := []map[string]any{}
+			for _, v := range s.variations[id] {
+				out = append(out, pick(v, r.URL.Query().Get("_fields")))
+			}
+			write(w, 200, out)
 		}
-		write(w, 200, out)
+	case strings.Join(parts, "/") == "settings/general/woocommerce_currency":
+		write(w, 200, map[string]any{"id": "woocommerce_currency", "value": s.Currency})
 	case parts[0] == "orders" && len(parts) >= 2:
 		id, _ := strconv.ParseInt(parts[1], 10, 64)
 		o, ok := s.orders[id]
@@ -248,11 +401,11 @@ func (s *Store) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		switch {
 		case len(parts) == 2 && r.Method == http.MethodGet:
-			write(w, 200, o)
+			write(w, 200, pick(o, r.URL.Query().Get("_fields")))
 		case len(parts) == 2 && r.Method == http.MethodPut:
 			if st, ok := body["status"].(string); ok {
 				o["status"] = st
-				o["date_modified_gmt"] = time.Now().UTC().Format("2006-01-02T15:04:05.000000000")
+				o["date_modified_gmt"] = time.Now().UTC().Format(gmt)
 			}
 			write(w, 200, o)
 		case len(parts) == 3 && parts[2] == "notes" && r.Method == http.MethodPost:
