@@ -127,7 +127,7 @@ const ld = C.ldJson({ '@context': 'https://schema.org', '@graph': graph });
   {!minimal && (
     <div class="lsug" role="region" aria-label={u.language} hidden data-lsug={suggest}>
       <p><span data-lsug-text></span> <a data-lsug-go></a></p>
-      <button type="button" class="lsug-x" data-lsug-x><span class="sr-only" data-lsug-dismiss></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <button type="button" class="lsug-x" data-lsug-x><span class="sr-only" data-lsug-dismiss>{u.suggest.dismiss}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
   )}
   <CookieBanner lang={lang} />
