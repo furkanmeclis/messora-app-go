@@ -1,4 +1,6 @@
 ---
+import appInboxTr from '../assets/app/iphone-inbox-tr.jpg';
+import appInboxEn from '../assets/app/iphone-inbox-en.jpg';
 import { translator, colon } from '../i18n/tx';
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
@@ -276,7 +278,7 @@ const faqs: Faq[] = T([
       </div>
       <div class="rv app-shot">
         <div class="phone">
-          <img src={`/app/iphone-inbox-${lang === 'tr' ? 'tr' : 'en'}.jpg`} alt={u.app.eyebrow} width="480" height="1043" loading="lazy" decoding="async" />
+          <img src={(lang === 'tr' ? appInboxTr : appInboxEn).src} alt={u.app.eyebrow} width="480" height="1043" loading="lazy" decoding="async" />
         </div>
       </div>
     </div>
