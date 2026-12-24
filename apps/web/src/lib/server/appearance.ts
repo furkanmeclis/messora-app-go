@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { api } from './api';
 import { getSessionToken } from './session';
 import { requestHost } from './tenant-host';
+import { LastKnown } from '@/lib/last-known';
 import type { Appearance } from '@/lib/types';
 
 export const fallbackAppearance: Appearance = {
@@ -18,21 +19,25 @@ export const fallbackAppearance: Appearance = {
     setup_completed: true,
 };
 
-// Every page needs the appearance, the sign-in page included. One shared
-// copy per company address and web process keeps that from costing an API
-// call (and an anonymous rate-limit slot) per page view.
+// Every page needs the appearance, the sign-in page included. For anonymous
+// visitors one shared copy per company address and web process keeps that
+// from costing an API call (and an anonymous rate-limit slot) per page view.
+// A signed-in page always asks: the panel's layout stays mounted while the
+// person moves around, so one stale answer right after a logo upload (from
+// another replica's copy, say) would stay on the screen until a reload.
 const TTL_MS = 10_000;
-const MAX_HOSTS = 1_000;
-const shared = new Map<string, { value: Appearance; expires: number }>();
+const shared = new LastKnown<Appearance>('appearance');
 
-/** Forgets the shared copies (after the settings change in this process). */
+/** Makes the next page read the settings again (after they change). */
 export function invalidateAppearance() {
-    shared.clear();
+    shared.expire();
 }
 
 /**
- * Look and regional defaults for this request (cached). A failing API must
- * not take the sign-in page down, so errors fall back to the defaults.
+ * Look and regional defaults for this request (read once per request). A
+ * failing API must not take the sign-in page down nor replace a company's
+ * name and logo with Messora's: errors answer the last known values, and
+ * the defaults only without any.
  */
 export const getAppearance = cache(async (): Promise<Appearance> => {
     // At the shared app host the signed-in session decides the company
@@ -44,14 +49,13 @@ export const getAppearance = cache(async (): Promise<Appearance> => {
         (token
             ? '|' + createHash('sha256').update(token).digest('base64url')
             : '');
-    const hit = shared.get(host);
-    if (hit && hit.expires > Date.now()) return hit.value;
+    const hit = token ? undefined : shared.fresh(host);
+    if (hit) return hit;
     try {
         const value = (await api<Appearance>('/appearance')).data;
-        if (shared.size >= MAX_HOSTS) shared.clear();
-        shared.set(host, { value, expires: Date.now() + TTL_MS });
+        shared.set(host, value, TTL_MS);
         return value;
     } catch {
-        return hit?.value ?? fallbackAppearance;
+        return shared.known(host) ?? fallbackAppearance;
     }
 });

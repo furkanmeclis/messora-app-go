@@ -3,6 +3,10 @@ import type { Messages } from '../en';
 const table: Messages['table'] = {
     search: 'Buscar…',
     noMatch: 'Nada coincide con la búsqueda.',
+    noMatchTitle: 'Sin resultados',
+    noMatchHint: 'Cambie la búsqueda o borre los filtros.',
+    clearFilters: 'Borrar filtros',
+    empty: 'Aún no hay registros',
     selectAll: 'Seleccionar todo en esta página',
     selectRow: 'Seleccionar fila',
     selected: '{count} seleccionados',

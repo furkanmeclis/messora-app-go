@@ -2,6 +2,7 @@ import type { Messages } from '../en';
 
 const nav: Messages['nav'] = {
     workspace: 'Çalışma alanı',
+    ai: 'Yapay zekâ',
     administration: 'Yönetim',
     account: 'Hesap',
     overview: 'Genel bakış',
@@ -36,5 +37,6 @@ const nav: Messages['nav'] = {
     resumeSetup: 'Kuruluma devam et',
     sidebar: 'Menü',
     sidebarHint: 'Panelin sayfaları.',
+    userMenu: 'Hesap menüsü: {name}',
 };
 export default nav;

@@ -1,6 +1,10 @@
 const table = {
     search: 'Search…',
     noMatch: 'Nothing matches the search.',
+    noMatchTitle: 'Nothing matches',
+    noMatchHint: 'Change the search or clear the filters.',
+    clearFilters: 'Clear filters',
+    empty: 'Nothing here yet',
     selectAll: 'Select all on this page',
     selectRow: 'Select row',
     selected: '{count} selected',

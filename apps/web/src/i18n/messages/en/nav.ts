@@ -1,5 +1,6 @@
 const nav = {
     workspace: 'Workspace',
+    ai: 'AI',
     administration: 'Administration',
     account: 'Account',
     overview: 'Overview',
@@ -34,5 +35,6 @@ const nav = {
     resumeSetup: 'Resume setup',
     sidebar: 'Menu',
     sidebarHint: 'The pages of the panel.',
+    userMenu: 'Account menu: {name}',
 };
 export default nav;

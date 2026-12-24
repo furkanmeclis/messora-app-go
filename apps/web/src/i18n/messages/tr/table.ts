@@ -3,6 +3,10 @@ import type { Messages } from '../en';
 const table: Messages['table'] = {
     search: 'Ara…',
     noMatch: 'Aramayla eşleşen kayıt yok.',
+    noMatchTitle: 'Eşleşen kayıt yok',
+    noMatchHint: 'Aramayı değiştirin ya da filtreleri temizleyin.',
+    clearFilters: 'Filtreleri temizle',
+    empty: 'Henüz kayıt yok',
     selectAll: 'Bu sayfadakilerin tümünü seç',
     selectRow: 'Satırı seç',
     selected: '{count} seçili',

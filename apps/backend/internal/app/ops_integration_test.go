@@ -353,3 +353,104 @@ func TestOpsPulse(t *testing.T) {
 		t.Fatalf("agent got the pulse: %v", o["pulse"])
 	}
 }
+
+// The home dashboard: a range of days against the one before, per card and
+// permission.
+func TestOpsDashboard(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.setupOwner()
+	agent, _ := h.invite(owner, "agent@example.com", "agent")
+	ownerID := h.do(call{method: "GET", path: "/api/v1/me", token: owner}).data()["user"].(map[string]any)["id"].(string)
+
+	number := func(meta string) string {
+		return h.sqlOne(`WITH a AS (INSERT INTO whatsapp_accounts (name, waba_id, access_token_enc, currency)
+		                           VALUES ('Dash', '9' || $1, '\x00', 'TRY') RETURNING id)
+		                INSERT INTO phone_numbers (account_id, phone_number_id, display_phone_number)
+		                SELECT id, $1, '+90 555 ' || $1 FROM a RETURNING id::text`, meta)
+	}
+	busy, quiet := number("5550201"), number("5550202")
+	contact := h.sqlOne(`INSERT INTO contacts (phone_e164, name) VALUES ('+905550002001', 'Ayşe') RETURNING id::text`)
+	campaign := h.sqlOne(`INSERT INTO campaigns (name, status, phone_number_id, template_name, template_language, template_params, audience)
+	                      VALUES ('Sale', 'completed', $1, 'sale', 'tr', '{}', '{"all":true}') RETURNING id::text`, busy)
+	msg := func(pn, direction, source, status, sentBy string, days int) {
+		h.sqlOne(`INSERT INTO messages (phone_number_id, contact_id, direction, type, body, status, source, sent_by, created_by, campaign_id, created_at)
+		          VALUES ($1, $2, $3, 'text', 'x', $4, $5, nullif($6, ''), CASE WHEN $6 = 'user' THEN $7::uuid END,
+		                  CASE WHEN $5 = 'campaign' THEN $8::uuid END, now() - make_interval(days => $9))`,
+			pn, contact, direction, status, source, sentBy, ownerID, campaign, days)
+	}
+	msg(busy, "inbound", "webhook", "received", "", 0)
+	msg(busy, "inbound", "webhook", "received", "", 2)
+	msg(busy, "outbound", "panel", "read", "user", 2)
+	msg(busy, "outbound", "panel", "failed", "user", 2) // never sent
+	msg(busy, "outbound", "campaign", "read", "system", 3)
+	msg(busy, "outbound", "campaign", "sent", "system", 3)
+	msg(quiet, "inbound", "webhook", "received", "", 1)
+	msg(busy, "inbound", "history", "received", "", 1) // imported
+	msg(busy, "inbound", "webhook", "received", "", 9) // the period before
+	msg(busy, "outbound", "panel", "sent", "user", 9)
+	msg(busy, "inbound", "webhook", "received", "", 20) // neither
+
+	today := time.Now().UTC()
+	query := "/api/v1/ops/dashboard?from=" + today.AddDate(0, 0, -6).Format("2006-01-02") + "&to=" + today.Format("2006-01-02")
+	get := func(token, extra string) map[string]any {
+		t.Helper()
+		r := h.do(call{method: "GET", path: query + extra, token: token})
+		h.expect(r, 200, "")
+		return r.data()
+	}
+	d := get(owner, "")
+	figures := section(t, d, "figures")
+	for name, want := range map[string][2]float64{
+		"inbound": {3, 1}, "outbound": {3, 1}, "campaign_sent": {2, 0}, "campaign_read_rate": {5000, 0},
+	} {
+		m, ok := figures[name].(map[string]any)
+		if !ok || m["value"] != want[0] || m["previous"] != want[1] {
+			t.Errorf("figures.%s = %v, want %v", name, figures[name], want)
+		}
+	}
+	if _, ok := figures["closed"]; ok {
+		t.Errorf("closed without anything to measure: %v", figures)
+	}
+	days := d["days"].([]any)
+	if len(days) != 7 {
+		t.Fatalf("days: %v", days)
+	}
+	sum := map[string]float64{}
+	for _, x := range days {
+		for _, k := range []string{"inbound", "outbound", "previous_inbound", "previous_outbound"} {
+			sum[k] += x.(map[string]any)[k].(float64)
+		}
+	}
+	if sum["inbound"] != 3 || sum["outbound"] != 3 || sum["previous_inbound"] != 1 || sum["previous_outbound"] != 1 {
+		t.Errorf("days do not add up to the figures: %v", sum)
+	}
+	if last := days[6].(map[string]any); last["date"] != today.Format("2006-01-02") || last["inbound"] != float64(1) {
+		t.Errorf("last day: %v", last)
+	}
+	if ids := opsIDs(d["numbers"], "phone_number_id"); len(ids) != 2 || ids[0] != busy || ids[1] != quiet {
+		t.Errorf("numbers: %v", d["numbers"])
+	}
+	if c := d["campaigns"].([]any); len(c) != 1 || c[0].(map[string]any)["sent"] != float64(2) || c[0].(map[string]any)["read"] != float64(1) {
+		t.Errorf("campaigns: %v", c)
+	}
+	if p := d["people"].([]any); len(p) != 1 || p[0].(map[string]any)["messages"] != float64(1) {
+		t.Errorf("people: %v", p)
+	}
+
+	// One card at a time.
+	if one := get(owner, "&cards=numbers"); one["numbers"] == nil || one["figures"] != nil || one["days"] != nil {
+		t.Errorf("cards=numbers: %v", one)
+	}
+	// An agent sees only some conversations: no figure of the workspace.
+	a := get(agent, "")
+	for _, k := range []string{"days", "numbers", "people"} {
+		if a[k] != nil {
+			t.Errorf("agent got %s: %v", k, a[k])
+		}
+	}
+	if f, ok := a["figures"].(map[string]any); ok && f["inbound"] != nil {
+		t.Errorf("agent got the conversation figures: %v", f)
+	}
+	h.expect(h.do(call{method: "GET", path: query + "&tz=Nowhere/Land", token: owner}), 422, "")
+	h.expect(h.do(call{method: "GET", path: "/api/v1/ops/dashboard?from=2020-01-01&to=2026-01-01", token: owner}), 422, "")
+}

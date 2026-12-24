@@ -14,13 +14,6 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import {
-    Empty,
-    EmptyDescription,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from '@/components/ui/empty';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { useFormatDateTime } from '@/components/display-preferences';
@@ -32,6 +25,7 @@ import { ConfirmDelete } from '../confirm-delete';
 import { useSubmit } from '../use-submit';
 import { useRouter } from 'next/navigation';
 import { ClientDataTable } from '@/components/client-data-table';
+import { TableEmpty } from '@/components/table-empty';
 
 /** ?new=1 (the command palette's quick action) opens the create dialog. */
 function OpenFromQuery({ open }: { open: (o: boolean) => void }) {
@@ -39,12 +33,20 @@ function OpenFromQuery({ open }: { open: (o: boolean) => void }) {
     return null;
 }
 
-export function GroupDialog({ group }: { group?: ContactGroup }) {
+export function GroupDialog({
+    group,
+    second = false,
+}: {
+    group?: ContactGroup;
+    /** Another "new" button on the page (the empty table's): only the
+     * heading's answers the shortcut and ?new=1. */
+    second?: boolean;
+}) {
     const t = useT();
     const [open, setOpen] = useState(false);
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            {!group && <OpenFromQuery open={setOpen} />}
+            {!group && !second && <OpenFromQuery open={setOpen} />}
             <DialogTrigger asChild>
                 {group ? (
                     <Button
@@ -57,7 +59,7 @@ export function GroupDialog({ group }: { group?: ContactGroup }) {
                         <Pencil />
                     </Button>
                 ) : (
-                    <Button shortcut="n">
+                    <Button shortcut={second ? undefined : 'n'}>
                         <FolderPlus /> {t('contacts.groups.new')}
                     </Button>
                 )}
@@ -151,23 +153,6 @@ export function GroupTable({
     const { number: fmt } = useNumbers();
     const router = useRouter();
     const formatDateTime = useFormatDateTime();
-    if (groups.length === 0) {
-        return (
-            <Empty className="py-12">
-                <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                        <UsersRound />
-                    </EmptyMedia>
-                    <EmptyTitle>{t('contacts.groups.empty')}</EmptyTitle>
-                    <EmptyDescription>
-                        {canManage
-                            ? t('contacts.groups.emptyHintManage')
-                            : t('contacts.groups.emptyHint')}
-                    </EmptyDescription>
-                </EmptyHeader>
-            </Empty>
-        );
-    }
     return (
         <ClientDataTable
             rows={groups}
@@ -176,10 +161,18 @@ export function GroupTable({
             initialSort="name"
             searchText={(g) => `${g.name} ${g.description}`}
             searchPlaceholder={t('table.search')}
-            noMatch={
-                <p className="p-8 text-center text-sm text-muted-foreground">
-                    {t('table.noMatch')}
-                </p>
+            empty={
+                <TableEmpty
+                    icon={UsersRound}
+                    title={t('contacts.groups.empty')}
+                    hint={
+                        canManage
+                            ? t('contacts.groups.emptyHintManage')
+                            : t('contacts.groups.emptyHint')
+                    }
+                >
+                    {canManage && <GroupDialog second />}
+                </TableEmpty>
             }
             columns={[
                 {

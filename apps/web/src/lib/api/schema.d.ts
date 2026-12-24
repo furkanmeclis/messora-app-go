@@ -1366,6 +1366,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/ops/dashboard': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The home dashboard's figures for a range of days
+         * @description The workspace's figures from `from` to `to` (both included, in `tz`) against the same number of days just before. A period that ends today is counted up to now, and the period before up to the same time of its last day, so both are equally long. `cards` names the parts to read, so that each card of the page can load by itself; a part is left out when the caller may not read it. `figures`, `days`, `numbers` and `people` count every conversation and need conversations.read_all; `campaigns` and the campaign figures need campaigns.read. Imported history, reactions and system notices are never counted, and outbound messages that failed are not counted as sent.
+         */
+        get: operations['getOpsDashboard'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/channels/accounts': {
         parameters: {
             query?: never;
@@ -14840,6 +14860,112 @@ export interface components {
         };
         OpsOverviewResponse: {
             data: components['schemas']['OpsOverview'];
+            meta: components['schemas']['Meta'];
+        };
+        OpsDashboard: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: date */
+            previous_from: string;
+            /** Format: date */
+            previous_to: string;
+            figures?: components['schemas']['OpsDashboardFigures'];
+            /** @description Every day of the range, in order, with the day at the same place of the period before. */
+            days?: components['schemas']['OpsDashboardDay'][];
+            /** @description Messages per number of the workspace, the busiest first; numbers without a message are left out (at most 20). */
+            numbers?: components['schemas']['OpsDashboardNumber'][];
+            /** @description Campaigns that sent in the range, the largest first (at most 5). */
+            campaigns?: components['schemas']['OpsDashboardCampaign'][];
+            /** @description Members who answered from the panel in the range, the most messages first (at most 5). */
+            people?: components['schemas']['OpsDashboardPerson'][];
+        };
+        OpsDashboardMetric: {
+            /**
+             * Format: int64
+             * @description The chosen range.
+             */
+            value: number;
+            /**
+             * Format: int64
+             * @description The period before.
+             */
+            previous: number;
+        };
+        /** @description A figure is left out when the caller may not read it or neither period has anything to measure. */
+        OpsDashboardFigures: {
+            /** @description Messages received from customers. */
+            inbound?: components['schemas']['OpsDashboardMetric'];
+            /** @description Messages sent, campaigns included. */
+            outbound?: components['schemas']['OpsDashboardMetric'];
+            /** @description Median seconds from a customer's message that opens a wait to the next reply, both in the period. 0 for a period without an answered wait. */
+            first_response_seconds?: components['schemas']['OpsDashboardMetric'];
+            /** @description Conversations closed. */
+            closed?: components['schemas']['OpsDashboardMetric'];
+            /** @description Conversations only the AI answered. Left out while AI is switched off. */
+            ai_only?: components['schemas']['OpsDashboardMetric'];
+            /** @description Campaign messages sent. */
+            campaign_sent?: components['schemas']['OpsDashboardMetric'];
+            /** @description Share of the campaign messages sent that were read, in basis points (0–10000). */
+            campaign_read_rate?: components['schemas']['OpsDashboardMetric'];
+        };
+        OpsDashboardDay: {
+            /** Format: date */
+            date: string;
+            /** Format: int64 */
+            inbound: number;
+            /** Format: int64 */
+            outbound: number;
+            /** Format: date */
+            previous_date: string;
+            /** Format: int64 */
+            previous_inbound: number;
+            /** Format: int64 */
+            previous_outbound: number;
+        };
+        OpsDashboardNumber: {
+            /** Format: uuid */
+            phone_number_id: string;
+            display_phone_number: string;
+            verified_name: string;
+            /** Format: int64 */
+            inbound: number;
+            /** Format: int64 */
+            outbound: number;
+        };
+        OpsDashboardCampaign: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /**
+             * Format: int64
+             * @description Messages sent in the range.
+             */
+            sent: number;
+            /**
+             * Format: int64
+             * @description Those of them that were read.
+             */
+            read: number;
+        };
+        OpsDashboardPerson: {
+            /** Format: uuid */
+            user_id: string;
+            name: string;
+            /**
+             * Format: int64
+             * @description Messages written in the panel.
+             */
+            messages: number;
+            /**
+             * Format: int64
+             * @description Different conversations answered.
+             */
+            conversations: number;
+        };
+        OpsDashboardResponse: {
+            data: components['schemas']['OpsDashboard'];
             meta: components['schemas']['Meta'];
         };
         WhatsAppAccount: {
@@ -31417,6 +31543,41 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['OpsOverviewResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getOpsDashboard: {
+        parameters: {
+            query: {
+                /** @description First day. */
+                from: string;
+                /** @description Last day, included; at most 366 days after `from`. A later day than today reads as today. */
+                to: string;
+                /** @description IANA time zone of the days (default UTC). */
+                tz?: string;
+                /** @description Comma-separated parts to return (default all the caller may read). */
+                cards?: (
+                    'figures' | 'days' | 'numbers' | 'campaigns' | 'people'
+                )[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dashboard */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['OpsDashboardResponse'];
                 };
             };
             401: components['responses']['Unauthorized'];

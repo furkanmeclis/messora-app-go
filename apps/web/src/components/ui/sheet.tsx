@@ -6,11 +6,40 @@ import { cn } from 'cn';
 import { Dialog as SheetPrimitive } from 'radix-ui';
 
 import { Button } from '@/components/ui/button';
-import { XIcon } from 'lucide-react';
+import { useBeside, useDock } from '@/hooks/use-dock';
+import { useStoredFlag } from '@/hooks/use-stored-flag';
+import { PinIcon, PinOffIcon, XIcon } from 'lucide-react';
 
-function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
-    return <SheetPrimitive.Root data-slot="sheet" {...props} />;
+/** The sheet opens beside the page (wide windows) instead of over it. */
+const BesideContext = React.createContext(false);
+
+/**
+ * A drawer. In a wide window it opens beside the page: nothing is dimmed,
+ * the page stays usable and, while the drawer is pinned (the default),
+ * makes room for it. Unpinned, it floats over the page and a click outside
+ * closes it. In a narrow window, or with `modal`, it covers the page as a
+ * dialog. The pin is one choice per browser for every drawer.
+ */
+function Sheet({
+    modal,
+    ...props
+}: React.ComponentProps<typeof SheetPrimitive.Root>) {
+    const wide = useBeside();
+    // Radix renders another tree for the other mode, which would empty the
+    // forms in the drawer: an open drawer keeps the mode it opened in.
+    const [beside, setBeside] = React.useState(wide);
+    if (!props.open && beside !== wide) setBeside(wide);
+    const on = modal === undefined ? beside : !modal;
+    return (
+        <BesideContext.Provider value={on}>
+            <SheetPrimitive.Root data-slot="sheet" modal={!on} {...props} />
+        </BesideContext.Provider>
+    );
 }
+
+/** Things outside the drawer that belong to it: messages, menus, dialogs. */
+const ATTACHED =
+    '[data-sonner-toaster],[data-radix-popper-content-wrapper],[role="dialog"],[role="alertdialog"],[role="menu"]';
 
 function SheetTrigger({
     ...props
@@ -51,36 +80,94 @@ function SheetContent({
     children,
     side = 'right',
     showCloseButton = true,
+    onInteractOutside,
+    onEscapeKeyDown,
     ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
     side?: 'top' | 'right' | 'bottom' | 'left';
     showCloseButton?: boolean;
 }) {
     const t = useT();
+    const beside = React.useContext(BesideContext);
+    const [pinned, setPinned] = useStoredFlag('messora:sheet-pinned', true);
+    const [el, setEl] = React.useState<HTMLDivElement | null>(null);
+    useDock('sheet', el, beside && pinned);
     return (
         <SheetPortal>
-            <SheetOverlay />
+            {!beside && <SheetOverlay />}
             <SheetPrimitive.Content
+                ref={setEl}
                 data-slot="sheet-content"
                 data-side={side}
+                data-beside={beside || undefined}
                 className={cn(
-                    'fixed z-50 flex flex-col gap-4 bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg transition duration-200 ease-in-out data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:border-t data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:border-r data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:border-l data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:border-b data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-[side=bottom]:data-open:slide-in-from-bottom-10 data-[side=left]:data-open:slide-in-from-left-10 data-[side=right]:data-open:slide-in-from-right-10 data-[side=top]:data-open:slide-in-from-top-10 data-closed:animate-out data-closed:fade-out-0 data-[side=bottom]:data-closed:slide-out-to-bottom-10 data-[side=left]:data-closed:slide-out-to-left-10 data-[side=right]:data-closed:slide-out-to-right-10 data-[side=top]:data-closed:slide-out-to-top-10',
+                    'fixed z-50 flex flex-col gap-4 bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg transition duration-200 ease-in-out data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:border-t data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:border-r data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-full data-[side=right]:border-l data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:border-b data-open:animate-in data-open:fade-in-0 data-[side=bottom]:data-open:slide-in-from-bottom-10 data-[side=left]:data-open:slide-in-from-left-10 data-[side=right]:data-open:slide-in-from-right-10 data-[side=top]:data-open:slide-in-from-top-10 data-closed:animate-out data-closed:fade-out-0 data-[side=bottom]:data-closed:slide-out-to-bottom-10 data-[side=left]:data-closed:slide-out-to-left-10 data-[side=right]:data-closed:slide-out-to-right-10 data-[side=top]:data-closed:slide-out-to-top-10',
+                    (side === 'left' || side === 'right') && 'sm:max-w-sm',
                     className,
+                    // Beside the page: a card at the right edge (left of the
+                    // assistant when that is open), never so wide that the
+                    // page beside it gets too narrow to use.
+                    beside &&
+                        'rounded-xl border shadow-sm data-[side=right]:inset-y-2 data-[side=right]:right-[calc(var(--dock-assistant,0px)+0.5rem)] data-[side=right]:h-auto data-[side=right]:w-[max(24rem,calc(100vw-var(--dock-assistant,0px)-48rem))]',
                 )}
+                onInteractOutside={(e) => {
+                    onInteractOutside?.(e);
+                    if (!beside || e.defaultPrevented) return;
+                    const target = e.detail.originalEvent.target;
+                    if (
+                        pinned ||
+                        e.type === 'dismissableLayer.focusOutside' ||
+                        (target instanceof Element && target.closest(ATTACHED))
+                    ) {
+                        e.preventDefault();
+                    }
+                }}
+                onEscapeKeyDown={(e) => {
+                    onEscapeKeyDown?.(e);
+                    // Escape belongs to the page while the work is there.
+                    if (
+                        beside &&
+                        pinned &&
+                        document.activeElement !== document.body &&
+                        !el?.contains(document.activeElement)
+                    ) {
+                        e.preventDefault();
+                    }
+                }}
                 {...props}
             >
                 {children}
                 {showCloseButton && (
-                    <SheetPrimitive.Close data-slot="sheet-close" asChild>
-                        <Button
-                            variant="ghost"
-                            className="absolute top-3 right-3"
-                            size="icon-sm"
-                        >
-                            <XIcon />
-                            <span className="sr-only">{t('common.close')}</span>
-                        </Button>
-                    </SheetPrimitive.Close>
+                    <div className="absolute top-3 right-3 flex items-center gap-0.5">
+                        {beside && (
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon-sm"
+                                aria-pressed={pinned}
+                                title={t(
+                                    pinned
+                                        ? 'common.unpinPanel'
+                                        : 'common.pinPanel',
+                                )}
+                                onClick={() => setPinned(!pinned)}
+                                data-testid="sheet-pin"
+                            >
+                                {pinned ? <PinOffIcon /> : <PinIcon />}
+                                <span className="sr-only">
+                                    {t('common.pinPanel')}
+                                </span>
+                            </Button>
+                        )}
+                        <SheetPrimitive.Close data-slot="sheet-close" asChild>
+                            <Button variant="ghost" size="icon-sm">
+                                <XIcon />
+                                <span className="sr-only">
+                                    {t('common.close')}
+                                </span>
+                            </Button>
+                        </SheetPrimitive.Close>
+                    </div>
                 )}
             </SheetPrimitive.Content>
         </SheetPortal>
@@ -88,10 +175,15 @@ function SheetContent({
 }
 
 function SheetHeader({ className, ...props }: React.ComponentProps<'div'>) {
+    const beside = React.useContext(BesideContext);
     return (
         <div
             data-slot="sheet-header"
-            className={cn('flex flex-col gap-0.5 p-4', className)}
+            className={cn(
+                'flex flex-col gap-0.5 p-4',
+                className,
+                beside && 'pr-20', // the pin and close buttons
+            )}
             {...props}
         />
     );

@@ -4,15 +4,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Filter, UsersRound } from 'lucide-react';
 import { ClientDataTable } from '@/components/client-data-table';
+import { TableEmpty } from '@/components/table-empty';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { Button } from '@/components/ui/button';
-import {
-    Empty,
-    EmptyDescription,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from '@/components/ui/empty';
 import { useT } from '@/i18n/client';
 import type { Segment } from '@/lib/types';
 import { countRules, fromDefinition } from './segment-tree';
@@ -28,22 +22,6 @@ export function SegmentTable({
     const t = useT();
     const router = useRouter();
     const formatDateTime = useFormatDateTime();
-    if (segments.length === 0) {
-        return (
-            <Empty className="border py-12">
-                <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                        <Filter />
-                    </EmptyMedia>
-                    <EmptyTitle>{t('contacts.segments.empty')}</EmptyTitle>
-                    <EmptyDescription>
-                        {t('contacts.segments.emptyHint')}
-                    </EmptyDescription>
-                </EmptyHeader>
-                <HelpLink article="contacts-and-import" />
-            </Empty>
-        );
-    }
     const rules = new Map(
         segments.map((s) => [s.id, countRules(fromDefinition(s.definition))]),
     );
@@ -55,10 +33,14 @@ export function SegmentTable({
             initialSort="name"
             searchText={(s) => `${s.name} ${s.description}`}
             searchPlaceholder={t('table.search')}
-            noMatch={
-                <p className="p-8 text-center text-sm text-muted-foreground">
-                    {t('table.noMatch')}
-                </p>
+            empty={
+                <TableEmpty
+                    icon={Filter}
+                    title={t('contacts.segments.empty')}
+                    hint={t('contacts.segments.emptyHint')}
+                >
+                    <HelpLink article="contacts-and-import" />
+                </TableEmpty>
             }
             columns={[
                 {

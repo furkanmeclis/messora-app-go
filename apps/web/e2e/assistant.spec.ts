@@ -160,7 +160,25 @@ test('the assistant answers with a read tool in the side panel', async () => {
     await expect(answer).toContainText('Fake answer from the tools');
     await expect(answer).toContainText(KNOWN);
     await shoot(page, 'assistant-sheet-answer');
+
+    // Pinned beside the page: the page is not covered, and the open chat
+    // stays from page to page and after a reload.
+    const heading = await page.locator('main h1').first().boundingBox();
+    const panel = await sheet.boundingBox();
+    expect(heading!.x + heading!.width).toBeLessThanOrEqual(panel!.x);
+    await page
+        .locator('[data-sidebar="sidebar"]')
+        .getByRole('link', { name: 'Contacts' })
+        .click();
+    await expect(page).toHaveURL(/\/contacts$/);
+    await expect(answer).toContainText(KNOWN);
+    await page.reload();
+    await expect(answer).toContainText(KNOWN);
+
     await sheet.getByTestId('assistant-close').click();
+    await expect(sheet).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByTestId('topbar-assistant')).toBeVisible();
     await expect(sheet).toHaveCount(0);
 });
 
@@ -238,6 +256,12 @@ test('a write tool runs only after approval, audited via the assistant', async (
         ),
     ).toBeGreaterThanOrEqual(2);
     await shoot(page, 'assistant-page-approved');
+
+    // A reload keeps the open chat, by its address.
+    await expect(page).toHaveURL(/[?&]chat=/);
+    await page.reload();
+    await expect(card).toHaveAttribute('data-state', 'done');
+    await expect(input).toBeEnabled();
 
     // Declined: nothing runs.
     await input.fill(

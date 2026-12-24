@@ -37,7 +37,7 @@ export type NavItem = {
     label: MessageKey;
     icon: LucideIcon;
     permission?: string;
-    group: 'workspace' | 'administration' | 'account';
+    group: 'workspace' | 'ai' | 'administration' | 'account';
     /** Second key of the "G then …" shortcut. */
     goKey?: string;
     /** Shown only to workspaces with this plan feature (/me leaves some
@@ -46,6 +46,9 @@ export type NavItem = {
     /** Reachable from the command palette and the G shortcuts only: the
      * sidebar and the section heading leave it out. */
     paletteOnly?: boolean;
+    /** Lives in Settings: the palette and the G shortcuts open it and the
+     * page keeps its own icon, the sidebar shows only "Settings". */
+    inSettings?: boolean;
     /** Shown only while this built-in Market extension is installed
      * (/me tenant.plan.extensions; see extensionShown). */
     extension?: string;
@@ -155,7 +158,7 @@ export const NAV: NavItem[] = [
         href: '/assistant',
         label: 'nav.assistant',
         icon: Sparkles,
-        group: 'workspace',
+        group: 'ai',
         extension: 'ai-assistant',
     },
     {
@@ -164,7 +167,7 @@ export const NAV: NavItem[] = [
         label: 'nav.aiProfiles',
         icon: Bot,
         permission: 'ai.read',
-        group: 'workspace',
+        group: 'ai',
         extension: 'ai-agents',
     },
     {
@@ -212,6 +215,7 @@ export const NAV: NavItem[] = [
         icon: Phone,
         permission: 'channels.read',
         group: 'administration',
+        inSettings: true,
     },
     {
         id: 'users',
@@ -221,6 +225,7 @@ export const NAV: NavItem[] = [
         icon: Users,
         permission: 'users.manage',
         group: 'administration',
+        inSettings: true,
     },
     {
         id: 'api-keys',
@@ -230,6 +235,7 @@ export const NAV: NavItem[] = [
         icon: KeyRound,
         permission: 'api_keys.manage',
         group: 'administration',
+        inSettings: true,
         extension: 'public-api',
     },
     {
@@ -240,6 +246,7 @@ export const NAV: NavItem[] = [
         icon: Webhook,
         permission: 'webhooks.manage',
         group: 'administration',
+        inSettings: true,
         extension: 'webhooks',
     },
     {
@@ -250,6 +257,7 @@ export const NAV: NavItem[] = [
         icon: ScrollText,
         permission: 'audit.read',
         group: 'administration',
+        inSettings: true,
     },
     {
         id: 'failed-jobs',
@@ -259,6 +267,7 @@ export const NAV: NavItem[] = [
         icon: ServerCrash,
         permission: 'settings.read',
         group: 'administration',
+        inSettings: true,
     },
     {
         id: 'settings',
@@ -303,9 +312,23 @@ export const NAV: NavItem[] = [
     },
 ];
 
-/** The sidebar's share of the items. */
-export const forSidebar = (items: NavItem[]) =>
-    items.filter((i) => !i.paletteOnly);
+/** The sidebar's share of the items. Someone who may open pages of
+ * Settings but not its first page gets "Settings" at the first of theirs. */
+export function forSidebar(items: NavItem[]): NavItem[] {
+    const own = items.filter((i) => !i.paletteOnly && !i.inSettings);
+    const first = items.find((i) => i.inSettings);
+    const settings = NAV.find((i) => i.id === 'settings')!;
+    if (first && !own.some((i) => i.id === 'settings')) {
+        own.push({ ...settings, href: first.href });
+    }
+    return own;
+}
+
+/** The sidebar item to highlight on a path. */
+export function sidebarActive(pathname: string): string | undefined {
+    const item = activeNav(pathname);
+    return item?.inSettings ? 'settings' : item?.id;
+}
 
 /** Items the user may open. While two-factor enrolment is pending only
  * the security page is available; an item of a feature shows only with

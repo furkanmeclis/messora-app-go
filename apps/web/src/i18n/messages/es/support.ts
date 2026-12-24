@@ -150,6 +150,11 @@ const support: Messages['support'] = {
         submit: 'Enviar',
         sent: '¡Gracias por sus comentarios!',
         pickRating: 'Elija cómo se siente.',
+        captureTitle: 'Vaya a la página que quiere mostrar',
+        captureHint: 'Su texto se conserva. Esta barra no sale en la imagen.',
+        capture: 'Capturar',
+        captured: '{count} añadidas',
+        back: 'Volver al formulario',
     },
     help: {
         menu: 'Ayuda y soporte',

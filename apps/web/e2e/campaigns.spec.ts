@@ -100,7 +100,7 @@ test('channels: the connect form validates input and shows why Meta refused', as
 }) => {
     const noErrors = watchErrors(page);
     await signIn(page);
-    await page.getByRole('link', { name: 'Channels' }).click();
+    await page.goto('/channels');
     await expect(
         page.getByRole('heading', { name: 'Channels', level: 1 }),
     ).toBeVisible();

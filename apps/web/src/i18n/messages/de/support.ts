@@ -151,6 +151,12 @@ const support: Messages['support'] = {
         submit: 'Senden',
         sent: 'Vielen Dank für Ihr Feedback!',
         pickRating: 'Wählen Sie, wie zufrieden Sie sind.',
+        captureTitle: 'Öffnen Sie die Seite, die Sie zeigen möchten',
+        captureHint:
+            'Ihr Text bleibt erhalten. Diese Leiste ist nicht im Bild.',
+        capture: 'Aufnehmen',
+        captured: '{count} hinzugefügt',
+        back: 'Zurück zum Formular',
     },
     help: {
         menu: 'Hilfe & Support',

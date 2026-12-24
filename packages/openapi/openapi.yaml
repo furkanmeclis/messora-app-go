@@ -1989,6 +1989,50 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /ops/dashboard:
+    get:
+      operationId: getOpsDashboard
+      tags: [system]
+      summary: The home dashboard's figures for a range of days
+      description: >-
+        The workspace's figures from `from` to `to` (both included, in `tz`)
+        against the same number of days just before. A period that ends today
+        is counted up to now, and the period before up to the same time of its
+        last day, so both are equally long. `cards` names the parts to read,
+        so that each card of the page can load by itself; a part is left out
+        when the caller may not read it. `figures`, `days`, `numbers` and
+        `people` count every conversation and need conversations.read_all;
+        `campaigns` and the campaign figures need campaigns.read. Imported
+        history, reactions and system notices are never counted, and outbound
+        messages that failed are not counted as sent.
+      security: [{ session: [] }]
+      parameters:
+        - { name: from, in: query, required: true, description: First day., schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, description: "Last day, included; at most 366 days after `from`. A later day than today reads as today.", schema: { type: string, format: date } }
+        - name: tz
+          in: query
+          description: IANA time zone of the days (default UTC).
+          schema: { type: string, maxLength: 64 }
+        - name: cards
+          in: query
+          description: Comma-separated parts to return (default all the caller may read).
+          style: form
+          explode: false
+          schema:
+            type: array
+            maxItems: 5
+            items: { type: string, enum: [figures, days, numbers, campaigns, people] }
+      responses:
+        "200":
+          description: Dashboard
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OpsDashboardResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /channels/accounts:
     get:
       operationId: listWhatsAppAccounts
@@ -19895,6 +19939,109 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/OpsOverview" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    OpsDashboard:
+      type: object
+      required: [from, to, previous_from, previous_to]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        previous_from: { type: string, format: date }
+        previous_to: { type: string, format: date }
+        figures: { $ref: "#/components/schemas/OpsDashboardFigures" }
+        days:
+          type: array
+          description: Every day of the range, in order, with the day at the same place of the period before.
+          items: { $ref: "#/components/schemas/OpsDashboardDay" }
+        numbers:
+          type: array
+          description: Messages per number of the workspace, the busiest first; numbers without a message are left out (at most 20).
+          items: { $ref: "#/components/schemas/OpsDashboardNumber" }
+        campaigns:
+          type: array
+          description: Campaigns that sent in the range, the largest first (at most 5).
+          items: { $ref: "#/components/schemas/OpsDashboardCampaign" }
+        people:
+          type: array
+          description: Members who answered from the panel in the range, the most messages first (at most 5).
+          items: { $ref: "#/components/schemas/OpsDashboardPerson" }
+
+    OpsDashboardMetric:
+      type: object
+      required: [value, previous]
+      properties:
+        value: { type: integer, format: int64, description: The chosen range. }
+        previous: { type: integer, format: int64, description: The period before. }
+
+    OpsDashboardFigures:
+      type: object
+      description: A figure is left out when the caller may not read it or neither period has anything to measure.
+      properties:
+        inbound:
+          $ref: "#/components/schemas/OpsDashboardMetric"
+          description: Messages received from customers.
+        outbound:
+          $ref: "#/components/schemas/OpsDashboardMetric"
+          description: Messages sent, campaigns included.
+        first_response_seconds:
+          $ref: "#/components/schemas/OpsDashboardMetric"
+          description: Median seconds from a customer's message that opens a wait to the next reply, both in the period. 0 for a period without an answered wait.
+        closed:
+          $ref: "#/components/schemas/OpsDashboardMetric"
+          description: Conversations closed.
+        ai_only:
+          $ref: "#/components/schemas/OpsDashboardMetric"
+          description: Conversations only the AI answered. Left out while AI is switched off.
+        campaign_sent:
+          $ref: "#/components/schemas/OpsDashboardMetric"
+          description: Campaign messages sent.
+        campaign_read_rate:
+          $ref: "#/components/schemas/OpsDashboardMetric"
+          description: Share of the campaign messages sent that were read, in basis points (0–10000).
+
+    OpsDashboardDay:
+      type: object
+      required: [date, inbound, outbound, previous_date, previous_inbound, previous_outbound]
+      properties:
+        date: { type: string, format: date }
+        inbound: { type: integer, format: int64 }
+        outbound: { type: integer, format: int64 }
+        previous_date: { type: string, format: date }
+        previous_inbound: { type: integer, format: int64 }
+        previous_outbound: { type: integer, format: int64 }
+
+    OpsDashboardNumber:
+      type: object
+      required: [phone_number_id, display_phone_number, verified_name, inbound, outbound]
+      properties:
+        phone_number_id: { type: string, format: uuid }
+        display_phone_number: { type: string }
+        verified_name: { type: string }
+        inbound: { type: integer, format: int64 }
+        outbound: { type: integer, format: int64 }
+
+    OpsDashboardCampaign:
+      type: object
+      required: [id, name, sent, read]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        sent: { type: integer, format: int64, description: Messages sent in the range. }
+        read: { type: integer, format: int64, description: Those of them that were read. }
+
+    OpsDashboardPerson:
+      type: object
+      required: [user_id, name, messages, conversations]
+      properties:
+        user_id: { type: string, format: uuid }
+        name: { type: string }
+        messages: { type: integer, format: int64, description: Messages written in the panel. }
+        conversations: { type: integer, format: int64, description: Different conversations answered. }
+
+    OpsDashboardResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/OpsDashboard" }, meta: { $ref: "#/components/schemas/Meta" } }
 
     WhatsAppAccount:
       type: object

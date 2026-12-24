@@ -31,6 +31,7 @@ const assistant: Messages['assistant'] = {
     welcome: {
         title: 'Bonjour {name}, comment puis-je vous aider ?',
         body: 'Je peux rechercher des informations dans votre espace de travail et préparer des modifications que vous approuverez.',
+        short: 'Demandez, je regarde. Les changements attendent votre accord.',
     },
     suggestions: {
         unread: {
@@ -116,6 +117,7 @@ const assistant: Messages['assistant'] = {
             'Trop de questions en une minute. Patientez un instant.',
         ASSISTANT_NOT_CONFIGURED: 'L’assistant n’a pas encore de modèle d’IA.',
         network: 'La connexion a été perdue. Réessayez.',
+        gone: 'Cette discussion n’existe plus.',
         generic: 'L’assistant n’a pas pu répondre. Réessayez.',
     },
     unavailable: {

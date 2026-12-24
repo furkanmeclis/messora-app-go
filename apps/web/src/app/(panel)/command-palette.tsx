@@ -86,7 +86,7 @@ import {
 } from '@/lib/search-palette';
 import { cn } from '@/lib/utils';
 import { paletteSettings } from '@/lib/settings-nav';
-import { openAssistant } from '@/components/assistant/assistant-sheet';
+import { openAssistant } from '@/components/assistant/events';
 
 type Payload =
     | { kind: 'hit'; hit: SearchHit }
@@ -124,6 +124,91 @@ const TYPE_ICONS: Record<SearchType, LucideIcon> = {
     support_tickets: LifeBuoy,
     help_articles: CircleQuestionMark,
 };
+
+/** Tile colours: one hue per kind of thing, the same wherever it shows. */
+const TINT = {
+    indigo: 'from-indigo-500 to-indigo-600',
+    sky: 'from-sky-500 to-blue-600',
+    emerald: 'from-emerald-500 to-emerald-600',
+    teal: 'from-teal-500 to-cyan-600',
+    amber: 'from-amber-500 to-orange-500',
+    rose: 'from-rose-500 to-pink-600',
+    violet: 'from-violet-500 to-purple-600',
+    slate: 'from-slate-500 to-slate-600',
+} as const;
+type Tint = keyof typeof TINT;
+
+const TYPE_TINTS: Record<SearchType, Tint> = {
+    contacts: 'sky',
+    conversations: 'emerald',
+    messages: 'emerald',
+    groups: 'sky',
+    segments: 'sky',
+    tags: 'sky',
+    campaigns: 'rose',
+    templates: 'amber',
+    quick_replies: 'amber',
+    automations: 'violet',
+    offers: 'rose',
+    ai_profiles: 'indigo',
+    phone_numbers: 'teal',
+    webhooks: 'teal',
+    users: 'slate',
+    library: 'amber',
+    extensions: 'violet',
+    support_tickets: 'teal',
+    help_articles: 'teal',
+};
+
+const PAGE_TINTS: Record<string, Tint> = {
+    inbox: 'emerald',
+    departments: 'emerald',
+    tickets: 'emerald',
+    contacts: 'sky',
+    campaigns: 'rose',
+    templates: 'amber',
+    library: 'amber',
+    automations: 'violet',
+    'automation-presets': 'violet',
+    market: 'violet',
+    channels: 'teal',
+    webhooks: 'teal',
+    'api-keys': 'teal',
+    support: 'teal',
+    users: 'slate',
+    audit: 'slate',
+    'failed-jobs': 'slate',
+    settings: 'slate',
+    profile: 'slate',
+    security: 'slate',
+};
+
+const ACTION_TINTS: Record<string, Tint> = {
+    campaign: 'rose',
+    contact: 'sky',
+    template: 'amber',
+    library: 'amber',
+    automation: 'violet',
+    market: 'violet',
+    offer: 'rose',
+    webhook: 'teal',
+    support: 'teal',
+    group: 'sky',
+    segment: 'sky',
+    user: 'slate',
+    settings: 'slate',
+    logout: 'slate',
+};
+
+/** The colour of a row's tile, from what it opens. */
+function tintOf(row: PaletteRow): Tint {
+    const p = row.payload;
+    if (p.kind === 'hit') return TYPE_TINTS[p.hit.type];
+    const [kind, name = ''] = row.id.split(/:(.*)/);
+    if (kind === 'page') return PAGE_TINTS[name] ?? 'indigo';
+    if (kind === 'settings' || p.kind === 'recent') return 'slate';
+    return ACTION_TINTS[name.split('.')[0] ?? ''] ?? 'indigo';
+}
 
 const QUICK_ICONS: Record<string, LucideIcon> = {
     'campaign.create': Megaphone,
@@ -957,7 +1042,12 @@ function PaletteOption({
                 selected && 'bg-accent text-accent-foreground',
             )}
         >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-md border bg-background text-foreground">
+            <span
+                className={cn(
+                    'flex size-8 shrink-0 items-center justify-center rounded-lg bg-linear-to-br text-white shadow-xs',
+                    TINT[tintOf(row)],
+                )}
+            >
                 <Icon className="size-4" />
             </span>
             <span className="min-w-0 flex-1">

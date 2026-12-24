@@ -149,6 +149,11 @@ const support: Messages['support'] = {
         submit: 'Invia',
         sent: 'Grazie per il Suo feedback!',
         pickRating: 'Scelga come si sente.',
+        captureTitle: 'Vai alla pagina che vuoi mostrare',
+        captureHint: 'Il testo resta. Questa barra non compare nell’immagine.',
+        capture: 'Cattura',
+        captured: '{count} aggiunte',
+        back: 'Torna al modulo',
     },
     help: {
         menu: 'Aiuto e supporto',

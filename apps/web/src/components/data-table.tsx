@@ -38,6 +38,7 @@ import { useLocale, useT } from '@/i18n/client';
 import { intlLocale } from '@/i18n/config';
 import { pageNumbers } from '@/lib/paging';
 import { cn } from '@/lib/utils';
+import { emptyBody, TableNoMatch } from '@/components/table-empty';
 import { useContextMenu, type MenuGroup } from '@/components/context-menu';
 import { CheckSquare, Square as SquareIcon } from 'lucide-react';
 
@@ -112,6 +113,8 @@ export function DataTable<T>({
     rowActions,
     onRowClick,
     empty,
+    filtered = false,
+    onClearFilters,
     storageKey,
     rowTestId,
     rowMenu,
@@ -134,7 +137,12 @@ export function DataTable<T>({
     bulkActions?: (selection: Selection, clear: () => void) => React.ReactNode;
     rowActions?: (row: T) => React.ReactNode;
     onRowClick?: (row: T) => void;
+    /** The body without rows (TableEmpty; a plain <p> gets its shape). */
     empty?: React.ReactNode;
+    /** A search or filter is on: without rows the body says that nothing
+     * matches and offers `onClearFilters`, instead of `empty`. */
+    filtered?: boolean;
+    onClearFilters?: () => void;
     /** Remembers hidden columns and density per browser. */
     storageKey: string;
     rowTestId?: string;
@@ -552,7 +560,20 @@ export function DataTable<T>({
                                         {/* As wide as the visible part, not as
                                             the table that scrolls sideways. */}
                                         <div className="sticky left-0 w-[100cqw]">
-                                            {empty}
+                                            {filtered ? (
+                                                <TableNoMatch
+                                                    onClear={onClearFilters}
+                                                />
+                                            ) : (
+                                                emptyBody(
+                                                    empty,
+                                                    t(
+                                                        loading
+                                                            ? 'table.loading'
+                                                            : 'table.empty',
+                                                    ),
+                                                )
+                                            )}
                                         </div>
                                     </td>
                                 </tr>

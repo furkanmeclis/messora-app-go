@@ -14,7 +14,6 @@ import type { Schemas } from './types.ts';
 // apps/mobile/src/features/dashboard/attention.ts: change both.
 
 type OpsOverview = Schemas['OpsOverview'];
-type OpsPulse = Schemas['OpsPulse'];
 
 export type Tone = 'danger' | 'warning' | 'info';
 
@@ -392,7 +391,13 @@ export function waitingCount(rows: readonly AttentionItem[]): number {
 }
 
 export type HomeFigureKey =
-    'inbound' | 'firstResponse' | 'readRate' | 'aiOnly' | 'closed';
+    | 'inbound'
+    | 'outbound'
+    | 'firstResponse'
+    | 'closed'
+    | 'aiOnly'
+    | 'campaignSent'
+    | 'readRate';
 
 /** A trend figure: this period against the one before. */
 export type Figure<K extends string = HomeFigureKey> = {
@@ -401,6 +406,9 @@ export type Figure<K extends string = HomeFigureKey> = {
     previous: number;
     /** Which way is good news. */
     better: 'up' | 'down';
+    /** Nothing was measured in the period (before): not the same as zero. */
+    noValue?: boolean;
+    noPrevious?: boolean;
 };
 
 /** Figures worth a tile: present and not zero in both periods. */
@@ -412,26 +420,46 @@ export function visibleFigures<F extends { value: number; previous: number }>(
     );
 }
 
-/**
- * The home's trend figures (at most four): incoming messages, first
- * response, campaign read rate (basis points), and the conversations the AI
- * answered alone, else the closed ones.
- */
-export function homeFigures(p: OpsPulse | undefined): Figure[] {
+/** The home's figures in their order, at most six. */
+export function homeFigures(
+    p: Schemas['OpsDashboardFigures'] | undefined,
+): Figure<HomeFigureKey>[] {
     if (!p) return [];
     const fig = (
         key: HomeFigureKey,
-        m: Schemas['OpsMetric'] | undefined,
+        m: Schemas['OpsDashboardMetric'] | undefined,
+        // What the figure is measured on; none of it means no figure.
+        base: Schemas['OpsDashboardMetric'] | null | undefined = null,
         better: 'up' | 'down' = 'up',
-    ): Figure | undefined =>
-        m && { key, value: m.value, previous: m.previous, better };
-    const [ai] = visibleFigures([fig('aiOnly', p.ai_only)]);
-    return visibleFigures([
+    ): Figure<HomeFigureKey> | undefined =>
+        m && {
+            key,
+            value: m.value,
+            previous: m.previous,
+            better,
+            ...(base && {
+                noValue: base.value === 0,
+                noPrevious: base.previous === 0,
+            }),
+        };
+    const list = visibleFigures([
         fig('inbound', p.inbound),
-        fig('firstResponse', p.first_response_seconds, 'down'),
-        fig('readRate', p.campaign_read_rate),
-        ai ?? fig('closed', p.closed),
-    ]).slice(0, 4);
+        fig('outbound', p.outbound),
+        fig(
+            'firstResponse',
+            p.first_response_seconds,
+            p.first_response_seconds,
+            'down',
+        ),
+        fig('closed', p.closed),
+        fig('aiOnly', p.ai_only),
+        fig('campaignSent', p.campaign_sent),
+        fig('readRate', p.campaign_read_rate, p.campaign_sent),
+    ]);
+    // Seven do not fit in one row; the campaigns card counts these too.
+    return list.length > 6
+        ? list.filter((f) => f.key !== 'campaignSent')
+        : list;
 }
 
 /** A figure as shown: value, change against the period before, tone. */

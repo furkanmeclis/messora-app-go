@@ -12,23 +12,11 @@ const topbar: Messages['topbar'] = {
     search: 'Rechercher ou accéder à…',
     searchHint: 'Pages et actions rapides',
     goTo: 'Accéder à',
-    actions: 'Actions rapides',
     newCampaign: 'Nouvelle campagne',
     importContacts: 'Importer des contacts',
     newAutomation: 'Nouvelle automatisation',
     inviteUser: 'Inviter un utilisateur',
     toggleTheme: 'Basculer clair / sombre',
-    live: 'En direct',
-    connecting: 'Connexion…',
-    offline: 'Hors ligne',
-    liveHint:
-        'Les mises à jour arrivent instantanément via la connexion en temps réel.',
-    unread: '{count} conversation non lue|{count} conversations non lues',
-    noUnread: 'Aucune conversation non lue',
-    campaignsRunning:
-        '{count} campagne en cours d’envoi|{count} campagnes en cours d’envoi',
-    campaignsIdle: 'Aucune campagne en cours d’envoi',
-    progress: '{done} sur {total}',
     activity: 'Activité',
     activityEmpty:
         'Les nouveaux messages et les mises à jour des campagnes apparaîtront ici en temps réel.',

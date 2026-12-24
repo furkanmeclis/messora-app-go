@@ -286,7 +286,6 @@ test('after a workspace switch at the shared host the connection follows the new
     // panel layout stays mounted).
     await signIn(page, NIA, `${APP}/login?workspace=${idB}`);
     await expect(page.getByTestId('notification-bell')).toBeVisible();
-    await page.getByText('Nia Notify').first().click();
     await page.getByTestId('workspace-switcher').click();
     await page.getByRole('menuitem', { name: /Notify A E2E/ }).click();
     // Now in A: its entry in the switcher is the current (disabled) one.
@@ -296,7 +295,6 @@ test('after a workspace switch at the shared host the connection follows the new
     await expect(async () => {
         await page.keyboard.press('Escape');
         await page.keyboard.press('Escape');
-        await page.getByText('Nia Notify').first().click();
         await page.getByTestId('workspace-switcher').click({ timeout: 2_000 });
         await expect(
             page.getByRole('menuitem', { name: /Notify A E2E/ }),
