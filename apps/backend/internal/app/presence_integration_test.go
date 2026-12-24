@@ -3,6 +3,7 @@
 package app
 
 import (
+	"slices"
 	"testing"
 	"time"
 )
@@ -93,5 +94,34 @@ func TestAvailableTriggersDrain(t *testing.T) {
 	h.expect(h.do(call{method: "PUT", path: "/api/v1/me/status", token: aTok, body: map[string]any{"status": "available"}}), 200, "")
 	if n := drains(); n != 1 {
 		t.Fatalf("drains: %d", n)
+	}
+}
+
+// A lead without users.manage finds who can join their department; the
+// list leaves out its members, invited people and other leads' callers.
+func TestDepartmentMemberCandidates(t *testing.T) {
+	h, owner, support, aTok, _, bTok, _ := presenceSetup(t)
+	_, cID := h.invite(owner, "c@example.com", "agent")
+	path := "/api/v1/departments/" + support + "/member-candidates"
+	ids := func(token string) []string {
+		t.Helper()
+		r := h.do(call{method: "GET", path: path, token: token})
+		h.expect(r, 200, "")
+		var out []string
+		for _, m := range r.list() {
+			out = append(out, m.(map[string]any)["user_id"].(string))
+		}
+		return out
+	}
+	// The owner and c are not in the department; its two agents are.
+	for _, token := range []string{owner, bTok} {
+		if got := ids(token); len(got) != 2 || !slices.Contains(got, cID) {
+			t.Fatalf("candidates: %v", got)
+		}
+	}
+	h.expect(h.do(call{method: "GET", path: path, token: aTok}), 403, "")
+	h.ownerExec(`UPDATE tenant_memberships SET status = 'disabled' WHERE user_id = $1`, cID)
+	if got := ids(owner); slices.Contains(got, cID) {
+		t.Fatalf("a disabled member is offered: %v", got)
 	}
 }

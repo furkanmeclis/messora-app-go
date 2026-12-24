@@ -12,7 +12,10 @@ import {
 import { useT } from '@/i18n/client';
 import type { Conversation } from '@/lib/types';
 import { takeConversationAction } from '../departments/actions';
-import { useInboxDepartments } from './departments-context';
+import {
+    useInboxDepartments,
+    type InboxDepartments,
+} from './departments-context';
 
 type Reason = NonNullable<Conversation['routing_reason']>;
 
@@ -67,14 +70,25 @@ export function RoutingBadge({ c }: { c: Conversation }) {
     );
 }
 
+/** Whether the member may take the conversation: open, nobody's, and of
+ * one of their departments. */
+export function canTake(ctx: InboxDepartments | null, c: Conversation) {
+    return (
+        !!ctx &&
+        !c.assignee &&
+        c.status === 'open' &&
+        !!c.department &&
+        c.access !== 'read_only' &&
+        ctx.me.departments.includes(c.department.id)
+    );
+}
+
 /** "Take" on a waiting conversation of the member's department. */
 export function TakeButton({ c }: { c: Conversation }) {
     const t = useT();
     const ctx = useInboxDepartments();
     const [busy, start] = useTransition();
-    if (!ctx || c.assignee || c.status !== 'open' || !c.department) return null;
-    if (c.access === 'read_only') return null;
-    if (!ctx.me.departments.includes(c.department.id)) return null;
+    if (!canTake(ctx, c)) return null;
     return (
         <Button
             size="sm"

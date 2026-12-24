@@ -2261,6 +2261,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/departments/{departmentId}/member-candidates': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who can join a department
+         * @description The active members of the workspace that are not in the department yet, by name: what setDepartmentMembers accepts besides the current members. Owners and admins may read it, and a lead for their own department (a lead need not manage the workspace's members).
+         */
+        get: operations['listDepartmentMemberCandidates'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/departments/{departmentId}/default': {
         parameters: {
             query?: never;
@@ -16358,6 +16378,21 @@ export interface components {
             /** Format: date-time */
             back_at: string | null;
             open_count: number;
+        };
+        /**
+         * @example {
+         *       "user_id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007",
+         *       "name": "Mehmet Kaya"
+         *     }
+         */
+        DepartmentMemberCandidate: {
+            /** Format: uuid */
+            user_id: string;
+            name: string;
+        };
+        DepartmentMemberCandidateList: {
+            data: components['schemas']['DepartmentMemberCandidate'][];
+            meta: components['schemas']['Meta'];
         };
         DepartmentPresenceList: {
             data: components['schemas']['DepartmentPresence'][];
@@ -33087,6 +33122,34 @@ export interface operations {
             403: components['responses']['Forbidden'];
             404: components['responses']['NotFound'];
             409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listDepartmentMemberCandidates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                departmentId: components['parameters']['DepartmentId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The members who can join */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentMemberCandidateList'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
             422: components['responses']['ValidationFailed'];
             429: components['responses']['RateLimited'];
             default: components['responses']['Error'];

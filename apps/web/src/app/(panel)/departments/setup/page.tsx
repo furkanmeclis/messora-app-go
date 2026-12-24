@@ -37,7 +37,9 @@ export default async function DepartmentSetupPage() {
     }
     const [full, users, settings, routing, ai] = await Promise.all([
         Promise.all(list.map((d) => loadDepartment(d.id))),
-        api<User[]>('/users').then((r) => r.data),
+        api<User[]>('/users')
+            .then((r) => r.data)
+            .catch(() => [] as User[]),
         api<Schemas['DepartmentSettings']>('/departments/settings').then(
             (r) => r.data,
         ),

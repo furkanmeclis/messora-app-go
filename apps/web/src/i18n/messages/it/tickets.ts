@@ -22,6 +22,7 @@ const tickets: Messages['tickets'] = {
         updated: 'Aggiornato',
         nobody: 'Nessuno',
         noDepartment: 'Nessun reparto',
+        created: 'Aperto',
     },
     statuses: {
         open: 'Aperto',
@@ -45,11 +46,17 @@ const tickets: Messages['tickets'] = {
         sent: 'Messaggio inviato.',
         windowClosed:
             'La finestra di 24 ore è chiusa: si può inviare solo un modello.',
+        noNumber: 'Nessun numero WhatsApp collegato.',
     },
     notes: {
         title: 'Note',
         add: 'Aggiungi nota',
         empty: 'Nessuna nota per ora.',
+        one: 'Nota',
+        placeholder: 'Scrivi per il tuo team. Menziona un reparto con @codice.',
+        audience: 'Chi può leggerla',
+        everyone: 'Visibile a tutto il team',
+        onlyDepartment: 'Solo {name}',
     },
     events: {
         title: 'Cronologia',
@@ -64,6 +71,28 @@ const tickets: Messages['tickets'] = {
         note_added: 'ha aggiunto una nota',
         archive_moved: 'spostato da un reparto archiviato',
         system: 'Messora',
+        someone: 'qualcun altro',
+    },
+    unassigned: 'Non assegnati',
+    search: 'Cerca numero, oggetto o cliente',
+    emptyHint:
+        'Aprine uno da una conversazione quando una richiesta va seguita.',
+    noMatch: 'Nessun ticket corrisponde a questi filtri.',
+    clearFilters: 'Azzera filtri',
+    details: 'Dettagli',
+    others: 'Altri ticket di questo cliente',
+    lastMessages: 'Ultimi messaggi',
+    openConversation: 'Apri la conversazione',
+    any: {
+        status: 'Tutti gli stati',
+        priority: 'Tutte le priorità',
+        department: 'Tutti i reparti',
+    },
+    actions: {
+        resolve: 'Segna come risolto',
+        close: 'Chiudi ticket',
+        reopen: 'Riapri',
+        editSubject: 'Modifica oggetto',
     },
 };
 export default tickets;

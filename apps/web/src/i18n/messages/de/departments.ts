@@ -133,6 +133,7 @@ const departments: Messages['departments'] = {
         threshold: 'KI-Sicherheit',
         thresholdHint: 'Darunter entscheidet die nächste Methode.',
         saved: 'Weiterleitung gespeichert.',
+        noRules: 'Noch keine Regeln: Dieser Schritt ordnet nichts zu.',
     },
     classifier: {
         title: 'Externer Klassifikator',
@@ -167,6 +168,11 @@ const departments: Messages['departments'] = {
         calls: 'Letzte Aufrufe',
         noCalls: 'Noch keine Aufrufe.',
         saved: 'Klassifikator gespeichert.',
+        connection: 'Verbindung',
+        codesHint: 'Ihr Dienst antwortet mit einem davon.',
+        sendFieldsHint: 'Feldschlüssel, durch Kommas getrennt.',
+        time: 'Zeit',
+        result: 'Ergebnis',
     },
     inbox: {
         all: 'Alle meine Abteilungen',
@@ -196,6 +202,8 @@ const departments: Messages['departments'] = {
         note: 'Notiz für die Abteilung',
         submit: 'Übergeben',
         done: 'An {name} übergeben.',
+        hint: 'Wählen Sie, wer mit {name} weitermacht.',
+        noTarget: 'Es gibt keine andere Abteilung.',
     },
     status: {
         title: 'Mein Status',
@@ -243,6 +251,53 @@ const departments: Messages['departments'] = {
         pending: '{pending} werden im Hintergrund noch zugeordnet.',
         done: 'Abteilungen sind aktiv.',
         openDepartments: 'Abteilungen öffnen',
+    },
+    newHint: 'Die Mitglieder fügen Sie im nächsten Schritt hinzu.',
+    noDepartmentsHint:
+        'Erstellen Sie die erste und fügen Sie die Personen hinzu, die dort antworten.',
+    noArchived: 'Keine archivierten Abteilungen.',
+    tabs: 'Abteilungsseiten',
+    tabSettings: 'Einstellungen',
+    settingsHint: 'Regeln, die für alle Abteilungen gelten.',
+    setupDone:
+        'Die Einrichtung ist abgeschlossen. Sie können sie jederzeit erneut durchgehen.',
+    assignmentShort: {
+        pool: 'Gemeinsamer Pool',
+        round_robin: 'Reihum',
+        least_busy: 'Am wenigsten ausgelastet',
+    },
+    assignmentHint: {
+        pool: 'Gespräche warten, bis Mitglieder sie übernehmen.',
+        round_robin: 'Jedes Gespräch geht an das nächste verfügbare Mitglied.',
+        least_busy:
+            'Geht an das verfügbare Mitglied mit den wenigsten offenen Gesprächen.',
+    },
+    noMembers: 'Noch keine Mitglieder',
+    noMembersHint:
+        'Ohne Mitglieder sieht niemand die Gespräche, die hier ankommen.',
+    memberAdded: '{name} hinzugefügt.',
+    memberRemoved: '{name} entfernt.',
+    removeConfirm: '{name} aus der Abteilung entfernen?',
+    removeConfirmHint:
+        'Die Person sieht die Gespräche der Abteilung nicht mehr. Sie können sie später wieder hinzufügen.',
+    removeNamed: '{name} entfernen',
+    roleOf: 'Rolle von {name}',
+    openCount: '{count} offen',
+    searchPeople: 'Personen suchen',
+    everyoneIn: 'Alle in Ihrem Unternehmen sind bereits Mitglied.',
+    everyoneInHint:
+        'Laden Sie zuerst jemanden in das Unternehmen ein. Die Person erscheint hier, sobald sie annimmt.',
+    everyoneInAsk:
+        'Bitten Sie einen Inhaber oder Admin, jemanden in das Unternehmen einzuladen.',
+    inviteTeam: 'Benutzer öffnen',
+    facts: {
+        title: 'Auf einen Blick',
+        available: 'Jetzt verfügbar',
+        availableOf: '{available} von {total} Mitgliedern',
+        open: 'Offene Gespräche bei Mitgliedern',
+        noLimit: 'Kein Limit',
+        always: 'Rund um die Uhr',
+        change: 'Einstellungen ändern',
     },
 };
 export default departments;

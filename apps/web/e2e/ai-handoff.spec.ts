@@ -150,6 +150,7 @@ test('hand the conversation to the AI, see its reply, escalate and take over', a
     await expect(page.getByTestId('activity')).toBeVisible();
 
     // Hand to the AI: it answers the unanswered "Merhaba" right away.
+    await owner.click();
     await page.getByTestId('hand-to-ai').click();
     await expect(owner).toHaveAttribute('data-owner', 'ai');
     const activity = page.getByTestId('activity-item');

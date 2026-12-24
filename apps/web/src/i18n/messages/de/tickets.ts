@@ -24,6 +24,7 @@ const tickets: Messages['tickets'] = {
         updated: 'Aktualisiert',
         nobody: 'Niemand',
         noDepartment: 'Keine Abteilung',
+        created: 'Geöffnet',
     },
     statuses: {
         open: 'Offen',
@@ -47,11 +48,18 @@ const tickets: Messages['tickets'] = {
         sent: 'Nachricht gesendet.',
         windowClosed:
             'Das 24-Stunden-Fenster ist geschlossen: nur eine Vorlage kann gesendet werden.',
+        noNumber: 'Es ist keine WhatsApp-Nummer verbunden.',
     },
     notes: {
         title: 'Notizen',
         add: 'Notiz hinzufügen',
         empty: 'Noch keine Notizen.',
+        one: 'Notiz',
+        placeholder:
+            'Schreiben Sie für Ihr Team. Erwähnen Sie eine Abteilung mit @Code.',
+        audience: 'Wer sie lesen kann',
+        everyone: 'Für das ganze Team sichtbar',
+        onlyDepartment: 'Nur {name}',
     },
     events: {
         title: 'Verlauf',
@@ -66,6 +74,28 @@ const tickets: Messages['tickets'] = {
         note_added: 'hat eine Notiz hinzugefügt',
         archive_moved: 'aus einer archivierten Abteilung verschoben',
         system: 'Messora',
+        someone: 'jemand anderes',
+    },
+    unassigned: 'Nicht zugewiesen',
+    search: 'Nummer, Betreff oder Kunde suchen',
+    emptyHint:
+        'Öffnen Sie eines aus einem Gespräch, wenn eine Anfrage weiterverfolgt werden muss.',
+    noMatch: 'Keine Tickets passen zu diesen Filtern.',
+    clearFilters: 'Filter zurücksetzen',
+    details: 'Details',
+    others: 'Weitere Tickets dieses Kunden',
+    lastMessages: 'Letzte Nachrichten',
+    openConversation: 'Gespräch öffnen',
+    any: {
+        status: 'Jeder Status',
+        priority: 'Jede Priorität',
+        department: 'Jede Abteilung',
+    },
+    actions: {
+        resolve: 'Als gelöst markieren',
+        close: 'Ticket schließen',
+        reopen: 'Wieder öffnen',
+        editSubject: 'Betreff bearbeiten',
     },
 };
 export default tickets;

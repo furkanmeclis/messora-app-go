@@ -3387,6 +3387,31 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /departments/{departmentId}/member-candidates:
+    get:
+      operationId: listDepartmentMemberCandidates
+      tags: [departments]
+      summary: Who can join a department
+      description: >-
+        The active members of the workspace that are not in the department yet, by name: what
+        setDepartmentMembers accepts besides the current members. Owners and admins may read it, and a lead
+        for their own department (a lead need not manage the workspace's members).
+      security: [{ session: [departments.manage] }, { session: [departments.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/DepartmentId" }
+      responses:
+        "200":
+          description: The members who can join
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentMemberCandidateList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /departments/{departmentId}/default:
     post:
       operationId: setDefaultDepartment
@@ -21187,6 +21212,19 @@ components:
         status: { $ref: "#/components/schemas/MemberStatusValue" }
         back_at: { type: [string, "null"], format: date-time }
         open_count: { type: integer }
+    DepartmentMemberCandidate:
+      type: object
+      required: [user_id, name]
+      example: { user_id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007, name: Mehmet Kaya }
+      properties:
+        user_id: { type: string, format: uuid }
+        name: { type: string }
+    DepartmentMemberCandidateList:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/DepartmentMemberCandidate" } }
+        meta: { $ref: "#/components/schemas/Meta" }
     DepartmentPresenceList:
       type: object
       required: [data, meta]

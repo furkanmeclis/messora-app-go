@@ -81,6 +81,29 @@ func (s *Service) SetMembers(ctx context.Context, p *principal.Principal, id uui
 	return out, err
 }
 
+// MemberCandidates lists the active workspace members who can still join
+// the department: for owners and admins, and for the department's leads,
+// who set its members without managing the workspace's.
+func (s *Service) MemberCandidates(ctx context.Context, p *principal.Principal, id uuid.UUID) ([]db.ListDepartmentMemberCandidatesRow, error) {
+	if err := s.Require(ctx); err != nil {
+		return nil, err
+	}
+	q := db.New(s.pool)
+	if _, err := q.GetDepartment(ctx, id); errors.Is(err, pgx.ErrNoRows) {
+		return nil, notFound()
+	} else if err != nil {
+		return nil, err
+	}
+	a, err := actorFor(ctx, q, p, &id)
+	if err != nil {
+		return nil, err
+	}
+	if !a.manage && !a.lead {
+		return nil, forbidden()
+	}
+	return q.ListDepartmentMemberCandidates(ctx, id)
+}
+
 // LeadPermissions is the identity permission extender of the package: a
 // lead of an active department gets templates.create while Departments
 // mode runs (the template then goes to the company's approval).

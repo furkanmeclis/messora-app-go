@@ -1519,6 +1519,8 @@ type Querier interface {
 	ListDataRequestEvents(ctx context.Context, ids []uuid.UUID) ([]DataRequestEvent, error)
 	ListDataRequests(ctx context.Context) ([]DataRequest, error)
 	ListDepartmentLeadIDs(ctx context.Context, departmentID uuid.UUID) ([]uuid.UUID, error)
+	// The workspace's active members that are not in the department yet.
+	ListDepartmentMemberCandidates(ctx context.Context, departmentID uuid.UUID) ([]ListDepartmentMemberCandidatesRow, error)
 	ListDepartmentMembers(ctx context.Context, departmentID uuid.UUID) ([]ListDepartmentMembersRow, error)
 	// The default first, then by name; with their member counts.
 	ListDepartments(ctx context.Context, includeArchived bool) ([]ListDepartmentsRow, error)
