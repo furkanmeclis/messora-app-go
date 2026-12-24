@@ -78,11 +78,16 @@ export async function RoleCards({ data }: { data: RolesAndPermissions }) {
                                             'flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px]',
                                             on
                                                 ? 'border-primary/20 bg-primary/5 text-foreground'
-                                                : 'text-muted-foreground/60 line-through decoration-muted-foreground/30',
+                                                : 'text-muted-foreground line-through decoration-muted-foreground/50',
                                         )}
                                     >
                                         {on && (
                                             <Check className="size-3 text-primary" />
+                                        )}
+                                        {!on && (
+                                            <span className="sr-only">
+                                                {t('users.noAccessTo')}{' '}
+                                            </span>
                                         )}
                                         {t(`users.areas.${a}` as MessageKey)}
                                     </li>

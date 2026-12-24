@@ -290,6 +290,8 @@ const ai: Messages['ai'] = {
         promptEmpty:
             'Talimat yazmazsanız yapay zekâ işletmenizi tanımaz: çalışma saatlerini, fiyatları, teslimat ve iade koşullarını yazın.',
         locked: 'AI ajanları eklentisi etkin değil; bu profiller şu anda çalışmıyor. Profiller saklanır, eklenti kurulunca yeniden çalışır.',
+        changedElsewhere:
+            'Bu profil, siz açtıktan sonra başka bir yerde değiştirildi. Saklamak istediklerinizi kopyalayın, sayfayı yenileyip tekrar deneyin.',
     },
     test: {
         title: 'Test konsolu',

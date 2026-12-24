@@ -38,5 +38,6 @@ const nav: Messages['nav'] = {
     sidebar: 'Menü',
     sidebarHint: 'Panelin sayfaları.',
     userMenu: 'Hesap menüsü: {name}',
+    main: 'Ana menü',
 };
 export default nav;

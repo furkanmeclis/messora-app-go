@@ -289,6 +289,8 @@ const ai = {
         promptEmpty:
             'Without instructions the AI knows nothing about your business: add opening hours, prices, delivery and returns.',
         locked: 'The AI agents extension is not active, so these profiles do nothing. They are kept and work again once it is installed.',
+        changedElsewhere:
+            'This profile was changed elsewhere since you opened it. Copy what you want to keep, reload the page and try again.',
     },
     test: {
         title: 'Test console',

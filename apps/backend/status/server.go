@@ -94,6 +94,8 @@ type barView struct {
 type componentView struct {
 	Key, Name, Status, StatusText string
 	Uptime                        string
+	// Summary says in words what the bars show by colour.
+	Summary string
 	Bars                          []barView
 }
 
@@ -156,9 +158,22 @@ func (p *Page) view(lang string) pageView {
 		cv := componentView{Key: c.Key, Name: name, Status: c.Status, StatusText: t.State[c.Status]}
 		u, ok := uptimes[c.Key]
 		if ok && u.Uptime != nil {
-			cv.Uptime = t.percent(*u.Uptime)
+			cv.Uptime = t.percent(*u.Uptime) + " " + t.UptimeLabel
 		}
 		cv.Bars = t.bars(u.Days, p.cfg.Now())
+		measured, notes := 0, []string{}
+		for _, b := range cv.Bars {
+			if b.Status != "no_data" {
+				measured++
+			}
+			if b.Status != "no_data" && b.Status != "operational" {
+				notes = append(notes, b.Title)
+			}
+		}
+		if cv.Uptime != "" && measured < Bars {
+			cv.Uptime += " " + t.measured(measured)
+		}
+		cv.Summary = strings.Join(append([]string{t.Legend, cv.Uptime}, notes...), ". ")
 		v.Components = append(v.Components, cv)
 	}
 	active := map[string]bool{}
@@ -213,6 +228,15 @@ func (t texts) incident(in Incident, names map[string]string) incidentView {
 		iv.Updates = append(iv.Updates, updateView{Status: st, Body: u.Body.In(t.lang), At: t.formatTime(u.CreatedAt)})
 	}
 	return iv
+}
+
+// measured says how many days the percentage covers, while there are fewer
+// than the bars show (grey bars are days without data).
+func (t texts) measured(days int) string {
+	if days == 1 {
+		return t.MeasuredOne
+	}
+	return strings.ReplaceAll(t.MeasuredMany, "{n}", strconv.Itoa(days))
 }
 
 // bars returns exactly Bars bars, oldest first, padding missing days.

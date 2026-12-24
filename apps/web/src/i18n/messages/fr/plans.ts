@@ -187,7 +187,7 @@ const plans: Messages['plans'] = {
         title: 'Non inclus dans votre forfait',
         hint: '{feature} n’est pas inclus dans votre forfait.',
         link: 'Voir les forfaits',
-        limit: 'Votre forfait autorise {limit} {resource} ; vous en avez {current}.',
+        limit: 'La limite de votre forfait est atteinte ({resource} : {current} sur {limit}).',
         limitAdded: 'Nouveaux contacts dans cette campagne : {added}.',
         limitShort: 'La limite de votre forfait pour {resource} est atteinte.',
         market: 'Installer depuis le Market',
@@ -230,6 +230,8 @@ const plans: Messages['plans'] = {
         lastFailure:
             'Votre serveur SMTP a échoué le {date} ({error}) ; l’e-mail a été envoyé depuis l’expéditeur de Messora.',
         saved: 'Paramètres e-mail enregistrés.',
+        replyToInvalid:
+            'Saisissez une adresse e-mail complète, par exemple info@example.com.',
     },
     ai: {
         storedUnused:
@@ -395,6 +397,8 @@ const plans: Messages['plans'] = {
             none: 'Aucun',
             settingsSaved: 'Paramètres IA enregistrés.',
             example: 'Exemple : un appel coûtant 0,002 $ = {credits} crédits.',
+            noneWarning:
+                'Sans fournisseur par défaut, les réponses de l’IA restent désactivées dans tous les espaces.',
         },
         email: {
             title: 'Expéditeur e-mail',

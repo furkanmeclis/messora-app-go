@@ -67,7 +67,7 @@ func (q *Queries) GetTicketForUpdate(ctx context.Context, id uuid.UUID) (Ticket,
 }
 
 const getTicketRow = `-- name: GetTicketRow :one
-SELECT t.id, t.tenant_id, t.number, t.subject, t.status, t.priority, t.department_id, t.assignee_id, t.contact_id, t.conversation_id, t.created_by, t.created_at, t.updated_at, t.resolved_at, t.closed_at, c.name AS contact_name, c.phone_e164 AS contact_phone, d.code AS department_code, d.name AS department_name,
+SELECT t.id, t.tenant_id, t.number, t.subject, t.status, t.priority, t.department_id, t.assignee_id, t.contact_id, t.conversation_id, t.created_by, t.created_at, t.updated_at, t.resolved_at, t.closed_at, coalesce(nullif(c.name, ''), c.profile_name, '')::text AS contact_name, c.phone_e164 AS contact_phone, d.code AS department_code, d.name AS department_name,
     u.name AS assignee_name
 FROM tickets t
 JOIN contacts c ON c.id = t.contact_id
@@ -395,7 +395,7 @@ func (q *Queries) ListTicketNotes(ctx context.Context, arg ListTicketNotesParams
 }
 
 const listTickets = `-- name: ListTickets :many
-SELECT t.id, t.tenant_id, t.number, t.subject, t.status, t.priority, t.department_id, t.assignee_id, t.contact_id, t.conversation_id, t.created_by, t.created_at, t.updated_at, t.resolved_at, t.closed_at, c.name AS contact_name, c.phone_e164 AS contact_phone, d.code AS department_code, d.name AS department_name,
+SELECT t.id, t.tenant_id, t.number, t.subject, t.status, t.priority, t.department_id, t.assignee_id, t.contact_id, t.conversation_id, t.created_by, t.created_at, t.updated_at, t.resolved_at, t.closed_at, coalesce(nullif(c.name, ''), c.profile_name, '')::text AS contact_name, c.phone_e164 AS contact_phone, d.code AS department_code, d.name AS department_name,
     u.name AS assignee_name
 FROM tickets t
 JOIN contacts c ON c.id = t.contact_id
@@ -412,7 +412,9 @@ WHERE ($1::uuid IS NULL OR t.id < $1)
   AND (NOT $9::boolean OR t.assignee_id IS NULL)
   AND ($10::uuid IS NULL OR t.contact_id = $10)
   AND ($11::uuid IS NULL OR t.conversation_id = $11)
-  AND ($12::text IS NULL OR t.subject ILIKE '%' || $12 || '%' OR t.number::text = $12)
+  AND ($12::text IS NULL OR t.subject ILIKE '%' || $12 || '%' OR t.number::text = $12
+       OR c.name ILIKE '%' || $12 || '%' OR c.profile_name ILIKE '%' || $12 || '%'
+       OR c.phone_e164 LIKE '%' || $12 || '%')
 ORDER BY t.id DESC
 LIMIT $13
 `

@@ -38,5 +38,6 @@ const nav: Messages['nav'] = {
     sidebar: 'Menú',
     sidebarHint: 'Las páginas del panel.',
     userMenu: 'Menú de la cuenta: {name}',
+    main: 'Menú principal',
 };
 export default nav;

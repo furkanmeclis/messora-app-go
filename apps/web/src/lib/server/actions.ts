@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { redirect } from 'next/navigation';
+import { SIGNED_OUT } from '@/lib/offline';
 import { ApiError } from './api';
 import { clearSession } from './session';
 import type { ActionResult } from '@/lib/types';
@@ -70,7 +71,7 @@ export async function runAction<T>(
                 (err.status === 401 && err.code === 'UNAUTHORIZED')
             ) {
                 await clearSession();
-                redirect('/login');
+                redirect(SIGNED_OUT);
             }
             const locale = await getLocale();
             const tr = createTranslator(dictionaries[locale], locale);

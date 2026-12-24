@@ -65,6 +65,7 @@ const departments: Messages['departments'] = {
             tooManySpans: 'Al massimo 3 fasce al giorno.',
             overlap: 'Le fasce di un giorno si sovrappongono.',
         },
+        always: 'A tutte le ore',
     },
     roles: {
         member: 'Membro',
@@ -361,6 +362,7 @@ const departments: Messages['departments'] = {
         minutes: '{minutes} min',
         until: 'Torna alle {time}',
         saved: 'Stato aggiornato.',
+        hint: 'Le nuove conversazioni Le vengono assegnate automaticamente solo quando è disponibile.',
     },
     wizard: {
         steps: {
@@ -398,6 +400,13 @@ const departments: Messages['departments'] = {
         pending: '{pending} ancora in assegnazione in background.',
         done: 'I reparti sono attivi.',
         openDepartments: 'Apri i reparti',
+        notInIt: 'Non ne fa parte',
+        missing: {
+            departments:
+                'Dia a ogni reparto un nome e un codice di almeno due caratteri, oppure rimuova quello vuoto.',
+            members: 'Scelga un responsabile per ogni reparto per continuare.',
+            default: 'Scelga il reparto predefinito per continuare.',
+        },
     },
     newHint: 'I membri si aggiungono nel passaggio successivo.',
     noDepartmentsHint: 'Crea il primo e aggiungi le persone che vi rispondono.',

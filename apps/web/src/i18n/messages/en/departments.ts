@@ -63,6 +63,7 @@ const departments = {
             tooManySpans: 'At most 3 spans a day.',
             overlap: 'The spans of a day overlap.',
         },
+        always: 'Around the clock',
     },
     roles: {
         member: 'Member',
@@ -357,6 +358,7 @@ const departments = {
         minutes: '{minutes} min',
         until: 'Back at {time}',
         saved: 'Status updated.',
+        hint: 'New conversations are given to you automatically only while you are available.',
     },
     wizard: {
         steps: {
@@ -391,6 +393,13 @@ const departments = {
         pending: '{pending} still being placed in the background.',
         done: 'Departments are on.',
         openDepartments: 'Open departments',
+        notInIt: 'Not in this one',
+        missing: {
+            departments:
+                'Give every department a name and a code of at least two characters, or remove the empty one.',
+            members: 'Choose a lead for every department to go on.',
+            default: 'Choose the default department to go on.',
+        },
     },
     newHint: 'You add its members in the next step.',
     noDepartmentsHint:

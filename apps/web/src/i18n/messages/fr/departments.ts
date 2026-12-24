@@ -65,6 +65,7 @@ const departments: Messages['departments'] = {
             tooManySpans: '3 plages par jour au maximum.',
             overlap: 'Les plages d’une journée se chevauchent.',
         },
+        always: 'À toute heure',
     },
     roles: {
         member: 'Membre',
@@ -361,6 +362,7 @@ const departments: Messages['departments'] = {
         minutes: '{minutes} min',
         until: 'De retour à {time}',
         saved: 'Statut mis à jour.',
+        hint: 'Les nouvelles conversations ne vous sont attribuées automatiquement que lorsque vous êtes disponible.',
     },
     wizard: {
         steps: {
@@ -399,6 +401,14 @@ const departments: Messages['departments'] = {
         pending: '{pending} encore en cours d’attribution en arrière-plan.',
         done: 'Les services sont actifs.',
         openDepartments: 'Ouvrir les services',
+        notInIt: 'N’en fait pas partie',
+        missing: {
+            departments:
+                'Donnez à chaque service un nom et un code d’au moins deux caractères, ou retirez celui qui est vide.',
+            members:
+                'Choisissez un responsable pour chaque service afin de continuer.',
+            default: 'Choisissez le service par défaut pour continuer.',
+        },
     },
     newHint: 'Vous ajoutez ses membres à l’étape suivante.',
     noDepartmentsHint:

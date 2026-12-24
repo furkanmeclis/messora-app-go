@@ -67,6 +67,8 @@ export const validationMessages: Record<string, string> = {
 
     // Sign-in, account and security
     'Enter your name': 'Adınızı girin.',
+    'Enter a name.': 'Bir ad girin.',
+    'Enter a valid phone number.': 'Geçerli bir telefon numarası girin.',
     'Enter a valid e-mail address': 'Geçerli bir e-posta adresi girin.',
     'This is already your e-mail address': 'Bu zaten sizin e-posta adresiniz.',
     'Enter your password': 'Şifrenizi girin.',
@@ -947,11 +949,11 @@ export const validationMessages: Record<string, string> = {
     'The range is up to 93 days and ends after it starts.':
         'Aralık en fazla 93 gündür ve başladıktan sonra biter.',
     "This template is not opened to the conversation's department.":
-        'Bu şablon görüşmenin departmanına açık değil.',
+        'Bu şablon konuşmanın departmanına açık değil.',
     'At most 100 departments.': 'En fazla 100 departman.',
     'Choose active departments.': 'Etkin departmanlar seçin.',
     'A department note needs a conversation in a department.':
-        'Departman notu için görüşmenin bir departmanda olması gerekir.',
+        'Departman notu için konuşmanın bir departmanda olması gerekir.',
     'Choose an active member of the workspace.':
         'Çalışma alanının etkin bir üyesini seçin.',
     'A subject has 1 to 200 characters.':
@@ -960,7 +962,7 @@ export const validationMessages: Record<string, string> = {
         'Düşük, normal, yüksek ya da acil seçin.',
     'Choose a contact of the workspace.': 'Çalışma alanından bir kişi seçin.',
     "Choose a conversation of the ticket's contact.":
-        'Talebin kişisine ait bir görüşme seçin.',
+        'Talebin kişisine ait bir konuşma seçin.',
     'Choose open, waiting_customer, waiting_internal, resolved or closed.':
         'Açık, müşteri bekleniyor, ekip bekleniyor, çözüldü ya da kapalı seçin.',
     'A closed ticket can only be opened again.':
@@ -973,7 +975,7 @@ export const validationMessages: Record<string, string> = {
     'Choose a phone number of the workspace.':
         'Çalışma alanının bir telefon numarasını seçin.',
     'A ticket without a conversation needs the number to write from.':
-        'Görüşmesi olmayan bir talep için yazılacak numara gerekir.',
+        'Konuşması olmayan bir talep için yazılacak numara gerekir.',
     'A department note needs a ticket in a department.':
         'Departman notu için talebin bir departmanda olması gerekir.',
     'At most 5 targets: one per ticket priority and one without.':

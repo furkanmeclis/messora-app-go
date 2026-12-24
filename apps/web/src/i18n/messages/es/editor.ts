@@ -14,7 +14,8 @@ const editor: Messages['editor'] = {
     },
     toolbar: {
         label: 'Formato de texto',
-        focusHint: 'Alt+F10 abre la barra de formato.',
+        focusHint:
+            'Tab sale del editor. En una lista, pulse antes Escape. Alt+F10 abre la barra de formato.',
         bold: 'Negrita',
         italic: 'Cursiva',
         strikethrough: 'Tachado',

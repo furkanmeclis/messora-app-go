@@ -29,7 +29,7 @@ RETURNING *;
 -- A page of tickets, newest first, that the viewer may read: everything
 -- with sees_all; else assigned to them, in one of their departments, or
 -- (without a department) created by them.
-SELECT t.*, c.name AS contact_name, c.phone_e164 AS contact_phone, d.code AS department_code, d.name AS department_name,
+SELECT t.*, coalesce(nullif(c.name, ''), c.profile_name, '')::text AS contact_name, c.phone_e164 AS contact_phone, d.code AS department_code, d.name AS department_name,
     u.name AS assignee_name
 FROM tickets t
 JOIN contacts c ON c.id = t.contact_id
@@ -46,12 +46,14 @@ WHERE (sqlc.narg(cursor)::uuid IS NULL OR t.id < sqlc.narg(cursor))
   AND (NOT @unassigned::boolean OR t.assignee_id IS NULL)
   AND (sqlc.narg(contact_id)::uuid IS NULL OR t.contact_id = sqlc.narg(contact_id))
   AND (sqlc.narg(conversation_id)::uuid IS NULL OR t.conversation_id = sqlc.narg(conversation_id))
-  AND (sqlc.narg(q)::text IS NULL OR t.subject ILIKE '%' || sqlc.narg(q) || '%' OR t.number::text = sqlc.narg(q))
+  AND (sqlc.narg(q)::text IS NULL OR t.subject ILIKE '%' || sqlc.narg(q) || '%' OR t.number::text = sqlc.narg(q)
+       OR c.name ILIKE '%' || sqlc.narg(q) || '%' OR c.profile_name ILIKE '%' || sqlc.narg(q) || '%'
+       OR c.phone_e164 LIKE '%' || sqlc.narg(q) || '%')
 ORDER BY t.id DESC
 LIMIT @lim;
 
 -- name: GetTicketRow :one
-SELECT t.*, c.name AS contact_name, c.phone_e164 AS contact_phone, d.code AS department_code, d.name AS department_name,
+SELECT t.*, coalesce(nullif(c.name, ''), c.profile_name, '')::text AS contact_name, c.phone_e164 AS contact_phone, d.code AS department_code, d.name AS department_name,
     u.name AS assignee_name
 FROM tickets t
 JOIN contacts c ON c.id = t.contact_id

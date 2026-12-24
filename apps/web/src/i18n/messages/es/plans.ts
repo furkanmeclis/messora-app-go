@@ -187,7 +187,7 @@ const plans: Messages['plans'] = {
         title: 'No incluido en su plan',
         hint: '{feature} no forma parte de su plan.',
         link: 'Ver planes',
-        limit: 'Su plan permite {limit} {resource}; tiene {current}.',
+        limit: 'Ha alcanzado el límite de su plan ({resource}: {current} de {limit}).',
         limitAdded: 'Contactos nuevos en esta campaña: {added}.',
         limitShort: 'Se ha alcanzado el límite de su plan para {resource}.',
         market: 'Instalar desde el Market',
@@ -230,6 +230,8 @@ const plans: Messages['plans'] = {
         lastFailure:
             'Su servidor SMTP falló el {date} ({error}); el correo electrónico se envió desde el remitente de Messora.',
         saved: 'Configuración de correo electrónico guardada.',
+        replyToInvalid:
+            'Escriba una dirección de correo completa, por ejemplo info@example.com.',
     },
     ai: {
         storedUnused:
@@ -392,6 +394,8 @@ const plans: Messages['plans'] = {
             settingsSaved: 'Configuración de IA guardada.',
             example:
                 'Ejemplo: una llamada que cuesta 0,002 $ = {credits} créditos.',
+            noneWarning:
+                'Sin un proveedor predeterminado, las respuestas de IA quedan desactivadas en todos los espacios.',
         },
         email: {
             title: 'Remitente de correo electrónico',

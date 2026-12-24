@@ -63,6 +63,21 @@ func digits(s string, n int) bool {
 	return true
 }
 
+// phoneLike reports whether v reads as a phone number: seven digits or more
+// and only the signs people write between them.
+func phoneLike(v string) bool {
+	digits := 0
+	for _, r := range v {
+		switch {
+		case r >= '0' && r <= '9':
+			digits++
+		case !strings.ContainsRune(" +()-./", r):
+			return false
+		}
+	}
+	return digits >= 7
+}
+
 // SetProfile stores the context tenant's invoice details.
 func (s *Service) SetProfile(ctx context.Context, actor *principal.Principal, in api.BillingProfileInput) (api.BillingProfile, error) {
 	// The invoice country is the company's region; omitted, it is taken.
@@ -73,6 +88,9 @@ func (s *Service) SetProfile(ctx context.Context, actor *principal.Principal, in
 	p := db.UpsertBillingProfileParams{Kind: string(in.Kind), Title: strings.TrimSpace(in.Title), TaxNumber: NormalizeTaxNumber(deref(in.TaxNumber, "")),
 		Address: strings.TrimSpace(in.Address), Email: strings.TrimSpace(string(in.Email)), Country: region, UpdatedBy: actorID(actor)}
 	p.TaxOffice, p.City, p.Phone = strings.TrimSpace(deref(in.TaxOffice, "")), strings.TrimSpace(deref(in.City, "")), strings.TrimSpace(deref(in.Phone, ""))
+	if p.Phone != "" && !phoneLike(p.Phone) {
+		return api.BillingProfile{}, apperr.Validation("phone", "Enter a valid phone number.")
+	}
 	if in.Country != nil {
 		p.Country = strings.ToUpper(strings.TrimSpace(*in.Country))
 	}

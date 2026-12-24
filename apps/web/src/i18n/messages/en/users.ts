@@ -83,5 +83,6 @@ const users = {
     disableTitle: 'Disable {name}?',
     disableText:
         'They are signed out everywhere at once and can no longer sign in. Nothing is deleted. Conversations and tickets assigned to them stay with them until you hand them over. You can enable them again at any time.',
+    noAccessTo: 'No access:',
 };
 export default users;

@@ -87,5 +87,6 @@ const users: Messages['users'] = {
     disableTitle: '¿Desactivar a {name}?',
     disableText:
         'Se cierra al instante su sesión en todas partes y ya no puede entrar. No se elimina nada. Sus conversaciones y tickets siguen a su nombre hasta que usted los pase a otra persona. Puede volver a activarla cuando quiera.',
+    noAccessTo: 'Sin acceso:',
 };
 export default users;

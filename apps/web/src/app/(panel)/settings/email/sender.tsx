@@ -24,10 +24,16 @@ export function EmailSender({
     const fmt = useFormatDateTime();
     const [saved, setSaved] = useState(email.reply_to ?? '');
     const [replyTo, setReplyTo] = useState(saved);
+    const [error, setError] = useState('');
     const [saving, start] = useTransition();
     const save = () =>
         start(async () => {
-            const r = await saveEmailSettingsAction(replyTo.trim() || null);
+            const value = replyTo.trim();
+            if (value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+                setError(t('plans.email.replyToInvalid'));
+                return;
+            }
+            const r = await saveEmailSettingsAction(value || null);
             if (notify(r)) {
                 setSaved(r.data.reply_to ?? '');
                 setReplyTo(r.data.reply_to ?? '');
@@ -53,7 +59,10 @@ export function EmailSender({
             dirty={replyTo.trim() !== saved}
             saving={saving}
             onSave={save}
-            onReset={() => setReplyTo(saved)}
+            onReset={() => {
+                setReplyTo(saved);
+                setError('');
+            }}
         >
             {email.last_failure && (
                 <Alert variant="destructive" data-testid="smtp-last-failure">
@@ -103,8 +112,24 @@ export function EmailSender({
                     value={replyTo}
                     disabled={readOnly}
                     className="max-w-sm"
-                    onChange={(e) => setReplyTo(e.target.value)}
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={
+                        error ? 'email-reply-to-error' : undefined
+                    }
+                    onChange={(e) => {
+                        setReplyTo(e.target.value);
+                        setError('');
+                    }}
                 />
+                {error && (
+                    <p
+                        id="email-reply-to-error"
+                        role="alert"
+                        className="text-sm text-destructive"
+                    >
+                        {error}
+                    </p>
+                )}
             </Row>
         </Section>
     );

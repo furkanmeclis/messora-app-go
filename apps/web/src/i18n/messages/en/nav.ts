@@ -36,5 +36,6 @@ const nav = {
     sidebar: 'Menu',
     sidebarHint: 'The pages of the panel.',
     userMenu: 'Account menu: {name}',
+    main: 'Main menu',
 };
 export default nav;

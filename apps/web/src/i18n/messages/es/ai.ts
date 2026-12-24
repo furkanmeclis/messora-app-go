@@ -294,6 +294,8 @@ const ai: Messages['ai'] = {
         promptEmpty:
             'Sin instrucciones, la IA no sabe nada de su negocio: indique horarios, precios, entrega y devoluciones.',
         locked: 'La extensión Agentes de IA no está activa, así que estos perfiles no hacen nada. Se conservan y vuelven a funcionar al instalarla.',
+        changedElsewhere:
+            'Este perfil se modificó en otro lugar desde que lo abrió. Copie lo que quiera conservar, recargue la página e inténtelo de nuevo.',
     },
     test: {
         title: 'Consola de pruebas',

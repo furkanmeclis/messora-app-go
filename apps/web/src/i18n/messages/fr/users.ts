@@ -87,5 +87,6 @@ const users: Messages['users'] = {
     disableTitle: 'Désactiver {name} ?',
     disableText:
         'La personne est aussitôt déconnectée partout et ne peut plus se connecter. Rien n’est supprimé. Ses conversations et ses tickets lui restent attribués jusqu’à ce que vous les transfériez. Vous pouvez la réactiver à tout moment.',
+    noAccessTo: 'Pas d’accès :',
 };
 export default users;

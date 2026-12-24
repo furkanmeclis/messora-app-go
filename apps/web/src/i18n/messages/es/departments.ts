@@ -65,6 +65,7 @@ const departments: Messages['departments'] = {
             tooManySpans: 'Como máximo 3 tramos al día.',
             overlap: 'Los tramos de un día se solapan.',
         },
+        always: 'Las 24 horas',
     },
     roles: {
         member: 'Miembro',
@@ -361,6 +362,7 @@ const departments: Messages['departments'] = {
         minutes: '{minutes} min',
         until: 'Vuelve a las {time}',
         saved: 'Estado actualizado.',
+        hint: 'Las conversaciones nuevas solo se le asignan automáticamente mientras está disponible.',
     },
     wizard: {
         steps: {
@@ -398,6 +400,14 @@ const departments: Messages['departments'] = {
         pending: '{pending} se siguen asignando en segundo plano.',
         done: 'Los departamentos están activos.',
         openDepartments: 'Abrir departamentos',
+        notInIt: 'No está en este',
+        missing: {
+            departments:
+                'Dé a cada departamento un nombre y un código de al menos dos caracteres, o quite el vacío.',
+            members:
+                'Elija un responsable para cada departamento para continuar.',
+            default: 'Elija el departamento predeterminado para continuar.',
+        },
     },
     newHint: 'Los miembros se añaden en el paso siguiente.',
     noDepartmentsHint:

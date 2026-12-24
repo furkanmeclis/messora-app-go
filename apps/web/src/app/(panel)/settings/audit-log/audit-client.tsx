@@ -31,12 +31,18 @@ import { loadAuditPage } from '../../actions';
 
 const ANYONE = 'anyone';
 
+/** A value of a change, in words. */
+function plain(v: unknown): string {
+    if (v === null || v === undefined || v === '') return '—';
+    return typeof v === 'object' ? JSON.stringify(v) : String(v);
+}
+
 function summarize(changes: Record<string, unknown>): string {
     return Object.entries(changes)
         .map(([k, v]) => {
             if (Array.isArray(v) && v.length === 2)
-                return `${k}: ${String(v[0])} → ${String(v[1])}`;
-            return `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`;
+                return `${k}: ${plain(v[0])} → ${plain(v[1])}`;
+            return `${k}: ${plain(v)}`;
         })
         .join(' · ');
 }

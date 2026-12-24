@@ -89,7 +89,10 @@ export function BillingPage({
             (b) => (b.currency ?? 'TRY') === o.offer.currency,
         );
     return (
-        <div className="grid gap-6" data-testid="billing-page">
+        <div
+            className="grid grid-cols-[minmax(0,1fr)] gap-6"
+            data-testid="billing-page"
+        >
             <SubscriptionCard overview={o} canManage={canManage} />
             {s.read_only && (
                 <Alert variant="destructive" data-testid="billing-read-only">
@@ -213,11 +216,11 @@ function SubscriptionCard({
     const tierRange = useTierRange();
     return (
         <section className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border bg-linear-to-br from-primary/10 to-transparent p-5">
-            <div className="flex items-start gap-4">
-                <span className="flex size-12 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+            <div className="flex min-w-0 items-start gap-4">
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-primary">
                     <CreditCard className="size-6" />
                 </span>
-                <div className="grid gap-1">
+                <div className="grid min-w-0 gap-1">
                     <span className="text-xs text-muted-foreground">
                         {t('billing.plan.current')}
                     </span>
@@ -738,6 +741,7 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
                                             size="sm"
                                             disabled={pending}
                                             onClick={() => choose(p.key)}
+                                            aria-label={`${t('billing.choose.select')}: ${locale === 'tr' ? p.name_tr : p.name_en}`}
                                             data-testid="choose-plan"
                                         >
                                             {t('billing.choose.select')}

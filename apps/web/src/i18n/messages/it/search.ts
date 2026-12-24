@@ -84,7 +84,7 @@ const search: Messages['search'] = {
         inactive: 'Inattiva',
         installed: 'Installata',
     },
-    locked: 'Non incluso nel Suo piano',
+    locked: 'Non ancora attivo',
     copied: 'Copiato',
     loading: 'Ricerca in corso…',
     error: 'La ricerca non è disponibile al momento. Pagine e azioni funzionano comunque.',

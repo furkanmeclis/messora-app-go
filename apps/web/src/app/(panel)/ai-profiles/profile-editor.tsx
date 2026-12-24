@@ -1,5 +1,6 @@
 'use client';
 
+import { useUnsaved } from '@/components/unsaved-guard';
 import { useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -124,6 +125,8 @@ export function ProfileEditor({
                 handoff: { ...saved.handoff, on_critical_intents: [] },
             }) || intents !== saved.handoff.on_critical_intents.join(', ');
 
+    useUnsaved(dirty && !saving);
+
     const setHandoff = (h: Partial<Handoff>) =>
         setV({ ...v, handoff: { ...v.handoff, ...h } });
     const setData = (d: Partial<Data>) =>
@@ -146,7 +149,11 @@ export function ProfileEditor({
                     on_critical_intents: parseIntents(intents),
                 },
             };
-            const r = await saveProfileAction(profile?.id ?? null, body);
+            const r = await saveProfileAction(
+                profile?.id ?? null,
+                body,
+                profile?.updated_at,
+            );
             if (notify(r)) {
                 setErrors({});
                 setIntents(parseIntents(intents).join(', '));

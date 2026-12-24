@@ -185,7 +185,7 @@ const plans: Messages['plans'] = {
         title: 'Planınıza dahil değil',
         hint: '{feature} planınıza dahil değil.',
         link: 'Planları gör',
-        limit: 'Planınız en fazla {limit} {resource} kullanmanıza izin veriyor; şu an {current}.',
+        limit: 'Planınızın sınırına ulaştınız ({resource}: {current}/{limit}).',
         limitAdded: 'Bu kampanyada {added} yeni kişi var.',
         limitShort: 'Planınızın {resource} sınırına ulaşıldı.',
         market: 'Market’ten kurun',
@@ -227,6 +227,8 @@ const plans: Messages['plans'] = {
         lastFailure:
             'SMTP sunucunuz {date} tarihinde hata verdi ({error}); e-posta Messora’nın göndericisinden gönderildi.',
         saved: 'E-posta ayarları kaydedildi.',
+        replyToInvalid:
+            'Tam bir e-posta adresi girin, örneğin info@example.com.',
     },
     ai: {
         storedUnused:
@@ -385,6 +387,8 @@ const plans: Messages['plans'] = {
             none: 'Yok',
             settingsSaved: 'AI ayarları kaydedildi.',
             example: 'Örnek: 0,002 $ tutan bir istek = {credits} kredi.',
+            noneWarning:
+                'Varsayılan sağlayıcı seçilmezse yapay zekâ yanıtları hiçbir firmada çalışmaz.',
         },
         email: {
             title: 'E-posta gönderici',

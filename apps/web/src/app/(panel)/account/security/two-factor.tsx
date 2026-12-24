@@ -2,10 +2,17 @@
 
 /* eslint-disable @next/next/no-img-element -- the QR code is a data: URL */
 
-import { useActionState, useState, useTransition } from 'react';
+import {
+    useActionState,
+    useEffect,
+    useRef,
+    useState,
+    useTransition,
+} from 'react';
 import { useRouter } from 'next/navigation';
 import {
     Copy,
+    Download,
     KeyRound,
     QrCode,
     RefreshCw,
@@ -14,6 +21,7 @@ import {
     ShieldOff,
 } from 'lucide-react';
 import { useConfirm } from '@/components/confirm';
+import { CopyButton } from '@/components/billing';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import {
@@ -51,8 +59,27 @@ function RecoveryCodes({
 }) {
     const t = useT();
     const text = codes.join('\n');
+    // The codes are shown once: bring the keyboard and screen reader here.
+    const box = useRef<HTMLDivElement>(null);
+    useEffect(() => box.current?.focus(), []);
+    const download = () => {
+        const url = URL.createObjectURL(
+            new Blob([`${text}\n`], { type: 'text/plain' }),
+        );
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'messora-recovery-codes.txt';
+        a.click();
+        URL.revokeObjectURL(url);
+    };
     return (
-        <div className="space-y-3">
+        <div
+            ref={box}
+            tabIndex={-1}
+            role="group"
+            aria-label={t('account.twoFactor.recoveryTitle')}
+            className="space-y-3 outline-none"
+        >
             <p className="text-sm">
                 {t('account.twoFactor.recoveryIntro')}{' '}
                 <strong>{t('account.twoFactor.recoveryWarning')}</strong>
@@ -62,7 +89,10 @@ function RecoveryCodes({
                     <span key={c}>{c}</span>
                 ))}
             </pre>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" onClick={download}>
+                    <Download /> {t('common.download')}
+                </Button>
                 <Button
                     type="button"
                     variant="outline"
@@ -132,7 +162,11 @@ export function TwoFactorCard({
                     )}
                 </span>
                 <div className="min-w-0 space-y-1.5">
-                    <CardTitle className="flex flex-wrap items-center gap-2">
+                    <CardTitle
+                        role="heading"
+                        aria-level={2}
+                        className="flex flex-wrap items-center gap-2"
+                    >
                         {t('account.twoFactor.title')}
                         <Badge
                             variant="outline"
@@ -185,6 +219,7 @@ export function TwoFactorCard({
                                 <code className="block rounded bg-muted p-2 font-mono break-all">
                                     {setup.secret}
                                 </code>
+                                <CopyButton value={setup.secret} />
                             </div>
                         </div>
                         <form action={confirm} className="max-w-xs space-y-3">

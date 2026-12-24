@@ -299,6 +299,8 @@ const ai: Messages['ai'] = {
         promptEmpty:
             'Ohne Anweisungen weiß die KI nichts über Ihr Geschäft: Nennen Sie Öffnungszeiten, Preise, Lieferung und Rückgabe.',
         locked: 'Die Erweiterung KI-Agenten ist nicht aktiv, daher tun diese Profile nichts. Sie bleiben erhalten und arbeiten nach der Installation weiter.',
+        changedElsewhere:
+            'Dieses Profil wurde seit dem Öffnen anderswo geändert. Kopieren Sie, was Sie behalten möchten, laden Sie die Seite neu und versuchen Sie es erneut.',
     },
     test: {
         title: 'Testkonsole',

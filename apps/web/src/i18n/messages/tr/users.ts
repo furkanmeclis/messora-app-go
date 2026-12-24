@@ -85,5 +85,6 @@ const users: Messages['users'] = {
     disableTitle: '{name} devre dışı bırakılsın mı?',
     disableText:
         'Bu kişinin tüm oturumları hemen kapanır ve bir daha giriş yapamaz. Hiçbir şey silinmez. Atanmış sohbetler ve talepler, siz başkasına devredene kadar bu kişide kalır. İstediğiniz zaman yeniden etkinleştirebilirsiniz.',
+    noAccessTo: 'Yetkisi yok:',
 };
 export default users;

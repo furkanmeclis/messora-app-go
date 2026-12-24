@@ -124,6 +124,8 @@ const account: Messages['account'] = {
         turnOffTitle: '¿Desactivar la autenticación en dos pasos?',
         turnOffText:
             'Para entrar bastará su contraseña. Si su empresa exige la autenticación en dos pasos, tendrá que configurarla de nuevo enseguida.',
+        recoveryTitle:
+            'La verificación en dos pasos está activada. Sus códigos de recuperación',
     },
     reauth: {
         title: 'Confirme que es usted',

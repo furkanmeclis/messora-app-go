@@ -187,7 +187,7 @@ const plans: Messages['plans'] = {
         title: 'Nicht in Ihrem Tarif',
         hint: '{feature} ist nicht Teil Ihres Tarifs.',
         link: 'Tarife ansehen',
-        limit: 'Ihr Tarif erlaubt {limit} {resource}; Sie haben {current}.',
+        limit: 'Das Limit Ihres Plans ist erreicht ({resource}: {current} von {limit}).',
         limitAdded: 'Neue Kontakte in dieser Kampagne: {added}.',
         limitShort: 'Das Limit Ihres Tarifs für {resource} ist erreicht.',
         market: 'Im Market installieren',
@@ -230,6 +230,8 @@ const plans: Messages['plans'] = {
         lastFailure:
             'Ihr SMTP-Server ist am {date} fehlgeschlagen ({error}); die E-Mail wurde vom Absender von Messora gesendet.',
         saved: 'E-Mail-Einstellungen gespeichert.',
+        replyToInvalid:
+            'Geben Sie eine vollständige E-Mail-Adresse ein, z. B. info@example.com.',
     },
     ai: {
         storedUnused:
@@ -392,6 +394,8 @@ const plans: Messages['plans'] = {
             none: 'Keiner',
             settingsSaved: 'KI-Einstellungen gespeichert.',
             example: 'Beispiel: Ein Aufruf für 0,002 $ = {credits} Credits.',
+            noneWarning:
+                'Ohne Standardanbieter bleiben KI-Antworten in allen Workspaces aus.',
         },
         email: {
             title: 'E-Mail-Absender',

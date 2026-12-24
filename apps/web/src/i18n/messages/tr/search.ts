@@ -83,7 +83,7 @@ const search: Messages['search'] = {
         inactive: 'Kapalı',
         installed: 'Kurulu',
     },
-    locked: 'Planınızda yok',
+    locked: 'Henüz etkin değil',
     copied: 'Kopyalandı',
     loading: 'Aranıyor…',
     error: 'Arama şu anda kullanılamıyor. Sayfalar ve işlemler çalışmaya devam eder.',

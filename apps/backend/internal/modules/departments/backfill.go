@@ -107,6 +107,11 @@ func (r *Router) backfillOne(ctx context.Context, methods []Method, id uuid.UUID
 		}
 		d, _ := chain(ctx, q, methods, in, def, "")
 		d.Detail["backfill"] = true
+		if c.AssigneeID != nil {
+			if d.KeepAssignee, err = q.IsDepartmentMember(ctx, db.IsDepartmentMemberParams{DepartmentID: d.DepartmentID, UserID: *c.AssigneeID}); err != nil {
+				return err
+			}
+		}
 		if _, err := r.place(ctx, tx, q, c, d); err != nil {
 			return err
 		}

@@ -19,6 +19,8 @@ type texts struct {
 	Maintenance     string
 	Components      string
 	UptimeLabel     string
+	MeasuredOne     string
+	MeasuredMany    string
 	DaysAgo         string
 	Today           string
 	Past            string
@@ -57,6 +59,8 @@ var trTexts = texts{
 	Maintenance:     "Planlı bakımlar",
 	Components:      "Hizmetler",
 	UptimeLabel:     "erişilebilirlik",
+	MeasuredOne:     "(1 günlük ölçüm)",
+	MeasuredMany:    "({n} günlük ölçüm)",
 	DaysAgo:         "90 gün önce",
 	Today:           "Bugün",
 	Past:            "Geçmiş olaylar",
@@ -95,6 +99,8 @@ var enTexts = texts{
 	Maintenance:     "Scheduled maintenance",
 	Components:      "Services",
 	UptimeLabel:     "uptime",
+	MeasuredOne:     "(1 day measured)",
+	MeasuredMany:    "({n} days measured)",
 	DaysAgo:         "90 days ago",
 	Today:           "Today",
 	Past:            "Past incidents",

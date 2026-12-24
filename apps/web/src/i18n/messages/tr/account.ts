@@ -116,6 +116,7 @@ const account: Messages['account'] = {
         turnOffTitle: 'İki adımlı doğrulama kapatılsın mı?',
         turnOffText:
             'Bundan sonra giriş için yalnızca şifreniz yeterli olur. Firmanız iki adımlı doğrulamayı zorunlu tutuyorsa hemen yeniden kurmanız gerekir.',
+        recoveryTitle: 'İki adımlı doğrulama açık. Kurtarma kodlarınız',
     },
     reauth: {
         title: 'Kimliğinizi doğrulayın',

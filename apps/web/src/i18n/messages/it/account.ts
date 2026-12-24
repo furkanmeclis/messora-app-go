@@ -123,6 +123,8 @@ const account: Messages['account'] = {
         turnOffTitle: 'Disattivare l’autenticazione a due fattori?',
         turnOffText:
             'Per accedere basterà la password. Se la Sua azienda richiede l’autenticazione a due fattori, dovrà configurarla di nuovo subito.',
+        recoveryTitle:
+            'L’autenticazione a due fattori è attiva. I Suoi codici di recupero',
     },
     reauth: {
         title: 'Confermi la Sua identità',

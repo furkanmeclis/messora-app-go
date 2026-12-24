@@ -17,7 +17,7 @@ import { roleLabel, roleSummary } from '@/i18n/roles';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
-    return { title: t('users.title') };
+    return { title: t('settingsNav.items.team') };
 }
 
 const RANK: Record<string, number> = {
@@ -48,7 +48,7 @@ export default async function UsersPage() {
     return (
         <>
             <PageHeading
-                title={t('users.title')}
+                title={t('settingsNav.items.team')}
                 description={t('users.description')}
                 actions={<InviteDialog roles={assignable} />}
             />

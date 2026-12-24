@@ -184,7 +184,7 @@ const plans = {
         title: 'Not in your plan',
         hint: '{feature} is not part of your plan.',
         link: 'See plans',
-        limit: 'Your plan allows {limit} {resource}; you have {current}.',
+        limit: 'Your plan’s limit for {resource} is reached: {current} of {limit}.',
         limitAdded: 'New contacts in this campaign: {added}.',
         limitShort: 'Your plan’s limit for {resource} is reached.',
         market: 'Install from the Market',
@@ -226,6 +226,8 @@ const plans = {
         lastFailure:
             'Your SMTP server failed on {date} ({error}); the e-mail was sent from Messora’s sender.',
         saved: 'E-mail settings saved.',
+        replyToInvalid:
+            'Enter a full e-mail address, for example info@example.com.',
     },
     ai: {
         storedUnused:
@@ -385,6 +387,8 @@ const plans = {
             none: 'None',
             settingsSaved: 'AI settings saved.',
             example: 'Example: a call costing $0.002 = {credits} credits.',
+            noneWarning:
+                'Without a default provider, AI replies stay off in every workspace.',
         },
         email: {
             title: 'E-mail sender',

@@ -123,6 +123,8 @@ const account: Messages['account'] = {
         turnOffTitle: 'Zwei-Faktor-Authentifizierung ausschalten?',
         turnOffText:
             'Zur Anmeldung genügt dann Ihr Passwort. Verlangt Ihr Unternehmen die Zwei-Faktor-Authentifizierung, müssen Sie sie sofort wieder einrichten.',
+        recoveryTitle:
+            'Die Zwei-Faktor-Anmeldung ist aktiv. Ihre Wiederherstellungscodes',
     },
     reauth: {
         title: 'Bestätigen Sie, dass Sie es sind',

@@ -445,7 +445,8 @@ export function CommandPalette({
                   payload: {
                       kind: 'link',
                       label: quickLabel(a),
-                      href: a.locked ? '/settings/plan' : a.url,
+                      // The page itself says whether to install or to upgrade.
+                      href: a.url,
                       icon: QUICK_ICONS[a.key] ?? Zap,
                       locked: a.locked,
                   },

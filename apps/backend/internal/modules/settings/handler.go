@@ -168,6 +168,14 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 	if req.SetupSuggestions != nil {
 		p.SetupSuggestions = &Suggestions{Templates: req.SetupSuggestions.Templates, Automations: req.SetupSuggestions.Automations}
 	}
+	if req.OrganizationName != nil {
+		v := strings.TrimSpace(*req.OrganizationName)
+		if v == "" {
+			httpx.WriteError(w, r, apperr.Validation("organization_name", "Enter a name."), h.log)
+			return
+		}
+		p.OrganizationName = &v
+	}
 	var industry *string
 	if req.Industry != nil {
 		v := string(*req.Industry)

@@ -265,6 +265,9 @@ export function DepartmentSettings({
             >
                 <div className="divide-y" data-testid="business-hours">
                     {WEEKDAYS.map((day) => {
+                        const anyHours = WEEKDAYS.some(
+                            (d) => (f.hours?.[d] ?? []).length > 0,
+                        );
                         const spans = f.hours?.[day] ?? [];
                         return (
                             <div
@@ -276,7 +279,11 @@ export function DepartmentSettings({
                                 </span>
                                 {spans.length === 0 && (
                                     <span className="text-muted-foreground">
-                                        {t('departments.hours.closed')}
+                                        {t(
+                                            anyHours
+                                                ? 'departments.hours.closed'
+                                                : 'departments.hours.always',
+                                        )}
                                     </span>
                                 )}
                                 {spans.map((s, i) => (

@@ -295,6 +295,35 @@ func TestSetupCompleteEntersMode(t *testing.T) {
 	}
 }
 
+// Finishing the setup leaves a conversation with the member who had it,
+// also while they are offline; someone outside the department loses it,
+// and the history says so.
+func TestSetupKeepsAssignees(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.connect()
+	_, member := h.invite(owner, "member@example.com", "agent")
+	_, outsider := h.invite(owner, "outsider@example.com", "agent")
+	dept := h.createDepartment(owner, "Destek", "support")
+	h.expect(h.do(call{method: "PUT", path: "/api/v1/departments/" + dept + "/members", token: owner,
+		body: map[string]any{"members": []map[string]any{{"user_id": member, "role": "lead"}}}}), 200, "")
+	h.inbound("905550000021", "wamid.keep1", "merhaba", time.Now())
+	h.inbound("905550000022", "wamid.keep2", "merhaba", time.Now())
+	kept, lost := h.conversationOf("905550000021"), h.conversationOf("905550000022")
+	h.ownerExec(`UPDATE conversations SET assignee_id = $2 WHERE id = $1`, kept, member)
+	h.ownerExec(`UPDATE conversations SET assignee_id = $2 WHERE id = $1`, lost, outsider)
+	h.expect(h.do(call{method: "POST", path: "/api/v1/departments/setup/complete", token: owner,
+		body: map[string]any{"default_department_id": dept, "ai_reply": "off"}}), 200, "")
+	if n := h.count(`SELECT count(*) FROM conversations WHERE id = $1 AND assignee_id = $2`, kept, member); n != 1 {
+		t.Fatal("the member lost their conversation")
+	}
+	if n := h.count(`SELECT count(*) FROM conversations WHERE id = $1 AND assignee_id IS NULL`, lost); n != 1 {
+		t.Fatal("someone outside the department kept the conversation")
+	}
+	if n := h.count(`SELECT count(*) FROM conversation_events WHERE conversation_id = $1 AND kind = 'unassigned'`, lost); n != 1 {
+		t.Fatal("the history does not say that the assignee was removed")
+	}
+}
+
 func TestRouteUsesCompanyDefault(t *testing.T) {
 	h := newHarness(t)
 	env := h.setupAI(nil)

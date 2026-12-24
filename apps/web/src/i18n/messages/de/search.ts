@@ -85,7 +85,7 @@ const search: Messages['search'] = {
         inactive: 'Inaktiv',
         installed: 'Installiert',
     },
-    locked: 'Nicht in Ihrem Tarif',
+    locked: 'Noch nicht aktiv',
     copied: 'Kopiert',
     loading: 'Suche läuft …',
     error: 'Die Suche ist gerade nicht verfügbar. Seiten und Aktionen funktionieren weiterhin.',

@@ -187,7 +187,7 @@ const plans: Messages['plans'] = {
         title: 'Non incluso nel Suo piano',
         hint: '{feature} non fa parte del Suo piano.',
         link: 'Vedi i piani',
-        limit: 'Il Suo piano consente {limit} {resource}; ne ha {current}.',
+        limit: 'Ha raggiunto il limite del Suo piano ({resource}: {current} di {limit}).',
         limitAdded: 'Nuovi contatti in questa campagna: {added}.',
         limitShort: 'Il limite del Suo piano per {resource} è stato raggiunto.',
         market: 'Installi dal Market',
@@ -230,6 +230,8 @@ const plans: Messages['plans'] = {
         lastFailure:
             'Il Suo server SMTP non ha funzionato il {date} ({error}); l’e-mail è stata inviata dal mittente di Messora.',
         saved: 'Impostazioni e-mail salvate.',
+        replyToInvalid:
+            'Inserisca un indirizzo e-mail completo, per esempio info@example.com.',
     },
     ai: {
         storedUnused:
@@ -395,6 +397,8 @@ const plans: Messages['plans'] = {
             none: 'Nessuno',
             settingsSaved: 'Impostazioni IA salvate.',
             example: 'Esempio: una chiamata da $0.002 = {credits} crediti.',
+            noneWarning:
+                'Senza un fornitore predefinito, le risposte dell’IA restano disattivate in tutti gli spazi.',
         },
         email: {
             title: 'Mittente e-mail',

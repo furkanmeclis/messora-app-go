@@ -86,5 +86,6 @@ const users: Messages['users'] = {
     disableTitle: '{name} deaktivieren?',
     disableText:
         'Die Person wird sofort überall abgemeldet und kann sich nicht mehr anmelden. Es wird nichts gelöscht. Zugewiesene Unterhaltungen und Tickets bleiben bei ihr, bis Sie sie übergeben. Sie können die Person jederzeit wieder aktivieren.',
+    noAccessTo: 'Kein Zugriff:',
 };
 export default users;

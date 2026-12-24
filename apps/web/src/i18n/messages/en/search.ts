@@ -82,7 +82,7 @@ const search = {
         inactive: 'Inactive',
         installed: 'Installed',
     },
-    locked: 'Not in your plan',
+    locked: 'Not active yet',
     copied: 'Copied',
     loading: 'Searching…',
     error: 'Search is unavailable right now. Pages and actions still work.',

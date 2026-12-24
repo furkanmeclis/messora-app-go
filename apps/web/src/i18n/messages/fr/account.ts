@@ -125,6 +125,8 @@ const account: Messages['account'] = {
         turnOffTitle: 'Désactiver l’authentification à deux facteurs ?',
         turnOffText:
             'Votre mot de passe suffira alors pour vous connecter. Si votre entreprise exige l’authentification à deux facteurs, vous devrez la configurer à nouveau aussitôt.',
+        recoveryTitle:
+            'La double authentification est activée. Vos codes de récupération',
     },
     reauth: {
         title: 'Confirmez votre identité',

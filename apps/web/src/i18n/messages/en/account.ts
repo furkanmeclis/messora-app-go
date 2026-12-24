@@ -118,6 +118,7 @@ const account = {
         turnOffTitle: 'Turn two-factor authentication off?',
         turnOffText:
             'Your password alone will then be enough to sign in. If your company requires two-factor authentication, you have to set it up again at once.',
+        recoveryTitle: 'Two-step sign-in is on. Your recovery codes',
     },
     reauth: {
         title: 'Confirm it is you',

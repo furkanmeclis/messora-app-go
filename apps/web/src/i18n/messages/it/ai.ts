@@ -293,6 +293,8 @@ const ai: Messages['ai'] = {
         promptEmpty:
             'Senza istruzioni l’IA non sa nulla della Sua attività: indichi orari, prezzi, consegna e resi.',
         locked: 'L’estensione Agenti IA non è attiva, quindi questi profili non fanno nulla. Restano salvati e funzionano di nuovo dopo l’installazione.',
+        changedElsewhere:
+            'Questo profilo è stato modificato altrove dopo che Lei lo ha aperto. Copi ciò che vuole conservare, ricarichi la pagina e riprovi.',
     },
     test: {
         title: 'Console di test',

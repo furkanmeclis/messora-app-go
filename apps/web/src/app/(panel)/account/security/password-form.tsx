@@ -106,7 +106,9 @@ export function PasswordCard() {
                     <KeyRound className="size-5" />
                 </span>
                 <div className="min-w-0 flex-1 space-y-1.5 max-sm:basis-[calc(100%-4rem)]">
-                    <CardTitle>{t('account.password.title')}</CardTitle>
+                    <CardTitle role="heading" aria-level={2}>
+                        {t('account.password.title')}
+                    </CardTitle>
                     <CardDescription>
                         {t('account.password.description')}
                     </CardDescription>

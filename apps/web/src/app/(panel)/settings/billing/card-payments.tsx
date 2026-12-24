@@ -242,6 +242,9 @@ export function SavedCards({
                                         onClick={async () => {
                                             if (
                                                 await ask({
+                                                    destructive: true,
+                                                    confirmLabel:
+                                                        t('cards.saved.delete'),
                                                     title: t(
                                                         'cards.saved.deleteTitle',
                                                     ),

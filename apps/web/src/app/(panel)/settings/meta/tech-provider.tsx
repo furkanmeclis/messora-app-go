@@ -1118,7 +1118,10 @@ function TPAccount({
                             <AlertDialogCancel>
                                 {t('common.cancel')}
                             </AlertDialogCancel>
-                            <AlertDialogAction onClick={disconnect}>
+                            <AlertDialogAction
+                                variant="destructive"
+                                onClick={disconnect}
+                            >
                                 {t('channels.meta.tp.disconnect')}
                             </AlertDialogAction>
                         </AlertDialogFooter>

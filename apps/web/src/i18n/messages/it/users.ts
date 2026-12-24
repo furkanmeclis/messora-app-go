@@ -85,5 +85,6 @@ const users: Messages['users'] = {
     disableTitle: 'Disattivare {name}?',
     disableText:
         'La persona viene subito disconnessa ovunque e non può più accedere. Non viene eliminato nulla. Le conversazioni e i ticket assegnati restano a suo nome finché non li affida ad altri. Può riattivarla in qualsiasi momento.',
+    noAccessTo: 'Nessun accesso:',
 };
 export default users;

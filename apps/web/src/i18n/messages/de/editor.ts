@@ -15,7 +15,8 @@ const editor: Messages['editor'] = {
     },
     toolbar: {
         label: 'Textformatierung',
-        focusHint: 'Alt+F10 öffnet die Formatierungsleiste.',
+        focusHint:
+            'Tab verlässt den Editor. In einer Liste zuerst Escape drücken. Alt+F10 öffnet die Formatierungsleiste.',
         bold: 'Fett',
         italic: 'Kursiv',
         strikethrough: 'Durchgestrichen',
