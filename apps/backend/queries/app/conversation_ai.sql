@@ -36,9 +36,10 @@ LIMIT 1;
 
 -- name: CountConversationAIRequests :one
 -- AI reply and suggestion requests of a conversation in the last hour (the
--- per-conversation rate and cost guard), failures included.
+-- per-conversation rate and cost guard), failures included. A turn that
+-- looks things up makes several requests and counts once.
 SELECT count(*) FROM ai_usage
-WHERE conversation_id = @conversation_id AND purpose IN ('reply', 'suggest')
+WHERE conversation_id = @conversation_id AND purpose IN ('reply', 'suggest') AND round = 0
   AND created_at > now() - interval '1 hour';
 
 -- name: SetContactAIDisabled :one

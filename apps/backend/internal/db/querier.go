@@ -356,7 +356,8 @@ type Querier interface {
 	CountContactQuota(ctx context.Context, periodStart time.Time) (int64, error)
 	CountContactsForPlan(ctx context.Context) (int64, error)
 	// AI reply and suggestion requests of a conversation in the last hour (the
-	// per-conversation rate and cost guard), failures included.
+	// per-conversation rate and cost guard), failures included. A turn that
+	// looks things up makes several requests and counts once.
 	CountConversationAIRequests(ctx context.Context, conversationID *uuid.UUID) (int64, error)
 	// Classification requests of a conversation in the last hour.
 	CountConversationClassifications(ctx context.Context, conversationID *uuid.UUID) (int64, error)

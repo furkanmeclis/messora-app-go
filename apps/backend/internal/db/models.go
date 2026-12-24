@@ -104,6 +104,7 @@ type AiProfile struct {
 	UpdatedAt          time.Time
 	TenantID           uuid.UUID
 	PlatformProviderID *uuid.UUID
+	Lookups            []byte
 }
 
 type AiProvider struct {
@@ -154,6 +155,7 @@ type AiUsage struct {
 	Credits            *int64
 	DepartmentID       *uuid.UUID
 	RouteOutcome       *string
+	Round              int16
 }
 
 type AlertEvent struct {

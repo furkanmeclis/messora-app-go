@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/google/uuid"
@@ -32,6 +34,10 @@ func profileFromRow(r db.AiProfile, phone string) Profile {
 	if p.AllowedActions == nil {
 		p.AllowedActions = []string{}
 	}
+	_ = json.Unmarshal(r.Lookups, &p.Lookups)
+	if p.Lookups == nil {
+		p.Lookups = []string{}
+	}
 	return p
 }
 
@@ -45,7 +51,7 @@ func (s *Service) ListProfiles(ctx context.Context) ([]Profile, error) {
 	for i, r := range rows {
 		row := db.AiProfile{ID: r.ID, Name: r.Name, PhoneNumberID: r.PhoneNumberID, SystemPrompt: r.SystemPrompt,
 			AutoReply: r.AutoReply, Handoff: r.Handoff, DataCollection: r.DataCollection,
-			AllowedActions: r.AllowedActions, DisclosureMode: r.DisclosureMode, Status: r.Status, CreatedBy: r.CreatedBy,
+			AllowedActions: r.AllowedActions, DisclosureMode: r.DisclosureMode, Status: r.Status, Lookups: r.Lookups, CreatedBy: r.CreatedBy,
 			CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
 		out[i] = profileFromRow(row, deref(r.PhoneDisplay))
 	}
@@ -115,6 +121,18 @@ func (s *Service) checkRefs(ctx context.Context, q *db.Queries, p Profile) error
 	return nil
 }
 
+// checkLookups refuses a group nobody registered, unless the profile has
+// it already.
+func (s *Service) checkLookups(p Profile, stored []string) error {
+	known := s.LookupGroups()
+	for _, g := range p.Lookups {
+		if !slices.Contains(known, g) && !slices.Contains(stored, g) {
+			return &FieldError{"lookups", fmt.Sprintf("Unknown lookups %q.", g)}
+		}
+	}
+	return nil
+}
+
 func profileJSON(p Profile) (handoff, data, actions []byte) {
 	handoff, _ = json.Marshal(p.Handoff)
 	data, _ = json.Marshal(p.DataCollection)
@@ -130,9 +148,16 @@ func (s *Service) CreateProfile(ctx context.Context, p Profile, actor *uuid.UUID
 	if p.Status == "" {
 		p.Status = ProfileActive
 	}
+	if p.Lookups == nil {
+		p.Lookups = []string{}
+	}
 	if err := p.normalize(); err != nil {
 		return Profile{}, err
 	}
+	if err := s.checkLookups(p, nil); err != nil {
+		return Profile{}, err
+	}
+	lookups, _ := json.Marshal(p.Lookups)
 	var out Profile
 	err := s.tx(ctx, func(q *db.Queries) error {
 		// AI agents are a plan feature with a count.
@@ -152,7 +177,7 @@ func (s *Service) CreateProfile(ctx context.Context, p Profile, actor *uuid.UUID
 		h, d, a := profileJSON(p)
 		r, err := q.InsertAIProfile(ctx, db.InsertAIProfileParams{Name: p.Name, PhoneNumberID: p.PhoneNumberID, SystemPrompt: p.SystemPrompt,
 			AutoReply: p.AutoReply, Handoff: h, DataCollection: d, AllowedActions: a,
-			DisclosureMode: p.DisclosureMode, Status: p.Status, CreatedBy: actor})
+			DisclosureMode: p.DisclosureMode, Status: p.Status, Lookups: lookups, CreatedBy: actor})
 		if isUnique(err) {
 			return &FieldError{"phone_number_id", "This number already has an AI profile."}
 		}
@@ -175,9 +200,16 @@ func (s *Service) UpdateProfile(ctx context.Context, id uuid.UUID, p Profile) (P
 	if err != nil {
 		return Profile{}, err
 	}
+	if p.Lookups == nil {
+		p.Lookups = cur.Lookups
+	}
 	if err := p.normalize(); err != nil {
 		return Profile{}, err
 	}
+	if err := s.checkLookups(p, cur.Lookups); err != nil {
+		return Profile{}, err
+	}
+	lookups, _ := json.Marshal(p.Lookups)
 	var out Profile
 	err = s.tx(ctx, func(q *db.Queries) error {
 		if err := s.checkRefs(ctx, q, p); err != nil {
@@ -186,7 +218,7 @@ func (s *Service) UpdateProfile(ctx context.Context, id uuid.UUID, p Profile) (P
 		h, d, a := profileJSON(p)
 		r, err := q.UpdateAIProfile(ctx, db.UpdateAIProfileParams{ID: id, Name: p.Name, PhoneNumberID: p.PhoneNumberID,
 			SystemPrompt: p.SystemPrompt, AutoReply: p.AutoReply, Handoff: h,
-			DataCollection: d, AllowedActions: a, DisclosureMode: p.DisclosureMode, Status: p.Status})
+			DataCollection: d, AllowedActions: a, DisclosureMode: p.DisclosureMode, Status: p.Status, Lookups: lookups})
 		if isUnique(err) {
 			return &FieldError{"phone_number_id", "This number already has an AI profile."}
 		}
@@ -236,6 +268,7 @@ func profileAudit(a, b Profile) map[string]any {
 	set("allowed_actions", a.AllowedActions, b.AllowedActions)
 	set("disclosure_mode", a.DisclosureMode, b.DisclosureMode)
 	set("status", a.Status, b.Status)
+	set("lookups", a.Lookups, b.Lookups)
 	if a.SystemPrompt != b.SystemPrompt {
 		ch["system_prompt_chars"] = []any{len([]rune(a.SystemPrompt)), len([]rune(b.SystemPrompt))}
 	}
@@ -247,11 +280,13 @@ type TestResult struct {
 	Result
 	Reply        *Reply
 	Instructions string
+	Lookups      []LookupUse
 }
 
 // TestProfile runs a sample conversation through a profile exactly as a
-// live AI turn would (instructions, reply schema), recorded with purpose
-// "test". Nothing is sent to any customer.
+// live AI turn would (instructions, reply schema, lookups), recorded with
+// purpose "test". Lookups answer with sample data and nothing is sent to
+// any customer.
 func (s *Service) TestProfile(ctx context.Context, id uuid.UUID, msgs []Message, lang Language) (TestResult, error) {
 	p, err := s.GetProfile(ctx, id)
 	if err != nil {
@@ -266,9 +301,10 @@ func (s *Service) TestProfile(ctx context.Context, id uuid.UUID, msgs []Message,
 		fields = p.DataCollection.Fields
 	}
 	instr := Instructions(p, st, lang)
-	res, err := s.Generate(ctx, Call{Purpose: PurposeTest, ProfileID: &p.ID, Request: Request{System: instr, Messages: msgs,
-		Output: &OutputSchema{Name: ReplySchemaName, Schema: ReplySchema(fields)}, MaxTokens: 2048}})
-	out := TestResult{Result: res, Instructions: instr}
+	res, uses, err := s.GenerateWithLookups(ctx, Call{Purpose: PurposeTest, ProfileID: &p.ID, Request: Request{System: instr, Messages: msgs,
+		Output: &OutputSchema{Name: ReplySchemaName, Schema: ReplySchema(fields)}, MaxTokens: 2048}},
+		Lookups{Groups: p.Lookups, Sample: true, Scope: LookupScope{ProfileID: p.ID, Language: lang}})
+	out := TestResult{Result: res, Instructions: instr, Lookups: uses}
 	if err != nil {
 		return out, err
 	}

@@ -313,6 +313,8 @@ const ai: Messages['ai'] = {
         credits: '{credits} crediti IA consumati',
         latency: '{ms} ms',
         instructions: 'Istruzioni inviate al modello',
+        lookups: 'Ricerche effettuate',
+        lookupsNote: 'Le risposte erano dati di esempio.',
         useReply: 'Aggiungi alla conversazione',
         empty: 'Aggiunga almeno un messaggio del cliente.',
     },

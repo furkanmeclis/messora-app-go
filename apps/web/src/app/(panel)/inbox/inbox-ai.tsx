@@ -28,6 +28,7 @@ import {
     useFormatDateTime,
 } from '@/components/display-preferences';
 import { aiExtensionText, collapseExtensionErrors } from '@/lib/ai-extension';
+import { lookupText } from '@/lib/ai-lookup';
 import { formatTime } from '@/lib/format';
 import { useT } from '@/i18n/client';
 import type { MessageKey, Translate } from '@/i18n/translate';
@@ -450,6 +451,8 @@ export function aiDetail(
     t: Translate,
     detail: string | null | undefined,
 ): string {
+    if (detail === 'lookup_failed')
+        return t('inbox.ai.activity.lookup.unavailable');
     const ext = aiExtensionText(detail);
     return ext ? t(ext) : (detail ?? '');
 }
@@ -534,7 +537,7 @@ export function activityText(t: Translate, a: ConversationActivity): string {
             const ext = aiExtensionText(str(d.detail));
             if (ext) return t(ext);
             return t('inbox.ai.activity.ai_error', {
-                detail: str(d.detail) || '—',
+                detail: aiDetail(t, str(d.detail)) || '—',
             });
         }
         case 'escalation':
@@ -591,6 +594,8 @@ export function activityText(t: Translate, a: ConversationActivity): string {
             });
         case 'automation_refused':
             return t('inbox.ai.activity.automation_refused');
+        case 'ai_lookup':
+            return lookupText(t, d);
     }
     return a.kind;
 }

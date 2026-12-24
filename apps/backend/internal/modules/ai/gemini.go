@@ -82,6 +82,9 @@ func geminiRequest(req Request) ([]*genai.Content, *genai.GenerateContentConfig)
 			decls = append(decls, &genai.FunctionDeclaration{Name: t.Name, Description: t.Description, ParametersJsonSchema: t.Parameters})
 		}
 		cfg.Tools = []*genai.Tool{{FunctionDeclarations: decls}}
+		if req.NoToolCalls {
+			cfg.ToolConfig = &genai.ToolConfig{FunctionCallingConfig: &genai.FunctionCallingConfig{Mode: genai.FunctionCallingConfigModeNone}}
+		}
 	}
 	if req.Output != nil {
 		cfg.ResponseMIMEType = "application/json"

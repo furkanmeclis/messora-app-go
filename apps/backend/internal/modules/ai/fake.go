@@ -84,7 +84,7 @@ func (f *FakeClient) Stream(ctx context.Context, req Request, onText func(string
 // fakeToolTurn drives a tool-calling loop without a script (the in-panel
 // assistant's end-to-end tests): with tools offered, a user message
 // "fake:tool:<name> <json arguments>" calls that tool; once the results
-// are back, the answer quotes them. Other messages answer as usual.
+// are back, the answer quotes them (in the output schema when asked). Other messages answer as usual.
 func fakeToolTurn(req Request, lastUser string) (Response, bool) {
 	if len(req.Tools) == 0 || len(req.Messages) == 0 {
 		return Response{}, false
@@ -105,11 +105,16 @@ func fakeToolTurn(req Request, lastUser string) (Response, bool) {
 			parts = append(parts, "**"+res.Name+"** "+status+": `"+c+"`")
 		}
 		text := "Fake answer from the tools. " + strings.Join(parts, " ")
-		return Response{Model: req.Model, StopReason: StopEnd, Text: text,
-			Usage: Usage{InputTokens: max(in, 1), OutputTokens: int64(len(strings.Fields(text)))}}, true
+		r := Response{Model: req.Model, StopReason: StopEnd, Text: text,
+			Usage: Usage{InputTokens: max(in, 1), OutputTokens: int64(len(strings.Fields(text)))}}
+		if req.Output != nil {
+			r.Structured, _ = json.Marshal(fakeValue(req.Output.Schema, text))
+			r.Text = string(r.Structured)
+		}
+		return r, true
 	}
 	rest, ok := strings.CutPrefix(strings.TrimSpace(lastUser), "fake:tool:")
-	if !ok || tail.Role != RoleUser {
+	if !ok || tail.Role != RoleUser || req.NoToolCalls {
 		return Response{}, false
 	}
 	name, args, _ := strings.Cut(rest, " ")

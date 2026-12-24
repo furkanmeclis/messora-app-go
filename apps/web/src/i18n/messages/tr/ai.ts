@@ -311,6 +311,8 @@ const ai: Messages['ai'] = {
         credits: '{credits} AI kredisi harcandı',
         latency: '{ms} ms',
         instructions: 'Modele gönderilen talimatlar',
+        lookups: 'Yapılan aramalar',
+        lookupsNote: 'Yanıtlar örnek verilerdir.',
         useReply: 'Konuşmaya ekle',
         empty: 'En az bir müşteri mesajı ekleyin.',
     },

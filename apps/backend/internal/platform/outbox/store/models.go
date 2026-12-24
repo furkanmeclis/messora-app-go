@@ -102,6 +102,7 @@ type AiProfile struct {
 	UpdatedAt          pgtype.Timestamptz
 	TenantID           pgtype.UUID
 	PlatformProviderID pgtype.UUID
+	Lookups            []byte
 }
 
 type AiProvider struct {
@@ -152,6 +153,7 @@ type AiUsage struct {
 	Credits            *int64
 	DepartmentID       pgtype.UUID
 	RouteOutcome       *string
+	Round              int16
 }
 
 type AlertEvent struct {
