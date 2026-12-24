@@ -22,8 +22,6 @@ All notable changes to this project are documented here. The format follows
   minutes and reads an order live before the AI answers about it. New manifest
   permission `stores.write` and extension point `store`. WooCommerce 1.1.0 is
   the first adapter; its data declaration is version 2.
-  given only to the phone number it was placed with. Nothing fills the model
-  yet.
 - **Departments › Your own system** (before: "External classifier") leads a
   company's developer through connecting its own routing service: examples
   built from the form and the company's department codes, sample services in

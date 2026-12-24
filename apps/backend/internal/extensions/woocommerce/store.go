@@ -105,14 +105,16 @@ func (o order) store() (sdk.Order, bool) {
 }
 
 func (o order) payment() sdk.PaymentStatus {
+	// Cash on delivery is paid when the order is completed.
+	toCollect := o.PaymentMethod == "cod" && o.Status != "completed"
 	switch {
 	case o.Status == "refunded":
 		return sdk.PaymentRefunded
 	case len(o.Refunds) > 0:
 		return sdk.PaymentPartlyRefunded
-	case o.DatePaidGMT != "" && !(o.PaymentMethod == "cod" && o.Status != "completed"):
+	case o.DatePaidGMT != "" && !toCollect:
 		return sdk.PaymentPaid
-	case unpaid(o.Status), o.PaymentMethod == "cod" && o.Status != "completed":
+	case unpaid(o.Status), toCollect:
 		return sdk.PaymentUnpaid
 	}
 	return sdk.PaymentUnknown
