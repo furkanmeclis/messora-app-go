@@ -147,7 +147,10 @@ test('the home ranks what waits and its first action opens the inbox', async ({
 
     await signIn(page);
     await expect(page.getByTestId('ops-center')).toBeVisible();
-    await expect(page.getByTestId('realtime-state')).toHaveText('Live');
+    await expect(page.getByTestId('topbar')).toHaveAttribute(
+        'data-realtime',
+        'connected',
+    );
     await expect(page.getByTestId('home-heading')).toHaveText(
         /\d+ things? (is|are) waiting for you/,
     );
@@ -181,7 +184,10 @@ test('the home ranks what waits and its first action opens the inbox', async ({
 test('a new escalation counts on the first row live', async ({ page }) => {
     const noErrors = watchErrors(page);
     await signIn(page);
-    await expect(page.getByTestId('realtime-state')).toHaveText('Live');
+    await expect(page.getByTestId('topbar')).toHaveAttribute(
+        'data-realtime',
+        'connected',
+    );
     const first = page.getByTestId('attention-row').first();
     const waiting = /(\d+) customers? (?:is|are) waiting for a person/;
     await expect(first).toContainText(waiting);
@@ -222,7 +228,10 @@ test('sending now follows a campaign live and resumes it', async ({ page }) => {
         SELECT k.id, c.id, c.phone_e164 FROM k, contacts c WHERE c.phone_e164 LIKE '+90544${TAG}_';`);
 
     await signIn(page);
-    await expect(page.getByTestId('realtime-state')).toHaveText('Live');
+    await expect(page.getByTestId('topbar')).toHaveAttribute(
+        'data-realtime',
+        'connected',
+    );
     // A campaign paused by hand waits for the user: a warning row.
     const paused = page
         .getByTestId('attention-row')
@@ -271,6 +280,44 @@ test('an agent home shows no figure the agent may not read', async ({
             ),
         ).toHaveCount(0);
     }
+    for (const card of ['home-trend', 'home-numbers', 'home-people'])
+        await expect(page.getByTestId(card)).toHaveCount(0);
+    noErrors();
+});
+
+test('the figures follow the period, which the address keeps', async ({
+    page,
+}) => {
+    const noErrors = watchErrors(page);
+    await signIn(page);
+    // Every card loads its own part.
+    await expect(
+        page.locator('[data-testid="trend-figure"][data-figure="inbound"]'),
+    ).toBeVisible();
+    await expect(page.getByTestId('home-numbers')).toContainText('%');
+    await expect(page.getByTestId('home-trend').locator('svg')).not.toHaveCount(
+        0,
+    );
+    await expect(page.getByTestId('home-period')).toContainText('Before:');
+
+    await page.getByTestId('period-open').click();
+    await page.getByTestId('period-30d').click();
+    await expect(page).toHaveURL(/\?period=30d$/);
+    await expect(page.getByTestId('period-open')).toContainText('Last 30 days');
+    await page.getByTestId('period-compare').click();
+    await expect(page).toHaveURL(/period=30d&compare=0$/);
+    await expect(page.getByTestId('home-period')).not.toContainText('Before:');
+
+    await page.reload();
+    await expect(page.getByTestId('period-open')).toContainText('Last 30 days');
+    await expect(page.getByTestId('period-compare')).not.toBeChecked();
+
+    // Two days on the calendar, in either order.
+    await page.getByTestId('period-open').click();
+    await page.getByRole('button', { name: 'Previous month' }).click();
+    await page.locator('[data-day$="-12"]').click();
+    await page.locator('[data-day$="-10"]').click();
+    await expect(page).toHaveURL(/from=\d{4}-\d{2}-10&to=\d{4}-\d{2}-12/);
     noErrors();
 });
 

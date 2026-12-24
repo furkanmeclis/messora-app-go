@@ -6,6 +6,8 @@ const common = {
     discard: 'Discard',
     cancel: 'Cancel',
     close: 'Close',
+    pinPanel: 'Pin to the side',
+    unpinPanel: 'Unpin',
     back: 'Back',
     next: 'Next',
     skip: 'Skip for now',

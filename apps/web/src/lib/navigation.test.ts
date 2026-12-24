@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NAV, activeNav, forSidebar, visibleNav } from './navigation.ts';
+import {
+    NAV,
+    activeNav,
+    forSidebar,
+    sidebarActive,
+    visibleNav,
+} from './navigation.ts';
 
 const ids = (xs: { id: string }[]) => xs.map((x) => x.id);
 
@@ -111,4 +117,50 @@ test('departments and tickets show once their extensions are installed', () => {
         shown({ departments: 'active', 'departments-tickets': 'active' }),
         ['departments', 'tickets'],
     );
+});
+
+test('pages that live in Settings leave the sidebar, not the palette', () => {
+    const perms = [
+        'channels.read',
+        'users.manage',
+        'api_keys.manage',
+        'webhooks.manage',
+        'audit.read',
+        'settings.read',
+    ];
+    const all = visibleNav(perms, false);
+    const sidebar = ids(forSidebar(all));
+    for (const id of [
+        'channels',
+        'users',
+        'api-keys',
+        'webhooks',
+        'audit',
+        'failed-jobs',
+    ]) {
+        assert.ok(ids(all).includes(id), id);
+        assert.ok(!sidebar.includes(id), id);
+    }
+    assert.equal(sidebar.filter((id) => id === 'settings').length, 1);
+    // The page keeps its own icon and name; the sidebar marks Settings.
+    assert.equal(activeNav('/settings/webhooks')?.id, 'webhooks');
+    assert.equal(sidebarActive('/settings/webhooks'), 'settings');
+    assert.equal(sidebarActive('/system/failed-jobs'), 'settings');
+    assert.equal(sidebarActive('/contacts/groups'), 'contacts');
+});
+
+test('someone with only a page of Settings still reaches it', () => {
+    const items = forSidebar(visibleNav(['webhooks.manage'], false));
+    assert.equal(
+        items.find((i) => i.id === 'settings')?.href,
+        '/settings/webhooks',
+    );
+    assert.ok(!ids(forSidebar(visibleNav([], false))).includes('settings'));
+});
+
+test('the assistant and the AI profiles are one group', () => {
+    assert.deepEqual(ids(NAV.filter((i) => i.group === 'ai')), [
+        'ai-assistant',
+        'ai-profiles',
+    ]);
 });

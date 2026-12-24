@@ -3,7 +3,7 @@ import { getAppearance } from '@/lib/server/appearance';
 
 /**
  * The browser tab icon: the organisation logo when one is uploaded,
- * otherwise Messora's mark in the panel's primary colour.
+ * otherwise Messora's mark.
  */
 export async function GET() {
     const a = await getAppearance();
@@ -15,15 +15,12 @@ export async function GET() {
             },
         });
     }
-    // --primary and --primary-foreground of the light scheme (globals.css).
-    const bg = '#5251db';
-    const fg = '#f8faff';
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-<rect width="32" height="32" rx="8" fill="${bg}"/>
-<g transform="translate(4 4)" fill="none" stroke="${fg}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-<path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/>
-<path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/>
-</g></svg>`;
+    // The mark of components/messora-logo.tsx and the website's favicon.
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<path d="M14 6h36a10 10 0 0 1 10 10v24a10 10 0 0 1-10 10H26l-12 9v-9a10 10 0 0 1-10-10V16A10 10 0 0 1 14 6z" fill="#3b4cca"/>
+<path d="M19 39V24a5 5 0 0 1 10 0v15M29 24a5 5 0 0 1 10 0v15M39 24a5 5 0 0 1 6-4.9" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
+<circle cx="47" cy="17" r="4" fill="#2dd4a7"/>
+</svg>`;
     return new NextResponse(svg, {
         headers: {
             'Content-Type': 'image/svg+xml',

@@ -276,12 +276,18 @@ export const SUGGESTION_CATEGORY: Record<SuggestionKey, string> = {
     supportWaiting: 'support',
 };
 
-/** The suggestions the member's tools can answer. */
+/** The suggestions the member's tools can answer; short: one per category. */
 export function suggestionsFor(
     tools: readonly { category: string }[],
+    short = false,
 ): SuggestionKey[] {
     const cats = new Set(tools.map((t) => t.category));
-    return SUGGESTIONS.filter((k) => cats.has(SUGGESTION_CATEGORY[k]));
+    return SUGGESTIONS.filter((k) => {
+        const c = SUGGESTION_CATEGORY[k];
+        const shown = cats.has(c);
+        if (short) cats.delete(c);
+        return shown;
+    });
 }
 
 /** The thread's title, or a fallback for a new one. */

@@ -463,6 +463,269 @@ func (q *Queries) OpsCampaignStatusCounts(ctx context.Context, dayStart time.Tim
 	return i, err
 }
 
+const opsDashboardCampaigns = `-- name: OpsDashboardCampaigns :many
+SELECT c.id, c.name, m.sent, m.read
+FROM (
+    SELECT campaign_id, count(*)::bigint AS sent,
+        count(*) FILTER (WHERE status = 'read' OR read_at IS NOT NULL)::bigint AS read
+    FROM messages
+    WHERE tenant_id = app_tenant_id() AND id >= $1::uuid AND direction = 'outbound' AND source = 'campaign'
+      AND status IN ('sent', 'delivered', 'read')
+      AND created_at >= $2::timestamptz AND created_at < $3::timestamptz
+    GROUP BY 1
+) m
+JOIN campaigns c ON c.id = m.campaign_id
+ORDER BY m.sent DESC, c.id
+LIMIT $4
+`
+
+type OpsDashboardCampaignsParams struct {
+	SinceID uuid.UUID
+	FromAt  time.Time
+	ToAt    time.Time
+	Lim     int32
+}
+
+type OpsDashboardCampaignsRow struct {
+	ID   uuid.UUID
+	Name string
+	Sent int64
+	Read int64
+}
+
+// Campaigns by the messages they sent in the period, and how many were read
+// (counted as OpsPulseCampaignRead does).
+func (q *Queries) OpsDashboardCampaigns(ctx context.Context, arg OpsDashboardCampaignsParams) ([]OpsDashboardCampaignsRow, error) {
+	rows, err := q.db.Query(ctx, opsDashboardCampaigns,
+		arg.SinceID,
+		arg.FromAt,
+		arg.ToAt,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []OpsDashboardCampaignsRow{}
+	for rows.Next() {
+		var i OpsDashboardCampaignsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Sent,
+			&i.Read,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const opsDashboardDays = `-- name: OpsDashboardDays :many
+SELECT to_char(created_at AT TIME ZONE $1::text, 'YYYY-MM-DD')::text AS day,
+    count(*) FILTER (WHERE direction = 'inbound')::bigint AS inbound,
+    count(*) FILTER (WHERE direction = 'outbound')::bigint AS outbound
+FROM messages
+WHERE tenant_id = app_tenant_id() AND id >= $2::uuid AND source <> 'history'
+  AND NOT (direction = 'outbound' AND status = 'failed') AND type NOT IN ('reaction', 'unsupported', 'system')
+  AND created_at >= $3::timestamptz AND created_at < $4::timestamptz
+GROUP BY 1
+ORDER BY 1
+`
+
+type OpsDashboardDaysParams struct {
+	Tz      string
+	SinceID uuid.UUID
+	FromAt  time.Time
+	ToAt    time.Time
+}
+
+type OpsDashboardDaysRow struct {
+	Day      string
+	Inbound  int64
+	Outbound int64
+}
+
+// Messages per local day of the period; days without one are absent.
+func (q *Queries) OpsDashboardDays(ctx context.Context, arg OpsDashboardDaysParams) ([]OpsDashboardDaysRow, error) {
+	rows, err := q.db.Query(ctx, opsDashboardDays,
+		arg.Tz,
+		arg.SinceID,
+		arg.FromAt,
+		arg.ToAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []OpsDashboardDaysRow{}
+	for rows.Next() {
+		var i OpsDashboardDaysRow
+		if err := rows.Scan(&i.Day, &i.Inbound, &i.Outbound); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const opsDashboardNumbers = `-- name: OpsDashboardNumbers :many
+SELECT pn.id, pn.display_phone_number, pn.verified_name, m.inbound, m.outbound
+FROM (
+    SELECT phone_number_id,
+        count(*) FILTER (WHERE direction = 'inbound')::bigint AS inbound,
+        count(*) FILTER (WHERE direction = 'outbound')::bigint AS outbound
+    FROM messages
+    WHERE tenant_id = app_tenant_id() AND id >= $1::uuid AND source <> 'history'
+      AND NOT (direction = 'outbound' AND status = 'failed') AND type NOT IN ('reaction', 'unsupported', 'system')
+      AND created_at >= $2::timestamptz AND created_at < $3::timestamptz
+    GROUP BY 1
+) m
+JOIN phone_numbers pn ON pn.id = m.phone_number_id
+ORDER BY m.inbound + m.outbound DESC, pn.id
+LIMIT $4
+`
+
+type OpsDashboardNumbersParams struct {
+	SinceID uuid.UUID
+	FromAt  time.Time
+	ToAt    time.Time
+	Lim     int32
+}
+
+type OpsDashboardNumbersRow struct {
+	ID                 uuid.UUID
+	DisplayPhoneNumber string
+	VerifiedName       string
+	Inbound            int64
+	Outbound           int64
+}
+
+// Messages per number of the period, the busiest first.
+func (q *Queries) OpsDashboardNumbers(ctx context.Context, arg OpsDashboardNumbersParams) ([]OpsDashboardNumbersRow, error) {
+	rows, err := q.db.Query(ctx, opsDashboardNumbers,
+		arg.SinceID,
+		arg.FromAt,
+		arg.ToAt,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []OpsDashboardNumbersRow{}
+	for rows.Next() {
+		var i OpsDashboardNumbersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.DisplayPhoneNumber,
+			&i.VerifiedName,
+			&i.Inbound,
+			&i.Outbound,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const opsDashboardOutbound = `-- name: OpsDashboardOutbound :one
+SELECT count(*)::bigint
+FROM messages
+WHERE tenant_id = app_tenant_id() AND id >= $1::uuid AND direction = 'outbound' AND source <> 'history'
+  AND status <> 'failed' AND type NOT IN ('reaction', 'unsupported', 'system')
+  AND created_at >= $2::timestamptz AND created_at < $3::timestamptz
+`
+
+type OpsDashboardOutboundParams struct {
+	SinceID uuid.UUID
+	FromAt  time.Time
+	ToAt    time.Time
+}
+
+// Dashboard (GET /ops/dashboard): one period [from_at, to_at) per call, bounded
+// as the pulse above. Here: messages sent, campaigns included; failed ones
+// were not.
+func (q *Queries) OpsDashboardOutbound(ctx context.Context, arg OpsDashboardOutboundParams) (int64, error) {
+	row := q.db.QueryRow(ctx, opsDashboardOutbound, arg.SinceID, arg.FromAt, arg.ToAt)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const opsDashboardPeople = `-- name: OpsDashboardPeople :many
+SELECT u.id, u.name, m.messages, m.conversations
+FROM (
+    SELECT created_by, count(*)::bigint AS messages,
+        count(DISTINCT (contact_id, phone_number_id))::bigint AS conversations
+    FROM messages
+    WHERE tenant_id = app_tenant_id() AND id >= $1::uuid AND direction = 'outbound' AND source NOT IN ('history', 'campaign')
+      AND sent_by = 'user' AND created_by IS NOT NULL
+      AND status <> 'failed' AND type NOT IN ('reaction', 'unsupported', 'system')
+      AND created_at >= $2::timestamptz AND created_at < $3::timestamptz
+    GROUP BY 1
+) m
+JOIN users u ON u.id = m.created_by
+ORDER BY m.messages DESC, u.id
+LIMIT $4
+`
+
+type OpsDashboardPeopleParams struct {
+	SinceID uuid.UUID
+	FromAt  time.Time
+	ToAt    time.Time
+	Lim     int32
+}
+
+type OpsDashboardPeopleRow struct {
+	ID            uuid.UUID
+	Name          string
+	Messages      int64
+	Conversations int64
+}
+
+// Members by the messages they wrote in the panel in the period.
+func (q *Queries) OpsDashboardPeople(ctx context.Context, arg OpsDashboardPeopleParams) ([]OpsDashboardPeopleRow, error) {
+	rows, err := q.db.Query(ctx, opsDashboardPeople,
+		arg.SinceID,
+		arg.FromAt,
+		arg.ToAt,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []OpsDashboardPeopleRow{}
+	for rows.Next() {
+		var i OpsDashboardPeopleRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Messages,
+			&i.Conversations,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const opsFailedRuns = `-- name: OpsFailedRuns :many
 SELECT r.id, r.automation_id, a.name AS automation_name, coalesce(r.error, '')::text AS error, r.error_code, r.attempt, r.finished_at, r.created_at,
     r.conversation_id, c.assignee_id AS conversation_assignee_id, c.department_id AS conversation_department_id,

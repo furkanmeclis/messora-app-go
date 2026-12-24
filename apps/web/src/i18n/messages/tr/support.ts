@@ -149,6 +149,11 @@ const support: Messages['support'] = {
         submit: 'Gönder',
         sent: 'Geri bildiriminiz için teşekkürler!',
         pickRating: 'Nasıl hissettiğinizi seçin.',
+        captureTitle: 'Göstermek istediğiniz sayfaya gidin',
+        captureHint: 'Yazdıklarınız duruyor. Bu çubuk görüntüye girmez.',
+        capture: 'Görüntü al',
+        captured: '{count} görüntü eklendi',
+        back: 'Forma dön',
     },
     help: {
         menu: 'Yardım ve destek',

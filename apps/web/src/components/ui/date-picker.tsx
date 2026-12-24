@@ -40,11 +40,14 @@ const cmp = (a: Ymd, b: Ymd) => fmt(a).localeCompare(fmt(b));
 
 function Calendar({
     selected,
+    end,
     onSelect,
     min,
     max,
 }: {
     selected: Ymd | null;
+    /** The last day of a range that starts at `selected`. */
+    end?: Ymd | null;
     onSelect: (d: Ymd) => void;
     min?: Ymd | null;
     max?: Ymd | null;
@@ -53,7 +56,7 @@ function Calendar({
     const locale = intlLocale(useLocale());
     const today = useToday();
     const [view, setView] = React.useState(() => {
-        const s = selected ?? today;
+        const s = end ?? selected ?? today;
         return { y: s.y, m: s.m };
     });
     const [focus, setFocus] = React.useState<Ymd>(selected ?? today);
@@ -84,6 +87,8 @@ function Calendar({
     }).format(first);
     const disabled = (d: Ymd) =>
         (!!min && cmp(d, min) < 0) || (!!max && cmp(d, max) > 0);
+    const between = (d: Ymd) =>
+        !!selected && !!end && cmp(d, selected) > 0 && cmp(d, end) < 0;
     const shift = (months: number) =>
         setView((v) => {
             const dt = new Date(Date.UTC(v.y, v.m + months, 1));
@@ -159,12 +164,18 @@ function Calendar({
                             data-day={fmt(c)}
                             tabIndex={same(c, focus) ? 0 : -1}
                             disabled={disabled(c)}
-                            aria-pressed={same(c, selected)}
+                            aria-pressed={
+                                same(c, selected) ||
+                                same(c, end ?? null) ||
+                                between(c)
+                            }
                             onClick={() => onSelect(c)}
                             className={cn(
                                 'flex h-8 items-center justify-center rounded-md text-sm tabular-nums transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-30',
                                 same(c, today) && 'font-semibold text-primary',
-                                same(c, selected) &&
+                                between(c) &&
+                                    'rounded-none bg-primary/10 text-foreground',
+                                (same(c, selected) || same(c, end ?? null)) &&
                                     'bg-primary text-primary-foreground hover:bg-primary',
                             )}
                         >
@@ -176,6 +187,40 @@ function Calendar({
                 )}
             </div>
         </div>
+    );
+}
+
+/**
+ * A range of days on one calendar: the first press starts a range, the
+ * second ends it (in either order).
+ */
+function RangeCalendar({
+    from,
+    to,
+    max,
+    onChange,
+}: {
+    from: string;
+    to: string;
+    max?: string;
+    onChange: (from: string, to: string) => void;
+}) {
+    const [start, setStart] = React.useState<Ymd | null>(null);
+    return (
+        <Calendar
+            selected={start ?? parse(from)}
+            end={start ? null : parse(to)}
+            max={parse(max)}
+            onSelect={(d) => {
+                if (!start) {
+                    setStart(d);
+                    return;
+                }
+                const [a, b] = cmp(d, start) < 0 ? [d, start] : [start, d];
+                setStart(null);
+                onChange(fmt(a), fmt(b));
+            }}
+        />
     );
 }
 
@@ -456,4 +501,4 @@ function DateTimePicker({
     );
 }
 
-export { Calendar, DatePicker, DateTimePicker };
+export { RangeCalendar, Calendar, DatePicker, DateTimePicker };

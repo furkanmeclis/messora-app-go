@@ -8,6 +8,8 @@ const common: Messages['common'] = {
     discard: 'Vazgeç',
     cancel: 'Vazgeç',
     close: 'Kapat',
+    pinPanel: 'Yanda sabitle',
+    unpinPanel: 'Sabitlemeyi kaldır',
     back: 'Geri',
     next: 'İleri',
     skip: 'Şimdilik atla',

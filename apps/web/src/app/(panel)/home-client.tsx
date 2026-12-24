@@ -1,5 +1,6 @@
 'use client';
 
+import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AttentionList } from '@/components/attention-list';
 import {
@@ -9,20 +10,28 @@ import {
     useRealtimeState,
     type RealtimeEvent,
 } from '@/components/realtime';
-import { TrendFigure } from '@/components/trend-figure';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { useLocale, useNumbers, useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
+import { readPeriod, writePeriod } from '@/lib/dashboard';
 import {
-    figureView,
-    homeFigures,
     homeRows,
     summaryClause,
     waitingCount,
     type HomeContext,
 } from '@/lib/home';
+import { utcToZoned } from '@/lib/timezone';
 import type { Schemas } from '@/lib/types';
-import { formatDuration } from './campaigns/campaign-ui';
+import { cn } from '@/lib/utils';
+import {
+    CampaignsCard,
+    FigureStrip,
+    NumbersCard,
+    PeopleCard,
+    PeriodBar,
+    PeriodLine,
+    TrendCard,
+} from './home-dashboard';
 import {
     loadOpsAction,
     type OpsOverview,
@@ -42,7 +51,6 @@ const SECTIONS: OpsSection[] = [
 ];
 
 const STATE_LABEL = {
-    connected: 'overview.live.connected',
     connecting: 'overview.live.connecting',
     disconnected: 'overview.live.disconnected',
 } as const;
@@ -110,20 +118,21 @@ export type HomeProps = {
     tenantId: string;
     /** "Good morning, Ari", by the user's local hour. */
     greeting: string;
-    /** Today, written out ("Tuesday 22 December"). */
-    date: string;
     mfaEnabled: boolean;
     setupCompleted: boolean | null;
     /** No templates yet and the user may create them. */
     sectorEligible: boolean;
     can: HomeContext['can'];
     perms: CampaignPerms;
+    /** Which figures the user may read. */
+    figures: { conversations: boolean; campaigns: boolean };
 };
 
 /**
- * The workspace home: a heading that says how many things wait, the ranked
- * list of them, four trend figures, then campaigns sending now and Meta's
- * news. It starts from the server's overview and stays current without
+ * The workspace home: a heading that says how many things wait, the figures
+ * of a period the user picks (kept in the address) against the one before,
+ * what waits, then campaigns sending now and Meta's news. The figures load
+ * card by card (home-dashboard.tsx). The rest starts from the server's overview and stays current without
  * polling: campaign events update rows in place, inbox events and the
  * ops.updated hints on system:ops re-read only the section that changed
  * (grouped within a second), and a re-sync re-reads all.
@@ -132,7 +141,6 @@ export function HomeClient(props: HomeProps) {
     const { timezone } = props;
     const t = useT();
     const locale = useLocale();
-    const numbers = useNumbers();
     const state = useRealtimeState();
     const now = useNow(props.renderedAt);
     const [data, setData] = useState<OpsOverview>(props.initial);
@@ -144,6 +152,7 @@ export function HomeClient(props: HomeProps) {
     const pending = useRef(new Set<OpsSection>());
     const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const lastPulse = useRef(0);
+    const [revision, setRevision] = useState(0);
     const flush = useCallback(async () => {
         const sections = [...pending.current];
         pending.current.clear();
@@ -175,6 +184,7 @@ export function HomeClient(props: HomeProps) {
     useRealtimeEvents((channel, e) => {
         if (e.type === RESYNCED) {
             lastPulse.current = Date.now();
+            setRevision((n) => n + 1);
             // pulse too: it is left out while there is nothing to measure.
             refetch(
                 ...SECTIONS.filter(
@@ -217,13 +227,14 @@ export function HomeClient(props: HomeProps) {
                 e.type === 'notification.created')
         ) {
             const sections: OpsSection[] = ['conversations'];
-            // The weekly figures move slowly: at most once a minute.
+            // The figures move slowly: at most once a minute.
             if (
                 e.type === 'message.created' &&
                 Date.now() - lastPulse.current > 60_000
             ) {
                 lastPulse.current = Date.now();
                 sections.push('pulse');
+                setRevision((n) => n + 1);
             }
             refetch(...sections);
         }
@@ -257,7 +268,16 @@ export function HomeClient(props: HomeProps) {
     );
     const waiting = waitingCount(rows);
     const summary = summaryClause(data, t, now);
-    const figures = homeFigures(data.pulse);
+    const params = useSearchParams();
+    const today = utcToZoned(new Date(now), timezone).slice(0, 10);
+    const period = readPeriod(new URLSearchParams(params), today);
+    const query = {
+        period,
+        timezone,
+        // A period that is over does not change any more.
+        revision: period.to === today ? revision : 0,
+    };
+    const { conversations, campaigns } = props.figures;
     const empty =
         !data.campaigns &&
         !data.conversations &&
@@ -265,14 +285,11 @@ export function HomeClient(props: HomeProps) {
         !data.alerts;
 
     return (
-        <div className="space-y-8" data-testid="ops-center">
-            <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="@container space-y-4" data-testid="ops-center">
+            <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 pb-1">
                 <div className="min-w-0 flex-1 basis-72">
-                    <p className="text-sm text-muted-foreground">
-                        {props.date}
-                    </p>
                     <h1
-                        className="mt-1 text-2xl font-semibold tracking-tight break-words"
+                        className="text-2xl font-semibold tracking-tight break-words"
                         data-testid="home-heading"
                     >
                         {waiting > 0
@@ -292,16 +309,42 @@ export function HomeClient(props: HomeProps) {
                             {summary}
                         </p>
                     )}
+                    {(conversations || campaigns) && (
+                        <PeriodLine period={period} />
+                    )}
                 </div>
-                <Badge
-                    variant={
-                        state === 'disconnected' ? 'destructive' : 'secondary'
-                    }
-                    aria-live="polite"
-                    data-testid="realtime-state"
-                >
-                    {t(STATE_LABEL[state])}
-                </Badge>
+                <div className="flex flex-wrap items-center gap-3">
+                    {state !== 'connected' && (
+                        <Badge
+                            variant={
+                                state === 'disconnected'
+                                    ? 'destructive'
+                                    : 'secondary'
+                            }
+                            aria-live="polite"
+                            data-testid="realtime-state"
+                        >
+                            {t(STATE_LABEL[state])}
+                        </Badge>
+                    )}
+                    {(conversations || campaigns) && (
+                        <PeriodBar
+                            period={period}
+                            today={today}
+                            onChange={(p) => {
+                                const q = writePeriod(
+                                    new URLSearchParams(params),
+                                    p,
+                                ).toString();
+                                window.history.replaceState(
+                                    null,
+                                    '',
+                                    q ? `?${q}` : window.location.pathname,
+                                );
+                            }}
+                        />
+                    )}
+                </div>
             </header>
 
             {failed && (
@@ -312,49 +355,44 @@ export function HomeClient(props: HomeProps) {
                 </Alert>
             )}
 
-            <AttentionList
-                rows={rows}
-                title={t('overview.home.list.title')}
-                emptyTitle={t('overview.home.list.emptyTitle')}
-                emptyBody={
-                    empty
-                        ? t('overview.ops.nothingToShow')
-                        : t('overview.home.list.emptyBody')
-                }
-                dismiss={{
-                    keys: ['sector'],
-                    label: t('overview.home.list.dismiss'),
-                    onDismiss: dismissSector,
-                }}
-            />
+            {(conversations || campaigns) && <FigureStrip {...query} />}
 
-            {figures.length > 0 && (
-                <section aria-labelledby="home-figures" className="space-y-3">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                        <h2 id="home-figures" className="font-medium">
-                            {t('overview.home.figures.title')}
-                        </h2>
-                        <span className="text-xs text-muted-foreground">
-                            {t('overview.home.figures.compare')}
-                        </span>
-                    </div>
-                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                        {figures.map((f) => (
-                            <TrendFigure
-                                key={f.key}
-                                id={f.key}
-                                label={t(`overview.home.figures.${f.key}`)}
-                                {...figureView(f, t, numbers, (sec) =>
-                                    formatDuration(t, sec),
-                                )}
-                            />
-                        ))}
-                    </div>
-                </section>
-            )}
+            <div className="grid gap-4 @3xl:grid-cols-2 @5xl:grid-cols-3 [&>*]:min-w-0">
+                {conversations && (
+                    <TrendCard {...query} className="@3xl:col-span-2" />
+                )}
+                <div
+                    className={cn(
+                        'order-first grid',
+                        conversations
+                            ? '@3xl:order-none @3xl:col-span-2 @5xl:col-span-1'
+                            : '@3xl:col-span-2 @5xl:col-span-3',
+                    )}
+                >
+                    <AttentionList
+                        card
+                        rows={rows}
+                        title={t('overview.home.list.title')}
+                        emptyTitle={t('overview.home.list.emptyTitle')}
+                        emptyBody={
+                            empty
+                                ? t('overview.ops.nothingToShow')
+                                : t('overview.home.list.emptyBody')
+                        }
+                        dismiss={{
+                            keys: ['sector'],
+                            label: t('overview.home.list.dismiss'),
+                            onDismiss: dismissSector,
+                        }}
+                    />
+                </div>
+                {conversations && <NumbersCard {...query} />}
+                {conversations && <PeopleCard {...query} />}
+                {campaigns && <CampaignsCard {...query} />}
+            </div>
 
             {(data.campaigns || data.alerts) && (
-                <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+                <div className="grid gap-4 @3xl:grid-cols-2 [&>*]:min-w-0">
                     {data.campaigns && (
                         <SendingNowCard
                             section={data.campaigns}

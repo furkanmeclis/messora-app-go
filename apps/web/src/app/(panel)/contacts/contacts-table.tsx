@@ -36,13 +36,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-    Empty,
-    EmptyDescription,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from '@/components/ui/empty';
+import { TableEmpty } from '@/components/table-empty';
 import {
     Popover,
     PopoverContent,
@@ -325,25 +319,16 @@ export function ContactsTable({
                     </DropdownMenuContent>
                 </DropdownMenu>
             )}
+            filtered={filtered}
+            onClearFilters={() => router.push('/contacts')}
             empty={
-                <Empty className="border-0 py-14">
-                    <EmptyHeader>
-                        <EmptyMedia variant="icon">
-                            <UserX />
-                        </EmptyMedia>
-                        <EmptyTitle>
-                            {filtered
-                                ? t('contacts.table.noMatches')
-                                : t('contacts.table.empty')}
-                        </EmptyTitle>
-                        <EmptyDescription>
-                            {filtered
-                                ? t('contacts.table.noMatchesHint')
-                                : t('contacts.table.emptyHint')}
-                        </EmptyDescription>
-                    </EmptyHeader>
+                <TableEmpty
+                    icon={UserX}
+                    title={t('contacts.table.empty')}
+                    hint={t('contacts.table.emptyHint')}
+                >
                     <HelpLink article="contacts-and-import" />
-                </Empty>
+                </TableEmpty>
             }
             bulkActions={(sel, clear) => (
                 <BulkBar

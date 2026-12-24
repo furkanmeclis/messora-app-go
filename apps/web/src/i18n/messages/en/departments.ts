@@ -199,7 +199,9 @@ const departments = {
         break: 'On a break',
         offline: 'Offline',
         backAt: 'Back at',
-        backIn: 'Back in {minutes} min',
+        breakFor: 'Back when?',
+        minutes: '{minutes} min',
+        until: 'Back at {time}',
         saved: 'Status updated.',
     },
     wizard: {

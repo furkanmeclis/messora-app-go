@@ -140,6 +140,13 @@ test('suggestions follow the member tools', () => {
     assert.deepEqual(suggestionsFor([]), []);
 });
 
+test('the side panel suggests one question per category', () => {
+    assert.deepEqual(
+        suggestionsFor([{ category: 'market' }, { category: 'inbox' }], true),
+        ['unread', 'extensions'],
+    );
+});
+
 test('the market, AI profiles and support packs bring two suggestions each', () => {
     assert.deepEqual(
         suggestionsFor([

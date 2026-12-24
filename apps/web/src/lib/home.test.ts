@@ -348,7 +348,6 @@ const metric = (value: number, previous: number) => ({ value, previous });
 
 test('hidesFiguresWhenBothPeriodsZero', () => {
     const figures = homeFigures({
-        window_days: 7,
         inbound: metric(0, 0),
         closed: metric(4, 0),
     });
@@ -360,43 +359,52 @@ test('hidesFiguresWhenBothPeriodsZero', () => {
     assert.deepEqual(visibleFigures([undefined, metric(0, 0)]), []);
 });
 
-test('aiOnlyReplacesClosed', () => {
-    const both = homeFigures({
-        window_days: 7,
-        inbound: metric(10, 8),
-        first_response_seconds: metric(60, 90),
+test('at most six figures, in a fixed order', () => {
+    const all = {
         campaign_read_rate: metric(5000, 4000),
-        ai_only: metric(3, 1),
-        closed: metric(9, 7),
-    });
-    assert.deepEqual(
-        both.map((f) => f.key),
-        ['inbound', 'firstResponse', 'readRate', 'aiOnly'],
-    );
-    const noAI = homeFigures({
-        window_days: 7,
+        campaign_sent: metric(20, 10),
         inbound: metric(10, 8),
+        outbound: metric(9, 8),
+        first_response_seconds: metric(60, 90),
         closed: metric(9, 7),
+    };
+    const keys = (f: Parameters<typeof homeFigures>[0]) =>
+        homeFigures(f).map((x) => x.key);
+    assert.deepEqual(keys(all), [
+        'inbound',
+        'outbound',
+        'firstResponse',
+        'closed',
+        'campaignSent',
+        'readRate',
+    ]);
+    assert.deepEqual(keys({ ...all, ai_only: metric(3, 1) }), [
+        'inbound',
+        'outbound',
+        'firstResponse',
+        'closed',
+        'aiOnly',
+        'readRate',
+    ]);
+});
+
+test('a period without a measurement is not a zero', () => {
+    const [response, , rate] = homeFigures({
+        first_response_seconds: metric(0, 120),
+        campaign_sent: metric(4, 0),
+        campaign_read_rate: metric(0, 0),
     });
-    assert.deepEqual(
-        noAI.map((f) => f.key),
-        ['inbound', 'closed'],
-    );
-    // AI on but it answered nothing in either week: closed takes its place.
-    const quiet = homeFigures({
-        window_days: 7,
-        ai_only: metric(0, 0),
-        closed: metric(2, 1),
+    assert.deepEqual([response!.noValue, response!.noPrevious], [true, false]);
+    assert.equal(rate, undefined);
+    const [, read] = homeFigures({
+        campaign_sent: metric(4, 0),
+        campaign_read_rate: metric(2500, 0),
     });
-    assert.deepEqual(
-        quiet.map((f) => f.key),
-        ['closed'],
-    );
+    assert.deepEqual([read!.noValue, read!.noPrevious], [false, true]);
 });
 
 test('firstResponseBetterIsDown', () => {
     const [f] = homeFigures({
-        window_days: 7,
         first_response_seconds: metric(60, 120),
     });
     assert.deepEqual(f, {
@@ -404,8 +412,10 @@ test('firstResponseBetterIsDown', () => {
         value: 60,
         previous: 120,
         better: 'down',
+        noValue: false,
+        noPrevious: false,
     });
-    const [i] = homeFigures({ window_days: 7, inbound: metric(1, 0) });
+    const [i] = homeFigures({ inbound: metric(1, 0) });
     assert.equal(i!.better, 'up');
 });
 

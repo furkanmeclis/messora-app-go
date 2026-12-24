@@ -14,13 +14,6 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import {
-    Empty,
-    EmptyDescription,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from '@/components/ui/empty';
 import { FieldGroup, FieldLegend, FieldSet } from '@/components/ui/field';
 import { cn } from '@/lib/utils';
 import { Segmented } from '@/components/ui/segmented';
@@ -33,8 +26,17 @@ import { TAG_COLORS, TagChip } from '../tag-chip';
 import { useSubmit } from '../use-submit';
 import { useRouter } from 'next/navigation';
 import { ClientDataTable } from '@/components/client-data-table';
+import { TableEmpty } from '@/components/table-empty';
 
-export function TagDialog({ tag }: { tag?: Tag }) {
+export function TagDialog({
+    tag,
+    second = false,
+}: {
+    tag?: Tag;
+    /** Another "new" button on the page (the empty table's): only the
+     * heading's answers the shortcut. */
+    second?: boolean;
+}) {
     const t = useT();
     const [open, setOpen] = useState(false);
     return (
@@ -51,7 +53,7 @@ export function TagDialog({ tag }: { tag?: Tag }) {
                         <Pencil />
                     </Button>
                 ) : (
-                    <Button shortcut="n">
+                    <Button shortcut={second ? undefined : 'n'}>
                         <Plus /> {t('contacts.tags.new')}
                     </Button>
                 )}
@@ -152,21 +154,6 @@ export function TagTable({
     const t = useT();
     const { number: fmt } = useNumbers();
     const router = useRouter();
-    if (tags.length === 0) {
-        return (
-            <Empty className="border py-12">
-                <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                        <Tags />
-                    </EmptyMedia>
-                    <EmptyTitle>{t('contacts.tags.empty')}</EmptyTitle>
-                    <EmptyDescription>
-                        {t('contacts.tags.emptyHint')}
-                    </EmptyDescription>
-                </EmptyHeader>
-            </Empty>
-        );
-    }
     return (
         <ClientDataTable
             rows={tags}
@@ -175,10 +162,14 @@ export function TagTable({
             initialSort="name"
             searchText={(tag) => tag.name}
             searchPlaceholder={t('table.search')}
-            noMatch={
-                <p className="p-8 text-center text-sm text-muted-foreground">
-                    {t('table.noMatch')}
-                </p>
+            empty={
+                <TableEmpty
+                    icon={Tags}
+                    title={t('contacts.tags.empty')}
+                    hint={t('contacts.tags.emptyHint')}
+                >
+                    {canManage && <TagDialog second />}
+                </TableEmpty>
             }
             columns={[
                 {

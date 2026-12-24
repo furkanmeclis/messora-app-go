@@ -48,9 +48,7 @@ const contacts = {
         submit: 'Add contact',
     },
     table: {
-        noMatches: 'No matching contacts',
         empty: 'No contacts yet',
-        noMatchesHint: 'Try another search or clear the filters.',
         emptyHintCreate:
             'Add a contact or import a CSV or Excel file. Customers who write to you are added automatically.',
         emptyHint: 'Customers who write to you appear here automatically.',

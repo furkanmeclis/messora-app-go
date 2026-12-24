@@ -1,17 +1,8 @@
-import { MessagesSquare } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { MessoraMark } from '@/components/messora-logo';
 
+/** Messora's mark where a company has no logo of its own. */
 export function BrandMark({ className }: { className?: string }) {
-    return (
-        <div
-            className={cn(
-                'flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground',
-                className,
-            )}
-        >
-            <MessagesSquare className="size-5" aria-hidden />
-        </div>
-    );
+    return <MessoraMark className={className ?? 'size-9'} />;
 }
 
 export function Brand() {

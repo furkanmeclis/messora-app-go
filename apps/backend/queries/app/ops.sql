@@ -275,3 +275,76 @@ SELECT count(DISTINCT conversation_id) FILTER (WHERE created_at >= @mid_at::time
 FROM conversation_activity
 WHERE tenant_id = app_tenant_id() AND id >= @since_id::uuid AND kind = 'closed'
   AND created_at >= @from_at::timestamptz AND created_at < @to_at::timestamptz;
+
+-- name: OpsDashboardOutbound :one
+-- Dashboard (GET /ops/dashboard): one period [from_at, to_at) per call, bounded
+-- as the pulse above. Here: messages sent, campaigns included; failed ones
+-- were not.
+SELECT count(*)::bigint
+FROM messages
+WHERE tenant_id = app_tenant_id() AND id >= @since_id::uuid AND direction = 'outbound' AND source <> 'history'
+  AND status <> 'failed' AND type NOT IN ('reaction', 'unsupported', 'system')
+  AND created_at >= @from_at::timestamptz AND created_at < @to_at::timestamptz;
+
+-- name: OpsDashboardDays :many
+-- Messages per local day of the period; days without one are absent.
+SELECT to_char(created_at AT TIME ZONE @tz::text, 'YYYY-MM-DD')::text AS day,
+    count(*) FILTER (WHERE direction = 'inbound')::bigint AS inbound,
+    count(*) FILTER (WHERE direction = 'outbound')::bigint AS outbound
+FROM messages
+WHERE tenant_id = app_tenant_id() AND id >= @since_id::uuid AND source <> 'history'
+  AND NOT (direction = 'outbound' AND status = 'failed') AND type NOT IN ('reaction', 'unsupported', 'system')
+  AND created_at >= @from_at::timestamptz AND created_at < @to_at::timestamptz
+GROUP BY 1
+ORDER BY 1;
+
+-- name: OpsDashboardNumbers :many
+-- Messages per number of the period, the busiest first.
+SELECT pn.id, pn.display_phone_number, pn.verified_name, m.inbound, m.outbound
+FROM (
+    SELECT phone_number_id,
+        count(*) FILTER (WHERE direction = 'inbound')::bigint AS inbound,
+        count(*) FILTER (WHERE direction = 'outbound')::bigint AS outbound
+    FROM messages
+    WHERE tenant_id = app_tenant_id() AND id >= @since_id::uuid AND source <> 'history'
+      AND NOT (direction = 'outbound' AND status = 'failed') AND type NOT IN ('reaction', 'unsupported', 'system')
+      AND created_at >= @from_at::timestamptz AND created_at < @to_at::timestamptz
+    GROUP BY 1
+) m
+JOIN phone_numbers pn ON pn.id = m.phone_number_id
+ORDER BY m.inbound + m.outbound DESC, pn.id
+LIMIT @lim;
+
+-- name: OpsDashboardCampaigns :many
+-- Campaigns by the messages they sent in the period, and how many were read
+-- (counted as OpsPulseCampaignRead does).
+SELECT c.id, c.name, m.sent, m.read
+FROM (
+    SELECT campaign_id, count(*)::bigint AS sent,
+        count(*) FILTER (WHERE status = 'read' OR read_at IS NOT NULL)::bigint AS read
+    FROM messages
+    WHERE tenant_id = app_tenant_id() AND id >= @since_id::uuid AND direction = 'outbound' AND source = 'campaign'
+      AND status IN ('sent', 'delivered', 'read')
+      AND created_at >= @from_at::timestamptz AND created_at < @to_at::timestamptz
+    GROUP BY 1
+) m
+JOIN campaigns c ON c.id = m.campaign_id
+ORDER BY m.sent DESC, c.id
+LIMIT @lim;
+
+-- name: OpsDashboardPeople :many
+-- Members by the messages they wrote in the panel in the period.
+SELECT u.id, u.name, m.messages, m.conversations
+FROM (
+    SELECT created_by, count(*)::bigint AS messages,
+        count(DISTINCT (contact_id, phone_number_id))::bigint AS conversations
+    FROM messages
+    WHERE tenant_id = app_tenant_id() AND id >= @since_id::uuid AND direction = 'outbound' AND source NOT IN ('history', 'campaign')
+      AND sent_by = 'user' AND created_by IS NOT NULL
+      AND status <> 'failed' AND type NOT IN ('reaction', 'unsupported', 'system')
+      AND created_at >= @from_at::timestamptz AND created_at < @to_at::timestamptz
+    GROUP BY 1
+) m
+JOIN users u ON u.id = m.created_by
+ORDER BY m.messages DESC, u.id
+LIMIT @lim;

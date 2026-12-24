@@ -28,6 +28,7 @@ export function AttentionList({
     emptyTitle,
     emptyBody,
     dismiss,
+    card = false,
 }: {
     rows: AttentionItem[];
     title: string;
@@ -39,15 +40,37 @@ export function AttentionList({
         label: string;
         onDismiss: (key: string) => void;
     };
+    /** As one card of a dashboard: the title inside; in a wide
+     *  container a long list scrolls beside its neighbour. */
+    card?: boolean;
 }) {
     const primary = rows.find((r) => r.tone === 'danger' && r.href)?.key;
     const calm = !rows.some((r) => r.tone !== 'info');
     return (
-        <section aria-labelledby="attention-title" className="space-y-3">
-            <h2 id="attention-title" className="font-medium">
+        <section
+            aria-labelledby="attention-title"
+            className={
+                card
+                    ? 'flex min-w-0 flex-col overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10'
+                    : 'space-y-3'
+            }
+        >
+            <h2
+                id="attention-title"
+                className={cn(
+                    'font-medium',
+                    card && 'flex min-h-13 items-center border-b px-4',
+                )}
+            >
                 {title}
             </h2>
-            <div className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
+            <div
+                className={
+                    card
+                        ? '@5xl:max-h-88 @5xl:overflow-y-auto'
+                        : 'overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10'
+                }
+            >
                 {calm && (
                     <div
                         className={cn(

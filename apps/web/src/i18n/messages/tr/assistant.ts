@@ -30,6 +30,7 @@ const assistant: Messages['assistant'] = {
     welcome: {
         title: 'Merhaba {name}, nasıl yardımcı olabilirim?',
         body: 'Çalışma alanınızda bilgi bulabilir, onayınıza sunulacak değişiklikler hazırlayabilirim.',
+        short: 'Sorun, bakayım. Değişiklikleri siz onaylayınca yaparım.',
     },
     suggestions: {
         unread: {
@@ -110,6 +111,7 @@ const assistant: Messages['assistant'] = {
         ASSISTANT_RATE_LIMITED: 'Bir dakikada çok fazla soru. Biraz bekleyin.',
         ASSISTANT_NOT_CONFIGURED: 'Asistanın henüz bir AI modeli yok.',
         network: 'Bağlantı koptu. Yeniden deneyin.',
+        gone: 'Bu sohbet artık yok.',
         generic: 'Asistan yanıt veremedi. Yeniden deneyin.',
     },
     unavailable: {

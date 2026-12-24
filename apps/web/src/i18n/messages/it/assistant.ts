@@ -31,6 +31,7 @@ const assistant: Messages['assistant'] = {
     welcome: {
         title: 'Salve {name}, come posso aiutarLa?',
         body: 'Posso cercare informazioni nel Suo spazio di lavoro e preparare modifiche da sottoporre alla Sua approvazione.',
+        short: 'Chiedi e controllo. Le modifiche partono dopo la tua approvazione.',
     },
     suggestions: {
         unread: {
@@ -114,6 +115,7 @@ const assistant: Messages['assistant'] = {
             'Troppe domande in un minuto. Attenda un momento.',
         ASSISTANT_NOT_CONFIGURED: 'L’assistente non ha ancora un modello IA.',
         network: 'La connessione si è interrotta. Riprovi.',
+        gone: 'Questa chat non esiste più.',
         generic: 'L’assistente non è riuscito a rispondere. Riprovi.',
     },
     unavailable: {

@@ -50,9 +50,7 @@ const contacts: Messages['contacts'] = {
         submit: 'Kişiyi ekle',
     },
     table: {
-        noMatches: 'Eşleşen kişi yok',
         empty: 'Henüz kişi yok',
-        noMatchesHint: 'Başka bir arama deneyin ya da filtreleri temizleyin.',
         emptyHintCreate:
             'Bir kişi ekleyin ya da CSV veya Excel dosyası içe aktarın. Size yazan müşteriler otomatik olarak eklenir.',
         emptyHint: 'Size yazan müşteriler burada otomatik olarak görünür.',

@@ -2,6 +2,7 @@ import type { Messages } from '../en';
 
 const nav: Messages['nav'] = {
     workspace: 'Espacio de trabajo',
+    ai: 'IA',
     administration: 'Administración',
     account: 'Cuenta',
     overview: 'Resumen',
@@ -36,5 +37,6 @@ const nav: Messages['nav'] = {
     resumeSetup: 'Continuar configuración',
     sidebar: 'Menú',
     sidebarHint: 'Las páginas del panel.',
+    userMenu: 'Menú de la cuenta: {name}',
 };
 export default nav;
