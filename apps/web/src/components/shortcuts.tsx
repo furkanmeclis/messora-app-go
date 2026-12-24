@@ -11,6 +11,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Kbd } from '@/components/ui/kbd';
+import { mayLeave } from '@/components/unsaved-guard';
 import { useT } from '@/i18n/client';
 import { visibleNav } from '@/lib/navigation';
 
@@ -105,7 +106,7 @@ export function Shortcuts({
                 const item = nav.find((n) => n.goKey === key);
                 if (item) {
                     e.preventDefault();
-                    router.push(item.href);
+                    if (mayLeave(item.href)) router.push(item.href);
                 }
                 return;
             }

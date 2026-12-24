@@ -8,10 +8,29 @@ import { useT } from '@/i18n/client';
 type Registry = { set: (id: string, dirty: boolean) => void };
 const UnsavedContext = React.createContext<Registry | null>(null);
 
+const LEAVE = 'messora:leave';
+
 /**
- * Guards a page with unsaved changes (settings): closing or
- * reloading the tab asks the browser's question, and following a link
- * inside the panel asks the panel's own.
+ * For code that opens another page itself (keyboard shortcuts, the command
+ * palette): false when a guard asks first; it goes on by itself then.
+ */
+export function mayLeave(href: string): boolean {
+    return window.dispatchEvent(
+        new CustomEvent(LEAVE, { cancelable: true, detail: href }),
+    );
+}
+
+/** The part of the Navigation API used here (not in every browser). */
+type Traversal = Event & {
+    navigationType: string;
+    destination: { key: string; url: string };
+};
+type Navigation = EventTarget & { traverseTo: (key: string) => unknown };
+
+/**
+ * Guards a page with unsaved changes (settings, the campaign wizard):
+ * closing or reloading the tab asks the browser's question; following a
+ * link inside the panel, a shortcut or Back asks the panel's own.
  */
 export function UnsavedGuard({ children }: { children: React.ReactNode }) {
     const t = useT();
@@ -35,6 +54,35 @@ export function UnsavedGuard({ children }: { children: React.ReactNode }) {
         const onUnload = (e: BeforeUnloadEvent) => {
             e.preventDefault();
         };
+        const leave = (go: () => void) =>
+            void ask({
+                title: t('settingsNav.unsavedTitle'),
+                description: t('settingsNav.unsavedBody'),
+                confirmLabel: t('settingsNav.leave'),
+                destructive: true,
+            }).then((yes) => {
+                if (!yes) return;
+                dirty.current.clear();
+                setAny(false);
+                go();
+            });
+        const onLeave = (e: Event) => {
+            const href = (e as CustomEvent<string>).detail;
+            e.preventDefault();
+            leave(() => router.push(href));
+        };
+        // Back and Forward can only be held where the browser has the
+        // Navigation API; elsewhere they leave as before.
+        const nav = (window as { navigation?: Navigation }).navigation;
+        const onTraverse = (event: Event) => {
+            const e = event as Traversal;
+            if (e.navigationType !== 'traverse' || !e.cancelable) return;
+            if (dirty.current.size === 0) return;
+            const to = new URL(e.destination.url);
+            if (to.pathname === window.location.pathname) return;
+            e.preventDefault();
+            leave(() => nav?.traverseTo(e.destination.key));
+        };
         const onClick = (e: MouseEvent) => {
             if (e.defaultPrevented || e.button !== 0) return;
             if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -46,23 +94,17 @@ export function UnsavedGuard({ children }: { children: React.ReactNode }) {
             if (url.pathname === window.location.pathname) return;
             e.preventDefault();
             e.stopPropagation();
-            void ask({
-                title: t('settingsNav.unsavedTitle'),
-                description: t('settingsNav.unsavedBody'),
-                confirmLabel: t('settingsNav.leave'),
-                destructive: true,
-            }).then((leave) => {
-                if (!leave) return;
-                dirty.current.clear();
-                setAny(false);
-                router.push(url.pathname + url.search + url.hash);
-            });
+            leave(() => router.push(url.pathname + url.search + url.hash));
         };
         window.addEventListener('beforeunload', onUnload);
         document.addEventListener('click', onClick, true);
+        window.addEventListener(LEAVE, onLeave);
+        nav?.addEventListener('navigate', onTraverse);
         return () => {
             window.removeEventListener('beforeunload', onUnload);
             document.removeEventListener('click', onClick, true);
+            window.removeEventListener(LEAVE, onLeave);
+            nav?.removeEventListener('navigate', onTraverse);
         };
     }, [any, ask, router, t]);
 

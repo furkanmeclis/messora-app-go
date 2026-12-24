@@ -9,6 +9,7 @@ import {
     useState,
 } from 'react';
 import { useRouter } from 'next/navigation';
+import { mayLeave } from '@/components/unsaved-guard';
 import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
 import {
@@ -373,7 +374,7 @@ export function CommandPalette({
                 return;
             }
             onOpenChange(false);
-            router.push(href);
+            if (mayLeave(href)) router.push(href);
         },
         [onOpenChange, router],
     );
