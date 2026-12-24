@@ -211,7 +211,11 @@ test('an image uploaded in the campaign form is saved, shared and reused', async
             `SELECT template_params::text FROM campaigns WHERE name = '${name}'`,
         ),
     );
-    expect(params.header_media).toEqual({ type: 'image', asset_id: assetId });
+    expect(params.header_media).toEqual({
+        type: 'image',
+        asset_id: assetId,
+        filename: file,
+    });
     // The campaign is recorded as a use.
     expect(
         sql(

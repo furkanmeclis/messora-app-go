@@ -136,7 +136,7 @@ One page, the form on the left and the live WhatsApp preview on the right
    product, description, a text header, *save as draft*, and a link to the
    full template builder.
 
-**Submit for approval** asks once ("Meta reviews new templates, usually
+**Submit for review** asks once ("Meta reviews new templates, usually
 within 30 minutes and at most 48 hours…") and sends **one request**: the
 server builds the template from the offer, submits it and stores the
 linked offer. The page then shows the offer, its **Meta approval** (In

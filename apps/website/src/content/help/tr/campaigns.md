@@ -4,7 +4,7 @@ seoTitle: "WhatsApp kampanyası oluşturma"
 description: "Messora'da kampanya sihirbazıyla onaylı bir şablonu bir segmente, gruba ya da etikete gönderin, zamanlayın, kampanya korumasını ayarlayın ve sonuçları izleyin."
 category: "messaging"
 order: 2
-updated: 2026-12-23
+updated: 2026-12-24
 howto:
   name: "Messora'da WhatsApp kampanyası nasıl oluşturulur"
   steps:
@@ -24,11 +24,11 @@ faq:
     a: "Mesaj ücretlerini Meta belirler. Kendi Meta uygulamanızla bağlıysanız Meta sizi doğrudan faturalar. Kontrol adımındaki tahmini Meta maliyeti fiyat kartına göre hesaplanır."
 ---
 
-Kampanya, Meta'nın onayladığı bir şablonu kişilerinizden oluşan bir segmente, gruba ya da etikete, numaranızın izin verdiği hızda gönderir. Messora her kişiye bir kez gönderir, izni elvermeyen kişileri atlar ve gönderimi canlı olarak izlemenizi sağlar.
+Kampanya, Meta'nın onayladığı bir şablonu kişilerinizden oluşan bir segmente, gruba ya da etikete, numaranızın izin verdiği hızda gönderir. Messora her kişiye bir kez gönderir, reddeden kişileri her zaman dışarıda bırakır ve gönderimi canlı olarak izlemenizi sağlar.
 
 ## Kampanyalar sayfası
 
-Kenar çubuğunda **Kampanyalar**'ı açın. Liste her kampanyanın durumunu, ilerlemesini, şablonunu ve zamanını gösterir; durum filtresiyle daraltabilirsiniz.
+Kenar çubuğunda **Kampanyalar**'ı açın. Liste her kampanyanın durumunu, ilerlemesini, teslim, okunma ve yanıt oranlarını ve zamanını, en son hareket görenden başlayarak gösterir; durum filtresiyle daraltabilirsiniz.
 
 {{shot:campaigns|Kampanyalar listesinde durum, ilerleme, şablon ve zaman bilgileri.}}
 
@@ -72,19 +72,19 @@ Yalnızca gönderen numaranın hesabında Meta'nın onayladığı şablonlar lis
 
 ### 4. Hedef kitle
 
-Kampanyayı kimlerin alacağını seçin: **Bir segment**, **Bir grup**, **Bir etiket**, **Tüm kişiler** ya da **Daha önce ulaşılamayanlar** (biten bir kampanyada ulaşılamayan kişileri sebebe göre yeniden hedefler). Yaklaşık kişi sayısı seçimin altında görünür. Yinelenen numaralar ve izni olmayan kişiler kampanya başladığında atlanır.
+Kampanyayı kimlerin alacağını seçin: **Bir segment**, **Bir grup**, **Bir etiket**, **Tüm kişiler** ya da **Daha önce ulaşılamayanlar** (biten bir kampanyada ulaşılamayan kişileri sebebe göre yeniden hedefler). Yaklaşık kişi sayısı seçimin altında görünür. Yinelenen numaralar ve reddeden kişiler kampanya başladığında her zaman dışarıda bırakılır. İzin kaydı olmayan kişilere, yalnızca izni olanlara göndermeyi seçmediyseniz ve şirketinizin kuralı engellemiyorsa kampanya gider; kaç kişi olduklarını kontrol adımı gösterir.
 
 ### 5. Kontrol
 
 Son adımda her şeyi birlikte görürsünüz:
 
 - **İzin özeti:** Gönderime uygun, uyarılı ve engellenen kişi sayıları ve engelleme nedenleri.
-- **Ön analiz:** Tahmini süre ve bitiş, mesajlaşma limitine sığıp sığmadığı, **Tahmini Meta maliyeti** ve yeterli geçmiş varsa beklenen teslim, okunma ve yanıt oranları. Tahmin kampanya başladığında sabitlenir.
+- **Ön analiz:** Tahmini süre ve bitiş, mesajlaşma limitine sığıp sığmadığı, **Tahmini Meta maliyeti** (bazı alıcılar için fiyat bilinmiyorsa panel bunu belirtir) ve yeterli geçmiş varsa beklenen teslim, okunma ve yanıt oranları. Tahmin kampanya başladığında sabitlenir.
 - **Olumlu / olumsuz eşleme:** Şablonun hızlı yanıt butonlarını olumlu, olumsuz ya da nötr olarak etiketleyin; analizde alıcılar buna göre sayılır.
 - **Öncelik:** Aynı numaradaki kampanyalar kapasiteyi önceliğe göre paylaşır (**Yüksek**, **Normal**, **Düşük**).
 - **Gelişmiş:** İsteğe bağlı hız sınırı (mesaj/saniye) ve aynı anda gönderilen mesaj sayısı. Emin değilseniz boş bırakın.
 
-**Zaman** bölümünde **Hemen başlat** ya da **Zamanla**'yı seçin. Zamanlarken tarih ve saat profilinizdeki saat dilimine göre girilir. Ardından **Taslağı kaydet**, **Kampanyayı zamanla** ya da **Kampanyayı başlat**'a tıklayın. Hemen başlatırken bir onay penceresi kaç kişinin mesajı alacağını gösterir.
+**Zaman** bölümünde **Hemen başlat** ya da **Zamanla**'yı seçin. Zamanlarken tarih ve saat profilinizdeki saat dilimine göre girilir. Ardından **Taslağı kaydet**, **Kampanyayı zamanla** ya da **Kampanyayı başlat**'a tıklayın. Başlatmadan ya da zamanlamadan önce bir onay penceresi kaç kişinin mesajı alacağını ve tahmini maliyeti gösterir.
 
 > **Not:** Kampanya başlatma yetkisi olmayan kullanıcılar taslağı kaydedebilir; kampanyayı başlatma yetkisi olan biri gönderir. Kişi kotanız aşılmışsa kampanya başlatılamaz; bkz. [Kişiler ve içe aktarma](/help/contacts-and-import).
 
@@ -94,8 +94,8 @@ Kampanyanın sayfası gönderimi canlı gösterir: alıcı sayısı; gönderilen
 
 - **Duraklat:** Yeni mesaj gönderilmez; Meta'ya iletilmiş mesajlar yine ulaşır, gönderilmemiş olanlar bekletilir.
 - **Devam ettir:** Kalan alıcılar izin açısından yeniden kontrol edilir ve gönderim sürer. Devamı ileri bir zamana da planlayabilirsiniz. Gönderim yapılmış alıcılara asla tekrar gönderilmez.
-- **İptal et:** Henüz mesaj gönderilmemiş alıcılar iptal edilir; bu işlem geri alınamaz.
-- **Zamanlamayı iptal et:** Zamanlanmış bir kampanyayı başlamadan durdurur.
+- **Kampanyayı iptal et:** Henüz mesaj gönderilmemiş alıcılar iptal edilir; bu işlem geri alınamaz.
+- **Taslağa al:** Henüz başlamamış bir kampanyanın zamanlamasını kaldırır; kampanyayı düzenleyip yeniden zamanlayabilirsiniz.
 
 Duraklatma geçmişi, her duraklatmanın sebebini ve o andaki sayıları gösterir.
 
@@ -106,10 +106,10 @@ Duraklatma geçmişi, her duraklatmanın sebebini ve o andaki sayıları göster
 | Ayar | Ne yapar |
 |---|---|
 | **Çalışan kampanyaları koru** | Korumayı açar ya da kapatır. |
-| **131048 (spam hız sınırı) gelince hemen durdur** | Meta spam hız sınırı hatası verdiğinde durdurur. |
+| **Meta gönderimi istenmeyen mesaj bildirimi yüzünden sınırlarsa hemen durdur (131048)** | Meta bu sınırı bildirdiği anda durdurur. |
 | **Meta hesabı kısıtlarsa durdur** | Hesap kısıtlaması bildirildiğinde durdurur. |
 | **Pencere** ve **Oranlar için en az gönderim** | Oranların hangi son gönderimler üzerinden hesaplanacağı. |
-| **131049 + 131050 oranı üstünde (%)** ve **Çıkış oranı üstünde (%)** | Bu oranlar aşıldığında durdurur. |
+| **Çok mesaj aldığı ya da pazarlamayı kapattığı için ulaşılamayanların oranı üstünde (%)** ve **Çıkış oranı üstünde (%)** | Bu oranlar aşıldığında durdurur. |
 | **Kalite şu seviyeye düşerse durdur** | **Kırmızı**, **Sarı veya kırmızı** ya da **Hiçbir zaman**. |
 | **Meta şablonu duraklatır veya kapatırsa durdur** | Şablon durumu değişince durdurur. |
 | **Atama penceresi (gün)** | Yanıt ve çıkışların hangi kampanyaya yazılacağını belirler. |
@@ -130,7 +130,7 @@ Meta, hangi müşterinin sizi engellediğini ya da şikâyet ettiğini bildirmez
 
 ## Meta ücretleri
 
-Kampanya mesajlarının ücretini Meta, alıcının ülkesine ve şablonun kategorisine göre belirler. Kontrol adımındaki **Tahmini Meta maliyeti** **Ayarlar → Kanallar → Meta ücretleri** sayfasındaki fiyat kartına göre hesaplanır; fiyat kartında olmayan ülkeler tahmin edilmez, ayrıca gösterilir. Gerçekleşen maliyet **Maliyet** sekmesinde görünür.
+Kampanya mesajlarının ücretini Meta, alıcının ülkesine ve şablonun kategorisine göre belirler. Kontrol adımındaki **Tahmini Meta maliyeti** **Ayarlar → Kanallar → Meta ücretleri** sayfasındaki fiyat kartına göre hesaplanır; fiyat kartında olmayan ülkeler tahmin edilmez: panel, fiyatın kaç alıcı için bilinmediğini söyler. Gerçekleşen maliyet **Maliyet** sekmesinde görünür.
 
 Hangi yöntemle bağlanmış olursanız olun Meta mesaj ücretlerini doğrudan sizden alır: ücretler WhatsApp Business hesabınıza ve Meta'daki ödeme yönteminize yansır. Messora bu ücretleri hiçbir bakiyeden düşmez; tahmin yalnızca planlama içindir. Güncel fiyatlar için: [Fiyatlandırma](/pricing), [WhatsApp fiyatlandırması 2026](/blog/whatsapp-pricing-2026-guide).
 
