@@ -60,6 +60,36 @@ func (h *Handler) GetPlatformOverview(w http.ResponseWriter, r *http.Request) {
 	respond(h, w, r, http.StatusOK, v, err)
 }
 
+// GetPlatformAttention implements api.ServerInterface.
+func (h *Handler) GetPlatformAttention(w http.ResponseWriter, r *http.Request) {
+	v, err := h.svc.Attention(r.Context(), principal.From(r.Context()).ID)
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// ListPlatformRecentEvents implements api.ServerInterface.
+func (h *Handler) ListPlatformRecentEvents(w http.ResponseWriter, r *http.Request) {
+	v, err := h.svc.Recent(r.Context())
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// GetPlatformActivity implements api.ServerInterface.
+func (h *Handler) GetPlatformActivity(w http.ResponseWriter, r *http.Request, p api.GetPlatformActivityParams) {
+	v, err := h.svc.Activity(r.Context(), p.From, p.To)
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// ListPlatformTopCompanies implements api.ServerInterface.
+func (h *Handler) ListPlatformTopCompanies(w http.ResponseWriter, r *http.Request, p api.ListPlatformTopCompaniesParams) {
+	v, err := h.svc.TopCompanies(r.Context(), p.From, p.To)
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// GetPlatformRevenue implements api.ServerInterface.
+func (h *Handler) GetPlatformRevenue(w http.ResponseWriter, r *http.Request, p api.GetPlatformRevenueParams) {
+	v, err := h.svc.Revenue(r.Context(), p.From, p.To)
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
 // ListPlatformTenants implements api.ServerInterface.
 func (h *Handler) ListPlatformTenants(w http.ResponseWriter, r *http.Request, params api.ListPlatformTenantsParams) {
 	page, err := h.svc.TenantPage(r.Context(), params)
@@ -222,11 +252,11 @@ func (h *Handler) GrantPlatformAdmin(w http.ResponseWriter, r *http.Request) {
 
 // RevokePlatformAdmin implements api.ServerInterface.
 func (h *Handler) RevokePlatformAdmin(w http.ResponseWriter, r *http.Request, id api.UserId) {
-	req, ok := decode[api.TotpConfirmRequest](h, w, r)
+	req, ok := decode[api.RevokePlatformAdminRequest](h, w, r)
 	if !ok {
 		return
 	}
-	if err := h.svc.RevokeAdmin(r.Context(), principal.From(r.Context()), id, req.Code); err != nil {
+	if err := h.svc.RevokeAdmin(r.Context(), principal.From(r.Context()), id, req); err != nil {
 		h.fail(w, r, err)
 		return
 	}

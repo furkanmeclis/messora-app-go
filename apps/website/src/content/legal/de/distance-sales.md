@@ -45,7 +45,7 @@ Gegenstand des Vertrags ist die Festlegung der Rechte und Pflichten der Parteien
 
 | | |
 |---|---|
-| Dienst | {{marka}} — auf der offiziellen WhatsApp Business Cloud API laufende Software (SaaS) für Team-Inbox, Kampagnen, Vorlagen, Automatisierung, künstliche Intelligenz und Berichte |
+| Dienst | {{marka}} — auf der WhatsApp Business Cloud API laufende Software (SaaS) für Team-Inbox, Kampagnen, Vorlagen, Automatisierung, künstliche Intelligenz und Berichte |
 | Tarif | Der in der Bestellübersicht angegebene Tarif (Starter, Growth oder Pro) sowie die am Bestelltag auf der Seite [Preise](/de/pricing) veröffentlichten Tarifinhalte und Limits |
 | Abonnementzeitraum | Der in der Bestellübersicht angegebene monatliche oder jährliche Zeitraum |
 | Art der Bereitstellung | Über das Internet; Zugang über das gemeinsame Panel unter `app.messora.tech`; im Enterprise-Tarif über die eigene Subdomain des Käufers (`firma.messora.tech`) oder eine vom Käufer verbundene Domain |

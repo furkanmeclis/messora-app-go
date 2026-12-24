@@ -145,7 +145,7 @@ test('pages that live in Settings leave the sidebar, not the palette', () => {
     // The page keeps its own icon and name; the sidebar marks Settings.
     assert.equal(activeNav('/settings/webhooks')?.id, 'webhooks');
     assert.equal(sidebarActive('/settings/webhooks'), 'settings');
-    assert.equal(sidebarActive('/system/failed-jobs'), 'settings');
+    assert.equal(sidebarActive('/settings/failed-jobs'), 'settings');
     assert.equal(sidebarActive('/contacts/groups'), 'contacts');
 });
 

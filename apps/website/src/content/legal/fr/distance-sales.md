@@ -45,7 +45,7 @@ Le Contrat a pour objet de déterminer, conformément aux dispositions de la Loi
 
 | | |
 |---|---|
-| Service | {{marka}} — logiciel (SaaS) de boîte de réception partagée, de campagnes, de modèles, d’automatisations, d’intelligence artificielle et de rapports fonctionnant sur l’API officielle WhatsApp Business Cloud |
+| Service | {{marka}} — logiciel (SaaS) de boîte de réception partagée, de campagnes, de modèles, d’automatisations, d’intelligence artificielle et de rapports fonctionnant sur la WhatsApp Business Cloud API |
 | Offre | L’offre indiquée dans le récapitulatif de commande (Starter, Growth ou Pro) ainsi que le contenu et les limites de l’offre publiés sur la page [Tarifs](/fr/pricing) à la date de la commande |
 | Période d’abonnement | La période mensuelle ou annuelle indiquée dans le récapitulatif de commande |
 | Mode de fourniture | Sur internet ; accès par le panneau commun `app.messora.tech` ; avec l’offre Enterprise, par le sous-domaine propre à l’Acheteur (`firma.messora.tech`) ou par un domaine connecté par l’Acheteur |

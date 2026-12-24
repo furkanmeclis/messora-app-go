@@ -125,7 +125,7 @@ func TestTenantIsolationMatrix(t *testing.T) {
 	keyRes := h.do(call{method: "POST", path: "/api/v1/api-keys", token: ownerA, body: map[string]any{"name": "Alpha key", "scopes": []string{"contacts.read", "contacts.create"}}})
 	h.expect(keyRes, 201, "")
 	keyA, keyAID := keyRes.data()["secret"].(string), keyRes.data()["api_key"].(map[string]any)["id"].(string)
-	provA := h.aiProvider(ownerA, "fake", "Alpha AI", "fake-key-for-tests")["id"].(string)
+	aiA := h.created(ownerA, "/api/v1/ai/profiles", map[string]any{"name": "Alpha AI"})
 	offerA := h.createOffer(ownerA, map[string]any{"title": "Alpha offer", "coupon_code": "ALPHA1",
 		"starts_at": time.Now().Add(-time.Hour), "ends_at": time.Now().Add(24 * time.Hour), "status": "scheduled"})["id"].(string)
 	inviteA := h.created(ownerA, "/api/v1/invitations", map[string]any{"email": "agent@alpha.test", "role": "agent"})
@@ -140,7 +140,7 @@ func TestTenantIsolationMatrix(t *testing.T) {
 
 	secretsA := map[string]string{
 		"contact": contactA, "conversation": convA, "message": msgA, "tag": tagA, "group": groupA, "segment": segA,
-		"campaign": campA, "automation": autoA, "webhook endpoint": hookA, "api key": keyAID, "ai provider": provA,
+		"campaign": campA, "automation": autoA, "webhook endpoint": hookA, "api key": keyAID, "ai profile": aiA,
 		"offer": offerA, "invitation": inviteA, "template": templateA, "account": accountA, "phone number": phoneA,
 		"user": userA, "organisation name": "Acme Alpha", "message body": "merhaba from alpha", "invitee": "agent@alpha.test",
 		"webhook key": hookKeyA, "verify token": verifyA, "waba": testWABA, "reply-to": "help@alpha.test",
@@ -172,7 +172,7 @@ func TestTenantIsolationMatrix(t *testing.T) {
 
 	// Control: the same lists do show each tenant its own rows.
 	for path, id := range map[string]string{"/api/v1/contacts": contactA, "/api/v1/campaigns": campA, "/api/v1/automations": autoA,
-		"/api/v1/webhook-endpoints": hookA, "/api/v1/api-keys": keyAID, "/api/v1/offers": offerA, "/api/v1/ai/providers": provA,
+		"/api/v1/webhook-endpoints": hookA, "/api/v1/api-keys": keyAID, "/api/v1/offers": offerA, "/api/v1/ai/profiles": aiA,
 		"/api/v1/conversations": convA, "/api/v1/tags": tagA} {
 		if r := h.do(call{method: "GET", path: path, token: ownerA}); !strings.Contains(string(r.raw), id) {
 			t.Fatalf("A's own %s misses %s: %s", path, id, r.raw)
@@ -188,15 +188,14 @@ func TestTenantIsolationMatrix(t *testing.T) {
 		"/api/v1/conversations", "/api/v1/campaigns", "/api/v1/campaigns/queue", "/api/v1/templates", "/api/v1/automations",
 		"/api/v1/webhook-endpoints", "/api/v1/api-keys", "/api/v1/audit-logs", "/api/v1/settings", "/api/v1/settings/consent",
 		"/api/v1/settings/campaign-protection", "/api/v1/appearance", "/api/v1/ai/settings",
-		"/api/v1/ai/providers", "/api/v1/ai/profiles", "/api/v1/ai/usage/summary?from=" + time.Now().Add(-24*time.Hour).UTC().Format(time.RFC3339) + "&to=" + time.Now().Add(time.Hour).UTC().Format(time.RFC3339), "/api/v1/offers", "/api/v1/users",
+		"/api/v1/ai/settings/editors", "/api/v1/ai/profiles", "/api/v1/ai/usage/summary?from=" + time.Now().Add(-24*time.Hour).UTC().Format(time.RFC3339) + "&to=" + time.Now().Add(time.Hour).UTC().Format(time.RFC3339), "/api/v1/offers", "/api/v1/users",
 		"/api/v1/invitations", "/api/v1/channels/accounts", "/api/v1/channels/phone-numbers", "/api/v1/contact-imports",
 		"/api/v1/ops/overview", "/api/v1/me", "/api/v1/me/sessions", "/api/v1/contacts/attribute-keys",
 		"/api/v1/system/failed-jobs", "/api/v1/channels/meta-connection",
 		// Memberships, support access, the shared catalogue.
-		"/api/v1/me/memberships", "/api/v1/support-access", "/api/v1/settings/meta-rates", "/api/v1/ai/prices",
+		"/api/v1/me/memberships", "/api/v1/support-access", "/api/v1/settings/meta-rates",
 		// The plan, its usage and AI credits, the e-mail settings,
-		// and the model catalogue.
-		"/api/v1/plan", "/api/v1/plan/catalog", "/api/v1/settings/email", "/api/v1/ai/models",
+		"/api/v1/plan", "/api/v1/plan/catalog", "/api/v1/settings/email",
 		// The media library.
 		"/api/v1/library", "/api/v1/library/assets",
 	}
@@ -218,7 +217,7 @@ func TestTenantIsolationMatrix(t *testing.T) {
 		"/segments/" + segA, "/segments/" + segA + "/insights", "/campaigns/" + campA, "/campaigns/" + campA + "/recipients",
 		"/campaigns/" + campA + "/analytics", "/campaigns/" + campA + "/events", "/automations/" + autoA,
 		"/automations/" + autoA + "/runs", "/webhook-endpoints/" + hookA, "/webhook-endpoints/" + hookA + "/deliveries",
-		"/offers/" + offerA, "/ai/providers/" + provA, "/templates/" + templateA, "/channels/accounts/" + accountA,
+		"/offers/" + offerA, "/ai/profiles/" + aiA, "/templates/" + templateA, "/channels/accounts/" + accountA,
 		"/users/" + userA, "/api-keys/" + keyAID,
 	}
 	for _, p := range gets {

@@ -623,8 +623,6 @@ const apiTexts: ApiTexts = {
             'La clé API semble incorrecte (8 à 500 caractères, sans espaces).',
         'Name is required (at most 120 characters).':
             'Le nom est obligatoire (120 caractères maximum).',
-        'A provider with this name already exists.':
-            'Un fournisseur portant ce nom existe déjà.',
         'A price for this model pattern and date already exists; edit it instead.':
             'Un prix existe déjà pour ce modèle et cette date ; modifiez-le plutôt.',
         'A price for this model pattern and date already exists.':
@@ -657,10 +655,14 @@ const apiTexts: ApiTexts = {
         'Between 1 and 1000 AI replies per conversation and hour.':
             'Entre 1 et 1000 réponses de l’IA par conversation et par heure.',
         'Between 2 and %d messages.': 'Entre 2 et {1} messages.',
-        'The monthly budget is an amount in USD above 0, e.g. 50 or 12.5.':
-            'Le budget mensuel est un montant en USD supérieur à 0, par ex. 50 ou 12.5.',
-        "Messora's own keys cannot be DeepSeek keys; only a company can connect its own.":
-            'Les clés de Messora ne peuvent pas être des clés DeepSeek ; seule une entreprise peut connecter la sienne.',
+        "Messora's own keys cannot be DeepSeek keys.":
+            'Les clés de Messora ne peuvent pas être des clés DeepSeek.',
+        'Choose active members who can open the AI settings.':
+            'Choisissez des membres actifs qui peuvent ouvrir les paramètres IA.',
+        'Messora AI answers; a provider cannot be chosen.':
+            'Messora AI répond ; un fournisseur ne peut pas être choisi.',
+        'Messora AI answers; a model cannot be chosen.':
+            'Messora AI répond ; un modèle ne peut pas être choisi.',
         'A DeepSeek key cannot serve Messora AI; choose another key.':
             'Une clé DeepSeek ne peut pas servir Messora AI ; choisissez une autre clé.',
         'Choose the default model of the provider.':
@@ -670,8 +672,6 @@ const apiTexts: ApiTexts = {
         "Choose the assistant's model.": 'Choisissez le modèle de l’assistant.',
         "Choose the provider of the assistant's model.":
             'Choisissez le fournisseur du modèle de l’assistant.',
-        'Choose the provider of the model.':
-            'Choisissez le fournisseur du modèle.',
         'This number already has an AI profile.':
             'Ce numéro a déjà un profil IA.',
         'Use a model id, or a prefix ending in * (letters, digits and . _ : / @ -).':
@@ -937,8 +937,8 @@ const apiTexts: ApiTexts = {
             'La fenêtre de réponse est de 1 à 720 heures.',
         'The default department must be an active department.':
             'Le département par défaut doit être un département actif.',
-        'Group by model, provider, purpose, campaign, department or day.':
-            'Regroupez par modèle, fournisseur, objectif, campagne, département ou jour.',
+        'Group by purpose, campaign, department or day.':
+            'Regroupez par usage, campagne, service ou jour.',
         'Unknown purpose.': 'Objectif inconnu.',
         'A department AI profile needs AI access.':
             'Un profil IA de département nécessite un accès à l’IA.',
@@ -1047,6 +1047,7 @@ const apiTexts: ApiTexts = {
         'ai.budget_exceeded': 'Budget IA épuisé',
         'ai.credits_exhausted': 'Crédits IA épuisés',
         'ai.credits_grant': 'Crédits IA ajoutés',
+        'ai.price.apply': 'Prix IA contrôlé appliqué',
         'ai.price.create': 'Prix IA ajouté',
         'ai.price.delete': 'Prix IA supprimé',
         'ai.price.import': 'Prix IA importés',
@@ -1057,6 +1058,8 @@ const apiTexts: ApiTexts = {
         'ai.provider.create': 'Fournisseur IA ajouté',
         'ai.provider.delete': 'Fournisseur IA supprimé',
         'ai.provider.update': 'Fournisseur IA modifié',
+        'ai.settings.editors':
+            'Personnes autorisées aux paramètres IA modifiées',
         'ai.settings.update': 'Paramètres IA modifiés',
         'api_key.create': 'Clé API créée',
         'api_key.revoke': 'Clé API révoquée',
@@ -1194,6 +1197,9 @@ const apiTexts: ApiTexts = {
         'invitation.create': 'Invitation envoyée',
         'invitation.revoke': 'Invitation retirée',
         'library.delete': 'Fichier de la médiathèque supprimé',
+        'library.folder_create': 'Dossier de la médiathèque créé',
+        'library.folder_delete': 'Dossier de la médiathèque retiré',
+        'library.folder_rename': 'Dossier de la médiathèque renommé',
         'library.settings_update': 'Paramètres de la médiathèque modifiés',
         'library.update': 'Fichier de la médiathèque modifié',
         'library.upload': 'Fichier importé dans la médiathèque',
@@ -1224,6 +1230,9 @@ const apiTexts: ApiTexts = {
         'plan.change': 'Forfait modifié',
         'plan.change_request': 'Changement de forfait demandé',
         'plan.create': 'Forfait créé',
+        'limit_template.create': 'Modèle de limites créé',
+        'limit_template.update': 'Modèle de limites modifié',
+        'limit_template.delete': 'Modèle de limites supprimé',
         'plan.update': 'Détails du forfait modifiés',
         'platform.admin_grant': 'Administrateur de la plateforme ajouté',
         'platform.admin_revoke': 'Administrateur de la plateforme retiré',

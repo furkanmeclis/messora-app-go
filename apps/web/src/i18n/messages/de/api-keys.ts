@@ -44,6 +44,9 @@ const apiKeys: Messages['apiKeys'] = {
         expiresAfter: 'Läuft ab nach (Tagen)',
         expiresHint: 'Leer lassen für einen Schlüssel ohne Ablauf.',
         scopes: 'Berechtigungen',
+        search: 'Berechtigung suchen',
+        selectedCount:
+            '{count} Berechtigung ausgewählt|{count} Berechtigungen ausgewählt',
     },
     /** What each permission allows; the same keys as the API's catalogue. */
     permissions: {
@@ -52,8 +55,8 @@ const apiKeys: Messages['apiKeys'] = {
         'iys.manage':
             'İYS-Einstellungen ändern und İYS-Meldungen freigeben oder stornieren',
         'ai.manage':
-            'KI-Anbieter verbinden, Preise, KI-Einstellungen und Profile bearbeiten',
-        'ai.read': 'KI-Anbieter, Modelle, Preise und Profile ansehen',
+            'KI-Profile bearbeiten und, für vom Inhaber gewählte Personen, die KI-Einstellungen',
+        'ai.read': 'KI-Einstellungen, Profile und Credit-Nutzung ansehen',
         'api_keys.manage': 'API-Schlüssel erstellen und widerrufen',
         'audit.read': 'Audit-Log ansehen',
         'automations.manage':
@@ -107,6 +110,20 @@ const apiKeys: Messages['apiKeys'] = {
         'users.manage':
             'Benutzer einladen, Rollen ändern und Konten deaktivieren',
         'webhooks.manage': 'Ausgehende Webhooks verwalten',
+        'approvals.manage': 'Über Freigabeanfragen entscheiden',
+        'quick_replies.read':
+            'Schnellantworten des Teams ansehen und verwenden',
+        'quick_replies.manage':
+            'Schnellantworten erstellen, bearbeiten und löschen',
+        'departments.read': 'Abteilungen und ihre Mitglieder ansehen',
+        'departments.manage':
+            'Abteilungen, Mitglieder und Weiterleitung ändern',
+        'conversations.transfer':
+            'Konversationen zwischen Abteilungen übergeben',
+        'conversations.route':
+            'Die Abteilung einer Konversation bestimmen (externer Klassifikator)',
+        'tickets.read': 'Tickets ansehen',
+        'tickets.manage': 'Tickets erstellen und ändern',
     },
 };
 export default apiKeys;

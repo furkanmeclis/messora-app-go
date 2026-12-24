@@ -41,6 +41,8 @@ const apiKeys: Messages['apiKeys'] = {
         expiresAfter: 'Geçerlilik süresi (gün)',
         expiresHint: 'Süresiz bir anahtar için boş bırakın.',
         scopes: 'Yetki kapsamları',
+        search: 'Yetki ara',
+        selectedCount: '{count} yetki seçili|{count} yetki seçili',
     },
     /** What each permission allows; the same keys as the API's catalogue. */
     permissions: {
@@ -49,9 +51,9 @@ const apiKeys: Messages['apiKeys'] = {
         'iys.manage':
             'İYS ayarlarını değiştirme ve İYS bildirimlerini onaylama ya da iptal etme',
         'ai.manage':
-            'AI sağlayıcılarını bağlama; fiyatları, AI ayarlarını ve profilleri düzenleme',
+            'Yapay zekâ profillerini düzenleme; seçilen kişiler için yapay zekâ ayarlarını değiştirme',
         'ai.read':
-            'AI sağlayıcılarını, modelleri, fiyatları ve profilleri görme',
+            'Yapay zekâ ayarlarını, profilleri ve kredi kullanımını görme',
         'api_keys.manage': 'API anahtarı oluşturma ve iptal etme',
         'audit.read': 'Denetim kaydını görme',
         'automations.manage': 'Otomasyon oluşturma, düzenleme, açma ve kapatma',
@@ -104,6 +106,17 @@ const apiKeys: Messages['apiKeys'] = {
         'users.manage':
             'Kullanıcı davet etme, rol değiştirme ve hesapları devre dışı bırakma',
         'webhooks.manage': 'Giden webhook’ları yönetme',
+        'approvals.manage': 'Onay taleplerine karar verme',
+        'quick_replies.read': 'Hazır yanıtları görme ve kullanma',
+        'quick_replies.manage': 'Hazır yanıt oluşturma, düzenleme ve silme',
+        'departments.read': 'Departmanları ve üyelerini görme',
+        'departments.manage':
+            'Departmanları, üyelerini ve yönlendirmeyi değiştirme',
+        'conversations.transfer': 'Konuşmaları departmanlar arasında aktarma',
+        'conversations.route':
+            'Bir konuşmanın departmanını belirleme (dış sınıflandırıcı)',
+        'tickets.read': 'Talepleri görme',
+        'tickets.manage': 'Talep oluşturma ve değiştirme',
     },
 };
 export default apiKeys;

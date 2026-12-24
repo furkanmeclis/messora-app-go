@@ -41,6 +41,13 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import {
+    Empty,
+    EmptyDescription,
+    EmptyHeader,
+    EmptyMedia,
+    EmptyTitle,
+} from '@/components/ui/empty';
 import { Label } from '@/components/ui/label';
 import { RadioCard, RadioCards } from '@/components/ui/radio-cards';
 import {
@@ -74,7 +81,7 @@ import {
 import { TechProviderCard } from './tech-provider';
 import { MetaExplanation } from '@/components/meta-explanation';
 
-/** Settings → WhatsApp / Meta: connect the company's own Meta app. */
+/** Settings → WhatsApp connection: "Connect with Meta". */
 export function MetaConnectionView({
     connection: c,
     accounts,
@@ -93,6 +100,31 @@ export function MetaConnectionView({
     const ownAccounts = accounts.filter(
         (a) => a.connection_method !== 'tech_provider',
     );
+    // Unless the platform allows own Meta apps, Messora's app is the only
+    // way: no choice, no manual form, no webhook or token details.
+    if (!c.own_app_enabled)
+        return offered ? (
+            <TechProviderCard config={techProvider} accounts={accounts} />
+        ) : (
+            <Empty className="border py-12" data-testid="meta-unavailable">
+                <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                        <Sparkles />
+                    </EmptyMedia>
+                    <EmptyTitle>
+                        {t('channels.meta.unavailable.title')}
+                    </EmptyTitle>
+                    <EmptyDescription>
+                        {t('channels.meta.unavailable.body')}
+                    </EmptyDescription>
+                </EmptyHeader>
+                <Button asChild variant="outline">
+                    <Link href="/support/new">
+                        {t('channels.meta.unavailable.support')}
+                    </Link>
+                </Button>
+            </Empty>
+        );
     return (
         <div className="space-y-6">
             <MethodPicker

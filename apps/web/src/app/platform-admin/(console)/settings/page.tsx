@@ -29,7 +29,7 @@ export default async function PlatformSettingsPage() {
                 title={t('platform.settings.title')}
                 description={t('platform.settings.description')}
             />
-            <div className="grid max-w-3xl gap-6">
+            <div className="grid gap-6 xl:grid-cols-2">
                 <SettingsForm settings={settings} />
                 <TrialForm settings={runtime} />
             </div>

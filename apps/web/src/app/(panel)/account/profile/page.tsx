@@ -7,7 +7,7 @@ import { getDisplayPrefs } from '@/lib/server/display';
 import { PageHeading } from '../../panel-header';
 import { ProfileHero } from '../profile-hero';
 import { DeleteAccountSection } from './delete-account';
-import { AccountAside, ProfileForm } from './profile-form';
+import { ProfileForm } from './profile-form';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -31,15 +31,11 @@ export default async function ProfilePage() {
                 title={t('account.profile.title')}
                 description={t('account.profile.description')}
             />
-            <ProfileHero user={me.user} prefs={prefs} />
-            <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+            <div className="grid max-w-4xl gap-6">
+                <ProfileHero user={me.user} prefs={prefs} />
                 <ProfileForm user={me.user} />
-                <AccountAside
-                    permissionCount={me.permissions.length}
-                    mfaEnabled={me.user.mfa_enabled}
-                />
+                {deletion && <DeleteAccountSection overview={deletion} />}
             </div>
-            {deletion && <DeleteAccountSection overview={deletion} />}
         </>
     );
 }

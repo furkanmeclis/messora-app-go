@@ -256,6 +256,12 @@ page.
 
 ## Tag Manager
 
+The page starts with the four steps and their state: the container is
+connected, the website loads it (`GTM_ID`, which the panel cannot see), a tag
+that can run exists, everything is published. Tags the website blocks are
+named there. Before the container is connected the page lists what to do in
+Google.
+
 Writing happens in two steps. **Adding a pixel** creates a tag (and, for an
 event, its trigger) in the workspace: the website does not load it yet.
 **Publishing** makes a version of the workspace and puts it live. It needs

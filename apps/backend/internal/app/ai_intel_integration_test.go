@@ -14,7 +14,6 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
-	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 )
 
 // leadProfile is a profile that builds the profile of unknown numbers.
@@ -289,9 +288,9 @@ func TestAIUsageAttributedToOneCampaign(t *testing.T) {
 		t.Fatalf("campaign ai cost: %s", r.raw)
 	}
 	ac := aiCost[0].(map[string]any)
-	// 2 requests × (100 input × 1/1M + 20 output × 2/1M) = 0.00028
-	if ac["currency"] != "USD" || ac["requests"] != float64(2) || num(t, ac["cost"]) != 0.00028 || ac["input_tokens"] != float64(200) ||
-		ac["output_tokens"] != float64(40) || ac["failed"] != float64(0) || ac["conversations"] != float64(1) || num(t, d["total_cost"]) != 0.00028 {
+	// 2 requests × 0.14 credits; money and tokens are never shown.
+	if ac["currency"] != "USD" || ac["requests"] != float64(2) || ac["credits"] != 0.28 || ac["cost"] != nil || ac["input_tokens"] != nil ||
+		ac["output_tokens"] != nil || ac["failed"] != float64(0) || ac["conversations"] != float64(1) || num(t, d["total_cost"]) != 0 {
 		t.Fatalf("campaign ai cost: %s", r.raw)
 	}
 
@@ -301,8 +300,8 @@ func TestAIUsageAttributedToOneCampaign(t *testing.T) {
 	h.expect(r, 200, "")
 	d = r.data()
 	tot := d["totals"].(map[string]any)
-	if tot["requests"] != float64(4) || tot["replies"] != float64(4) || tot["failed"] != float64(0) || tot["input_tokens"] != float64(400) ||
-		tot["output_tokens"] != float64(80) || tot["cost"] != "0.00056" || d["ai_conversations"] != float64(1) || d["handoff_rate"] != float64(0) {
+	if tot["requests"] != float64(4) || tot["replies"] != float64(4) || tot["failed"] != float64(0) || tot["credits"] != 0.56 ||
+		d["ai_conversations"] != float64(1) || d["handoff_rate"] != float64(0) {
 		t.Fatalf("totals: %s", r.raw)
 	}
 	byKey := map[string]map[string]any{}
@@ -327,12 +326,11 @@ func TestAIUsageAttributedToOneCampaign(t *testing.T) {
 		h.expect(r, 200, "")
 		ac := r.data()["ai_cost"].([]any)[0].(map[string]any)
 		g := byKey[cid]
-		if ac["requests"] != g["requests"] || num(t, ac["cost"]) != num(t, g["cost"]) || ac["input_tokens"] != g["input_tokens"] ||
-			ac["output_tokens"] != g["output_tokens"] {
+		if ac["requests"] != g["requests"] || ac["credits"] != g["credits"] {
 			t.Fatalf("campaign %s: analytics %v, usage %v", cid, ac, g)
 		}
 	}
-	for _, g := range []string{"model", "provider", "purpose", "day"} {
+	for _, g := range []string{"purpose", "day"} {
 		q.Set("group_by", g)
 		r = h.do(call{method: "GET", path: "/api/v1/ai/usage/summary?" + q.Encode(), token: env.owner})
 		h.expect(r, 200, "")
@@ -340,70 +338,22 @@ func TestAIUsageAttributedToOneCampaign(t *testing.T) {
 			t.Fatalf("group_by %s: %s", g, r.raw)
 		}
 	}
-	q.Set("group_by", "colour")
-	h.expect(h.do(call{method: "GET", path: "/api/v1/ai/usage/summary?" + q.Encode(), token: env.owner}), 422, "VALIDATION_ERROR")
+	for _, g := range []string{"colour", "model", "provider"} {
+		q.Set("group_by", g)
+		h.expect(h.do(call{method: "GET", path: "/api/v1/ai/usage/summary?" + q.Encode(), token: env.owner}), 422, "VALIDATION_ERROR")
+	}
 }
 
-func TestAIBudgetPausesAutoReplies(t *testing.T) {
+func TestAIHandoffRate(t *testing.T) {
 	h := newHarness(t)
 	env := h.setupAI(nil)
-	today := time.Now().UTC().Format(time.DateOnly)
-	h.expect(h.adminDo(call{method: "POST", path: "/ai-prices", body: map[string]any{"provider_kind": "fake",
-		"model_pattern": "fake-*", "input": "1", "output": "2", "effective_from": today}}), 201, "")
-	r := h.do(call{method: "PUT", path: "/api/v1/ai/settings", token: env.owner, body: map[string]any{
-		"enabled": true, "default_provider_id": env.providerID, "default_model": "fake-small", "monthly_budget": "0.0001",
-		"disclosure":          map[string]any{"tr": "Yapay zekâ asistanı yanıtlıyor.", "en": "An AI assistant is answering."},
-		"data_sharing_notice": map[string]any{"tr": "", "en": ""}}})
-	h.expect(r, 200, "")
-	if r.data()["monthly_budget"] != "0.0001" {
-		t.Fatalf("settings: %s", r.raw)
-	}
-	h.say("wamid.b1", "Merhaba") // costs 0.00014: the budget is used up
-	if len(h.metaTexts()) != 1 {
-		t.Fatal("the first reply was not sent")
-	}
-	h.say("wamid.b2", "Bir sorum daha var")
-	id := h.conversationOf(testCustomer)
-	if len(h.metaTexts()) != 1 {
-		t.Fatal("the AI answered over budget")
-	}
-	if hs := h.handoffs(env.owner, id); hs[0]["reason"] != "ai_budget" {
-		t.Fatalf("handoff: %v", hs[0])
-	}
-	h.say("wamid.b3", "Orada mısınız?") // a person owns it now: no new notice
-	if n := h.count("SELECT count(*) FROM audit_logs WHERE action = 'ai.budget_exceeded'"); n != 1 {
-		t.Fatalf("budget notices = %d", n)
-	}
-	var ownerID uuid.UUID
-	if err := h.pool.QueryRow(h.ctx(), "SELECT id FROM users ORDER BY created_at LIMIT 1").Scan(&ownerID); err != nil {
-		t.Fatal(err)
-	}
-	told := false
-	for _, e := range h.rtEvents() {
-		if e.channel == realtime.PersonalChannel(ownerID) && e.body["kind"] == "ai.budget_exceeded" {
-			told = true
-		}
-	}
-	if !told {
-		t.Fatal("admins not told")
-	}
+	env.script.answer(aiReply("Üzgünüm.", 0.9, "complaint"))
+	h.say("wamid.hr1", "Şikâyetim var")
 	q := url.Values{"from": {time.Now().Add(-time.Hour).UTC().Format(time.RFC3339)}, "to": {time.Now().Add(time.Hour).UTC().Format(time.RFC3339)}}
-	r = h.do(call{method: "GET", path: "/api/v1/ai/usage/summary?" + q.Encode(), token: env.owner})
+	r := h.do(call{method: "GET", path: "/api/v1/ai/usage/summary?" + q.Encode(), token: env.owner})
 	h.expect(r, 200, "")
-	if b := r.data()["budget"].(map[string]any); b["exceeded"] != true || b["limit"] != "0.0001" || b["spent"] != "0.00014" {
-		t.Fatalf("budget: %v", b)
-	}
 	if r.data()["escalations"] != float64(1) || r.data()["handoff_rate"] != float64(1) {
 		t.Fatalf("handoff rate: %s", r.raw)
-	}
-	// Removing the budget.
-	r = h.do(call{method: "PUT", path: "/api/v1/ai/settings", token: env.owner, body: map[string]any{
-		"enabled": true, "default_provider_id": env.providerID, "default_model": "fake-small", "monthly_budget": "",
-		"disclosure":          map[string]any{"tr": "Yapay zekâ asistanı yanıtlıyor.", "en": "An AI assistant is answering."},
-		"data_sharing_notice": map[string]any{"tr": "", "en": ""}}})
-	h.expect(r, 200, "")
-	if r.data()["monthly_budget"] != nil {
-		t.Fatalf("budget not removed: %s", r.raw)
 	}
 }
 
@@ -429,10 +379,7 @@ func TestCampaignReplyClassification(t *testing.T) {
 		t.Fatal("classified while the setting is off")
 	}
 	_ = off
-	r := h.do(call{method: "PUT", path: "/api/v1/ai/settings", token: env.owner, body: map[string]any{
-		"enabled": true, "default_provider_id": env.providerID, "default_model": "fake-small", "classify_campaign_replies": true,
-		"disclosure":          map[string]any{"tr": "Yapay zekâ asistanı yanıtlıyor.", "en": "An AI assistant is answering."},
-		"data_sharing_notice": map[string]any{"tr": "", "en": ""}}})
+	r := h.do(call{method: "PUT", path: "/api/v1/ai/settings", token: env.owner, body: aiSettings(true, map[string]any{"classify_campaign_replies": true})})
 	h.expect(r, 200, "")
 	camp := h.campaignReached(env.phoneID, "Kasım", time.Now())
 	h.say("wamid.k2", "Evet, ilgileniyorum!")

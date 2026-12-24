@@ -341,7 +341,7 @@ yoktur, 404). Ayrıntılı görünüm platform yöneticisindedir: **Sistem sağl
 ve ayrıntıları, kuyruklar (bekleyen/aktif/zamanlanmış/yeniden deneme/arşiv,
 gecikme), bütün firmaların başarısız işleri, sürümler (uygulama, şema,
 PostgreSQL, Redis, Centrifugo), izleyicinin kontrolleri ve herkese açık
-bileşen durumları. Firmanın kendi başarısız işleri sayfası (`/system/failed-jobs`)
+bileşen durumları. Firmanın kendi başarısız işleri sayfası (`/settings/failed-jobs`)
 yerinde kalır.
 
 ### İzleme
@@ -397,7 +397,8 @@ panelinde **Uyarılar** (`admin.<alan adı>/alerts`, `platform_settings.alerts`)
 - **Kurallar:** her olay için açık/kapalı ve önem (`critical`, `warning`,
   `info`): bileşen çalışmıyor / yavaşladı / düzeldi, sertifika süresi doluyor,
   yedek eskidi, disk azaldı, kuyruk birikti, başarısız iş artışı, ödeme
-  bildirimi başarısız, yeni hata.
+  bildirimi başarısız, yeni hata, fiyat kontrolü (yayımlanan fiyat değişti ya da
+  sayfa okunamadı; docs/AI.md "Price check").
 - **Sessiz saatler** (saat dilimiyle, gece yarısını aşabilir): bu sürede
   yalnızca `critical` uyarılar gider.
 - **Bekleme süresi** (varsayılan 30 dk): aynı konunun (`dedup_key`, ör.
@@ -429,14 +430,22 @@ Yeni grup ya da çözülmüşken tekrar görülen grup `error_new` uyarısı ür
 
 ### The admin panel's first page and a company's page
 
-- **Overview** (`GET /platform/overview`): what waits for the team, by urgency
+- **Overview** (`GET /platform/overview/*`; each card is a read of its own): a
+  chosen period (default the last 30 days) against the same number of days
+  before (money received per currency, new companies, companies with
+  messages, messages, not delivered); what waits for the team, by urgency
   (failed card payments, tickets past their deadline, open errors, late
   payments, data requests, transfers, invoices, trials ending…), each row
-  with its list; the last 30 days against the 30 before (money received,
-  messages, new companies, companies with messages); the system's state; the
-  latest events. Messages come from `tenant_activity_daily`, which the worker
-  fills every 15 minutes: after an upgrade to this version they appear with
-  its first run.
+  with its list; the companies by subscription status, those with the most
+  messages and those that paid the most; the system's state; the latest
+  events. The platform's own workspace is not counted. The period and the
+  comparison are in the address (`?period=7d`, `?from=…&to=…`,
+  `?compare=off`). Messages come from `tenant_activity_daily`, which the
+  worker fills every 15 minutes.
+- **Revenue** (`/billing`, `GET /platform/billing/revenue`): the money
+  received in a period by card and bank transfer, what it was for, who paid
+  and what was refunded to cards, against the period before; below it what
+  recurs and what waits as of now. Dollars and lira are never added up.
 - **A company** (`/tenants/<id>`, sections in `?tab=`): what stands out, its
   messages and limits, WhatsApp accounts and numbers, members, plan and
   billing, tickets, support sessions, data requests, settings, audit log.

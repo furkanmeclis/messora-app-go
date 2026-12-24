@@ -63,6 +63,41 @@ async function assignPlan(page: Page, name: string) {
 }
 
 /**
+ * Gives the open company its own user limit through the dialog, keeps it as
+ * a template, then follows the plan again.
+ */
+async function ownLimits(page: Page) {
+    const users = page.getByTestId('own-limit-users');
+    await page.getByTestId('tenant-limits-edit').click();
+    await users.getByRole('switch').first().click();
+    await users
+        .getByRole('spinbutton')
+        .or(users.getByRole('textbox'))
+        .fill('7');
+    await page.getByLabel('Save as template').fill('E2E limits');
+    await page.getByTestId('limits-template-save').click();
+    await expect(page.getByText('Template saved.')).toBeVisible();
+    await page.getByTestId('limits-save').click();
+    await expect(page.getByTestId('limits-dialog')).toHaveCount(0);
+    await expect(page.getByTestId('tenant-limits-own')).toContainText('7');
+
+    await page.getByTestId('tenant-limits-edit').click();
+    await page.getByTestId('limits-clear').click();
+    await page.getByTestId('limits-template').click();
+    await page.getByRole('option', { name: 'E2E limits' }).click();
+    await expect(users.getByRole('switch').first()).toBeChecked();
+    await page.getByTestId('limits-template-delete').click();
+    await page
+        .getByRole('alertdialog')
+        .getByRole('button', { name: 'Delete template' })
+        .click();
+    await expect(page.getByText('Template deleted.')).toBeVisible();
+    await page.getByTestId('limits-clear').click();
+    await page.getByTestId('limits-save').click();
+    await expect(page.getByTestId('tenant-limits-own')).toHaveCount(0);
+}
+
+/**
  * Opens beta's panel through read-only support access: at its own address
  * on Enterprise, at the shared app host on other plans. Paths are opened at the origin the panel opened on.
  */
@@ -157,9 +192,7 @@ test('the Meta rate card is read-only and published as JSON', async ({
 }) => {
     await signIn(page);
     await page.goto('/settings/meta-rates');
-    await expect(page.getByTestId('meta-rates-public')).toContainText(
-        '/api/v1/meta-rates',
-    );
+    await expect(page.locator('main h1').first()).toBeVisible();
     // No import on the workspace side.
     await expect(page.locator('input[type="file"]')).toHaveCount(0);
     await expect(page.getByText(/import it here/i)).toHaveCount(0);
@@ -173,7 +206,7 @@ test('the Meta rate card is read-only and published as JSON', async ({
     await anon.dispose();
 });
 
-test("own SMTP and AI keys appear only on beta's Enterprise plan", async ({
+test("the own SMTP server appears only on beta's Enterprise plan", async ({
     browser,
 }) => {
     test.skip(!process.env.E2E_ADMIN_URL, 'needs the admin host');
@@ -181,20 +214,14 @@ test("own SMTP and AI keys appear only on beta's Enterprise plan", async ({
     const page = await ctx.newPage();
     await signInAdmin(page);
 
-    // Growth: Messora's sender and Messora AI only.
+    // Growth: Messora's sender only; the page leads to the company page.
     await openBeta(page);
     await assignPlan(page, 'Growth');
     let panel = await supportPanel(page, ctx, PLATFORM.platformUrl);
     await panel.goto(PLATFORM.platformUrl + '/settings/email');
-    await expect(panel.getByTestId('email-mode')).toHaveAttribute(
-        'data-mode',
-        'platform',
-    );
-    await expect(panel.getByTestId('smtp-locked')).toBeVisible();
+    await expect(panel).toHaveURL(/\/settings#email$/);
+    await expect(panel.locator('#email')).toBeVisible();
     await expect(panel.locator('#smtp-host')).toHaveCount(0);
-    await panel.goto(PLATFORM.platformUrl + '/settings/ai/providers');
-    await expect(panel.getByTestId('system-ai')).toBeVisible();
-    await expect(panel.getByTestId('byo-locked')).toBeVisible();
     await panel.goto(PLATFORM.platformUrl + '/settings/plan');
     await expect(panel.getByTestId('plan-name')).toHaveAttribute(
         'data-plan',
@@ -202,17 +229,14 @@ test("own SMTP and AI keys appear only on beta's Enterprise plan", async ({
     );
     await panel.close();
 
-    // Enterprise: the company's own server and keys, at its own address
+    // Enterprise: the company's own server, at its own address
     // (beta stays on Enterprise: tenant-hosts.spec.ts visits that address).
     await page.reload();
+    await ownLimits(page);
     await assignPlan(page, 'Enterprise');
     panel = await supportPanel(page, ctx, workspaceUrl('beta'));
     await panel.goto(workspaceUrl('beta') + '/settings/email');
-    await expect(panel.getByTestId('smtp-locked')).toHaveCount(0);
     await expect(panel.locator('#smtp-host')).toBeVisible();
-    await panel.goto(workspaceUrl('beta') + '/settings/ai/providers');
-    await expect(panel.getByTestId('byo-locked')).toHaveCount(0);
-    await expect(panel.getByTestId('own-ai-keys')).toBeVisible();
     await panel.close();
 
     await ctx.close();

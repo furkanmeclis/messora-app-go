@@ -7,6 +7,7 @@ import { MyRequests } from './my-requests';
 import { TEMPLATE_STATUSES } from '@/lib/templates';
 import { getT } from '@/i18n/server';
 import { PageHeading } from '../panel-header';
+import { templateDepartments } from './departments';
 import {
     NewTemplateButton,
     SyncTemplatesButton,
@@ -50,22 +51,7 @@ export default async function TemplatesPage({
             .then((r) => r.data.slice(0, 10))
             .catch(() => [] as Schemas['ApprovalRequest'][]),
         // Departments mode: managers open templates to departments.
-        can(me, 'departments.manage')
-            ? api<Schemas['DepartmentSettings']>('/departments/settings')
-                  .then((s) =>
-                      s.data.mode
-                          ? api<Schemas['Department'][]>('/departments').then(
-                                (r) =>
-                                    r.data.map((d) => ({
-                                        id: d.id,
-                                        code: d.code,
-                                        name: d.name,
-                                    })),
-                            )
-                          : [],
-                  )
-                  .catch(() => [] as Schemas['DepartmentRef'][])
-            : Promise.resolve([] as Schemas['DepartmentRef'][]),
+        templateDepartments(me),
     ]);
     // Without channels.read the accounts are known from the templates.
     const accountOptions =

@@ -8,7 +8,7 @@ import { SettingsHeading } from '../heading';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
-    return { title: t('consent.settings.tab') };
+    return { title: t('settingsNav.pages.consent.title') };
 }
 
 export default async function ConsentSettingsPage() {
@@ -19,7 +19,7 @@ export default async function ConsentSettingsPage() {
     return (
         <>
             <SettingsHeading page="consent" />
-            <div className="max-w-5xl">
+            <div className="max-w-3xl">
                 <ConsentForm
                     settings={settings}
                     readOnly={!can(me, 'settings.update')}

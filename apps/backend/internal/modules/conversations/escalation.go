@@ -22,7 +22,8 @@ const (
 	ReasonWindowClosed       Reason = "window_closed"
 	ReasonAIError            Reason = "ai_error"
 	ReasonManual             Reason = "manual"
-	// ReasonAIBudget: the company's monthly AI budget is used up.
+	// ReasonAIBudget is only in older records: a monthly AI budget was used
+	// up.
 	ReasonAIBudget Reason = "ai_budget"
 	// ReasonAICredits: the company's AI credits (Messora's keys) are used
 	// up.

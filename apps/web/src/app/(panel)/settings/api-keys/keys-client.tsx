@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useTransition } from 'react';
-import { Ban, Copy, KeyRound, Plus } from 'lucide-react';
+import { useMemo, useState, useTransition } from 'react';
+import { Ban, Copy, KeyRound, ListChecks, Plus, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { ClientDataTable } from '@/components/client-data-table';
 import { useConfirm } from '@/components/confirm';
@@ -13,32 +13,29 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
-import {
     Empty,
     EmptyDescription,
     EmptyHeader,
     EmptyMedia,
     EmptyTitle,
 } from '@/components/ui/empty';
-import {
-    Field,
-    FieldDescription,
-    FieldGroup,
-    FieldLabel,
-} from '@/components/ui/field';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NumberField } from '@/components/ui/number-field';
+import {
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetHeader,
+    SheetTitle,
+    SheetTrigger,
+} from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { useT } from '@/i18n/client';
+import type { MessageKey } from '@/i18n/translate';
+import { matchesQuery } from '@/lib/search-palette';
 import type { ActionResult, ApiKey, Schemas } from '@/lib/types';
 import { createApiKeyAction, revokeApiKeyAction } from '../../actions';
 import { HelpLink } from '@/components/help-link';
@@ -60,25 +57,29 @@ export function ApiBaseCard({ baseUrl }: { baseUrl: string }) {
             className="mb-4 grid gap-2 rounded-lg border bg-card p-4"
             data-testid="api-base"
         >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 id="api-base-title" className="text-sm font-medium">
-                    {t('apiKeys.base.title')}
-                </h2>
-                <Button size="sm" variant="outline" onClick={copy}>
+            <h2 id="api-base-title" className="text-sm font-medium">
+                {t('apiKeys.base.title')}
+            </h2>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
+                <code
+                    className="flex min-h-9 min-w-0 flex-1 items-center rounded-md border bg-muted/50 px-3 py-1.5 font-mono text-sm break-all select-all"
+                    data-testid="api-base-url"
+                >
+                    {baseUrl}
+                </code>
+                <Button
+                    variant="outline"
+                    className="h-9 shrink-0"
+                    onClick={copy}
+                >
                     <Copy /> {t('apiKeys.base.copy')}
                 </Button>
             </div>
-            <code
-                className="rounded bg-muted px-2 py-1 font-mono text-sm break-all select-all"
-                data-testid="api-base-url"
-            >
-                {baseUrl}
-            </code>
             <p className="text-xs text-muted-foreground">
                 {t('apiKeys.base.description')}
             </p>
             <p className="text-xs font-medium">{t('apiKeys.base.sample')}</p>
-            <pre className="overflow-x-auto rounded bg-muted px-2 py-1 font-mono text-xs">
+            <pre className="overflow-x-auto rounded-md bg-muted px-3 py-2 font-mono text-xs">
                 {`curl ${baseUrl}/api-keys/whoami \\\n  -H "Authorization: Bearer msk_live_…"`}
             </pre>
         </section>
@@ -238,55 +239,108 @@ export function ApiKeyTable({ keys }: { keys: ApiKey[] }) {
     );
 }
 
-export function CreateKeyDialog({
-    scopes,
-}: {
-    /** locked: the extension the scope needs, when it is not active. */
-    scopes: { key: string; description: string; locked?: string | null }[];
-}) {
+type Scope = {
+    key: string;
+    description: string;
+    /** The extension the scope needs, when it is not active. */
+    locked?: string | null;
+};
+
+/** The scopes by area (the part of the key before the dot), sorted by name. */
+function groupScopes(
+    scopes: Scope[],
+    areaName: (area: string) => string,
+    query: string,
+): { area: string; name: string; scopes: Scope[] }[] {
+    const by = new Map<string, Scope[]>();
+    for (const s of scopes) {
+        const area = s.key.split('.')[0]!;
+        if (!matchesQuery(query, s.key, s.description, areaName(area)))
+            continue;
+        by.set(area, [...(by.get(area) ?? []), s]);
+    }
+    return [...by]
+        .map(([area, list]) => ({ area, name: areaName(area), scopes: list }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The new key form in a side sheet: name, lifetime, then grouped scopes. */
+export function CreateKeyDialog({ scopes }: { scopes: Scope[] }) {
     const t = useT();
     const { guard } = useReauth();
     const [open, setOpen] = useState(false);
     const [idem, setIdem] = useState(newIdempotencyKey);
     const [pending, startTransition] = useTransition();
+    const [selected, setSelected] = useState<Set<string>>(new Set());
+    const [query, setQuery] = useState('');
     const [result, setResult] = useState<ActionResult<
         Schemas['ApiKeyCreated']
     > | null>(null);
     const created = result?.ok ? result.data : null;
+    const errors = result && !result.ok ? (result.fieldErrors ?? {}) : {};
+    const groups = useMemo(
+        () =>
+            groupScopes(
+                scopes,
+                (a) => {
+                    const key = `users.areas.${a}` as MessageKey;
+                    const name = t(key);
+                    return name === key ? a : name;
+                },
+                query,
+            ),
+        [scopes, query, t],
+    );
+    const toggle = (keys: string[], on: boolean) =>
+        setSelected((p) => {
+            const next = new Set(p);
+            for (const k of keys)
+                if (on) next.add(k);
+                else next.delete(k);
+            return next;
+        });
 
-    const submit = (form: FormData) =>
+    const submit = (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const form = new FormData(e.currentTarget);
+        form.set('idempotency_key', idem);
+        for (const k of selected) form.append('scopes', k);
         startTransition(async () => {
-            form.set('idempotency_key', idem);
             const r = await guard(() => createApiKeyAction(null, form));
             setResult(r);
             if (!r.ok) void notify(r);
         });
+    };
 
     return (
-        <Dialog
+        <Sheet
             open={open}
             onOpenChange={(o) => {
                 setOpen(o);
                 if (!o) {
                     setResult(null);
+                    setSelected(new Set());
+                    setQuery('');
                     setIdem(newIdempotencyKey());
                 }
             }}
         >
-            <DialogTrigger asChild>
+            <SheetTrigger asChild>
                 <Button shortcut="n">
                     <Plus /> {t('apiKeys.create.button')}
                 </Button>
-            </DialogTrigger>
-            <DialogContent className="max-h-[90svh] overflow-y-auto">
-                <DialogHeader>
-                    <DialogTitle>{t('apiKeys.create.title')}</DialogTitle>
-                    <DialogDescription>
+            </SheetTrigger>
+            <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-2xl">
+                <SheetHeader className="border-b pr-12">
+                    <SheetTitle className="text-lg font-semibold">
+                        {t('apiKeys.create.title')}
+                    </SheetTitle>
+                    <SheetDescription>
                         {t('apiKeys.create.description')}
-                    </DialogDescription>
-                </DialogHeader>
+                    </SheetDescription>
+                </SheetHeader>
                 {created ? (
-                    <div className="space-y-3 text-sm">
+                    <div className="space-y-3 p-4 text-sm sm:p-6">
                         <Alert>
                             <AlertDescription>
                                 {t('apiKeys.create.copyNow')}
@@ -323,88 +377,190 @@ export function CreateKeyDialog({
                         </Button>
                     </div>
                 ) : (
-                    <form action={submit} className="space-y-4">
-                        <FieldGroup>
-                            <TextField
-                                label={t('apiKeys.create.name')}
-                                name="name"
-                                required
-                                maxLength={100}
-                                placeholder={t(
-                                    'apiKeys.create.namePlaceholder',
-                                )}
-                                error={
-                                    result && !result.ok
-                                        ? result.fieldErrors?.name
-                                        : undefined
-                                }
-                            />
-                            <Field>
-                                <FieldLabel htmlFor="field-expires_in_days">
-                                    {t('apiKeys.create.expiresAfter')}
-                                </FieldLabel>
-                                <NumberField
-                                    id="field-expires_in_days"
-                                    name="expires_in_days"
-                                    min={1}
-                                    max={3650}
-                                    allowEmpty
+                    <form
+                        onSubmit={submit}
+                        className="flex min-h-0 flex-1 flex-col"
+                    >
+                        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
+                            <div className="grid items-start gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
+                                <TextField
+                                    label={t('apiKeys.create.name')}
+                                    name="name"
+                                    required
+                                    autoFocus
+                                    maxLength={100}
+                                    placeholder={t(
+                                        'apiKeys.create.namePlaceholder',
+                                    )}
+                                    error={errors.name}
                                 />
-                                <FieldDescription>
-                                    {t('apiKeys.create.expiresHint')}
-                                </FieldDescription>
-                            </Field>
-                            <fieldset className="space-y-2">
-                                <legend className="mb-2 text-sm font-medium">
+                                <Field>
+                                    <FieldLabel htmlFor="field-expires_in_days">
+                                        {t('apiKeys.create.expiresAfter')}
+                                    </FieldLabel>
+                                    <NumberField
+                                        id="field-expires_in_days"
+                                        name="expires_in_days"
+                                        min={1}
+                                        max={3650}
+                                        allowEmpty
+                                    />
+                                    <FieldDescription>
+                                        {t('apiKeys.create.expiresHint')}
+                                    </FieldDescription>
+                                </Field>
+                            </div>
+                            <fieldset className="space-y-3">
+                                <legend className="mb-3 text-sm font-medium">
                                     {t('apiKeys.create.scopes')}
                                 </legend>
-                                {scopes.map((s) => (
-                                    <div
-                                        key={s.key}
-                                        className="flex items-start gap-2"
-                                    >
-                                        <Checkbox
-                                            id={`scope-${s.key}`}
-                                            name="scopes"
-                                            value={s.key}
-                                            disabled={!!s.locked}
+                                <div className="flex flex-wrap items-center gap-3">
+                                    <div className="relative min-w-0 flex-1">
+                                        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                                        <Input
+                                            type="search"
+                                            className="pl-9"
+                                            placeholder={t(
+                                                'apiKeys.create.search',
+                                            )}
+                                            aria-label={t(
+                                                'apiKeys.create.search',
+                                            )}
+                                            value={query}
+                                            onChange={(e) =>
+                                                setQuery(e.target.value)
+                                            }
                                         />
-                                        <Label
-                                            htmlFor={`scope-${s.key}`}
-                                            className="grid gap-0.5 font-normal"
-                                        >
-                                            <span className="font-mono text-xs">
-                                                {s.key}
-                                            </span>
-                                            {s.description !== s.key && (
-                                                <span className="text-xs text-muted-foreground">
-                                                    {s.description}
-                                                </span>
-                                            )}
-                                            {s.locked && (
-                                                <span className="text-xs text-amber-700 dark:text-amber-400">
-                                                    {t(
-                                                        'apiKeys.requiresExtension',
-                                                        { extension: s.locked },
-                                                    )}
-                                                </span>
-                                            )}
-                                        </Label>
                                     </div>
+                                    <Badge
+                                        variant={
+                                            selected.size
+                                                ? 'secondary'
+                                                : 'outline'
+                                        }
+                                        className="gap-1"
+                                    >
+                                        <ListChecks className="size-3.5" />
+                                        {t('apiKeys.create.selectedCount', {
+                                            count: selected.size,
+                                        })}
+                                    </Badge>
+                                </div>
+                                {errors.scopes && (
+                                    <p
+                                        role="alert"
+                                        className="text-sm text-destructive"
+                                    >
+                                        {errors.scopes}
+                                    </p>
+                                )}
+                                {groups.length === 0 && (
+                                    <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+                                        {t('table.noMatch')}
+                                    </p>
+                                )}
+                                {groups.map((g) => (
+                                    <ScopeGroup
+                                        key={g.area}
+                                        {...g}
+                                        selected={selected}
+                                        onToggle={toggle}
+                                    />
                                 ))}
                             </fieldset>
-                        </FieldGroup>
-                        <Button
-                            type="submit"
-                            className="w-full"
-                            disabled={pending}
-                        >
-                            {pending && <Spinner />}{' '}
-                            {t('apiKeys.create.button')}
-                        </Button>
+                        </div>
+                        <footer className="flex justify-end gap-2 border-t bg-muted/30 p-4">
+                            <Button
+                                type="submit"
+                                disabled={pending || selected.size === 0}
+                            >
+                                {pending && <Spinner />}{' '}
+                                {t('apiKeys.create.button')}
+                            </Button>
+                        </footer>
                     </form>
                 )}
-            </DialogContent>
-        </Dialog>
+            </SheetContent>
+        </Sheet>
+    );
+}
+
+function ScopeGroup({
+    area,
+    name,
+    scopes,
+    selected,
+    onToggle,
+}: {
+    area: string;
+    name: string;
+    scopes: Scope[];
+    selected: Set<string>;
+    onToggle: (keys: string[], on: boolean) => void;
+}) {
+    const t = useT();
+    const open = scopes.filter((s) => !s.locked).map((s) => s.key);
+    const on = open.filter((k) => selected.has(k)).length;
+    return (
+        <section
+            className="overflow-hidden rounded-xl border bg-card"
+            data-testid={`scope-group-${area}`}
+        >
+            <header className="flex items-center gap-3 border-b bg-muted/30 px-4 py-2.5">
+                <Checkbox
+                    checked={
+                        on === 0
+                            ? false
+                            : on === open.length
+                              ? true
+                              : 'indeterminate'
+                    }
+                    disabled={open.length === 0}
+                    aria-label={`${t('webhooks.form.selectAll')}: ${name}`}
+                    onCheckedChange={() => onToggle(open, on < open.length)}
+                />
+                <h3 className="flex-1 text-sm font-semibold">{name}</h3>
+                <span className="text-xs text-muted-foreground tabular-nums">
+                    {t('webhooks.form.groupCount', {
+                        selected: on,
+                        total: scopes.length,
+                    })}
+                </span>
+            </header>
+            <ul className="divide-y">
+                {scopes.map((s) => (
+                    <li
+                        key={s.key}
+                        className="flex items-start gap-3 px-4 py-2.5"
+                    >
+                        <Checkbox
+                            id={`scope-${s.key}`}
+                            className="mt-0.5"
+                            checked={selected.has(s.key)}
+                            disabled={!!s.locked}
+                            onCheckedChange={(v) => onToggle([s.key], !!v)}
+                        />
+                        <Label
+                            htmlFor={`scope-${s.key}`}
+                            className="grid min-w-0 flex-1 gap-0.5 font-normal"
+                        >
+                            {s.description !== s.key && (
+                                <span className="text-sm">{s.description}</span>
+                            )}
+                            <span className="font-mono text-xs text-muted-foreground">
+                                {s.key}
+                            </span>
+                            {s.locked && (
+                                <span className="text-xs text-amber-700 dark:text-amber-400">
+                                    {t('apiKeys.requiresExtension', {
+                                        extension: s.locked,
+                                    })}
+                                </span>
+                            )}
+                        </Label>
+                    </li>
+                ))}
+            </ul>
+        </section>
     );
 }

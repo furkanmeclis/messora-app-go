@@ -133,6 +133,7 @@ const departments: Messages['departments'] = {
         threshold: 'Affidabilità dell’IA',
         thresholdHint: 'Sotto questo valore decide il metodo successivo.',
         saved: 'Instradamento salvato.',
+        noRules: 'Ancora nessuna regola: questo passaggio non assegna nulla.',
     },
     classifier: {
         title: 'Classificatore esterno',
@@ -165,6 +166,11 @@ const departments: Messages['departments'] = {
         calls: 'Chiamate recenti',
         noCalls: 'Nessuna chiamata per ora.',
         saved: 'Classificatore salvato.',
+        connection: 'Connessione',
+        codesHint: 'Il tuo servizio risponde con uno di questi.',
+        sendFieldsHint: 'Chiavi dei campi, separate da virgole.',
+        time: 'Ora',
+        result: 'Risultato',
     },
     inbox: {
         all: 'Tutti i miei reparti',
@@ -194,6 +200,8 @@ const departments: Messages['departments'] = {
         note: 'Nota per il reparto',
         submit: 'Trasferisci',
         done: 'Trasferita a {name}.',
+        hint: 'Scegli chi continua con {name}.',
+        noTarget: 'Non c’è un altro reparto.',
     },
     status: {
         title: 'Il mio stato',
@@ -243,6 +251,51 @@ const departments: Messages['departments'] = {
         pending: '{pending} ancora in assegnazione in background.',
         done: 'I reparti sono attivi.',
         openDepartments: 'Apri i reparti',
+    },
+    newHint: 'I membri si aggiungono nel passaggio successivo.',
+    noDepartmentsHint: 'Crea il primo e aggiungi le persone che vi rispondono.',
+    noArchived: 'Nessun reparto archiviato.',
+    tabs: 'Pagine del reparto',
+    tabSettings: 'Impostazioni',
+    settingsHint: 'Regole valide per tutti i reparti.',
+    setupDone:
+        'La configurazione è completata. Puoi ripeterla in qualsiasi momento.',
+    assignmentShort: {
+        pool: 'Coda condivisa',
+        round_robin: 'A turno',
+        least_busy: 'Meno occupato',
+    },
+    assignmentHint: {
+        pool: 'Le conversazioni attendono che un membro le prenda.',
+        round_robin: 'Ogni conversazione va al prossimo membro disponibile.',
+        least_busy: 'Va al membro disponibile con meno conversazioni aperte.',
+    },
+    noMembers: 'Ancora nessun membro',
+    noMembersHint:
+        'Senza membri nessuno vede le conversazioni che arrivano qui.',
+    memberAdded: '{name} aggiunto.',
+    memberRemoved: '{name} rimosso.',
+    removeConfirm: 'Rimuovere {name} dal reparto?',
+    removeConfirmHint:
+        'Non vedrà più le conversazioni del reparto. Potrai aggiungerla di nuovo.',
+    removeNamed: 'Rimuovi {name}',
+    roleOf: 'Ruolo di {name}',
+    openCount: '{count} aperte',
+    searchPeople: 'Cerca persone',
+    everyoneIn: 'Tutti nella tua azienda sono già membri.',
+    everyoneInHint:
+        'Invita prima qualcuno in azienda. Comparirà qui quando accetta l’invito.',
+    everyoneInAsk:
+        'Chiedi a un proprietario o a un amministratore di invitare qualcuno.',
+    inviteTeam: 'Apri Utenti',
+    facts: {
+        title: 'In breve',
+        available: 'Disponibili ora',
+        availableOf: '{available} membri su {total}',
+        open: 'Conversazioni aperte dei membri',
+        noLimit: 'Nessun limite',
+        always: 'A tutte le ore',
+        change: 'Modifica impostazioni',
     },
 };
 export default departments;

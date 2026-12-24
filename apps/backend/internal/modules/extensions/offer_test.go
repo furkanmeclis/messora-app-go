@@ -158,23 +158,6 @@ func TestDependents(t *testing.T) {
 	}
 }
 
-// A built-in is in the Market only while the platform switches it needs
-// are on (preflight F-18); without a switch reader every one is.
-func TestFlagsOn(t *testing.T) {
-	on := map[string]bool{"mcp_server": true}
-	s := &Service{flag: func(_ context.Context, k string) bool { return on[k] }}
-	ctx := context.Background()
-	for key, want := range map[string]bool{"public-api": true, "mcp": true, "mcp-inbox": true, "ai-assistant": false, "ecommerce-starter": true} {
-		if got := s.flagsOn(ctx, key); got != want {
-			t.Errorf("%s = %v", key, got)
-		}
-	}
-	on["mcp_server"] = false
-	if s.flagsOn(ctx, "mcp") || !(&Service{}).flagsOn(ctx, "mcp") {
-		t.Fatal("mcp with the switch off, or without a reader")
-	}
-}
-
 // The Market degrades when the plan cannot be read (as before the
 // matrix): every offer is the manifest's default and no plan is named;
 // installing reads the plan again and fails closed.

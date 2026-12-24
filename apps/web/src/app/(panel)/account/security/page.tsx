@@ -1,6 +1,11 @@
 import type { Metadata } from 'next';
-import { KeyRound, Laptop, ShieldAlert } from 'lucide-react';
-import { SecurityScore } from './security-score';
+import {
+    Fingerprint,
+    Laptop,
+    ShieldAlert,
+    ShieldCheck,
+    type LucideIcon,
+} from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
     Card,
@@ -13,8 +18,9 @@ import { getT } from '@/i18n/server';
 import { api } from '@/lib/server/api';
 import { requireMe } from '@/lib/server/auth';
 import type { SessionInfo } from '@/lib/types';
+import { cn } from '@/lib/utils';
 import { PageHeading } from '../../panel-header';
-import { PasswordForm } from './password-form';
+import { PasswordCard } from './password-form';
 import { SessionList } from './session-list';
 import { DeviceList } from './device-list';
 import { TwoFactorCard } from './two-factor';
@@ -78,81 +84,55 @@ export default async function SecurityPage({
                     </AlertDescription>
                 </Alert>
             )}
-            {!me.mfa_required && (
-                <SecurityScore
-                    mfa={me.user.mfa_enabled}
-                    sessions={sessions.length}
-                    title={t('account.security.score')}
-                    levels={{
-                        strong: t('account.security.scoreLevels.strong'),
-                        fair: t('account.security.scoreLevels.fair'),
-                        weak: t('account.security.scoreLevels.weak'),
-                    }}
-                    checks={[
-                        {
-                            ok: me.user.mfa_enabled,
-                            label: me.user.mfa_enabled
-                                ? t('account.security.checks.twoFactor')
-                                : t('account.security.checks.twoFactorOff'),
-                            href: '#two-factor',
-                        },
-                        {
-                            ok: sessions.length <= 1,
-                            label:
-                                sessions.length <= 1
-                                    ? t('account.security.checks.sessions')
-                                    : t(
-                                          'account.security.checks.sessionsMany',
-                                          {
-                                              count: sessions.length,
-                                          },
-                                      ),
-                            href: '#sessions',
-                        },
-                    ]}
-                />
-            )}
-            <div className="grid items-start gap-6 xl:grid-cols-2">
+            <div className="grid max-w-4xl gap-6">
+                {!me.mfa_required && (
+                    <Overview
+                        items={[
+                            {
+                                href: '#two-factor',
+                                icon: ShieldCheck,
+                                label: t('account.twoFactor.title'),
+                                value: me.user.mfa_enabled
+                                    ? t('account.twoFactor.on')
+                                    : t('account.twoFactor.off'),
+                                warn: !me.user.mfa_enabled,
+                            },
+                            {
+                                href: '#passkeys',
+                                icon: Fingerprint,
+                                label: t('signin.passkeys.title'),
+                                value: String(passkeys.length),
+                            },
+                            {
+                                href: '#sessions',
+                                icon: Laptop,
+                                label: t('account.security.signedIn'),
+                                value: String(browsers.length + devices.length),
+                            },
+                        ]}
+                    />
+                )}
                 <TwoFactorCard
                     enabled={me.user.mfa_enabled}
                     required={me.mfa_required}
                 />
                 {!me.mfa_required && (
-                    <WorkspacePasskeys
-                        passkeys={passkeys}
-                        available={caps?.passkeys ?? false}
-                        base={baseDomain()}
-                    />
+                    <>
+                        <WorkspacePasskeys
+                            passkeys={passkeys}
+                            available={caps?.passkeys ?? false}
+                            base={baseDomain()}
+                        />
+                        <PasswordCard />
+                        <LinkedAccountsCard
+                            providers={providers}
+                            identities={identities}
+                            linked={linked}
+                        />
+                    </>
                 )}
                 {!me.mfa_required && (
-                    <LinkedAccountsCard
-                        providers={providers}
-                        identities={identities}
-                        linked={linked}
-                    />
-                )}
-                {!me.mfa_required && (
-                    <Card id="password" className="scroll-mt-20">
-                        <CardHeader className="flex flex-row items-start gap-4">
-                            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                                <KeyRound className="size-5" />
-                            </span>
-                            <div className="space-y-1.5">
-                                <CardTitle>
-                                    {t('account.password.title')}
-                                </CardTitle>
-                                <CardDescription>
-                                    {t('account.password.description')}
-                                </CardDescription>
-                            </div>
-                        </CardHeader>
-                        <CardContent>
-                            <PasswordForm />
-                        </CardContent>
-                    </Card>
-                )}
-                {!me.mfa_required && (
-                    <Card id="sessions" className="scroll-mt-20 xl:col-span-2">
+                    <Card id="sessions" className="scroll-mt-20">
                         <span id="devices" className="block scroll-mt-20" />
                         <CardHeader className="flex flex-row items-start gap-4">
                             <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
@@ -189,5 +169,51 @@ export default async function SecurityPage({
                 )}
             </div>
         </>
+    );
+}
+
+/** The state of the account's protection at a glance, as links to it. */
+function Overview({
+    items,
+}: {
+    items: {
+        href: string;
+        icon: LucideIcon;
+        label: string;
+        value: string;
+        warn?: boolean;
+    }[];
+}) {
+    return (
+        <ul className="grid divide-y rounded-2xl border bg-card shadow-xs sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            {items.map(({ href, icon: Icon, label, value, warn }) => (
+                <li key={href}>
+                    <a
+                        href={href}
+                        className="flex items-center gap-3 rounded-2xl p-4 transition-colors hover:bg-accent/50"
+                    >
+                        <Icon
+                            className={cn(
+                                'size-5 shrink-0 text-muted-foreground',
+                                warn && 'text-warning',
+                            )}
+                        />
+                        <span className="min-w-0">
+                            <span className="block text-xs text-muted-foreground">
+                                {label}
+                            </span>
+                            <span
+                                className={cn(
+                                    'block text-sm font-semibold',
+                                    warn && 'text-warning',
+                                )}
+                            >
+                                {value}
+                            </span>
+                        </span>
+                    </a>
+                </li>
+            ))}
+        </ul>
     );
 }

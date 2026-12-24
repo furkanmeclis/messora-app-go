@@ -125,21 +125,18 @@ test('the contacts list filters contacts the AI created', async () => {
     await expect(row.getByTestId('contact-ai-badge')).toHaveText('AI');
 });
 
-test('the AI usage page renders the KPIs, the daily cost and the breakdowns', async () => {
+test('the AI usage page shows the credits and the breakdowns, no model or cost', async () => {
     await page.goto('/settings/ai/usage');
     await expect(
         page.getByRole('link', { name: 'Usage', exact: true }),
     ).toBeVisible();
     const usage = page.getByRole('main').getByTestId('ai-usage');
-    await expect(
-        usage.getByRole('heading', { name: 'AI usage' }),
-    ).toBeVisible();
+    await expect(page.locator('main h1').first()).toHaveText('AI usage');
     await expect(usage.getByTestId('ai-usage-requests')).toContainText(/\d/);
-    await expect(usage.getByTestId('ai-usage-cost')).toContainText('$');
-    await expect(usage.getByTestId('ai-usage-chart')).toBeVisible();
-    await expect(
-        usage.getByTestId('ai-usage-by-model').getByText('fake/fake-small'),
-    ).toBeVisible();
+    await expect(usage.getByTestId('ai-usage-credits')).toContainText(/\d/);
+    await expect(usage.getByTestId('ai-usage-credits-chart')).toBeVisible();
+    await expect(usage).not.toContainText('fake-small');
+    await expect(usage).not.toContainText('$');
     await expect(
         usage
             .getByTestId('ai-usage-by-campaign')
@@ -150,5 +147,5 @@ test('the AI usage page renders the KPIs, the daily cost and the breakdowns', as
     ).toBeVisible();
     await page.getByRole('radio', { name: 'Last 7 days' }).click();
     await expect(page).toHaveURL(/range=7/);
-    await expect(usage.getByTestId('ai-usage-chart')).toBeVisible();
+    await expect(usage.getByTestId('ai-usage-credits-chart')).toBeVisible();
 });

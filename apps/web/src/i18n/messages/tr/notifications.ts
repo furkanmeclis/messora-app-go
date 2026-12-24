@@ -95,21 +95,25 @@ const notifications: Messages['notifications'] = {
     off: 'kapalı',
     prefs: {
         title: 'Bildirimler',
-        description:
-            'Hangi olayların size nasıl ulaşacağını seçin: panelde, tarayıcınızda ya da Messora mobil uygulamasında anlık bildirim olarak veya e-postayla.',
-        matrix: 'Olaylar',
+        description: 'Hangi olaydan nerede haberdar olacağınızı seçin.',
+        matrix: 'Neyi, nerede almak istersiniz?',
+        event: 'Olay',
         matrixHint:
             'Seçimleriniz yalnızca bu çalışma alanında geçerlidir. Değiştirmediğiniz her şey çalışma alanının varsayılanını izler.',
         saved: 'Bildirim ayarları kaydedildi.',
         save: 'Kaydet',
         reset: 'Çalışma alanı varsayılanlarını kullan',
         digest: {
-            title: 'E-posta gönderimi',
-            hint: 'Her e-postayı hemen gönderin ya da bir özette toplayın.',
+            title: 'E-postalar ne sıklıkta gelsin?',
+            hint: 'Yukarıda E-posta sütununda açtığınız olaylar için geçerlidir. Panel ve anlık bildirimleri etkilemez.',
             immediate: 'Hemen',
-            hourly: 'Saatlik özet',
-            daily: 'Günlük özet (08:00)',
-            default: 'Çalışma alanı varsayılanı ({value})',
+            hourly: 'Saatte bir',
+            daily: 'Günde bir',
+            immediateHint: 'Her olay için ayrı bir e-posta.',
+            hourlyHint: 'Son bir saatin olayları tek e-postada.',
+            dailyHint: 'Günün olayları her sabah 08:00’de tek e-postada.',
+            none: 'Yukarıda e-postayla gelen bir olay seçmediniz; bu yüzden e-posta gönderilmez.',
+            default: 'Firma varsayılanı',
         },
         quiet: {
             title: 'Sessiz saatler',
@@ -188,6 +192,12 @@ const notifications: Messages['notifications'] = {
         tokenUnset: 'Kayıtlı erişim anahtarı yok.',
         clearToken: 'Erişim anahtarını kaldır',
         saved: 'Mobil bildirim ayarları kaydedildi.',
+    },
+    platformPage: {
+        nav: 'Bildirim ve e-posta',
+        title: 'Bildirim ayarları',
+        description:
+            'Messora’nın insanlara ulaştığı üç yol: e-posta, tarayıcı ve mobil uygulama.',
     },
 };
 

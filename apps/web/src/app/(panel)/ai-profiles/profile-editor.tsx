@@ -22,15 +22,12 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
-import { Textarea } from '@/components/ui/textarea';
+import { InstructionsField } from '@/components/editor/instructions-field';
 import { useLocale, useT } from '@/i18n/client';
 import { intlLocale } from '@/i18n/config';
 import { estimateTokens, parseIntents } from '@/lib/ai';
-import { ownModelLabel, usableProviders } from '@/lib/ai-model';
 import type { Schemas } from '@/lib/types';
 import { Row, Section } from '../settings/section';
-import { ProviderModelPicker } from '../settings/ai/model-picker';
-import { SystemAINotice } from '../settings/ai/system-ai';
 import { deleteProfileAction, saveProfileAction } from './actions';
 import type { EditorData } from './editor-data';
 import { TestConsole } from './test-console';
@@ -68,13 +65,13 @@ const CONTACT_FIELDS = [
     'var5',
 ];
 
-function fromProfile(p: Profile | null): Required<ProfileInput> {
+function fromProfile(
+    p: Profile | null,
+): Required<Omit<ProfileInput, 'provider_id' | 'model'>> {
     return {
         name: p?.name ?? '',
         phone_number_id: p?.phone_number_id ?? null,
         system_prompt: p?.system_prompt ?? '',
-        provider_id: p?.provider_id ?? null,
-        model: p?.model ?? null,
         auto_reply: p?.auto_reply ?? false,
         handoff: p?.handoff ?? {
             on_request: true,
@@ -116,11 +113,6 @@ export function ProfileEditor({
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [saving, start] = useTransition();
     const readOnly = !canManage;
-    const usable = usableProviders(data.providers, data.byo);
-    const companyModel = ownModelLabel(usable, {
-        provider_id: data.settings.default_provider_id,
-        model: data.settings.default_model,
-    });
     const saved = useMemo(() => fromProfile(profile), [profile]);
     const dirty =
         JSON.stringify({
@@ -286,46 +278,6 @@ export function ProfileEditor({
                                 {err('phone_number_id')}
                             </Row>
                         </div>
-                        <Row
-                            label={t('ai.profiles.model')}
-                            hint={
-                                usable.length === 0 || v.provider_id
-                                    ? undefined
-                                    : t('ai.settings.defaultModelHint')
-                            }
-                        >
-                            {usable.length > 0 ? (
-                                <ProviderModelPicker
-                                    idPrefix="ai-profile"
-                                    providers={data.providers}
-                                    models={data.models}
-                                    providerId={v.provider_id}
-                                    model={v.model ?? ''}
-                                    noneLabel={
-                                        companyModel
-                                            ? `${t('ai.profiles.companyDefault')} (${companyModel})`
-                                            : t('ai.system.default')
-                                    }
-                                    disabled={readOnly}
-                                    onChange={(p, m) =>
-                                        setV({
-                                            ...v,
-                                            provider_id: p,
-                                            model: m ? m : null,
-                                        })
-                                    }
-                                />
-                            ) : (
-                                <SystemAINotice
-                                    available={
-                                        data.settings.system_ai_available
-                                    }
-                                    byo={data.byo}
-                                    canManage={canManage}
-                                />
-                            )}
-                            {err('provider_id') ?? err('model')}
-                        </Row>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <label className="flex items-start justify-between gap-4">
                                 <span>
@@ -381,16 +333,15 @@ export function ProfileEditor({
                         title={t('ai.profiles.systemPrompt')}
                         description={t('ai.profiles.systemPromptHint')}
                     >
-                        <Textarea
+                        <InstructionsField
                             id="ai-profile-prompt"
-                            aria-label={t('ai.profiles.systemPrompt')}
+                            label={t('ai.profiles.systemPrompt')}
                             value={v.system_prompt}
                             maxLength={100000}
                             disabled={readOnly}
-                            onChange={(e) =>
-                                setV({ ...v, system_prompt: e.target.value })
+                            onChange={(system_prompt) =>
+                                setV((cur) => ({ ...cur, system_prompt }))
                             }
-                            className="min-h-96 font-mono text-sm leading-relaxed"
                         />
                         <div className="flex justify-between text-xs text-muted-foreground">
                             <span>{err('system_prompt')}</span>

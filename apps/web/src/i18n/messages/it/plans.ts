@@ -239,10 +239,6 @@ const plans: Messages['plans'] = {
         ownFallback:
             'Finché nessuna delle Sue chiavi è scelta, o se la chiave scelta è disattivata, viene usata Messora AI e vengono conteggiati i crediti IA.',
     },
-    metaRates: {
-        publicJson:
-            'Il listino attuale è pubblicato anche in JSON (senza accesso): {url}',
-    },
     gate: {
         apiKeys:
             'L’API pubblica non fa parte del Suo piano. Le chiavi API richiedono il piano Growth o superiore.',
@@ -253,7 +249,6 @@ const plans: Messages['plans'] = {
             plans: 'Piani',
             planRequests: 'Richieste di piano',
             aiKeys: 'Chiavi IA',
-            email: 'Mittente e-mail',
         },
         plans: {
             title: 'Piani',
@@ -293,10 +288,6 @@ const plans: Messages['plans'] = {
             description:
                 'Il piano dell’azienda, il suo utilizzo e i crediti IA.',
             plan: 'Piano',
-            overrides: 'Limiti propri (JSON)',
-            overridesHint:
-                'Limiti e funzionalità che sostituiscono quelli del piano per questa azienda, ad es. {"users": 50, "features": {"custom_smtp": true}}. Vuoto o {} = quelli del piano.',
-            overridesInvalid: 'Le personalizzazioni non sono valide: {error}',
             assign: 'Salva piano',
             assigned: 'Piano salvato.',
             downgradeHint:
@@ -323,11 +314,49 @@ const plans: Messages['plans'] = {
             granted_: 'Crediti concessi.',
             submitGrant: 'Concedi',
         },
+        limits: {
+            title: 'Limiti propri',
+            description:
+                'Limiti e funzionalità che sostituiscono quelli del piano per questa azienda.',
+            none: 'Nessun limite proprio. Valgono i valori del piano.',
+            edit: 'Modifica',
+            dialogHint:
+                'Una riga attivata sostituisce il valore del piano. Una riga disattivata segue il piano.',
+            limitsTab: 'Limiti',
+            template: 'Modello',
+            pickTemplate: 'Compila da un modello',
+            noTemplates: 'Ancora nessun modello',
+            templateName: 'Nome del modello',
+            saveTemplate: 'Salva come modello',
+            updateTemplate: 'Aggiorna modello',
+            deleteTemplate: 'Elimina modello',
+            deleteConfirm:
+                'Eliminare {name}? I limiti delle aziende compilate con questo modello non cambiano.',
+            templateHint:
+                'Il modello viene copiato nell’azienda. Modificarlo in seguito non cambia le aziende.',
+            templateSaved: 'Modello salvato.',
+            templateDeleted: 'Modello eliminato.',
+            planValue: 'Nel piano: {value}',
+            useOwn: '{name}: valore proprio',
+            asPlanOn: 'Nel piano: attivo',
+            asPlanOff: 'Nel piano: non attivo',
+            plan: 'Piano',
+            on: 'Sì',
+            off: 'No',
+            clear: 'Riporta tutto al piano',
+            save: 'Salva limiti',
+            saved: 'Limiti propri salvati.',
+            count: '{count} valori propri',
+            needPlan: 'Assegna prima un piano all’azienda.',
+        },
         tenants: { plan: 'Piano' },
         aiKeys: {
             title: 'Chiavi IA',
             description:
-                'Le chiavi dei fornitori di Messora. Le aziende le usano per impostazione predefinita e pagano con i crediti IA.',
+                'Le chiavi dei fornitori di Messora. L’IA di tutte le aziende funziona sempre con queste chiavi e si paga con i crediti IA.',
+            alwaysTitle: 'L’IA usa sempre la chiave della piattaforma',
+            alwaysHint:
+                'Le aziende non possono scegliere fornitore, modello o chiave, né collegarne una propria. Si usa la chiave predefinita scelta qui sotto.',
             add: 'Aggiungi chiave',
             kind: 'Fornitore',
             name: 'Nome',
@@ -340,16 +369,16 @@ const plans: Messages['plans'] = {
             tested: 'Verificata: {status}',
             remove: 'Rimuovi',
             removeConfirm:
-                'Rimuovere la chiave {name} di Messora? Le aziende senza una propria chiave perdono l’IA per questo fornitore.',
+                'Rimuovere la chiave {name} di Messora? L’IA che usa questa chiave si ferma finché non si sceglie un’altra chiave predefinita.',
             removed: 'Chiave rimossa.',
             saved: 'Chiave salvata.',
             empty: 'Ancora nessuna chiave.',
             lastCheck: 'Ultima verifica {date}',
             kindsHint:
-                'DeepSeek non è disponibile qui: solo un’azienda può collegare una propria chiave DeepSeek.',
+                'DeepSeek non è disponibile: l’elenco pubblicato dei sub-responsabili non lo consente per la chiave della piattaforma.',
             refusedTitle: 'Le chiavi DeepSeek non possono servire Messora AI',
             refusedHint:
-                '{name}: secondo l’elenco pubblicato dei sub-responsabili, i dati delle aziende arrivano a DeepSeek solo con una loro chiave. Questa chiave non viene mai usata. La rimuova e scelga un’altra chiave predefinita se lo era.',
+                '{name}: l’elenco pubblicato dei sub-responsabili non consente DeepSeek per la chiave della piattaforma, quindi questa chiave non viene mai usata. La rimuova e scelga un’altra chiave predefinita se lo era.',
             creditsTitle: 'Crediti IA e modello predefinito',
             creditsHint:
                 'Crediti addebitati per chiamata = costo secondo il listino della piattaforma (USD) × ricarico ÷ USD per credito, arrotondato per eccesso a 0,001 crediti. Un modello senza prezzo costa l’importo fisso per ogni chiamata riuscita.',
@@ -359,7 +388,7 @@ const plans: Messages['plans'] = {
             defaultProvider: 'Chiave predefinita',
             defaultModel: 'Modello predefinito',
             defaultHint:
-                'Messora AI: ogni spazio di lavoro che non usa una propria chiave IA funziona con questa chiave e questo modello. Senza di essi la sua IA non funziona. Gli spazi di lavoro non vedono mai quali sono.',
+                'Tutti gli spazi di lavoro funzionano con questa chiave e questo modello. Senza di essi l’IA non funziona. Gli spazi di lavoro non vedono mai quali sono.',
             none: 'Nessuno',
             settingsSaved: 'Impostazioni IA salvate.',
             example: 'Esempio: una chiamata da $0.002 = {credits} crediti.',
@@ -391,7 +420,6 @@ const plans: Messages['plans'] = {
             testTo: 'Invia un’e-mail di prova a',
             test: 'Invia prova',
             testSent: 'E-mail di prova inviata.',
-            replyTo: 'Indirizzo di risposta (impostazioni della piattaforma)',
         },
         requests: {
             title: 'Richieste di piano',

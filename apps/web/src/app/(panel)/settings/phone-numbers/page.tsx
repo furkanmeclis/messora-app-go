@@ -8,17 +8,17 @@ import {
 } from '@/components/ui/card';
 import { api } from '@/lib/server/api';
 import { can, requirePermission } from '@/lib/server/auth';
-import Link from 'next/link';
-import { ArrowRight, Webhook } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import type { PhoneNumber, Schemas, WhatsAppAccount } from '@/lib/types';
+import type {
+    MetaConnection,
+    PhoneNumber,
+    Schemas,
+    WhatsAppAccount,
+} from '@/lib/types';
 import { getT } from '@/i18n/server';
 import { PageHeading } from '../../panel-header';
-import {
-    AccountList,
-    ConnectAccountDialog,
-    PhoneNumberTable,
-} from './channels-client';
+import { AccountList, PhoneNumberTable } from './channels-client';
 import { PhoneAppNumbers } from './phone-app';
 import { SendCapacity } from './send-capacity';
 
@@ -31,24 +31,30 @@ export default async function ChannelsPage() {
     const me = await requirePermission('channels.read');
     const manage = can(me, 'channels.manage');
     const t = await getT();
-    const [accounts, numbers, partnerNumbers, queue] = await Promise.all([
-        api<WhatsAppAccount[]>('/channels/accounts').then((r) => r.data),
-        api<PhoneNumber[]>('/channels/phone-numbers').then((r) => r.data),
-        // Notification mode belongs to providers (the partner feature);
-        // other workspaces get 403 and see no column.
-        can(me, 'partner.read')
-            ? api<Schemas['PartnerNumber'][]>('/partner/numbers')
-                  .then((r) => r.data)
-                  .catch(() => null)
-            : Promise.resolve(null),
-        // The send capacity of numbers with campaigns (it was on the home);
-        // the same permission as the campaigns it describes.
-        can(me, 'campaigns.read')
-            ? api<Schemas['CampaignQueueNumber'][]>('/campaigns/queue')
-                  .then((r) => r.data)
-                  .catch(() => [])
-            : Promise.resolve([]),
-    ]);
+    const [accounts, numbers, partnerNumbers, queue, connection] =
+        await Promise.all([
+            api<WhatsAppAccount[]>('/channels/accounts').then((r) => r.data),
+            api<PhoneNumber[]>('/channels/phone-numbers').then((r) => r.data),
+            // Notification mode belongs to providers (the partner feature);
+            // other workspaces get 403 and see no column.
+            can(me, 'partner.read')
+                ? api<Schemas['PartnerNumber'][]>('/partner/numbers')
+                      .then((r) => r.data)
+                      .catch(() => null)
+                : Promise.resolve(null),
+            // The send capacity of numbers with campaigns (it was on the home);
+            // the same permission as the campaigns it describes.
+            can(me, 'campaigns.read')
+                ? api<Schemas['CampaignQueueNumber'][]>('/campaigns/queue')
+                      .then((r) => r.data)
+                      .catch(() => [])
+                : Promise.resolve([]),
+            manage
+                ? api<MetaConnection>('/channels/meta-connection')
+                      .then((r) => r.data)
+                      .catch(() => null)
+                : Promise.resolve(null),
+        ]);
     const modes = partnerNumbers
         ? Object.fromEntries(
               partnerNumbers.map((n) => [n.id, n.notification_only]),
@@ -63,7 +69,19 @@ export default async function ChannelsPage() {
             <PageHeading
                 title={t('channels.title')}
                 description={t('channels.description')}
-                actions={manage ? <ConnectAccountDialog /> : undefined}
+                actions={
+                    manage ? (
+                        <Button asChild>
+                            {/* A full page load: that page has its own CSP. */}
+                            <a
+                                href="/settings/meta"
+                                data-testid="connect-account"
+                            >
+                                <Plus /> {t('channels.connect.open')}
+                            </a>
+                        </Button>
+                    ) : undefined
+                }
             />
             <div className="space-y-6">
                 <Card>
@@ -78,6 +96,7 @@ export default async function ChannelsPage() {
                             accounts={accounts}
                             numbers={numbers}
                             manage={manage}
+                            ownApp={connection?.own_app_enabled ?? false}
                         />
                     </CardContent>
                 </Card>
@@ -124,26 +143,6 @@ export default async function ChannelsPage() {
                         </CardHeader>
                         <CardContent>
                             <PhoneAppNumbers numbers={onPhone} now={now} />
-                        </CardContent>
-                    </Card>
-                )}
-                {manage && (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                                <Webhook className="size-4" />
-                                {t('channels.webhook.title')}
-                            </CardTitle>
-                            <CardDescription>
-                                {t('channels.webhook.moved')}
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <Button asChild variant="outline">
-                                <Link href="/settings/meta">
-                                    {t('channels.webhook.open')} <ArrowRight />
-                                </Link>
-                            </Button>
                         </CardContent>
                     </Card>
                 )}

@@ -1599,6 +1599,14 @@ type MediaFile struct {
 	TenantID    pgtype.UUID
 }
 
+type MediaFolder struct {
+	ID        pgtype.UUID
+	TenantID  pgtype.UUID
+	Path      string
+	CreatedBy pgtype.UUID
+	CreatedAt pgtype.Timestamptz
+}
+
 type MemberStatus struct {
 	TenantID  pgtype.UUID
 	UserID    pgtype.UUID
@@ -2355,6 +2363,14 @@ type PlanLimitNotice struct {
 	CreatedAt   pgtype.Timestamptz
 }
 
+type PlanLimitTemplate struct {
+	ID        pgtype.UUID
+	Name      string
+	Overrides []byte
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
 type PlatformAiModel struct {
 	ProviderID    pgtype.UUID
 	ModelID       string
@@ -2570,6 +2586,21 @@ type PromoRedemption struct {
 	CreatedAt     pgtype.Timestamptz
 	UpdatedAt     pgtype.Timestamptz
 	DiscountCents int64
+}
+
+type PurgeRun struct {
+	ID              pgtype.UUID
+	Kind            string
+	Execute         bool
+	IncludeAccounts bool
+	TargetID        pgtype.UUID
+	Status          string
+	Report          []byte
+	Error           string
+	RequestedBy     pgtype.UUID
+	CreatedAt       pgtype.Timestamptz
+	StartedAt       pgtype.Timestamptz
+	FinishedAt      pgtype.Timestamptz
 }
 
 type PushSubscription struct {

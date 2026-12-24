@@ -95,21 +95,26 @@ const notifications: Messages['notifications'] = {
     off: 'desactivado',
     prefs: {
         title: 'Notificaciones',
-        description:
-            'Elija qué eventos le llegan y cómo: en el panel, como notificación push en su navegador o en la app móvil de Messora, o por correo electrónico.',
-        matrix: 'Eventos',
+        description: 'Elija de qué y dónde se le avisa.',
+        matrix: '¿Qué quiere recibir y dónde?',
+        event: 'Evento',
         matrixHint:
             'Sus preferencias solo se aplican en este espacio de trabajo. Lo que no cambie sigue la configuración predeterminada del espacio de trabajo.',
         saved: 'Configuración de notificaciones guardada.',
         save: 'Guardar',
         reset: 'Usar los valores predeterminados del espacio de trabajo',
         digest: {
-            title: 'Envío por correo electrónico',
-            hint: 'Enviar cada correo al momento o agruparlos en un resumen.',
+            title: '¿Con qué frecuencia recibir los correos?',
+            hint: 'Para los eventos con correo activado arriba. El panel y las notificaciones push no cambian.',
             immediate: 'Al momento',
-            hourly: 'Resumen cada hora',
-            daily: 'Resumen diario (08:00)',
-            default: 'Predeterminado del espacio de trabajo ({value})',
+            hourly: 'Cada hora',
+            daily: 'Una vez al día',
+            immediateHint: 'Un correo aparte para cada evento.',
+            hourlyHint: 'Los eventos de la última hora en un solo correo.',
+            dailyHint:
+                'Los eventos del día en un solo correo, cada mañana a las 08:00.',
+            none: 'Ningún evento de arriba se envía por correo, así que no se envían correos.',
+            default: 'Valor de la empresa',
         },
         quiet: {
             title: 'Horas de silencio',
@@ -189,6 +194,12 @@ const notifications: Messages['notifications'] = {
         tokenUnset: 'No hay ningún token de acceso guardado.',
         clearToken: 'Quitar el token de acceso',
         saved: 'Configuración de push móvil guardada.',
+    },
+    platformPage: {
+        nav: 'Notificaciones y correo',
+        title: 'Configuración de notificaciones',
+        description:
+            'Las tres vías por las que Messora llega a las personas: correo, navegador y aplicación móvil.',
     },
 };
 

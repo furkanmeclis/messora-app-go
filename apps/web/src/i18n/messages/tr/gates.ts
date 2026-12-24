@@ -45,13 +45,6 @@ const gates: Messages['gates'] = {
         b2: 'Özetle birlikte temsilciye devir',
         b3: 'Otomasyonlarınızda yapay zekâ adımları',
     },
-    byo_ai_keys: {
-        title: 'Kendi yapay zekâ anahtarlarınız',
-        body: 'Messora’nın yapay zekâ kredisi yerine kendi OpenAI, Anthropic ya da Gemini anahtarlarınızı kullanın.',
-        b1: 'Ücretlendirme doğrudan sağlayıcınızla',
-        b2: 'Tercih ettiğiniz modelleri seçin',
-        b3: 'Ajanlarınız için kredi sınırı yok',
-    },
     custom_smtp: {
         title: 'Kendi e-posta sunucunuz',
         body: 'Davet ve bildirimleri kendi alan adınızdan, kendi SMTP sunucunuzla gönderin.',

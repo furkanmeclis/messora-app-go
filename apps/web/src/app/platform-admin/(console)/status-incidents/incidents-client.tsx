@@ -35,18 +35,20 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+import { RadioCard, RadioCards } from '@/components/ui/radio-cards';
+import { Segmented } from '@/components/ui/segmented';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useLocale, useT } from '@/i18n/client';
+import {
+    STATUS_COMPONENTS,
+    suggestIncident,
+    suggestUpdate,
+    type Bilingual,
+} from '@/lib/incident-text';
 import { utcToZoned, zonedToUtc } from '@/lib/timezone';
 import type { Schemas } from '@/lib/types';
+import { cn } from '@/lib/utils';
 import {
     addIncidentUpdateAction,
     createIncidentAction,
@@ -62,14 +64,6 @@ type Status = Schemas['StatusIncidentStatus'];
 type Impact = Schemas['StatusIncidentImpact'];
 type ComponentKey = Schemas['StatusComponentKey'];
 
-const COMPONENTS: ComponentKey[] = [
-    'app',
-    'api',
-    'webhooks',
-    'realtime',
-    'email',
-    'website',
-];
 const STATUSES: Record<Kind, Status[]> = {
     incident: ['investigating', 'identified', 'monitoring', 'resolved'],
     maintenance: ['scheduled', 'in_progress', 'completed'],
@@ -398,6 +392,107 @@ function RowActions({ incident: i }: { incident: Incident }) {
     );
 }
 
+/** Bigger than the default controls: these forms are filled in a hurry. */
+const FIELD = 'h-11 text-base md:text-base';
+const AREA = 'min-h-36 text-base md:text-base';
+
+function Section({
+    title,
+    hint,
+    children,
+}: {
+    title: string;
+    hint?: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <fieldset className="grid min-w-0 gap-2">
+            <legend className="mb-2 text-sm font-semibold">{title}</legend>
+            {hint && (
+                <p className="-mt-2 mb-1 text-sm text-muted-foreground">
+                    {hint}
+                </p>
+            )}
+            {children}
+        </fieldset>
+    );
+}
+
+/** One text of the status page, in Turkish and English side by side. */
+function BilingualField({
+    id,
+    labels,
+    value,
+    onChange,
+    long = false,
+}: {
+    id: string;
+    labels: Bilingual;
+    value: Bilingual;
+    onChange: (lang: keyof Bilingual, text: string) => void;
+    long?: boolean;
+}) {
+    return (
+        <div className="grid gap-4 sm:grid-cols-2">
+            {(['tr', 'en'] as const).map((l) => (
+                <div key={l} className="grid content-start gap-2">
+                    <Label htmlFor={`${id}-${l}`}>{labels[l]}</Label>
+                    {long ? (
+                        <Textarea
+                            id={`${id}-${l}`}
+                            required
+                            maxLength={2000}
+                            className={AREA}
+                            value={value[l]}
+                            onChange={(e) => onChange(l, e.target.value)}
+                        />
+                    ) : (
+                        <Input
+                            id={`${id}-${l}`}
+                            required
+                            maxLength={200}
+                            className={FIELD}
+                            value={value[l]}
+                            onChange={(e) => onChange(l, e.target.value)}
+                        />
+                    )}
+                </div>
+            ))}
+        </div>
+    );
+}
+
+/** The statuses of a kind as cards. */
+function StatusCards({
+    kind,
+    value,
+    onChange,
+}: {
+    kind: Kind;
+    value: Status;
+    onChange: (s: Status) => void;
+}) {
+    const t = useT();
+    return (
+        <RadioCards
+            className="grid-cols-2 sm:grid-cols-4"
+            value={value}
+            onValueChange={(v) => onChange(v as Status)}
+            aria-label={t('ops.incidents.fields.status')}
+        >
+            {STATUSES[kind].map((s) => (
+                <RadioCard key={s} value={s} data-testid={`status-${s}`}>
+                    {t(`ops.incidents.status.${s}`)}
+                </RadioCard>
+            ))}
+        </RadioCards>
+    );
+}
+
+/**
+ * Opens or edits an incident. A new one writes its own title and message
+ * from the choices (lib/incident-text.ts) until the admin types over them.
+ */
 function IncidentDialog({
     incident,
     onClose,
@@ -418,26 +513,35 @@ function IncidentDialog({
     const [comps, setComps] = useState<ComponentKey[]>(
         incident?.components ?? [],
     );
-    const [titleTr, setTitleTr] = useState(incident?.title.tr ?? '');
-    const [titleEn, setTitleEn] = useState(incident?.title.en ?? '');
+    // What the admin typed; the suggestion fills in the rest.
+    const [title, setTitle] = useState<Partial<Bilingual>>(
+        incident?.title ?? {},
+    );
+    const [message, setMessage] = useState<Partial<Bilingual>>({});
     const { timeZone } = useDisplayPrefs();
     const toZoned = (iso?: string | null) =>
         iso ? utcToZoned(iso, timeZone) : '';
     const fromZoned = (v: string) => zonedToUtc(v, timeZone)?.toISOString();
     const [startsAt, setStartsAt] = useState(toZoned(incident?.starts_at));
     const [endsAt, setEndsAt] = useState(toZoned(incident?.ends_at));
-    const [msgTr, setMsgTr] = useState('');
-    const [msgEn, setMsgEn] = useState('');
     const [published, setPublished] = useState(incident?.published ?? false);
 
+    const suggested = suggestIncident({
+        kind,
+        status,
+        impact,
+        components: comps,
+    });
+    const titleText = { ...suggested.title, ...title };
+    const messageText = { ...suggested.message, ...message };
     const changeKind = (k: Kind) => {
         setKind(k);
         setStatus(k === 'incident' ? 'investigating' : 'scheduled');
-        if (k === 'maintenance') setImpact('maintenance');
+        setImpact(k === 'incident' ? 'degraded' : 'maintenance');
     };
     const toggle = (c: ComponentKey, on: boolean) =>
         setComps((x) => (on ? [...x, c] : x.filter((y) => y !== c)));
-    const submit = () =>
+    const submit = (publish: boolean) =>
         start(async () => {
             if (comps.length === 0) {
                 notify({
@@ -447,163 +551,83 @@ function IncidentDialog({
                 });
                 return;
             }
-            const title = { tr: titleTr.trim(), en: titleEn.trim() };
+            const body = {
+                title: { tr: titleText.tr.trim(), en: titleText.en.trim() },
+                impact,
+                components: comps,
+                starts_at: fromZoned(startsAt),
+                ends_at: fromZoned(endsAt),
+            };
             const r = incident
                 ? await updateIncidentAction(incident.id, {
-                      title,
-                      impact,
-                      components: comps,
-                      ...(fromZoned(startsAt)
-                          ? { starts_at: fromZoned(startsAt) }
-                          : {}),
-                      ...(fromZoned(endsAt)
-                          ? { ends_at: fromZoned(endsAt) }
-                          : {}),
+                      ...body,
                       published,
                   })
                 : await createIncidentAction({
+                      ...body,
                       kind,
                       status,
-                      impact,
-                      title,
-                      components: comps,
-                      starts_at: fromZoned(startsAt),
-                      ends_at: fromZoned(endsAt),
-                      message: { tr: msgTr.trim(), en: msgEn.trim() },
-                      published,
+                      message: {
+                          tr: messageText.tr.trim(),
+                          en: messageText.en.trim(),
+                      },
+                      published: publish,
                   });
             if (notify(r)) {
                 onClose();
                 router.refresh();
             }
         });
+    // A new maintenance window has no other impact to choose.
+    const showImpact = kind === 'incident' || !!incident;
     return (
         <Dialog open onOpenChange={(o) => !o && onClose()}>
-            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-                <DialogHeader>
-                    <DialogTitle>
+            <DialogContent
+                className="max-h-[94dvh] overflow-y-auto sm:max-w-3xl"
+                data-testid="incident-dialog"
+                {...(incident ? { 'aria-describedby': undefined } : {})}
+            >
+                <DialogHeader className="pr-8">
+                    <DialogTitle className="text-lg">
                         {incident
                             ? t('ops.incidents.dialog.editTitle')
                             : t('ops.incidents.dialog.createTitle')}
                     </DialogTitle>
+                    {!incident && (
+                        <DialogDescription>
+                            {t('ops.incidents.dialog.createHint')}
+                        </DialogDescription>
+                    )}
                 </DialogHeader>
                 <form
-                    className="grid gap-4"
+                    className="grid gap-6"
                     onSubmit={(e) => {
                         e.preventDefault();
-                        submit();
+                        const by = (e.nativeEvent as SubmitEvent).submitter;
+                        submit(by?.getAttribute('value') === 'publish');
                     }}
                 >
-                    <div className="grid gap-4 sm:grid-cols-3">
-                        <div className="grid gap-2">
-                            <Label>{t('ops.incidents.fields.kind')}</Label>
-                            <Select
-                                value={kind}
-                                disabled={!!incident}
-                                onValueChange={(v) => changeKind(v as Kind)}
-                            >
-                                <SelectTrigger
-                                    aria-label={t('ops.incidents.fields.kind')}
-                                >
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {(['incident', 'maintenance'] as const).map(
-                                        (k) => (
-                                            <SelectItem key={k} value={k}>
-                                                {t(`ops.incidents.kind.${k}`)}
-                                            </SelectItem>
-                                        ),
-                                    )}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        {!incident && (
-                            <div className="grid gap-2">
-                                <Label>
-                                    {t('ops.incidents.fields.status')}
-                                </Label>
-                                <Select
-                                    value={status}
-                                    onValueChange={(v) =>
-                                        setStatus(v as Status)
-                                    }
-                                >
-                                    <SelectTrigger
-                                        aria-label={t(
-                                            'ops.incidents.fields.status',
-                                        )}
-                                    >
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {STATUSES[kind].map((s) => (
-                                            <SelectItem key={s} value={s}>
-                                                {t(`ops.incidents.status.${s}`)}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                        )}
-                        <div className="grid gap-2">
-                            <Label>{t('ops.incidents.fields.impact')}</Label>
-                            <Select
-                                value={impact}
-                                onValueChange={(v) => setImpact(v as Impact)}
-                            >
-                                <SelectTrigger
-                                    aria-label={t(
-                                        'ops.incidents.fields.impact',
-                                    )}
-                                >
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {IMPACTS.map((s) => (
-                                        <SelectItem key={s} value={s}>
-                                            {t(`ops.incidents.impact.${s}`)}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                    </div>
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        <div className="grid gap-2">
-                            <Label htmlFor="inc-title-tr">
-                                {t('ops.incidents.fields.titleTr')}
-                            </Label>
-                            <Input
-                                id="inc-title-tr"
-                                required
-                                maxLength={200}
-                                value={titleTr}
-                                onChange={(e) => setTitleTr(e.target.value)}
-                            />
-                        </div>
-                        <div className="grid gap-2">
-                            <Label htmlFor="inc-title-en">
-                                {t('ops.incidents.fields.titleEn')}
-                            </Label>
-                            <Input
-                                id="inc-title-en"
-                                required
-                                maxLength={200}
-                                value={titleEn}
-                                onChange={(e) => setTitleEn(e.target.value)}
-                            />
-                        </div>
-                    </div>
-                    <fieldset className="grid gap-2">
-                        <legend className="mb-2 text-sm font-medium">
-                            {t('ops.incidents.fields.components')}
-                        </legend>
+                    {!incident && (
+                        <Segmented
+                            fill
+                            aria-label={t('ops.incidents.fields.kind')}
+                            value={kind}
+                            onValueChange={changeKind}
+                            options={(['incident', 'maintenance'] as const).map(
+                                (k) => ({
+                                    value: k,
+                                    label: t(`ops.incidents.kind.${k}`),
+                                    testId: `incident-kind-${k}`,
+                                }),
+                            )}
+                        />
+                    )}
+                    <Section title={t('ops.incidents.fields.components')}>
                         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                            {COMPONENTS.map((c) => (
+                            {STATUS_COMPONENTS.map((c) => (
                                 <label
                                     key={c}
-                                    className="flex items-center gap-2 text-sm"
+                                    className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border bg-card px-3 py-2 text-sm font-medium transition-colors hover:border-primary/40 hover:bg-accent/40 has-data-[state=checked]:border-primary has-data-[state=checked]:bg-accent/60"
                                 >
                                     <Checkbox
                                         checked={comps.includes(c)}
@@ -616,69 +640,156 @@ function IncidentDialog({
                                 </label>
                             ))}
                         </div>
-                    </fieldset>
+                    </Section>
+                    {showImpact && (
+                        <Section title={t('ops.incidents.fields.impact')}>
+                            <RadioCards
+                                className={cn(
+                                    kind === 'incident' &&
+                                        impact !== 'maintenance'
+                                        ? 'sm:grid-cols-3'
+                                        : 'sm:grid-cols-2',
+                                )}
+                                value={impact}
+                                onValueChange={(v) => setImpact(v as Impact)}
+                                aria-label={t('ops.incidents.fields.impact')}
+                            >
+                                {IMPACTS.filter(
+                                    (i) =>
+                                        i !== 'maintenance' ||
+                                        kind === 'maintenance' ||
+                                        impact === i,
+                                ).map((i) => (
+                                    <RadioCard
+                                        key={i}
+                                        value={i}
+                                        data-testid={`impact-${i}`}
+                                    >
+                                        {t(`ops.incidents.impact.${i}`)}
+                                    </RadioCard>
+                                ))}
+                            </RadioCards>
+                        </Section>
+                    )}
+                    {!incident && (
+                        <Section title={t('ops.incidents.fields.status')}>
+                            <StatusCards
+                                kind={kind}
+                                value={status}
+                                onChange={setStatus}
+                            />
+                        </Section>
+                    )}
+                    <Section
+                        title={t('ops.incidents.dialog.texts')}
+                        hint={
+                            incident
+                                ? undefined
+                                : t('ops.incidents.dialog.textsHint')
+                        }
+                    >
+                        <div className="grid gap-4">
+                            <BilingualField
+                                id="inc-title"
+                                labels={{
+                                    tr: t('ops.incidents.fields.titleTr'),
+                                    en: t('ops.incidents.fields.titleEn'),
+                                }}
+                                value={titleText}
+                                onChange={(l, v) =>
+                                    setTitle((x) => ({ ...x, [l]: v }))
+                                }
+                            />
+                            {!incident && (
+                                <BilingualField
+                                    id="inc-msg"
+                                    long
+                                    labels={{
+                                        tr: t('ops.incidents.fields.messageTr'),
+                                        en: t('ops.incidents.fields.messageEn'),
+                                    }}
+                                    value={messageText}
+                                    onChange={(l, v) =>
+                                        setMessage((x) => ({ ...x, [l]: v }))
+                                    }
+                                />
+                            )}
+                        </div>
+                    </Section>
                     <div className="grid gap-4 sm:grid-cols-2">
-                        <div className="grid gap-2">
+                        <div className="grid content-start gap-2">
                             <Label htmlFor="inc-starts">
                                 {t('ops.incidents.fields.startsAt')}
                             </Label>
                             <DateTimePicker
                                 id="inc-starts"
+                                className={FIELD}
                                 value={startsAt}
                                 onValueChange={setStartsAt}
                             />
+                            {!incident && (
+                                <p className="text-xs text-muted-foreground">
+                                    {t('ops.incidents.dialog.startsHint')}
+                                </p>
+                            )}
                         </div>
-                        <div className="grid gap-2">
+                        <div className="grid content-start gap-2">
                             <Label htmlFor="inc-ends">
                                 {t('ops.incidents.fields.endsAt')}
                             </Label>
                             <DateTimePicker
                                 id="inc-ends"
+                                className={FIELD}
                                 value={endsAt}
                                 onValueChange={setEndsAt}
                             />
+                            {!incident && (
+                                <p className="text-xs text-muted-foreground">
+                                    {t('ops.incidents.dialog.endsHint')}
+                                </p>
+                            )}
                         </div>
                     </div>
-                    {!incident && (
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <div className="grid gap-2">
-                                <Label htmlFor="inc-msg-tr">
-                                    {t('ops.incidents.fields.messageTr')}
-                                </Label>
-                                <Textarea
-                                    id="inc-msg-tr"
-                                    required
-                                    maxLength={2000}
-                                    value={msgTr}
-                                    onChange={(e) => setMsgTr(e.target.value)}
-                                />
-                            </div>
-                            <div className="grid gap-2">
-                                <Label htmlFor="inc-msg-en">
-                                    {t('ops.incidents.fields.messageEn')}
-                                </Label>
-                                <Textarea
-                                    id="inc-msg-en"
-                                    required
-                                    maxLength={2000}
-                                    value={msgEn}
-                                    onChange={(e) => setMsgEn(e.target.value)}
-                                />
-                            </div>
-                        </div>
+                    {incident && (
+                        <label className="flex items-center gap-3 text-sm">
+                            <Switch
+                                checked={published}
+                                onCheckedChange={setPublished}
+                                aria-label={t('ops.incidents.fields.publish')}
+                            />
+                            {t('ops.incidents.fields.publish')}
+                        </label>
                     )}
-                    <label className="flex items-center gap-3 text-sm">
-                        <Switch
-                            checked={published}
-                            onCheckedChange={setPublished}
-                            aria-label={t('ops.incidents.fields.publish')}
-                        />
-                        {t('ops.incidents.fields.publish')}
-                    </label>
-                    <DialogFooter>
-                        <Button type="submit" disabled={pending}>
-                            {t('ops.incidents.dialog.save')}
-                        </Button>
+                    <DialogFooter className="sticky -bottom-4 z-10 bg-muted">
+                        {incident ? (
+                            <Button type="submit" size="lg" disabled={pending}>
+                                {t('ops.incidents.dialog.save')}
+                            </Button>
+                        ) : (
+                            <>
+                                {/* First, so Enter never publishes. */}
+                                <Button
+                                    type="submit"
+                                    size="lg"
+                                    variant="outline"
+                                    value="draft"
+                                    disabled={pending}
+                                    data-testid="incident-draft"
+                                >
+                                    {t('ops.incidents.dialog.saveDraft')}
+                                </Button>
+                                <Button
+                                    type="submit"
+                                    size="lg"
+                                    value="publish"
+                                    disabled={pending}
+                                    data-testid="incident-publish"
+                                >
+                                    <Megaphone />
+                                    {t('ops.incidents.dialog.publishNow')}
+                                </Button>
+                            </>
+                        )}
                     </DialogFooter>
                 </form>
             </DialogContent>
@@ -697,13 +808,13 @@ function UpdateDialog({
     const router = useRouter();
     const [pending, start] = useTransition();
     const [status, setStatus] = useState<Status>(incident.status);
-    const [msgTr, setMsgTr] = useState('');
-    const [msgEn, setMsgEn] = useState('');
+    const [typed, setTyped] = useState<Partial<Bilingual>>({});
+    const message = { ...suggestUpdate(status), ...typed };
     const submit = () =>
         start(async () => {
             const r = await addIncidentUpdateAction(incident.id, {
                 status,
-                message: { tr: msgTr.trim(), en: msgEn.trim() },
+                message: { tr: message.tr.trim(), en: message.en.trim() },
             });
             if (notify(r)) {
                 onClose();
@@ -712,9 +823,9 @@ function UpdateDialog({
         });
     return (
         <Dialog open onOpenChange={(o) => !o && onClose()}>
-            <DialogContent className="sm:max-w-xl">
-                <DialogHeader>
-                    <DialogTitle>
+            <DialogContent className="max-h-[94dvh] overflow-y-auto sm:max-w-3xl">
+                <DialogHeader className="pr-8">
+                    <DialogTitle className="text-lg">
                         {t('ops.incidents.dialog.updateTitle')}
                     </DialogTitle>
                     <DialogDescription>
@@ -722,58 +833,31 @@ function UpdateDialog({
                     </DialogDescription>
                 </DialogHeader>
                 <form
-                    className="grid gap-4"
+                    className="grid gap-6"
                     onSubmit={(e) => {
                         e.preventDefault();
                         submit();
                     }}
                 >
-                    <div className="grid gap-2">
-                        <Label>{t('ops.incidents.fields.status')}</Label>
-                        <Select
+                    <Section title={t('ops.incidents.fields.status')}>
+                        <StatusCards
+                            kind={incident.kind}
                             value={status}
-                            onValueChange={(v) => setStatus(v as Status)}
-                        >
-                            <SelectTrigger
-                                aria-label={t('ops.incidents.fields.status')}
-                            >
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {STATUSES[incident.kind].map((s) => (
-                                    <SelectItem key={s} value={s}>
-                                        {t(`ops.incidents.status.${s}`)}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="upd-msg-tr">
-                            {t('ops.incidents.fields.messageTr')}
-                        </Label>
-                        <Textarea
-                            id="upd-msg-tr"
-                            required
-                            maxLength={2000}
-                            value={msgTr}
-                            onChange={(e) => setMsgTr(e.target.value)}
+                            onChange={setStatus}
                         />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="upd-msg-en">
-                            {t('ops.incidents.fields.messageEn')}
-                        </Label>
-                        <Textarea
-                            id="upd-msg-en"
-                            required
-                            maxLength={2000}
-                            value={msgEn}
-                            onChange={(e) => setMsgEn(e.target.value)}
-                        />
-                    </div>
+                    </Section>
+                    <BilingualField
+                        id="upd-msg"
+                        long
+                        labels={{
+                            tr: t('ops.incidents.fields.messageTr'),
+                            en: t('ops.incidents.fields.messageEn'),
+                        }}
+                        value={message}
+                        onChange={(l, v) => setTyped((x) => ({ ...x, [l]: v }))}
+                    />
                     <DialogFooter>
-                        <Button type="submit" disabled={pending}>
+                        <Button type="submit" size="lg" disabled={pending}>
                             {t('ops.incidents.dialog.post')}
                         </Button>
                     </DialogFooter>

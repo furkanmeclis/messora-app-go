@@ -119,7 +119,7 @@ Step-by-step instructions: [How to apply for the WhatsApp Business API](/en/blog
 
 ## Where Messora fits
 
-Messora is a platform on the official WhatsApp Business Cloud API, built for small and mid-sized businesses. On top of Meta's infrastructure it adds:
+Messora is a platform on the WhatsApp Business Cloud API, built for small and mid-sized businesses. On top of Meta's infrastructure it adds:
 
 - [Team inbox](/en/features/team-inbox): assignment, ownership, internal notes, 24-hour window tracking
 - [Campaigns](/en/features/campaigns): segments and lists, consent and opt-out management, Meta cost and a forecast before sending

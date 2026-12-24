@@ -340,7 +340,7 @@ export function homeRows(
             kind: 'jobs',
             tone: 'warning',
             title: t('overview.home.rows.jobs', { count: a.failed_jobs }),
-            href: '/system/failed-jobs',
+            href: '/settings/failed-jobs',
             action: t('overview.home.actions.jobs'),
         });
 

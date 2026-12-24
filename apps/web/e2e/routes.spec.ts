@@ -187,7 +187,6 @@ const routes: [string, () => string][] = [
     ['/settings/team', () => '/settings/team'],
     ['/settings/api-keys', () => '/settings/api-keys'],
     ['/settings/audit-log', () => '/settings/audit-log'],
-    ['/settings/regional', () => '/settings/regional'],
     ['/settings/notifications', () => '/settings/notifications'],
     ['/settings/meta', () => '/settings/meta'],
     ['/settings/meta-rates', () => '/settings/meta-rates'],
@@ -195,21 +194,22 @@ const routes: [string, () => string][] = [
     ['/settings/template-defaults', () => '/settings/template-defaults'],
     ['/settings/ai/usage', () => '/settings/ai/usage'],
     ['/recommendations', () => '/recommendations'],
-    ['/system/failed-jobs', () => '/system/failed-jobs'],
+    ['/settings/failed-jobs', () => '/settings/failed-jobs'],
+    ['/settings/quick-replies', () => '/settings/quick-replies'],
+    ['/settings/approvals', () => '/settings/approvals'],
+    ['/settings/connected-apps', () => '/settings/connected-apps'],
     ['/settings', () => '/settings'],
     ['/settings/plan', () => '/settings/plan'],
     ['/settings/billing', () => '/settings/billing'],
     ['/settings/email', () => '/settings/email'],
     ['/settings/consent', () => '/settings/consent'],
-    ['/settings/security', () => '/settings/security'],
     ['/settings/webhooks', () => '/settings/webhooks'],
     ['/settings/ai', () => '/settings/ai'],
-    ['/settings/ai/providers', () => '/settings/ai/providers'],
-    ['/settings/ai/models', () => '/settings/ai/models'],
     ['/ai-profiles', () => '/ai-profiles'],
     ['/ai-profiles/new', () => '/ai-profiles/new'],
     ['/account/profile', () => '/account/profile'],
     ['/account/security', () => '/account/security'],
+    ['/account/notifications', () => '/account/notifications'],
 ];
 
 for (const [name, path] of routes) {
@@ -232,6 +232,8 @@ test('failed jobs page is reachable and lists the dead letter', async () => {
             .getByRole('link', { name: 'Failed jobs', exact: true }),
     ).toHaveCount(0);
     await page.goto('/system/failed-jobs');
+    // The old address moves to the page inside the settings.
+    await expect(page).toHaveURL(/\/settings\/failed-jobs$/);
     await expect(page.locator('main h1').first()).toHaveText('Failed jobs');
     // Either the empty state or rows; a fresh stack has no failed jobs.
     await expect(

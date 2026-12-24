@@ -100,6 +100,14 @@ FROM department_members m JOIN users u ON u.id = m.user_id
 WHERE m.department_id = @department_id
 ORDER BY m.role, lower(u.name), m.user_id;
 
+-- name: ListDepartmentMemberCandidates :many
+-- The workspace's active members that are not in the department yet.
+SELECT u.id AS user_id, u.name
+FROM tenant_memberships t JOIN users u ON u.id = t.user_id
+WHERE t.status = 'active'
+  AND NOT EXISTS (SELECT 1 FROM department_members m WHERE m.department_id = @department_id AND m.user_id = t.user_id)
+ORDER BY lower(u.name), u.id;
+
 -- name: ListUserDepartmentIDs :one
 -- The active departments the user is a member of (any role).
 SELECT coalesce(array_agg(m.department_id ORDER BY m.department_id), '{}')::uuid[]

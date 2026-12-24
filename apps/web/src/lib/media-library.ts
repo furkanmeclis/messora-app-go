@@ -327,36 +327,117 @@ export function parseTags(s: string): string[] {
     return out.slice(0, 20);
 }
 
-/** Filters of the library page, applied to the loaded files. */
-export type LibraryFilter = {
-    q?: string;
-    kind?: AssetKind | '';
-    tag?: string;
-    folder?: string;
-    owner?: string;
-    visibility?: Visibility | '';
-};
+/** A folder of the library ("/" separates it from its parents). */
+export type FolderLike = { path: string; files: number; can_edit: boolean };
 
-export function matchesFilter(
-    a: AssetLike & {
-        tags: string[];
-        folder: string;
-        owner_id?: string | null;
-        visibility: Visibility;
-    },
-    f: LibraryFilter,
-): boolean {
-    if (f.kind && a.kind !== f.kind) return false;
-    if (f.visibility && a.visibility !== f.visibility) return false;
-    if (f.tag && !a.tags.includes(f.tag)) return false;
-    if (f.folder && a.folder !== f.folder) return false;
-    if (f.owner && a.owner_id !== f.owner) return false;
-    const q = fold(f.q?.trim() ?? '');
-    if (q) {
-        const hay = fold(`${a.name} ${a.tags.join(' ')} ${a.folder}`);
-        if (!hay.includes(q)) return false;
+export const folderName = (path: string) =>
+    path.slice(path.lastIndexOf('/') + 1);
+
+/** The folder above ('' at the top level). */
+export const parentFolder = (path: string) =>
+    path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
+
+export const joinFolder = (parent: string, name: string) =>
+    parent ? `${parent}/${name}` : name;
+
+/** Whether `path` is `folder` or inside it ('' holds everything). */
+export const inFolder = (path: string, folder: string) =>
+    folder === '' || path === folder || path.startsWith(`${folder}/`);
+
+/** The folder and its parents, from the top: the breadcrumb. */
+export function folderTrail(path: string): string[] {
+    const parts = path ? path.split('/') : [];
+    return parts.map((_, i) => parts.slice(0, i + 1).join('/'));
+}
+
+/**
+ * Every folder in tree order (a parent before its subfolders, names in the
+ * reader's alphabet), with the parents only a longer path names. `files`
+ * counts the subfolders' files too.
+ */
+export function folderTree(
+    folders: FolderLike[],
+    locale: string,
+    canManage: boolean,
+): FolderLike[] {
+    const all = new Map<string, FolderLike>();
+    for (const f of folders) {
+        for (const p of folderTrail(f.path)) {
+            const have = all.get(p) ?? {
+                path: p,
+                files: 0,
+                can_edit: canManage,
+            };
+            all.set(p, {
+                path: p,
+                files: have.files + f.files,
+                can_edit: p === f.path ? f.can_edit : have.can_edit,
+            });
+        }
     }
-    return true;
+    const c = new Intl.Collator(locale, { numeric: true });
+    return [...all.values()].sort((a, b) => {
+        const x = a.path.split('/');
+        const y = b.path.split('/');
+        for (let i = 0; i < Math.min(x.length, y.length); i++) {
+            if (x[i] !== y[i]) return c.compare(x[i]!, y[i]!) || 1;
+        }
+        return x.length - y.length;
+    });
+}
+
+/** Why a new folder name cannot be used; null when it can. */
+export function folderNameProblem(
+    name: string,
+    parent: string,
+    folders: FolderLike[],
+    current?: string,
+): 'slash' | 'long' | 'exists' | null {
+    const n = name.trim();
+    if (/[/\\]/.test(n)) return 'slash';
+    const path = joinFolder(parent, n);
+    if ([...path].length > 120) return 'long';
+    const taken = folders.some(
+        (f) =>
+            f.path !== current &&
+            parentFolder(f.path) === parent &&
+            fold(folderName(f.path)) === fold(n),
+    );
+    return taken ? 'exists' : null;
+}
+
+export const LIBRARY_VIEWS = ['files', 'recent', 'mine', 'team'] as const;
+export type LibraryView = (typeof LIBRARY_VIEWS)[number];
+
+/** Where the library page stands: a folder, or a list across folders. */
+export type LibraryPlace = { view: LibraryView; folder: string };
+
+export function libraryPlace(
+    view: string | null | undefined,
+    folder: string | null | undefined,
+): LibraryPlace {
+    const v = LIBRARY_VIEWS.find((x) => x === view) ?? 'files';
+    return {
+        view: v,
+        folder: v === 'files' ? (folder ?? '').slice(0, 120) : '',
+    };
+}
+
+/** The API filter of a place. */
+export function placeQuery(
+    p: LibraryPlace,
+    me: string,
+): { folder?: string; owner_id?: string; visibility?: 'team' } {
+    switch (p.view) {
+        case 'files':
+            return { folder: p.folder };
+        case 'recent':
+            return {};
+        case 'mine':
+            return { owner_id: me };
+        case 'team':
+            return { visibility: 'team' };
+    }
 }
 
 /** The ASSET_IN_USE details of a refused delete, as uses. */

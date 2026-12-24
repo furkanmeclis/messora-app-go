@@ -181,20 +181,6 @@ func TestBuiltinsSixLanguages(t *testing.T) {
 	}
 }
 
-// The MCP package and the assistant exist only while their platform
-// switches are on (preflight F-18).
-func TestPlatformFlags(t *testing.T) {
-	for key, want := range map[string][]string{
-		"public-api": nil, "webhooks": nil, "ai-agents": nil,
-		"mcp": {"mcp_server"}, "mcp-contacts": {"mcp_server"}, "mcp-ai-profiles": {"mcp_server"},
-		"ai-assistant": {"mcp_server", "ai_assistant"}, "woocommerce": nil, "iys": nil,
-	} {
-		if got := PlatformFlags(key); !slices.Equal(got, want) {
-			t.Errorf("%s: %v, want %v", key, got, want)
-		}
-	}
-}
-
 // versionsFile pins the content hash of every built-in and bundled pack
 // version ever published ("key@version": hash). Stored versions are immutable, so a
 // folder that changes keeps failing here until its version is raised; a

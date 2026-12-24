@@ -10,14 +10,9 @@ import (
 func TestDefaultsAreValid(t *testing.T) {
 	d := Defaults()
 	for name, err := range map[string]error{"signup": d.Signup.Validate(), "media": d.Media.Validate(),
-		"branding": d.Branding.Validate(), "legal": d.Legal.Validate(), "flags": ValidateFlags(d.Flags)} {
+		"branding": d.Branding.Validate(), "legal": d.Legal.Validate()} {
 		if err != nil {
 			t.Errorf("%s: %v", name, err)
-		}
-	}
-	for _, f := range Flags {
-		if d.Flags[f.Key] {
-			t.Errorf("flag %s is on by default", f.Key)
 		}
 	}
 	// Public addresses are in English.
@@ -49,7 +44,6 @@ func TestValidate(t *testing.T) {
 		{Branding{ProductName: "M", CompanyName: "M", WebsiteURL: "http://x.test", SupportURL: "https://x.test"}.Validate(), "branding.website_url"},
 		{Branding{ProductName: "M", CompanyName: "M", WebsiteURL: "https://x.test", SupportURL: "https://x.test", SupportEmail: "nope"}.Validate(), "branding.support_email"},
 		{Legal{PrivacyURL: "", TermsURL: "https://x.test"}.Validate(), "legal.privacy_url"},
-		{ValidateFlags(map[string]bool{"teleport": true}), "flags"},
 	}
 	for i, c := range cases {
 		if got := field(c.err); got != c.want {
@@ -64,7 +58,6 @@ func TestDecode(t *testing.T) {
 		KeyMedia:    []byte(`{"import_max_mb": 500, "logo_max_kb": 100, "inbound_max_mb": 5}`), // out of range: defaults
 		KeyBranding: []byte(`{"product_name": "Acme", "company_name": "Acme Ltd", "website_url": "https://acme.test", "support_url": "https://acme.test/help"}`),
 		KeyLegal:    []byte(`not json`),
-		KeyFlags:    []byte(`{"passkeys": true, "unknown": true}`),
 	})
 	if s.Signup.TrialDays != 30 {
 		t.Errorf("trial %d", s.Signup.TrialDays)
@@ -78,9 +71,6 @@ func TestDecode(t *testing.T) {
 	}
 	if s.Legal != Defaults().Legal {
 		t.Errorf("broken legal row kept: %+v", s.Legal)
-	}
-	if !s.Flags["passkeys"] || s.Flags["unknown"] {
-		t.Errorf("flags %v", s.Flags)
 	}
 }
 

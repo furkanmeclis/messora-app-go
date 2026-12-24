@@ -9,6 +9,7 @@ const google: Messages['google'] = {
         settings: 'Google',
     },
     common: {
+        breakdown: 'Répartition par',
         refresh: 'Relire',
         updated: 'Données Google de {time}',
         settings: 'Paramètres de connexion',
@@ -298,8 +299,47 @@ const google: Messages['google'] = {
             'Aucune modification. Ce que vous voyez ci-dessous est publié.',
         pendingSome:
             'Ces modifications ne sont que dans le brouillon ; le site web ne les charge pas encore.',
-        websiteNote:
-            'Le site web ne charge ce conteneur que si GTM_ID est défini sur son serveur, et seulement après que le visiteur a accepté les cookies marketing.',
+        guide: {
+            title: 'Comment ça marche',
+            intro: 'Tag Manager charge sur le site public les petits codes des réseaux publicitaires (pixels). Les visites sont comptées par Analytics, pas ici.',
+            done: 'Fait',
+            todo: 'À faire',
+            check: 'À vérifier',
+            steps: {
+                connected: {
+                    title: 'Connecter le conteneur',
+                    text: 'Ce panneau lit et modifie {name} ({id}).',
+                },
+                website: {
+                    title: 'Le charger sur le site',
+                    text: 'Sur le serveur du site, GTM_ID doit valoir {id}. Le panneau ne peut pas le voir. Le conteneur ne se charge que pour les visiteurs qui acceptent les cookies marketing.',
+                },
+                tag: {
+                    title: 'Ajouter un pixel',
+                    text: 'Ajoutez le pixel du réseau où vous faites de la publicité. Son identifiant figure dans le compte publicitaire de ce réseau.',
+                },
+                published: {
+                    title: 'Publier',
+                    text: 'Une nouvelle balise reste un brouillon jusqu’à ce que vous cliquiez sur Publier. Pour les réseaux autres que Google, le développeur du site doit d’abord autoriser le réseau et l’ajouter à la politique de cookies.',
+                },
+            },
+            blocked:
+                'Ces balises n’ont aucun effet sur le site, qui compte les visites avec sa propre balise Google : {names}. Vous pouvez les supprimer dans Tag Manager.',
+            tags: 'Un code qui s’exécute sur le site.',
+            triggers:
+                'Quand une balise s’exécute, par exemple après l’envoi du formulaire de contact.',
+            variables:
+                'Valeurs utilisées par les balises et les déclencheurs, comme l’adresse de la page.',
+            connect: {
+                title: 'À faire dans Google',
+                account:
+                    'Dans Google Cloud, activez l’API Tag Manager, créez un compte de service et téléchargez sa clé JSON.',
+                container:
+                    'Dans Tag Manager, créez un conteneur de type « Web » pour le site public.',
+                access: 'Dans Tag Manager → Administration → Gestion des utilisateurs, ajoutez l’adresse du compte de service avec l’autorisation de conteneur « Publier ».',
+                ids: 'Saisissez la clé et les numéros de compte et de conteneur dans Paramètres de la plateforme → Google. Ce sont les deux nombres de l’adresse de Tag Manager, pas GTM-….',
+            },
+        },
         conflicts:
             'L’espace de travail est en conflit avec une version plus récente. Résolvez les conflits dans Tag Manager, puis publiez.',
         list: 'Balises',
@@ -334,6 +374,8 @@ const google: Messages['google'] = {
             html: 'HTML personnalisé',
             img: 'Image personnalisée',
             built_in: 'Intégré',
+            v: 'Valeur du site',
+            customEvent: 'Événement du site',
         },
         add: {
             button: 'Ajouter un pixel',

@@ -4,7 +4,7 @@ Bu rehber, firmanızın WhatsApp Business hesabını **kendi Meta uygulamanız**
 
 Panelde: **Ayarlar → WhatsApp / Meta**. Sayfadaki adımlar bu rehberle aynı sıradadır.
 
-> İkinci yöntem olan **Messora üzerinden bağlanma** ("Meta ile bağlan", uygulama oluşturmadan) şimdilik kapalıdır; Meta, Messora'yı Tech Provider olarak onayladığında platform yöneticisi açacak. Açıldığında nasıl kullanılacağı en sonda: [Messora üzerinden bağlanma](#messora-üzerinden-bağlanma). O zamana kadar aşağıdaki yöntem kullanılır.
+> **Bu yöntem varsayılan olarak kapalıdır.** Firmalar WhatsApp hesaplarını Messora üzerinden ("Meta ile bağlan", uygulama oluşturmadan) bağlar: [Messora üzerinden bağlanma](#messora-üzerinden-bağlanma). Aşağıdaki adımlar yalnızca platform yöneticisi kendi uygulamayla bağlanmayı açtıysa kullanılır ([TECH_PROVIDER.md](TECH_PROVIDER.md) 6. bölüm).
 
 ## Gerekenler
 

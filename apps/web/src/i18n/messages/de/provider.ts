@@ -382,6 +382,17 @@ const provider: Messages['provider'] = {
         back: 'Anbieterbericht',
         applications: 'Bewerbungen',
         report: 'Bericht',
+        active: {
+            tab: 'Anbieter',
+            description:
+                'Die Anbieter, die über Messora für ihre eigenen Kunden senden.',
+            waiting: 'Bewerbungen, die auf eine Entscheidung warten: {count}.',
+            review: 'Bewerbungen prüfen',
+            usage: 'Nutzung öffnen',
+            search: 'Anbieter suchen',
+            status: 'Status',
+            emptyAction: 'Zu den Bewerbungen',
+        },
         empty: 'Noch keine Anbieter.',
         emptyHint:
             'Genehmigte Bewerbungen und Workspaces mit der Anbieterfunktion erscheinen hier.',

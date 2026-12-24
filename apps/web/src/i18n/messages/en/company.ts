@@ -144,6 +144,12 @@ const company = {
         write: 'Can change things',
         dataRequests: 'Data requests',
         noDataRequests: 'No data requests.',
+        waiting: 'Tickets waiting',
+        openSessions: 'Open support sessions',
+        openRequests: 'Open data requests',
+        ticketsHint: 'Tickets this company opened, newest first.',
+        sessionsHint: 'Times our team opened this company’s panel.',
+        dataRequestsHint: 'Export, deletion and anonymization requests.',
     },
     audit: {
         hint: 'What the platform’s team did in this company.',

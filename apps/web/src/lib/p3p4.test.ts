@@ -105,10 +105,9 @@ test('plans that include a feature, in catalogue order and language', () => {
 test('settings rail: permissions, locks and hidden packs', () => {
     const starter = settingsNavFor(plan([]));
     const ids = starter.flatMap((g) => g.items.map((i) => i.id));
-    // E-mail stays (the sender applies to every plan); only SMTP is gated.
-    assert.ok(ids.includes('email'));
-    assert.ok(!ids.includes('ai-providers'), 'providers only with byo_ai_keys');
-    const dev = starter.find((g) => g.group === 'developer')!;
+    // The e-mail server page exists only for plans with custom_smtp.
+    assert.ok(!ids.includes('email'));
+    const dev = starter.find((g) => g.group === 'integrations')!;
     assert.equal(
         dev.items.find((i) => i.id === 'webhooks')?.locked,
         'webhooks',
@@ -116,7 +115,6 @@ test('settings rail: permissions, locks and hidden packs', () => {
     const ent = settingsNavFor(
         plan([
             'custom_smtp',
-            'byo_ai_keys',
             'public_api',
             'webhooks',
             'ai_agents',
@@ -124,13 +122,13 @@ test('settings rail: permissions, locks and hidden packs', () => {
         ]),
     );
     const entIds = ent.flatMap((g) => g.items.map((i) => i.id));
-    assert.ok(entIds.includes('email') && entIds.includes('ai-providers'));
+    assert.ok(entIds.includes('email'));
     assert.ok(ent.every((g) => g.items.every((i) => !i.locked)));
-    // An agent without settings permissions sees only the API reference.
+    // An agent without settings permissions sees only Connected apps.
     const agent = settingsNavFor({ permissions: [] });
     assert.deepEqual(
         agent.map((g) => g.group),
-        ['developer'],
+        ['integrations'],
     );
 });
 
@@ -138,10 +136,7 @@ test('settings paths are English and the active item is the most specific', () =
     for (const i of SETTINGS_ITEMS) assert.match(i.href, /^\/[a-z0-9/-]*$/);
     assert.equal(activeSettingsItem('/settings')?.id, 'general');
     assert.equal(activeSettingsItem('/settings/ai')?.id, 'ai-settings');
-    assert.equal(
-        activeSettingsItem('/settings/ai/providers')?.id,
-        'ai-providers',
-    );
+    assert.equal(activeSettingsItem('/settings/ai/usage')?.id, 'ai-usage');
     assert.equal(activeSettingsItem('/settings/webhooks')?.id, 'webhooks');
     assert.equal(
         activeSettingsItem('/settings/quiet-hours')?.id,
@@ -159,6 +154,20 @@ test('old addresses redirect under /settings', () => {
         legacySettingsRedirect('/channels'),
         '/settings/phone-numbers',
     );
+    assert.equal(
+        legacySettingsRedirect('/system/failed-jobs'),
+        '/settings/failed-jobs',
+    );
+    assert.equal(
+        legacySettingsRedirect('/settings/regional'),
+        '/settings#regional',
+    );
+    assert.equal(
+        legacySettingsRedirect('/settings/security'),
+        '/settings#security',
+    );
+    assert.equal(legacySettingsRedirect('/settings/library'), '/library');
+    assert.equal(legacySettingsRedirect('/settings/ai/models'), '/settings/ai');
     assert.equal(legacySettingsRedirect('/usersx'), null);
     assert.equal(legacySettingsRedirect('/settings'), null);
 });
@@ -190,8 +199,10 @@ test('wizard steps follow the plan and the platform', () => {
         4,
     );
     assert.equal(startIndex(steps, [...steps]), steps.length);
-    assert.deepEqual(whatsappMethods(true), ['tech_provider', 'own_app']);
-    assert.deepEqual(whatsappMethods(false), ['own_app']);
+    assert.deepEqual(whatsappMethods(true, true), ['tech_provider', 'own_app']);
+    assert.deepEqual(whatsappMethods(true, false), ['tech_provider']);
+    assert.deepEqual(whatsappMethods(false, true), ['own_app']);
+    assert.deepEqual(whatsappMethods(false, false), []);
 });
 
 test('sector suggestions', () => {

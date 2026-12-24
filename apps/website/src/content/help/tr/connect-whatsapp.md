@@ -23,7 +23,7 @@ faq:
     a: "Hayır. Meta ile bağlan yöntemiyle bağlı bir hesabın bağlantısını kestiğinizde konuşmalar ve geçmiş kalır; hesap yalnızca gönderim yapmaz ve olay almaz."
 ---
 
-Messora, WhatsApp Business Platform'un (Cloud API) resmî arayüzüyle çalışır. Mesaj gönderip alabilmek için Meta'daki WhatsApp Business hesabınızı (WABA) çalışma alanınıza bağlarsınız. İki yöntem vardır: **Meta ile bağlan** (önerilen) ve **Kendi Meta uygulamanız**.
+Messora, WhatsApp Business Platform (Cloud API) üzerinde çalışır. Mesaj gönderip alabilmek için Meta'daki WhatsApp Business hesabınızı (WABA) çalışma alanınıza bağlarsınız. İki yöntem vardır: **Meta ile bağlan** (önerilen) ve **Kendi Meta uygulamanız**.
 
 Bağlantı ayarları **Ayarlar → Kanallar → WhatsApp bağlantısı** sayfasındadır. Bu sayfayı açmak için kanalları yönetme yetkisi gerekir (sahip ve yönetici). Aynı adıma kurulum sihirbazının **WhatsApp** adımından da ulaşabilirsiniz.
 

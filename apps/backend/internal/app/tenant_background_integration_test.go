@@ -125,8 +125,20 @@ func checkRateLimitKeys(t *testing.T, h *harness, owner string) {
 	userID := r.data()["user"].(map[string]any)["id"].(string)
 	ctx := context.Background()
 	want := tenant.RedisPrefix(h.tenantID) + "rl:api:user:" + userID
-	if n, err := h.rdb.Exists(ctx, want).Result(); err != nil || n != 1 {
-		t.Fatalf("session limit key %q: %d %v", want, n, err)
+	// One request's key lives for about 100 ms, less than a slow runner needs
+	// to look at it. So the budget starts half used, and the next request must
+	// use more of it under this key.
+	now, err := h.rdb.Time(ctx).Result()
+	if err != nil {
+		t.Fatal(err)
+	}
+	used := now.Add(30 * time.Second).UnixMilli()
+	if err := h.rdb.Set(ctx, want, used, 30*time.Second).Err(); err != nil {
+		t.Fatal(err)
+	}
+	h.expect(h.do(call{method: "GET", path: "/api/v1/me", token: owner}), 200, "")
+	if after, err := h.rdb.Get(ctx, want).Float64(); err != nil || after <= float64(used) {
+		t.Fatalf("session limit key %q: %v, want more than %d (%v)", want, after, used, err)
 	}
 	keys, err := h.rdb.Keys(ctx, "messora:rl:api:user:*").Result()
 	if err != nil || len(keys) != 0 {

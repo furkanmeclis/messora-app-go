@@ -455,12 +455,9 @@ func (h *Handler) ListAutomationRuns(w http.ResponseWriter, r *http.Request, id 
 			Error: x.Error, ResumeAt: x.ResumeAt, CreatedAt: x.CreatedAt, UpdatedAt: x.UpdatedAt, FinishedAt: x.FinishedAt, Visited: x.Visited,
 			Vars: x.Vars, Attempt: x.Attempt, ErrorCode: x.ErrorCode}, x.Phone)
 		out[i].WaUsername = &x.WaUsername
-		errs[i] = ai.RunError{RunID: x.ID, Text: out[i].Error}
+		errs[i] = ai.RunError{Text: out[i].Error}
 	}
-	if err := ai.HideRunErrors(r.Context(), h.svc.q, errs); err != nil {
-		h.fail(w, r, err)
-		return
-	}
+	ai.HideRunErrors(errs)
 	httpx.JSONPage(w, r, http.StatusOK, out, next)
 }
 
@@ -499,22 +496,21 @@ func (h *Handler) GetAutomationRun(w http.ResponseWriter, r *http.Request, id ap
 func (h *Handler) stepDetails(ctx context.Context, run *api.AutomationRun, steps []db.AutomationRunStep) ([]map[string]any, error) {
 	out := make([]map[string]any, len(steps))
 	texts := make([]*string, len(steps))
-	errs := []ai.RunError{{RunID: run.Id, Text: run.Error}}
+	errs := []ai.RunError{{Text: run.Error}}
 	for i, s := range steps {
 		out[i] = map[string]any{}
 		_ = json.Unmarshal(s.Detail, &out[i])
 		if t, ok := out[i]["error"].(string); ok {
 			texts[i] = &t
-			errs = append(errs, ai.RunError{RunID: run.Id, Text: &t})
+			errs = append(errs, ai.RunError{Text: &t})
 		}
 	}
-	if err := ai.HideRunErrors(ctx, h.svc.q, errs); err != nil {
-		return nil, err
-	}
+	ai.HideRunErrors(errs)
 	for i, t := range texts {
 		if t != nil {
 			out[i]["error"] = *t
 		}
 	}
-	return out, ai.HideStepModels(ctx, h.svc.q, out)
+	ai.HideStepModels(out)
+	return out, nil
 }

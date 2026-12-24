@@ -9,7 +9,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
@@ -62,7 +61,7 @@ var personalTables = []string{
 	"user_invitations", "user_sessions", "mobile_devices", "mobile_refresh_tokens", "push_subscriptions",
 	"oauth_codes", "oauth_tokens", "oauth_grants", "api_keys", "notification_receipts", "notification_preferences",
 	"notifications", "assistant_messages", "assistant_threads", "contact_imports", "campaign_exports",
-	"media_asset_uses", "media_asset_meta", "media_assets", "media_files", "link_previews", "whatsapp_account_events",
+	"media_asset_uses", "media_asset_meta", "media_assets", "media_folders", "media_files", "link_previews", "whatsapp_account_events",
 	"password_reset_tokens", "email_verification_tokens", "tenant_attribution", "audit_logs",
 	"meta_routes", "meta_webhook_keys", "support_access_grants",
 	// A provider's opt-out list: recipients' numbers (or contacts) only.
@@ -323,42 +322,14 @@ func deleteTenantRows(ctx context.Context, tx pgx.Tx, tid uuid.UUID) error {
 	return deleteTables(ctx, tx, tid, tables)
 }
 
-// deleteTables deletes the company's rows of tables. A table whose rows
-// are still referenced (a foreign key without cascade) is tried again
-// after the others, until a round makes no progress.
+// deleteTables deletes the company's rows of tables (deleteWhere).
 func deleteTables(ctx context.Context, tx pgx.Tx, tid uuid.UUID, tables []string) error {
-	pending := slices.Clone(tables)
-	for len(pending) > 0 {
-		var later []string
-		var last error
-		for _, t := range pending {
-			q := "DELETE FROM " + pgx.Identifier{t}.Sanitize() + " WHERE tenant_id = $1"
-			if t == "audit_logs" {
-				q += keepAudit
-			}
-			sp, err := tx.Begin(ctx)
-			if err != nil {
-				return err
-			}
-			if _, err := sp.Exec(ctx, q, tid); err != nil {
-				_ = sp.Rollback(ctx)
-				var pe *pgconn.PgError
-				if errors.As(err, &pe) && pe.Code == "23503" { // still referenced
-					later, last = append(later, t), err
-					continue
-				}
-				return fmt.Errorf("delete %s: %w", t, err)
-			}
-			if err := sp.Commit(ctx); err != nil {
-				return err
-			}
+	return deleteWhere(ctx, tx, tables, func(t string) string {
+		if t == "audit_logs" {
+			return "tenant_id = $1" + keepAudit
 		}
-		if len(later) == len(pending) {
-			return fmt.Errorf("delete %s: %w", strings.Join(later, ", "), last)
-		}
-		pending = later
-	}
-	return nil
+		return "tenant_id = $1"
+	}, tid)
 }
 
 // purgeFiles deletes every stored object of the company except keep.

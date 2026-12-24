@@ -92,9 +92,6 @@ type Profile struct {
 	PhoneNumberID  *uuid.UUID
 	PhoneDisplay   string
 	SystemPrompt   string
-	ProviderID     *uuid.UUID // nil = company default
-	Model          *string    // nil = company default (or the provider's)
-	SystemAI       bool       // Messora AI answers now (read only)
 	AutoReply      bool
 	Handoff        Handoff
 	DataCollection DataCollection
@@ -137,16 +134,6 @@ func (p *Profile) normalize() error {
 		return &FieldError{"disclosure_mode", "Unknown disclosure mode."}
 	case p.Status != ProfileActive && p.Status != ProfilePaused:
 		return &FieldError{"status", "Status must be active or paused."}
-	}
-	if p.Model != nil {
-		m := strings.TrimSpace(*p.Model)
-		if m == "" {
-			p.Model = nil
-		} else if len(m) > 200 {
-			return &FieldError{"model", "Model id is too long."}
-		} else {
-			p.Model = &m
-		}
 	}
 	p.Handoff.OnRequest = true
 	switch p.Handoff.OnHumanTakeover {

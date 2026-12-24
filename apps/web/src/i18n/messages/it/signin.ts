@@ -4,6 +4,7 @@ import type { Messages } from '../en';
 const signin: Messages['signin'] = {
     passkey: {
         button: 'Usa una passkey',
+        signingIn: 'Accesso in corso…',
         or: 'oppure',
         unsupported: 'Questo browser non supporta le passkey.',
         cancelled: 'La richiesta della passkey è stata chiusa. Riprovi.',
@@ -69,6 +70,11 @@ const signin: Messages['signin'] = {
         totpCode: 'Codice di autenticazione',
         totpHint:
             'Confermi con un codice della Sua app di autenticazione per aggiungere o rimuovere una passkey.',
+        addHint: 'Dopo il codice, il browser chiede impronta, volto o PIN.',
+        addedBody:
+            'La prossima volta potrà accedere con “{name}”, senza password né codice.',
+        removedBody: '“{name}” non può più essere usata per accedere.',
+        cancelled: 'La finestra del browser è stata chiusa o è scaduta.',
     },
     linked: {
         title: 'Account collegati',
@@ -89,7 +95,7 @@ const signin: Messages['signin'] = {
     },
     admin: {
         nav: 'Metodi di accesso',
-        accountNav: 'La mia sicurezza',
+        accountNav: 'Il mio account',
         title: 'Metodi di accesso',
         description:
             'Accesso con GitHub, Google e Apple per gli utenti delle aziende. Ogni metodo resta disattivato finché non ne aggiunge i dati e lo attiva.',
@@ -141,9 +147,17 @@ const signin: Messages['signin'] = {
                 unknown: 'Apple non ha risposto per {id}. Riprovi più tardi.',
             },
         },
-        accountTitle: 'La mia sicurezza',
+        accountTitle: 'Il mio account',
         accountDescription:
-            'Passkey per il pannello di amministrazione. L’autenticazione a due fattori resta attiva come metodo di recupero.',
+            'I suoi dati, l’aspetto del pannello e come accede qui.',
+        accountProfile: 'I miei dati',
+        accountName: 'Nome',
+        accountEmail: 'E-mail',
+        accountMfa: 'Verifica in due passaggi',
+        accountSessionEnds: 'Fine di questa sessione',
+        accountAppearance: 'Lingua e aspetto',
+        accountAppearanceHint:
+            'Si applica appena scelto, solo in questo browser.',
     },
 };
 export default signin;

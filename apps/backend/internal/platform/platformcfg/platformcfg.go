@@ -1,8 +1,8 @@
 // Package platformcfg holds the platform's runtime settings that used to be
 // constants or environment variables but are not server secrets: sign-up
 // trial length, media limits, the brand and support links of e-mails and
-// sign-in screens, legal page addresses and feature flags. The platform admin panel edits them (admin.<base>
-// → Platform settings); every value has a default, so an empty
+// sign-in screens and legal page addresses. The platform admin panel edits
+// them (admin.<base> → Platform settings); every value has a default, so an empty
 // platform_settings table behaves exactly as before. Alert recipients and
 // rules belong to monitoring.
 //
@@ -19,7 +19,6 @@ import (
 	"fmt"
 	"net/mail"
 	"net/url"
-	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -35,14 +34,13 @@ const (
 	KeyMedia    = "media_limits"
 	KeyBranding = "branding"
 	KeyLegal    = "legal_links"
-	KeyFlags    = "feature_flags"
 	// KeyIYS is the İYS requirement (docs/IYS.md); written by the İYS
 	// module's platform endpoints, not by the runtime settings page.
 	KeyIYS = "iys"
 )
 
 // Keys lists every section key.
-var Keys = []string{KeySignup, KeyMedia, KeyBranding, KeyLegal, KeyFlags, KeyIYS}
+var Keys = []string{KeySignup, KeyMedia, KeyBranding, KeyLegal, KeyIYS}
 
 // Signup configures self sign-up (signup_enabled stays its own row).
 type Signup struct {
@@ -110,41 +108,15 @@ type IYS struct {
 
 // Settings are every section.
 type Settings struct {
-	Signup   Signup          `json:"signup"`
-	Media    Media           `json:"media"`
-	Branding Branding        `json:"branding"`
-	Legal    Legal           `json:"legal"`
-	Flags    map[string]bool `json:"flags"`
-	IYS      IYS             `json:"iys"`
-}
-
-// Flag is a platform-wide switch of a capability (a kill switch, not a plan
-// feature: plans decide who gets it, the flag whether it exists at all).
-type Flag struct {
-	Key string
-}
-
-// Flags is the catalogue of feature flags; every flag is off by default.
-// A new capability adds its flag here and the admin panel shows it.
-var Flags = []Flag{
-	{"oauth_github"},
-	{"oauth_google"},
-	{"passkeys"},
-	{"global_search"},
-	{"web_push"},
-	{"support_tickets"},
-	{"media_library"},
-	{"mcp_server"},
-	{"ai_assistant"},
-	{"status_page"},
+	Signup   Signup   `json:"signup"`
+	Media    Media    `json:"media"`
+	Branding Branding `json:"branding"`
+	Legal    Legal    `json:"legal"`
+	IYS      IYS      `json:"iys"`
 }
 
 // Defaults is every value before the admin changes anything.
 func Defaults() Settings {
-	fl := map[string]bool{}
-	for _, f := range Flags {
-		fl[f.Key] = false
-	}
 	return Settings{
 		Signup: Signup{TrialDays: 14},
 		Media:  Media{ImportMaxMB: MaxImportMB, LogoMaxKB: MaxLogoKB, InboundMaxMB: MaxInboundMB},
@@ -153,7 +125,6 @@ func Defaults() Settings {
 		Legal: Legal{PrivacyURL: "https://messora.tech/legal/privacy-policy", TermsURL: "https://messora.tech/legal/terms",
 			CookiesURL: "https://messora.tech/legal/cookie-policy", DataRequestURL: "https://messora.tech/data-request",
 			KVKKURL: "https://messora.tech/legal/kvkk-notice"},
-		Flags: fl,
 	}
 }
 
@@ -227,16 +198,6 @@ func (l Legal) Validate() error {
 		checkURL("legal.kvkk_url", l.KVKKURL, false))
 }
 
-// ValidateFlags checks that every flag is in the catalogue.
-func ValidateFlags(f map[string]bool) error {
-	for k := range f {
-		if !slices.ContainsFunc(Flags, func(x Flag) bool { return x.Key == k }) {
-			return bad("flags", "Unknown flag: "+k)
-		}
-	}
-	return nil
-}
-
 // Decode applies the stored rows (key → JSON) over the defaults. A row that
 // does not decode, or holds out-of-range values (an edit by SQL), keeps
 // its defaults.
@@ -256,14 +217,6 @@ func Decode(rows map[string][]byte) Settings {
 	dec(KeyBranding, &s.Branding, func() error { return s.Branding.Validate() }, func() { s.Branding = def.Branding })
 	dec(KeyLegal, &s.Legal, func() error { return s.Legal.Validate() }, func() { s.Legal = def.Legal })
 	dec(KeyIYS, &s.IYS, func() error { return nil }, func() { s.IYS = def.IYS })
-	var fl map[string]bool
-	if raw, ok := rows[KeyFlags]; ok && json.Unmarshal(raw, &fl) == nil {
-		for k, v := range fl {
-			if _, known := s.Flags[k]; known {
-				s.Flags[k] = v
-			}
-		}
-	}
 	return s
 }
 
@@ -326,9 +279,6 @@ func (s *Source) Get(ctx context.Context) Settings {
 	s.expires = now.Add(ttl)
 	return s.v
 }
-
-// Flag reports whether the feature flag key is on.
-func (s *Source) Flag(ctx context.Context, key string) bool { return s.Get(ctx).Flags[key] }
 
 // Read loads the section rows.
 func Read(ctx context.Context, pool *pgxpool.Pool) (map[string][]byte, error) {

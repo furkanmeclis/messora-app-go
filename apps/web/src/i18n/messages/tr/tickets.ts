@@ -23,6 +23,7 @@ const tickets: Messages['tickets'] = {
         updated: 'Güncellendi',
         nobody: 'Kimse',
         noDepartment: 'Departman yok',
+        created: 'Açılış',
     },
     statuses: {
         open: 'Açık',
@@ -46,11 +47,17 @@ const tickets: Messages['tickets'] = {
         sent: 'Mesaj gönderildi.',
         windowClosed:
             '24 saatlik pencere kapalı: yalnızca şablon gönderilebilir.',
+        noNumber: 'Bağlı WhatsApp numarası yok.',
     },
     notes: {
         title: 'Notlar',
         add: 'Not ekle',
         empty: 'Henüz not yok.',
+        one: 'Not',
+        placeholder: 'Ekibiniz için yazın. Bir departmandan @kod ile bahsedin.',
+        audience: 'Kimler okuyabilir',
+        everyone: 'Tüm ekip görür',
+        onlyDepartment: 'Yalnızca {name}',
     },
     events: {
         title: 'Geçmiş',
@@ -65,6 +72,27 @@ const tickets: Messages['tickets'] = {
         note_added: 'not ekledi',
         archive_moved: 'arşivlenen departmandan taşındı',
         system: 'Messora',
+        someone: 'başka biri',
+    },
+    unassigned: 'Atanmamış',
+    search: 'Numara, konu veya müşteri ara',
+    emptyHint: 'Takip gerektiren bir istek olduğunda konuşmadan açın.',
+    noMatch: 'Bu filtrelere uyan talep yok.',
+    clearFilters: 'Filtreleri temizle',
+    details: 'Ayrıntılar',
+    others: 'Bu müşterinin diğer talepleri',
+    lastMessages: 'Son mesajlar',
+    openConversation: 'Konuşmayı aç',
+    any: {
+        status: 'Tüm durumlar',
+        priority: 'Tüm öncelikler',
+        department: 'Tüm departmanlar',
+    },
+    actions: {
+        resolve: 'Çözüldü yap',
+        close: 'Talebi kapat',
+        reopen: 'Yeniden aç',
+        editSubject: 'Konuyu düzenle',
     },
 };
 export default tickets;

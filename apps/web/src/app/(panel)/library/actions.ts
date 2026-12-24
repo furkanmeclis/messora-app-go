@@ -8,6 +8,7 @@ import type {
     ActionResult,
     MediaAsset,
     MediaAssetDetail,
+    MediaFolder,
     MediaLibrarySummary,
     Schemas,
 } from '@/lib/types';
@@ -19,12 +20,23 @@ const KINDS = ['image', 'video', 'document', 'audio'];
 export async function listLibraryAction(f: {
     q?: string;
     kind?: string;
+    /** Only files directly in this folder ('' = in none). */
+    folder?: string;
+    tag?: string;
+    owner?: string;
+    visibility?: 'private' | 'team';
     cursor?: string;
     limit?: number;
 }): Promise<ActionResult<{ assets: MediaAsset[]; next?: string }>> {
     const q = new URLSearchParams();
     if (f.q?.trim()) q.set('q', f.q.trim().slice(0, 120));
     if (f.kind && KINDS.includes(f.kind)) q.set('kind', f.kind);
+    if (f.folder !== undefined) q.set('folder', f.folder.slice(0, 120));
+    if (f.tag) q.set('tag', f.tag.slice(0, 60));
+    if (f.owner && UUID.test(f.owner)) q.set('owner_id', f.owner);
+    if (f.visibility) {
+        q.set('visibility', f.visibility === 'team' ? 'team' : 'private');
+    }
     if (f.cursor && UUID.test(f.cursor)) q.set('cursor', f.cursor);
     q.set('limit', String(Math.min(Math.max(f.limit ?? 60, 1), 200)));
     return runAction(async () => {
@@ -110,6 +122,105 @@ export async function deleteAssetAction(
     }
     revalidatePath('/library');
     return { ok: true, data: undefined, message: t('library.delete.deleted') };
+}
+
+/** Moves or shares several files; says how many could not be changed. */
+export async function updateAssetsAction(
+    ids: string[],
+    change: { folder: string } | { visibility: 'team' },
+): Promise<ActionResult<{ done: number; failed: number }>> {
+    const valid = [...new Set(ids)].filter((id) => UUID.test(id)).slice(0, 200);
+    const body: Schemas['MediaAssetUpdate'] =
+        'folder' in change ? { folder: change.folder } : { visibility: 'team' };
+    let done = 0;
+    let last: unknown;
+    for (const id of valid) {
+        try {
+            await api(`/library/assets/${id}`, { method: 'PATCH', body });
+            done++;
+        } catch (err) {
+            last = err;
+        }
+    }
+    revalidatePath('/library');
+    // Nothing changed: the reason is worth more than a count.
+    if (!done && last) return runAction(() => Promise.reject(last));
+    return {
+        ok: true,
+        data: { done, failed: valid.length - done },
+    };
+}
+
+/** Deletes several files; those still in use stay and are named. */
+export async function deleteAssetsAction(
+    ids: string[],
+): Promise<ActionResult<{ deleted: string[]; inUse: number; failed: number }>> {
+    const deleted: string[] = [];
+    let inUse = 0;
+    let failed = 0;
+    for (const id of [...new Set(ids)].slice(0, 200)) {
+        if (!UUID.test(id)) continue;
+        try {
+            await api(`/library/assets/${id}`, { method: 'DELETE' });
+            deleted.push(id);
+        } catch (err) {
+            if (err instanceof ApiError && err.code === 'ASSET_IN_USE') inUse++;
+            else failed++;
+        }
+    }
+    revalidatePath('/library');
+    return { ok: true, data: { deleted, inUse, failed } };
+}
+
+export async function createFolderAction(
+    path: string,
+): Promise<ActionResult<MediaFolder>> {
+    const t = await getT();
+    const res = await runAction(
+        async () =>
+            (
+                await api<MediaFolder>('/library/folders', {
+                    method: 'POST',
+                    body: { path },
+                })
+            ).data,
+        t('library.folders.created'),
+    );
+    revalidatePath('/library');
+    return res;
+}
+
+/** Renames or moves a folder; its files and subfolders go with it. */
+export async function renameFolderAction(
+    path: string,
+    newPath: string,
+): Promise<ActionResult<MediaFolder>> {
+    const t = await getT();
+    const res = await runAction(
+        async () =>
+            (
+                await api<MediaFolder>('/library/folders', {
+                    method: 'PATCH',
+                    body: { path, new_path: newPath },
+                })
+            ).data,
+        t('library.folders.renamed'),
+    );
+    revalidatePath('/library');
+    return res;
+}
+
+/** Removes a folder; its files go to the folder above. */
+export async function removeFolderAction(path: string): Promise<ActionResult> {
+    const t = await getT();
+    const res = await runAction(async () => {
+        await api(`/library/folders?${new URLSearchParams({ path })}`, {
+            method: 'DELETE',
+        });
+        return undefined;
+    }, t('library.folders.removed'));
+    revalidatePath('/library');
+    return res;
 }
 
 /** A signed link of a file (an hour, this workspace's address only). */

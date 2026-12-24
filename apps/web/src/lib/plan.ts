@@ -5,7 +5,6 @@
 
 export const PLAN_FEATURES = [
     'custom_smtp',
-    'byo_ai_keys',
     'custom_domain',
     'public_api',
     'webhooks',
@@ -197,41 +196,3 @@ export function planError(
 
 /** Where the panel explains plans and limits. */
 export const PLAN_PAGE = '/settings/plan';
-
-/**
- * Parses the overrides textarea of the admin panel: a JSON object whose
- * keys are limits or "features" (an object of booleans).
- */
-export function parseOverrides(
-    raw: string,
-): { ok: true; value: Record<string, unknown> } | { ok: false; error: string } {
-    const s = raw.trim();
-    if (s === '') return { ok: true, value: {} };
-    let v: unknown;
-    try {
-        v = JSON.parse(s);
-    } catch {
-        return { ok: false, error: 'json' };
-    }
-    if (v === null || typeof v !== 'object' || Array.isArray(v)) {
-        return { ok: false, error: 'object' };
-    }
-    for (const [k, val] of Object.entries(v)) {
-        if (k === 'features') {
-            if (val === null || typeof val !== 'object' || Array.isArray(val))
-                return { ok: false, error: 'features' };
-            for (const [f, b] of Object.entries(val)) {
-                if (!(PLAN_FEATURES as readonly string[]).includes(f))
-                    return { ok: false, error: `unknown:${f}` };
-                if (typeof b !== 'boolean')
-                    return { ok: false, error: `features.${f}` };
-            }
-            continue;
-        }
-        if (!(PLAN_LIMIT_KEYS as readonly string[]).includes(k))
-            return { ok: false, error: `unknown:${k}` };
-        if (typeof val !== 'number' || !Number.isInteger(val) || val < 0)
-            return { ok: false, error: k };
-    }
-    return { ok: true, value: v as Record<string, unknown> };
-}

@@ -150,6 +150,14 @@ const ops: Messages['ops'] = {
         },
         dialog: {
             createTitle: 'Nouvel incident ou maintenance',
+            createHint:
+                'Choisissez les services concernés ; les textes sont proposés automatiquement.',
+            texts: 'Texte sur la page de statut',
+            textsHint: 'Rédigé à partir de vos choix ; modifiez-le librement.',
+            startsHint: 'Vide : maintenant.',
+            endsHint: 'Facultatif.',
+            saveDraft: 'Enregistrer le brouillon',
+            publishNow: 'Publier maintenant',
             editTitle: 'Modifier l’incident',
             updateTitle: 'Publier une mise à jour',
             updateDescription:
@@ -204,6 +212,7 @@ const ops: Messages['ops'] = {
             payment_callback_failed: 'Échec d’un callback de paiement',
             error_new: 'Nouveau groupe d’erreurs',
             support_sla_due: 'Échéance du support proche',
+            price_check: 'Contrôle des prix',
             test: 'Alerte de test',
         },
         severity: {

@@ -232,10 +232,6 @@ func alertsToAPI(a Alerts) *api.OpsAlerts {
 			DisplayPhoneNumber: x.DisplayPhoneNumber, Kind: x.Kind, OccurredAt: x.OccurredAt.UTC(),
 			Template: &x.Template, Status: &x.Status, Quality: &x.Quality}
 	}
-	if b := a.Budget; b != nil {
-		limit := b.Limit
-		out.AiBudget = &api.AIBudget{Limit: &limit, Spent: b.Spent, MonthStart: b.MonthStart.UTC(), Exceeded: b.Exceeded}
-	}
 	return out
 }
 

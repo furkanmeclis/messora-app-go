@@ -50,11 +50,7 @@ func (h *Handler) ListAuditLogs(w http.ResponseWriter, r *http.Request, params a
 		rows = rows[:limit]
 		next = rows[len(rows)-1].ID.String()
 	}
-	changes, err := decodeChanges(r.Context(), h.q, rows)
-	if err != nil {
-		httpx.WriteError(w, r, err, h.log)
-		return
-	}
+	changes := decodeChanges(rows)
 	out := make([]api.AuditLog, 0, len(rows))
 	for i, a := range rows {
 		var actorName *string

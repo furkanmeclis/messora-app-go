@@ -78,8 +78,11 @@ const billing: Messages['billing'] = {
         included: '{tax} incluido',
     },
     buy: {
-        title: 'Créditos de IA',
         packs: 'Paquetes de créditos de IA',
+        hint: 'Se usan cuando se agotan los créditos del plan. La compra crea una proforma; los créditos se añaden al pagarla.',
+        unit: 'créditos de IA',
+        best: 'Mejor precio',
+        perThousand: '{price} por 1.000 créditos',
         credits: '{credits} créditos de IA',
         buy: 'Comprar',
         created: 'Proforma {number} creada.',
@@ -183,12 +186,8 @@ const billing: Messages['billing'] = {
         },
         overview: {
             title: 'Ingresos',
-            description:
-                'Ingresos recurrentes, cobros y lo que está pendiente.',
             mrr: 'MRR',
             arr: 'ARR',
-            collectedThisMonth: 'Cobrado este mes',
-            collectedLastMonth: 'Cobrado el mes pasado',
             open: 'Proformas pendientes',
             unmatched: 'Transferencias por asociar',
             pendingInvoices: 'Facturas por emitir',

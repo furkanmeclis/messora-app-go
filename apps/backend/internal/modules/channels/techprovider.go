@@ -64,6 +64,8 @@ type tpStored struct {
 	CoexistenceEnabled    bool        `json:"coexistence_enabled,omitempty"`
 	CoexistenceRollout    string      `json:"coexistence_rollout,omitempty"`
 	CoexistenceWorkspaces []uuid.UUID `json:"coexistence_workspace_ids,omitempty"`
+	// Off unless set: companies connect only through Messora's Meta app.
+	OwnAppEnabled bool `json:"own_app_enabled,omitempty"`
 }
 
 // TechProviderConfig is the platform's Tech Provider set-up with its
@@ -84,6 +86,10 @@ type TechProviderConfig struct {
 	CoexistenceEnabled    bool
 	CoexistenceRollout    string // RolloutAll or RolloutWorkspaces
 	CoexistenceWorkspaces []uuid.UUID
+	// OwnAppEnabled lets companies connect with a Meta app of their own
+	// (the manual form). It does not depend on Enabled: while it is off, a
+	// company connects through Messora's app or not at all.
+	OwnAppEnabled bool
 }
 
 // Ready reports whether the configuration can onboard companies.
@@ -125,7 +131,8 @@ func (s *Service) openTechProvider(raw []byte) (TechProviderConfig, error) {
 	}
 	c := TechProviderConfig{Enabled: st.Enabled, AppID: deref0(st.AppID), ConfigurationID: deref0(st.ConfigurationID),
 		GraphAPIVersion: deref0(st.GraphAPIVersion), UpdatedAt: st.UpdatedAt,
-		CoexistenceEnabled: st.CoexistenceEnabled, CoexistenceRollout: RolloutWorkspaces, CoexistenceWorkspaces: st.CoexistenceWorkspaces}
+		CoexistenceEnabled: st.CoexistenceEnabled, CoexistenceRollout: RolloutWorkspaces, CoexistenceWorkspaces: st.CoexistenceWorkspaces,
+		OwnAppEnabled: st.OwnAppEnabled}
 	if st.CoexistenceRollout == RolloutAll {
 		c.CoexistenceRollout = RolloutAll
 	}
@@ -177,6 +184,27 @@ func (s *Service) enabledTechProvider(ctx context.Context) (TechProviderConfig, 
 	return c, nil
 }
 
+// OwnAppEnabled reports whether companies may connect with a Meta app of
+// their own.
+func (s *Service) OwnAppEnabled(ctx context.Context) bool {
+	return s.requireOwnApp(ctx) == nil
+}
+
+// requireOwnApp refuses the steps of the own-app method (the manual form,
+// its credentials and its webhook set-up) while the platform keeps it off.
+// Accounts connected that way before keep working; they move to Messora's
+// app by connecting again with Meta.
+func (s *Service) requireOwnApp(ctx context.Context) error {
+	c, err := s.TechProvider(ctx)
+	if err != nil {
+		return err
+	}
+	if !c.OwnAppEnabled {
+		return apperr.Forbidden("OWN_META_APP_DISABLED", "WhatsApp accounts are connected through Messora: use Connect with Meta.")
+	}
+	return nil
+}
+
 // tpClient is the Graph client of the Tech Provider's Graph API version.
 func (s *Service) tpClient(c TechProviderConfig) *whatsapp.Client {
 	return s.wa.WithVersion(c.GraphAPIVersion)
@@ -193,6 +221,7 @@ type TechProviderPatch struct {
 	CoexistenceEnabled             *bool
 	CoexistenceRollout             *string
 	CoexistenceWorkspaces          *[]uuid.UUID // replaces the list
+	OwnAppEnabled                  *bool
 }
 
 // maxCoexistenceWorkspaces bounds the chosen workspaces.
@@ -333,6 +362,10 @@ func (s *Service) UpdateTechProvider(ctx context.Context, w Execer, p TechProvid
 		st.Enabled = *p.Enabled
 		changed = append(changed, "enabled")
 	}
+	if p.OwnAppEnabled != nil {
+		st.OwnAppEnabled = *p.OwnAppEnabled
+		changed = append(changed, "own_app_enabled")
+	}
 	cx, err := patchCoexistence(ctx, db.New(tx), &st, p)
 	if err != nil {
 		return TechProviderConfig{}, nil, err
@@ -357,7 +390,7 @@ func (s *Service) UpdateTechProvider(ctx context.Context, w Execer, p TechProvid
 	}
 	if tenant.IsPlatform(ctx) {
 		if err := audit.Record(ctx, db.New(tx), audit.Entry{Action: "platform.tech_provider_update", EntityType: "platform_settings",
-			Changes: map[string]any{"fields": changed, "enabled": cfg.Enabled, "coexistence": map[string]any{"enabled": cfg.CoexistenceEnabled,
+			Changes: map[string]any{"fields": changed, "enabled": cfg.Enabled, "own_app_enabled": cfg.OwnAppEnabled, "coexistence": map[string]any{"enabled": cfg.CoexistenceEnabled,
 				"rollout": cfg.CoexistenceRollout, "workspace_ids": cfg.CoexistenceWorkspaces}}}); err != nil {
 			return TechProviderConfig{}, nil, err
 		}

@@ -1063,11 +1063,11 @@ paths:
       summary: Company AI settings
       description: >-
         The master switch (while `enabled` is false every AI request fails
-        with AI_DISABLED), the default of the company's own AI connections,
-        and the texts the AI uses to disclose itself and to explain data
-        sharing. Without a usable own connection every call uses Messora AI
-        (`system_ai_available`), paid with AI credits; its model is chosen by
-        Messora and never shown.
+        with AI_DISABLED), the limits and the texts the AI uses to disclose
+        itself and to explain data sharing. Every call uses Messora AI
+        (`system_ai_available`), paid with AI credits; its provider and model
+        are chosen by Messora and never shown. `can_edit` tells whether the
+        caller may change the settings.
       security: [{ session: [ai.read] }]
       responses:
         "200":
@@ -1082,10 +1082,10 @@ paths:
       tags: [ai]
       summary: Change the company AI settings
       description: >-
-        `default_provider_id` is one of the company's own connections
-        (/ai/providers) with its `default_model`; null with an empty model is
-        Messora AI.
-      security: [{ session: [ai.manage] }]
+        Only the owner and the people the owner chose
+        (PUT /ai/settings/editors) may change them; others get 403
+        AI_SETTINGS_NOT_EDITOR.
+      security: [{ session: [ai.read] }]
       requestBody:
         required: true
         content:
@@ -1099,153 +1099,42 @@ paths:
               schema: { $ref: "#/components/schemas/AISettingsResponse" }
         default: { $ref: "#/components/responses/Error" }
 
-  /ai/providers:
+  /ai/settings/editors:
     get:
-      operationId: listAIProviders
-      x-mobile: true
+      operationId: listAISettingsEditors
       tags: [ai]
-      summary: Connected AI providers
-      description: API keys are never returned; `key_last4` identifies the key.
+      summary: Who may change the AI settings
+      description: >-
+        The members who can open the AI settings (permission ai.read), and
+        which of them may change them. The owner always may.
       security: [{ session: [ai.read] }]
       responses:
         "200":
-          description: Providers
+          description: Members
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/AIProviderListResponse" }
+              schema: { $ref: "#/components/schemas/AISettingsEditorListResponse" }
         default: { $ref: "#/components/responses/Error" }
-    post:
-      operationId: createAIProvider
-      x-mobile: true
-      x-messora-feature: byo_ai_keys
+    put:
+      operationId: updateAISettingsEditors
       tags: [ai]
-      summary: Connect an AI provider
+      summary: Choose who may change the AI settings
       description: >-
-        Stores the key encrypted and checks it right away (free calls: the
-        model list, or DeepSeek's balance); the outcome is the `status`.
-        `base_url` is only accepted for DeepSeek and OpenAI-compatible
-        endpoints and must be https.
-      security: [{ session: [ai.manage] }]
+        Replaces the chosen members; only the owner may (403
+        AI_SETTINGS_OWNER_ONLY). Everybody named must be an active member who
+        can open the AI settings.
+      security: [{ session: [ai.read] }]
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/CreateAIProviderRequest" }
-      responses:
-        "201":
-          description: Connected
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/AIProviderResponse" }
-        default: { $ref: "#/components/responses/Error" }
-
-  /ai/providers/{providerId}:
-    parameters: [{ $ref: "#/components/parameters/ProviderId" }]
-    patch:
-      operationId: updateAIProvider
-      x-mobile: true
-      x-messora-feature: byo_ai_keys
-      tags: [ai]
-      summary: Rename, rotate the key, change the endpoint or disable a provider
-      description: A new key or endpoint is checked immediately. An empty `base_url` removes the override.
-      security: [{ session: [ai.manage] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/UpdateAIProviderRequest" }
+            schema: { $ref: "#/components/schemas/UpdateAISettingsEditorsRequest" }
       responses:
         "200":
-          description: Updated
+          description: Saved
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/AIProviderResponse" }
-        default: { $ref: "#/components/responses/Error" }
-    delete:
-      operationId: deleteAIProvider
-      x-mobile: true
-      tags: [ai]
-      summary: Remove a provider and its models
-      description: Profiles using it fall back to the company default; a deleted default is cleared.
-      security: [{ session: [ai.manage] }]
-      responses:
-        "204": { description: Removed }
-        default: { $ref: "#/components/responses/Error" }
-
-  /ai/providers/{providerId}/check:
-    parameters: [{ $ref: "#/components/parameters/ProviderId" }]
-    post:
-      operationId: checkAIProvider
-      x-mobile: true
-      x-messora-feature: byo_ai_keys
-      tags: [ai]
-      summary: Check the stored key again
-      security: [{ session: [ai.manage] }]
-      responses:
-        "200":
-          description: Checked; see status and status_detail
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/AIProviderResponse" }
-        default: { $ref: "#/components/responses/Error" }
-
-  /ai/providers/{providerId}/sync:
-    parameters: [{ $ref: "#/components/parameters/ProviderId" }]
-    post:
-      operationId: syncAIModels
-      x-mobile: true
-      x-messora-feature: byo_ai_keys
-      tags: [ai]
-      summary: Refresh the provider's model list now
-      description: The list is also refreshed daily. Models the provider no longer lists are removed.
-      security: [{ session: [ai.manage] }]
-      responses:
-        "200":
-          description: Synced
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/AIModelSyncResponse" }
-        default: { $ref: "#/components/responses/Error" }
-
-  /ai/models:
-    get:
-      operationId: listAIModels
-      x-mobile: true
-      tags: [ai]
-      summary: Models of the company's own AI connections with today's prices
-      description: >-
-        Empty without own connections, or when the plan does not include own
-        AI keys: Messora AI's model is never listed. Limits and capabilities as each provider's list endpoint reports
-        them; `null` means the provider does not say (unknown). `price` is
-        the price row valid today, or null when none matches.
-      security: [{ session: [ai.read] }]
-      responses:
-        "200":
-          description: Models
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/AIModelListResponse" }
-        default: { $ref: "#/components/responses/Error" }
-
-  /ai/prices:
-    get:
-      operationId: listAIPrices
-      x-mobile: true
-      tags: [ai]
-      summary: AI price table (per 1M tokens)
-      description: >-
-        No provider publishes prices through an API. Rows come from the
-        shipped seed (unconfirmed), a LiteLLM import (unconfirmed) or a
-        platform admin; `confirmed` rows were checked. The table is managed
-        by Messora; a company sees the rows of the providers it has its own
-        connections to (none without own AI keys).
-      security: [{ session: [ai.read] }]
-      responses:
-        "200":
-          description: Prices
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/AIPriceListResponse" }
+              schema: { $ref: "#/components/schemas/AISettingsEditorListResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   /ai/profiles:
@@ -1331,17 +1220,14 @@ paths:
       operationId: getAIUsageSummary
       x-mobile: true
       tags: [ai]
-      summary: AI usage and cost between two dates
+      summary: AI usage and credits between two dates
       description: >-
-        Requests, generated replies, tokens, cost (USD), failed requests,
+        Requests, generated replies, AI credits, failed requests,
         average latency and the handoff rate (AI escalations divided by
         conversations the AI answered) between `from` (inclusive) and `to`
         (exclusive), in total and grouped by `group_by`. Rows of the
         `campaign` group without a campaign are AI work outside campaigns
-        ("kampanya dışı"). Calls paid with AI credits (Messora AI) are one
-        row of the `model` and `provider` groups: key `messora_ai`, label
-        `Messora AI`. Also returns the month's spend against the
-        monthly AI budget. The `department` group (Departments mode) has
+        ("kampanya dışı"). The `department` group (Departments mode) has
         the department a routing call named (empty = none), labelled with
         the department's name; `purpose` narrows everything to one purpose
         (`route`: the routing calls, whose `unsure_count` counts answers
@@ -1352,7 +1238,7 @@ paths:
         - { name: to, in: query, required: true, schema: { type: string, format: date-time } }
         - name: group_by
           in: query
-          schema: { type: string, enum: [model, provider, purpose, campaign, department, day], default: day }
+          schema: { type: string, enum: [purpose, campaign, department, day], default: day }
         - name: purpose
           in: query
           description: Only the requests of this purpose.
@@ -1378,7 +1264,7 @@ paths:
       summary: Run a sample conversation through the profile
       description: >-
         Sends the conversation with the profile's instructions and reply
-        schema to its model and returns the structured reply. Nothing is
+        schema to Messora AI and returns the structured reply. Nothing is
         sent to a customer; the request is recorded in AI usage with
         purpose `test`. Fails with AI_DISABLED while AI is off.
       security: [{ session: [ai.manage] }]
@@ -2166,7 +2052,11 @@ paths:
       x-mobile: true
       tags: [channels]
       summary: Connect a WhatsApp Business Account
-      description: The access token is verified against Meta before anything is stored; phone numbers and templates are imported.
+      description: >-
+        With a Meta app of the company's own, only while the platform allows it
+        (own_app_enabled of GET /channels/meta-connection), else 403
+        OWN_META_APP_DISABLED. The access token is verified against Meta before
+        anything is stored; phone numbers and templates are imported.
       security: [{ session: [channels.manage] }]
       parameters:
         - { $ref: "#/components/parameters/IdempotencyKey" }
@@ -3497,6 +3387,31 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /departments/{departmentId}/member-candidates:
+    get:
+      operationId: listDepartmentMemberCandidates
+      tags: [departments]
+      summary: Who can join a department
+      description: >-
+        The active members of the workspace that are not in the department yet, by name: what
+        setDepartmentMembers accepts besides the current members. Owners and admins may read it, and a lead
+        for their own department (a lead need not manage the workspace's members).
+      security: [{ session: [departments.manage] }, { session: [departments.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/DepartmentId" }
+      responses:
+        "200":
+          description: The members who can join
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentMemberCandidateList" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /departments/{departmentId}/default:
     post:
       operationId: setDefaultDepartment
@@ -3944,6 +3859,77 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/LibrarySettingsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /library/folders:
+    get:
+      operationId: listMediaFolders
+      tags: [library]
+      summary: Folders of the library
+      description: >-
+        Every folder, empty ones included, ordered by path ("/" separates a
+        folder from its subfolders), with how many files the viewer sees
+        directly in it.
+      security: [{ session: [library.read] }]
+      responses:
+        "200":
+          description: The folders
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MediaFolderListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createMediaFolder
+      tags: [library]
+      summary: Create a folder
+      description: >-
+        409 CONFLICT when the folder is there already.
+      security: [{ session: [library.upload] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MediaFolderCreate" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MediaFolderResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: renameMediaFolder
+      tags: [library]
+      summary: Rename or move a folder
+      description: >-
+        Its files and subfolders go with it. library.manage changes every
+        folder; without it only a folder the caller created, while nothing
+        of others is inside.
+      security: [{ session: [library.upload] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MediaFolderRename" }
+      responses:
+        "200":
+          description: Renamed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MediaFolderResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteMediaFolder
+      tags: [library]
+      summary: Remove a folder and its subfolders
+      description: >-
+        No file is deleted: the files go to the folder above (or out of any
+        folder). Who may do it is the same as for a rename.
+      security: [{ session: [library.upload] }]
+      parameters:
+        - { name: path, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 120 } }
+      responses:
+        "204": { description: Removed }
         default: { $ref: "#/components/responses/Error" }
 
   /library/assets:
@@ -9166,6 +9152,78 @@ paths:
               schema: { $ref: "#/components/schemas/PlatformOverviewResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /platform/overview/attention:
+    get:
+      operationId: getPlatformAttention
+      tags: [platform]
+      summary: What waits for the platform's team, the most urgent first
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: What was asked for
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformAttentionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/overview/recent:
+    get:
+      operationId: listPlatformRecentEvents
+      tags: [platform]
+      summary: The latest events across companies
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: What was asked for
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformRecentEventsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/overview/activity:
+    get:
+      operationId: getPlatformActivity
+      tags: [platform]
+      summary: Sign-ups, money received and messages per day against the period before
+      description: >-
+        From and to are days in Europe/Istanbul, both included; the last 30 days by default, two years at most.
+        The period before has the same number of days. The platform's own workspace does not count.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: What was asked for
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformActivityResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/overview/top-companies:
+    get:
+      operationId: listPlatformTopCompanies
+      tags: [platform]
+      summary: The companies with the most messages of a period
+      description: >-
+        From and to are days in Europe/Istanbul, both included; the last 30 days by default, two years at most.
+        The period before has the same number of days. The platform's own workspace does not count.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: What was asked for
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformTopCompaniesResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /platform/tenants:
     get:
       operationId: listPlatformTenants
@@ -9535,7 +9593,12 @@ paths:
     delete:
       operationId: deletePlatformDomain
       tags: [platform]
-      summary: Remove a custom domain
+      summary: Remove an address of a company
+      description: >-
+        A custom domain or the company's own sub-domain (turned on again with
+        setPlatformTenantSubdomain). When it was the main address another
+        verified one takes over. The first company's main address is refused
+        (409 DOMAIN_REQUIRED).
       security: [{ platform: [] }]
       x-messora-host: platform
       responses:
@@ -9693,7 +9756,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/TotpConfirmRequest" }
+            schema: { $ref: "#/components/schemas/RevokePlatformAdminRequest" }
       responses:
         "204": { description: Removed }
         default: { $ref: "#/components/responses/Error" }
@@ -9781,6 +9844,7 @@ paths:
           schema: { type: string, format: uuid }
         - { name: action, in: query, description: "Action, or a prefix ending with a dot (`tenant.`).", schema: { type: string, maxLength: 80 } }
         - { name: entity_type, in: query, schema: { type: string, maxLength: 40 } }
+        - { name: entity_id, in: query, description: "Entries about this record.", schema: { type: string, format: uuid } }
         - { name: plan_key, in: query, description: "Entries about this plan (entity type plan).", schema: { type: string, maxLength: 40 } }
         - { name: q, in: query, description: "The admin's e-mail address, the action or the changes contain.", schema: { type: string, maxLength: 100 } }
         - { $ref: "#/components/parameters/PlatformFrom" }
@@ -9896,6 +9960,68 @@ paths:
               schema: { $ref: "#/components/schemas/MetaRateImportResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /platform/price-checks:
+    get:
+      operationId: getPlatformPriceChecks
+      tags: [platform]
+      summary: What the checks of the published prices found
+      description: >-
+        Meta's rate cards and the AI providers' price pages are read once a
+        day and compared with the price tables. A check never changes a price:
+        an admin applies AI prices here and imports Meta's card as CSV.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: The checks
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PriceChecksResponse" }
+        default: { $ref: "#/components/responses/Error" }
+  /platform/price-checks/run:
+    post:
+      operationId: runPlatformPriceChecks
+      tags: [platform]
+      summary: Read the pages now
+      description: >-
+        A page that cannot be read is reported in its `error`; the prices stay.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RunPriceChecksRequest" }
+      responses:
+        "200":
+          description: The checks
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PriceChecksResponse" }
+        default: { $ref: "#/components/responses/Error" }
+  /platform/price-checks/apply:
+    post:
+      operationId: applyPlatformPriceChanges
+      tags: [platform]
+      summary: Apply AI prices the check found
+      description: >-
+        Each becomes a price row valid from today, confirmed by the admin; all
+        or none. `PRICE_CHECK_CHANGED`: a price is no longer what the admin
+        saw. `PRICE_HELD`: it is held for review and `confirm_held` is not set.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ApplyPriceChangesRequest" }
+      responses:
+        "200":
+          description: The checks
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PriceChecksResponse" }
+        default: { $ref: "#/components/responses/Error" }
   /platform/ai-prices:
     get:
       operationId: listPlatformAIPrices
@@ -10064,9 +10190,8 @@ paths:
       tags: [platform]
       summary: The platform's runtime settings
       description: >-
-        Sign-up trial, fairness, media limits, branding, legal links and
-        feature flags, with the catalogue the admin panel lists. Server
-        secrets and infrastructure stay in the environment.
+        Sign-up trial, fairness, media limits, branding and legal
+        links. Server secrets and infrastructure stay in the environment.
       security: [{ platform: [] }]
       x-messora-host: platform
       responses:
@@ -10309,6 +10434,72 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PlatformPlanExtensionsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/limit-templates:
+    get:
+      operationId: listPlatformLimitTemplates
+      tags: [platform]
+      summary: The templates of company limits, by name
+      description: Reusable sets of `overrides` (setPlatformTenantPlan). A company keeps its own copy.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Templates
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformLimitTemplateListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createPlatformLimitTemplate
+      tags: [platform]
+      summary: Save limits as a template
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlatformLimitTemplateInput" }
+      responses:
+        "201":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformLimitTemplateResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/limit-templates/{limitTemplateId}:
+    parameters: [{ $ref: "#/components/parameters/LimitTemplateId" }]
+    put:
+      operationId: updatePlatformLimitTemplate
+      tags: [platform]
+      summary: Replace a template
+      description: Companies filled from it keep their limits.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlatformLimitTemplateInput" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformLimitTemplateResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deletePlatformLimitTemplate
+      tags: [platform]
+      summary: Delete a template
+      description: Companies filled from it keep their limits.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "204": { description: Deleted }
         default: { $ref: "#/components/responses/Error" }
 
   /platform/tenants/{tenantId}/plan:
@@ -11597,6 +11788,28 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PlatformBillingOverviewResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/billing/revenue:
+    get:
+      operationId: getPlatformRevenue
+      tags: [platform]
+      summary: Money received in a period against the one before, per currency
+      description: >-
+        From and to are days in Europe/Istanbul, both included; the last 30 days by default, two years at most.
+        The period before has the same number of days. The platform's own workspace does not count.
+        Payments in test mode do not count.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: What was asked for
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformRevenueResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   /platform/billing/subscriptions:
@@ -15788,6 +16001,53 @@ paths:
               schema: { $ref: "#/components/schemas/PlatformAccountDeletionListResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /platform/purges:
+    post:
+      operationId: createPlatformPurge
+      tags: [platform]
+      summary: Check or start the permanent purge of a company or an account
+      description: >-
+        Runs in the background; read it with getPlatformPurge. Without
+        `execute` it only counts what would be deleted. With it everything is
+        deleted for good: rows, files, search documents and, for an account,
+        its Sign in with Apple authorization. `confirm` is then required: the
+        company's address or the account's e-mail (`report.confirm` of the
+        check). The first company, active companies, companies with issued
+        invoices or received payments, platform admins and a company's only
+        owner are refused. Errors: 409 COMPANY_ACTIVE, PURGE_REFUSED or
+        PURGE_RUNNING.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreatePlatformPurgeRequest" }
+      responses:
+        "202":
+          description: Waiting for the worker
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformPurgeRunResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/purges/{purgeId}:
+    parameters:
+      - { name: purgeId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getPlatformPurge
+      tags: [platform]
+      summary: A purge or its check
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: The run
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformPurgeRunResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /platform/data-requests:
     get:
       operationId: listPlatformDataRequests
@@ -16162,6 +16422,11 @@ components:
       schema: { type: string, format: uuid }
     TransferId:
       name: transferId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    LimitTemplateId:
+      name: limitTemplateId
       in: path
       required: true
       schema: { type: string, format: uuid }
@@ -16814,6 +17079,63 @@ components:
       required: [data, meta]
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/PlatformAccountDeletion" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    PlatformPurgeKind:
+      type: string
+      enum: [company, account]
+    CreatePlatformPurgeRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, target_id]
+      properties:
+        kind: { $ref: "#/components/schemas/PlatformPurgeKind" }
+        target_id: { type: string, format: uuid }
+        execute: { type: boolean, default: false, description: "Delete; otherwise only count." }
+        include_accounts: { type: boolean, default: false, description: Also purge the accounts whose only company is this one. }
+        confirm: { type: string, maxLength: 254, description: The company's address or the account's e-mail (with `execute`). }
+    PlatformPurgeBlocker:
+      type: object
+      required: [code, count]
+      properties:
+        code:
+          type: string
+          enum: [first_company, company_active, issued_invoices, received_payments, platform_admin, sole_owner]
+        count: { type: integer, format: int64, description: Records that block; 0 when it is not about records. }
+    PlatformPurgeReport:
+      type: object
+      required: [tables, rows, file_count, file_bytes, accounts, sole_accounts, blockers]
+      properties:
+        tables:
+          type: object
+          description: Rows per table.
+          additionalProperties: { type: integer, format: int64 }
+        rows: { type: integer, format: int64 }
+        file_count: { type: integer, format: int64 }
+        file_bytes: { type: integer, format: int64 }
+        search_documents: { type: integer, format: int64, description: Absent without a search engine. }
+        accounts: { type: integer, format: int64, description: Accounts purged. }
+        sole_accounts: { type: integer, format: int64, description: Accounts whose only company is this one. }
+        blockers: { type: array, items: { $ref: "#/components/schemas/PlatformPurgeBlocker" } }
+        confirm: { type: string, description: What to type to confirm (a check only). }
+    PlatformPurgeRun:
+      type: object
+      required: [id, kind, execute, include_accounts, target_id, status, created_at, finished_at]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/PlatformPurgeKind" }
+        execute: { type: boolean }
+        include_accounts: { type: boolean }
+        target_id: { type: string, format: uuid }
+        status: { type: string, enum: [queued, running, completed, refused, failed] }
+        report: { $ref: "#/components/schemas/PlatformPurgeReport" }
+        error: { type: string }
+        created_at: { type: string, format: date-time }
+        finished_at: { type: [string, "null"], format: date-time }
+    PlatformPurgeRunResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/PlatformPurgeRun" }
         meta: { $ref: "#/components/schemas/Meta" }
     # ── Market (docs/EXTENSIONS.md) ──────────────────────────────────────────
     ExtensionKind:
@@ -19212,7 +19534,16 @@ components:
       required: [key, in_plan, tools, read_only]
       properties:
         key: { $ref: "#/components/schemas/MCPCategory" }
-        in_plan: { type: boolean }
+        in_plan: { type: boolean, description: "The workspace can use the pack: its extension is active." }
+        extension:
+          type: string
+          description: "The Market extension of the pack. Missing for packs that come with MCP itself."
+        extension_state:
+          type: string
+          enum: [active, not_installed, not_entitled, paused, requires_inactive]
+          description: >-
+            Why the pack is not usable while `in_plan` is false: only not_entitled is the plan's doing. Missing without an
+            extension or in a workspace without the Market.
         tools: { type: integer, description: "Tools of the category the member's role may use, with every listed category allowed." }
         read_only: { type: boolean, description: "No such tool changes anything (the role cannot change anything here)." }
         together:
@@ -20310,7 +20641,7 @@ components:
 
     MetaConnection:
       type: object
-      required: [method, callback_url, host_callback_url, verify_token, fields, signature_verification, tech_provider_enabled,
+      required: [method, callback_url, host_callback_url, verify_token, fields, signature_verification, tech_provider_enabled, own_app_enabled,
         webhook_key_rotated_at, previous_key_expires_at, verify_token_rotated_at, health]
       properties:
         method: { type: string, enum: [own_app, tech_provider], description: "own_app: the company's own Meta app." }
@@ -20328,6 +20659,13 @@ components:
         tech_provider_enabled:
           type: boolean
           description: Whether "Connect with Meta" (Messora as Tech Provider) is offered; off until it is approved.
+        own_app_enabled:
+          type: boolean
+          description: >-
+            Whether the company may connect with a Meta app of its own (the
+            platform's switch, off by default). While it is off, connecting
+            an account by hand, changing its credentials and rotating the
+            webhook address or verify token answer 403 OWN_META_APP_DISABLED.
         webhook_key_rotated_at: { type: [string, "null"], format: date-time }
         previous_key_expires_at:
           type: [string, "null"]
@@ -20542,8 +20880,9 @@ components:
       type: object
       required: [enabled, ready, app_id, configuration_id, graph_api_version, default_graph_api_version, app_secret_configured,
         system_user_token_configured, verify_token, callback_url, scopes, unrouted_entries, last_unrouted_waba_id,
-        coexistence_enabled, coexistence_rollout, coexistence_workspaces, updated_at]
+        coexistence_enabled, coexistence_rollout, coexistence_workspaces, own_app_enabled, updated_at]
       properties:
+        own_app_enabled: { type: boolean, description: "Companies may connect with a Meta app of their own (manual form); off by default. Accounts already connected that way keep working." }
         coexistence_enabled: { type: boolean, description: The switch for numbers that stay in the WhatsApp Business app; off by default. }
         coexistence_rollout:
           type: string
@@ -20586,6 +20925,7 @@ components:
         app_secret: { type: string, minLength: 16, maxLength: 256, writeOnly: true }
         system_user_token: { type: string, maxLength: 1024, writeOnly: true, description: Empty removes it. }
         rotate_verify_token: { type: boolean }
+        own_app_enabled: { type: boolean }
         coexistence_enabled: { type: boolean }
         coexistence_rollout: { type: string, enum: [all, workspaces] }
         coexistence_workspace_ids: { type: array, maxItems: 1000, items: { type: string, format: uuid } }
@@ -21279,6 +21619,19 @@ components:
         status: { $ref: "#/components/schemas/MemberStatusValue" }
         back_at: { type: [string, "null"], format: date-time }
         open_count: { type: integer }
+    DepartmentMemberCandidate:
+      type: object
+      required: [user_id, name]
+      example: { user_id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007, name: Mehmet Kaya }
+      properties:
+        user_id: { type: string, format: uuid }
+        name: { type: string }
+    DepartmentMemberCandidateList:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/DepartmentMemberCandidate" } }
+        meta: { $ref: "#/components/schemas/Meta" }
     DepartmentPresenceList:
       type: object
       required: [data, meta]
@@ -21793,6 +22146,34 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/LibrarySettings" }, meta: { $ref: "#/components/schemas/Meta" } }
+    MediaFolder:
+      type: object
+      required: [path, files, can_edit]
+      properties:
+        path: { type: string, description: 'The folder with its parents: "Kampanyalar/Yaz".' }
+        files: { type: integer, format: int64, description: Files the viewer sees directly in it. }
+        can_edit: { type: boolean, description: "The viewer may rename or remove it (refused while it holds others' files, without library.manage)." }
+    MediaFolderCreate:
+      type: object
+      additionalProperties: false
+      required: [path]
+      properties:
+        path: { type: string, minLength: 1, maxLength: 120 }
+    MediaFolderRename:
+      type: object
+      additionalProperties: false
+      required: [path, new_path]
+      properties:
+        path: { type: string, minLength: 1, maxLength: 120 }
+        new_path: { type: string, minLength: 1, maxLength: 120 }
+    MediaFolderResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/MediaFolder" }, meta: { $ref: "#/components/schemas/Meta" } }
+    MediaFolderListResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { type: array, items: { $ref: "#/components/schemas/MediaFolder" } }, meta: { $ref: "#/components/schemas/Meta" } }
     MediaLibrarySummary:
       type: object
       required: [library_bytes, assets, storage_used, storage_limit, folders, tags, settings]
@@ -22044,27 +22425,6 @@ components:
         base_url: { type: string, maxLength: 500, description: Empty removes the override. }
         enabled: { type: boolean }
 
-    AIProviderResponse:
-      type: object
-      required: [data, meta]
-      properties: { data: { $ref: "#/components/schemas/AIProvider" }, meta: { $ref: "#/components/schemas/Meta" } }
-    AIProviderListResponse:
-      type: object
-      required: [data, meta]
-      properties:
-        data: { type: array, items: { $ref: "#/components/schemas/AIProvider" } }
-        meta: { $ref: "#/components/schemas/Meta" }
-
-    AIModelSync:
-      type: object
-      required: [models]
-      properties:
-        models: { type: integer, description: Models now in the catalogue for this provider. }
-    AIModelSyncResponse:
-      type: object
-      required: [data, meta]
-      properties: { data: { $ref: "#/components/schemas/AIModelSync" }, meta: { $ref: "#/components/schemas/Meta" } }
-
     AICapabilities:
       type: object
       required: [tools, structured_output, vision, thinking]
@@ -22081,8 +22441,8 @@ components:
       properties:
         key_source:
           type: string
-          enum: [tenant, platform]
-          description: "tenant: the company's own key (no credits); platform: Messora's key (the platform admin panel only)."
+          enum: [platform]
+          description: "Always platform: Messora's key."
         provider_id: { type: string, format: uuid }
         provider_name: { type: string }
         provider_kind: { $ref: "#/components/schemas/AIProviderKind" }
@@ -22097,13 +22457,6 @@ components:
           oneOf:
             - { $ref: "#/components/schemas/AIPrice" }
             - { type: "null" }
-    AIModelListResponse:
-      type: object
-      required: [data, meta]
-      properties:
-        data: { type: array, items: { $ref: "#/components/schemas/AIModel" } }
-        meta: { $ref: "#/components/schemas/Meta" }
-
     AIRates:
       type: object
       description: Per-1M prices as decimal strings; a missing rate keeps the row's.
@@ -22165,6 +22518,115 @@ components:
         confirmed_at: { type: [string, "null"], format: date-time }
         confirmed_by: { type: [string, "null"], format: uuid }
         updated_at: { type: string, format: date-time }
+
+    PriceCheckSource:
+      type: string
+      enum: [meta, openai, anthropic, gemini]
+
+    PriceCheckStatus:
+      type: object
+      required: [url, last_checked_at, last_read_at, error, failing_since]
+      properties:
+        url: { type: string, description: The official page that is read. }
+        last_checked_at: { type: [string, "null"], format: date-time }
+        last_read_at: { type: [string, "null"], format: date-time, description: The last check that could read the page. }
+        error: { type: string, description: Why the last check failed; empty when it did not. }
+        failing_since: { type: [string, "null"], format: date-time }
+
+    PriceCheckCard:
+      type: object
+      required: [effective_from, upcoming, imported]
+      properties:
+        effective_from: { type: string, format: date }
+        upcoming: { type: boolean }
+        imported: { type: boolean, description: The price table has this card (or a later one). }
+
+    PriceCheckMeta:
+      type: object
+      required: [status, cards, last_updated_at]
+      properties:
+        status: { $ref: "#/components/schemas/PriceCheckStatus" }
+        cards: { type: array, items: { $ref: "#/components/schemas/PriceCheckCard" }, description: "Meta's cards, the one in force first." }
+        last_updated_at: { type: [string, "null"], format: date-time, description: The last CSV import. }
+
+    PriceCheckFigures:
+      type: object
+      description: US dollars per 1M tokens.
+      required: [currency, input, cached_input, cache_write_5m, cache_write_1h, output, thresholds]
+      properties:
+        currency: { type: string }
+        input: { type: string }
+        cached_input: { type: [string, "null"] }
+        cache_write_5m: { type: [string, "null"] }
+        cache_write_1h: { type: [string, "null"] }
+        output: { type: string }
+        thresholds: { type: array, items: { $ref: "#/components/schemas/AIPriceThreshold" } }
+
+    PriceCheckChange:
+      type: object
+      required: [model, change, current, next, held, digest]
+      properties:
+        model: { type: string }
+        change: { type: string, enum: [new, changed], description: "`new`: a model Messora may call has no price." }
+        current: { oneOf: [{ $ref: "#/components/schemas/PriceCheckFigures" }, { type: "null" }] }
+        next: { $ref: "#/components/schemas/PriceCheckFigures" }
+        held:
+          type: array
+          description: Why the change is held for review; empty when it is not.
+          items: { type: string, enum: [big_change, zero, output_below_input, cache_above_input, threshold_removed, currency] }
+        digest: { type: string, description: Names this change; send it back to apply it. }
+
+    PriceCheckProvider:
+      type: object
+      required: [provider_kind, status, last_updated_at, models_read, changes, unchecked]
+      properties:
+        provider_kind: { $ref: "#/components/schemas/AIProviderKind" }
+        status: { $ref: "#/components/schemas/PriceCheckStatus" }
+        last_updated_at: { type: [string, "null"], format: date-time, description: The last change of a price of this provider. }
+        models_read: { type: integer }
+        changes: { type: array, items: { $ref: "#/components/schemas/PriceCheckChange" } }
+        unchecked: { type: array, items: { type: string }, description: Models with a price here that the page does not list readably. }
+
+    PriceChecks:
+      type: object
+      required: [scheduled, meta, providers]
+      properties:
+        scheduled: { type: boolean, description: False where the daily check is off (PRICE_CHECKS). }
+        meta: { $ref: "#/components/schemas/PriceCheckMeta" }
+        providers: { type: array, items: { $ref: "#/components/schemas/PriceCheckProvider" } }
+
+    PriceChecksResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PriceChecks" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    RunPriceChecksRequest:
+      type: object
+      additionalProperties: false
+      required: [sources]
+      properties:
+        sources: { type: array, minItems: 1, maxItems: 4, items: { $ref: "#/components/schemas/PriceCheckSource" } }
+
+    ApplyPriceChangesRequest:
+      type: object
+      additionalProperties: false
+      required: [changes]
+      properties:
+        changes:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items: { $ref: "#/components/schemas/PriceChangeChoice" }
+
+    PriceChangeChoice:
+      type: object
+      additionalProperties: false
+      required: [provider_kind, model, digest]
+      properties:
+        provider_kind: { $ref: "#/components/schemas/AIProviderKind" }
+        model: { type: string, minLength: 1, maxLength: 200 }
+        digest: { type: string, minLength: 1, maxLength: 64 }
+        confirm_held: { type: boolean, description: The admin reviewed a change that is held. }
 
     CreateAIPriceRequest:
       type: object
@@ -22235,40 +22697,57 @@ components:
 
     AISettings:
       type: object
-      required: [enabled, default_provider_id, default_model, disclosure, data_sharing_notice, fake_provider_available,
-                 max_replies_per_hour, context_messages, monthly_budget, classify_campaign_replies, system_ai_available]
+      required: [enabled, disclosure, data_sharing_notice, max_replies_per_hour, context_messages, classify_campaign_replies,
+                 system_ai_available, can_edit]
       properties:
         enabled: { type: boolean, description: Master switch; while off no AI work runs. }
-        default_provider_id: { type: [string, "null"], format: uuid, description: "One of the company's own connections; null = Messora AI." }
-        default_model: { type: string, description: "The model of the own connection; empty with Messora AI." }
-        system_ai_available: { type: boolean, description: "Whether Messora AI (Messora's key, paid with AI credits) can be used." }
+        system_ai_available: { type: boolean, description: "Whether Messora AI (paid with AI credits) can be used now." }
+        can_edit: { type: boolean, description: "Whether the caller may change the settings (the owner and the people the owner chose)." }
         disclosure: { $ref: "#/components/schemas/AITexts" }
         data_sharing_notice: { $ref: "#/components/schemas/AITexts" }
         max_replies_per_hour: { type: integer, description: AI requests per conversation and hour; above it the conversation goes to a person. }
         context_messages: { type: integer, description: Recent messages an AI turn sees. }
-        monthly_budget:
-          type: [string, "null"]
-          description: Monthly AI budget in USD (calendar month, UTC); null = none. When used up, AI auto replies pause (escalation ai_budget).
         classify_campaign_replies: { type: boolean, description: "Whether the AI classifies the first free-text reply to a campaign as positive, negative or neutral (the recipient's reaction, source ai). The attribution window is the campaign protection setting attribution_days." }
-        fake_provider_available: { type: boolean, description: Whether the fake provider kind can be connected (development and test only). }
+
     UpdateAISettingsRequest:
       type: object
       additionalProperties: false
-      required: [enabled, default_provider_id, default_model, disclosure, data_sharing_notice]
+      required: [enabled, disclosure, data_sharing_notice]
       properties:
         enabled: { type: boolean }
-        default_provider_id: { type: [string, "null"], format: uuid, description: "One of the company's own connections (/ai/providers); null = Messora AI." }
-        default_model: { type: string, maxLength: 200, description: "Required with an own connection, empty without one." }
         disclosure: { $ref: "#/components/schemas/AITexts" }
         data_sharing_notice: { $ref: "#/components/schemas/AITexts" }
         max_replies_per_hour: { type: integer, minimum: 1, maximum: 1000, description: "Default 20." }
         context_messages: { type: integer, minimum: 2, maximum: 100, description: "Default 20." }
-        monthly_budget: { type: [string, "null"], pattern: '^$|^[0-9]{1,8}(\.[0-9]{1,6})?$', description: "USD; an empty string removes the budget. Left out or null: unchanged." }
         classify_campaign_replies: { type: boolean, description: "Default false. Left out: unchanged." }
+
     AISettingsResponse:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/AISettings" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    AISettingsEditor:
+      type: object
+      required: [user_id, name, email, role_key, owner, editor]
+      properties:
+        user_id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string }
+        role_key: { type: string }
+        owner: { type: boolean, description: The owner may always change the settings. }
+        editor: { type: boolean, description: May change the AI settings. }
+    AISettingsEditorListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/AISettingsEditor" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    UpdateAISettingsEditorsRequest:
+      type: object
+      additionalProperties: false
+      required: [user_ids]
+      properties:
+        user_ids: { type: array, maxItems: 200, items: { type: string, format: uuid }, description: "The members besides the owner who may change the AI settings; empty = only the owner." }
 
     AIHandoff:
       type: object
@@ -22326,9 +22805,9 @@ components:
         phone_number_id: { type: [string, "null"], format: uuid }
         phone_display: { type: string }
         system_prompt: { type: string }
-        provider_id: { type: [string, "null"], format: uuid, description: "One of the company's own connections; null = the company default." }
-        model: { type: [string, "null"], description: "The own connection's model; null = the company default." }
-        system_ai: { type: boolean, description: "Messora AI answers now (paid with AI credits): neither the profile nor the company default has a usable connection of the company." }
+        provider_id: { type: [string, "null"], format: uuid, deprecated: true, description: "Always null (kept for the released mobile app): Messora AI answers." }
+        model: { type: [string, "null"], deprecated: true, description: "Always null (kept for the released mobile app)." }
+        system_ai: { type: boolean, description: "Always true: Messora AI answers, paid with AI credits." }
         auto_reply: { type: boolean }
         handoff: { $ref: "#/components/schemas/AIHandoff" }
         data_collection: { $ref: "#/components/schemas/AIDataCollection" }
@@ -22352,8 +22831,8 @@ components:
         name: { type: string, minLength: 1, maxLength: 120 }
         phone_number_id: { type: [string, "null"], format: uuid }
         system_prompt: { type: string, maxLength: 100000 }
-        provider_id: { type: [string, "null"], format: uuid, description: "One of the company's own connections; null = the company default." }
-        model: { type: [string, "null"], maxLength: 200, description: A model of the own connection; not accepted without one. }
+        provider_id: { type: [string, "null"], format: uuid, deprecated: true, description: "Only null: a workspace does not choose an AI provider (422)." }
+        model: { type: [string, "null"], maxLength: 200, deprecated: true, description: "Only null: a workspace does not choose an AI model (422)." }
         auto_reply: { type: boolean }
         handoff: { $ref: "#/components/schemas/AIHandoff" }
         data_collection: { $ref: "#/components/schemas/AIDataCollection" }
@@ -22388,18 +22867,6 @@ components:
         messages: { type: array, minItems: 1, maxItems: 50, items: { $ref: "#/components/schemas/AITestMessage" } }
         language: { type: string, enum: [tr, en] }
 
-    AIUsageTokens:
-      type: object
-      description: "Tokens of a call with the company's own key; every field is null for Messora AI."
-      required: [input_tokens, cached_input_tokens, cache_write_tokens, cache_write_1h_tokens, output_tokens, reasoning_tokens]
-      properties:
-        input_tokens: { type: [integer, "null"], format: int64 }
-        cached_input_tokens: { type: [integer, "null"], format: int64 }
-        cache_write_tokens: { type: [integer, "null"], format: int64 }
-        cache_write_1h_tokens: { type: [integer, "null"], format: int64 }
-        output_tokens: { type: [integer, "null"], format: int64 }
-        reasoning_tokens: { type: [integer, "null"], format: int64 }
-
     AIReply:
       type: object
       required: [reply, confidence, intent, escalate, escalate_reason, extracted_fields]
@@ -22415,24 +22882,17 @@ components:
 
     AITestResult:
       type: object
-      required: [reply, text, model, provider_id, provider_name, key_source, usage, cost, currency, credits, estimated, latency_ms, instructions]
+      required: [reply, text, credits, latency_ms, instructions]
       properties:
         reply:
           oneOf:
             - { $ref: "#/components/schemas/AIReply" }
             - { type: "null" }
-        text: { type: string, description: The raw model output. }
-        key_source: { type: string, enum: [tenant, platform], description: "tenant: the company's own key; platform: Messora AI, paid with AI credits." }
-        model: { type: string, description: "`Messora AI` for calls paid with AI credits." }
-        provider_id: { type: [string, "null"], format: uuid, description: The company's own connection; null with Messora AI. }
-        provider_name: { type: string, description: "`Messora AI` for calls paid with AI credits." }
-        usage: { $ref: "#/components/schemas/AIUsageTokens" }
-        cost: { type: [string, "null"], description: "Cost at today's price; null when no price matches the model and for Messora AI." }
-        currency: { type: [string, "null"] }
-        credits: { type: [number, "null"], format: double, description: "AI credits charged for Messora AI; null with the company's own key." }
-        estimated: { type: boolean, description: A rate was missing and the input price was used instead. }
+        text: { type: string, description: The raw answer. }
+        credits: { type: number, format: double, description: AI credits charged. }
         latency_ms: { type: integer, format: int64 }
-        instructions: { type: string, description: The full instructions sent to the model (company prompt plus platform rules). }
+        instructions: { type: string, description: The full instructions sent to the AI (company prompt plus platform rules). }
+
     AITestResultResponse:
       type: object
       required: [data, meta]
@@ -22728,20 +23188,15 @@ components:
     AIUsageTotals:
       type: object
       description: >-
-        Tokens and cost are those of requests with the company's own keys; they
-        are null when every request went to Messora AI, which is paid with AI
-        credits.
-      required: [requests, replies, failed, input_tokens, output_tokens, cached_tokens, cache_write_tokens, cost, credits, avg_latency_ms, unsure_count]
+        What the workspace used of Messora AI: requests and the AI credits
+        they cost. Provider, model, tokens and money are Messora's and are
+        never part of an answer to a workspace.
+      required: [requests, replies, failed, credits, avg_latency_ms, unsure_count]
       properties:
         requests: { type: integer, format: int64 }
         replies: { type: integer, format: int64, description: Successful reply and suggestion requests. }
         failed: { type: integer, format: int64 }
-        input_tokens: { type: [integer, "null"], format: int64 }
-        output_tokens: { type: [integer, "null"], format: int64 }
-        cached_tokens: { type: [integer, "null"], format: int64 }
-        cache_write_tokens: { type: [integer, "null"], format: int64 }
-        cost: { type: [string, "null"], description: USD (requests priced in another currency are left out). }
-        credits: { type: number, format: double, description: AI credits charged for Messora AI. }
+        credits: { type: number, format: double, description: AI credits charged. }
         avg_latency_ms: { type: number }
         unsure_count: { type: integer, format: int64, description: "Routing answers (purpose route) below the confidence threshold or unsure." }
 
@@ -22751,26 +23206,26 @@ components:
         - type: object
           required: [key, label]
           properties:
-            key: { type: string, description: "The model (kind/model), provider id, `messora_ai` (calls paid with AI credits, for the model and provider groups), purpose, campaign id (empty = outside campaigns) or day (YYYY-MM-DD)." }
+            key: { type: string, description: "The purpose, campaign id (empty = outside campaigns) or day (YYYY-MM-DD)." }
             label: { type: string }
 
     AIUsageSummary:
       type: object
-      required: [from, to, group_by, currency, totals, ai_conversations, escalations, handoff_rate, groups, budget]
+      required: [from, to, group_by, totals, ai_conversations, escalations, handoff_rate, groups]
       properties:
         from: { type: string, format: date-time }
         to: { type: string, format: date-time }
         group_by: { type: string }
-        currency: { type: string, enum: [USD] }
         totals: { $ref: "#/components/schemas/AIUsageTotals" }
         ai_conversations: { type: integer, format: int64, description: Conversations with an AI reply request. }
         escalations: { type: integer, format: int64, description: Handoffs from the AI to people. }
         handoff_rate: { type: [number, "null"], description: "escalations / ai_conversations (null without AI conversations)." }
         groups: { type: array, items: { $ref: "#/components/schemas/AIUsageGroup" } }
-        budget: { $ref: "#/components/schemas/AIBudget" }
 
     AIBudget:
       type: object
+      deprecated: true
+      description: A monthly budget in USD for own AI keys, which workspaces no longer have; never sent.
       required: [limit, spent, month_start, exceeded]
       properties:
         limit: { type: [string, "null"], description: USD; null = no budget. }
@@ -23854,7 +24309,7 @@ components:
       type: string
       enum: [customer_request, no_answer, low_confidence, critical_intent, unauthorized_action, window_closed, ai_error, manual,
              ai_budget, ai_credits, profile_complete, automation, extension_inactive]
-      description: "ai_budget: the company's monthly AI budget (own keys) is used up; ai_credits: its AI credits (Messora's keys) are used up; extension_inactive: the AI agents extension is not active (reason_detail: its state: not_installed, not_entitled, paused, requires_inactive)."
+      description: "ai_budget: older records only (a monthly budget was used up); ai_credits: the company's AI credits are used up; extension_inactive: the AI agents extension is not active (reason_detail: its state: not_installed, not_entitled, paused, requires_inactive)."
     ConversationHandoff:
       type: object
       required: [id, from_type, from_user, to_type, to_user, reason, reason_detail, summary, summary_source, detected_need,
@@ -25315,18 +25770,16 @@ components:
           description: >-
             AI usage attributed to the campaign (ai_usage.campaign_id: each
             request belongs to the campaign that reached the contact last on
-            the number within the attribution window, never to two), per
-            currency; the same rows as the campaign group of
+            the number within the attribution window, never to two); the same rows as the campaign group of
             GET /ai/usage/summary. Empty without AI usage.
           items:
             type: object
             description: >-
-              Tokens and cost are those of requests with the company's own keys;
-              they are null when every request went to Messora AI, which counts
-              under USD with its AI credits.
+              One entry, paid with AI credits. The currency is always USD, and
+              cost and tokens are always null: they are kept for older clients.
             required: [currency, cost, requests, failed, input_tokens, output_tokens, cached_tokens, conversations, credits]
             properties:
-              currency: { type: string, description: "USD; requests without a price count under USD with no cost." }
+              currency: { type: string, description: Always USD. }
               cost: { type: [string, "null"] }
               requests: { type: integer, format: int64 }
               failed: { type: integer, format: int64 }
@@ -25335,7 +25788,7 @@ components:
               cached_tokens: { type: [integer, "null"], format: int64 }
               conversations: { type: integer, format: int64, description: Conversations with AI requests for the campaign. }
               credits: { type: number, format: double, description: AI credits charged for Messora AI. }
-        total_cost: { type: [string, "null"], description: "Meta estimate + AI cost of the company's own keys (the campaign's operating cost) when they share a currency. Messora AI is paid with AI credits and not part of it." }
+        total_cost: { type: [string, "null"], description: "The Meta estimate. AI is paid with AI credits and not part of it." }
         counts: { type: object, additionalProperties: { type: integer, format: int64 } }
         metrics: { type: array, items: { $ref: "#/components/schemas/CampaignMetric" } }
         rates: { $ref: "#/components/schemas/CampaignRates" }
@@ -26901,6 +27354,91 @@ components:
         amount: { type: string, description: "Payments: the amount in `currency`." }
         currency: { $ref: "#/components/schemas/BillingCurrency" }
         ref_id: { type: string, format: uuid, description: "The record (ticket, request, proforma, company)." }
+    PlatformActivity:
+      type: object
+      required: [from, to, previous_from, previous_to, metrics, series, previous_series]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        previous_from: { type: string, format: date }
+        previous_to: { type: string, format: date }
+        metrics: { $ref: "#/components/schemas/PlatformOverviewMetrics" }
+        series:
+          type: array
+          items: { $ref: "#/components/schemas/PlatformOverviewDay" }
+          description: One entry per day of the period, the oldest first.
+        previous_series:
+          type: array
+          items: { $ref: "#/components/schemas/PlatformOverviewDay" }
+          description: The same number of days before, the oldest first.
+    PlatformTopCompany:
+      type: object
+      required: [tenant, messages]
+      properties:
+        tenant: { $ref: "#/components/schemas/TenantRef" }
+        messages: { $ref: "#/components/schemas/PlatformMetric" }
+    PlatformRevenue:
+      type: object
+      required: [from, to, previous_from, previous_to, currencies]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        previous_from: { type: string, format: date }
+        previous_to: { type: string, format: date }
+        currencies:
+          type: array
+          items: { $ref: "#/components/schemas/PlatformRevenueCurrency" }
+          description: Dollars first, always; TRY only when any came in or went back. Never added together.
+    PlatformRevenueCurrency:
+      type: object
+      required: [currency, collected, previous_collected, refunded, previous_refunded, payments, companies, sources, kinds, top_companies]
+      properties:
+        currency: { $ref: "#/components/schemas/BillingCurrency" }
+        collected: { type: string, description: "Received by card and transfer, tax included, refunds not deducted." }
+        previous_collected: { type: string }
+        refunded: { type: string, description: Card refunds made in the period. }
+        previous_refunded: { type: string }
+        payments: { $ref: "#/components/schemas/PlatformMetric" }
+        companies: { $ref: "#/components/schemas/PlatformMetric" }
+        sources: { type: array, items: { $ref: "#/components/schemas/PlatformRevenueShare" }, description: "By way of payment (card, transfer), the largest first." }
+        kinds: { type: array, items: { $ref: "#/components/schemas/PlatformRevenueShare" }, description: "By what was paid for (a proforma's kind), the largest first." }
+        top_companies: { type: array, items: { $ref: "#/components/schemas/PlatformRevenueCompany" } }
+    PlatformRevenueShare:
+      type: object
+      required: [key, amount, previous_amount, payments]
+      properties:
+        key: { type: string }
+        amount: { type: string }
+        previous_amount: { type: string }
+        payments: { type: integer, format: int64 }
+    PlatformRevenueCompany:
+      type: object
+      required: [tenant, amount, previous_amount, payments]
+      properties:
+        tenant: { $ref: "#/components/schemas/TenantRef" }
+        amount: { type: string }
+        previous_amount: { type: string }
+        payments: { type: integer, format: int64 }
+    PlatformAttentionResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { type: array, items: { $ref: "#/components/schemas/PlatformAttention" } }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformRecentEventsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { type: array, items: { $ref: "#/components/schemas/PlatformRecentEvent" } }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformActivityResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformActivity" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformTopCompaniesResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { type: array, items: { $ref: "#/components/schemas/PlatformTopCompany" } }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformRevenueResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformRevenue" }, meta: { $ref: "#/components/schemas/Meta" } }
     PlatformActivityDay:
       type: object
       required: [date, inbound, outbound, failed]
@@ -27475,14 +28013,23 @@ components:
     GrantPlatformAdminRequest:
       type: object
       additionalProperties: false
-      required: [email, code]
+      required: [email, reason, code]
       properties:
         email: { $ref: "#/components/schemas/Email" }
+        reason: { type: string, minLength: 3, maxLength: 500, description: Why; recorded in the platform audit log. }
+        code: { type: string, pattern: '^\d{6}$', description: A current code from the acting admin's authenticator app. }
+
+    RevokePlatformAdminRequest:
+      type: object
+      additionalProperties: false
+      required: [reason, code]
+      properties:
+        reason: { type: string, minLength: 3, maxLength: 500, description: Why; recorded in the platform audit log. }
         code: { type: string, pattern: '^\d{6}$', description: A current code from the acting admin's authenticator app. }
 
     PlatformUserDetail:
       type: object
-      required: [user, memberships]
+      required: [user, memberships, sign_in, sessions, devices, tickets]
       properties:
         user: { $ref: "#/components/schemas/PlatformUser" }
         account_deletion:
@@ -27492,12 +28039,73 @@ components:
           type: array
           items:
             type: object
-            required: [tenant, role, status, created_at]
+            required: [tenant, tenant_status, role, status, created_at]
             properties:
               tenant: { $ref: "#/components/schemas/TenantRef" }
+              tenant_status: { type: string, enum: [active, suspended, deleted] }
               role: { type: string }
               status: { type: string, enum: [active, disabled] }
               created_at: { type: string, format: date-time }
+        sign_in: { $ref: "#/components/schemas/PlatformUserSignIn" }
+        sessions:
+          type: array
+          description: "The person's open sessions, last used first (at most 20); support sessions are left out."
+          items: { $ref: "#/components/schemas/PlatformUserSession" }
+        devices:
+          type: array
+          description: "Phones and tablets with the mobile app, last used first (at most 20)."
+          items: { $ref: "#/components/schemas/PlatformUserDevice" }
+        tickets:
+          type: array
+          description: "Support tickets the person opened, newest first (at most 10)."
+          items: { $ref: "#/components/schemas/PlatformUserTicket" }
+
+    PlatformUserSignIn:
+      type: object
+      required: [passkeys, providers]
+      properties:
+        passkeys: { type: integer, format: int64 }
+        providers:
+          type: array
+          description: Linked sign-in providers.
+          items:
+            type: object
+            required: [provider, created_at, last_used_at]
+            properties:
+              provider: { type: string, description: "google, microsoft, apple or facebook." }
+              created_at: { type: string, format: date-time }
+              last_used_at: { type: [string, "null"], format: date-time }
+    PlatformUserSession:
+      type: object
+      required: [id, tenant, mobile, user_agent, ip, created_at, last_seen_at]
+      properties:
+        id: { type: string, format: uuid }
+        tenant: { $ref: "#/components/schemas/TenantRef" }
+        mobile: { type: boolean, description: A session of the mobile app. }
+        user_agent: { type: [string, "null"] }
+        ip: { type: [string, "null"] }
+        created_at: { type: string, format: date-time }
+        last_seen_at: { type: string, format: date-time }
+    PlatformUserDevice:
+      type: object
+      required: [id, tenant, platform, name, os_version, app_version, last_seen_at]
+      properties:
+        id: { type: string, format: uuid }
+        tenant: { $ref: "#/components/schemas/TenantRef" }
+        platform: { type: string }
+        name: { type: string }
+        os_version: { type: string }
+        app_version: { type: string }
+        last_seen_at: { type: string, format: date-time }
+    PlatformUserTicket:
+      type: object
+      required: [id, number, subject, status, last_activity_at]
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: string }
+        subject: { type: string }
+        status: { type: string }
+        last_activity_at: { type: string, format: date-time }
 
     PlatformSettings:
       type: object
@@ -27675,8 +28283,8 @@ components:
              mcp_messaging, mcp_templates, mcp_campaigns, mcp_automations, mcp_webhooks, mcp_library, mcp_insights, mcp_market,
              mcp_ai_profiles, mcp_support, ai_assistant]
       description: >-
-        custom_smtp: the company's own SMTP server; byo_ai_keys: the
-        company's own AI keys; custom_domain: its own domain; public_api: API
+        custom_smtp: the company's own SMTP server; byo_ai_keys: no
+        effect any more (every company uses Messora AI); custom_domain: its own domain; public_api: API
         keys; webhooks: outgoing webhooks; ai_agents: AI replies and AI steps;
         mcp_server: AI clients through the MCP endpoint; mcp_*: the MCP tool
         packs (docs/MCP.md); ai_assistant: the in-panel AI assistant
@@ -28189,25 +28797,13 @@ components:
         kvkk_url: { type: string, maxLength: 500, description: The KVKK disclosure shown to people in Türkiye; empty hides the link. }
     PlatformRuntimeSettings:
       type: object
-      required: [signup, fairness, media, branding, legal, flags, catalogue]
+      required: [signup, fairness, media, branding, legal]
       properties:
         signup: { $ref: "#/components/schemas/PlatformSignupSettings" }
         fairness: { $ref: "#/components/schemas/PlatformFairnessSettings" }
         media: { $ref: "#/components/schemas/PlatformMediaSettings" }
         branding: { $ref: "#/components/schemas/PlatformBrandingSettings" }
         legal: { $ref: "#/components/schemas/PlatformLegalSettings" }
-        flags: { type: object, additionalProperties: { type: boolean }, description: "Feature flag key → on." }
-        catalogue:
-          type: object
-          required: [flags]
-          properties:
-            flags:
-              type: array
-              items:
-                type: object
-                required: [key]
-                properties:
-                  key: { type: string }
     PlatformRuntimeSettingsResponse:
       type: object
       required: [data, meta]
@@ -28222,7 +28818,6 @@ components:
         media: { $ref: "#/components/schemas/PlatformMediaSettings" }
         branding: { $ref: "#/components/schemas/PlatformBrandingSettings" }
         legal: { $ref: "#/components/schemas/PlatformLegalSettings" }
-        flags: { type: object, additionalProperties: { type: boolean } }
 
     PlatformEntitlementCatalogue:
       type: object
@@ -28422,6 +29017,32 @@ components:
           type: object
           description: 'Limits (PlanLimitsInput keys) and a "features" object (PlanFeaturesInput) of this company only.'
           additionalProperties: true
+
+    PlatformLimitTemplate:
+      type: object
+      required: [id, name, overrides, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        overrides: { type: object, additionalProperties: true, description: The same shape as SetTenantPlanRequest.overrides. }
+        updated_at: { type: string, format: date-time }
+    PlatformLimitTemplateInput:
+      type: object
+      additionalProperties: false
+      required: [name, overrides]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        overrides: { type: object, minProperties: 1, additionalProperties: true }
+    PlatformLimitTemplateResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformLimitTemplate" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformLimitTemplateListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PlatformLimitTemplate" } }
+        meta: { $ref: "#/components/schemas/Meta" }
 
     PlatformAIProvider:
       allOf:
@@ -31372,7 +31993,7 @@ components:
     AlertEventKind:
       type: string
       enum: [component_down, component_degraded, component_recovered, certificate_expiring, backup_stale, disk_low,
-             queue_backlog, failed_jobs_spike, payment_callback_failed, error_new, support_sla_due]
+             queue_backlog, failed_jobs_spike, payment_callback_failed, error_new, support_sla_due, price_check]
 
     AlertSeverity:
       type: string

@@ -210,6 +210,10 @@ filter (the hit is checked again after the engine). Results open
 |---|---|
 | `GET /library` (usage, folders, tags, settings) | `library.read` |
 | `PUT /library/settings` | `library.manage` |
+| `GET /library/folders` (every folder, with its file count) | `library.read` |
+| `POST /library/folders` (`path`) | `library.upload` |
+| `PATCH /library/folders` (`path`, `new_path`: files and subfolders go along) | `library.upload` (own, nothing of others inside) / `library.manage` |
+| `DELETE /library/folders?path=` (files go to the folder above) | same as `PATCH` |
 | `GET /library/assets` (`q`, `kind`, `visibility`, `folder`, `tag`, `owner_id`, cursor) | `library.read` |
 | `POST /library/assets?filename=…` (raw body; `visibility`, `folder`, `tags`, `width`, `height`, `duration_ms`) | `library.upload` |
 | `GET /library/assets/{id}` (with `uses`) | `library.read` |

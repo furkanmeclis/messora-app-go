@@ -307,10 +307,19 @@ that send data to an AI provider (`ai-agents`, `ai-assistant`) declare
 `subprocessor: true` (`TestPrivacyComplete` in
 `internal/extensions/registry`). A package (a main extension and its
 sub-extensions, spec §3.4) shows its members' declarations together: the
-panel's package page lists each member's in full under its own, and the
-mobile app's detail screen a section per member. Each member keeps its own
+panel's package page (below) shows each part's in full in its row and again
+before installing, and the mobile app's detail screen a section per member. Each member keeps its own
 declaration: installing a member accepts that member's (its version is the
 one the install sends), never the main's or another member's.
+
+**Packages in the panel's Market.** A package is one card: its parts named
+after it (`mcp-inbox` of `mcp`) have no card, and their address opens the
+package; a member that is a product of its own (`ai-assistant`) keeps its
+card and is listed in the package too. `/market/mcp` lists the parts with
+their offer: the member checks the ones they want (what a part requires is
+checked with it) and installs or buys them together. It is only a view over
+the same API: one install, one acceptance, one purchase per extension, in
+the order they require each other (`apps/web/src/lib/market-package.ts`).
 
 The website shows the declaration on the extension's page in every
 language; the privacy policy links the extensions' declarations instead of
@@ -803,10 +812,9 @@ no extension. See [IYS.md](IYS.md).
   draft is promoted, a version an admin set to draft or disabled stays as
   it is. A failure is not fatal (the versions published before stay) and is
   recorded on the admin's Errors page.
-- The platform switches hide built-ins in the Market (list, detail,
-  install) while they are off: `mcp_server` hides `mcp`, the `mcp-*` packs
-  and `ai-assistant`; `ai_assistant` also hides `ai-assistant`
-  (`builtin.PlatformFlags`). Uninstall and the installed list still work.
+- No platform-wide switch hides a built-in: the feature switches
+  (`mcp_server`, `ai_assistant`) are gone. To stop one in an emergency, set
+  its version to `disabled` in the platform admin (Extensions).
 
 ### 15.2 Offer: the plan matrix and rights
 
@@ -824,8 +832,7 @@ new plan's rows (`POST /platform/plans`) make a pack or the assistant
 purchasable where mcp is not included.
 
 The public plan catalogue (`GET /api/v1/plans`, the website's pricing page) lists each
-plan's offer of every live extension rolled out to all workspaces whose platform switches
-are on: `extensions: [{key, name (tr, en, de, fr, it, es), package, state}]`, the matrix
+plan's offer of every live extension rolled out to all workspaces: `extensions: [{key, name (tr, en, de, fr, it, es), package, state}]`, the matrix
 cell or else the manifest's default, never a price (apps/website/README.md "Plans and
 prices").
 
@@ -969,16 +976,6 @@ messora admin extensions-report --install --yes [--tenant <id or slug>] [--json]
 - **What is left to the owner:** `purchasable` and `hidden` extensions,
   and anything that requires one of them, are printed as "needs the owner".
   They are never installed.
-- **What waits for a platform switch:** while `mcp_server` is off, `mcp`,
-  the `mcp-*` packs and `ai-assistant` are printed as "needs a platform
-  switch" (`needs_platform_switch`, with `switch` in the JSON). While
-  `ai_assistant` is off, so is `ai-assistant`. Anything that requires one
-  of them waits too. The dry run reads the switches the way the install
-  does (`builtin.PlatformFlags`), so it never promises an install that
-  `--yes` refuses. While a switch is off the feature does not exist on the
-  platform, so nothing is lost. These steps are not failures. The footer
-  names the switch that is off. Turn it on in the platform admin (Feature
-  flags) and run the command again.
 
 Without `--yes` it is a dry run: it reads on the read-only pool, prints the
 plan and changes nothing. `--yes` alone, without `--install`, is a usage
@@ -988,8 +985,7 @@ With `--yes` the command opens a second, writable pool. The report itself
 is still read on the read-only one. Each install:
 
 - goes through `extensions.Service.InstallIncluded`: the installations
-  lock, the offer check and the platform switches, the same as the
-  partner approval;
+  lock and the offer check, the same as the partner approval;
 - writes **no consent row**: nobody accepted a privacy declaration;
 - gets one platform audit entry: `extension.install`, the workspace as
   `tenant_id`, and `changes` = `extension`, `source: extensions-report`,
@@ -1001,9 +997,9 @@ run the command drops its plan cache (`InvalidateAll`). Other processes
 follow within their 30 s cache (§15.3).
 
 The command prints a summary (installed, already installed, needs the
-owner, needs a platform switch, failed). It exits non-zero only when an
+owner, failed). It exits non-zero only when an
 install, an audit entry or a workspace read failed. It exits 0 when
-the only items left need the owner or a platform switch. A second run
+the only items left need the owner. A second run
 installs nothing more.
 
 The installs and their audit entries are separate transactions (the
@@ -1022,12 +1018,8 @@ only run after `messora migrate`. In `docker-compose.yml` the API and the
 workers start as soon as `messora-migrate` exits, so a normal deploy
 always has a gap. Keep it short:
 
-1. **Before the deploy,** open the platform admin (Feature flags). Turn
-   on `mcp_server` and `ai_assistant` wherever MCP or assistant installs
-   are wanted. While a switch is off, the install skips those built-ins
-   (see above).
-2. **Deploy at a quiet hour,** when few messages arrive.
-3. **Right after migrate,** in the worker container
+1. **Deploy at a quiet hour,** when few messages arrive.
+2. **Right after migrate,** in the worker container
    (`docker compose exec messora-worker messora …`, with
    `-f docker-compose.dokploy.yml` on Dokploy), run the dry run, read it,
    then install:
@@ -1038,9 +1030,8 @@ always has a gap. Keep it short:
    ```
 
    Other processes see the installs within 30 s (§15.3).
-4. **Run the report again** (`messora admin extensions-report --install`).
-   Only "needs the owner" items, and "needs a platform switch" items you
-   chose to leave off, should remain. Send the owners what they must buy
+3. **Run the report again** (`messora admin extensions-report --install`).
+   Only "needs the owner" items should remain. Send the owners what they must buy
    or ask for.
 
 **What the gap loses, for good.** Installing the extensions afterwards

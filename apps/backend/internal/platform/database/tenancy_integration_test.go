@@ -41,6 +41,8 @@ var platformTables = []string{
 	"platform_sessions", "email_verification_tokens", "platform_audit_logs",
 	// Plans and Messora's own AI keys.
 	"plans", "platform_ai_providers", "platform_ai_models",
+	// Reusable sets of a company's own limits.
+	"plan_limit_templates",
 	// The taxes by country and the TL price rate, the same for every
 	// company.
 	"tax_rates", "try_price_rates",
@@ -93,6 +95,9 @@ var platformTables = []string{
 	// Self-service account deletions: the account is global, like
 	// users; the record outlives it.
 	"account_deletions",
+	// Purges a platform admin asked for: the target is gone afterwards,
+	// the record outlives it.
+	"purge_runs",
 	// İYS exemptions: the platform admin's decision about a company,
 	// written by messora_platform only, read by the app for its own
 	// tenant (docs/IYS.md).

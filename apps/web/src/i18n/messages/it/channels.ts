@@ -2,13 +2,12 @@ import type { Messages } from '../en';
 
 const channels: Messages['channels'] = {
     title: 'Canali',
-    description:
-        'Account WhatsApp Business, i relativi numeri e il webhook che Meta chiama.',
+    description: 'I Suoi account WhatsApp collegati e i numeri di telefono.',
     loading: 'Caricamento',
     accounts: {
         title: 'Account WhatsApp',
         description:
-            'I token di accesso e i segreti dell’app vengono memorizzati in forma crittografata e non vengono più mostrati.',
+            'Gli account WhatsApp Business a cui appartengono i Suoi numeri.',
         label: 'Account WhatsApp',
         empty: 'Nessun account WhatsApp collegato',
         emptyManage:
@@ -38,7 +37,6 @@ const channels: Messages['channels'] = {
                 token_lost: 'Meta non accetta più l’accesso dell’account.',
             },
         },
-        viaMessora: 'Tramite l’app Meta di Messora',
         noAppSecret: 'Nessun segreto dell’app',
         wabaId: 'ID WABA',
         appId: 'ID app',
@@ -49,7 +47,7 @@ const channels: Messages['channels'] = {
         enable: 'Attiva',
         disable: 'Disattiva',
         lastErrorHint:
-            'Gli invii falliscono subito finché la verifica della connessione non riesce o il token non viene sostituito.',
+            'Finché la connessione non torna a funzionare, gli invii falliscono subito.',
         viewTemplates: 'Vedi modelli',
     },
     connect: {
@@ -78,6 +76,7 @@ const channels: Messages['channels'] = {
         title: 'Modifica {name}',
         description:
             'Lasci vuoto un segreto per mantenere quello attuale. Un nuovo token viene prima verificato con Meta.',
+        nameHint: 'Questo nome appare solo in Messora.',
         name: 'Nome',
         accessToken: 'Nuovo token di accesso',
         accessTokenHint:
@@ -109,7 +108,7 @@ const channels: Messages['channels'] = {
         code: 'Codice {code}',
         metaSays: 'Messaggio di Meta: {text}',
         problemHint:
-            'Non è possibile inviare nulla finché il token non viene sostituito. I messaggi già in coda falliscono con questo motivo.',
+            'Da questo account non si può inviare nulla finché la connessione non viene rinnovata. I messaggi in coda falliscono per questo motivo.',
     },
     guide: {
         title: 'Ottenga un token che non scade mai',
@@ -252,12 +251,15 @@ const channels: Messages['channels'] = {
         copied: '{label} copiato',
         copyFailed: 'La copia non è consentita qui; selezioni il testo.',
         fields: 'Si iscriva a questi campi',
-        moved: 'URL di callback, token di verifica, test della connessione e stato dei webhook si trovano in Impostazioni → WhatsApp / Meta.',
-        open: 'Apri la connessione Meta',
     },
     meta: {
         tab: 'WhatsApp / Meta',
         title: 'Connessione WhatsApp / Meta',
+        unavailable: {
+            title: 'Al momento non è possibile creare nuove connessioni',
+            body: 'I Suoi numeri collegati continuano a funzionare. Per collegarne uno nuovo scriva al nostro supporto.',
+            support: 'Contatti il supporto',
+        },
         description:
             'Colleghi l’app Meta della Sua azienda. Messora usa solo le Sue credenziali: i webhook di Meta arrivano al Suo indirizzo e vengono verificati con il Suo segreto dell’app.',
         method: {
@@ -531,7 +533,7 @@ const channels: Messages['channels'] = {
             disconnect: 'Scollega',
             disconnectTitle: 'Scollegare {name} da Messora?',
             disconnectBody:
-                'L’app di Messora smette di ricevere gli eventi di questo account e da esso non viene più inviato nulla. Conversazioni e storico restano. Può ricollegarlo con Meta o con la Sua app.',
+                'L’app di Messora smette di ricevere gli eventi di questo account e da esso non viene più inviato nulla. Conversazioni e storico restano. Può ricollegarlo con Meta.',
             disconnected: 'Scollegato dall’app Meta di Messora.',
             errors: {
                 code_required:

@@ -1,13 +1,8 @@
 'use server';
 
-import { redirect } from 'next/navigation';
 import { api } from '@/lib/server/api';
 import { runAction, safeNext } from '@/lib/server/actions';
-import {
-    clearMfaToken,
-    setPlatformToken,
-    setSessionToken,
-} from '@/lib/server/session';
+import { clearMfaToken, setSessionToken } from '@/lib/server/session';
 import type { ActionResult, Schemas } from '@/lib/types';
 import { workspaceId } from '@/lib/workspace-link';
 
@@ -32,30 +27,17 @@ export async function startPasskeyLoginAction(
 
 /**
  * Completes it with the authenticator's answer and opens the session; a
- * passkey is both factors, so no code step follows.
+ * passkey is both factors, so no code step follows. It answers where to go
+ * instead of redirecting: a redirect rejects the action's promise in the
+ * browser, and the page then showed a failure until the panel opened.
  */
 export async function finishPasskeyLoginAction(
-    platform: boolean,
     ceremonyToken: string,
     credential: Record<string, unknown>,
     next: string,
     workspace?: string,
-): Promise<ActionResult> {
+): Promise<ActionResult<{ to: string }>> {
     const body = { ceremony_token: ceremonyToken, credential };
-    if (platform) {
-        const res = await runAction(
-            async () =>
-                (
-                    await api<Schemas['PlatformSessionCreated']>(
-                        '/platform/auth/passkey/login',
-                        { method: 'POST', auth: 'none', body },
-                    )
-                ).data,
-        );
-        if (!res.ok) return res;
-        await setPlatformToken(res.data.session_token);
-        redirect(safeNext(next));
-    }
     const ws = workspaceId(workspace ?? '');
     const res = await runAction(
         async () =>
@@ -71,5 +53,5 @@ export async function finishPasskeyLoginAction(
     if (!res.ok) return res;
     await setSessionToken(res.data.session_token, res.data.expires_at, false);
     await clearMfaToken();
-    redirect(safeNext(next));
+    return { ok: true, data: { to: safeNext(next) } };
 }

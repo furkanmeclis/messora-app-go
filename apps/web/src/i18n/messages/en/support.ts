@@ -87,6 +87,12 @@ const support = {
         internal: 'Internal note',
         attachments: 'Attachments',
     },
+    preview: {
+        previous: 'Previous picture',
+        next: 'Next picture',
+        download: 'Download',
+        newTab: 'Open in a new tab',
+    },
     events: {
         status: 'Status: {to}',
         priority: 'Priority: {to}',
@@ -280,6 +286,17 @@ const support = {
         ticket: {
             company: 'Company',
             openCompany: 'Open company',
+            sections: {
+                customer: 'Customer',
+                handling: 'Ticket',
+                sla: 'Response times',
+                rating: 'The customer’s rating',
+                conversation: 'Conversation',
+                answer: 'Write a reply',
+                duplicate: 'Duplicate ticket',
+                duplicateHint:
+                    'If the same matter is open in another ticket, merge the two.',
+            },
             creator: 'Opened by',
             assignee: 'Assignee',
             unassigned: 'Unassigned',
@@ -338,6 +355,7 @@ const support = {
             tags: 'Tags',
             tagsHint: 'Comma-separated',
             markReviewed: 'Mark reviewed',
+            markNew: 'Mark as new',
             anyRating: 'Any rating',
             convert: 'Turn into ticket',
             converted: 'Ticket created',

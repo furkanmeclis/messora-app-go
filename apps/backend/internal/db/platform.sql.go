@@ -357,7 +357,7 @@ func (q *Queries) DeletePlatformSetting(ctx context.Context, key string) error {
 }
 
 const deleteTenantDomain = `-- name: DeleteTenantDomain :execrows
-DELETE FROM tenant_domains WHERE id = $1 AND kind = 'custom'
+DELETE FROM tenant_domains WHERE id = $1
 `
 
 func (q *Queries) DeleteTenantDomain(ctx context.Context, id uuid.UUID) (int64, error) {
@@ -1216,12 +1216,12 @@ func (q *Queries) MarkPlatformSessionReauthenticated(ctx context.Context, id uui
 
 const platformCounts = `-- name: PlatformCounts :one
 SELECT
-    (SELECT count(*) FROM tenants WHERE status <> 'deleted') AS tenants,
-    (SELECT count(*) FROM tenants WHERE status = 'active') AS active_tenants,
-    (SELECT count(*) FROM tenants WHERE status = 'suspended') AS suspended_tenants,
-    (SELECT count(*) FROM tenants WHERE status = 'active' AND subscription_status = 'trial') AS trial_tenants,
+    (SELECT count(*) FROM tenants WHERE id <> $1::uuid AND status <> 'deleted') AS tenants,
+    (SELECT count(*) FROM tenants WHERE id <> $1::uuid AND status = 'active') AS active_tenants,
+    (SELECT count(*) FROM tenants WHERE id <> $1::uuid AND status = 'suspended') AS suspended_tenants,
+    (SELECT count(*) FROM tenants WHERE id <> $1::uuid AND status = 'active' AND subscription_status = 'trial') AS trial_tenants,
     (SELECT count(*) FROM users) AS users,
-    (SELECT count(*) FROM tenants WHERE created_at > now() - interval '7 days') AS signups_7d,
+    (SELECT count(*) FROM tenants WHERE id <> $1::uuid AND created_at > now() - interval '7 days') AS signups_7d,
     (SELECT count(*) FROM support_access_grants WHERE ended_at IS NULL AND expires_at > now()) AS active_support_sessions
 `
 
@@ -1235,8 +1235,9 @@ type PlatformCountsRow struct {
 	ActiveSupportSessions int64
 }
 
-func (q *Queries) PlatformCounts(ctx context.Context) (PlatformCountsRow, error) {
-	row := q.db.QueryRow(ctx, platformCounts)
+// @first is the installation's own company: it is no customer.
+func (q *Queries) PlatformCounts(ctx context.Context, first uuid.UUID) (PlatformCountsRow, error) {
+	row := q.db.QueryRow(ctx, platformCounts, first)
 	var i PlatformCountsRow
 	err := row.Scan(
 		&i.Tenants,

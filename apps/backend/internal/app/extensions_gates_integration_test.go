@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/google/uuid"
 
@@ -108,8 +107,7 @@ func TestGatesWithoutInstallation(t *testing.T) {
 // answers EXTENSION_NOT_ACTIVE.
 func TestAIInactiveHandsOff(t *testing.T) {
 	h := newHarness(t)
-	// The fake provider is the company's own key (byo_ai_keys).
-	h.setPlan(h.tenantID, "growth", `{"features": {"byo_ai_keys": true}}`)
+	h.setPlan(h.tenantID, "growth", "")
 	h.planRule("growth", "ai-agents", entitlements.OfferIncluded)
 	env := h.setupAI(nil)
 	h.say("wamid.x1", "Merhaba")
@@ -117,16 +115,9 @@ func TestAIInactiveHandsOff(t *testing.T) {
 	if n := len(env.script.turns()); n != 1 {
 		t.Fatalf("first turn: %d", n)
 	}
-	// The monthly budget is used up too: the inactive extension decides
-	// first, so no budget notice goes out and no "thinking" shows.
-	today := time.Now().UTC().Format(time.DateOnly)
-	h.expect(h.adminDo(call{method: "POST", path: "/ai-prices", body: map[string]any{"provider_kind": "fake",
-		"model_pattern": "fake-*", "input": "1", "output": "2", "effective_from": today}}), 201, "")
-	h.expect(h.do(call{method: "PUT", path: "/api/v1/ai/settings", token: env.owner, body: map[string]any{
-		"enabled": true, "default_provider_id": env.providerID, "default_model": "fake-small", "monthly_budget": "0.000001",
-		"disclosure":          map[string]any{"tr": "Yapay zekâ asistanı yanıtlıyor.", "en": "An AI assistant is answering."},
-		"data_sharing_notice": map[string]any{"tr": "", "en": ""}}}), 200, "")
-	h.say("wamid.x1b", "Bir sorum var") // spends over the budget
+	// The credits are used up too: the inactive extension decides first, so
+	// no credits notice goes out and no "thinking" shows.
+	h.setPlan(h.tenantID, "growth", `{"ai_credits_per_month": 1}`)
 	h.uninstall("ai-agents")
 	before := len(env.script.requests)
 	events := len(h.rtEvents())
@@ -136,8 +127,8 @@ func TestAIInactiveHandsOff(t *testing.T) {
 			t.Fatalf("thinking shown: %v", e.body)
 		}
 	}
-	if n := h.count("SELECT count(*) FROM audit_logs WHERE action = 'ai.budget_exceeded'"); n != 0 {
-		t.Fatalf("budget notices = %d", n)
+	if n := h.count("SELECT count(*) FROM audit_logs WHERE action = 'ai.credits_exhausted'"); n != 0 {
+		t.Fatalf("credit notices = %d", n)
 	}
 	c := h.conversation(env.owner, id)
 	if c["owner_type"] != "human" || c["pending_handoff_id"] == nil {

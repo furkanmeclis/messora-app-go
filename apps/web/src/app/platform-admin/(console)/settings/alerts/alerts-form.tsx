@@ -40,6 +40,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
 import type { Schemas } from '@/lib/types';
+import { EmptyState } from '../../admin-table';
 import {
     sendTestAlertAction,
     updateAlertSettingsAction,
@@ -63,6 +64,7 @@ const KINDS: Kind[] = [
     'failed_jobs_spike',
     'payment_callback_failed',
     'error_new',
+    'price_check',
 ];
 const SEVERITIES: Severity[] = ['critical', 'warning', 'info'];
 const URLS = [
@@ -152,13 +154,16 @@ export function AlertSettingsForm({
         });
 
     return (
-        <div className="grid max-w-5xl gap-6" data-testid="alerts">
+        <div className="grid gap-6" data-testid="alerts">
             {!s.sender_configured && (
                 <Alert variant="destructive" data-testid="no-sender">
                     <TriangleAlert />
                     <AlertDescription>
                         {t('ops.alerts.noSender')}{' '}
-                        <Link href="/settings/email" className="underline">
+                        <Link
+                            href="/settings/notifications"
+                            className="underline"
+                        >
                             {t('ops.alerts.noSenderLink')}
                         </Link>
                     </AlertDescription>
@@ -463,9 +468,7 @@ export function AlertSettingsForm({
                 </CardHeader>
                 <CardContent className="overflow-x-auto">
                     {events.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">
-                            {t('ops.alerts.eventsEmpty')}
-                        </p>
+                        <EmptyState title={t('ops.alerts.eventsEmpty')} />
                     ) : (
                         <Table data-testid="alert-events">
                             <TableHeader>

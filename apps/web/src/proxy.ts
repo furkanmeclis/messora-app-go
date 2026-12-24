@@ -162,7 +162,9 @@ export async function proxy(req: NextRequest) {
     const moved = admin ? null : legacySettingsRedirect(pathname);
     if (moved) {
         const url = req.nextUrl.clone();
-        url.pathname = moved;
+        const [path, hash] = moved.split('#');
+        url.pathname = path!;
+        url.hash = hash ?? '';
         return NextResponse.redirect(url, 308);
     }
     // Old addresses of the admin panel (moved pages, settings that moved

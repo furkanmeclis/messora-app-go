@@ -615,8 +615,6 @@ const apiTexts: ApiTexts = {
             'La chiave API non sembra corretta (8–500 caratteri, senza spazi).',
         'Name is required (at most 120 characters).':
             'Il nome è obbligatorio (al massimo 120 caratteri).',
-        'A provider with this name already exists.':
-            'Esiste già un provider con questo nome.',
         'A price for this model pattern and date already exists; edit it instead.':
             'Esiste già un prezzo per questo pattern di modello e questa data; lo modifichi.',
         'A price for this model pattern and date already exists.':
@@ -650,10 +648,14 @@ const apiTexts: ApiTexts = {
         'Between 1 and 1000 AI replies per conversation and hour.':
             'Da 1 a 1000 risposte dell’IA per conversazione e ora.',
         'Between 2 and %d messages.': 'Tra 2 e {1} messaggi.',
-        'The monthly budget is an amount in USD above 0, e.g. 50 or 12.5.':
-            'Il budget mensile è un importo in USD maggiore di 0, ad es. 50 o 12.5.',
-        "Messora's own keys cannot be DeepSeek keys; only a company can connect its own.":
-            'Le chiavi di Messora non possono essere chiavi DeepSeek; solo un’azienda può collegare la propria.',
+        "Messora's own keys cannot be DeepSeek keys.":
+            'Le chiavi di Messora non possono essere chiavi DeepSeek.',
+        'Choose active members who can open the AI settings.':
+            'Scelga membri attivi che possono aprire le impostazioni IA.',
+        'Messora AI answers; a provider cannot be chosen.':
+            'Risponde Messora AI; non è possibile scegliere un fornitore.',
+        'Messora AI answers; a model cannot be chosen.':
+            'Risponde Messora AI; non è possibile scegliere un modello.',
         'A DeepSeek key cannot serve Messora AI; choose another key.':
             'Una chiave DeepSeek non può servire Messora AI; scelga un’altra chiave.',
         'Choose the default model of the provider.':
@@ -663,7 +665,6 @@ const apiTexts: ApiTexts = {
         "Choose the assistant's model.": 'Scelga il modello dell’assistente.',
         "Choose the provider of the assistant's model.":
             'Scelga il provider del modello dell’assistente.',
-        'Choose the provider of the model.': 'Scelga il fornitore del modello.',
         'This number already has an AI profile.':
             'Questo numero ha già un profilo IA.',
         'Use a model id, or a prefix ending in * (letters, digits and . _ : / @ -).':
@@ -921,8 +922,8 @@ const apiTexts: ApiTexts = {
             'La finestra di risposta è da 1 a 720 ore.',
         'The default department must be an active department.':
             'Il reparto predefinito deve essere un reparto attivo.',
-        'Group by model, provider, purpose, campaign, department or day.':
-            'Raggruppa per modello, provider, scopo, campagna, reparto o giorno.',
+        'Group by purpose, campaign, department or day.':
+            'Raggruppi per scopo, campagna, reparto o giorno.',
         'Unknown purpose.': 'Scopo sconosciuto.',
         'A department AI profile needs AI access.':
             'Un profilo IA del reparto richiede l’accesso all’IA.',
@@ -1031,6 +1032,7 @@ const apiTexts: ApiTexts = {
         'ai.budget_exceeded': 'Budget IA esaurito',
         'ai.credits_exhausted': 'Crediti IA esauriti',
         'ai.credits_grant': 'Crediti IA aggiunti',
+        'ai.price.apply': 'Prezzo IA controllato applicato',
         'ai.price.create': 'Prezzo IA aggiunto',
         'ai.price.delete': 'Prezzo IA eliminato',
         'ai.price.import': 'Prezzi IA importati',
@@ -1041,6 +1043,7 @@ const apiTexts: ApiTexts = {
         'ai.provider.create': 'Provider IA aggiunto',
         'ai.provider.delete': 'Provider IA eliminato',
         'ai.provider.update': 'Provider IA modificato',
+        'ai.settings.editors': 'Persone per le impostazioni IA modificate',
         'ai.settings.update': 'Impostazioni IA modificate',
         'api_key.create': 'Chiave API creata',
         'api_key.revoke': 'Chiave API revocata',
@@ -1177,6 +1180,9 @@ const apiTexts: ApiTexts = {
         'invitation.create': 'Invito inviato',
         'invitation.revoke': 'Invito ritirato',
         'library.delete': 'File della libreria eliminato',
+        'library.folder_create': 'Cartella della libreria creata',
+        'library.folder_delete': 'Cartella della libreria rimossa',
+        'library.folder_rename': 'Cartella della libreria rinominata',
         'library.settings_update': 'Impostazioni della libreria modificate',
         'library.update': 'File della libreria modificato',
         'library.upload': 'File caricato nella libreria',
@@ -1208,6 +1214,9 @@ const apiTexts: ApiTexts = {
         'plan.change': 'Piano modificato',
         'plan.change_request': 'Cambio di piano richiesto',
         'plan.create': 'Piano creato',
+        'limit_template.create': 'Modello di limiti creato',
+        'limit_template.update': 'Modello di limiti modificato',
+        'limit_template.delete': 'Modello di limiti eliminato',
         'plan.update': 'Dettagli del piano modificati',
         'platform.admin_grant': 'Amministratore della piattaforma aggiunto',
         'platform.admin_revoke': 'Amministratore della piattaforma rimosso',

@@ -12,29 +12,9 @@ import (
 	"github.com/google/uuid"
 )
 
-const aICostSince = `-- name: AICostSince :one
-
-SELECT coalesce(sum(cost), 0)::text FROM ai_usage
-WHERE created_at >= $1 AND coalesce(currency, 'USD') = 'USD' AND key_source IS DISTINCT FROM 'platform'
-`
-
-// ── Budget ──────────────────────────────────────────────────────────────────
-// USD cost of AI requests since @since (the month's budget). Calls with the
-// platform's keys are paid with AI credits and not counted.
-func (q *Queries) AICostSince(ctx context.Context, since time.Time) (string, error) {
-	row := q.db.QueryRow(ctx, aICostSince, since)
-	var column_1 string
-	err := row.Scan(&column_1)
-	return column_1, err
-}
-
 const aIUsageSummary = `-- name: AIUsageSummary :many
 
 SELECT (CASE $1::text
-            WHEN 'model' THEN CASE WHEN u.key_source = 'platform' OR u.provider_kind = '' THEN 'messora_ai'
-                                   ELSE u.provider_kind || '/' || u.model END
-            WHEN 'provider' THEN CASE WHEN u.key_source = 'platform' OR u.provider_kind = '' THEN 'messora_ai'
-                                      ELSE coalesce(u.provider_id::text, u.provider_kind) END
             WHEN 'purpose' THEN u.purpose
             WHEN 'campaign' THEN coalesce(u.campaign_id::text, '')
             WHEN 'department' THEN coalesce(u.department_id::text, '')
@@ -43,17 +23,7 @@ SELECT (CASE $1::text
        count(*)::bigint AS requests,
        count(*) FILTER (WHERE u.purpose IN ('reply', 'suggest') AND u.status = 'ok')::bigint AS replies,
        count(*) FILTER (WHERE u.status = 'error')::bigint AS failed,
-       count(*) FILTER (WHERE u.provider_kind <> '' AND u.key_source IS DISTINCT FROM 'platform')::bigint AS own_requests,
-       coalesce(sum(u.input_tokens) FILTER (WHERE u.provider_kind <> '' AND u.key_source IS DISTINCT FROM 'platform'), 0)::bigint AS input_tokens,
-       coalesce(sum(u.output_tokens) FILTER (WHERE u.provider_kind <> '' AND u.key_source IS DISTINCT FROM 'platform'), 0)::bigint AS output_tokens,
-       coalesce(sum(u.cached_tokens) FILTER (WHERE u.provider_kind <> '' AND u.key_source IS DISTINCT FROM 'platform'), 0)::bigint AS cached_tokens,
-       coalesce(sum(u.cache_write_tokens + u.cache_write_1h_tokens)
-                FILTER (WHERE u.provider_kind <> '' AND u.key_source IS DISTINCT FROM 'platform'), 0)::bigint AS cache_write_tokens,
-       coalesce(sum(u.cost) FILTER (WHERE coalesce(u.currency, 'USD') = 'USD'
-                                      AND u.provider_kind <> '' AND u.key_source IS DISTINCT FROM 'platform'), 0)::text AS cost,
-       coalesce(sum(u.credits) FILTER (WHERE u.key_source = 'platform'), 0)::bigint AS credits,
-       count(*) FILTER (WHERE u.cost IS NOT NULL AND u.currency <> 'USD'
-                          AND u.provider_kind <> '' AND u.key_source IS DISTINCT FROM 'platform')::bigint AS other_currency,
+       coalesce(sum(u.credits), 0)::bigint AS credits,
        coalesce(avg(u.latency_ms) FILTER (WHERE u.status = 'ok'), 0)::float8 AS avg_latency_ms,
        count(DISTINCT u.conversation_id) FILTER (WHERE u.purpose = 'reply')::bigint AS ai_conversations,
        count(*) FILTER (WHERE u.route_outcome = 'unsure')::bigint AS unsure_count
@@ -73,33 +43,21 @@ type AIUsageSummaryParams struct {
 }
 
 type AIUsageSummaryRow struct {
-	Key              string
-	Requests         int64
-	Replies          int64
-	Failed           int64
-	OwnRequests      int64
-	InputTokens      int64
-	OutputTokens     int64
-	CachedTokens     int64
-	CacheWriteTokens int64
-	Cost             string
-	Credits          int64
-	OtherCurrency    int64
-	AvgLatencyMs     float64
-	AiConversations  int64
-	UnsureCount      int64
+	Key             string
+	Requests        int64
+	Replies         int64
+	Failed          int64
+	Credits         int64
+	AvgLatencyMs    float64
+	AiConversations int64
+	UnsureCount     int64
 }
 
 // ── Usage metrics ───────────────────────────────────────────────────────────
 // Usage between @from (inclusive) and @to (exclusive) grouped by @group_by
-// (model | provider | purpose | campaign | department | day | total),
-// of one purpose when @purpose is set. Costs are summed
-// per currency. Calls with Messora's keys are one group, 'messora_ai'
-// (ai.SystemKey): companies never see their provider or model. Calls
-// refused before a key was chosen (no provider kind) count there too. For
-// the same reason tokens and cost are those of the calls with the company's
-// own keys (own_requests) only; the others are paid with credits
-// (millicredits).
+// (purpose | campaign | department | day | total), of one purpose when
+// @purpose is set. Companies see requests and AI credits (millicredits)
+// only, never the provider, model, tokens or cost.
 func (q *Queries) AIUsageSummary(ctx context.Context, arg AIUsageSummaryParams) ([]AIUsageSummaryRow, error) {
 	rows, err := q.db.Query(ctx, aIUsageSummary,
 		arg.GroupBy,
@@ -120,14 +78,7 @@ func (q *Queries) AIUsageSummary(ctx context.Context, arg AIUsageSummaryParams) 
 			&i.Requests,
 			&i.Replies,
 			&i.Failed,
-			&i.OwnRequests,
-			&i.InputTokens,
-			&i.OutputTokens,
-			&i.CachedTokens,
-			&i.CacheWriteTokens,
-			&i.Cost,
 			&i.Credits,
-			&i.OtherCurrency,
 			&i.AvgLatencyMs,
 			&i.AiConversations,
 			&i.UnsureCount,
@@ -351,13 +302,15 @@ func (q *Queries) LatestCampaignSend(ctx context.Context, arg LatestCampaignSend
 }
 
 const listAIManagers = `-- name: ListAIManagers :many
+
 SELECT DISTINCT u.id FROM users u
 JOIN tenant_memberships m ON m.user_id = u.id AND m.status = 'active'
 JOIN role_permissions rp ON rp.role_id = m.role_id
 WHERE u.status = 'active' AND rp.permission_key = 'ai.manage'
 `
 
-// Active users who manage AI (budget notices).
+// ── Notices ─────────────────────────────────────────────────────────────────
+// Active users who manage AI (credit notices).
 func (q *Queries) ListAIManagers(ctx context.Context) ([]uuid.UUID, error) {
 	rows, err := q.db.Query(ctx, listAIManagers)
 	if err != nil {
@@ -454,65 +407,6 @@ func (q *Queries) ListUnattributedAIUsage(ctx context.Context, arg ListUnattribu
 	return items, nil
 }
 
-const ownKeyAIRuns = `-- name: OwnKeyAIRuns :many
-SELECT automation_run_id::uuid AS run_id FROM ai_usage
-WHERE automation_run_id = ANY($1::uuid[]) AND created_at >= $2
-GROUP BY automation_run_id
-HAVING bool_and(provider_kind <> '' AND key_source IS DISTINCT FROM 'platform')
-`
-
-type OwnKeyAIRunsParams struct {
-	RunIds []uuid.UUID
-	Since  time.Time
-}
-
-// Which of the automation runs made AI calls with the company's own keys
-// only (@since: the start of the oldest run).
-func (q *Queries) OwnKeyAIRuns(ctx context.Context, arg OwnKeyAIRunsParams) ([]uuid.UUID, error) {
-	rows, err := q.db.Query(ctx, ownKeyAIRuns, arg.RunIds, arg.Since)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []uuid.UUID{}
-	for rows.Next() {
-		var run_id uuid.UUID
-		if err := rows.Scan(&run_id); err != nil {
-			return nil, err
-		}
-		items = append(items, run_id)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const ownKeyAIUsage = `-- name: OwnKeyAIUsage :many
-SELECT id FROM ai_usage WHERE id = ANY($1::uuid[]) AND provider_kind <> '' AND key_source IS DISTINCT FROM 'platform'
-`
-
-// Which of the usage rows were calls with the company's own keys.
-func (q *Queries) OwnKeyAIUsage(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error) {
-	rows, err := q.db.Query(ctx, ownKeyAIUsage, ids)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []uuid.UUID{}
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		items = append(items, id)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const setAIUsageCampaign = `-- name: SetAIUsageCampaign :execrows
 UPDATE ai_usage SET campaign_id = $1 WHERE id = $2 AND campaign_id IS NULL
 `
@@ -600,7 +494,7 @@ type UpsertInboundContactParams struct {
 }
 
 // Lead capture, field provenance, campaign attribution of AI
-// usage, usage metrics, the AI budget and campaign reply classification.
+// usage, usage metrics and campaign reply classification.
 // ── Lead capture ────────────────────────────────────────────────────────────
 // Like UpsertContactByPhone, for the sender of an inbound message: a
 // contact created here is an unknown number (created_by_inbound_at, profile

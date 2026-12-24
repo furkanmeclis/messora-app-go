@@ -129,6 +129,12 @@ const errors: Messages['errors'] = {
     NETWORK: 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edin.',
     TECH_PROVIDER_DISABLED:
         "Messora'nın Meta uygulaması üzerinden bağlanma kullanılamıyor.",
+    OWN_META_APP_DISABLED:
+        'WhatsApp hesapları Messora üzerinden bağlanır; Meta ile bağlan’ı kullanın.',
+    AI_SETTINGS_NOT_EDITOR:
+        'Yapay zekâ ayarlarını yalnızca sahip ve seçtiği kişiler değiştirebilir.',
+    AI_SETTINGS_OWNER_ONLY:
+        'Bu ayarları kimlerin değiştirebileceğini yalnızca sahip seçer.',
     ONBOARDING_RUNNING: 'Bu hesap zaten bağlanıyor; biraz bekleyin.',
     ONBOARDING_FINISHED: 'Bu bağlantı tamamlandı; yeni bir bağlantı başlatın.',
     MANAGED_BY_MESSORA:
@@ -240,8 +246,10 @@ const errors: Messages['errors'] = {
     DATA_REQUEST_NOT_CANCELLABLE: 'Talep artık iptal edilemez.',
     DECLARATIONS_CHANGED: 'Beyanlar değişti. Yeniden okuyun.',
     DOMAIN_NOT_VERIFIED: 'Önce alan adını doğrulayın.',
-    DOMAIN_PRIMARY: 'Önce başka bir alan adını ana adres yapın.',
-    DOMAIN_REQUIRED: 'Firmanın kendi alt alan adı kaldırılamaz.',
+    DOMAIN_REQUIRED: 'İlk firmanın ana adresi kaldırılamaz.',
+    COMPANY_ACTIVE: 'Firma etkin. Önce firmayı askıya alın.',
+    PURGE_REFUSED: 'Bu kayıt kalıcı olarak silinemez.',
+    PURGE_RUNNING: 'Bu kayıt için bir silme işlemi zaten sürüyor.',
     DOMAIN_TAKEN: 'Bu alan adı zaten kullanılıyor.',
     EMAIL_CHANGE_INVALID: 'Bu onay bağlantısı geçersiz veya süresi dolmuş.',
     EMAIL_NOT_VERIFIED:
@@ -303,6 +311,10 @@ const errors: Messages['errors'] = {
         'Devam etmek için “Şifremi unuttum” ile yeni bir şifre belirleyin.',
     PAYTR_UNAVAILABLE: 'PayTR yanıt vermedi. Daha sonra tekrar deneyin.',
     PLAN_EXISTS: 'Bu anahtara sahip bir plan zaten var.',
+    TEMPLATE_EXISTS: 'Bu adda bir şablon zaten var.',
+    PRICE_CHECK_CHANGED:
+        'Sayfayı açtığınızdan beri bu fiyat değişti. Yeniden bakın.',
+    PRICE_HELD: 'Bu fiyat olağan dışı; ayrıca onaylamanız gerekir.',
     PLAN_REQUEST_CLOSED: 'Talep zaten kapatıldı.',
     PROVIDER_EXISTS:
         'Messora’nın bu sağlayıcı için zaten bir anahtarı var; onu düzenleyin.',

@@ -7,7 +7,7 @@ export const features: Feature[] = [
     nav: "Team inbox",
     icon: "inbox",
     seoTitle: "WhatsApp Team Inbox with Conversation Assignment",
-    seoDescription: "Run WhatsApp conversations as a team: assignment, internal notes, a customer panel with consent status and the 24-hour rule enforced, on the official API.",
+    seoDescription: "Run WhatsApp conversations as a team: assignment, internal notes, a customer panel with consent status and the 24-hour rule enforced, on the Cloud API.",
     eyebrow: "Team inbox",
     h1: "WhatsApp team inbox: every conversation has an owner",
     lead: "Stop losing customer messages on one shared phone. Each conversation is assigned to someone, the team talks in internal notes, and the customer's history and consent status sit in the side panel. New messages arrive without a page refresh.",
@@ -86,7 +86,7 @@ export const features: Feature[] = [
     nav: "Campaigns",
     icon: "megaphone",
     seoTitle: "WhatsApp Bulk Messaging and Campaigns",
-    seoDescription: "Send WhatsApp bulk messages on the official API: consent checks, Meta cost up front, duration forecast, pause and resume, and auto-stop on quality warnings.",
+    seoDescription: "Send WhatsApp bulk messages on the Cloud API: consent checks, Meta cost up front, duration forecast, pause and resume, and auto-stop on quality warnings.",
     eyebrow: "WhatsApp campaigns",
     h1: "WhatsApp bulk messaging: see who it reaches and what it costs before you send",
     lead: "Pick your audience by segment, group, tag or an uploaded list. Before anything is sent, Messora shows how many people can receive the message, who is blocked and why, what Meta will charge and when sending will finish.",
@@ -140,11 +140,11 @@ export const features: Feature[] = [
       { title: "Read the pre-launch analysis", body: "Check eligible and blocked contacts, Meta cost, duration and finish time." },
       { title: "Launch and watch", body: "Start now or schedule it. Delivery, reads and replies update live." },
     ],
-    plans: "Campaigns and consent management are in every plan. Contacts are unlimited on all plans, with fair use on Starter. Starter and Growth send from 1 WhatsApp number, Pro from 3. Meta's per-message fees are not included in the plan price and are shown before sending.",
+    plans: "Campaigns and consent management are in every plan. Contacts are unlimited on all plans, subject to fair use. Starter and Growth send from 1 WhatsApp number, Pro from 3. Meta's per-message fees are not included in the plan price and are shown before sending.",
     faq: [
       {
         q: "Is sending bulk messages on WhatsApp allowed?",
-        a: "Sending through the official WhatsApp Business API, with a template Meta approved, to people who opted in follows Meta's rules. In most countries, the EU included, the law also asks for the recipient's prior consent to marketing. Messora keeps the consent records; collecting valid consent is your responsibility.",
+        a: "Sending through the WhatsApp Business API, with a template Meta approved, to people who opted in follows Meta's rules. In most countries, the EU included, the law also asks for the recipient's prior consent to marketing. Messora keeps the consent records; collecting valid consent is your responsibility.",
       },
       {
         q: "Does Messora check İYS?",
@@ -214,7 +214,7 @@ export const features: Feature[] = [
       },
       {
         title: "Try before going live, and see the cost",
-        body: "In the test console, run the saved profile through a sample conversation and see the reply, its confidence and the AI credits used (with your own key, the tokens and the cost); nothing is sent to a customer. Every AI request is recorded in the usage log. When the hourly reply limit or the monthly budget is reached, the agent hands the conversation to the team.",
+        body: "In the test console, run the saved profile through a sample conversation and see the reply, its confidence and the AI credits used; nothing is sent to a customer. Every AI request is recorded in the usage log. When the hourly reply limit or the monthly budget is reached, the agent hands the conversation to the team.",
       },
       {
         title: "Your conversations are not used for training",
@@ -227,11 +227,11 @@ export const features: Feature[] = [
       { title: "Test it in the console", body: "Try the profile with sample questions and see the replies and the cost." },
       { title: "Go live", body: "Start in suggestion mode and move to auto reply once you trust the results." },
     ],
-    plans: "1 AI agent on Starter, 3 on Growth, 10 on Pro. Monthly AI credits: 300 on Starter, 2,000 on Growth, 8,000 on Pro. Enterprise has a custom credit pool and the option to use your own AI keys.",
+    plans: "1 AI agent on Starter, 3 on Growth, 10 on Pro. Monthly AI credits: 300 on Starter, 2,000 on Growth, 8,000 on Pro. Enterprise has a custom credit pool.",
     faq: [
       {
         q: "Which AI models can I use?",
-        a: "Messora AI is ready to use: there is no model to choose, and it is paid with AI credits. On Enterprise you can connect your own OpenAI, Anthropic (Claude), Google Gemini or DeepSeek key and choose the model for the company and for each number's profile.",
+        a: "Messora AI is ready to use: there is no model to choose, and it is paid with AI credits. Messora picks the provider from the published list of sub-processors.",
       },
       {
         q: "What if the AI tells a customer something wrong?",

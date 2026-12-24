@@ -212,7 +212,7 @@ export async function updateWorkspaceRegionAction(
         t('settings.region.saved'),
     );
     if (res.ok) {
-        revalidatePath('/settings/regional');
+        revalidatePath('/settings');
         revalidatePath('/settings/billing');
         revalidatePath('/settings/plan');
     }

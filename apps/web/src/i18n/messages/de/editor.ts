@@ -7,6 +7,12 @@ const editor: Messages['editor'] = {
     loading: 'Editor wird geladen…',
     counter: '{count} / {max}',
     tooLong: 'Der Text ist zu lang: höchstens {max} Zeichen.',
+    mode: {
+        label: 'Bearbeitungsart',
+        visual: 'Editor',
+        source: 'Markdown-Text',
+        long: 'Der Text ist lang und wird deshalb als reiner Text bearbeitet.',
+    },
     toolbar: {
         label: 'Textformatierung',
         focusHint: 'Alt+F10 öffnet die Formatierungsleiste.',

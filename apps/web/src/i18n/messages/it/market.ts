@@ -31,7 +31,6 @@ const market: Messages['market'] = {
             'Il tuo piano non offre questa estensione; un piano che la include sì.',
         title: 'Acquista',
         members: 'Parti del pacchetto',
-        membersHint: 'Scegli ciò che vuoi; il subtotale segue la tua scelta.',
         subtotal: 'Subtotale',
         perMonth: '{price}/mese',
         once: '{price} una tantum',
@@ -77,6 +76,31 @@ const market: Messages['market'] = {
             free: 'Gratis',
             manage: 'Gestisci nel Market',
         },
+    },
+    package: {
+        count: '{count} parti',
+        installed: '{installed} parti installate su {total}',
+        hint: 'Scelga le parti che desidera. Ciò che serve a una parte viene scelto insieme.',
+        manage: 'Gestisci le parti',
+        required: 'Base',
+        needs: 'Prima serve: {list}',
+        all: 'Seleziona tutto',
+        none: 'Annulla selezione',
+        install: 'Installa selezionate ({count})',
+        buy: 'Acquista selezionate ({count})',
+        title: 'Installa le parti scelte',
+        intro: 'Ogni parte ha la propria dichiarazione sulla privacy. Apra una parte per leggerla.',
+        accept: 'Ho letto le dichiarazioni sulla privacy di queste parti e le accetto per questo spazio di lavoro.',
+        done: 'Installato: {list}.',
+        partly: 'Completato: {done}. {failed} non è stato completato: {error}',
+        details: 'Privacy e dettagli',
+        remove: 'Rimuovi pacchetto',
+        removeTitle: 'Rimuovere il pacchetto {name}?',
+        removeHint:
+            'Queste parti vengono rimosse. I dati restano e tornano se reinstalla. Le parti acquistate non si rinnovano.',
+        removed: 'Pacchetto {name} rimosso.',
+        missing:
+            'Impossibile leggere la dichiarazione sulla privacy. Ricarichi la pagina.',
     },
     hero: {
         title: 'Trova ciò che serve al tuo spazio di lavoro',
@@ -129,9 +153,6 @@ const market: Messages['market'] = {
         privacyVersion: 'Versione {version} della dichiarazione',
         privacyAccept:
             'Installare {name} significa accettare questa dichiarazione.',
-        membersPrivacy: 'Privacy delle estensioni del pacchetto',
-        membersPrivacyHint:
-            'Ogni estensione del pacchetto ha la sua dichiarazione. Installarne una significa accettare la dichiarazione di quell’estensione.',
     },
     preview: {
         title: 'Anteprima',
@@ -294,6 +315,10 @@ const market: Messages['market'] = {
     },
     admin: {
         nav: 'Estensioni',
+        back: 'Tutte le estensioni',
+        visibility: 'Visibilità',
+        requires: 'Estensioni richieste',
+        subExtensions: 'Sottoestensioni',
         title: 'Estensioni',
         description:
             'Le versioni pubblicate dal registro da messora-extensions. Le nuove versioni partono come bozza; nel market degli spazi di lavoro compaiono solo le versioni pubblicate.',

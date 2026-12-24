@@ -191,6 +191,9 @@ test('a member opens a ticket, support answers, the member sees the reply', asyn
     await expect(
         admin.getByTestId('admin-detail-facts').getByTestId('ticket-status'),
     ).toContainText('Waiting for customer');
+    // Every part of the ticket is a card of its own.
+    for (const part of ['conversation', 'handling', 'customer', 'sla'])
+        await expect(admin.getByTestId(`ticket-${part}`)).toBeVisible();
     await shoot(admin, 'admin-ticket');
 
     // The member sees the reply, never the note, and gets the e-mail.
@@ -290,6 +293,13 @@ test('the feedback widget sends feedback to the admin board', async ({
         .filter({ hasText: `The new inbox is great ${TAG}` });
     await expect(row).toBeVisible();
     await shoot(admin, 'admin-feedback');
+    // One labelled click marks it as reviewed.
+    await row.getByRole('button', { name: 'Mark reviewed' }).click();
+    await expect(row.getByTestId('feedback-status')).toHaveAttribute(
+        'data-status',
+        'reviewed',
+    );
+    await expect(row.getByTestId('feedback-review')).toHaveCount(0);
     await admin.goto(PLATFORM.adminUrl + '/settings/support');
     await expect(admin.getByTestId('support-settings')).toBeVisible();
     await shoot(admin, 'admin-settings');

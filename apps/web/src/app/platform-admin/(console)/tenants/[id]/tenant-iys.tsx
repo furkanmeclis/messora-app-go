@@ -4,11 +4,11 @@ import { useRouter } from 'next/navigation';
 import { ShieldCheck } from 'lucide-react';
 import { notify } from '@/components/notify';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import { setIysExemptionAction } from '../../../iys-actions';
 import { ConfirmReason } from '../../confirm-reason';
+import { SettingsSection } from '../../settings-section';
 
 /** The company's İYS state: required, exempt, the extension; exemption
  * with a reason. */
@@ -23,14 +23,14 @@ export function TenantIys({
     const router = useRouter();
     const state = iys.extension_state || 'none';
     return (
-        <Card data-testid="tenant-iys" data-exempt={iys.exempt}>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <ShieldCheck className="size-4 text-primary" />
-                    {t('platform.iys.tenantTitle')}
-                </CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-3 text-sm">
+        <SettingsSection
+            icon={<ShieldCheck />}
+            title={t('platform.iys.tenantTitle')}
+            description={t('platform.iys.tenantHint')}
+            data-testid="tenant-iys"
+            data-exempt={iys.exempt}
+        >
+            <div className="grid gap-3 text-sm">
                 <div className="flex flex-wrap gap-1.5">
                     <Badge variant={iys.required ? 'default' : 'outline'}>
                         {iys.required
@@ -87,7 +87,7 @@ export function TenantIys({
                         }}
                     />
                 </div>
-            </CardContent>
-        </Card>
+            </div>
+        </SettingsSection>
     );
 }

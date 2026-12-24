@@ -25,6 +25,11 @@ const ACTIONS: [string, string, string][] = [
     ['ai.budget_exceeded', 'AI budget used up', 'AI bütçesi doldu'],
     ['ai.credits_exhausted', 'AI credits used up', 'AI kredisi bitti'],
     ['ai.credits_grant', 'AI credits added', 'AI kredisi eklendi'],
+    [
+        'ai.price.apply',
+        'Checked AI price applied',
+        'Kontrol edilen AI fiyatı uygulandı',
+    ],
     ['ai.price.create', 'AI price added', 'AI fiyatı eklendi'],
     ['ai.price.delete', 'AI price deleted', 'AI fiyatı silindi'],
     ['ai.price.import', 'AI prices imported', 'AI fiyatları içe aktarıldı'],
@@ -38,6 +43,11 @@ const ACTIONS: [string, string, string][] = [
         'ai.provider.update',
         'AI provider changed',
         'AI sağlayıcısı değiştirildi',
+    ],
+    [
+        'ai.settings.editors',
+        'People for AI settings changed',
+        'AI ayarlarını değiştirebilenler güncellendi',
     ],
     ['ai.settings.update', 'AI settings changed', 'AI ayarları değiştirildi'],
     ['api_key.create', 'API key created', 'API anahtarı oluşturuldu'],
@@ -547,6 +557,21 @@ const ACTIONS: [string, string, string][] = [
     ],
     ['library.delete', 'Library file deleted', 'Kütüphane dosyası silindi'],
     [
+        'library.folder_create',
+        'Library folder created',
+        'Kütüphane klasörü oluşturuldu',
+    ],
+    [
+        'library.folder_delete',
+        'Library folder removed',
+        'Kütüphane klasörü kaldırıldı',
+    ],
+    [
+        'library.folder_rename',
+        'Library folder renamed',
+        'Kütüphane klasörünün adı değiştirildi',
+    ],
+    [
         'library.settings_update',
         'Library settings changed',
         'Kütüphane ayarları değiştirildi',
@@ -634,6 +659,21 @@ const ACTIONS: [string, string, string][] = [
         'Plan değişikliği istendi',
     ],
     ['plan.create', 'Plan created', 'Plan oluşturuldu'],
+    [
+        'limit_template.create',
+        'Limit template created',
+        'Limit şablonu oluşturuldu',
+    ],
+    [
+        'limit_template.update',
+        'Limit template changed',
+        'Limit şablonu değiştirildi',
+    ],
+    [
+        'limit_template.delete',
+        'Limit template deleted',
+        'Limit şablonu silindi',
+    ],
     ['plan.update', 'Plan details changed', 'Plan bilgileri değiştirildi'],
     [
         'platform.admin_create',

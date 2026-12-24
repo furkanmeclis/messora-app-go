@@ -5,6 +5,7 @@ import { getT } from '@/i18n/server';
 import { getPlatformMfaToken } from '@/lib/server/session';
 import { safeNext, withNext } from '@/lib/safe-next';
 import { AuthCard } from '@/app/(auth)/_components/shell';
+import { isActionRender } from '../../action-render';
 import { PlatformVerifyForm } from '../../forms';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,7 +20,8 @@ export default async function PlatformVerifyPage({
 }) {
     const raw = (await searchParams).next;
     const next = safeNext(Array.isArray(raw) ? raw[0] : raw);
-    if (!(await getPlatformMfaToken())) redirect(withNext('/login', next));
+    if (!(await getPlatformMfaToken()) && !(await isActionRender()))
+        redirect(withNext('/login', next));
     const t = await getT();
     return (
         <AuthCard

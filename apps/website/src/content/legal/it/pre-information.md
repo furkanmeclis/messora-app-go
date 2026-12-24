@@ -31,7 +31,7 @@ Il nome o la denominazione, il numero di identità nazionale turco o l’ufficio
 
 ## 3. Caratteristiche essenziali del Servizio
 
-- **Servizio:** {{marka}} — software per inbox del team, campagne massive, editor di template, automazioni, agenti AI, analisi e report basato sulla WhatsApp Business Cloud API ufficiale. È fornito via internet come software as a service (SaaS).
+- **Servizio:** {{marka}} — software per inbox del team, campagne massive, editor di template, automazioni, agenti AI, analisi e report basato sulla WhatsApp Business Cloud API. È fornito via internet come software as a service (SaaS).
 - **Piano e periodo:** il piano e il periodo di abbonamento mensile o annuale indicati nel riepilogo dell’ordine. I contenuti e i limiti dei piani (numeri WhatsApp, utenti, agenti AI, automazioni attive, crediti AI mensili, quota API) sono pubblicati nella pagina [Prezzi](/it/pricing).
 - **Durata minima del contratto:** il periodo di abbonamento scelto (un mese o un anno). L’abbonamento prosegue finché l’Acquirente lo rinnova.
 - **Requisiti:** un browser web aggiornato, una connessione a internet e, per inviare messaggi, l’account Meta Business e WhatsApp Business dell’Acquirente.

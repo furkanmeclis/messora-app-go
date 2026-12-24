@@ -38,14 +38,17 @@ const apiKeys = {
         expiresAfter: 'Expires after (days)',
         expiresHint: 'Leave empty for a key that does not expire.',
         scopes: 'Scopes',
+        search: 'Search scopes',
+        selectedCount:
+            '{count} permission selected|{count} permissions selected',
     },
     /** What each permission allows; the same keys as the API's catalogue. */
     permissions: {
         'iys.read': 'See İYS settings, opt-out reports and template checks',
         'iys.manage': 'Change İYS settings and approve or cancel İYS reports',
         'ai.manage':
-            'Connect AI providers, edit prices, AI settings and profiles',
-        'ai.read': 'View AI providers, models, prices and profiles',
+            'Edit AI profiles and, for the people chosen by the owner, the AI settings',
+        'ai.read': 'View the AI settings, profiles and credit usage',
         'api_keys.manage': 'Create and revoke API keys',
         'audit.read': 'View the audit log',
         'automations.manage': 'Create, edit and toggle automations',
@@ -96,6 +99,17 @@ const apiKeys = {
         'templates.read': 'View message templates',
         'users.manage': 'Invite users, change roles and disable accounts',
         'webhooks.manage': 'Manage outgoing webhooks',
+        'approvals.manage': 'Decide on approval requests',
+        'quick_replies.read': 'View and use the team’s quick replies',
+        'quick_replies.manage': 'Create, edit and delete quick replies',
+        'departments.read': 'View departments and their members',
+        'departments.manage':
+            'Create and change departments, members and routing',
+        'conversations.transfer': 'Transfer conversations between departments',
+        'conversations.route':
+            'Answer the routing of a conversation (external classifier)',
+        'tickets.read': 'View tickets',
+        'tickets.manage': 'Create and change tickets',
     },
 };
 export default apiKeys;

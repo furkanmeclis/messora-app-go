@@ -45,7 +45,7 @@ El objeto del Contrato es determinar, conforme a las disposiciones de la Ley y d
 
 | | |
 |---|---|
-| Servicio | {{marka}} — software (SaaS) de bandeja de entrada compartida, campañas, plantillas, automatización, inteligencia artificial e informes que funciona con la WhatsApp Business Cloud API oficial |
+| Servicio | {{marka}} — software (SaaS) de bandeja de entrada compartida, campañas, plantillas, automatización, inteligencia artificial e informes que funciona con la WhatsApp Business Cloud API |
 | Plan | El plan indicado en el resumen del pedido (Starter, Growth o Pro) y el contenido y los límites del plan publicados en la página [Precios](/es/pricing) en la fecha del pedido |
 | Periodo de suscripción | El periodo mensual o anual indicado en el resumen del pedido |
 | Forma de prestación | Por internet; acceso a través del panel común en `app.messora.tech`; en el plan Enterprise, a través del subdominio propio del Comprador (`firma.messora.tech`) o de un dominio conectado por el Comprador |

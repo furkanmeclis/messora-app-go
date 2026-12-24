@@ -39,9 +39,18 @@ export function startIndex(
     return next === -1 ? steps.length : next;
 }
 
-/** How the WhatsApp step connects: Messora's app first when offered. */
+export type WhatsAppMethod = 'tech_provider' | 'own_app';
+
+/**
+ * How the WhatsApp step connects: Messora's app when offered, the
+ * company's own app only while the platform allows it, maybe neither.
+ */
 export function whatsappMethods(
     techProvider: boolean,
-): ('tech_provider' | 'own_app')[] {
-    return techProvider ? ['tech_provider', 'own_app'] : ['own_app'];
+    ownApp: boolean,
+): WhatsAppMethod[] {
+    const out: WhatsAppMethod[] = [];
+    if (techProvider) out.push('tech_provider');
+    if (ownApp) out.push('own_app');
+    return out;
 }

@@ -167,10 +167,6 @@ func RunWorker(ctx context.Context) error {
 		}
 		return svc.inbox.HandleAIReply(ctx, p.ConversationID, p.MessageID)
 	})
-	mux.HandleFunc(ai.TypeModelSync, func(ctx context.Context, _ *asynq.Task) error {
-		// Per-provider failures are logged; the next daily run repeats them.
-		return svc.ai.SyncAll(ctx)
-	})
 	mux.HandleFunc(ai.TypeClassifyReply, func(ctx context.Context, t *asynq.Task) error {
 		var p struct {
 			ClassificationID uuid.UUID `json:"classification_id"`
@@ -268,6 +264,9 @@ func RunWorker(ctx context.Context) error {
 	mux.HandleFunc(queue.TypeTenantActivity, func(ctx context.Context, _ *asynq.Task) error {
 		_, err := svc.platform.CountActivity(ctx, sysPool)
 		return err
+	})
+	mux.HandleFunc(queue.TypePriceCheck, func(ctx context.Context, _ *asynq.Task) error {
+		return svc.prices.Tick(ctx)
 	})
 	mux.HandleFunc(billing.TypeFXFetch, func(ctx context.Context, _ *asynq.Task) error {
 		applied, err := svc.billing.FetchFX(ctx)
@@ -814,12 +813,23 @@ func registerPrivacy(mux *asynq.ServeMux, svc *privacy.Service, sysPool *pgxpool
 		}
 		return err
 	})
+	svc.SetEnqueuePurge(purgeEnqueuer(client))
+	mux.HandleFunc(privacy.TypePurge, func(ctx context.Context, t *asynq.Task) error {
+		var p struct {
+			RunID uuid.UUID `json:"run_id"`
+		}
+		if err := json.Unmarshal(t.Payload(), &p); err != nil {
+			return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
+		}
+		return svc.RunPurge(ctx, p.RunID)
+	})
 	mux.HandleFunc(privacy.TypeTick, func(ctx context.Context, _ *asynq.Task) error {
 		res, err := svc.Tick(ctx)
 		if res != (privacy.TickResult{}) {
 			log.InfoContext(ctx, "data requests", "started", res.Started, "retried", res.Retried, "failed", res.Failed,
 				"expired", res.Expired, "deadline_alerts", res.Alerted, "accounts_erased", res.Accounts.Erased,
-				"accounts_retried", res.Accounts.Retried, "accounts_failed", res.Accounts.Failed)
+				"accounts_retried", res.Accounts.Retried, "accounts_failed", res.Accounts.Failed,
+				"purges", res.Purges, "purges_lost", res.LostPurges)
 		}
 		return err
 	})
@@ -832,6 +842,20 @@ func registerPrivacy(mux *asynq.ServeMux, svc *privacy.Service, sysPool *pgxpool
 		}
 		return svc.Run(ctx, p.RequestID)
 	})
+}
+
+// purgeEnqueuer queues a purge run, one task per run (the API at once, the
+// platform tick for one that was missed).
+func purgeEnqueuer(client *asynq.Client) func(ctx context.Context, runID uuid.UUID) error {
+	return func(ctx context.Context, runID uuid.UUID) error {
+		payload, _ := json.Marshal(map[string]string{"run_id": runID.String()})
+		err := queue.Enqueue(ctx, client, privacy.TypePurge, payload, asynq.TaskID("privacy:purge:"+runID.String()),
+			asynq.Timeout(privacy.PurgeTimeout))
+		if errors.Is(err, queue.ErrDuplicate) {
+			return nil
+		}
+		return err
+	}
 }
 
 // widgetRefreshTrigger publishes realtime events through next and, for a

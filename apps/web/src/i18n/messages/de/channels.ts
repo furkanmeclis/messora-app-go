@@ -2,13 +2,12 @@ import type { Messages } from '../en';
 
 const channels: Messages['channels'] = {
     title: 'Kanäle',
-    description:
-        'WhatsApp-Business-Konten, ihre Telefonnummern und der Webhook, den Meta aufruft.',
+    description: 'Ihre verbundenen WhatsApp-Konten und Telefonnummern.',
     loading: 'Wird geladen',
     accounts: {
         title: 'WhatsApp-Konten',
         description:
-            'Zugriffstokens und App-Geheimcodes werden verschlüsselt gespeichert und nie wieder angezeigt.',
+            'Die WhatsApp-Business-Konten, zu denen Ihre Nummern gehören.',
         label: 'WhatsApp-Konten',
         empty: 'Kein WhatsApp-Konto verbunden',
         emptyManage:
@@ -39,7 +38,6 @@ const channels: Messages['channels'] = {
                     'Meta akzeptiert den Zugriff des Kontos nicht mehr.',
             },
         },
-        viaMessora: 'Über die Meta-App von Messora',
         noAppSecret: 'Kein App-Geheimcode',
         wabaId: 'WABA-ID',
         appId: 'App-ID',
@@ -50,7 +48,7 @@ const channels: Messages['channels'] = {
         enable: 'Aktivieren',
         disable: 'Deaktivieren',
         lastErrorHint:
-            'Das Senden schlägt sofort fehl, bis die Verbindungsprüfung erfolgreich ist oder das Token ersetzt wird.',
+            'Bis die Verbindung wieder funktioniert, schlagen Sendungen sofort fehl.',
         viewTemplates: 'Vorlagen ansehen',
     },
     connect: {
@@ -79,6 +77,7 @@ const channels: Messages['channels'] = {
         title: '{name} bearbeiten',
         description:
             'Lassen Sie ein Geheimnis leer, um das aktuelle zu behalten. Ein neues Token wird zuerst bei Meta geprüft.',
+        nameHint: 'Dieser Name erscheint nur in Messora.',
         name: 'Name',
         accessToken: 'Neues Zugriffstoken',
         accessTokenHint:
@@ -110,7 +109,7 @@ const channels: Messages['channels'] = {
         code: 'Code {code}',
         metaSays: 'Meta meldet: {text}',
         problemHint:
-            'Bis das Token ersetzt ist, kann darüber nichts gesendet werden. Bereits eingereihte Nachrichten schlagen mit diesem Grund fehl.',
+            'Von diesem Konto kann nichts gesendet werden, bis die Verbindung erneuert ist. Wartende Nachrichten schlagen deshalb fehl.',
     },
     guide: {
         title: 'Ein Token erhalten, das nie abläuft',
@@ -257,12 +256,15 @@ const channels: Messages['channels'] = {
         copyFailed:
             'Kopieren ist hier nicht erlaubt; markieren Sie den Text stattdessen.',
         fields: 'Diese Felder abonnieren',
-        moved: 'Ihre Callback-URL, das Verifizierungstoken, der Verbindungstest und der Webhook-Zustand befinden sich unter Einstellungen → WhatsApp / Meta.',
-        open: 'Meta-Verbindung öffnen',
     },
     meta: {
         tab: 'WhatsApp / Meta',
         title: 'WhatsApp-/Meta-Verbindung',
+        unavailable: {
+            title: 'Neue Verbindungen sind derzeit nicht möglich',
+            body: 'Ihre verbundenen Nummern funktionieren weiter. Für eine neue Nummer schreiben Sie unserem Support.',
+            support: 'Support kontaktieren',
+        },
         description:
             'Verbinden Sie die eigene Meta-App Ihres Unternehmens. Messora verwendet nur Ihre Zugangsdaten: Die Webhooks von Meta erreichen Ihre eigene Adresse und werden mit Ihrem App-Geheimcode verifiziert.',
         method: {
@@ -534,7 +536,7 @@ const channels: Messages['channels'] = {
             disconnect: 'Trennen',
             disconnectTitle: '{name} von Messora trennen?',
             disconnectBody:
-                'Die App von Messora empfängt keine Ereignisse dieses Kontos mehr, und es wird nichts mehr darüber gesendet. Unterhaltungen und Verlauf bleiben erhalten. Sie können es erneut mit Meta oder mit Ihrer eigenen App verbinden.',
+                'Die App von Messora empfängt keine Ereignisse dieses Kontos mehr, und es wird nichts mehr darüber gesendet. Unterhaltungen und Verlauf bleiben erhalten. Sie können es erneut mit Meta verbinden.',
             disconnected: 'Von der Meta-App von Messora getrennt.',
             errors: {
                 code_required:

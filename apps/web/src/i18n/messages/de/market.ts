@@ -31,8 +31,6 @@ const market: Messages['market'] = {
             'Ihr Tarif bietet diese Erweiterung nicht an; ein Tarif, der sie enthält, schon.',
         title: 'Kaufen',
         members: 'Teile des Pakets',
-        membersHint:
-            'Wählen Sie, was Sie möchten; die Zwischensumme folgt Ihrer Auswahl.',
         subtotal: 'Zwischensumme',
         perMonth: '{price}/Monat',
         once: '{price} einmalig',
@@ -78,6 +76,31 @@ const market: Messages['market'] = {
             free: 'Kostenlos',
             manage: 'Im Market verwalten',
         },
+    },
+    package: {
+        count: '{count} Teile',
+        installed: '{installed} von {total} Teilen installiert',
+        hint: 'Wählen Sie die gewünschten Teile. Was ein Teil braucht, wird mit ausgewählt.',
+        manage: 'Teile verwalten',
+        required: 'Basis',
+        needs: 'Zuerst nötig: {list}',
+        all: 'Alle auswählen',
+        none: 'Auswahl aufheben',
+        install: 'Auswahl installieren ({count})',
+        buy: 'Auswahl kaufen ({count})',
+        title: 'Ausgewählte Teile installieren',
+        intro: 'Jeder Teil hat seine eigene Datenschutzerklärung. Öffnen Sie einen Teil, um sie zu lesen.',
+        accept: 'Ich habe die Datenschutzerklärungen dieser Teile gelesen und akzeptiere sie für diesen Arbeitsbereich.',
+        done: 'Installiert: {list}.',
+        partly: 'Erledigt: {done}. {failed} konnte nicht abgeschlossen werden: {error}',
+        details: 'Datenschutz und Details',
+        remove: 'Paket entfernen',
+        removeTitle: 'Paket {name} entfernen?',
+        removeHint:
+            'Diese Teile werden entfernt. Ihre Daten bleiben und sind nach erneuter Installation wieder da. Gekaufte Teile werden nicht verlängert.',
+        removed: 'Paket {name} entfernt.',
+        missing:
+            'Die Datenschutzerklärung konnte nicht gelesen werden. Laden Sie die Seite neu.',
     },
     hero: {
         title: 'Finden Sie, was Ihr Arbeitsbereich braucht',
@@ -129,9 +152,6 @@ const market: Messages['market'] = {
         privacy: 'Datenschutzerklärung',
         privacyVersion: 'Version {version} der Erklärung',
         privacyAccept: 'Wer {name} installiert, akzeptiert diese Erklärung.',
-        membersPrivacy: 'Datenschutz der Erweiterungen im Paket',
-        membersPrivacyHint:
-            'Jede Erweiterung des Pakets hat ihre eigene Erklärung. Wer eine installiert, akzeptiert die Erklärung dieser Erweiterung.',
     },
     preview: {
         title: 'Vorschau',
@@ -295,6 +315,10 @@ const market: Messages['market'] = {
     },
     admin: {
         nav: 'Erweiterungen',
+        back: 'Alle Erweiterungen',
+        visibility: 'Sichtbarkeit',
+        requires: 'Benötigte Erweiterungen',
+        subExtensions: 'Untererweiterungen',
         title: 'Erweiterungen',
         description:
             'Die Versionen, die messora-extensions aus der Registry veröffentlicht hat. Neue Versionen beginnen als Entwurf; nur Live-Versionen erscheinen im Markt der Arbeitsbereiche.',

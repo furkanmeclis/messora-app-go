@@ -783,6 +783,40 @@ func (q *Queries) ListDepartmentLeadIDs(ctx context.Context, departmentID uuid.U
 	return items, nil
 }
 
+const listDepartmentMemberCandidates = `-- name: ListDepartmentMemberCandidates :many
+SELECT u.id AS user_id, u.name
+FROM tenant_memberships t JOIN users u ON u.id = t.user_id
+WHERE t.status = 'active'
+  AND NOT EXISTS (SELECT 1 FROM department_members m WHERE m.department_id = $1 AND m.user_id = t.user_id)
+ORDER BY lower(u.name), u.id
+`
+
+type ListDepartmentMemberCandidatesRow struct {
+	UserID uuid.UUID
+	Name   string
+}
+
+// The workspace's active members that are not in the department yet.
+func (q *Queries) ListDepartmentMemberCandidates(ctx context.Context, departmentID uuid.UUID) ([]ListDepartmentMemberCandidatesRow, error) {
+	rows, err := q.db.Query(ctx, listDepartmentMemberCandidates, departmentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListDepartmentMemberCandidatesRow{}
+	for rows.Next() {
+		var i ListDepartmentMemberCandidatesRow
+		if err := rows.Scan(&i.UserID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listDepartmentMembers = `-- name: ListDepartmentMembers :many
 SELECT m.user_id, m.role, m.created_at, u.name, u.email
 FROM department_members m JOIN users u ON u.id = m.user_id

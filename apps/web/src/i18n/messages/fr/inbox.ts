@@ -43,6 +43,14 @@ const inbox: Messages['inbox'] = {
         windowOpen: 'Fenêtre ouverte',
         windowClosing: 'Fenêtre bientôt fermée',
         windowClosed: 'Fenêtre fermée',
+        button: 'Filtres',
+        clear: 'Effacer les filtres',
+        remove: 'Retirer le filtre : {name}',
+        any: 'Tous',
+        anyStatus: 'Ouvertes et fermées',
+        onlyUnread: 'Non lues uniquement',
+        department: 'Département',
+        anyDepartment: 'Tous les départements',
     },
     list: {
         empty: 'Aucune conversation',
@@ -51,6 +59,7 @@ const inbox: Messages['inbox'] = {
         unread: '{count} non lus',
         assignedTo: 'Attribuée à {name}',
         loadMore: 'Charger plus',
+        noMatch: 'Aucune conversation ne correspond.',
     },
     disconnected: {
         title: 'WhatsApp est déconnecté',
@@ -167,6 +176,10 @@ const inbox: Messages['inbox'] = {
             'Aucun modèle approuvé. Synchronisez les modèles dans les paramètres du canal.',
         chooseTemplate: 'Choisir un modèle',
         sendTemplate: 'Envoyer le modèle',
+        fillIn: 'Remplir',
+        templateFor: 'À {name}. L’aperçu montre le message tel qu’il arrivera.',
+        missing:
+            'Ce client n’a pas de valeur pour : {fields}. Saisissez un texte ou remplissez « Si vide ».',
     },
     panel: {
         customer: 'Client',
@@ -194,6 +207,8 @@ const inbox: Messages['inbox'] = {
         byCustomer: 'par un message du client',
         by: 'par {name}',
         apiKey: 'une clé API',
+        title: 'Détails de la conversation',
+        toggle: 'Afficher ou masquer les détails',
     },
     toast: {
         assigned: 'Conversation attribuée.',
@@ -341,6 +356,7 @@ const inbox: Messages['inbox'] = {
                 'La valeur de l’IA pour {field} ne convenait pas et n’a pas été enregistrée.',
             field_kept: 'L’IA a conservé la valeur existante de {field}.',
             by: '{name}',
+            messages_sent: '1 message envoyé|{count} messages envoyés',
         },
         run: {
             status: {
@@ -376,6 +392,12 @@ const inbox: Messages['inbox'] = {
             contactOff: 'IA désactivée pour le contact.',
             contactOn: 'IA autorisée pour le contact.',
         },
+    },
+    tickets: {
+        open: '1 ticket|{count} tickets',
+        none: 'Aucun ticket',
+        noneHint: 'Ouvrez-en un si la demande doit être suivie.',
+        subjectHint: 'Que faut-il faire ?',
     },
 };
 export default inbox;

@@ -17,6 +17,8 @@ const PALETTE_EXCLUDED: Record<string, string> = {
         'Return page of the card payment, not a destination.',
     '/settings/billing/payment-success':
         'Return page of the card payment, not a destination.',
+    '/settings/referrals':
+        'Exists only while the invite programme runs; the settings menu checks.',
     '/departments/setup':
         'One-time wizard, opened from the departments page and the Market.',
 };
@@ -48,7 +50,7 @@ function routes(dir = PANEL, prefix = ''): string[] {
 }
 
 const navHrefs = NAV.map((i) => i.href);
-const settingsHrefs = SETTINGS_ITEMS.filter((i) => !i.external).map(
+const settingsHrefs = SETTINGS_ITEMS.filter((i) => !i.notInPalette).map(
     (i) => i.href,
 );
 const allFeatures = [
@@ -92,7 +94,9 @@ test('every settings page is in the palette with its permission, and not without
         .map((i) => i.href)
         .sort();
     assert.deepEqual(hrefs, settingsHrefs.slice().sort());
-    for (const i of SETTINGS_ITEMS.filter((x) => !x.external && x.permission))
+    for (const i of SETTINGS_ITEMS.filter(
+        (x) => !x.notInPalette && x.permission,
+    ))
         assert.ok(
             !paletteSettings(perms.filter((p) => p !== i.permission)).some(
                 (x) => x.href === i.href,

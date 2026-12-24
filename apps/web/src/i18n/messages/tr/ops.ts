@@ -149,6 +149,14 @@ const ops: Messages['ops'] = {
         },
         dialog: {
             createTitle: 'Yeni olay veya bakım',
+            createHint:
+                'Etkilenen hizmetleri seçin; metinler kendiliğinden yazılır.',
+            texts: 'Durum sayfasındaki metin',
+            textsHint: 'Seçimlerinizden yazıldı; istediğiniz gibi değiştirin.',
+            startsHint: 'Boş bırakılırsa şimdi.',
+            endsHint: 'İsteğe bağlı.',
+            saveDraft: 'Taslak kaydet',
+            publishNow: 'Hemen yayınla',
             editTitle: 'Olayı düzenle',
             updateTitle: 'Güncelleme ekle',
             updateDescription:
@@ -201,6 +209,7 @@ const ops: Messages['ops'] = {
             payment_callback_failed: 'Ödeme bildirimi başarısız',
             error_new: 'Yeni hata grubu',
             support_sla_due: 'Destek talebinin süresi doluyor',
+            price_check: 'Fiyat kontrolü',
             test: 'Test uyarısı',
         },
         severity: {

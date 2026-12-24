@@ -21,6 +21,7 @@ const tickets = {
         updated: 'Updated',
         nobody: 'Nobody',
         noDepartment: 'No department',
+        created: 'Opened',
     },
     statuses: {
         open: 'Open',
@@ -44,11 +45,17 @@ const tickets = {
         sent: 'Message sent.',
         windowClosed:
             'The 24-hour window is closed: only a template can be sent.',
+        noNumber: 'No WhatsApp number is connected.',
     },
     notes: {
         title: 'Notes',
         add: 'Add note',
         empty: 'No notes yet.',
+        one: 'Note',
+        placeholder: 'Write for your team. Mention a department with @code.',
+        audience: 'Who can read it',
+        everyone: 'Visible to the whole team',
+        onlyDepartment: 'Only {name}',
     },
     events: {
         title: 'History',
@@ -63,6 +70,27 @@ const tickets = {
         note_added: 'added a note',
         archive_moved: 'moved from an archived department',
         system: 'Messora',
+        someone: 'someone else',
+    },
+    unassigned: 'Unassigned',
+    search: 'Search number, subject or customer',
+    emptyHint: 'Open one from a conversation when a request needs follow-up.',
+    noMatch: 'No tickets match these filters.',
+    clearFilters: 'Clear filters',
+    details: 'Details',
+    others: 'Other tickets of this customer',
+    lastMessages: 'Last messages',
+    openConversation: 'Open the conversation',
+    any: {
+        status: 'Every status',
+        priority: 'Every priority',
+        department: 'Every department',
+    },
+    actions: {
+        resolve: 'Mark resolved',
+        close: 'Close ticket',
+        reopen: 'Open again',
+        editSubject: 'Edit subject',
     },
 };
 export default tickets;

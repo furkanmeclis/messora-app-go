@@ -233,7 +233,7 @@ export function QuietHoursForm({
                             {server.time_zone}
                         </span>
                         <Link
-                            href="/settings/regional"
+                            href="/settings#regional"
                             className="text-primary underline-offset-4 hover:underline"
                         >
                             {t('settings.quietHours.changeTimeZone')}

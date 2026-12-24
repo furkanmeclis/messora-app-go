@@ -741,37 +741,64 @@ function Purchases({ overview: o }: { overview: Overview }) {
                   ),
                   tax: tax.name,
               });
+    const packs = o.offer.ai_credit_packs;
+    if (packs.length === 0) return null;
+    // The price of a thousand credits; the lowest one is the best value.
+    const unit = (p: (typeof packs)[number]) =>
+        (Number(p.price) / Number(p.credits)) * 1000;
+    const best = Math.min(...packs.map(unit));
+    const differs = packs.some((p) => unit(p) > best * 1.001);
     return (
-        <Section title={t('billing.buy.title')}>
-            <div className="grid gap-6 lg:grid-cols-2">
-                <div className="grid gap-3">
-                    <h3 className="text-sm font-medium">
-                        {t('billing.buy.packs')}
-                    </h3>
-                    {o.offer.ai_credit_packs.map((p) => (
+        <Section title={t('billing.buy.packs')}>
+            <p className="text-sm text-muted-foreground">
+                {t('billing.buy.hint')}
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {packs.map((p) => {
+                    const cheapest = differs && unit(p) <= best * 1.001;
+                    return (
                         <div
                             key={p.key}
-                            className="flex items-center justify-between gap-3 rounded-xl border p-3"
+                            className={cn(
+                                'relative flex flex-col gap-4 rounded-xl border p-5',
+                                cheapest && 'border-primary bg-primary/5',
+                            )}
                             data-testid="ai-pack"
                             data-pack={p.key}
                         >
+                            {cheapest && (
+                                <Badge className="absolute top-4 right-4">
+                                    {t('billing.buy.best')}
+                                </Badge>
+                            )}
+                            <span className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                                <Sparkles className="size-5" />
+                            </span>
                             <div>
-                                <div className="font-medium">
-                                    {t('billing.buy.credits', {
-                                        credits: formatCredits(
-                                            p.credits,
-                                            locale,
-                                        ),
+                                <p className="text-2xl font-semibold tracking-tight tabular-nums">
+                                    {formatCredits(p.credits, locale)}
+                                </p>
+                                <p className="text-sm text-muted-foreground">
+                                    {t('billing.buy.unit')}
+                                </p>
+                            </div>
+                            <div className="mt-auto space-y-0.5">
+                                <p className="text-lg font-semibold tabular-nums">
+                                    {taxed(p.price)}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                    {total(p.price)}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                    {t('billing.buy.perThousand', {
+                                        price: money(unit(p), o.offer.currency),
                                     })}
-                                </div>
-                                <div className="text-xs text-muted-foreground">
-                                    {taxed(p.price)} · {total(p.price)}
-                                </div>
+                                </p>
                             </div>
                             <Button
-                                size="sm"
-                                variant="outline"
+                                variant={cheapest ? 'default' : 'outline'}
                                 disabled={pending}
+                                aria-label={`${t('billing.buy.buy')}: ${t('billing.buy.credits', { credits: formatCredits(p.credits, locale) })}`}
                                 onClick={() =>
                                     buy({ kind: 'ai_credits', pack_key: p.key })
                                 }
@@ -779,8 +806,8 @@ function Purchases({ overview: o }: { overview: Overview }) {
                                 {t('billing.buy.buy')}
                             </Button>
                         </div>
-                    ))}
-                </div>
+                    );
+                })}
             </div>
         </Section>
     );
@@ -1085,7 +1112,7 @@ function ProfileForm({
                             <>
                                 {t('billing.profile.countryHint')}{' '}
                                 <Link
-                                    href="/settings/regional"
+                                    href="/settings#region"
                                     className="font-medium text-primary underline underline-offset-2"
                                 >
                                     {t('billing.profile.countryChange')}

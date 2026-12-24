@@ -727,12 +727,12 @@ export interface paths {
         };
         /**
          * Company AI settings
-         * @description The master switch (while `enabled` is false every AI request fails with AI_DISABLED), the default of the company's own AI connections, and the texts the AI uses to disclose itself and to explain data sharing. Without a usable own connection every call uses Messora AI (`system_ai_available`), paid with AI credits; its model is chosen by Messora and never shown.
+         * @description The master switch (while `enabled` is false every AI request fails with AI_DISABLED), the limits and the texts the AI uses to disclose itself and to explain data sharing. Every call uses Messora AI (`system_ai_available`), paid with AI credits; its provider and model are chosen by Messora and never shown. `can_edit` tells whether the caller may change the settings.
          */
         get: operations['getAISettings'];
         /**
          * Change the company AI settings
-         * @description `default_provider_id` is one of the company's own connections (/ai/providers) with its `default_model`; null with an empty model is Messora AI.
+         * @description Only the owner and the people the owner chose (PUT /ai/settings/editors) may change them; others get 403 AI_SETTINGS_NOT_EDITOR.
          */
         put: operations['updateAISettings'];
         post?: never;
@@ -742,7 +742,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    '/ai/providers': {
+    '/ai/settings/editors': {
         parameters: {
             query?: never;
             header?: never;
@@ -750,122 +750,15 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Connected AI providers
-         * @description API keys are never returned; `key_last4` identifies the key.
+         * Who may change the AI settings
+         * @description The members who can open the AI settings (permission ai.read), and which of them may change them. The owner always may.
          */
-        get: operations['listAIProviders'];
-        put?: never;
+        get: operations['listAISettingsEditors'];
         /**
-         * Connect an AI provider
-         * @description Stores the key encrypted and checks it right away (free calls: the model list, or DeepSeek's balance); the outcome is the `status`. `base_url` is only accepted for DeepSeek and OpenAI-compatible endpoints and must be https.
+         * Choose who may change the AI settings
+         * @description Replaces the chosen members; only the owner may (403 AI_SETTINGS_OWNER_ONLY). Everybody named must be an active member who can open the AI settings.
          */
-        post: operations['createAIProvider'];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    '/ai/providers/{providerId}': {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                providerId: components['parameters']['ProviderId'];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Remove a provider and its models
-         * @description Profiles using it fall back to the company default; a deleted default is cleared.
-         */
-        delete: operations['deleteAIProvider'];
-        options?: never;
-        head?: never;
-        /**
-         * Rename, rotate the key, change the endpoint or disable a provider
-         * @description A new key or endpoint is checked immediately. An empty `base_url` removes the override.
-         */
-        patch: operations['updateAIProvider'];
-        trace?: never;
-    };
-    '/ai/providers/{providerId}/check': {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                providerId: components['parameters']['ProviderId'];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Check the stored key again */
-        post: operations['checkAIProvider'];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    '/ai/providers/{providerId}/sync': {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                providerId: components['parameters']['ProviderId'];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Refresh the provider's model list now
-         * @description The list is also refreshed daily. Models the provider no longer lists are removed.
-         */
-        post: operations['syncAIModels'];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    '/ai/models': {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Models of the company's own AI connections with today's prices
-         * @description Empty without own connections, or when the plan does not include own AI keys: Messora AI's model is never listed. Limits and capabilities as each provider's list endpoint reports them; `null` means the provider does not say (unknown). `price` is the price row valid today, or null when none matches.
-         */
-        get: operations['listAIModels'];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    '/ai/prices': {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * AI price table (per 1M tokens)
-         * @description No provider publishes prices through an API. Rows come from the shipped seed (unconfirmed), a LiteLLM import (unconfirmed) or a platform admin; `confirmed` rows were checked. The table is managed by Messora; a company sees the rows of the providers it has its own connections to (none without own AI keys).
-         */
-        get: operations['listAIPrices'];
-        put?: never;
+        put: operations['updateAISettingsEditors'];
         post?: never;
         delete?: never;
         options?: never;
@@ -926,8 +819,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * AI usage and cost between two dates
-         * @description Requests, generated replies, tokens, cost (USD), failed requests, average latency and the handoff rate (AI escalations divided by conversations the AI answered) between `from` (inclusive) and `to` (exclusive), in total and grouped by `group_by`. Rows of the `campaign` group without a campaign are AI work outside campaigns ("kampanya dışı"). Calls paid with AI credits (Messora AI) are one row of the `model` and `provider` groups: key `messora_ai`, label `Messora AI`. Also returns the month's spend against the monthly AI budget. The `department` group (Departments mode) has the department a routing call named (empty = none), labelled with the department's name; `purpose` narrows everything to one purpose (`route`: the routing calls, whose `unsure_count` counts answers below the confidence threshold).
+         * AI usage and credits between two dates
+         * @description Requests, generated replies, AI credits, failed requests, average latency and the handoff rate (AI escalations divided by conversations the AI answered) between `from` (inclusive) and `to` (exclusive), in total and grouped by `group_by`. Rows of the `campaign` group without a campaign are AI work outside campaigns ("kampanya dışı"). The `department` group (Departments mode) has the department a routing call named (empty = none), labelled with the department's name; `purpose` narrows everything to one purpose (`route`: the routing calls, whose `unsure_count` counts answers below the confidence threshold).
          */
         get: operations['getAIUsageSummary'];
         put?: never;
@@ -951,7 +844,7 @@ export interface paths {
         put?: never;
         /**
          * Run a sample conversation through the profile
-         * @description Sends the conversation with the profile's instructions and reply schema to its model and returns the structured reply. Nothing is sent to a customer; the request is recorded in AI usage with purpose `test`. Fails with AI_DISABLED while AI is off.
+         * @description Sends the conversation with the profile's instructions and reply schema to Messora AI and returns the structured reply. Nothing is sent to a customer; the request is recorded in AI usage with purpose `test`. Fails with AI_DISABLED while AI is off.
          */
         post: operations['testAIProfile'];
         delete?: never;
@@ -1505,7 +1398,7 @@ export interface paths {
         put?: never;
         /**
          * Connect a WhatsApp Business Account
-         * @description The access token is verified against Meta before anything is stored; phone numbers and templates are imported.
+         * @description With a Meta app of the company's own, only while the platform allows it (own_app_enabled of GET /channels/meta-connection), else 403 OWN_META_APP_DISABLED. The access token is verified against Meta before anything is stored; phone numbers and templates are imported.
          */
         post: operations['connectWhatsAppAccount'];
         delete?: never;
@@ -2368,6 +2261,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/departments/{departmentId}/member-candidates': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who can join a department
+         * @description The active members of the workspace that are not in the department yet, by name: what setDepartmentMembers accepts besides the current members. Owners and admins may read it, and a lead for their own department (a lead need not manage the workspace's members).
+         */
+        get: operations['listDepartmentMemberCandidates'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/departments/{departmentId}/default': {
         parameters: {
             query?: never;
@@ -2602,6 +2515,38 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    '/library/folders': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Folders of the library
+         * @description Every folder, empty ones included, ordered by path ("/" separates a folder from its subfolders), with how many files the viewer sees directly in it.
+         */
+        get: operations['listMediaFolders'];
+        put?: never;
+        /**
+         * Create a folder
+         * @description 409 CONFLICT when the folder is there already.
+         */
+        post: operations['createMediaFolder'];
+        /**
+         * Remove a folder and its subfolders
+         * @description No file is deleted: the files go to the folder above (or out of any folder). Who may do it is the same as for a rename.
+         */
+        delete: operations['deleteMediaFolder'];
+        options?: never;
+        head?: never;
+        /**
+         * Rename or move a folder
+         * @description Its files and subfolders go with it. library.manage changes every folder; without it only a folder the caller created, while nothing of others is inside.
+         */
+        patch: operations['renameMediaFolder'];
         trace?: never;
     };
     '/library/assets': {
@@ -5922,6 +5867,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/overview/attention': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What waits for the platform's team, the most urgent first */
+        get: operations['getPlatformAttention'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/overview/recent': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The latest events across companies */
+        get: operations['listPlatformRecentEvents'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/overview/activity': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sign-ups, money received and messages per day against the period before
+         * @description From and to are days in Europe/Istanbul, both included; the last 30 days by default, two years at most. The period before has the same number of days. The platform's own workspace does not count.
+         */
+        get: operations['getPlatformActivity'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/overview/top-companies': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The companies with the most messages of a period
+         * @description From and to are days in Europe/Istanbul, both included; the last 30 days by default, two years at most. The period before has the same number of days. The platform's own workspace does not count.
+         */
+        get: operations['listPlatformTopCompanies'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/tenants': {
         parameters: {
             query?: never;
@@ -6210,7 +6229,10 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Remove a custom domain */
+        /**
+         * Remove an address of a company
+         * @description A custom domain or the company's own sub-domain (turned on again with setPlatformTenantSubdomain). When it was the main address another verified one takes over. The first company's main address is refused (409 DOMAIN_REQUIRED).
+         */
         delete: operations['deletePlatformDomain'];
         options?: never;
         head?: never;
@@ -6527,6 +6549,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/price-checks': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the checks of the published prices found
+         * @description Meta's rate cards and the AI providers' price pages are read once a day and compared with the price tables. A check never changes a price: an admin applies AI prices here and imports Meta's card as CSV.
+         */
+        get: operations['getPlatformPriceChecks'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/price-checks/run': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read the pages now
+         * @description A page that cannot be read is reported in its `error`; the prices stay.
+         */
+        post: operations['runPlatformPriceChecks'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/price-checks/apply': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply AI prices the check found
+         * @description Each becomes a price row valid from today, confirmed by the admin; all or none. `PRICE_CHECK_CHANGED`: a price is no longer what the admin saw. `PRICE_HELD`: it is held for review and `confirm_held` is not set.
+         */
+        post: operations['applyPlatformPriceChanges'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/ai-prices': {
         parameters: {
             query?: never;
@@ -6641,7 +6723,7 @@ export interface paths {
         };
         /**
          * The platform's runtime settings
-         * @description Sign-up trial, fairness, media limits, branding, legal links and feature flags, with the catalogue the admin panel lists. Server secrets and infrastructure stay in the environment.
+         * @description Sign-up trial, fairness, media limits, branding and legal links. Server secrets and infrastructure stay in the environment.
          */
         get: operations['getPlatformRuntimeSettings'];
         put?: never;
@@ -6837,6 +6919,53 @@ export interface paths {
          * @description Sets what the plan offers of each named extension: included, purchasable or hidden. Cells left out keep their value. An extension cannot be included where an extension it requires is hidden (422). Taking an extension out of the plan (included → purchasable or hidden) never applies mid-period: every company on the plan with the extension installed gets a `grace` right until its period ends (the later of the paid period's end and a past-due company's grace, or the end of Messora's trial); without a period it applies at once; `grace` counts both. A purchasable cell on a free extension (no price) reads as included. Answers the whole row as the GET does. Applies to every company within 30 seconds (at once on this replica); recorded in the platform audit log.
          */
         patch: operations['updatePlatformPlanExtensions'];
+        trace?: never;
+    };
+    '/platform/limit-templates': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The templates of company limits, by name
+         * @description Reusable sets of `overrides` (setPlatformTenantPlan). A company keeps its own copy.
+         */
+        get: operations['listPlatformLimitTemplates'];
+        put?: never;
+        /** Save limits as a template */
+        post: operations['createPlatformLimitTemplate'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/limit-templates/{limitTemplateId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                limitTemplateId: components['parameters']['LimitTemplateId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace a template
+         * @description Companies filled from it keep their limits.
+         */
+        put: operations['updatePlatformLimitTemplate'];
+        post?: never;
+        /**
+         * Delete a template
+         * @description Companies filled from it keep their limits.
+         */
+        delete: operations['deletePlatformLimitTemplate'];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     '/platform/tenants/{tenantId}/plan': {
@@ -7884,6 +8013,26 @@ export interface paths {
         };
         /** Recurring revenue, collections and what waits for a match */
         get: operations['getPlatformBillingOverview'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/revenue': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Money received in a period against the one before, per currency
+         * @description From and to are days in Europe/Istanbul, both included; the last 30 days by default, two years at most. The period before has the same number of days. The platform's own workspace does not count. Payments in test mode do not count.
+         */
+        get: operations['getPlatformRevenue'];
         put?: never;
         post?: never;
         delete?: never;
@@ -10929,6 +11078,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/purges': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check or start the permanent purge of a company or an account
+         * @description Runs in the background; read it with getPlatformPurge. Without `execute` it only counts what would be deleted. With it everything is deleted for good: rows, files, search documents and, for an account, its Sign in with Apple authorization. `confirm` is then required: the company's address or the account's e-mail (`report.confirm` of the check). The first company, active companies, companies with issued invoices or received payments, platform admins and a company's only owner are refused. Errors: 409 COMPANY_ACTIVE, PURGE_REFUSED or PURGE_RUNNING.
+         */
+        post: operations['createPlatformPurge'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/purges/{purgeId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purgeId: string;
+            };
+            cookie?: never;
+        };
+        /** A purge or its check */
+        get: operations['getPlatformPurge'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/data-requests': {
         parameters: {
             query?: never;
@@ -11431,6 +11619,91 @@ export interface components {
         };
         PlatformAccountDeletionListResponse: {
             data: components['schemas']['PlatformAccountDeletion'][];
+            meta: components['schemas']['Meta'];
+        };
+        /** @enum {string} */
+        PlatformPurgeKind: 'company' | 'account';
+        CreatePlatformPurgeRequest: {
+            kind: components['schemas']['PlatformPurgeKind'];
+            /** Format: uuid */
+            target_id: string;
+            /**
+             * @description Delete; otherwise only count.
+             * @default false
+             */
+            execute: boolean;
+            /**
+             * @description Also purge the accounts whose only company is this one.
+             * @default false
+             */
+            include_accounts: boolean;
+            /** @description The company's address or the account's e-mail (with `execute`). */
+            confirm?: string;
+        };
+        PlatformPurgeBlocker: {
+            /** @enum {string} */
+            code:
+                | 'first_company'
+                | 'company_active'
+                | 'issued_invoices'
+                | 'received_payments'
+                | 'platform_admin'
+                | 'sole_owner';
+            /**
+             * Format: int64
+             * @description Records that block; 0 when it is not about records.
+             */
+            count: number;
+        };
+        PlatformPurgeReport: {
+            /** @description Rows per table. */
+            tables: {
+                [key: string]: number;
+            };
+            /** Format: int64 */
+            rows: number;
+            /** Format: int64 */
+            file_count: number;
+            /** Format: int64 */
+            file_bytes: number;
+            /**
+             * Format: int64
+             * @description Absent without a search engine.
+             */
+            search_documents?: number;
+            /**
+             * Format: int64
+             * @description Accounts purged.
+             */
+            accounts: number;
+            /**
+             * Format: int64
+             * @description Accounts whose only company is this one.
+             */
+            sole_accounts: number;
+            blockers: components['schemas']['PlatformPurgeBlocker'][];
+            /** @description What to type to confirm (a check only). */
+            confirm?: string;
+        };
+        PlatformPurgeRun: {
+            /** Format: uuid */
+            id: string;
+            kind: components['schemas']['PlatformPurgeKind'];
+            execute: boolean;
+            include_accounts: boolean;
+            /** Format: uuid */
+            target_id: string;
+            /** @enum {string} */
+            status: 'queued' | 'running' | 'completed' | 'refused' | 'failed';
+            report?: components['schemas']['PlatformPurgeReport'];
+            error?: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+        };
+        PlatformPurgeRunResponse: {
+            data: components['schemas']['PlatformPurgeRun'];
             meta: components['schemas']['Meta'];
         };
         /**
@@ -14093,7 +14366,20 @@ export interface components {
         };
         MCPCategoryInfo: {
             key: components['schemas']['MCPCategory'];
+            /** @description The workspace can use the pack: its extension is active. */
             in_plan: boolean;
+            /** @description The Market extension of the pack. Missing for packs that come with MCP itself. */
+            extension?: string;
+            /**
+             * @description Why the pack is not usable while `in_plan` is false: only not_entitled is the plan's doing. Missing without an extension or in a workspace without the Market.
+             * @enum {string}
+             */
+            extension_state?:
+                | 'active'
+                | 'not_installed'
+                | 'not_entitled'
+                | 'paused'
+                | 'requires_inactive';
             /** @description Tools of the category the member's role may use, with every listed category allowed. */
             tools: number;
             /** @description No such tool changes anything (the role cannot change anything here). */
@@ -15239,6 +15525,8 @@ export interface components {
             signature_verification: boolean;
             /** @description Whether "Connect with Meta" (Messora as Tech Provider) is offered; off until it is approved. */
             tech_provider_enabled: boolean;
+            /** @description Whether the company may connect with a Meta app of its own (the platform's switch, off by default). While it is off, connecting an account by hand, changing its credentials and rotating the webhook address or verify token answer 403 OWN_META_APP_DISABLED. */
+            own_app_enabled: boolean;
             /** Format: date-time */
             webhook_key_rotated_at: string | null;
             /**
@@ -15439,6 +15727,8 @@ export interface components {
             warning: string | null;
         };
         PlatformTechProvider: {
+            /** @description Companies may connect with a Meta app of their own (manual form); off by default. Accounts already connected that way keep working. */
+            own_app_enabled: boolean;
             /** @description The switch for numbers that stay in the WhatsApp Business app; off by default. */
             coexistence_enabled: boolean;
             /**
@@ -15488,6 +15778,7 @@ export interface components {
             /** @description Empty removes it. */
             system_user_token?: string;
             rotate_verify_token?: boolean;
+            own_app_enabled?: boolean;
             coexistence_enabled?: boolean;
             /** @enum {string} */
             coexistence_rollout?: 'all' | 'workspaces';
@@ -16448,6 +16739,21 @@ export interface components {
             back_at: string | null;
             open_count: number;
         };
+        /**
+         * @example {
+         *       "user_id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007",
+         *       "name": "Mehmet Kaya"
+         *     }
+         */
+        DepartmentMemberCandidate: {
+            /** Format: uuid */
+            user_id: string;
+            name: string;
+        };
+        DepartmentMemberCandidateList: {
+            data: components['schemas']['DepartmentMemberCandidate'][];
+            meta: components['schemas']['Meta'];
+        };
         DepartmentPresenceList: {
             data: components['schemas']['DepartmentPresence'][];
             meta: components['schemas']['Meta'];
@@ -17259,6 +17565,32 @@ export interface components {
             data: components['schemas']['LibrarySettings'];
             meta: components['schemas']['Meta'];
         };
+        MediaFolder: {
+            /** @description The folder with its parents: "Kampanyalar/Yaz". */
+            path: string;
+            /**
+             * Format: int64
+             * @description Files the viewer sees directly in it.
+             */
+            files: number;
+            /** @description The viewer may rename or remove it (refused while it holds others' files, without library.manage). */
+            can_edit: boolean;
+        };
+        MediaFolderCreate: {
+            path: string;
+        };
+        MediaFolderRename: {
+            path: string;
+            new_path: string;
+        };
+        MediaFolderResponse: {
+            data: components['schemas']['MediaFolder'];
+            meta: components['schemas']['Meta'];
+        };
+        MediaFolderListResponse: {
+            data: components['schemas']['MediaFolder'][];
+            meta: components['schemas']['Meta'];
+        };
         MediaLibrarySummary: {
             /**
              * Format: int64
@@ -17557,22 +17889,6 @@ export interface components {
             base_url?: string;
             enabled?: boolean;
         };
-        AIProviderResponse: {
-            data: components['schemas']['AIProvider'];
-            meta: components['schemas']['Meta'];
-        };
-        AIProviderListResponse: {
-            data: components['schemas']['AIProvider'][];
-            meta: components['schemas']['Meta'];
-        };
-        AIModelSync: {
-            /** @description Models now in the catalogue for this provider. */
-            models: number;
-        };
-        AIModelSyncResponse: {
-            data: components['schemas']['AIModelSync'];
-            meta: components['schemas']['Meta'];
-        };
         /** @description null = the provider does not report it (unknown). */
         AICapabilities: {
             tools: boolean | null;
@@ -17582,10 +17898,10 @@ export interface components {
         };
         AIModel: {
             /**
-             * @description tenant: the company's own key (no credits); platform: Messora's key (the platform admin panel only).
+             * @description Always platform: Messora's key.
              * @enum {string}
              */
-            key_source: 'tenant' | 'platform';
+            key_source: 'platform';
             /** Format: uuid */
             provider_id: string;
             provider_name: string;
@@ -17601,10 +17917,6 @@ export interface components {
             /** Format: date-time */
             synced_at: string;
             price: components['schemas']['AIPrice'] | null;
-        };
-        AIModelListResponse: {
-            data: components['schemas']['AIModel'][];
-            meta: components['schemas']['Meta'];
         };
         /** @description Per-1M prices as decimal strings; a missing rate keeps the row's. */
         AIRates: {
@@ -17673,6 +17985,107 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
+        /** @enum {string} */
+        PriceCheckSource: 'meta' | 'openai' | 'anthropic' | 'gemini';
+        PriceCheckStatus: {
+            /** @description The official page that is read. */
+            url: string;
+            /** Format: date-time */
+            last_checked_at: string | null;
+            /**
+             * Format: date-time
+             * @description The last check that could read the page.
+             */
+            last_read_at: string | null;
+            /** @description Why the last check failed; empty when it did not. */
+            error: string;
+            /** Format: date-time */
+            failing_since: string | null;
+        };
+        PriceCheckCard: {
+            /** Format: date */
+            effective_from: string;
+            upcoming: boolean;
+            /** @description The price table has this card (or a later one). */
+            imported: boolean;
+        };
+        PriceCheckMeta: {
+            status: components['schemas']['PriceCheckStatus'];
+            /** @description Meta's cards, the one in force first. */
+            cards: components['schemas']['PriceCheckCard'][];
+            /**
+             * Format: date-time
+             * @description The last CSV import.
+             */
+            last_updated_at: string | null;
+        };
+        /** @description US dollars per 1M tokens. */
+        PriceCheckFigures: {
+            currency: string;
+            input: string;
+            cached_input: string | null;
+            cache_write_5m: string | null;
+            cache_write_1h: string | null;
+            output: string;
+            thresholds: components['schemas']['AIPriceThreshold'][];
+        };
+        PriceCheckChange: {
+            model: string;
+            /**
+             * @description `new`: a model Messora may call has no price.
+             * @enum {string}
+             */
+            change: 'new' | 'changed';
+            current: components['schemas']['PriceCheckFigures'] | null;
+            next: components['schemas']['PriceCheckFigures'];
+            /** @description Why the change is held for review; empty when it is not. */
+            held: (
+                | 'big_change'
+                | 'zero'
+                | 'output_below_input'
+                | 'cache_above_input'
+                | 'threshold_removed'
+                | 'currency'
+            )[];
+            /** @description Names this change; send it back to apply it. */
+            digest: string;
+        };
+        PriceCheckProvider: {
+            provider_kind: components['schemas']['AIProviderKind'];
+            status: components['schemas']['PriceCheckStatus'];
+            /**
+             * Format: date-time
+             * @description The last change of a price of this provider.
+             */
+            last_updated_at: string | null;
+            models_read: number;
+            changes: components['schemas']['PriceCheckChange'][];
+            /** @description Models with a price here that the page does not list readably. */
+            unchecked: string[];
+        };
+        PriceChecks: {
+            /** @description False where the daily check is off (PRICE_CHECKS). */
+            scheduled: boolean;
+            meta: components['schemas']['PriceCheckMeta'];
+            providers: components['schemas']['PriceCheckProvider'][];
+        };
+        PriceChecksResponse: {
+            data: components['schemas']['PriceChecks'];
+            meta: components['schemas']['Meta'];
+        };
+        RunPriceChecksRequest: {
+            sources: components['schemas']['PriceCheckSource'][];
+        };
+        ApplyPriceChangesRequest: {
+            changes: components['schemas']['PriceChangeChoice'][];
+        };
+        PriceChangeChoice: {
+            provider_kind: components['schemas']['AIProviderKind'];
+            model: string;
+            digest: string;
+            /** @description The admin reviewed a change that is held. */
+            confirm_held?: boolean;
+        };
         CreateAIPriceRequest: {
             provider_kind: components['schemas']['AIProviderKind'];
             model_pattern: string;
@@ -17733,51 +18146,52 @@ export interface components {
         AISettings: {
             /** @description Master switch; while off no AI work runs. */
             enabled: boolean;
-            /**
-             * Format: uuid
-             * @description One of the company's own connections; null = Messora AI.
-             */
-            default_provider_id: string | null;
-            /** @description The model of the own connection; empty with Messora AI. */
-            default_model: string;
-            /** @description Whether Messora AI (Messora's key, paid with AI credits) can be used. */
+            /** @description Whether Messora AI (paid with AI credits) can be used now. */
             system_ai_available: boolean;
+            /** @description Whether the caller may change the settings (the owner and the people the owner chose). */
+            can_edit: boolean;
             disclosure: components['schemas']['AITexts'];
             data_sharing_notice: components['schemas']['AITexts'];
             /** @description AI requests per conversation and hour; above it the conversation goes to a person. */
             max_replies_per_hour: number;
             /** @description Recent messages an AI turn sees. */
             context_messages: number;
-            /** @description Monthly AI budget in USD (calendar month, UTC); null = none. When used up, AI auto replies pause (escalation ai_budget). */
-            monthly_budget: string | null;
             /** @description Whether the AI classifies the first free-text reply to a campaign as positive, negative or neutral (the recipient's reaction, source ai). The attribution window is the campaign protection setting attribution_days. */
             classify_campaign_replies: boolean;
-            /** @description Whether the fake provider kind can be connected (development and test only). */
-            fake_provider_available: boolean;
         };
         UpdateAISettingsRequest: {
             enabled: boolean;
-            /**
-             * Format: uuid
-             * @description One of the company's own connections (/ai/providers); null = Messora AI.
-             */
-            default_provider_id: string | null;
-            /** @description Required with an own connection, empty without one. */
-            default_model: string;
             disclosure: components['schemas']['AITexts'];
             data_sharing_notice: components['schemas']['AITexts'];
             /** @description Default 20. */
             max_replies_per_hour?: number;
             /** @description Default 20. */
             context_messages?: number;
-            /** @description USD; an empty string removes the budget. Left out or null: unchanged. */
-            monthly_budget?: string | null;
             /** @description Default false. Left out: unchanged. */
             classify_campaign_replies?: boolean;
         };
         AISettingsResponse: {
             data: components['schemas']['AISettings'];
             meta: components['schemas']['Meta'];
+        };
+        AISettingsEditor: {
+            /** Format: uuid */
+            user_id: string;
+            name: string;
+            email: string;
+            role_key: string;
+            /** @description The owner may always change the settings. */
+            owner: boolean;
+            /** @description May change the AI settings. */
+            editor: boolean;
+        };
+        AISettingsEditorListResponse: {
+            data: components['schemas']['AISettingsEditor'][];
+            meta: components['schemas']['Meta'];
+        };
+        UpdateAISettingsEditorsRequest: {
+            /** @description The members besides the owner who may change the AI settings; empty = only the owner. */
+            user_ids: string[];
         };
         AIHandoff: {
             /** @description Always true and not editable — Meta requires a quick path to a person when the customer asks. */
@@ -17828,12 +18242,16 @@ export interface components {
             system_prompt: string;
             /**
              * Format: uuid
-             * @description One of the company's own connections; null = the company default.
+             * @deprecated
+             * @description Always null (kept for the released mobile app): Messora AI answers.
              */
             provider_id: string | null;
-            /** @description The own connection's model; null = the company default. */
+            /**
+             * @deprecated
+             * @description Always null (kept for the released mobile app).
+             */
             model: string | null;
-            /** @description Messora AI answers now (paid with AI credits): neither the profile nor the company default has a usable connection of the company. */
+            /** @description Always true: Messora AI answers, paid with AI credits. */
             system_ai: boolean;
             auto_reply: boolean;
             handoff: components['schemas']['AIHandoff'];
@@ -17856,10 +18274,14 @@ export interface components {
             system_prompt?: string;
             /**
              * Format: uuid
-             * @description One of the company's own connections; null = the company default.
+             * @deprecated
+             * @description Only null: a workspace does not choose an AI provider (422).
              */
             provider_id?: string | null;
-            /** @description A model of the own connection; not accepted without one. */
+            /**
+             * @deprecated
+             * @description Only null: a workspace does not choose an AI model (422).
+             */
             model?: string | null;
             auto_reply?: boolean;
             handoff?: components['schemas']['AIHandoff'];
@@ -17890,21 +18312,6 @@ export interface components {
             /** @enum {string} */
             language?: 'tr' | 'en';
         };
-        /** @description Tokens of a call with the company's own key; every field is null for Messora AI. */
-        AIUsageTokens: {
-            /** Format: int64 */
-            input_tokens: number | null;
-            /** Format: int64 */
-            cached_input_tokens: number | null;
-            /** Format: int64 */
-            cache_write_tokens: number | null;
-            /** Format: int64 */
-            cache_write_1h_tokens: number | null;
-            /** Format: int64 */
-            output_tokens: number | null;
-            /** Format: int64 */
-            reasoning_tokens: number | null;
-        };
         AIReply: {
             reply: string;
             confidence: number;
@@ -17917,36 +18324,16 @@ export interface components {
         };
         AITestResult: {
             reply: components['schemas']['AIReply'] | null;
-            /** @description The raw model output. */
+            /** @description The raw answer. */
             text: string;
             /**
-             * @description tenant: the company's own key; platform: Messora AI, paid with AI credits.
-             * @enum {string}
-             */
-            key_source: 'tenant' | 'platform';
-            /** @description `Messora AI` for calls paid with AI credits. */
-            model: string;
-            /**
-             * Format: uuid
-             * @description The company's own connection; null with Messora AI.
-             */
-            provider_id: string | null;
-            /** @description `Messora AI` for calls paid with AI credits. */
-            provider_name: string;
-            usage: components['schemas']['AIUsageTokens'];
-            /** @description Cost at today's price; null when no price matches the model and for Messora AI. */
-            cost: string | null;
-            currency: string | null;
-            /**
              * Format: double
-             * @description AI credits charged for Messora AI; null with the company's own key.
+             * @description AI credits charged.
              */
-            credits: number | null;
-            /** @description A rate was missing and the input price was used instead. */
-            estimated: boolean;
+            credits: number;
             /** Format: int64 */
             latency_ms: number;
-            /** @description The full instructions sent to the model (company prompt plus platform rules). */
+            /** @description The full instructions sent to the AI (company prompt plus platform rules). */
             instructions: string;
         };
         AITestResultResponse: {
@@ -18269,7 +18656,7 @@ export interface components {
         VerifyContactFieldsRequest: {
             fields: string[];
         };
-        /** @description Tokens and cost are those of requests with the company's own keys; they are null when every request went to Messora AI, which is paid with AI credits. */
+        /** @description What the workspace used of Messora AI: requests and the AI credits they cost. Provider, model, tokens and money are Messora's and are never part of an answer to a workspace. */
         AIUsageTotals: {
             /** Format: int64 */
             requests: number;
@@ -18280,19 +18667,9 @@ export interface components {
             replies: number;
             /** Format: int64 */
             failed: number;
-            /** Format: int64 */
-            input_tokens: number | null;
-            /** Format: int64 */
-            output_tokens: number | null;
-            /** Format: int64 */
-            cached_tokens: number | null;
-            /** Format: int64 */
-            cache_write_tokens: number | null;
-            /** @description USD (requests priced in another currency are left out). */
-            cost: string | null;
             /**
              * Format: double
-             * @description AI credits charged for Messora AI.
+             * @description AI credits charged.
              */
             credits: number;
             avg_latency_ms: number;
@@ -18303,7 +18680,7 @@ export interface components {
             unsure_count: number;
         };
         AIUsageGroup: components['schemas']['AIUsageTotals'] & {
-            /** @description The model (kind/model), provider id, `messora_ai` (calls paid with AI credits, for the model and provider groups), purpose, campaign id (empty = outside campaigns) or day (YYYY-MM-DD). */
+            /** @description The purpose, campaign id (empty = outside campaigns) or day (YYYY-MM-DD). */
             key: string;
             label: string;
         };
@@ -18313,8 +18690,6 @@ export interface components {
             /** Format: date-time */
             to: string;
             group_by: string;
-            /** @enum {string} */
-            currency: 'USD';
             totals: components['schemas']['AIUsageTotals'];
             /**
              * Format: int64
@@ -18329,8 +18704,11 @@ export interface components {
             /** @description escalations / ai_conversations (null without AI conversations). */
             handoff_rate: number | null;
             groups: components['schemas']['AIUsageGroup'][];
-            budget: components['schemas']['AIBudget'];
         };
+        /**
+         * @deprecated
+         * @description A monthly budget in USD for own AI keys, which workspaces no longer have; never sent.
+         */
         AIBudget: {
             /** @description USD; null = no budget. */
             limit: string | null;
@@ -19466,7 +19844,7 @@ export interface components {
             note?: string;
         };
         /**
-         * @description ai_budget: the company's monthly AI budget (own keys) is used up; ai_credits: its AI credits (Messora's keys) are used up; extension_inactive: the AI agents extension is not active (reason_detail: its state: not_installed, not_entitled, paused, requires_inactive).
+         * @description ai_budget: older records only (a monthly budget was used up); ai_credits: the company's AI credits are used up; extension_inactive: the AI agents extension is not active (reason_detail: its state: not_installed, not_entitled, paused, requires_inactive).
          * @enum {string}
          */
         HandoffReason:
@@ -21705,9 +22083,9 @@ export interface components {
         CampaignAnalytics: {
             /** @description The template's quick reply button texts (keys for the reaction mapping). */
             quick_replies: string[];
-            /** @description AI usage attributed to the campaign (ai_usage.campaign_id: each request belongs to the campaign that reached the contact last on the number within the attribution window, never to two), per currency; the same rows as the campaign group of GET /ai/usage/summary. Empty without AI usage. */
+            /** @description AI usage attributed to the campaign (ai_usage.campaign_id: each request belongs to the campaign that reached the contact last on the number within the attribution window, never to two); the same rows as the campaign group of GET /ai/usage/summary. Empty without AI usage. */
             ai_cost: {
-                /** @description USD; requests without a price count under USD with no cost. */
+                /** @description Always USD. */
                 currency: string;
                 cost: string | null;
                 /** Format: int64 */
@@ -21731,7 +22109,7 @@ export interface components {
                  */
                 credits: number;
             }[];
-            /** @description Meta estimate + AI cost of the company's own keys (the campaign's operating cost) when they share a currency. Messora AI is paid with AI credits and not part of it. */
+            /** @description The Meta estimate. AI is paid with AI credits and not part of it. */
             total_cost?: string | null;
             counts: {
                 [key: string]: number;
@@ -23251,6 +23629,87 @@ export interface components {
              */
             ref_id: string;
         };
+        PlatformActivity: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: date */
+            previous_from: string;
+            /** Format: date */
+            previous_to: string;
+            metrics: components['schemas']['PlatformOverviewMetrics'];
+            /** @description One entry per day of the period, the oldest first. */
+            series: components['schemas']['PlatformOverviewDay'][];
+            /** @description The same number of days before, the oldest first. */
+            previous_series: components['schemas']['PlatformOverviewDay'][];
+        };
+        PlatformTopCompany: {
+            tenant: components['schemas']['TenantRef'];
+            messages: components['schemas']['PlatformMetric'];
+        };
+        PlatformRevenue: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: date */
+            previous_from: string;
+            /** Format: date */
+            previous_to: string;
+            /** @description Dollars first, always; TRY only when any came in or went back. Never added together. */
+            currencies: components['schemas']['PlatformRevenueCurrency'][];
+        };
+        PlatformRevenueCurrency: {
+            currency: components['schemas']['BillingCurrency'];
+            /** @description Received by card and transfer, tax included, refunds not deducted. */
+            collected: string;
+            previous_collected: string;
+            /** @description Card refunds made in the period. */
+            refunded: string;
+            previous_refunded: string;
+            payments: components['schemas']['PlatformMetric'];
+            companies: components['schemas']['PlatformMetric'];
+            /** @description By way of payment (card, transfer), the largest first. */
+            sources: components['schemas']['PlatformRevenueShare'][];
+            /** @description By what was paid for (a proforma's kind), the largest first. */
+            kinds: components['schemas']['PlatformRevenueShare'][];
+            top_companies: components['schemas']['PlatformRevenueCompany'][];
+        };
+        PlatformRevenueShare: {
+            key: string;
+            amount: string;
+            previous_amount: string;
+            /** Format: int64 */
+            payments: number;
+        };
+        PlatformRevenueCompany: {
+            tenant: components['schemas']['TenantRef'];
+            amount: string;
+            previous_amount: string;
+            /** Format: int64 */
+            payments: number;
+        };
+        PlatformAttentionResponse: {
+            data: components['schemas']['PlatformAttention'][];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformRecentEventsResponse: {
+            data: components['schemas']['PlatformRecentEvent'][];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformActivityResponse: {
+            data: components['schemas']['PlatformActivity'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformTopCompaniesResponse: {
+            data: components['schemas']['PlatformTopCompany'][];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformRevenueResponse: {
+            data: components['schemas']['PlatformRevenue'];
+            meta: components['schemas']['Meta'];
+        };
         PlatformActivityDay: {
             /** Format: date */
             date: string;
@@ -23832,6 +24291,14 @@ export interface components {
         };
         GrantPlatformAdminRequest: {
             email: components['schemas']['Email'];
+            /** @description Why; recorded in the platform audit log. */
+            reason: string;
+            /** @description A current code from the acting admin's authenticator app. */
+            code: string;
+        };
+        RevokePlatformAdminRequest: {
+            /** @description Why; recorded in the platform audit log. */
+            reason: string;
             /** @description A current code from the acting admin's authenticator app. */
             code: string;
         };
@@ -23841,12 +24308,67 @@ export interface components {
             account_deletion?: components['schemas']['AccountDeletion'] | null;
             memberships: {
                 tenant: components['schemas']['TenantRef'];
+                /** @enum {string} */
+                tenant_status: 'active' | 'suspended' | 'deleted';
                 role: string;
                 /** @enum {string} */
                 status: 'active' | 'disabled';
                 /** Format: date-time */
                 created_at: string;
             }[];
+            sign_in: components['schemas']['PlatformUserSignIn'];
+            /** @description The person's open sessions, last used first (at most 20); support sessions are left out. */
+            sessions: components['schemas']['PlatformUserSession'][];
+            /** @description Phones and tablets with the mobile app, last used first (at most 20). */
+            devices: components['schemas']['PlatformUserDevice'][];
+            /** @description Support tickets the person opened, newest first (at most 10). */
+            tickets: components['schemas']['PlatformUserTicket'][];
+        };
+        PlatformUserSignIn: {
+            /** Format: int64 */
+            passkeys: number;
+            /** @description Linked sign-in providers. */
+            providers: {
+                /** @description google, microsoft, apple or facebook. */
+                provider: string;
+                /** Format: date-time */
+                created_at: string;
+                /** Format: date-time */
+                last_used_at: string | null;
+            }[];
+        };
+        PlatformUserSession: {
+            /** Format: uuid */
+            id: string;
+            tenant: components['schemas']['TenantRef'];
+            /** @description A session of the mobile app. */
+            mobile: boolean;
+            user_agent: string | null;
+            ip: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_seen_at: string;
+        };
+        PlatformUserDevice: {
+            /** Format: uuid */
+            id: string;
+            tenant: components['schemas']['TenantRef'];
+            platform: string;
+            name: string;
+            os_version: string;
+            app_version: string;
+            /** Format: date-time */
+            last_seen_at: string;
+        };
+        PlatformUserTicket: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            subject: string;
+            status: string;
+            /** Format: date-time */
+            last_activity_at: string;
         };
         PlatformSettings: {
             signup_enabled: boolean;
@@ -23992,7 +24514,7 @@ export interface components {
             meta: components['schemas']['Meta'];
         };
         /**
-         * @description custom_smtp: the company's own SMTP server; byo_ai_keys: the company's own AI keys; custom_domain: its own domain; public_api: API keys; webhooks: outgoing webhooks; ai_agents: AI replies and AI steps; mcp_server: AI clients through the MCP endpoint; mcp_*: the MCP tool packs (docs/MCP.md); ai_assistant: the in-panel AI assistant (docs/ASSISTANT.md).
+         * @description custom_smtp: the company's own SMTP server; byo_ai_keys: no effect any more (every company uses Messora AI); custom_domain: its own domain; public_api: API keys; webhooks: outgoing webhooks; ai_agents: AI replies and AI steps; mcp_server: AI clients through the MCP endpoint; mcp_*: the MCP tool packs (docs/MCP.md); ai_assistant: the in-panel AI assistant (docs/ASSISTANT.md).
          * @enum {string}
          */
         PlanFeature:
@@ -24779,15 +25301,6 @@ export interface components {
             media: components['schemas']['PlatformMediaSettings'];
             branding: components['schemas']['PlatformBrandingSettings'];
             legal: components['schemas']['PlatformLegalSettings'];
-            /** @description Feature flag key → on. */
-            flags: {
-                [key: string]: boolean;
-            };
-            catalogue: {
-                flags: {
-                    key: string;
-                }[];
-            };
         };
         PlatformRuntimeSettingsResponse: {
             data: components['schemas']['PlatformRuntimeSettings'];
@@ -24799,9 +25312,6 @@ export interface components {
             media?: components['schemas']['PlatformMediaSettings'];
             branding?: components['schemas']['PlatformBrandingSettings'];
             legal?: components['schemas']['PlatformLegalSettings'];
-            flags?: {
-                [key: string]: boolean;
-            };
         };
         PlatformEntitlementCatalogue: {
             features: {
@@ -25002,6 +25512,31 @@ export interface components {
             overrides?: {
                 [key: string]: unknown;
             };
+        };
+        PlatformLimitTemplate: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description The same shape as SetTenantPlanRequest.overrides. */
+            overrides: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            updated_at: string;
+        };
+        PlatformLimitTemplateInput: {
+            name: string;
+            overrides: {
+                [key: string]: unknown;
+            };
+        };
+        PlatformLimitTemplateResponse: {
+            data: components['schemas']['PlatformLimitTemplate'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformLimitTemplateListResponse: {
+            data: components['schemas']['PlatformLimitTemplate'][];
+            meta: components['schemas']['Meta'];
         };
         PlatformAIProvider: components['schemas']['AIProvider'] & {
             /** Format: int64 */
@@ -27901,7 +28436,8 @@ export interface components {
             | 'failed_jobs_spike'
             | 'payment_callback_failed'
             | 'error_new'
-            | 'support_sla_due';
+            | 'support_sla_due'
+            | 'price_check';
         /**
          * @description Only `critical` alerts are sent during the quiet hours.
          * @enum {string}
@@ -29431,6 +29967,7 @@ export interface components {
         ProformaId: string;
         InvoiceId: string;
         TransferId: string;
+        LimitTemplateId: string;
         TenantId: string;
         DomainId: string;
         IncidentId: string;
@@ -30630,7 +31167,7 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
-    listAIProviders: {
+    listAISettingsEditors: {
         parameters: {
             query?: never;
             header?: never;
@@ -30639,19 +31176,19 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Providers */
+            /** @description Members */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    'application/json': components['schemas']['AIProviderListResponse'];
+                    'application/json': components['schemas']['AISettingsEditorListResponse'];
                 };
             };
             default: components['responses']['Error'];
         };
     };
-    createAIProvider: {
+    updateAISettingsEditors: {
         parameters: {
             query?: never;
             header?: never;
@@ -30660,153 +31197,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-                'application/json': components['schemas']['CreateAIProviderRequest'];
+                'application/json': components['schemas']['UpdateAISettingsEditorsRequest'];
             };
         };
         responses: {
-            /** @description Connected */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    'application/json': components['schemas']['AIProviderResponse'];
-                };
-            };
-            default: components['responses']['Error'];
-        };
-    };
-    deleteAIProvider: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                providerId: components['parameters']['ProviderId'];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Removed */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            default: components['responses']['Error'];
-        };
-    };
-    updateAIProvider: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                providerId: components['parameters']['ProviderId'];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                'application/json': components['schemas']['UpdateAIProviderRequest'];
-            };
-        };
-        responses: {
-            /** @description Updated */
+            /** @description Saved */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    'application/json': components['schemas']['AIProviderResponse'];
-                };
-            };
-            default: components['responses']['Error'];
-        };
-    };
-    checkAIProvider: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                providerId: components['parameters']['ProviderId'];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Checked; see status and status_detail */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    'application/json': components['schemas']['AIProviderResponse'];
-                };
-            };
-            default: components['responses']['Error'];
-        };
-    };
-    syncAIModels: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                providerId: components['parameters']['ProviderId'];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Synced */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    'application/json': components['schemas']['AIModelSyncResponse'];
-                };
-            };
-            default: components['responses']['Error'];
-        };
-    };
-    listAIModels: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Models */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    'application/json': components['schemas']['AIModelListResponse'];
-                };
-            };
-            default: components['responses']['Error'];
-        };
-    };
-    listAIPrices: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Prices */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    'application/json': components['schemas']['AIPriceListResponse'];
+                    'application/json': components['schemas']['AISettingsEditorListResponse'];
                 };
             };
             default: components['responses']['Error'];
@@ -30934,13 +31335,7 @@ export interface operations {
             query: {
                 from: string;
                 to: string;
-                group_by?:
-                    | 'model'
-                    | 'provider'
-                    | 'purpose'
-                    | 'campaign'
-                    | 'department'
-                    | 'day';
+                group_by?: 'purpose' | 'campaign' | 'department' | 'day';
                 /** @description Only the requests of this purpose. */
                 purpose?:
                     | 'reply'
@@ -33378,6 +33773,34 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    listDepartmentMemberCandidates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                departmentId: components['parameters']['DepartmentId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The members who can join */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['DepartmentMemberCandidateList'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
     setDefaultDepartment: {
         parameters: {
             query?: never;
@@ -33867,6 +34290,98 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['LibrarySettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listMediaFolders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The folders */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MediaFolderListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createMediaFolder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MediaFolderCreate'];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MediaFolderResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    deleteMediaFolder: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    renameMediaFolder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MediaFolderRename'];
+            };
+        };
+        responses: {
+            /** @description Renamed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MediaFolderResponse'];
                 };
             };
             default: components['responses']['Error'];
@@ -39628,6 +40143,96 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    getPlatformAttention: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What was asked for */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformAttentionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformRecentEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What was asked for */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformRecentEventsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformActivity: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What was asked for */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformActivityResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformTopCompanies: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What was asked for */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformTopCompaniesResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
     listPlatformTenants: {
         parameters: {
             query?: {
@@ -40293,7 +40898,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                'application/json': components['schemas']['TotpConfirmRequest'];
+                'application/json': components['schemas']['RevokePlatformAdminRequest'];
             };
         };
         responses: {
@@ -40409,6 +41014,8 @@ export interface operations {
                 /** @description Action, or a prefix ending with a dot (`tenant.`). */
                 action?: string;
                 entity_type?: string;
+                /** @description Entries about this record. */
+                entity_id?: string;
                 /** @description Entries about this plan (entity type plan). */
                 plan_key?: string;
                 /** @description The admin's e-mail address, the action or the changes contain. */
@@ -40554,6 +41161,77 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['MetaRateImportResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformPriceChecks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The checks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PriceChecksResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    runPlatformPriceChecks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['RunPriceChecksRequest'];
+            };
+        };
+        responses: {
+            /** @description The checks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PriceChecksResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    applyPlatformPriceChanges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ApplyPriceChangesRequest'];
+            };
+        };
+        responses: {
+            /** @description The checks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PriceChecksResponse'];
                 };
             };
             default: components['responses']['Error'];
@@ -41063,6 +41741,100 @@ export interface operations {
                 content: {
                     'application/json': components['schemas']['PlatformPlanExtensionsResponse'];
                 };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformLimitTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Templates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformLimitTemplateListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createPlatformLimitTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PlatformLimitTemplateInput'];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformLimitTemplateResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformLimitTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                limitTemplateId: components['parameters']['LimitTemplateId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PlatformLimitTemplateInput'];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformLimitTemplateResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    deletePlatformLimitTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                limitTemplateId: components['parameters']['LimitTemplateId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components['responses']['Error'];
         };
@@ -42609,6 +43381,30 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformBillingOverviewResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformRevenue: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What was asked for */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformRevenueResponse'];
                 };
             };
             default: components['responses']['Error'];
@@ -47574,6 +48370,54 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformAccountDeletionListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createPlatformPurge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CreatePlatformPurgeRequest'];
+            };
+        };
+        responses: {
+            /** @description Waiting for the worker */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformPurgeRunResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformPurge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purgeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The run */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformPurgeRunResponse'];
                 };
             };
             default: components['responses']['Error'];

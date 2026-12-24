@@ -45,13 +45,6 @@ const gates: Messages['gates'] = {
         b2: 'Übergabe an eine Person mit Zusammenfassung',
         b3: 'KI-Schritte in Ihren Automatisierungen',
     },
-    byo_ai_keys: {
-        title: 'Eigene KI-Schlüssel',
-        body: 'Nutzen Sie Ihre eigenen OpenAI-, Anthropic- oder Gemini-Schlüssel statt der KI-Credits von Messora.',
-        b1: 'Abrechnung direkt mit Ihrem KI-Anbieter',
-        b2: 'Wählen Sie die Modelle, die Sie bevorzugen',
-        b3: 'Kein KI-Guthabenlimit für Ihre Agenten',
-    },
     custom_smtp: {
         title: 'Eigener E-Mail-Server',
         body: 'Senden Sie Einladungen und Benachrichtigungen von Ihrer eigenen Domain über Ihren SMTP-Server.',

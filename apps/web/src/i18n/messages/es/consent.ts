@@ -172,9 +172,6 @@ const consent: Messages['consent'] = {
     },
     settings: {
         tab: 'Suscripción y consentimiento',
-        title: 'Suscripción y consentimiento',
-        description:
-            'Quién puede recibir qué mensajes y cómo pueden los clientes detenerlos o reactivarlos escribiéndole.',
         hardTitle: 'Siempre bloqueados',
         hardBody:
             'Los contactos dados de baja de una categoría, los clientes que detuvieron su marketing en WhatsApp y los números a los que Meta no pudo entregar nunca reciben esos mensajes. Ni la configuración, ni la API, ni las automatizaciones pueden anularlo.',
@@ -189,9 +186,28 @@ const consent: Messages['consent'] = {
             blockHint:
                 'Solo reciben marketing los contactos suscritos o suscritos de nuevo.',
         },
-        requestNote:
-            'Una solicitud de baja (una frase como «por favor, paren») pone en pausa el marketing a ese contacto hasta que un agente confirme la baja o descarte la solicitud.',
-        keywordsTitle: 'Palabras clave',
+        steps: {
+            who: {
+                title: '¿Quién recibe mensajes de marketing?',
+                description:
+                    'Los reciben quienes aceptaron, no quienes se dieron de baja. Usted decide sobre quienes no tienen consentimiento registrado.',
+            },
+            stop: {
+                title: '¿Cómo se da de baja un cliente?',
+                description:
+                    'Escribiéndole. Las palabras exactas actúan al momento; su equipo confirma las frases dudosas.',
+            },
+            back: {
+                title: '¿Cómo vuelve?',
+                description:
+                    'Un cliente dado de baja vuelve a suscribirse escribiendo una de estas palabras.',
+            },
+            reply: {
+                title: '¿Qué se le responde?',
+                description:
+                    'La respuesta automática que confirma la baja o el regreso.',
+            },
+        },
         keywordsDescription:
             'Los mensajes de los clientes se comparan con estas listas. Se ignoran mayúsculas, minúsculas y tildes; hasta 50 entradas por lista.',
         stop: 'Palabras de baja',
@@ -203,7 +219,6 @@ const consent: Messages['consent'] = {
         resume: 'Palabras de nueva suscripción',
         resumeHint:
             'Un mensaje que coincida exactamente con una de ellas vuelve a suscribir al contacto al marketing.',
-        confirmTitle: 'Respuestas de confirmación',
         confirm: 'Responder con una confirmación',
         confirmHint:
             'Tras una palabra de baja o de nueva suscripción, el contacto recibe esta respuesta en su idioma.',

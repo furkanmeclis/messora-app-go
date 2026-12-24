@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import {
     useEffect,
     useLayoutEffect,
-    useMemo,
     useRef,
     useState,
     useTransition,
@@ -13,7 +12,6 @@ import {
 import {
     AlertCircle,
     ArrowDown,
-    ArrowLeft,
     Ban,
     Check,
     CheckCheck,
@@ -31,7 +29,6 @@ import {
     PauseCircle,
     Plus,
     Reply as ReplyIcon,
-    Search,
     Send,
     Smile,
     SmilePlus,
@@ -46,15 +43,9 @@ import { AdReferrals } from '@/components/ad-referrals';
 import { newIdempotencyKey, notify } from '@/components/notify';
 import { useContextMenu } from '@/components/context-menu';
 import { EmojiPicker, preloadEmojiPicker } from '@/components/emoji-picker';
-import {
-    ParamIssues,
-    TemplateParamsEditor,
-} from '@/components/template-params';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Combobox } from '@/components/ui/combobox';
 import {
     Empty,
     EmptyDescription,
@@ -70,7 +61,6 @@ import {
     slashQuery,
 } from '@/lib/quick-replies';
 import { getAssetAction } from '../library/actions';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
     Popover,
@@ -78,12 +68,11 @@ import {
     PopoverTrigger,
 } from '@/components/ui/popover';
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+    Sheet,
+    SheetContent,
+    SheetHeader,
+    SheetTitle,
+} from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
@@ -94,19 +83,10 @@ import {
     useFormatTimeLabel,
 } from '@/components/display-preferences';
 import { formatTime } from '@/lib/format';
-import { WhatsAppPreview } from '@/components/whatsapp-preview';
 import { legacyTemplateName } from '@/lib/template-snapshot';
 import { useT } from '@/i18n/client';
 import type { MessageKey, Translate } from '@/i18n/translate';
-import {
-    emptyValues,
-    issuesOf,
-    paramsFromValues,
-    shapeOf,
-    templateKey,
-    type ParamValues,
-    type SampleContact,
-} from '@/lib/templates';
+import type { SampleContact } from '@/lib/templates';
 import { cn } from '@/lib/utils';
 import { isConsentReason } from '@/lib/consent';
 import { fromPhone, importEnd, isEdited } from '@/lib/coexistence';
@@ -138,11 +118,12 @@ import type { ThreadData } from './page';
 import { useRealtimeEvents } from '@/components/realtime';
 import { shouldDropRow, type DropEvent } from '@/lib/inbox-departments';
 import { useInboxDepartments } from './departments-context';
-import { RoutingBadge, TakeButton } from './routing-badge';
-import { TransferButton } from './transfer-sheet';
-import { SLABadge } from './sla-badge';
-import { TicketButton } from './ticket-button';
+import { canTake, RoutingBadge, TakeButton } from './routing-badge';
+import { ContactAvatar } from './contact-avatar';
+import { ConversationHeader } from './conversation-header';
+import { TicketPanel } from './ticket-panel';
 import { TemplateBubble } from './template-bubble';
+import { TemplateComposer } from './template-composer';
 import {
     ActivityTimeline,
     AutomationRuns,
@@ -152,17 +133,14 @@ import {
     isAIMessage,
     NoteBubble,
     NoteComposer,
-    OwnerControls,
 } from './inbox-ai';
 import {
     addNoteAction,
-    assignAction,
     markReadAction,
     moreConversationsAction,
     olderMessagesAction,
     reactAction,
     replyAction,
-    setStatusAction,
     typingAction,
 } from './actions';
 
@@ -193,250 +171,20 @@ function inboxHref(query: string, extra: Record<string, string>): string {
     return s ? `/inbox?${s}` : '/inbox';
 }
 
-const TONES = [
-    'bg-rose-500/15 text-rose-700 dark:text-rose-300',
-    'bg-amber-500/15 text-amber-700 dark:text-amber-300',
-    'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-    'bg-sky-500/15 text-sky-700 dark:text-sky-300',
-    'bg-violet-500/15 text-violet-700 dark:text-violet-300',
-    'bg-teal-500/15 text-teal-700 dark:text-teal-300',
-];
-
-function initials(name: string): string {
-    const parts = name.replace(/^\+/, '').trim().split(/\s+/);
-    if (/^\d/.test(parts[0] ?? '')) return '#';
-    return (
-        ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toLocaleUpperCase(
-            'tr',
-        ) || '?'
-    );
-}
-
-function ContactAvatar({
-    name,
-    id,
-    className,
-}: {
-    name: string;
-    id: string;
-    className?: string;
-}) {
-    let h = 0;
-    for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    return (
-        <Avatar className={cn('size-9', className)}>
-            <AvatarFallback
-                className={cn('text-xs font-semibold', TONES[h % TONES.length])}
-            >
-                {initials(name)}
-            </AvatarFallback>
-        </Avatar>
-    );
-}
-
-// ── Filters ────────────────────────────────────────────────────────────────
-
-const STATUSES = [
-    ['open', 'inbox.filters.open'],
-    ['closed', 'inbox.filters.closed'],
-    ['all', 'inbox.filters.all'],
-] as const;
-const ASSIGNEES = [
-    ['', 'inbox.filters.everyone'],
-    ['me', 'inbox.filters.mine'],
-    ['unassigned', 'inbox.filters.unassigned'],
-] as const;
-const WINDOW_FILTERS = [
-    ['open', 'inbox.filters.windowOpen'],
-    ['closing', 'inbox.filters.windowClosing'],
-    ['closed', 'inbox.filters.windowClosed'],
-] as const;
-const AI_FILTERS = [
-    ['ai', 'inbox.ai.filters.ai'],
-    ['waiting_human', 'inbox.ai.filters.waiting'],
-] as const;
-
-export function InboxFilters({
-    title,
-    unreadTotal,
-    status,
-    assignee,
-    unread,
-    ai,
-    window: win,
-    q,
-}: {
-    title: string;
-    unreadTotal: number;
-    status: string;
-    assignee: string;
-    unread: boolean;
-    ai: string;
-    window: string;
-    q: string;
-}) {
-    const t = useT();
-    const router = useRouter();
-    const [text, setText] = useState(q);
-    const base = new URLSearchParams();
-    if (status !== 'open') base.set('status', status);
-    if (assignee) base.set('assignee', assignee);
-    if (unread) base.set('unread', '1');
-    if (q) base.set('q', q);
-    if (ai) base.set('ai', ai);
-    if (win) base.set('window', win);
-    const query = base.toString();
-
-    // Search as you type (after a short pause).
-    useEffect(() => {
-        if (text.trim() === q) return;
-        const id = setTimeout(
-            () => router.replace(inboxHref(query, { q: text.trim(), c: '' })),
-            300,
-        );
-        return () => clearTimeout(id);
-    }, [text, q, query, router]);
-
-    const pill = (active: boolean) =>
-        cn(
-            'rounded-full px-2.5 py-1 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            active
-                ? 'bg-primary text-primary-foreground'
-                : 'text-muted-foreground hover:bg-muted',
-        );
-    return (
-        <div className="space-y-2 border-b p-3">
-            <div className="flex items-center justify-between gap-2">
-                <h1 className="text-base font-semibold">{title}</h1>
-                {unreadTotal > 0 && (
-                    <Badge
-                        className="rounded-full"
-                        aria-label={t('inbox.list.unread', {
-                            count: unreadTotal,
-                        })}
-                    >
-                        {unreadTotal}
-                    </Badge>
-                )}
-            </div>
-            <form
-                role="search"
-                className="relative"
-                onSubmit={(e) => {
-                    e.preventDefault();
-                    router.replace(inboxHref(query, { q: text.trim(), c: '' }));
-                }}
-            >
-                <Label htmlFor="inbox-search" className="sr-only">
-                    {t('inbox.filters.searchLabel')}
-                </Label>
-                <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                    id="inbox-search"
-                    value={text}
-                    maxLength={100}
-                    data-search
-                    className="pl-8"
-                    placeholder={t('inbox.filters.searchPlaceholder')}
-                    onChange={(e) => setText(e.target.value)}
-                />
-            </form>
-            <nav
-                aria-label={t('inbox.filters.status')}
-                className="flex flex-wrap gap-1"
-            >
-                {STATUSES.map(([v, label]) => (
-                    <Link
-                        key={v}
-                        href={inboxHref(query, {
-                            status: v === 'open' ? '' : v,
-                            c: '',
-                        })}
-                        aria-current={status === v ? 'page' : undefined}
-                        className={pill(status === v)}
-                    >
-                        {t(label)}
-                    </Link>
-                ))}
-                <Link
-                    href={inboxHref(query, {
-                        unread: unread ? '' : '1',
-                        c: '',
-                    })}
-                    aria-current={unread ? 'page' : undefined}
-                    className={pill(unread)}
-                >
-                    {t('inbox.filters.unread')}
-                </Link>
-            </nav>
-            <nav
-                aria-label={t('inbox.filters.assignee')}
-                className="flex flex-wrap gap-1"
-            >
-                {ASSIGNEES.map(([v, label]) => (
-                    <Link
-                        key={v || 'all'}
-                        href={inboxHref(query, { assignee: v, c: '' })}
-                        aria-current={assignee === v ? 'page' : undefined}
-                        className={pill(assignee === v)}
-                    >
-                        {t(label)}
-                    </Link>
-                ))}
-            </nav>
-            <nav
-                aria-label={t('inbox.filters.window')}
-                className="flex flex-wrap gap-1"
-            >
-                {WINDOW_FILTERS.map(([v, label]) => (
-                    <Link
-                        key={v}
-                        href={inboxHref(query, {
-                            window: win === v ? '' : v,
-                            c: '',
-                        })}
-                        aria-current={win === v ? 'page' : undefined}
-                        className={pill(win === v)}
-                        data-testid={`filter-window-${v}`}
-                    >
-                        {t(label)}
-                    </Link>
-                ))}
-            </nav>
-            <nav
-                aria-label={t('inbox.ai.filters.label')}
-                className="flex flex-wrap gap-1"
-            >
-                {AI_FILTERS.map(([v, label]) => (
-                    <Link
-                        key={v}
-                        href={inboxHref(query, {
-                            ai: ai === v ? '' : v,
-                            c: '',
-                        })}
-                        aria-current={ai === v ? 'page' : undefined}
-                        className={pill(ai === v)}
-                        data-testid={`filter-${v}`}
-                    >
-                        {t(label)}
-                    </Link>
-                ))}
-            </nav>
-        </div>
-    );
-}
-
 // ── List ───────────────────────────────────────────────────────────────────
 
 export function ConversationList({
     initial,
     initialCursor,
     query,
+    filtered,
     selected,
 }: {
     initial: Conversation[];
     initialCursor?: string;
     query: string;
+    /** Whether a filter or a search narrows the list. */
+    filtered: boolean;
     selected?: string;
 }) {
     const t = useT();
@@ -496,11 +244,24 @@ export function ConversationList({
                     <EmptyMedia variant="icon">
                         <InboxIcon />
                     </EmptyMedia>
-                    <EmptyTitle>{t('inbox.list.empty')}</EmptyTitle>
-                    <EmptyDescription>
-                        {t('inbox.list.emptyHint')}
-                    </EmptyDescription>
+                    <EmptyTitle>
+                        {t(
+                            filtered
+                                ? 'inbox.list.noMatch'
+                                : 'inbox.list.empty',
+                        )}
+                    </EmptyTitle>
+                    {!filtered && (
+                        <EmptyDescription>
+                            {t('inbox.list.emptyHint')}
+                        </EmptyDescription>
+                    )}
                 </EmptyHeader>
+                {filtered && (
+                    <Button asChild size="sm" variant="outline">
+                        <Link href="/inbox">{t('inbox.filters.clear')}</Link>
+                    </Button>
+                )}
             </Empty>
         );
     }
@@ -628,16 +389,19 @@ export function ConversationList({
                                             )}
                                         </span>
                                     </span>
-                                    {c.assignee && (
-                                        <span className="truncate text-[11px] text-muted-foreground">
-                                            {t('inbox.list.assignedTo', {
-                                                name: c.assignee.name,
-                                            })}
+                                    {(c.assignee ||
+                                        canTake(departments, c)) && (
+                                        <span className="flex h-6 items-center truncate text-[11px] text-muted-foreground">
+                                            {c.assignee
+                                                ? t('inbox.list.assignedTo', {
+                                                      name: c.assignee.name,
+                                                  })
+                                                : t('inbox.filters.unassigned')}
                                         </span>
                                     )}
                                 </span>
                             </Link>
-                            <span className="absolute right-3 bottom-1.5">
+                            <span className="absolute right-3 bottom-2.5">
                                 <TakeButton c={c} />
                             </span>
                         </li>
@@ -1334,6 +1098,10 @@ function Bubble({
     );
 }
 
+// Whether the panel stays beside the thread on a wide screen; kept while
+// moving between conversations.
+let docked = true;
+
 export function Thread({
     selected,
     data,
@@ -1376,16 +1144,103 @@ export function Thread({
         );
     }
     return (
-        <div className="grid h-full min-h-0 xl:grid-cols-[1fr_18rem]">
+        <OpenThread
+            data={data}
+            me={me}
+            users={users}
+            canReply={canReply}
+            canAssign={canAssign}
+            canNote={canNote}
+            backHref={backHref}
+        />
+    );
+}
+
+type PanelTab = 'customer' | 'activity' | 'tickets';
+
+/** The thread with its panel: beside it on a wide screen, over it on a
+ * narrow one. */
+function OpenThread({
+    data,
+    me,
+    users,
+    canReply,
+    canAssign,
+    canNote,
+    backHref,
+}: {
+    data: ThreadData;
+    me: string;
+    users: UserOption[];
+    canReply: boolean;
+    canAssign: boolean;
+    canNote: boolean;
+    backHref: string;
+}) {
+    const t = useT();
+    const [dock, setDock] = useState(docked);
+    const [sheet, setSheet] = useState(false);
+    const [tab, setTab] = useState<PanelTab>('customer');
+    const show = (next?: PanelTab) => {
+        if (next) setTab(next);
+        if (window.matchMedia('(min-width: 1280px)').matches) {
+            docked = next ? true : !dock;
+            setDock(docked);
+        } else setSheet(true);
+    };
+    const panel = (
+        <ContactPanel data={data} canNote={canNote} tab={tab} onTab={setTab} />
+    );
+    return (
+        <div
+            className={cn(
+                'grid h-full min-h-0 grid-cols-1',
+                dock && 'xl:grid-cols-[minmax(0,1fr)_20rem]',
+            )}
+        >
             <ThreadMain
                 data={data}
                 me={me}
                 users={users}
                 canReply={canReply}
-                canAssign={canAssign}
-                backHref={backHref}
+                header={
+                    <ConversationHeader
+                        c={data.conversation}
+                        sla={data.sla}
+                        openTickets={
+                            data.tickets &&
+                            data.tickets.filter((x) => x.status !== 'closed')
+                                .length
+                        }
+                        me={me}
+                        users={users}
+                        canReply={canReply}
+                        canAssign={canAssign}
+                        backHref={backHref}
+                        panelOpen={dock}
+                        onPanel={() => show()}
+                        onTickets={() => show('tickets')}
+                    />
+                }
             />
-            <ContactPanel data={data} canNote={canNote} />
+            {dock && (
+                <aside
+                    className="hidden min-h-0 overflow-y-auto border-l p-4 xl:block"
+                    aria-label={t('inbox.panel.title')}
+                >
+                    {panel}
+                </aside>
+            )}
+            <Sheet open={sheet} onOpenChange={setSheet}>
+                <SheetContent className="data-[side=right]:w-full data-[side=right]:sm:max-w-md">
+                    <SheetHeader>
+                        <SheetTitle>{t('inbox.panel.title')}</SheetTitle>
+                    </SheetHeader>
+                    <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">
+                        {panel}
+                    </div>
+                </SheetContent>
+            </Sheet>
         </div>
     );
 }
@@ -1395,19 +1250,16 @@ function ThreadMain({
     me,
     users,
     canReply,
-    canAssign,
-    backHref,
+    header,
 }: {
     data: ThreadData;
     me: string;
     users: UserOption[];
     canReply: boolean;
-    canAssign: boolean;
-    backHref: string;
+    header: React.ReactNode;
 }) {
     const t = useT();
     const router = useRouter();
-    const formatDateTime = useFormatDateTime();
     const formatDate = useFormatDate();
     const c = data.conversation;
     const [older, setOlder] = useState<InboxMessage[]>([]);
@@ -1668,81 +1520,10 @@ function ThreadMain({
             return t('inbox.thread.yesterday');
         return d;
     };
-    const name = contactLabel(t, c.contact);
 
     return (
-        <div className="flex min-h-0 flex-col border-r">
-            <header className="flex flex-wrap items-center gap-3 border-b px-3 py-2.5">
-                <Button
-                    asChild
-                    size="icon"
-                    variant="ghost"
-                    className="lg:hidden"
-                >
-                    <Link href={backHref} aria-label={t('inbox.thread.back')}>
-                        <ArrowLeft />
-                    </Link>
-                </Button>
-                <ContactAvatar name={name} id={c.contact.id} />
-                <div className="min-w-[8rem] flex-1">
-                    <h2
-                        className="truncate text-sm font-semibold"
-                        data-testid="thread-title"
-                    >
-                        {name}
-                    </h2>
-                    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                        <span className="truncate">
-                            {t('inbox.thread.via', {
-                                phone:
-                                    contactAddress(c.contact) ||
-                                    t('contacts.whatsappUser'),
-                                channel:
-                                    c.phone_number.verified_name ||
-                                    c.phone_number.display_phone_number,
-                            })}
-                        </span>
-                        {c.window_open && c.window_expires_at ? (
-                            <span
-                                className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400"
-                                title={t('inbox.thread.windowHint')}
-                            >
-                                <Clock className="size-3" />
-                                {t('inbox.thread.windowUntil', {
-                                    time: formatDateTime(c.window_expires_at),
-                                })}
-                            </span>
-                        ) : (
-                            <span className="inline-flex items-center gap-1">
-                                <Clock className="size-3" />
-                                {t('inbox.thread.windowClosed')}
-                            </span>
-                        )}
-                        {c.contact.opted_out && (
-                            <Badge
-                                variant="destructive"
-                                className="h-4 px-1.5 text-[10px]"
-                            >
-                                {t('inbox.thread.optedOut')}
-                            </Badge>
-                        )}
-                        {c.status === 'closed' && (
-                            <Badge
-                                variant="outline"
-                                className="h-4 px-1.5 text-[10px]"
-                            >
-                                {t('inbox.filters.closed')}
-                            </Badge>
-                        )}
-                    </div>
-                </div>
-                {canAssign && (
-                    <ConversationActions c={c} me={me} users={users} />
-                )}
-                <div className="basis-full">
-                    <OwnerControls c={c} canReply={canReply} />
-                </div>
-            </header>
+        <div className="flex min-h-0 min-w-0 flex-col">
+            {header}
             {data.pendingHandoff && (
                 <EscalationBanner
                     c={c}
@@ -1912,78 +1693,6 @@ function sampleOf(data: ThreadData): SampleContact {
     return c
         ? { ...c, name: c.name || c.profile_name }
         : { name, phone: data.conversation.contact.phone };
-}
-
-function ConversationActions({
-    c,
-    me,
-    users,
-}: {
-    c: Conversation;
-    me: string;
-    users: UserOption[];
-}) {
-    const t = useT();
-    const [pending, startTransition] = useTransition();
-    const options = new Map<string, string>([
-        ['none', t('inbox.filters.unassigned')],
-        [me, t('inbox.thread.me')],
-    ]);
-    for (const u of users) if (!options.has(u.id)) options.set(u.id, u.name);
-    if (c.assignee && !options.has(c.assignee.id))
-        options.set(c.assignee.id, c.assignee.name);
-    return (
-        <div className="flex items-center gap-2">
-            <SLABadge conversationId={c.id} />
-            <TicketButton c={c} />
-            <TransferButton c={c} />
-            <Select
-                value={c.assignee?.id ?? 'none'}
-                disabled={pending}
-                onValueChange={(v) =>
-                    startTransition(async () => {
-                        notify(
-                            await assignAction(c.id, v === 'none' ? null : v),
-                        );
-                    })
-                }
-            >
-                <SelectTrigger
-                    size="sm"
-                    className="w-36"
-                    aria-label={t('inbox.filters.assignee')}
-                >
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    {[...options].map(([id, name]) => (
-                        <SelectItem key={id} value={id}>
-                            {name}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-            <Button
-                variant="outline"
-                size="sm"
-                disabled={pending}
-                onClick={() =>
-                    startTransition(async () => {
-                        notify(
-                            await setStatusAction(
-                                c.id,
-                                c.status === 'open' ? 'close' : 'reopen',
-                            ),
-                        );
-                    })
-                }
-            >
-                {c.status === 'open'
-                    ? t('inbox.thread.close')
-                    : t('inbox.thread.reopen')}
-            </Button>
-        </div>
-    );
 }
 
 /** The quote bar above the composer: the message the reply quotes. */
@@ -2522,154 +2231,17 @@ function ReplyBox({
             </TabsContent>
             <TabsContent value="template">
                 <TemplateComposer
-                    c={c}
+                    phoneNumberId={c.phone_number.id}
+                    optedOut={c.contact.opted_out}
                     templates={templates}
                     contact={contact}
                     pending={pending}
-                    onSend={(reply, done) => send(reply, done)}
+                    onSend={(reply, done) =>
+                        send({ type: 'template', ...reply }, done)
+                    }
                 />
             </TabsContent>
         </Tabs>
-    );
-}
-
-/** Pick a template, fill its values for this customer, see it, send it. */
-function TemplateComposer({
-    c,
-    templates,
-    contact,
-    pending,
-    onSend,
-}: {
-    c: Conversation;
-    templates: Template[];
-    contact: SampleContact;
-    pending: boolean;
-    onSend: (
-        reply: Parameters<typeof replyAction>[1],
-        done: () => void,
-    ) => void;
-}) {
-    const t = useT();
-    const [chosen, setChosen] = useState('');
-    const [values, setValues] = useState<ParamValues>(emptyValues);
-    const [tried, setTried] = useState(false);
-    const template = templates.find((x) => templateKey(x) === chosen);
-    const shape = useMemo(
-        () => (template ? shapeOf(template) : null),
-        [template],
-    );
-    const attributeKeys = Object.keys(contact.attributes ?? {});
-
-    if (c.contact.opted_out) {
-        return (
-            <Alert variant="destructive">
-                <AlertCircle />
-                <AlertDescription>{t('inbox.reply.optedOut')}</AlertDescription>
-            </Alert>
-        );
-    }
-    if (templates.length === 0) {
-        return (
-            <p className="text-sm text-muted-foreground">
-                {t('inbox.reply.noTemplates')}
-            </p>
-        );
-    }
-    const issues = shape ? issuesOf(values, shape) : [];
-    return (
-        <div className="space-y-3">
-            <div className="flex items-center gap-2">
-                <Combobox
-                    className="flex-1"
-                    aria-label={t('inbox.reply.template')}
-                    value={chosen}
-                    onValueChange={(v) => {
-                        setChosen(v);
-                        setValues(emptyValues());
-                        setTried(false);
-                    }}
-                    placeholder={t('inbox.reply.chooseTemplate')}
-                    searchPlaceholder={t('campaigns.wizard.searchTemplates')}
-                    emptyText={t('campaigns.wizard.noTemplateMatch')}
-                    options={templates.map((x) => ({
-                        value: templateKey(x),
-                        label: `${x.name} (${x.language})`,
-                        keywords: `${x.name} ${x.language} ${x.category}`,
-                    }))}
-                />
-                {template && (
-                    <Button
-                        size="icon"
-                        variant="ghost"
-                        aria-label={t('common.close')}
-                        onClick={() => {
-                            setChosen('');
-                            setValues(emptyValues());
-                            setTried(false);
-                        }}
-                    >
-                        <X />
-                    </Button>
-                )}
-            </div>
-            {template && shape && (
-                <div className="@container space-y-2">
-                    {/* Kept short so the conversation stays readable above it. */}
-                    <div className="grid max-h-[34svh] gap-4 overflow-y-auto pr-1 @2xl:grid-cols-[1fr_17rem]">
-                        <div className="space-y-3">
-                            <TemplateParamsEditor
-                                shape={shape}
-                                value={values}
-                                onChange={setValues}
-                                attributeKeys={attributeKeys}
-                                phoneNumberId={c.phone_number.id}
-                            />
-                            {tried && (
-                                <ParamIssues shape={shape} value={values} />
-                            )}
-                        </div>
-                        <WhatsAppPreview
-                            className="@2xl:self-start"
-                            components={template.components}
-                            params={values}
-                            contact={contact}
-                            mediaSrc={
-                                values.mediaPreview ??
-                                values.media?.link ??
-                                shape.exampleMedia
-                            }
-                            mediaName={values.media?.filename}
-                        />
-                    </div>
-                    <div className="flex justify-end">
-                        <Button
-                            disabled={pending}
-                            onClick={() => {
-                                setTried(true);
-                                if (issues.length > 0) return;
-                                onSend(
-                                    {
-                                        type: 'template',
-                                        name: template.name,
-                                        language: template.language,
-                                        params: paramsFromValues(values, shape),
-                                    },
-                                    () => {
-                                        setChosen('');
-                                        setValues(emptyValues());
-                                        setTried(false);
-                                    },
-                                );
-                            }}
-                        >
-                            {pending ? <Spinner /> : <Send />}{' '}
-                            {t('inbox.reply.sendTemplate')}
-                        </Button>
-                    </div>
-                </div>
-            )}
-        </div>
     );
 }
 
@@ -2678,40 +2250,55 @@ function TemplateComposer({
 function ContactPanel({
     data,
     canNote,
+    tab,
+    onTab,
 }: {
     data: ThreadData;
     canNote: boolean;
+    tab: PanelTab;
+    onTab: (tab: PanelTab) => void;
 }) {
     const t = useT();
-    const [tab, setTab] = useState('customer');
     return (
-        <aside
-            className="hidden min-h-0 overflow-y-auto p-4 xl:block"
-            aria-label={t('inbox.panel.customer')}
+        <Tabs
+            value={tab === 'tickets' && !data.tickets ? 'customer' : tab}
+            onValueChange={(v) => onTab(v as PanelTab)}
         >
-            <Tabs value={tab} onValueChange={setTab}>
-                <TabsList className="mb-3 w-full">
-                    <TabsTrigger value="customer">
-                        {t('inbox.ai.panel.customer')}
+            <TabsList className="mb-4 w-full">
+                <TabsTrigger value="customer">
+                    {t('inbox.ai.panel.customer')}
+                </TabsTrigger>
+                {data.tickets && (
+                    <TabsTrigger value="tickets" data-testid="tab-tickets">
+                        {t('tickets.title')}
                     </TabsTrigger>
-                    <TabsTrigger value="activity" data-testid="tab-activity">
-                        {t('inbox.ai.panel.activity')}
-                    </TabsTrigger>
-                </TabsList>
-                <TabsContent value="customer">
-                    <CustomerDetails data={data} canNote={canNote} />
-                </TabsContent>
-                <TabsContent value="activity" className="space-y-5">
-                    <ActivityTimeline
-                        key={data.conversation.id}
+                )}
+                <TabsTrigger value="activity" data-testid="tab-activity">
+                    {t('inbox.ai.panel.activity')}
+                </TabsTrigger>
+            </TabsList>
+            <TabsContent value="customer">
+                <CustomerDetails data={data} canNote={canNote} />
+            </TabsContent>
+            {data.tickets && (
+                <TabsContent value="tickets">
+                    <TicketPanel
                         c={data.conversation}
-                        items={data.activity}
-                        cursor={data.activityCursor}
+                        tickets={data.tickets}
+                        canManage={data.canManageTickets}
                     />
-                    <AutomationRuns runs={data.runs} />
                 </TabsContent>
-            </Tabs>
-        </aside>
+            )}
+            <TabsContent value="activity" className="space-y-5">
+                <ActivityTimeline
+                    key={data.conversation.id}
+                    c={data.conversation}
+                    items={data.activity}
+                    cursor={data.activityCursor}
+                />
+                <AutomationRuns runs={data.runs} />
+            </TabsContent>
+        </Tabs>
     );
 }
 

@@ -11,13 +11,9 @@ const settings: Messages['settings'] = {
         metaRates: 'Grille tarifaire Meta',
     },
     metaRates: {
-        managedByPlatform:
-            'Messora tient à jour la grille tarifaire de Meta pour chaque espace de travail ; le coût des messages est calculé à partir de celle-ci.',
         title: 'Grille tarifaire Meta',
         description:
             'Meta publie ses prix par message uniquement sous forme de grille tarifaire, pas via une API. Importez-la ici pour que chaque message facturable soit valorisé dans la devise de votre compte ; les totaux journaliers de Meta sont récupérés séparément pour comparaison.',
-        descriptionReadOnly:
-            'Meta publie ses prix par message uniquement sous forme de grille tarifaire, pas via une API. Chaque message facturable est valorisé à partir de celle-ci dans la devise de votre compte ; les totaux journaliers de Meta sont récupérés séparément pour comparaison.',
         hint: 'Fichier CSV, 2 Mo au maximum. Les lignes remplacent les précédentes ayant la même devise, le même marché, la même catégorie, le même palier et la même date.',
         format: 'Format du fichier',
         formatHelp:

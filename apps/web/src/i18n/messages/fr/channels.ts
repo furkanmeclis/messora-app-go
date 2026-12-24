@@ -2,13 +2,12 @@ import type { Messages } from '../en';
 
 const channels: Messages['channels'] = {
     title: 'Canaux',
-    description:
-        'Comptes WhatsApp Business, leurs numéros et le webhook appelé par Meta.',
+    description: 'Vos comptes WhatsApp connectés et vos numéros de téléphone.',
     loading: 'Chargement',
     accounts: {
         title: 'Comptes WhatsApp',
         description:
-            'Les jetons d’accès et les secrets d’application sont stockés chiffrés et ne sont plus jamais affichés.',
+            'Les comptes WhatsApp Business auxquels appartiennent vos numéros.',
         label: 'Comptes WhatsApp',
         empty: 'Aucun compte WhatsApp connecté',
         emptyManage:
@@ -38,7 +37,6 @@ const channels: Messages['channels'] = {
                 token_lost: 'Meta n’accepte plus l’accès du compte.',
             },
         },
-        viaMessora: 'Via l’application Meta de Messora',
         noAppSecret: 'Pas de secret d’application',
         wabaId: 'ID WABA',
         appId: 'App ID',
@@ -49,7 +47,7 @@ const channels: Messages['channels'] = {
         enable: 'Activer',
         disable: 'Désactiver',
         lastErrorHint:
-            'Les envois échouent immédiatement jusqu’à ce que la vérification de connexion réussisse ou que le jeton soit remplacé.',
+            'Tant que la connexion n’est pas rétablie, les envois échouent immédiatement.',
         viewTemplates: 'Voir les modèles',
     },
     connect: {
@@ -78,6 +76,7 @@ const channels: Messages['channels'] = {
         title: 'Modifier {name}',
         description:
             'Laissez un secret vide pour conserver l’actuel. Un nouveau jeton est d’abord vérifié auprès de Meta.',
+        nameHint: 'Ce nom n’apparaît que dans Messora.',
         name: 'Nom',
         accessToken: 'Nouveau jeton d’accès',
         accessTokenHint:
@@ -109,7 +108,7 @@ const channels: Messages['channels'] = {
         code: 'Code {code}',
         metaSays: 'Message de Meta : {text}',
         problemHint:
-            'Rien ne peut être envoyé depuis ce compte tant que le jeton n’est pas remplacé. Les messages déjà en file échouent avec ce motif.',
+            'Rien ne peut être envoyé depuis ce compte tant que sa connexion n’est pas renouvelée. Les messages en attente échouent pour cette raison.',
     },
     guide: {
         title: 'Obtenir un jeton qui n’expire jamais',
@@ -254,12 +253,15 @@ const channels: Messages['channels'] = {
         copyFailed:
             'La copie n’est pas autorisée ici ; sélectionnez le texte à la place.',
         fields: 'Abonnez-vous à ces champs',
-        moved: 'Votre URL de callback, votre jeton de vérification, le test de connexion et l’état du webhook se trouvent dans Paramètres → WhatsApp / Meta.',
-        open: 'Ouvrir la connexion Meta',
     },
     meta: {
         tab: 'WhatsApp / Meta',
         title: 'Connexion WhatsApp / Meta',
+        unavailable: {
+            title: 'Les nouvelles connexions sont fermées pour le moment',
+            body: 'Vos numéros connectés continuent de fonctionner. Pour en connecter un nouveau, écrivez à notre support.',
+            support: 'Contacter le support',
+        },
         description:
             'Connectez l’application Meta propre à votre entreprise. Messora utilise uniquement vos identifiants : les webhooks de Meta arrivent à votre propre adresse et sont vérifiés avec votre secret d’application.',
         method: {
@@ -535,7 +537,7 @@ const channels: Messages['channels'] = {
             disconnect: 'Déconnecter',
             disconnectTitle: 'Déconnecter {name} de Messora ?',
             disconnectBody:
-                'L’application de Messora cesse de recevoir les événements de ce compte et plus rien n’est envoyé depuis celui-ci. Les conversations et l’historique sont conservés. Vous pouvez le reconnecter avec Meta ou avec votre propre application.',
+                'L’application de Messora cesse de recevoir les événements de ce compte et plus rien n’est envoyé depuis celui-ci. Les conversations et l’historique sont conservés. Vous pouvez le reconnecter avec Meta.',
             disconnected: 'Déconnecté de l’application Meta de Messora.',
             errors: {
                 code_required:

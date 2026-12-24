@@ -98,21 +98,26 @@ const notifications: Messages['notifications'] = {
     off: 'disattivato',
     prefs: {
         title: 'Notifiche',
-        description:
-            'Scelga quali eventi Le vengono notificati e come: nel pannello, come notifica push nel browser o nell’app mobile Messora, oppure via e-mail.',
-        matrix: 'Eventi',
+        description: 'Scelga di cosa e dove ricevere notizia.',
+        matrix: 'Cosa vuole ricevere e dove?',
+        event: 'Evento',
         matrixHint:
             'Le Sue scelte valgono solo in questo spazio di lavoro. Ciò che lascia invariato segue l’impostazione predefinita dello spazio di lavoro.',
         saved: 'Impostazioni delle notifiche salvate.',
         save: 'Salva',
         reset: 'Usa le impostazioni predefinite dello spazio di lavoro',
         digest: {
-            title: 'Invio delle e-mail',
-            hint: 'Invii ogni e-mail subito oppure le raccolga in un riepilogo.',
+            title: 'Con quale frequenza ricevere le e-mail?',
+            hint: 'Per gli eventi con E-mail attiva qui sopra. Pannello e notifiche push non cambiano.',
             immediate: 'Subito',
-            hourly: 'Riepilogo orario',
-            daily: 'Riepilogo giornaliero (08:00)',
-            default: 'Predefinito dello spazio di lavoro ({value})',
+            hourly: 'Ogni ora',
+            daily: 'Una volta al giorno',
+            immediateHint: 'Un’e-mail separata per ogni evento.',
+            hourlyHint: 'Gli eventi dell’ultima ora in un’unica e-mail.',
+            dailyHint:
+                'Gli eventi del giorno in un’unica e-mail, ogni mattina alle 08:00.',
+            none: 'Nessun evento qui sopra è impostato su e-mail, quindi non se ne inviano.',
+            default: 'Predefinito aziendale',
         },
         quiet: {
             title: 'Ore di silenzio',
@@ -193,6 +198,12 @@ const notifications: Messages['notifications'] = {
         tokenUnset: 'Nessun token di accesso salvato.',
         clearToken: 'Rimuovi il token di accesso',
         saved: 'Impostazioni push mobile salvate.',
+    },
+    platformPage: {
+        nav: 'Notifiche ed e-mail',
+        title: 'Impostazioni delle notifiche',
+        description:
+            'I tre modi in cui Messora raggiunge le persone: e-mail, browser e app mobile.',
     },
 };
 

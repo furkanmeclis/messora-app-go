@@ -187,12 +187,12 @@ const problems = {
             'Esta cuenta está desconectada de Meta',
         ],
         body: [
-            'Connect it again with Meta or with your own Meta app.',
-            'Meta ile ya da kendi Meta uygulamanızla yeniden bağlayın.',
-            'Verbinden Sie es erneut mit Meta oder mit Ihrer eigenen Meta-App.',
-            'Reconnectez-le avec Meta ou avec votre propre application Meta.',
-            'Lo colleghi di nuovo con Meta o con la Sua app Meta.',
-            'Vuelva a conectarla con Meta o con su propia aplicación de Meta.',
+            'Connect it again with Meta.',
+            'Meta ile yeniden bağlayın.',
+            'Verbinden Sie es erneut mit Meta.',
+            'Reconnectez-le avec Meta.',
+            'Lo colleghi di nuovo con Meta.',
+            'Vuelva a conectarla con Meta.',
         ],
     },
     connecting: {

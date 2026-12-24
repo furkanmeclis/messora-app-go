@@ -122,10 +122,10 @@ test('the extensions block: included, available to buy or not offered, never a p
   const html = P.extensionsTable(plans, 'tr');
   assert.match(html, /<caption class="sr-only">Paketlere dahil eklentiler<\/caption>/);
   assert.match(html, /Satın alınabilir/);
-  assert.match(html, /href="https:\/\/app\.messora\.tech\/market\/public-api\?lang=tr">Public API<\/a>/);
+  assert.match(html, /href="\/market\/public-api">Public API<\/a>/);
   assert.doesNotMatch(html, /\$|TL|USD/);
   // The MCP packs follow MCP, indented.
-  const keys = [...html.matchAll(/market\/([a-z-]+)\?/g)].map((m) => m[1]);
+  const keys = [...html.matchAll(/market\/([a-z-]+)(?:#([a-z-]+))?"/g)].map((m) => m[2] ?? m[1]);
   assert.equal(keys.indexOf('mcp') + 1, keys.indexOf('ai-assistant'));
   assert.match(P.extensionsTable(plans, 'de'), /<tr class="sub"><th scope="row"><a [^>]+>MCP: Kontakte<\/a>/);
   // Which plans include it, in the page's language.

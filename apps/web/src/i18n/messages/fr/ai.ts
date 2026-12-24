@@ -4,14 +4,7 @@ import type { Messages } from '../en';
 const ai: Messages['ai'] = {
     tab: 'IA',
     title: 'IA',
-    description:
-        'Connectez des fournisseurs de modèles, tenez leurs prix à jour et décidez comment l’IA répond.',
-    sub: {
-        general: 'Général',
-        providers: 'Fournisseurs',
-        models: 'Modèles et prix',
-        usage: 'Utilisation',
-    },
+    description: 'Décidez si l’IA fonctionne et ce qu’elle dit à vos clients.',
     kinds: {
         openai: 'OpenAI',
         anthropic: 'Anthropic',
@@ -23,29 +16,15 @@ const ai: Messages['ai'] = {
     /** Messora's own AI: no provider or model name is ever shown. */
     system: {
         name: 'Messora AI',
-        default: 'Messora AI (par défaut)',
-        hint: 'Messora AI répond sans aucune configuration et se paie en crédits IA.',
         unavailable: 'Messora AI n’est pas disponible pour le moment.',
-        ownHint:
-            'Avec votre propre clé IA, vous choisissez le fournisseur et le modèle, et aucun crédit IA n’est utilisé.',
-        addKey: 'Ajouter une clé IA',
     },
     settings: {
         title: 'Paramètres IA de l’entreprise',
         description:
             'Tant que l’IA est désactivée, aucun traitement IA ne s’exécute : ni réponses, ni suggestions, ni étapes d’automatisation.',
         enabled: 'L’IA est activée',
-        enabledHint:
-            'Activez-la après avoir connecté un fournisseur et choisi le modèle par défaut.',
         enabledHintSystem:
             'Fonctionne sans configuration : Messora AI est utilisée et payée en crédits IA.',
-        defaultModel: 'Modèle par défaut',
-        defaultModelHint:
-            'Utilisé lorsqu’un profil IA ne choisit pas son propre modèle.',
-        chooseProvider: 'Choisir un fournisseur',
-        chooseModel: 'Choisir un modèle',
-        noModels:
-            'Aucun modèle pour le moment. Actualisez la liste des modèles du fournisseur dans l’onglet Fournisseurs.',
         disclosure: 'Mention de l’IA',
         disclosureHint:
             'Comment l’IA indique aux clients qu’ils échangent avec un assistant IA.',
@@ -54,28 +33,32 @@ const ai: Messages['ai'] = {
             'Explique que les messages sont transmis au fournisseur d’IA et ne servent jamais à l’entraînement.',
         turkish: 'Turc',
         english: 'Anglais',
+        chooseModel: 'Choisir un modèle',
         saved: 'Paramètres IA enregistrés.',
+        editors: {
+            title: 'Qui peut modifier ces paramètres',
+            description:
+                'Le propriétaire le peut toujours. Lui seul choisit les autres personnes.',
+            owner: 'Propriétaire',
+            readOnly:
+                'Seuls le propriétaire et les personnes qu’il a choisies peuvent modifier ces paramètres.',
+            saved: 'Les personnes ont été enregistrées.',
+        },
         maxReplies: 'Réponses de l’IA par conversation et par heure',
         maxRepliesHint:
             'Garde-fou de débit et de coût. Au-delà, la conversation est confiée à une personne.',
         contextMessages: 'Messages lus par l’IA',
         contextMessagesHint:
             'Nombre de messages récents vus par un tour de l’IA.',
-        budget: 'Budget IA mensuel',
-        budgetHint:
-            'Lorsque le coût IA du mois l’atteint, les réponses automatiques de l’IA sont suspendues et les conversations passent à l’équipe. Vide : aucun budget.',
-        noBudget: 'Aucun budget',
-        budgetInvalid: 'Un montant comme 50 ou 12.5.',
         classify: 'Classer les réponses aux campagnes',
         classifyHint:
             'L’IA lit la première réponse écrite de chaque contact à une campagne, la classe comme positive, négative ou neutre et étiquette le destinataire (une requête supplémentaire par réponse). Les réponses rapides touchées et les étiquettes posées par des personnes sont conservées. La fenêtre d’attribution se règle dans Protection des campagnes.',
         training:
-            'Messora demande aux fournisseurs de ne pas conserver les données de conversation ni de s’en servir pour l’entraînement lorsqu’ils le permettent (OpenAI : store=false).',
+            'Messora demande aux fournisseurs de ne pas conserver les données de conversation ni de s’en servir pour l’entraînement lorsqu’ils le permettent.',
     },
     usage: {
         title: 'Utilisation de l’IA',
-        description:
-            'Requêtes IA par modèle, fournisseur, finalité et campagne : crédits IA pour Messora AI, tokens et coût avec votre propre clé.',
+        description: 'Le nombre de requêtes IA et de crédits IA utilisés.',
         range: 'Période',
         ranges: {
             '7': '7 derniers jours',
@@ -85,36 +68,21 @@ const ai: Messages['ai'] = {
         },
         requests: 'Requêtes',
         replies: 'Réponses générées',
-        tokens: 'Tokens',
-        tokensHint:
-            '{input} en entrée · {output} en sortie · {cached} en cache',
-        cost: 'Coût',
         credits: 'Crédits IA',
-        creditsHint: 'Consommés par Messora AI',
+        creditsHint: 'Utilisés sur cette période',
         failed: 'Requêtes en échec',
         latency: 'Latence moyenne',
         handoffRate: 'Taux de transfert',
         handoffHint:
             '{escalations} transferts sur {conversations} conversations IA',
-        dailyCost: 'Coût journalier',
-        dailyCostHint: 'USD, par jour.',
         dailyCredits: 'Crédits IA par jour',
-        dailyCreditsHint: 'Messora AI, par jour.',
-        byModel: 'Par modèle',
-        byProvider: 'Par fournisseur',
+        dailyCreditsHint: 'Crédits utilisés par jour.',
         byCampaign: 'Par campagne',
         byPurpose: 'Par finalité',
         outsideCampaigns: 'Hors campagnes',
-        budget: 'Budget mensuel',
-        budgetNone: 'Aucun budget défini',
-        budgetSpent: '{spent} sur {limit} USD',
-        budgetExceeded:
-            'Le budget IA mensuel est épuisé : les réponses automatiques de l’IA sont suspendues jusqu’au mois prochain ou jusqu’à l’augmentation du budget.',
         columns: {
             name: 'Nom',
             requests: 'Requêtes',
-            tokens: 'Tokens',
-            cost: 'Coût (USD)',
             credits: 'Crédits IA',
             failed: 'Échecs',
             latency: 'Latence moy.',
@@ -135,39 +103,10 @@ const ai: Messages['ai'] = {
             route: 'Routage',
         },
         empty: 'Aucune requête IA sur cette période.',
-        otherCurrency:
-            'Les requêtes facturées dans une autre devise ne sont pas incluses.',
     },
+    /** Used by the platform admin panel. */
     providers: {
-        title: 'Fournisseurs',
-        description:
-            'Les clés API sont stockées chiffrées et ne sont plus jamais affichées : seuls leurs quatre derniers caractères le sont.',
-        add: 'Ajouter un fournisseur',
-        addTitle: 'Connecter un fournisseur d’IA',
-        addDescription:
-            'La clé est vérifiée immédiatement par un appel gratuit (la liste des modèles ou le solde DeepSeek).',
         kind: 'Fournisseur',
-        name: 'Nom',
-        namePlaceholder: 'ex. OpenAI production',
-        apiKey: 'Clé API',
-        apiKeyHint: 'Stockée chiffrée ; personne ne peut la relire.',
-        baseUrl: 'Point de terminaison personnalisé (facultatif)',
-        baseUrlHint:
-            'Uniquement pour DeepSeek ou un point de terminaison compatible OpenAI. Doit être en https.',
-        create: 'Connecter',
-        created: 'Fournisseur connecté.',
-        createdNotWorking:
-            'Le fournisseur est enregistré, mais la clé n’a pas fonctionné (statut : {status}). Vérifiez la clé et le point de terminaison.',
-        empty: 'Aucun fournisseur d’IA pour le moment',
-        emptyHint:
-            'Connectez OpenAI, Anthropic, Gemini ou DeepSeek avec une clé API.',
-        columns: {
-            name: 'Fournisseur',
-            status: 'Statut de la clé',
-            key: 'Clé',
-            models: 'Liste des modèles',
-            enabled: 'Activé',
-        },
         status: {
             unknown: 'Non vérifiée',
             ok: 'Fonctionnelle',
@@ -175,36 +114,11 @@ const ai: Messages['ai'] = {
             no_balance: 'Solde insuffisant',
             error: 'Erreur',
         },
-        keyEndsWith: 'se termine par {last4}',
-        checkedAt: 'vérifiée {time}',
-        syncedAt: 'actualisée {time}',
-        neverChecked: 'Jamais vérifiée',
-        neverSynced: 'Jamais actualisée',
-        check: 'Vérifier la clé',
-        checked: 'Clé vérifiée : {status}.',
-        sync: 'Actualiser les modèles',
-        synced: '{count} modèles dans le catalogue.',
-        rotate: 'Renouveler la clé',
-        rotateTitle: 'Remplacer la clé API',
-        rotateDescription:
-            'La nouvelle clé remplace celle enregistrée et est vérifiée immédiatement.',
-        newKey: 'Nouvelle clé API',
-        rotated: 'Clé remplacée.',
-        enable: 'Activer',
-        disable: 'Désactiver',
-        updated: 'Fournisseur mis à jour.',
-        delete: 'Retirer',
-        deleteTitle: 'Retirer {name} ?',
-        deleteBody:
-            'Ses modèles sont retirés du catalogue. Les profils qui l’utilisent reviennent au paramètre par défaut de l’entreprise.',
-        deleted: 'Fournisseur retiré.',
     },
     models: {
         title: 'Catalogue des modèles',
         description:
             'Tels que la liste de chaque fournisseur les présente. « inconnu » signifie que le fournisseur ne le précise pas ; Messora ne devine jamais.',
-        ownOnly:
-            'Les modèles de vos propres clés IA et leurs prix s’affichent ici.',
         empty: 'Aucun modèle pour le moment',
         emptyHint:
             'Connectez un fournisseur et actualisez sa liste de modèles.',
@@ -275,7 +189,7 @@ const ai: Messages['ai'] = {
         nav: 'Profils IA',
         title: 'Profils IA',
         description:
-            'Le comportement de l’IA sur chaque numéro WhatsApp : ses instructions, son modèle, le transfert et ce qu’elle peut collecter.',
+            'Comment l’IA se comporte sur chaque numéro WhatsApp : ses instructions, quand elle passe la main et ce qu’elle peut recueillir.',
         new: 'Nouveau profil',
         empty: 'Aucun profil IA pour le moment',
         emptyHint:
@@ -283,12 +197,10 @@ const ai: Messages['ai'] = {
         columns: {
             name: 'Profil',
             number: 'Numéro',
-            model: 'Modèle',
             autoReply: 'Réponse auto.',
             status: 'Statut',
         },
         status: { active: 'Actif', paused: 'En pause' },
-        companyDefault: 'Par défaut de l’entreprise',
         noNumber: 'Aucun numéro',
         aiOff: 'L’IA est désactivée pour l’entreprise. Les profils n’ont aucun effet tant qu’elle n’est pas activée.',
         warnings: {
@@ -306,8 +218,6 @@ const ai: Messages['ai'] = {
         systemPromptHint:
             'Qui est l’IA, ce qu’elle sait de l’entreprise, son ton. Les règles de la plateforme (transfert, mention de l’IA, collecte de données) sont ajoutées automatiquement.',
         tokens: '≈ {count} tokens',
-        model: 'Modèle',
-        provider: 'Fournisseur',
         autoReply: 'Répondre automatiquement',
         autoReplyHint:
             'Désactivé : l’IA se contente de suggérer des réponses que l’équipe envoie.',
@@ -401,10 +311,6 @@ const ai: Messages['ai'] = {
         no: 'Non',
         reason: 'Motif',
         extracted: 'Informations collectées',
-        usage: 'Tokens : {input} en entrée · {cached} en cache · {output} en sortie',
-        cost: 'Coût',
-        noPrice: 'aucun prix pour ce modèle',
-        estimated: 'estimé',
         credits: '{credits} crédits IA consommés',
         latency: '{ms} ms',
         instructions: 'Instructions envoyées au modèle',

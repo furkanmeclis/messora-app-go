@@ -5,7 +5,7 @@ updated: 2026-12-08
 version: "1.6"
 ---
 
-Diese Datenschutzerklärung erläutert in allgemeiner Form, wie personenbezogene Daten verarbeitet und geschützt werden, wenn Sie die von {{unvan}} („**{{marka}}**“, „**wir**“) betriebene Website {{web}} und den auf der offiziellen WhatsApp Business Cloud API aufbauenden Softwaredienst {{marka}} (der „**Dienst**“) nutzen.
+Diese Datenschutzerklärung erläutert in allgemeiner Form, wie personenbezogene Daten verarbeitet und geschützt werden, wenn Sie die von {{unvan}} („**{{marka}}**“, „**wir**“) betriebene Website {{web}} und den auf der WhatsApp Business Cloud API aufbauenden Softwaredienst {{marka}} (der „**Dienst**“) nutzen.
 
 Diese deutsche Fassung dient nur der besseren Verständlichkeit; bei Abweichungen ist die türkische Fassung maßgeblich.
 

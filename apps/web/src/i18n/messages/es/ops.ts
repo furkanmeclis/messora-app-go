@@ -150,6 +150,15 @@ const ops: Messages['ops'] = {
         },
         dialog: {
             createTitle: 'Nueva incidencia o mantenimiento',
+            createHint:
+                'Elija los servicios afectados; los textos se escriben solos.',
+            texts: 'Texto en la página de estado',
+            textsHint:
+                'Escrito a partir de sus elecciones; cámbielo como quiera.',
+            startsHint: 'Vacío: ahora.',
+            endsHint: 'Opcional.',
+            saveDraft: 'Guardar borrador',
+            publishNow: 'Publicar ahora',
             editTitle: 'Editar incidencia',
             updateTitle: 'Publicar una actualización',
             updateDescription:
@@ -203,6 +212,7 @@ const ops: Messages['ops'] = {
             payment_callback_failed: 'Ha fallado una notificación de pago',
             error_new: 'Nuevo grupo de errores',
             support_sla_due: 'Se acerca el plazo de soporte',
+            price_check: 'Comprobación de precios',
             test: 'Alerta de prueba',
         },
         severity: {

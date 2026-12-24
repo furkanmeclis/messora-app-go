@@ -22,6 +22,8 @@ const platform: Messages['platform'] = {
             'Esenta un’azienda dalla sua pagina (scheda Impostazioni).',
         noExemptions: 'Nessuna azienda è esentata.',
         tenantTitle: 'İYS',
+        tenantHint:
+            'Se questa azienda ha bisogno dell’estensione İYS per i messaggi di marketing.',
         required: 'İYS richiesto',
         notRequired: 'İYS non richiesto',
         exempt: 'Esentata',
@@ -201,6 +203,7 @@ const platform: Messages['platform'] = {
         back: 'Tutte le aziende',
         open: 'Apri il pannello',
         details: 'Dettagli',
+        detailsHint: 'Nome, stato dell’abbonamento e prova dell’azienda.',
         rename: 'Rinomina',
         save: 'Salva',
         saved: 'Salvato.',
@@ -228,12 +231,19 @@ const platform: Messages['platform'] = {
         remove: 'Rimuovi',
         removeTitle: 'Rimuovere {domain}?',
         removeBody: 'L’azienda smette di rispondere a questo indirizzo.',
+        removeAddress: 'Rimuovi indirizzo',
+        removeMain:
+            'È l’indirizzo principale: link ed e-mail useranno l’indirizzo rimasto dell’azienda o quello condiviso.',
+        dnsRecords: 'Record DNS',
         primary: 'Principale',
         verified: 'Verificato',
         pending: 'In attesa del DNS',
         subdomain: 'Sottodominio',
         notServing: 'Non risponde (piano)',
         hosting: 'Indirizzi',
+        addressesHint:
+            'L’azienda funziona all’indirizzo condiviso e ai propri indirizzi. Ognuno dei propri può essere rimosso.',
+        sharedHint: 'Aperto a tutte le aziende, non si può rimuovere.',
         ownHosts: 'Indirizzi propri (Enterprise)',
         sharedOnly: 'Solo indirizzo condiviso',
         sharedUrl: 'Indirizzo condiviso',
@@ -300,10 +310,68 @@ const platform: Messages['platform'] = {
         disabled: 'Disattivato',
         never: 'Mai',
     },
+    purge: {
+        button: 'Elimina definitivamente',
+        section: 'Eliminazione definitiva',
+        sectionHint: 'Per test e prove. Non si può annullare.',
+        suspendFirst: 'Per eliminarla, sospendi prima l’azienda.',
+        title: 'Eliminare definitivamente {name}?',
+        companyBody:
+            'Vengono eliminati tutti i record, i file e i dati di ricerca dell’azienda. Nessuno riceve e-mail o notifiche. Non si può annullare.',
+        accountBody:
+            'Vengono eliminati l’account e tutto ciò che vi è collegato. Quanto scritto dalla persona nelle aziende resta senza nome. Non si può annullare.',
+        checking: 'Conteggio di ciò che verrebbe eliminato…',
+        checkFailed: 'Conteggio non riuscito. Riprova.',
+        again: 'Riprova',
+        rows: 'Record',
+        files: 'File',
+        search: 'Dati di ricerca',
+        accounts: 'Account',
+        tables: 'Mostra {count} tabella|Mostra {count} tabelle',
+        includeAccounts:
+            'Elimina anche {count} account presente solo in questa azienda|Elimina anche {count} account presenti solo in questa azienda',
+        includeAccountsHint:
+            'Se disattivato, questi account restano senza azienda.',
+        type: 'Digita {value} per confermare',
+        running: 'Eliminazione…',
+        done: '{name} è stato eliminato definitivamente.',
+        failed: 'L’eliminazione non è terminata. Puoi avviarla di nuovo.',
+        blocked: 'Impossibile eliminare',
+        blockers: {
+            first_company: 'È l’azienda della piattaforma stessa.',
+            company_active: 'L’azienda è attiva. Sospendila prima.',
+            issued_invoices:
+                'Ha {count} fattura emessa.|Ha {count} fatture emesse.',
+            received_payments:
+                'Ha {count} pagamento ricevuto.|Ha {count} pagamenti ricevuti.',
+            platform_admin:
+                'L’account è un amministratore della piattaforma. Rimuovi prima l’accesso.',
+            sole_owner:
+                'Unico proprietario di {count} azienda. Nomina un altro proprietario o elimina prima quell’azienda.|Unico proprietario di {count} aziende. Nomina altri proprietari o elimina prima quelle aziende.',
+        },
+    },
     user: {
         back: 'Tutti gli account',
         memberships: 'Appartenenze',
         none: 'Non è membro di alcuna azienda.',
+        companies: 'Aziende',
+        twoFactor: 'Due fattori',
+        sessions: 'Sessioni aperte',
+        sessionsHint: 'Dove la persona è connessa ora.',
+        noSessions: 'Nessuna sessione aperta.',
+        mobileApp: 'App mobile',
+        devices: 'Dispositivi con l’app',
+        joined: 'Entrato il {date}',
+        account: 'Account',
+        number: 'Numero account',
+        signIn: 'Metodi di accesso',
+        password: 'Password',
+        passwordSet: 'Impostata',
+        linked: 'Account collegati',
+        history: 'Azioni degli amministratori',
+        historyHint:
+            'Ciò che il team della piattaforma ha fatto su questo account.',
+        noHistory: 'Nessuna azione su questo account.',
         disable: 'Disattiva account',
         enable: 'Attiva account',
         disableTitle: 'Disattivare {email}?',
@@ -343,13 +411,8 @@ const platform: Messages['platform'] = {
         baseDomain: 'Dominio di base',
         adminUrl: 'Pannello di amministrazione',
         platformUrl: 'Indirizzo di registrazione',
-        email: 'Mittente',
-        emailHint:
-            'Le e-mail della piattaforma passano per le impostazioni SMTP dell’installazione (Resend in produzione).',
         configured: 'Configurato',
         notConfigured: 'Non configurato',
-        from: 'Mittente',
-        host: 'Server',
         replyTo: 'Indirizzo di risposta',
         replyToHint:
             'Dove arrivano le risposte alle e-mail della piattaforma (facoltativo).',
@@ -386,6 +449,9 @@ const platform: Messages['platform'] = {
         description:
             'L’app Meta di Messora, con cui le aziende collegano WhatsApp tramite Embedded Signup (“Collega con Meta”).',
         switch: 'Collega con Meta',
+        ownApp: 'App Meta dell’azienda',
+        ownAppHint:
+            'Se attivo, le aziende possono collegarsi anche manualmente con una propria app Meta. Se disattivo, i nuovi numeri si collegano solo tramite Meta; i numeri già collegati continuano a funzionare.',
         switchHint:
             'Quando è attivo, ogni azienda vede “Collega con Meta”. Lo attivi solo dopo che Meta ha approvato Messora come Tech Provider. Disattivandolo si fermano anche gli eventi delle aziende collegate in questo modo.',
         ready: 'Configurato',

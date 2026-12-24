@@ -137,8 +137,7 @@ A tool the model names that the member does not have is refused
 - The assistant answers with **Messora's AI keys**: the platform admin
   chooses its key and model in **Platform settings → AI keys → AI
   assistant model** (`PATCH /platform/ai-settings`, `assistant:
-  {provider_id, model}`); unset, the platform's default model is used. The
-  company's own keys (`byo_ai_keys`) are not used by the assistant.
+  {provider_id, model}`); unset, the platform's default model is used.
 - Every model call is one `ai_usage` row of purpose **`assistant`**
   (`key_source = platform`), charged with the workspace's **AI credits**
   like every call with Messora's keys; it appears in Settings → AI → Usage

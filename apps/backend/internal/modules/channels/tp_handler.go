@@ -183,7 +183,7 @@ func (h *Handler) platformTechProviderToAPI(c TechProviderConfig) api.PlatformTe
 		AppSecretConfigured: c.AppSecret != "", SystemUserTokenConfigured: c.SystemUserToken != "",
 		VerifyToken: nonEmpty(c.VerifyToken), CallbackUrl: h.tpCallbackURL(), Scopes: append([]string(nil), TechProviderScopes...),
 		UnroutedEntries: n, LastUnroutedWabaId: nonEmpty(last), UpdatedAt: c.UpdatedAt,
-		CoexistenceEnabled: c.CoexistenceEnabled, CoexistenceRollout: api.PlatformTechProviderCoexistenceRollout(c.CoexistenceRollout)}
+		OwnAppEnabled: c.OwnAppEnabled, CoexistenceEnabled: c.CoexistenceEnabled, CoexistenceRollout: api.PlatformTechProviderCoexistenceRollout(c.CoexistenceRollout)}
 	return out
 }
 
@@ -210,7 +210,7 @@ func (h *Handler) UpdatePlatformTechProvider(w http.ResponseWriter, r *http.Requ
 	ctx := tenant.Platform(r.Context())
 	p := TechProviderPatch{Enabled: req.Enabled, AppID: req.AppId, ConfigurationID: req.ConfigurationId, GraphAPIVersion: req.GraphApiVersion,
 		AppSecret: req.AppSecret, SystemUserToken: req.SystemUserToken, RotateVerifyToken: req.RotateVerifyToken != nil && *req.RotateVerifyToken,
-		CoexistenceEnabled: req.CoexistenceEnabled, CoexistenceWorkspaces: req.CoexistenceWorkspaceIds}
+		CoexistenceEnabled: req.CoexistenceEnabled, CoexistenceWorkspaces: req.CoexistenceWorkspaceIds, OwnAppEnabled: req.OwnAppEnabled}
 	if req.CoexistenceRollout != nil {
 		p.CoexistenceRollout = ptrTo(string(*req.CoexistenceRollout))
 	}

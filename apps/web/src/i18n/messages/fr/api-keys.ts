@@ -40,6 +40,9 @@ const apiKeys: Messages['apiKeys'] = {
         expiresAfter: 'Expire après (jours)',
         expiresHint: 'Laissez vide pour une clé sans expiration.',
         scopes: 'Portées',
+        search: 'Rechercher une autorisation',
+        selectedCount:
+            '{count} autorisation sélectionnée|{count} autorisations sélectionnées',
     },
     /** What each permission allows; the same keys as the API's catalogue. */
     permissions: {
@@ -48,9 +51,9 @@ const apiKeys: Messages['apiKeys'] = {
         'iys.manage':
             'Modifier les réglages İYS et approuver ou annuler les déclarations İYS',
         'ai.manage':
-            'Connecter des fournisseurs d’IA, modifier les prix, les paramètres et les profils IA',
+            'Modifier les profils IA et, pour les personnes choisies par le propriétaire, les paramètres IA',
         'ai.read':
-            'Voir les fournisseurs d’IA, les modèles, les prix et les profils',
+            'Voir les paramètres IA, les profils et l’utilisation des crédits',
         'api_keys.manage': 'Créer et révoquer des clés API',
         'audit.read': 'Voir le journal d’audit',
         'automations.manage':
@@ -106,6 +109,19 @@ const apiKeys: Messages['apiKeys'] = {
         'users.manage':
             'Inviter des utilisateurs, modifier les rôles et désactiver des comptes',
         'webhooks.manage': 'Gérer les webhooks sortants',
+        'approvals.manage': 'Décider des demandes d’approbation',
+        'quick_replies.read':
+            'Voir et utiliser les réponses rapides de l’équipe',
+        'quick_replies.manage':
+            'Créer, modifier et supprimer des réponses rapides',
+        'departments.read': 'Voir les services et leurs membres',
+        'departments.manage':
+            'Créer et modifier les services, leurs membres et le routage',
+        'conversations.transfer': 'Transférer des conversations entre services',
+        'conversations.route':
+            'Choisir le service d’une conversation (classificateur externe)',
+        'tickets.read': 'Voir les tickets',
+        'tickets.manage': 'Créer et modifier des tickets',
     },
 };
 export default apiKeys;

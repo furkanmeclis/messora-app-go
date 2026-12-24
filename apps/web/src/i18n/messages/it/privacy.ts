@@ -178,6 +178,7 @@ const privacy: Messages['privacy'] = {
         empty: 'Nessuna eliminazione di account.',
         card: 'Eliminazione account',
         erased: 'Account cancellato',
+        openAccount: 'Apri account',
         columns: {
             person: 'Persona',
             status: 'Stato',

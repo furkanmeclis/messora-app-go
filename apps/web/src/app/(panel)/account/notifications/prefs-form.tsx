@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { Smartphone } from 'lucide-react';
 import { toast } from 'sonner';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -12,6 +13,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import { RadioCard, RadioCards } from '@/components/ui/radio-cards';
 import {
     Select,
     SelectContent,
@@ -20,7 +22,6 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { Segmented } from '@/components/ui/segmented';
 import {
     NotificationMatrix,
     type Channel,
@@ -102,22 +103,9 @@ export function PreferencesForm({
             setPreviews(res.data.mobile_previews);
         });
 
-    const digests: { value: Digest | 'default'; label: string }[] = [
-        {
-            value: 'default',
-            label: t('notifications.prefs.digest.default', {
-                value: t(
-                    `notifications.prefs.digest.${prefs.email_digest_default}`,
-                ),
-            }),
-        },
-        {
-            value: 'immediate',
-            label: t('notifications.prefs.digest.immediate'),
-        },
-        { value: 'hourly', label: t('notifications.prefs.digest.hourly') },
-        { value: 'daily', label: t('notifications.prefs.digest.daily') },
-    ];
+    const emails = rows.some((r) => r.email);
+    const effective =
+        digest === 'default' ? prefs.email_digest_default : digest;
 
     return (
         <div className="grid gap-6">
@@ -136,107 +124,144 @@ export function PreferencesForm({
                     />
                 </CardContent>
             </Card>
-            <div className="grid gap-6 lg:grid-cols-2">
-                <Card>
-                    <CardHeader>
-                        <CardTitle>
-                            {t('notifications.prefs.digest.title')}
-                        </CardTitle>
-                        <CardDescription>
-                            {t('notifications.prefs.digest.hint')}
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <Segmented
-                            aria-label={t('notifications.prefs.digest.title')}
-                            options={digests}
-                            value={digest}
-                            onValueChange={setDigest}
-                            className="flex-wrap"
+            <Card>
+                <CardHeader>
+                    <CardTitle>
+                        {t('notifications.prefs.digest.title')}
+                    </CardTitle>
+                    <CardDescription>
+                        {t('notifications.prefs.digest.hint')}
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                    {!emails && (
+                        <p className="rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground">
+                            {t('notifications.prefs.digest.none')}
+                        </p>
+                    )}
+                    <RadioCards
+                        aria-label={t('notifications.prefs.digest.title')}
+                        value={effective}
+                        disabled={pending || !emails}
+                        // The workspace's own choice is followed, not copied:
+                        // it moves along when the workspace changes it.
+                        onValueChange={(d) =>
+                            setDigest(
+                                d === prefs.email_digest_default
+                                    ? 'default'
+                                    : (d as Digest),
+                            )
+                        }
+                        className="lg:grid-cols-3"
+                        data-testid="email-digest"
+                    >
+                        {(['immediate', 'hourly', 'daily'] as const).map(
+                            (d) => (
+                                <RadioCard key={d} value={d}>
+                                    <span className="flex flex-wrap items-center gap-2 font-medium">
+                                        {t(`notifications.prefs.digest.${d}`)}
+                                        {d === prefs.email_digest_default && (
+                                            <Badge
+                                                variant="outline"
+                                                className="text-[11px]"
+                                            >
+                                                {t(
+                                                    'notifications.prefs.digest.default',
+                                                )}
+                                            </Badge>
+                                        )}
+                                    </span>
+                                    <span className="block text-xs text-muted-foreground">
+                                        {t(
+                                            `notifications.prefs.digest.${d}Hint`,
+                                        )}
+                                    </span>
+                                </RadioCard>
+                            ),
+                        )}
+                    </RadioCards>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle>
+                        {t('notifications.prefs.quiet.title')}
+                    </CardTitle>
+                    <CardDescription>
+                        {t('notifications.prefs.quiet.hint', {
+                            timezone: prefs.timezone,
+                        })}
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="grid gap-4">
+                    <label className="flex items-center gap-3 text-sm">
+                        <Switch
+                            checked={quiet.enabled}
+                            onCheckedChange={(v) =>
+                                setQuiet((q) => ({ ...q, enabled: v }))
+                            }
+                            data-testid="quiet-hours"
                         />
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardHeader>
-                        <CardTitle>
-                            {t('notifications.prefs.quiet.title')}
-                        </CardTitle>
-                        <CardDescription>
-                            {t('notifications.prefs.quiet.hint', {
-                                timezone: prefs.timezone,
-                            })}
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent className="grid gap-4">
-                        <label className="flex items-center gap-3 text-sm">
-                            <Switch
-                                checked={quiet.enabled}
-                                onCheckedChange={(v) =>
-                                    setQuiet((q) => ({ ...q, enabled: v }))
+                        {t('notifications.prefs.quiet.enable')}
+                    </label>
+                    <div className="flex flex-wrap items-end gap-4">
+                        <div className="grid gap-1.5 text-xs text-muted-foreground">
+                            {t('notifications.prefs.quiet.from')}
+                            <Select
+                                value={quiet.start}
+                                disabled={!quiet.enabled}
+                                onValueChange={(v) =>
+                                    setQuiet((q) => ({ ...q, start: v }))
                                 }
-                                data-testid="quiet-hours"
-                            />
-                            {t('notifications.prefs.quiet.enable')}
-                        </label>
-                        <div className="flex flex-wrap items-end gap-4">
-                            <div className="grid gap-1.5 text-xs text-muted-foreground">
-                                {t('notifications.prefs.quiet.from')}
-                                <Select
-                                    value={quiet.start}
-                                    disabled={!quiet.enabled}
-                                    onValueChange={(v) =>
-                                        setQuiet((q) => ({ ...q, start: v }))
-                                    }
+                            >
+                                <SelectTrigger
+                                    className="w-32"
+                                    aria-label={t(
+                                        'notifications.prefs.quiet.from',
+                                    )}
+                                    data-testid="quiet-start"
                                 >
-                                    <SelectTrigger
-                                        className="w-32"
-                                        aria-label={t(
-                                            'notifications.prefs.quiet.from',
-                                        )}
-                                        data-testid="quiet-start"
-                                    >
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {slotsWith(quiet.start).map((s) => (
-                                            <SelectItem key={s} value={s}>
-                                                {s}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="grid gap-1.5 text-xs text-muted-foreground">
-                                {t('notifications.prefs.quiet.to')}
-                                <Select
-                                    value={quiet.end}
-                                    disabled={!quiet.enabled}
-                                    onValueChange={(v) =>
-                                        setQuiet((q) => ({ ...q, end: v }))
-                                    }
-                                >
-                                    <SelectTrigger
-                                        className="w-32"
-                                        aria-label={t(
-                                            'notifications.prefs.quiet.to',
-                                        )}
-                                        data-testid="quiet-end"
-                                    >
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {slotsWith(quiet.end).map((s) => (
-                                            <SelectItem key={s} value={s}>
-                                                {s}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {slotsWith(quiet.start).map((s) => (
+                                        <SelectItem key={s} value={s}>
+                                            {s}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                         </div>
-                    </CardContent>
-                </Card>
-            </div>
+                        <div className="grid gap-1.5 text-xs text-muted-foreground">
+                            {t('notifications.prefs.quiet.to')}
+                            <Select
+                                value={quiet.end}
+                                disabled={!quiet.enabled}
+                                onValueChange={(v) =>
+                                    setQuiet((q) => ({ ...q, end: v }))
+                                }
+                            >
+                                <SelectTrigger
+                                    className="w-32"
+                                    aria-label={t(
+                                        'notifications.prefs.quiet.to',
+                                    )}
+                                    data-testid="quiet-end"
+                                >
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {slotsWith(quiet.end).map((s) => (
+                                        <SelectItem key={s} value={s}>
+                                            {s}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
             <Card>
                 <CardHeader className="flex flex-row items-start gap-4">
                     <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
@@ -278,7 +303,7 @@ export function PreferencesForm({
                     </p>
                 </CardContent>
             </Card>
-            <div className="flex flex-wrap gap-2">
+            <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center gap-2 rounded-xl border bg-card/95 p-3 shadow-xs backdrop-blur">
                 <Button onClick={() => save()} disabled={pending}>
                     {t('notifications.prefs.save')}
                 </Button>

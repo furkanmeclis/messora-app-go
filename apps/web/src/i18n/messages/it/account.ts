@@ -5,8 +5,8 @@ const account: Messages['account'] = {
         title: 'Profilo',
         description: 'Come La vede il Suo team.',
         personalDetails: 'Dati personali',
-        signedInAs: 'Accesso effettuato come {email} ({role}).',
         name: 'Nome',
+        role: 'Ruolo',
         timezone: 'Fuso orario',
         language: 'Lingua',
         saved: 'Profilo salvato.',
@@ -23,19 +23,8 @@ const account: Messages['account'] = {
         useRegionDefaults: 'Usare anche {language} e l’ora di {timezone}?',
         useRegionDefaultsAction: 'Usa',
         memberSince: 'Membro dal {date}',
-        lastSignIn: 'Ultimo accesso {date}',
-        twoFactorOn: 'Due fattori attiva',
-        twoFactorOff: 'Due fattori disattiva',
-        overview: 'Il Suo account',
-        permissions: '1 permesso|{count} permessi',
-        quickLinks: 'Scorciatoie',
-        changePassword: 'Cambia password',
-        manageTwoFactor: 'Autenticazione a due fattori',
-        manageSessions: 'Dispositivi connessi',
         personalTheme: 'Il Suo schema di colori',
         personalThemeHint: 'Solo per Lei, su questo dispositivo.',
-        keyboardHint:
-            'Premere ? in qualsiasi punto per vedere le scorciatoie da tastiera.',
     },
     emailChange: {
         open: 'Cambia indirizzo e-mail',
@@ -50,22 +39,10 @@ const account: Messages['account'] = {
         title: 'Sicurezza',
         description:
             'Password, autenticazione a due fattori e sessioni attive.',
+        signedIn: 'Dispositivi connessi',
         mfaRequiredTitle: 'L’autenticazione a due fattori è obbligatoria',
         mfaRequiredBody:
             'Il Suo ruolo richiede un’app di autenticazione. La configuri qui sotto per continuare nel pannello.',
-        score: 'Protezione dell’account',
-        scoreLevels: {
-            strong: 'Forte',
-            fair: 'Discreta',
-            weak: 'Richiede attenzione',
-        },
-        checks: {
-            twoFactor: 'L’autenticazione a due fattori è attiva',
-            twoFactorOff: 'Attivi l’autenticazione a due fattori',
-            recovery: 'Sono disponibili codici di recupero',
-            sessions: 'È connesso solo questo dispositivo',
-            sessionsMany: '{count} dispositivi sono connessi',
-        },
     },
     password: {
         title: 'Password',

@@ -6,6 +6,12 @@ const editor: Messages['editor'] = {
     loading: 'Düzenleyici yükleniyor…',
     counter: '{count} / {max}',
     tooLong: 'Metin çok uzun: en fazla {max} karakter.',
+    mode: {
+        label: 'Düzenleme biçimi',
+        visual: 'Düzenleyici',
+        source: 'Markdown metni',
+        long: 'Metin uzun olduğu için düz metin olarak düzenlenir.',
+    },
     toolbar: {
         label: 'Metin biçimlendirme',
         focusHint: 'Alt+F10 biçimlendirme araç çubuğunu açar.',

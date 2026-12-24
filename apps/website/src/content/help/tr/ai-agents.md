@@ -4,7 +4,7 @@ seoTitle: "WhatsApp AI ajanı nasıl kurulur | Messora"
 description: "Messora AI ajanlarını kurun: numara başına talimatlar, otomatik yanıt ya da öneri, insana devir kuralları, bilgi toplama, AI kredisi ve plan bağımlılığı."
 category: "ai"
 order: 1
-updated: 2026-11-29
+updated: 2026-12-23
 howto:
   name: "Messora'da bir WhatsApp numarası için AI ajanı nasıl kurulur"
   steps:
@@ -31,7 +31,7 @@ AI ajanları, WhatsApp numaralarınıza gelen mesajları sizin talimatlarınızl
 
 Yapay zekâ çalışma alanında varsayılan olarak kapalıdır. **Ayarlar → Yapay zekâ ayarları** sayfasında **Yapay zekâ açık** anahtarını açın. Kapalıyken hiçbir yerde AI işi çalışmaz: yanıt, öneri ya da otomasyon adımı yok. Aynı sayfada şunları da ayarlayabilirsiniz:
 
-- **Varsayılan model**: Messora AI kurulum gerektirmeden yanıt verir ve AI kredisiyle ödenir. Kendi AI anahtarınızı bağladıysanız (Kurumsal plan) sağlayıcısını ve modelini burada seçersiniz; kendi modelini seçmeyen profiller bunu kullanır.
+- **Varsayılan model**: Messora AI kurulum gerektirmeden yanıt verir ve AI kredisiyle ödenir.
 - **Yapay zekâ bilgilendirmesi**: AI'ın müşteriye bir yapay zekâ asistanıyla konuştuğunu nasıl söyleyeceği (Türkçe ve İngilizce).
 - **Veri paylaşımı bilgilendirmesi**: mesajların AI sağlayıcısına iletildiğini ve eğitimde kullanılmadığını açıklayan metin.
 - **Konuşma ve saat başına AI yanıtı**: hız ve maliyet koruması; aşılınca konuşma bir temsilciye geçer.
@@ -47,6 +47,8 @@ AI ayarlarını ve profilleri **Sahip**, **Yönetici** ve **Müdür** görebilir
 ### Talimatlar
 
 **Talimatlar (sistem promptu)** alanı ajanın bilgi kaynağıdır: kim olduğu, işletme hakkında bildikleri (ürünler, fiyat politikası, çalışma saatleri, iade koşulları, sık sorulan sorular) ve üslubu. Ayrı bir belge yükleme alanı yoktur; ajanın bilmesi gereken her şeyi buraya yazın. Devir, bilgilendirme ve bilgi toplama gibi platform kurallarını Messora kendisi ekler.
+
+Metni **Düzenleyici** görünümünde başlık, liste ve kalın yazıyla biçimlendirebilir ya da **Markdown metni** görünümünde düz yazabilirsiniz. Başlıklar ve kısa listeler, ajanın uzun talimatları daha doğru izlemesine yardım eder. Çok uzun metinler yalnızca Markdown görünümünde açılır.
 
 > **İpucu:** Gelen kutusunda bir görüşmeye **AI’a not** ekleyerek o görüşmeye özel talimat verebilirsiniz (örneğin "Bu müşteriye kargo ücretsiz"). AI notu talimat olarak okur ve müşteriye asla aktarmaz.
 
@@ -92,9 +94,9 @@ AI'ı otomasyonlarda da kullanabilirsiniz (**AI: otomatik cevap**, **AI: niyet t
 
 ## AI kredisi ve plan
 
-AI ajanları bütün planlarda vardır; oluşturabileceğiniz profil sayısı ve her ay dahil olan **AI kredisi** planınıza bağlıdır ([Fiyatlandırma](/pricing)). AI istekleri Messora AI ile yapılır ve kredi harcar; kurulum ya da model seçimi gerekmez. Kurumsal planda kendi AI sağlayıcı anahtarlarınızı bağlayıp modeli seçebilirsiniz; bu istekler kredi harcamaz. Kendi anahtarınız kapalıyken Messora AI yanıt verir ve kredi harcanır.
+AI ajanları bütün planlarda vardır; oluşturabileceğiniz profil sayısı ve her ay dahil olan **AI kredisi** planınıza bağlıdır ([Fiyatlandırma](/pricing)). AI istekleri Messora AI ile yapılır ve kredi harcar; kurulum ya da model seçimi gerekmez.
 
-Kalan krediyi **Ayarlar → Plan ve kullanım** sayfasında, yapay zekâ kullanımını **Ayarlar → Kullanım** (Yapay zekâ grubu) sayfasında görürsünüz: Messora AI için AI kredisi, kendi anahtarınızla yapılan istekler için token ve maliyet. Kredi bittiğinde:
+Kalan krediyi **Ayarlar → Plan ve kullanım** sayfasında, yapay zekâ kullanımını **Ayarlar → Kullanım** (Yapay zekâ grubu) sayfasında görürsünüz. Kredi bittiğinde:
 
 - AI'ın yanıt verdiği görüşmeler **AI kredisi bitti** nedeniyle ekibinize devredilir;
 - otomasyonların AI adımları durur;

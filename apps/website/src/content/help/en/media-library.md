@@ -4,13 +4,14 @@ seoTitle: "Media library and WhatsApp file limits | Messora"
 description: "Upload images, videos, audio and documents once to the Messora media library and reuse them in campaigns, templates, the inbox, automations and offers."
 category: "messaging"
 order: 5
-updated: 2026-11-29
+updated: 2026-12-23
 howto:
   name: "How to upload and use files in the Messora media library"
   steps:
     - "Open Library in the sidebar."
-    - "Click Upload files or drop files onto the upload area."
-    - "Choose whether the files are shared with the team and which folder they go to."
+    - "Open the folder the files belong in, or make one with New folder."
+    - "Click Upload files or drop files onto the page."
+    - "Choose whether the files are shared with the team."
     - "In a campaign, template, the inbox, an automation or an offer, open the media picker's Library tab."
     - "Find the file and click Use this file."
 faq:
@@ -28,23 +29,33 @@ The media library is your workspace's shared file store. Upload campaign images,
 
 Open **Library** in the sidebar (the page title is **Media library**).
 
-{{shot:library|The media library page: storage usage, filters, and image, video and document files in the grid view.}}
+{{shot:library|The media library page: folders, filters, and files in the grid view.}}
 
-The page has:
+It works like the file manager on your computer:
 
-- **Storage**: the number and size of the library's files, plus the workspace's total storage use and plan limit.
-- **Filters**: search in names and tags, **Type** (Image, Video, Document, Audio), **Tag**, **Folder**, **Owner** and **Visibility**.
-- A **Grid** and a **List** view.
+- **Views** on the left: **Files** (folders and everything in them), **Recently added**, **My files** (what you uploaded) and **Team files** (what is shared with the team).
+- **Folders**: click one to open it; the path at the top takes you back.
+- **Search and filters**: names and tags, plus **Type**, **Tag** and **Owner**. A search looks in every folder.
+- A **Grid** and a **List** view, and your workspace's **Storage** use.
 
 When you open a file, the **File details** panel shows the preview, type, size, dimensions, who uploaded it, how often it was used and **Where it is used** (the campaigns, automations or offers that use it).
 
 ## Uploading files
 
-1. Click **Upload files**, or drag and drop files onto the page. Images, videos, audio and documents up to 100 MB are accepted; HTML, SVG and similar markup files are not.
+1. Click **Upload files**, or drag and drop files onto the page. They go into the folder that is open. Images, videos, audio and documents up to 100 MB are accepted; HTML, SVG and similar markup files are not.
 2. Use **Share new uploads with the team** to decide whether the files are open to the whole team.
-3. Optionally choose a folder with **Folder for new uploads**.
 
 If you uploaded the same content before, Messora notices and says it is already in the library; the file is not stored twice. Library files count toward your plan's storage; when it is full, no new file can be uploaded ([Billing and plans](/en/help/billing-and-plans)).
+
+## Folders
+
+- Create a folder where you are with **New folder**. Folders can hold other folders.
+- Move files by dragging them onto a folder, or choose **Move to folder** in a file's menu. Select several files to move, share or delete them together.
+- Rename, move or remove a folder from its menu.
+
+> **Note:** Removing a folder does not delete files. Its files move to the folder above, and its subfolders are removed.
+
+The person who created a folder can change it as long as it holds nobody else's files. **Owner**, **Admin** and **Manager** can change every folder.
 
 ## Editing, sharing and deleting
 
@@ -65,7 +76,7 @@ Wherever you choose a file in the panel (campaigns, templates, the inbox, automa
   - **Share with the team**: everyone in the workspace can pick the saved file. Its starting value comes from the library setting.
 - **Library**: search the library, pick a file and click **Use this file**.
 
-> **Tip:** Admins can switch **Share new uploads with the team by default** on or off in **Settings → Media library**. Everyone can still keep their own file private.
+> **Tip:** Owners, admins and managers can switch **Share new uploads with the team by default** on or off with the settings button (**Library settings**) at the top of the library page. Everyone can still keep their own file private.
 
 ## Where you can use the library
 

@@ -2,13 +2,12 @@ import type { Messages } from '../en';
 
 const channels: Messages['channels'] = {
     title: 'Kanallar',
-    description:
-        "WhatsApp Business hesapları, telefon numaraları ve Meta'nın çağırdığı webhook.",
+    description: 'Bağlı WhatsApp hesaplarınız ve telefon numaralarınız.',
     loading: 'Yükleniyor',
     accounts: {
         title: 'WhatsApp hesapları',
         description:
-            'Erişim token’ları ve uygulama gizli anahtarları şifrelenerek saklanır ve bir daha gösterilmez.',
+            'Numaralarınızın bağlı olduğu WhatsApp Business hesapları.',
         label: 'WhatsApp hesapları',
         empty: 'Bağlı WhatsApp hesabı yok',
         emptyManage:
@@ -38,7 +37,6 @@ const channels: Messages['channels'] = {
                 token_lost: 'Meta, hesabın erişim iznini artık kabul etmiyor.',
             },
         },
-        viaMessora: "Messora'nın Meta uygulamasıyla",
         noAppSecret: 'Uygulama gizli anahtarı yok',
         wabaId: 'WABA ID',
         appId: 'Uygulama ID',
@@ -49,7 +47,7 @@ const channels: Messages['channels'] = {
         enable: 'Etkinleştir',
         disable: 'Devre dışı bırak',
         lastErrorHint:
-            'Bağlantı kontrolü başarılı olana veya token değiştirilene kadar gönderimler hemen başarısız olur.',
+            'Bağlantı düzelene kadar gönderimler hemen başarısız olur.',
         viewTemplates: 'Şablonları görüntüle',
     },
     connect: {
@@ -78,6 +76,7 @@ const channels: Messages['channels'] = {
         title: '{name} hesabını düzenle',
         description:
             'Mevcut gizli bilgiyi korumak için alanı boş bırakın. Yeni token önce Meta ile doğrulanır.',
+        nameHint: 'Bu ad yalnızca Messora’da görünür.',
         name: 'Ad',
         accessToken: 'Yeni erişim token’ı',
         accessTokenHint:
@@ -109,7 +108,7 @@ const channels: Messages['channels'] = {
         code: 'Kod {code}',
         metaSays: 'Meta’nın mesajı: {text}',
         problemHint:
-            'Token değiştirilene kadar bu hesaptan gönderim yapılamaz. Sıradaki mesajlar bu sebeple başarısız olur.',
+            'Bağlantı yenilenene kadar bu hesaptan gönderim yapılamaz. Sıradaki mesajlar bu sebeple başarısız olur.',
     },
     guide: {
         title: 'Süresi hiç dolmayan token alın',
@@ -251,12 +250,15 @@ const channels: Messages['channels'] = {
         copyFailed:
             'Burada kopyalamaya izin verilmiyor; metni seçip kopyalayın.',
         fields: 'Abone olunacak alanlar',
-        moved: 'Geri çağırma adresiniz, doğrulama token’ınız, bağlantı testi ve webhook durumu Ayarlar → WhatsApp / Meta altında.',
-        open: 'Meta bağlantısını aç',
     },
     meta: {
         tab: 'WhatsApp / Meta',
         title: 'WhatsApp / Meta bağlantısı',
+        unavailable: {
+            title: 'Yeni bağlantı şu anda kapalı',
+            body: 'Bağlı numaralarınız çalışmaya devam eder. Yeni bir numara bağlamak için destek ekibimize yazın.',
+            support: 'Destek talebi aç',
+        },
         description:
             "Firmanızın kendi Meta uygulamasını bağlayın. Messora yalnızca sizin bilgilerinizi kullanır: Meta'nın webhook'ları size özel adrese gelir ve uygulama gizli anahtarınızla doğrulanır.",
         method: {
@@ -527,7 +529,7 @@ const channels: Messages['channels'] = {
             disconnect: 'Bağlantıyı kes',
             disconnectTitle: "{name} Messora'dan ayrılsın mı?",
             disconnectBody:
-                "Messora'nın uygulaması bu hesabın olaylarını almayı bırakır ve hesaptan artık gönderim yapılmaz. Konuşmalar ve geçmiş kalır. Hesabı yeniden Meta ile ya da kendi uygulamanızla bağlayabilirsiniz.",
+                "Messora'nın uygulaması bu hesabın olaylarını almayı bırakır ve hesaptan artık gönderim yapılmaz. Konuşmalar ve geçmiş kalır. Hesabı yeniden Meta ile bağlayabilirsiniz.",
             disconnected: "Messora'nın Meta uygulamasıyla bağlantı kesildi.",
             errors: {
                 code_required:

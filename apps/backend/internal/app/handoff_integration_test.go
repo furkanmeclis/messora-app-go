@@ -80,8 +80,8 @@ func aiReply(text string, confidence float64, intent string, extra ...map[string
 }
 
 type aiEnv struct {
-	owner, phoneID, profileID, providerID string
-	script                                *aiScript
+	owner, phoneID, profileID string
+	script                    *aiScript
 }
 
 // setupAI connects a number, the fake AI provider (switched on) and an AI
@@ -91,8 +91,8 @@ func (h *harness) setupAI(profile map[string]any) aiEnv {
 	owner, phoneID := h.connect()
 	h.useAIEmulator()
 	h.svc.inbox.SetDebounce(0)
-	fake := h.aiProvider(owner, "fake", "Fake", aiKey)
-	h.enableAI(owner, fake["id"].(string), "fake-small")
+	h.platformAI("fake-small")
+	h.enableAI(owner)
 	body := map[string]any{"name": "Destek", "phone_number_id": phoneID, "auto_reply": true, "status": "active",
 		"system_prompt": "Sen Acme'nin destek asistanısın.", "disclosure_mode": "always_first_message",
 		"handoff": map[string]any{"on_request": true, "on_low_confidence": 0.5, "on_no_answer": true,
@@ -105,7 +105,7 @@ func (h *harness) setupAI(profile map[string]any) aiEnv {
 	s := &aiScript{}
 	s.answer(aiReply("Kargonuz yarın yola çıkıyor.", 0.9, "order_status"))
 	h.svc.ai.SetFakeScript(s.run)
-	return aiEnv{owner: owner, phoneID: phoneID, profileID: r.data()["id"].(string), providerID: fake["id"].(string), script: s}
+	return aiEnv{owner: owner, phoneID: phoneID, profileID: r.data()["id"].(string), script: s}
 }
 
 // say delivers a customer message and runs every resulting task.
@@ -442,10 +442,7 @@ func TestAIDisabledCompanyWideHandsOverNotSilently(t *testing.T) {
 	env := h.setupAI(nil)
 	h.say("wamid.d1", "Merhaba")
 	id := h.conversationOf(testCustomer)
-	r := h.do(call{method: "PUT", path: "/api/v1/ai/settings", token: env.owner, body: map[string]any{
-		"enabled": false, "default_provider_id": env.providerID, "default_model": "fake-small",
-		"disclosure":          map[string]any{"tr": "Yapay zekâ asistanı yanıtlıyor.", "en": "An AI assistant is answering."},
-		"data_sharing_notice": map[string]any{"tr": "", "en": ""}}})
+	r := h.do(call{method: "PUT", path: "/api/v1/ai/settings", token: env.owner, body: aiSettings(false, nil)})
 	h.expect(r, 200, "")
 	h.say("wamid.d2", "Orada mısınız?")
 	c := h.conversation(env.owner, id)
@@ -603,10 +600,7 @@ func TestAIDebounceAnswersABurstOnce(t *testing.T) {
 func TestAIRateGuardHandsOver(t *testing.T) {
 	h := newHarness(t)
 	env := h.setupAI(nil)
-	r := h.do(call{method: "PUT", path: "/api/v1/ai/settings", token: env.owner, body: map[string]any{
-		"enabled": true, "default_provider_id": env.providerID, "default_model": "fake-small", "max_replies_per_hour": 1,
-		"disclosure":          map[string]any{"tr": "Yapay zekâ asistanı yanıtlıyor.", "en": "An AI assistant is answering."},
-		"data_sharing_notice": map[string]any{"tr": "", "en": ""}}})
+	r := h.do(call{method: "PUT", path: "/api/v1/ai/settings", token: env.owner, body: aiSettings(true, map[string]any{"max_replies_per_hour": 1})})
 	h.expect(r, 200, "")
 	if r.data()["max_replies_per_hour"] != float64(1) {
 		t.Fatalf("settings: %s", r.raw)

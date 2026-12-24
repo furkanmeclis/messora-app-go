@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { dropFakePlatformAI, useFakePlatformAI } from './platform-ai';
 import { totp } from './totp';
 
 /**
@@ -82,7 +83,7 @@ test.beforeAll(async ({ browser }) => {
 test.afterAll(async () => {
     // Leave AI off and nothing of this run behind for later specs.
     sql(`DELETE FROM ai_profiles WHERE name = '${PROFILE}';
-         DELETE FROM ai_providers WHERE name = '${PROVIDER}';
+         ${dropFakePlatformAI(PROVIDER)}
          DELETE FROM settings WHERE key = 'ai';
          DELETE FROM whatsapp_accounts WHERE id = '${account}';`);
     await context?.close();
@@ -94,59 +95,64 @@ test.afterEach(() => {
 
 test('AI settings pages render', async () => {
     for (const [path, heading] of [
-        ['/settings/ai', 'Company AI settings'],
-        ['/settings/ai/providers', 'Providers'],
-        ['/settings/ai/models', 'Model catalogue'],
+        ['/settings/ai', 'AI'],
+        ['/settings/ai/usage', 'AI usage'],
         ['/ai-profiles', 'AI profiles'],
     ] as const) {
         const res = await page.goto(path);
         expect(res?.status(), path).toBeLessThan(400);
-        await expect(page.locator('main h1').first()).toBeVisible();
-        await expect(
-            page.getByRole('heading', { name: heading }).first(),
-        ).toBeVisible();
+        await expect(page.locator('main h1').first()).toHaveText(heading);
         await expect(page.getByText('Something went wrong')).toHaveCount(0);
+    }
+    // The pages where a company chose a provider and a model are gone.
+    for (const old of ['providers', 'models']) {
+        await page.goto(`/settings/ai/${old}`);
+        await expect(page).toHaveURL(/\/settings\/ai$/);
     }
 });
 
-test('connect the fake provider and refresh its models', async () => {
-    await page.goto('/settings/ai/providers');
-    await page.getByRole('button', { name: 'Add provider' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Connect an AI provider' });
-    await dialog.getByLabel('Provider').click();
-    await page.getByRole('option', { name: 'Fake (tests)' }).click();
-    await dialog.getByLabel('Name').fill(PROVIDER);
-    const key = `fake-e2e-${RUN}-key`;
-    await dialog.getByLabel('API key').fill(key);
-    await dialog.getByRole('button', { name: 'Connect' }).click();
-    await expect(dialog).toHaveCount(0);
-    const row = page
-        .getByTestId('ai-provider-row')
-        .filter({ hasText: PROVIDER });
-    await expect(row.getByTestId('ai-provider-status')).toHaveText('Working');
-    // Only the last four characters are ever shown.
-    await expect(row).toContainText(key.slice(-4));
-    await expect(page.getByText(key)).toHaveCount(0);
-
-    await row.getByRole('button', { name: 'Refresh models' }).click();
-    await expect(page.getByText('2 models in the catalogue.')).toBeVisible();
-    await page.goto('/settings/ai/models');
-    const model = page
-        .getByTestId('ai-model-row')
-        .filter({ hasText: 'fake-small' });
-    await expect(model).toBeVisible();
-    await expect(model).toContainText('No price');
+test('the owner chooses who changes the AI settings', async ({ browser }) => {
+    await useFakePlatformAI(browser, PROVIDER);
+    // An admin who was not chosen only reads.
+    await page.goto('/settings/ai');
+    await expect(page.getByTestId('ai-settings-readonly')).toBeVisible();
+    await expect(page.getByRole('switch', { name: 'AI is on' })).toBeDisabled();
+    await expect(
+        page
+            .getByTestId('ai-settings-editors')
+            .getByRole('checkbox', { name: ADMIN.name }),
+    ).toBeDisabled();
+    // The owner sees the same list with the boxes open.
+    sql(`UPDATE tenant_memberships SET role_id = (SELECT id FROM roles WHERE key = 'owner')
+         WHERE user_id = (SELECT id FROM users WHERE email = '${ADMIN.email}');`);
+    await expect
+        .poll(
+            async () => {
+                await page.reload();
+                return page.getByTestId('ai-settings-readonly').count();
+            },
+            { timeout: 60_000, intervals: [3_000] },
+        )
+        .toBe(0);
 });
 
-test('turn AI on with the fake model', async () => {
+test('turn AI on: no provider, model or price to choose', async () => {
     await page.goto('/settings/ai');
-    await page.getByRole('switch', { name: 'AI is on' }).click();
-    await page.getByRole('combobox', { name: 'Provider' }).click();
-    await page.getByRole('option', { name: PROVIDER, exact: false }).click();
-    await page.getByRole('combobox', { name: 'Model' }).click();
-    await page.getByRole('option', { name: /fake-small/ }).click();
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page.getByText('AI settings saved.')).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Model' })).toHaveCount(0);
+    await expect(page.getByRole('combobox', { name: 'Provider' })).toHaveCount(
+        0,
+    );
+    const on = page.getByRole('switch', { name: 'AI is on' });
+    if ((await on.getAttribute('aria-checked')) !== 'true') {
+        await on.click();
+        await page
+            .locator('section')
+            .filter({ has: on })
+            .getByRole('button', { name: 'Save', exact: true })
+            .click();
+        await expect(page.getByText('AI settings saved.')).toBeVisible();
+    }
+    await expect(page.locator('main')).not.toContainText('fake-small');
 });
 
 test('create a profile on a number and run the test console', async () => {
@@ -176,7 +182,8 @@ test('create a profile on a number and run the test console', async () => {
     await expect(consoleBox.getByTestId('ai-test-reply')).toHaveText(
         'Fake reply to: Do you ship to Izmir?',
     );
-    await expect(consoleBox.getByTestId('ai-test-result')).toContainText(
+    // The company never learns the model behind the answer.
+    await expect(consoleBox.getByTestId('ai-test-result')).not.toContainText(
         'fake-small',
     );
 

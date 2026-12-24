@@ -558,4 +558,15 @@ func TestTechProviderOnboardingAndRouting(t *testing.T) {
 	if len(h.meta.Subscribed(tpWABA3)) != 0 {
 		t.Fatal("Messora's app stayed subscribed to a deleted account")
 	}
+
+	// An own-app account whose token broke needs no disabling first: the
+	// workspace connects it again through Messora.
+	if _, err := h.owner.Exec(context.Background(), `UPDATE whatsapp_accounts SET status = 'error' WHERE waba_id = $1`, betaWABA); err != nil {
+		t.Fatal(err)
+	}
+	o = hb.onboard(ownerB, map[string]any{"code": hb.esSignup(betaWABA, betaPNID), "waba_id": betaWABA, "phone_number_id": betaPNID})
+	wantOnboarding(t, o, "completed", "done", "")
+	if tid, _ := h.route(betaWABA); tid != hb.tenantID {
+		t.Fatal("the reconnected account is not routed to B")
+	}
 }

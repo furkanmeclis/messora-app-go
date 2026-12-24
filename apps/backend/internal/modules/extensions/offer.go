@@ -225,20 +225,6 @@ func dependentsRefusal(key string, deps []string) error {
 	return e
 }
 
-// flagsOn reports whether the platform switches a built-in needs are on
-// (preflight F-18); without a switch reader every one is.
-func (s *Service) flagsOn(ctx context.Context, key string) bool {
-	if s.flag == nil {
-		return true
-	}
-	for _, f := range builtinFlags(key) {
-		if !s.flag(ctx, f) {
-			return false
-		}
-	}
-	return true
-}
-
 // invalidate drops the workspace's cached plan after its installations
 // changed (the extension states read them).
 func (s *Service) invalidate(ctx context.Context) {

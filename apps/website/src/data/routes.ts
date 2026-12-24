@@ -7,6 +7,8 @@
 import type { Lang, CoreLang } from './types';
 // @ts-ignore plain ES module shared with the server
 import { EXTRA, panelUrl } from '../../server/i18n.mjs';
+// @ts-ignore plain ES module shared with the server
+import { MARKET_PAGES } from '../../server/market-pages.mjs';
 
 type Paths = Record<Lang, string>;
 /** The Turkish and English path plus the /de, /fr, /it, /es paths derived from the English one. */
@@ -23,6 +25,7 @@ export const staticRoutes = {
   features: all('/features', '/en/features'),
   solutions: all('/solutions', '/en/solutions'),
   pricing: all('/pricing', '/en/pricing'),
+  market: all('/market', '/en/market'),
   security: all('/security', '/en/security'),
   guide: all('/what-is-whatsapp-business-api', '/en/what-is-whatsapp-business-api'),
   resources: all('/resources', '/en/resources'),
@@ -76,6 +79,10 @@ export const solutionPaths = {
   realestate: all('/solutions/real-estate', '/en/solutions/real-estate'),
   services: all('/solutions/service-businesses', '/en/solutions/service-businesses'),
 } satisfies Record<string, Paths>;
+
+/** Public Market pages, one per extension or package (server/market-pages.mjs). */
+export const marketPaths: Record<string, Paths> = Object.fromEntries(
+  Object.keys(MARKET_PAGES).map((slug) => [slug, all(`/market/${slug}`, `/en/market/${slug}`)]));
 
 /** Blog posts live at /blog/<file-name> (TR) and /en/blog/<file-name> (EN). */
 export const blogBase: Record<CoreLang, string> = { tr: '/blog', en: '/en/blog' };

@@ -118,7 +118,6 @@ var policies = map[string]Policy{
 	"webhook:deliver":              {Default, 10},
 	"webhook:cleanup":              {Default, periodicMaxRetry},
 	"channels:token_check":         {Default, periodicMaxRetry},
-	"ai:model_sync":                {AI, periodicMaxRetry},
 	// One AI turn of a conversation; it never sends twice (see
 	// conversations.HandleAIReply), so a few retries are safe.
 	"ai:reply": {AI, 3},
@@ -138,6 +137,8 @@ var policies = map[string]Policy{
 	// tick, so a retry only covers infrastructure errors).
 	TypePrivacyTick: {Default, periodicMaxRetry},
 	TypePrivacyRun:  {Bulk, 2},
+	// A purge a platform admin waits for; its outcome is on its row.
+	TypePrivacyPurge: {Default, 1},
 	// The referral programme's hourly tick (idempotent: every decision
 	// and grant re-checks its row under a lock).
 	TypeReferralsTick: {Default, periodicMaxRetry},
@@ -152,6 +153,8 @@ var policies = map[string]Policy{
 	TypeGoogleDataTick: {Bulk, 1},
 	// The companies' messages per day: the next run counts the same days.
 	TypeTenantActivity: {Bulk, 1},
+	// The published prices: what failed is read again by the next tick.
+	TypePriceCheck: {Bulk, 1},
 	// The sign_up events (every minute; each is claimed in its row and sent
 	// once): what failed is tried again by the next tick.
 	TypeGoogleSignupsTick: {Bulk, 1},

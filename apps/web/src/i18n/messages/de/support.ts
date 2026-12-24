@@ -92,6 +92,12 @@ const support: Messages['support'] = {
         internal: 'Interne Notiz',
         attachments: 'Anhänge',
     },
+    preview: {
+        previous: 'Vorheriges Bild',
+        next: 'Nächstes Bild',
+        download: 'Herunterladen',
+        newTab: 'In neuem Tab öffnen',
+    },
     events: {
         status: 'Status: {to}',
         priority: 'Priorität: {to}',
@@ -289,6 +295,17 @@ const support: Messages['support'] = {
         ticket: {
             company: 'Unternehmen',
             openCompany: 'Unternehmen öffnen',
+            sections: {
+                customer: 'Kunde',
+                handling: 'Anfrage',
+                sla: 'Antwortzeiten',
+                rating: 'Bewertung des Kunden',
+                conversation: 'Verlauf',
+                answer: 'Antwort schreiben',
+                duplicate: 'Doppelte Anfrage',
+                duplicateHint:
+                    'Ist dasselbe Anliegen in einer anderen Anfrage offen, führen Sie beide zusammen.',
+            },
             creator: 'Erstellt von',
             assignee: 'Zuständig',
             unassigned: 'Nicht zugewiesen',
@@ -347,6 +364,7 @@ const support: Messages['support'] = {
             tags: 'Tags',
             tagsHint: 'Durch Kommas getrennt',
             markReviewed: 'Als geprüft markieren',
+            markNew: 'Als neu markieren',
             anyRating: 'Alle Bewertungen',
             convert: 'In Anfrage umwandeln',
             converted: 'Anfrage erstellt',

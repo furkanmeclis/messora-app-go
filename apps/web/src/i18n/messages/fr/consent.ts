@@ -172,9 +172,6 @@ const consent: Messages['consent'] = {
     },
     settings: {
         tab: 'Abonnement et consentement',
-        title: 'Abonnement et consentement',
-        description:
-            'Qui peut recevoir quels messages, et comment les clients peuvent les arrêter ou les reprendre en vous écrivant.',
         hardTitle: 'Toujours bloqué',
         hardBody:
             'Les contacts désinscrits d’une catégorie, les clients qui ont arrêté votre marketing dans WhatsApp et les numéros auxquels Meta n’a pas pu distribuer ne reçoivent jamais ces messages. Les paramètres, l’API et les automatisations ne peuvent pas passer outre.',
@@ -189,9 +186,28 @@ const consent: Messages['consent'] = {
             blockHint:
                 'Seuls les contacts abonnés ou réabonnés reçoivent du marketing.',
         },
-        requestNote:
-            'Une demande de désinscription (une phrase comme « merci d’arrêter ») suspend le marketing vers ce contact jusqu’à ce qu’un agent confirme la désinscription ou annule la demande.',
-        keywordsTitle: 'Mots-clés',
+        steps: {
+            who: {
+                title: 'Qui reçoit les messages marketing ?',
+                description:
+                    'Les personnes qui ont accepté les reçoivent, celles qui se sont désinscrites non. Pour les autres, c’est vous qui décidez.',
+            },
+            stop: {
+                title: 'Comment un client se désinscrit-il ?',
+                description:
+                    'En vous écrivant. Les mots exacts agissent aussitôt ; votre équipe confirme les formules ambiguës.',
+            },
+            back: {
+                title: 'Comment revient-il ?',
+                description:
+                    'Un client désinscrit se réabonne en écrivant l’un de ces mots.',
+            },
+            reply: {
+                title: 'Que lui répond-on ?',
+                description:
+                    'La réponse automatique qui confirme son départ ou son retour.',
+            },
+        },
         keywordsDescription:
             'Les messages des clients sont comparés à ces listes. Majuscules, minuscules et accents sont ignorés ; jusqu’à 50 entrées par liste.',
         stop: 'Mots d’arrêt',
@@ -203,7 +219,6 @@ const consent: Messages['consent'] = {
         resume: 'Mots de réabonnement',
         resumeHint:
             'Un message correspondant exactement à l’un de ces mots réabonne le contact au marketing.',
-        confirmTitle: 'Réponses de confirmation',
         confirm: 'Répondre par une confirmation',
         confirmHint:
             'Après un mot d’arrêt ou de réabonnement, le contact reçoit cette réponse dans sa langue.',

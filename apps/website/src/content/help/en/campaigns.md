@@ -4,7 +4,7 @@ seoTitle: "Creating a WhatsApp campaign"
 description: "Send an approved template to a segment, group or tag with Messora's campaign wizard, schedule it, set up campaign protection and follow the results."
 category: "messaging"
 order: 2
-updated: 2026-12-16
+updated: 2026-12-23
 howto:
   name: "How to create a WhatsApp campaign in Messora"
   steps:
@@ -120,10 +120,11 @@ When protection pauses a campaign, its page shows which rule tripped. Resume the
 
 The **Analysis center** on the campaign's page shows what Meta reported and what Messora calculated side by side. Tabs: **Overview**, **Cost**, **Spam & quality**, **Breakdowns**, **Forecast vs actual** and **Reports**.
 
+- The **Overview** tab shows where messages drop off on the way from sent to replied.
 - Every figure names its source: **Meta** (delivery statuses, errors, pricing category) or **System calculation** (audience, replies, positive/negative reactions, opt-outs, forecasts).
 - A reply or opt-out is credited to the campaign that reached the contact last, within the attribution window (7 days by default).
 - Filter the recipients table by status, tag or group, tag the recipients you select, or open a follow-up campaign draft with them.
-- Export the recipient list as CSV or Excel, and get the campaign report as Excel or a one-page PDF. Large exports are downloaded from the **Reports** tab when ready.
+- Export the recipient list as CSV or Excel, and get the campaign report as Excel or as a PDF ready to print and share. Large exports are downloaded from the **Reports** tab when ready.
 
 Meta does not report which customer blocked or reported you, so the **Spam & quality** tab shows aggregate signals only.
 

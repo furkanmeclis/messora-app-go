@@ -149,10 +149,7 @@ func (h *Handler) ListConversationActivity(w http.ResponseWriter, r *http.Reques
 		items[i] = map[string]any{}
 		_ = json.Unmarshal(a.Data, &items[i])
 	}
-	if err := h.svc.hideRunErrors(r.Context(), items); err != nil {
-		h.fail(w, r, err)
-		return
-	}
+	hideRunErrors(items)
 	out := make([]api.ConversationActivity, len(rows))
 	for i, a := range rows {
 		out[i] = api.ConversationActivity{Id: a.ID, Kind: api.ConversationActivityKind(a.Kind), ActorType: api.ConversationActivityActorType(a.ActorType),

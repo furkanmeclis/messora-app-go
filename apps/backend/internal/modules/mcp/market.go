@@ -126,6 +126,31 @@ func (s *Service) unreadyPack(ctx context.Context, t *Tool, data json.RawMessage
 	return s.requiresInactive(ctx, ext.Name, ext.Offer.Requires)
 }
 
+// withoutIcons is the Market's answer without the extensions' icons: an
+// SVG's source says nothing to a model, and the in-panel assistant's
+// results are short enough that the icons cut the end off the list.
+func withoutIcons(data json.RawMessage) json.RawMessage {
+	const icon = "icon_svg"
+	var list []map[string]json.RawMessage
+	if json.Unmarshal(data, &list) == nil {
+		for _, x := range list {
+			delete(x, icon)
+		}
+		out, _ := json.Marshal(list)
+		return out
+	}
+	var one map[string]json.RawMessage
+	if json.Unmarshal(data, &one) != nil {
+		return data
+	}
+	if _, ok := one[icon]; !ok {
+		return data
+	}
+	delete(one, icon)
+	out, _ := json.Marshal(one)
+	return out
+}
+
 // requiresInactive refuses a content pack while an extension it requires
 // is not active in the workspace: the assistant installs only packs that
 // work at once. A plan that cannot be read refuses too.

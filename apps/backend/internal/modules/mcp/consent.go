@@ -201,6 +201,15 @@ func (s *Service) categoryInfo(p *principal.Principal, plan *entitlements.Plan, 
 		inPlan := plan == nil || plan.Has(entitlements.MCPServer) && c.InPlan(plan) &&
 			slices.ContainsFunc(s.o.Catalogue.Tools(), func(t *Tool) bool { return t.Category == k && !t.AssistantOnly && t.inPlan(plan) })
 		info := api.MCPCategoryInfo{Key: api.MCPCategory(k), InPlan: inPlan, Tools: n, ReadOnly: n == 0 || readOnly}
+		if ext := c.extension(); ext != "" {
+			info.Extension = &ext
+			if plan != nil {
+				if st := plan.Extension(ext); st != "" {
+					state := api.MCPCategoryInfoExtensionState(st)
+					info.ExtensionState = &state
+				}
+			}
+		}
 		if len(together) > 0 {
 			info.Together = &together
 		}

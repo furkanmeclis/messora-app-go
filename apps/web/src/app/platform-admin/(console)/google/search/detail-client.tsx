@@ -14,19 +14,12 @@ import {
 } from '@/components/ui/empty';
 import { useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
-import {
-    Metrics,
-    RangeBar,
-    RankCard,
-    SyncInfo,
-    TrendChart,
-} from '../google-ui';
+import { Metrics, RangeBar, SyncInfo, TrendChart } from '../google-ui';
+import { Breakdowns } from '../breakdown';
 import {
     CHARTED,
-    CountriesDevices,
-    PageLink,
-    QueryLink,
     useSearchFigures,
+    useSearchTables,
     type Charted,
 } from './results-client';
 
@@ -46,6 +39,7 @@ export function DetailClient({ data, last }: { data: Data; last: string }) {
         data.previous,
     );
     const range = { from: data.from, to: data.to };
+    const tables = useSearchTables({ site: data.site, range, columns });
     const label = t(`google.search.${metric}`);
     const isQuery = data.kind === 'query';
     const empty = (icon: React.ReactNode, title: string, text: string) => (
@@ -125,43 +119,23 @@ export function DetailClient({ data, last }: { data: Data; last: string }) {
                                 : undefined
                         }
                     />
-                    <div className="grid gap-6 xl:grid-cols-2">
-                        {isQuery ? (
-                            <RankCard
-                                title={t('google.search.detail.rankingPages')}
-                                nameHeader={t('google.search.page')}
-                                rows={data.pages}
-                                name={(r) => r.key}
-                                label={(r) => (
-                                    <PageLink
-                                        url={r.key}
-                                        site={data.site}
-                                        range={range}
-                                    />
-                                )}
-                                columns={columns}
-                                testId="google-pages"
-                            />
-                        ) : (
-                            <RankCard
-                                title={t('google.search.detail.queries')}
-                                nameHeader={t('google.search.query')}
-                                rows={data.queries}
-                                name={(r) => r.key}
-                                label={(r) => (
-                                    <QueryLink query={r.key} range={range} />
-                                )}
-                                columns={columns}
-                                note={t('google.search.hidden')}
-                                testId="google-queries"
-                            />
-                        )}
-                        <CountriesDevices
-                            countries={data.countries}
-                            devices={data.devices}
-                            columns={columns}
-                        />
-                    </div>
+                    <Breakdowns
+                        items={[
+                            isQuery
+                                ? {
+                                      ...tables.pages(data.pages),
+                                      title: t(
+                                          'google.search.detail.rankingPages',
+                                      ),
+                                  }
+                                : {
+                                      ...tables.queries(data.queries),
+                                      title: t('google.search.detail.queries'),
+                                  },
+                            tables.countries(data.countries),
+                            tables.devices(data.devices),
+                        ]}
+                    />
                 </>
             )}
         </>

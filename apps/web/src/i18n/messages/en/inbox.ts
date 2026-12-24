@@ -40,6 +40,14 @@ const inbox = {
         windowOpen: 'Window open',
         windowClosing: 'Window closing',
         windowClosed: 'Window closed',
+        button: 'Filters',
+        clear: 'Clear filters',
+        remove: 'Remove filter: {name}',
+        any: 'Any',
+        anyStatus: 'Open and closed',
+        onlyUnread: 'Only unread',
+        department: 'Department',
+        anyDepartment: 'Every department',
     },
     list: {
         empty: 'No conversations',
@@ -48,6 +56,7 @@ const inbox = {
         unread: '{count} unread',
         assignedTo: 'Assigned to {name}',
         loadMore: 'Load more',
+        noMatch: 'No conversation matches.',
     },
     disconnected: {
         title: 'WhatsApp is disconnected',
@@ -161,6 +170,11 @@ const inbox = {
             'No approved templates. Sync templates in the channel settings.',
         chooseTemplate: 'Choose a template',
         sendTemplate: 'Send template',
+        fillIn: 'Fill in',
+        templateFor:
+            'To {name}. The preview shows the message as it will arrive.',
+        missing:
+            'This customer has no value for: {fields}. Type a text instead, or fill in “If empty”.',
     },
     panel: {
         customer: 'Customer',
@@ -188,6 +202,8 @@ const inbox = {
         byCustomer: 'by a customer message',
         by: 'by {name}',
         apiKey: 'an API key',
+        title: 'Conversation details',
+        toggle: 'Show or hide details',
     },
     toast: {
         assigned: 'Conversation assigned.',
@@ -330,6 +346,7 @@ const inbox = {
                 'The AI’s value for {field} did not fit and was not stored.',
             field_kept: 'The AI kept the existing value of {field}.',
             by: '{name}',
+            messages_sent: '1 message sent|{count} messages sent',
         },
         run: {
             status: {
@@ -361,6 +378,12 @@ const inbox = {
             contactOff: 'AI disabled for the contact.',
             contactOn: 'AI allowed for the contact.',
         },
+    },
+    tickets: {
+        open: '1 ticket|{count} tickets',
+        none: 'No ticket yet',
+        noneHint: 'Open one when this request needs follow-up.',
+        subjectHint: 'What needs to be done?',
     },
 };
 export default inbox;

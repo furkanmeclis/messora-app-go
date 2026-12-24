@@ -13,6 +13,24 @@ export const PARTNER_APPLICATION_STATUSES = [
 export type PartnerApplicationStatus =
     (typeof PARTNER_APPLICATION_STATUSES)[number];
 
+/**
+ * Where a link to the applications' old address goes: /providers?id= and
+ * ?status= meant the applications, now a page of their own. Null: the
+ * address means the providers themselves.
+ */
+export function applicationsPath(
+    sp: Record<string, string | string[] | undefined>,
+): string | null {
+    const q = new URLSearchParams();
+    for (const k of ['id', 'status', 'q']) {
+        const v = sp[k];
+        if (typeof v === 'string' && v) q.set(k, v);
+    }
+    return q.has('id') || q.has('status')
+        ? `/providers/applications?${q}`
+        : null;
+}
+
 /** The plans an application can be approved with: active ones that
  * include the partner feature and the public API (providers work through
  * API keys). */

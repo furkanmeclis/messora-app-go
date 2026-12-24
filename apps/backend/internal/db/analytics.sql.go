@@ -78,69 +78,34 @@ func (q *Queries) ActiveCampaignsOfAccount(ctx context.Context, accountID uuid.U
 	return items, nil
 }
 
-const campaignAICost = `-- name: CampaignAICost :many
-SELECT (CASE WHEN provider_kind <> '' AND key_source IS DISTINCT FROM 'platform' THEN coalesce(currency, 'USD') ELSE 'USD' END)::text AS currency,
-       coalesce(sum(cost) FILTER (WHERE provider_kind <> '' AND key_source IS DISTINCT FROM 'platform'), 0)::text AS cost,
-       coalesce(sum(credits) FILTER (WHERE key_source = 'platform'), 0)::bigint AS credits,
-       count(*) FILTER (WHERE provider_kind <> '' AND key_source IS DISTINCT FROM 'platform')::bigint AS own_requests,
+const campaignAICost = `-- name: CampaignAICost :one
+SELECT coalesce(sum(credits), 0)::bigint AS credits,
        count(*)::bigint AS requests,
        count(*) FILTER (WHERE status = 'error')::bigint AS failed,
-       coalesce(sum(input_tokens) FILTER (WHERE provider_kind <> '' AND key_source IS DISTINCT FROM 'platform'), 0)::bigint AS input_tokens,
-       coalesce(sum(output_tokens) FILTER (WHERE provider_kind <> '' AND key_source IS DISTINCT FROM 'platform'), 0)::bigint AS output_tokens,
-       coalesce(sum(cached_tokens) FILTER (WHERE provider_kind <> '' AND key_source IS DISTINCT FROM 'platform'), 0)::bigint AS cached_tokens,
        count(DISTINCT conversation_id)::bigint AS conversations
-FROM ai_usage WHERE campaign_id = $1 GROUP BY 1 ORDER BY 1
+FROM ai_usage WHERE campaign_id = $1
 `
 
 type CampaignAICostRow struct {
-	Currency      string
-	Cost          string
 	Credits       int64
-	OwnRequests   int64
 	Requests      int64
 	Failed        int64
-	InputTokens   int64
-	OutputTokens  int64
-	CachedTokens  int64
 	Conversations int64
 }
 
 // AI usage attributed to the campaign (ai_usage.campaign_id: each request
-// belongs to one campaign or none, docs/AI.md "Campaign attribution"), by
-// currency. Requests without a price (currency NULL) are counted under
-// USD with no cost, like the AI usage page does. Tokens and cost are those
-// of calls with the company's own keys (own_requests) only; calls with
-// Messora's keys count under USD with their credits (millicredits), so that
-// companies cannot work out the model.
-func (q *Queries) CampaignAICost(ctx context.Context, campaignID *uuid.UUID) ([]CampaignAICostRow, error) {
-	rows, err := q.db.Query(ctx, campaignAICost, campaignID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []CampaignAICostRow{}
-	for rows.Next() {
-		var i CampaignAICostRow
-		if err := rows.Scan(
-			&i.Currency,
-			&i.Cost,
-			&i.Credits,
-			&i.OwnRequests,
-			&i.Requests,
-			&i.Failed,
-			&i.InputTokens,
-			&i.OutputTokens,
-			&i.CachedTokens,
-			&i.Conversations,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
+// belongs to one campaign or none, docs/AI.md "Campaign attribution"):
+// requests and AI credits (millicredits), never the model, tokens or cost.
+func (q *Queries) CampaignAICost(ctx context.Context, campaignID *uuid.UUID) (CampaignAICostRow, error) {
+	row := q.db.QueryRow(ctx, campaignAICost, campaignID)
+	var i CampaignAICostRow
+	err := row.Scan(
+		&i.Credits,
+		&i.Requests,
+		&i.Failed,
+		&i.Conversations,
+	)
+	return i, err
 }
 
 const campaignAccountEvents = `-- name: CampaignAccountEvents :many

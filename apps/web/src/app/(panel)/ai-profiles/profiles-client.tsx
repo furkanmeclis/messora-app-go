@@ -15,7 +15,6 @@ import {
     EmptyTitle,
 } from '@/components/ui/empty';
 import { useT } from '@/i18n/client';
-import { profileModel } from '@/lib/ai-model';
 import type { Schemas } from '@/lib/types';
 import { deleteProfileAction } from './actions';
 import { HelpLink } from '@/components/help-link';
@@ -25,27 +24,15 @@ type Profile = Schemas['AIProfile'];
 /** AI profiles; a row opens the full-page editor. */
 export function ProfilesTable({
     profiles,
-    providers,
-    settings,
     canManage,
 }: {
     profiles: Profile[];
-    providers: Schemas['AIProvider'][];
-    settings: Schemas['AISettings'];
     canManage: boolean;
 }) {
     const t = useT();
     const router = useRouter();
     const ask = useConfirm();
     const [, start] = useTransition();
-    const model = (p: Profile) => {
-        const m = profileModel(providers, p, settings);
-        if (!m) return t('ai.system.name');
-        return m.source === 'default'
-            ? `${t('ai.profiles.companyDefault')} (${m.label})`
-            : m.label;
-    };
-
     const remove = async (p: Profile) => {
         const ok = await ask({
             title: t('ai.profiles.deleteTitle', { name: p.name }),
@@ -121,15 +108,6 @@ export function ProfilesTable({
                                     {t('ai.profiles.noNumber')}
                                 </span>
                             )}
-                        </span>
-                    ),
-                },
-                {
-                    id: 'model',
-                    header: t('ai.profiles.columns.model'),
-                    cell: (p) => (
-                        <span className="text-sm text-muted-foreground">
-                            {model(p)}
                         </span>
                     ),
                 },

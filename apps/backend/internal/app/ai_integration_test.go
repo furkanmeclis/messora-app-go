@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai/aitest"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/departments"
@@ -52,110 +54,96 @@ func (h *harness) useAIEmulator() *aitest.Server {
 	return emu
 }
 
-func (h *harness) aiProvider(token, kind, name, key string) map[string]any {
+// platformAI stores Messora's fake key and makes model the default every
+// company uses; it returns the key's id.
+func (h *harness) platformAI(model string) string {
 	h.t.Helper()
-	r := h.do(call{method: "POST", path: "/api/v1/ai/providers", token: token, body: map[string]any{"kind": kind, "name": name, "api_key": key}})
+	r := h.adminDo(call{method: "POST", path: "/ai-providers", body: map[string]any{"kind": "fake", "name": "Messora fake", "api_key": aiKey}})
 	h.expect(r, 201, "")
-	if strings.Contains(string(r.raw), key) {
-		h.t.Fatalf("create response contains the key: %s", r.raw)
-	}
-	return r.data()
+	id := r.data()["id"].(string)
+	h.expect(h.adminDo(call{method: "PATCH", path: "/ai-settings", body: map[string]any{"default_provider_id": id, "default_model": model}}), 200, "")
+	return id
 }
 
-// enableAI turns AI on with an own connection ("" = Messora AI).
-func (h *harness) enableAI(token, providerID, model string) {
-	h.t.Helper()
-	var provider any
-	if providerID != "" {
-		provider = providerID
-	}
-	r := h.do(call{method: "PUT", path: "/api/v1/ai/settings", token: token, body: map[string]any{
-		"enabled": true, "default_provider_id": provider, "default_model": model,
+// aiSettings is the body of PUT /ai/settings with changes on top.
+func aiSettings(enabled bool, changes map[string]any) map[string]any {
+	body := map[string]any{"enabled": enabled,
 		"disclosure":          map[string]any{"tr": "Yapay zekâ asistanı yanıtlıyor.", "en": "An AI assistant is answering."},
-		"data_sharing_notice": map[string]any{"tr": "", "en": ""}}})
-	h.expect(r, 200, "")
+		"data_sharing_notice": map[string]any{"tr": "", "en": ""}}
+	for k, v := range changes {
+		body[k] = v
+	}
+	return body
+}
+
+// enableAI turns AI on for the company.
+func (h *harness) enableAI(token string) {
+	h.t.Helper()
+	h.expect(h.do(call{method: "PUT", path: "/api/v1/ai/settings", token: token, body: aiSettings(true, nil)}), 200, "")
 }
 
 func TestAIProvidersNeverLeakTheKey(t *testing.T) {
 	h := newHarness(t)
-	emu := h.useAIEmulator()
-	owner, _ := h.setupOwner()
+	h.useAIEmulator()
 	if err := ai.EnsureSeed(h.ctx(), h.owner); err != nil {
 		t.Fatal(err)
 	}
-
 	ids := map[string]string{}
-	for _, kind := range []string{"openai", "anthropic", "gemini", "deepseek"} {
-		p := h.aiProvider(owner, kind, "My "+kind, aiKey)
-		if p["status"] != "ok" || p["key_last4"] != aiKey[len(aiKey)-4:] || p["checked_at"] == nil {
-			t.Fatalf("%s: %v", kind, p)
-		}
-		if _, has := p["api_key"]; has {
-			t.Fatal("api_key returned")
+	want := map[string]float64{"openai": 2, "anthropic": 2, "gemini": 1}
+	for kind, models := range want {
+		r := h.adminDo(call{method: "POST", path: "/ai-providers", body: map[string]any{"kind": kind, "name": "My " + kind, "api_key": aiKey}})
+		h.expect(r, 201, "")
+		p := r.data()
+		if p["status"] != "ok" || p["key_last4"] != aiKey[len(aiKey)-4:] || p["checked_at"] == nil || p["model_count"] != models || strings.Contains(string(r.raw), aiKey) {
+			t.Fatalf("%s: %s", kind, r.raw)
 		}
 		ids[kind] = p["id"].(string)
 	}
-	r := h.do(call{method: "GET", path: "/api/v1/ai/providers", token: owner})
+	r := h.adminDo(call{method: "GET", path: "/ai-providers"})
 	h.expect(r, 200, "")
-	if len(r.list()) != 4 || strings.Contains(string(r.raw), aiKey) {
+	if len(r.list()) != 3 || strings.Contains(string(r.raw), aiKey) {
 		t.Fatalf("list: %s", r.raw)
 	}
+	rows := func(sql string, args ...any) (n int) {
+		t.Helper()
+		if err := h.owner.QueryRow(h.ctx(), sql, args...).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
 	// Sealed at rest: the key is not in the row in any form.
-	if n := h.count(`SELECT count(*) FROM ai_providers WHERE position($1::bytea IN api_key_enc) > 0 OR name LIKE '%' || $2 || '%'`, []byte(aiKey), aiKey); n != 0 {
+	if n := rows(`SELECT count(*) FROM platform_ai_providers WHERE position($1::bytea IN api_key_enc) > 0 OR name LIKE '%' || $2 || '%'`, []byte(aiKey), aiKey); n != 0 {
 		t.Fatal("key stored in clear")
 	}
-
 	// Rotating to a wrong key is checked at once; nothing leaks.
 	wrong := "sk-wrong-key-abcdefghijklmnop"
-	r = h.do(call{method: "PATCH", path: "/api/v1/ai/providers/" + ids["openai"], token: owner, body: map[string]any{"api_key": wrong}})
+	r = h.adminDo(call{method: "PATCH", path: "/ai-providers/" + ids["openai"], body: map[string]any{"api_key": wrong}})
 	h.expect(r, 200, "")
 	if r.data()["status"] != "invalid" || r.data()["key_last4"] != "mnop" || strings.Contains(string(r.raw), wrong) {
 		t.Fatalf("rotate: %s", r.raw)
 	}
-	r = h.do(call{method: "PATCH", path: "/api/v1/ai/providers/" + ids["openai"], token: owner, body: map[string]any{"api_key": aiKey, "name": "OpenAI"}})
+	r = h.adminDo(call{method: "PATCH", path: "/ai-providers/" + ids["openai"], body: map[string]any{"api_key": aiKey, "name": "OpenAI"}})
 	h.expect(r, 200, "")
 	if r.data()["status"] != "ok" || r.data()["name"] != "OpenAI" {
 		t.Fatalf("rotate back: %s", r.raw)
 	}
-	// DeepSeek without balance.
-	emu.Balance = false
-	r = h.do(call{method: "POST", path: "/api/v1/ai/providers/" + ids["deepseek"] + "/check", token: owner})
-	h.expect(r, 200, "")
-	if r.data()["status"] != "no_balance" {
-		t.Fatalf("balance: %s", r.raw)
-	}
-	emu.Balance = true
+	// Custom endpoints only for OpenAI-compatible keys, https only.
+	h.expect(h.adminDo(call{method: "PATCH", path: "/ai-providers/" + ids["anthropic"], body: map[string]any{"base_url": "https://proxy.example.com"}}), 422, "VALIDATION_ERROR")
+	h.expect(h.adminDo(call{method: "PATCH", path: "/ai-providers/" + ids["openai"], body: map[string]any{"base_url": "http://api.example.com"}}), 422, "VALIDATION_ERROR")
 
-	// Custom endpoints: https only and only for DeepSeek / OpenAI-compatible.
-	h.expect(h.do(call{method: "PATCH", path: "/api/v1/ai/providers/" + ids["deepseek"], token: owner,
-		body: map[string]any{"base_url": "http://api.deepseek.com"}}), 422, "VALIDATION_ERROR")
-	h.expect(h.do(call{method: "PATCH", path: "/api/v1/ai/providers/" + ids["anthropic"], token: owner,
-		body: map[string]any{"base_url": "https://proxy.example.com"}}), 422, "VALIDATION_ERROR")
-	h.expect(h.do(call{method: "POST", path: "/api/v1/ai/providers", token: owner,
-		body: map[string]any{"kind": "openai", "name": "OpenAI", "api_key": aiKey}}), 422, "VALIDATION_ERROR") // duplicate name
-
-	// Model sync from the emulated list endpoints.
-	want := map[string]float64{"openai": 2, "anthropic": 2, "gemini": 1, "deepseek": 2}
-	for kind, id := range ids {
-		r = h.do(call{method: "POST", path: "/api/v1/ai/providers/" + id + "/sync", token: owner})
-		h.expect(r, 200, "")
-		if r.data()["models"] != want[kind] {
-			t.Fatalf("%s sync: %s", kind, r.raw)
-		}
-	}
-	r = h.do(call{method: "GET", path: "/api/v1/ai/models", token: owner})
+	// The model catalogue from the emulated list endpoints.
+	r = h.adminDo(call{method: "GET", path: "/ai-settings"})
 	h.expect(r, 200, "")
 	models := map[string]map[string]any{}
-	for _, m := range r.list() {
+	for _, m := range r.data()["models"].([]any) {
 		mm := m.(map[string]any)
 		models[mm["model_id"].(string)] = mm
 	}
-	if len(models) != 7 {
+	if len(models) != 5 {
 		t.Fatalf("models: %s", r.raw)
 	}
 	opus := models["claude-opus-5-5"]
-	caps := opus["capabilities"].(map[string]any)
-	if opus["context_window"] != float64(1000000) || caps["tools"] != true || caps["vision"] != true {
+	if caps := opus["capabilities"].(map[string]any); opus["context_window"] != float64(1000000) || caps["tools"] != true || caps["vision"] != true {
 		t.Fatalf("opus: %v", opus)
 	}
 	// OpenAI reports nothing: unknown stays null.
@@ -163,26 +151,22 @@ func TestAIProvidersNeverLeakTheKey(t *testing.T) {
 		t.Fatalf("gpt: %v", gpt)
 	}
 	price := models["gpt-6.2-sol"]["price"].(map[string]any)
-	if price["input"] != "2" || price["output"] != "10" || price["confirmed"] != false || price["source"] != "seed" {
+	if price["input"] != "2" || price["output"] != "10" || price["confirmed"] != false || price["source"] != "seed" || models["claude-haiku-5-5"]["price"] == nil {
 		t.Fatalf("seed price: %v", price)
-	}
-	if models["claude-haiku-5-5"]["price"] == nil || models["deepseek-v4-pro"]["price"] != nil {
-		t.Fatal("price matching")
 	}
 
 	// The audit trail records every change without the key.
-	if n := h.count(`SELECT count(*) FROM audit_logs WHERE action LIKE 'ai.provider.%'`); n != 6 {
+	if n := rows(`SELECT count(*) FROM platform_audit_logs WHERE action LIKE 'platform.ai_provider_%'`); n != 5 {
 		t.Fatalf("audit rows = %d", n)
 	}
-	if n := h.count(`SELECT count(*) FROM audit_logs WHERE changes::text LIKE '%' || $1 || '%' OR changes::text LIKE '%' || $2 || '%'`, aiKey, wrong); n != 0 {
+	if n := rows(`SELECT count(*) FROM platform_audit_logs WHERE changes::text LIKE '%' || $1 || '%' OR changes::text LIKE '%' || $2 || '%'`, aiKey, wrong); n != 0 {
 		t.Fatal("key in the audit log")
 	}
-
-	h.expect(h.do(call{method: "DELETE", path: "/api/v1/ai/providers/" + ids["gemini"], token: owner}), 204, "")
-	if n := h.count(`SELECT count(*) FROM ai_models WHERE model_id = 'gemini-4-hydrogen'`); n != 0 {
+	h.expect(h.adminDo(call{method: "DELETE", path: "/ai-providers/" + ids["gemini"]}), 204, "")
+	if n := rows(`SELECT count(*) FROM platform_ai_models WHERE model_id = 'gemini-4-hydrogen'`); n != 0 {
 		t.Fatal("models of a deleted provider remain")
 	}
-	h.expect(h.do(call{method: "DELETE", path: "/api/v1/ai/providers/" + ids["gemini"], token: owner}), 404, "NOT_FOUND")
+	h.expect(h.adminDo(call{method: "DELETE", path: "/ai-providers/" + ids["gemini"]}), 404, "NOT_FOUND")
 }
 
 func TestAIProfilesSettingsAndTestConsole(t *testing.T) {
@@ -192,12 +176,14 @@ func TestAIProfilesSettingsAndTestConsole(t *testing.T) {
 	if err := ai.EnsureSeed(h.ctx(), h.owner); err != nil {
 		t.Fatal(err)
 	}
-	fake := h.aiProvider(owner, "fake", "Fake", "fake-key-for-tests")
-	openai := h.aiProvider(owner, "openai", "OpenAI", aiKey)
+	h.platformAI("fake-small")
+	o := h.adminDo(call{method: "POST", path: "/ai-providers", body: map[string]any{"kind": "openai", "name": "OpenAI", "api_key": aiKey}})
+	h.expect(o, 201, "")
+	openai := o.data()["id"]
 
 	r := h.do(call{method: "GET", path: "/api/v1/ai/settings", token: owner})
 	h.expect(r, 200, "")
-	if r.data()["enabled"] != false || r.data()["fake_provider_available"] != true {
+	if r.data()["enabled"] != false || r.data()["system_ai_available"] != true || r.data()["can_edit"] != true {
 		t.Fatalf("defaults: %s", r.raw)
 	}
 
@@ -237,7 +223,7 @@ func TestAIProfilesSettingsAndTestConsole(t *testing.T) {
 		t.Fatalf("disabled call rows = %d", n)
 	}
 
-	h.enableAI(owner, fake["id"].(string), "fake-small")
+	h.enableAI(owner)
 	var seen ai.Request
 	h.svc.ai.SetFakeScript(func(_ context.Context, req ai.Request) (ai.Response, error) {
 		seen = req
@@ -248,7 +234,7 @@ func TestAIProfilesSettingsAndTestConsole(t *testing.T) {
 	r = h.do(call{method: "POST", path: "/api/v1/ai/profiles/" + pid + "/test", token: owner, body: map[string]any{"messages": msgs, "language": "tr"}})
 	h.expect(r, 200, "")
 	rep := r.data()["reply"].(map[string]any)
-	if rep["reply"] != "Tabii!" || rep["intent"] != "pricing" || r.data()["model"] != "fake-small" || r.data()["cost"] != nil {
+	if rep["reply"] != "Tabii!" || rep["intent"] != "pricing" || r.data()["credits"] != float64(5) {
 		t.Fatalf("test console: %s", r.raw)
 	}
 	if !strings.Contains(r.data()["instructions"].(string), "Sen Acme'nin satış asistanısın.") || !strings.Contains(seen.System, "E-posta") {
@@ -263,7 +249,8 @@ func TestAIProfilesSettingsAndTestConsole(t *testing.T) {
 		t.Fatal("reply schema missing")
 	}
 
-	// A price for the fake models makes the cost appear.
+	// A price for the fake models: the cost is recorded, the company reads
+	// credits.
 	today := time.Now().UTC().Format(time.DateOnly)
 	r = h.adminDo(call{method: "POST", path: "/ai-prices", body: map[string]any{"provider_kind": "fake", "model_pattern": "fake-*",
 		"input": "1", "output": "2", "effective_from": today}})
@@ -274,8 +261,8 @@ func TestAIProfilesSettingsAndTestConsole(t *testing.T) {
 	fakePrice := r.data()["id"].(string)
 	r = h.do(call{method: "POST", path: "/api/v1/ai/profiles/" + pid + "/test", token: owner, body: map[string]any{"messages": msgs}})
 	h.expect(r, 200, "")
-	if r.data()["cost"] != "0.002" || r.data()["currency"] != "USD" { // 1000×1/1M + 500×2/1M
-		t.Fatalf("cost: %s", r.raw)
+	if r.data()["credits"] != float64(2) { // 1000×1/1M + 500×2/1M = 0.002 USD
+		t.Fatalf("credits: %s", r.raw)
 	}
 	// Editing the price never changes recorded costs.
 	h.expect(h.adminDo(call{method: "PATCH", path: "/ai-prices/" + fakePrice, body: map[string]any{"input": "100"}}), 200, "")
@@ -283,14 +270,12 @@ func TestAIProfilesSettingsAndTestConsole(t *testing.T) {
 		t.Fatalf("recorded cost changed (%d)", n)
 	}
 
-	// The profile's provider override with an emulated OpenAI: cost from the seeded price.
-	r = h.do(call{method: "PUT", path: "/api/v1/ai/profiles/" + pid, token: owner, body: map[string]any{"name": "Satış", "phone_number_id": phoneID,
-		"provider_id": openai["id"], "model": "gpt-6.2-sol"}})
-	h.expect(r, 200, "")
+	// Messora switches to an emulated OpenAI: cost from the seeded price.
+	h.expect(h.adminDo(call{method: "PATCH", path: "/ai-settings", body: map[string]any{"default_provider_id": openai, "default_model": "gpt-6.2-sol"}}), 200, "")
 	r = h.do(call{method: "POST", path: "/api/v1/ai/profiles/" + pid + "/test", token: owner, body: map[string]any{"messages": msgs}})
 	h.expect(r, 200, "")
 	// usage: 1000 input + 200 cached + 100 output → 0.002 + 0.00002 + 0.001
-	if r.data()["cost"] != "0.00302" || r.data()["reply"].(map[string]any)["intent"] != "greeting" || r.data()["provider_name"] != "OpenAI" {
+	if r.data()["credits"] != 3.02 || r.data()["reply"].(map[string]any)["intent"] != "greeting" {
 		t.Fatalf("openai test: %s", r.raw)
 	}
 	if req, _ := emu.Last("openai", "/responses"); !strings.Contains(string(req.Body), `"store":false`) || strings.Contains(string(req.Body), aiKey) {
@@ -316,11 +301,12 @@ func TestAIProfilesSettingsAndTestConsole(t *testing.T) {
 	}
 
 	// Turning AI off stops everything again.
-	r = h.do(call{method: "PUT", path: "/api/v1/ai/settings", token: owner, body: map[string]any{"enabled": false, "default_provider_id": nil,
-		"default_model": "", "disclosure": map[string]any{"tr": "x", "en": ""}, "data_sharing_notice": map[string]any{"tr": "", "en": ""}}})
+	r = h.do(call{method: "PUT", path: "/api/v1/ai/settings", token: owner, body: aiSettings(false, nil)})
 	h.expect(r, 200, "")
 	h.expect(h.do(call{method: "POST", path: "/api/v1/ai/profiles/" + pid + "/test", token: owner, body: map[string]any{"messages": msgs}}), 409, "AI_DISABLED")
-	if n := h.count(`SELECT count(*) FROM audit_logs WHERE action IN ('ai.settings.update', 'ai.profile.create', 'ai.profile.update')`); n < 5 {
+	// Two profiles created, AI turned on and off; switching the model was the
+	// platform's change, not the company's.
+	if n := h.count(`SELECT count(*) FROM audit_logs WHERE action IN ('ai.settings.update', 'ai.profile.create', 'ai.profile.update')`); n != 4 {
 		t.Fatalf("audit rows = %d", n)
 	}
 	// Prices are platform data: the platform's audit trail has them.
@@ -341,28 +327,11 @@ func TestAIProfilesSettingsAndTestConsole(t *testing.T) {
 func TestAIPricesConfirmImportAndSeedOnce(t *testing.T) {
 	h := newHarness(t)
 	h.useAIEmulator()
-	owner, _ := h.setupOwner()
 	ctx := h.ctx()
 	if err := ai.EnsureSeed(ctx, h.owner); err != nil {
 		t.Fatal(err)
 	}
-	// A company sees the prices of the kinds it has own connections of.
-	r := h.do(call{method: "GET", path: "/api/v1/ai/prices", token: owner})
-	h.expect(r, 200, "")
-	if len(r.list()) != 0 {
-		t.Fatalf("prices without an own connection: %s", r.raw)
-	}
-	h.aiProvider(owner, "deepseek", "DS", aiKey)
-	r = h.do(call{method: "GET", path: "/api/v1/ai/prices", token: owner})
-	for _, p := range r.list() {
-		if p.(map[string]any)["provider_kind"] != "deepseek" {
-			t.Fatalf("a price of another provider: %v", p)
-		}
-	}
-	if len(r.list()) == 0 {
-		t.Fatal("no prices of the own connection's kind")
-	}
-	r = h.adminDo(call{method: "GET", path: "/ai-prices"})
+	r := h.adminDo(call{method: "GET", path: "/ai-prices"})
 	h.expect(r, 200, "")
 	if len(r.list()) != 7 {
 		t.Fatalf("seed: %s", r.raw)
@@ -445,21 +414,18 @@ func TestAIPermissionMatrix(t *testing.T) {
 	agent, _ := h.invite(owner, "agent@example.com", "agent")
 	manager, _ := h.invite(owner, "manager@example.com", "manager")
 	admin, _ := h.invite(owner, "admin@example.com", "admin")
-	p := h.aiProvider(admin, "fake", "Fake", "fake-key-for-tests")
+	h.platformAI("fake-small")
 	r := h.do(call{method: "POST", path: "/api/v1/ai/profiles", token: admin, body: map[string]any{"name": "P"}})
 	h.expect(r, 201, "")
 	prof := r.data()["id"].(string)
 
 	reads := []call{
-		{method: "GET", path: "/api/v1/ai/settings"}, {method: "GET", path: "/api/v1/ai/providers"}, {method: "GET", path: "/api/v1/ai/models"},
-		{method: "GET", path: "/api/v1/ai/prices"}, {method: "GET", path: "/api/v1/ai/profiles"}, {method: "GET", path: "/api/v1/ai/profiles/" + prof},
+		{method: "GET", path: "/api/v1/ai/settings"}, {method: "GET", path: "/api/v1/ai/settings/editors"},
+		{method: "GET", path: "/api/v1/ai/profiles"}, {method: "GET", path: "/api/v1/ai/profiles/" + prof},
 	}
 	writes := []call{
-		{method: "PUT", path: "/api/v1/ai/settings", body: map[string]any{"enabled": true, "default_provider_id": nil, "default_model": "",
-			"disclosure": map[string]any{"tr": "x", "en": "y"}, "data_sharing_notice": map[string]any{"tr": "", "en": ""}}},
-		{method: "POST", path: "/api/v1/ai/providers", body: map[string]any{"kind": "fake", "name": "Other", "api_key": "fake-key-2-for-tests"}},
-		{method: "PATCH", path: "/api/v1/ai/providers/" + p["id"].(string), body: map[string]any{"name": "Renamed"}},
-		{method: "POST", path: "/api/v1/ai/providers/" + p["id"].(string) + "/check"},
+		{method: "PUT", path: "/api/v1/ai/settings", body: aiSettings(true, nil)},
+		{method: "PUT", path: "/api/v1/ai/settings/editors", body: map[string]any{"user_ids": []string{}}},
 		{method: "POST", path: "/api/v1/ai/profiles", body: map[string]any{"name": "Q"}},
 		{method: "POST", path: "/api/v1/ai/profiles/" + prof + "/test", body: map[string]any{"messages": []any{map[string]any{"role": "user", "text": "hi"}}}},
 	}
@@ -475,7 +441,61 @@ func TestAIPermissionMatrix(t *testing.T) {
 		c.token = manager
 		h.expect(h.do(c), 403, "")
 	}
-	// Admins and owners manage.
-	r = h.do(call{method: "PATCH", path: "/api/v1/ai/providers/" + p["id"].(string), token: owner, body: map[string]any{"name": "Renamed"}})
+	// Profiles: admins and owners. Settings: the owner until they choose
+	// somebody.
+	c := writes[2]
+	c.token = admin
+	h.expect(h.do(c), 201, "")
+}
+
+// Only the owner, and the people the owner chose, change the AI settings.
+func TestAISettingsEditors(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.setupOwner()
+	admin, adminID := h.invite(owner, "admin@example.com", "admin")
+	manager, managerID := h.invite(owner, "manager@example.com", "manager")
+	_, agentID := h.invite(owner, "agent@example.com", "agent")
+	put := func(token string) resp {
+		return h.do(call{method: "PUT", path: "/api/v1/ai/settings", token: token, body: aiSettings(true, nil)})
+	}
+	canEdit := func(token string) any {
+		t.Helper()
+		r := h.do(call{method: "GET", path: "/api/v1/ai/settings", token: token})
+		h.expect(r, 200, "")
+		return r.data()["can_edit"]
+	}
+	choose := func(token string, ids ...string) resp {
+		return h.do(call{method: "PUT", path: "/api/v1/ai/settings/editors", token: token, body: map[string]any{"user_ids": append([]string{}, ids...)}})
+	}
+	h.expect(put(owner), 200, "")
+	h.expect(put(admin), 403, "AI_SETTINGS_NOT_EDITOR")
+	h.expect(put(manager), 403, "AI_SETTINGS_NOT_EDITOR")
+	if canEdit(owner) != true || canEdit(admin) != false {
+		t.Fatal("can_edit before anybody is chosen")
+	}
+	h.expect(choose(admin, adminID), 403, "AI_SETTINGS_OWNER_ONLY")
+	h.expect(choose(owner, agentID), 422, "VALIDATION_ERROR") // cannot open the page
+	h.expect(choose(owner, uuid.NewString()), 422, "VALIDATION_ERROR")
+	r := choose(owner, managerID)
 	h.expect(r, 200, "")
+	got := map[string]bool{}
+	for _, x := range r.list() {
+		m := x.(map[string]any)
+		got[m["user_id"].(string)] = m["editor"].(bool)
+		if m["owner"] == true && m["editor"] != true {
+			t.Fatalf("the owner always may: %s", r.raw)
+		}
+	}
+	if len(got) != 3 || !got[managerID] || got[adminID] {
+		t.Fatalf("editors: %s", r.raw)
+	}
+	h.expect(put(manager), 200, "") // and saving keeps the list
+	h.expect(put(manager), 200, "")
+	h.expect(put(admin), 403, "AI_SETTINGS_NOT_EDITOR")
+	h.expect(choose(manager, managerID, adminID), 403, "AI_SETTINGS_OWNER_ONLY")
+	h.expect(choose(owner), 200, "")
+	h.expect(put(manager), 403, "AI_SETTINGS_NOT_EDITOR")
+	if n := h.count(`SELECT count(*) FROM audit_logs WHERE action = 'ai.settings.editors'`); n != 2 {
+		t.Fatalf("audit rows = %d", n)
+	}
 }

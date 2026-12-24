@@ -106,6 +106,7 @@ export function Wizard({
     ownerEmail,
     customSmtp = true,
     techProvider = null,
+    ownApp = false,
     packs = [],
 }: {
     settings: Settings;
@@ -116,6 +117,8 @@ export function Wizard({
     customSmtp?: boolean;
     /** Set while the platform offers "Connect with Meta" (Tech Provider). */
     techProvider?: TechProvider | null;
+    /** The platform allows connecting with the company's own Meta app. */
+    ownApp?: boolean;
     /** The Market's ready automations (the sector guide links them). */
     packs?: Schemas['Extension'][];
 }) {
@@ -432,6 +435,7 @@ export function Wizard({
                                             setAccounts((x) => [...x, a])
                                         }
                                         techProvider={techProvider}
+                                        ownApp={ownApp}
                                         busy={busy}
                                         onBack={() => go(index - 1)}
                                         onNext={() => advance()}
@@ -789,6 +793,7 @@ function WhatsAppStep({
     accounts,
     onConnected,
     techProvider,
+    ownApp,
     busy,
     onBack,
     onNext,
@@ -796,11 +801,12 @@ function WhatsAppStep({
     accounts: WhatsAppAccount[];
     onConnected: (a: WhatsAppAccount) => void;
     techProvider: TechProvider | null;
+    ownApp: boolean;
     onNext: () => void;
 }) {
     const t = useT();
-    const methods = whatsappMethods(techProvider !== null);
-    const [method, setMethod] = useState(methods[0]!);
+    const methods = whatsappMethods(techProvider !== null, ownApp);
+    const [method, setMethod] = useState(methods[0]);
     const running = techProvider?.onboardings.find(
         (o) => o.status === 'running',
     );
@@ -864,6 +870,14 @@ function WhatsAppStep({
                         </li>
                     ))}
                 </ul>
+            )}
+            {methods.length === 0 && accounts.length === 0 && (
+                <p
+                    className="rounded-xl border bg-muted/20 px-4 py-3 text-sm text-muted-foreground"
+                    data-testid="wizard-whatsapp-unavailable"
+                >
+                    {t('channels.meta.unavailable.body')}
+                </p>
             )}
             {methods.length > 1 && (
                 <RadioCards

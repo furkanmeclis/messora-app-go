@@ -613,8 +613,6 @@ func errorCode(err error) string {
 	switch ai.KindOf(err) {
 	case ai.KindCreditsExhausted:
 		return "AI_CREDITS_EXHAUSTED"
-	case ai.KindBudgetExceeded:
-		return "AI_BUDGET_EXCEEDED"
 	case ai.KindDisabled:
 		return "AI_DISABLED"
 	case ai.KindNotConfigured:
@@ -633,8 +631,6 @@ func errorMessage(code string) string {
 	switch code {
 	case "AI_CREDITS_EXHAUSTED":
 		return "The workspace's AI credits are used up."
-	case "AI_BUDGET_EXCEEDED":
-		return "The workspace's monthly AI budget is used up."
 	case "AI_BUSY":
 		return "The AI provider is busy: try again in a moment."
 	case "AI_REFUSED":

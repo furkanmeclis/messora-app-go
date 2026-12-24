@@ -62,7 +62,7 @@ func TestAssistantInstallsOnlyReadyPacks(t *testing.T) {
 	h.publishMarketRequiring(pack, "webhooks")
 	r := h.adminDo(call{method: "POST", path: "/ai-providers", body: map[string]any{"kind": "fake", "name": "Messora fake", "api_key": aiKey}})
 	h.expect(r, 201, "")
-	h.enableAI(owner, "", "")
+	h.enableAI(owner)
 	h.expect(h.adminDo(call{method: "PATCH", path: "/ai-settings", body: map[string]any{
 		"assistant": map[string]any{"provider_id": r.data()["id"], "model": "fake-small"}}}), 200, "")
 	detail := h.do(call{method: "GET", path: "/api/v1/extensions/" + pack, token: owner}).data()
@@ -123,6 +123,9 @@ func TestAssistantInstallsOnlyReadyPacks(t *testing.T) {
 			if parts[tool]["state"] != "done" {
 				t.Fatalf("%s: %v", tool, parts[tool])
 			}
+		}
+		if b := result(parts["list_extensions"]); strings.Contains(b, "icon_svg") || strings.Contains(b, "(cut: ") {
+			t.Fatalf("the assistant's list carries icons or is cut (%d characters)", len(b))
 		}
 		hit := `"/market/` + pack + `"`
 		if b, _ := json.Marshal(h.search(owner, name, "types=extensions", "limit=20")); !strings.Contains(string(b), hit) {

@@ -113,7 +113,7 @@ export const solutions: Solution[] = [
     seoDescription: "WhatsApp for your stores: pickup notices, instant answers to store questions, limited-time coupon offers and city-based campaigns, all with consent checks.",
     eyebrow: "Retail",
     h1: "WhatsApp for retail: keep talking to store customers after the till",
-    lead: "Tell customers when their reserved item arrives, answer opening-hours questions without a wait, and announce your sale with a coupon offer. All on the official WhatsApp Business API, with consent checks.",
+    lead: "Tell customers when their reserved item arrives, answer opening-hours questions without a wait, and announce your sale with a coupon offer. All on the WhatsApp Business API, with consent checks.",
     summary: "Ready-for-pickup notices, instant answers to store questions and coupon campaigns to customers who opted in.",
     pains: [
       {

@@ -384,6 +384,23 @@ func (e *Engine) PurgeTenant(ctx context.Context, tenantID uuid.UUID, sync bool)
 	return nil
 }
 
+// CountTenant counts the documents of a tenant in every index.
+func (e *Engine) CountTenant(ctx context.Context, tenantID uuid.UUID) (int64, error) {
+	if e == nil {
+		return 0, ErrDisabled
+	}
+	var n int64
+	for _, k := range indexedKinds {
+		var res meilisearch.DocumentsResult
+		if err := e.client.Index(e.Index(k)).GetDocuments(ctx, &meilisearch.DocumentsQuery{
+			Filter: tenantFilter(tenantID), Limit: 1, Fields: []string{"id"}}, &res); err != nil {
+			return 0, fmt.Errorf("search: count %s: %w", k, err)
+		}
+		n += res.Total
+	}
+	return n, nil
+}
+
 // unreadyTTL is how long a kind whose index refused a search is left out.
 const unreadyTTL = 30 * time.Second
 

@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { BillingStatusBadge, useMoney } from '@/components/billing';
-import { DataRequestStatusBadge } from '@/components/data-requests';
 import {
     useFormatDate,
     useFormatDateTime,
@@ -31,14 +30,12 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import { PriorityBadge } from '@/app/(panel)/support/support-client';
 import { useLocale, useT } from '@/i18n/client';
 import { assumedLimit, deliveryError, numberLimit } from '@/i18n/meta-terms';
 import { roleLabel } from '@/i18n/roles';
 import type { MessageKey } from '@/i18n/translate';
 import type { CompanySignal } from '@/lib/company';
 import { formatBytes, formatCredits, usagePercent } from '@/lib/plan';
-import { adminStatus, statusVariant } from '@/lib/support';
 import { PRICE_CURRENCY, toMinor } from '@/lib/billing';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -46,7 +43,6 @@ import { EmptyState } from '../../admin-table';
 import { DailyChart } from '../../daily-chart';
 import { useNum } from '../../google/google-ui';
 import { ToneBadge } from '../../ops-ui';
-import { SlaState } from '../../tickets/inbox-client';
 
 type Insight = Schemas['PlatformTenantInsight'];
 
@@ -906,158 +902,5 @@ export function PeopleCard({
                 )}
             </CardContent>
         </Card>
-    );
-}
-
-/** Tickets, support sessions and data requests of the company. */
-export function SupportSections({
-    id,
-    tickets,
-    sessions,
-    requests,
-}: {
-    id: string;
-    tickets: Schemas['PlatformSupportTicket'][] | null;
-    sessions: Schemas['SupportGrant'][] | null;
-    requests: Schemas['DataRequest'][] | null;
-}) {
-    const t = useT();
-    const when = useFormatDateTime();
-    const section = (
-        title: string,
-        rows: unknown[] | null,
-        empty: string,
-        list: React.ReactNode,
-        action?: React.ReactNode,
-        testId?: string,
-    ) => (
-        <Card data-testid={testId}>
-            <CardHeader className="flex flex-wrap items-center justify-between gap-2">
-                <CardTitle className="text-base">{title}</CardTitle>
-                {action}
-            </CardHeader>
-            <CardContent>
-                {rows === null || rows.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                        {rows === null ? t('company.unavailable') : empty}
-                    </p>
-                ) : (
-                    <ul className="divide-y text-sm">{list}</ul>
-                )}
-            </CardContent>
-        </Card>
-    );
-    return (
-        <div className="grid gap-6">
-            {section(
-                t('company.support.tickets'),
-                tickets,
-                t('company.support.noTickets'),
-                tickets?.map((x) => (
-                    <li
-                        key={x.id}
-                        className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-2.5"
-                    >
-                        <span className="min-w-0 flex-1 basis-64">
-                            <Link
-                                href={`/tickets/${x.id}`}
-                                className="block truncate font-medium hover:underline"
-                            >
-                                {x.subject}
-                            </Link>
-                            <span
-                                className="text-xs text-muted-foreground"
-                                suppressHydrationWarning
-                            >
-                                {x.number} · {when(x.last_activity_at)}
-                            </span>
-                        </span>
-                        <span className="flex flex-wrap items-center gap-2">
-                            {(x.status === 'open' ||
-                                x.status === 'pending') && (
-                                <SlaState
-                                    s={
-                                        x.first_responded_at
-                                            ? x.sla.resolution
-                                            : x.sla.first_response
-                                    }
-                                />
-                            )}
-                            <PriorityBadge priority={x.priority} />
-                            <Badge variant={statusVariant(x.status)}>
-                                {adminStatus(t, x.status)}
-                            </Badge>
-                        </span>
-                    </li>
-                )),
-                <Link
-                    href={`/tickets?status=all&tenant_id=${id}`}
-                    className="text-sm text-primary hover:underline"
-                >
-                    {t('company.support.allTickets')}
-                </Link>,
-                'company-tickets',
-            )}
-            <div className="grid items-start gap-6 xl:grid-cols-2">
-                {section(
-                    t('company.support.sessions'),
-                    sessions,
-                    t('company.support.noSessions'),
-                    sessions?.map((g) => (
-                        <li
-                            key={g.id}
-                            className="flex items-start justify-between gap-4 py-2.5"
-                        >
-                            <span className="min-w-0">
-                                <span className="block break-words">
-                                    {g.reason}
-                                </span>
-                                <span
-                                    className="text-xs text-muted-foreground"
-                                    suppressHydrationWarning
-                                >
-                                    {g.admin.email} · {when(g.created_at)} ·{' '}
-                                    {g.read_only
-                                        ? t('company.support.readOnly')
-                                        : t('company.support.write')}
-                                </span>
-                            </span>
-                            <ToneBadge level={g.active ? 'info' : 'none'}>
-                                {g.active
-                                    ? t('company.support.active')
-                                    : t('company.support.ended')}
-                            </ToneBadge>
-                        </li>
-                    )),
-                )}
-                {section(
-                    t('company.support.dataRequests'),
-                    requests,
-                    t('company.support.noDataRequests'),
-                    requests?.map((r) => (
-                        <li
-                            key={r.id}
-                            className="flex items-start justify-between gap-4 py-2.5"
-                        >
-                            <span className="min-w-0">
-                                <Link
-                                    href="/data-requests"
-                                    className="block hover:underline"
-                                >
-                                    {t(`privacy.kinds.${r.kind}` as MessageKey)}
-                                </Link>
-                                <span
-                                    className="text-xs text-muted-foreground"
-                                    suppressHydrationWarning
-                                >
-                                    {when(r.created_at)}
-                                </span>
-                            </span>
-                            <DataRequestStatusBadge status={r.status} />
-                        </li>
-                    )),
-                )}
-            </div>
-        </div>
     );
 }

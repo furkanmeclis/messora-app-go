@@ -169,6 +169,12 @@ func newHarness(t *testing.T) *harness {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Most tests connect their numbers with a Meta app of the company; the
+	// platform keeps that off (TestOwnMetaAppSwitch).
+	if _, err := tdb.Owner.Exec(context.Background(), `INSERT INTO platform_settings (key, value) VALUES ('tech_provider', '{"enabled": false, "own_app_enabled": true}')
+		ON CONFLICT (key) DO UPDATE SET value = platform_settings.value || '{"own_app_enabled": true}'`); err != nil {
+		t.Fatal(err)
+	}
 	return &harness{t: t, pool: pool, owner: tdb.Owner, sys: tdb.System, tenantID: tenant.DefaultID, host: "messora.test",
 		srv: srv, svc: svc, mail: mail, router: router, meta: meta, rdb: rdb, platTok: new(string), reports: reports}
 }

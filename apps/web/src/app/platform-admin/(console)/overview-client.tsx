@@ -1,106 +1,130 @@
 'use client';
 
-import { Fragment } from 'react';
 import Link from 'next/link';
 import {
+    BellRing,
     Building2,
+    CheckCircle2,
+    ChevronRight,
     CreditCard,
     Gem,
     Handshake,
-    Inbox,
+    History,
     LifeBuoy,
     Phone,
     ShieldCheck,
     Wallet,
 } from 'lucide-react';
-import { AttentionList } from '@/components/attention-list';
 import { useMoney } from '@/components/billing';
 import { useFormatDateTime } from '@/components/display-preferences';
-import { TrendFigure } from '@/components/trend-figure';
-import { useNumbers, useT } from '@/i18n/client';
-import { adminFigures, adminRows } from '@/lib/admin-home';
-import { figureView } from '@/lib/home';
+import { useT } from '@/i18n/client';
+import { adminRows, adminWaitingCount, type AdminRow } from '@/lib/admin-home';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { DAILY_ACTIVITY_ID } from './billing/daily-activity';
+import { CardEmpty, DashCard } from './dashboard/cards';
 
-type Overview = Schemas['PlatformOverview'];
+type Attention = Schemas['PlatformAttention'];
 type Event = Schemas['PlatformRecentEvent'];
 
+const DOT = {
+    danger: 'bg-destructive',
+    warning: 'bg-warning',
+    info: 'bg-primary/60',
+} as const;
+
+/** How many rows the card shows before "more". */
+const WAITING = 6;
+
 /** What waits for the team, ranked by the API; each row opens its list. */
-export function AdminAttention({ overview }: { overview: Overview }) {
+export function AdminAttention({ attention }: { attention: Attention[] }) {
     const t = useT();
     const money = useMoney();
     const when = useFormatDateTime();
-    return (
-        <AttentionList
-            rows={adminRows(overview, t, { money, time: when })}
-            title={t('adminHome.attention.title')}
-            emptyTitle={t('adminHome.attention.empty')}
-            emptyBody={t('adminHome.attention.emptyHint')}
-        />
-    );
-}
-
-/** The period's four figures against the one before; zeros left out. */
-export function AdminFigures({ overview: o }: { overview: Overview }) {
-    const t = useT();
-    const numbers = useNumbers();
-    const money = useMoney();
-    const figures = adminFigures(o);
-    if (figures.length === 0) return null;
-    return (
-        <section aria-labelledby="admin-figures" className="space-y-3">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <h2 id="admin-figures" className="font-medium">
-                    {t('adminHome.figures.title', { count: o.days })}
-                </h2>
-                <span className="text-xs text-muted-foreground">
-                    {t('adminHome.figures.compare', { count: o.days })}
-                </span>
-            </div>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                {figures.map((f) => {
-                    const view = figureView(f, t, numbers, String);
-                    const tile = (
-                        <TrendFigure
-                            key={f.key}
-                            id={f.key}
-                            label={t(`adminHome.figures.${f.key}`)}
-                            {...view}
-                            value={
-                                f.money
-                                    ? money(f.money.amount, f.money.currency)
-                                    : view.value
-                            }
-                            note={
-                                f.other
-                                    ? `+ ${money(f.other.amount, f.other.currency)}`
-                                    : undefined
-                            }
+    const rows = adminRows(attention, t, { money, time: when });
+    const waiting = adminWaitingCount(attention);
+    const list = (part: AdminRow[]) => (
+        <ul className="grid">
+            {part.map((r) => (
+                <li
+                    key={r.key}
+                    className="min-w-0"
+                    data-testid="attention-row"
+                    data-tone={r.tone}
+                    data-key={r.key}
+                >
+                    <Link
+                        href={r.href ?? '/'}
+                        title={r.action}
+                        className="group -mx-2 flex items-start gap-2.5 rounded-lg px-2 py-1.5 text-sm transition-colors outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50"
+                    >
+                        <span
+                            aria-hidden
+                            className={cn(
+                                'mt-1.5 size-2 shrink-0 rounded-full',
+                                DOT[r.tone],
+                            )}
                         />
-                    );
-                    // The messages open their days on /billing.
-                    return f.key === 'messages' ? (
-                        <Link
-                            key={f.key}
-                            href={`/billing#${DAILY_ACTIVITY_ID}`}
-                            className="rounded-xl outline-none hover:opacity-90 focus-visible:ring-3 focus-visible:ring-ring/50"
-                            data-testid="figure-messages-link"
-                        >
-                            {tile}
-                        </Link>
-                    ) : (
-                        <Fragment key={f.key}>{tile}</Fragment>
-                    );
-                })}
-            </div>
-        </section>
+                        <span className="min-w-0 flex-1">
+                            <span className="block font-medium break-words">
+                                {r.title}
+                            </span>
+                            {r.detail && (
+                                <span
+                                    className="block text-xs text-muted-foreground"
+                                    suppressHydrationWarning
+                                >
+                                    {r.detail}
+                                </span>
+                            )}
+                        </span>
+                        <ChevronRight
+                            aria-hidden
+                            className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                        />
+                    </Link>
+                </li>
+            ))}
+        </ul>
+    );
+    return (
+        <DashCard
+            icon={<BellRing />}
+            title={
+                waiting > 0
+                    ? t('adminHome.heading.waiting', { count: waiting })
+                    : t('adminHome.heading.calm')
+            }
+            testId="admin-attention"
+        >
+            {rows.length === 0 ? (
+                <div
+                    className="flex flex-1 flex-col items-center justify-center gap-2 px-4 text-center text-sm text-muted-foreground"
+                    data-testid="attention-empty"
+                >
+                    <CheckCircle2 aria-hidden className="size-6 text-success" />
+                    {t('adminHome.attention.emptyHint')}
+                </div>
+            ) : (
+                <div>
+                    {list(rows.slice(0, WAITING))}
+                    {rows.length > WAITING && (
+                        <details>
+                            <summary className="w-fit cursor-pointer py-1.5 text-xs text-muted-foreground hover:text-foreground">
+                                {t('dashboard.more', {
+                                    count: rows.length - WAITING,
+                                })}
+                            </summary>
+                            {list(rows.slice(WAITING))}
+                        </details>
+                    )}
+                </div>
+            )}
+        </DashCard>
     );
 }
 
 /** How many events the home lists. */
-const RECENT = 6;
+const RECENT = 8;
 
 const EVENTS: Record<
     Event['kind'],
@@ -134,78 +158,70 @@ export function RecentCard({ events }: { events: Event[] }) {
     const money = useMoney();
     const when = useFormatDateTime();
     return (
-        <section
-            aria-labelledby="admin-recent"
-            className="space-y-3"
-            data-testid="recent"
+        <DashCard
+            icon={<History />}
+            title={t('adminHome.recent.title')}
+            testId="recent"
         >
-            <h2 id="admin-recent" className="font-medium">
-                {t('adminHome.recent.title')}
-            </h2>
-            <div className="rounded-xl bg-card px-2 py-1 ring-1 ring-foreground/10">
-                {events.length === 0 ? (
-                    <p className="flex items-center gap-2 px-2 py-3 text-sm text-muted-foreground">
-                        <Inbox className="size-4" aria-hidden />
-                        {t('adminHome.recent.empty')}
-                    </p>
-                ) : (
-                    <ol className="grid">
-                        {events.slice(0, RECENT).map((e) => {
-                            const { icon: Icon, href } = EVENTS[e.kind];
-                            // Free text only where it says more than the kind.
-                            const what =
-                                e.kind === 'ticket' ||
-                                e.kind === 'provider_application'
-                                    ? e.title
-                                    : e.amount
-                                      ? money(e.amount, e.currency ?? 'USD')
-                                      : '';
-                            return (
-                                <li
-                                    key={`${e.kind}-${e.ref_id}-${e.at}`}
-                                    className="min-w-0"
+            {events.length === 0 ? (
+                <CardEmpty>{t('adminHome.recent.empty')}</CardEmpty>
+            ) : (
+                <ol className="grid">
+                    {events.slice(0, RECENT).map((e) => {
+                        const { icon: Icon, href } = EVENTS[e.kind];
+                        // Free text only where it says more than the kind.
+                        const what =
+                            e.kind === 'ticket' ||
+                            e.kind === 'provider_application'
+                                ? e.title
+                                : e.amount
+                                  ? money(e.amount, e.currency ?? 'USD')
+                                  : '';
+                        return (
+                            <li
+                                key={`${e.kind}-${e.ref_id}-${e.at}`}
+                                className="min-w-0"
+                            >
+                                <Link
+                                    href={href(e)}
+                                    className="-mx-2 flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition-colors outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50"
                                 >
-                                    <Link
-                                        href={href(e)}
-                                        className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition-colors outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50"
-                                    >
-                                        <Icon
-                                            className={cn(
-                                                'size-3.5 shrink-0 text-muted-foreground',
-                                                e.kind === 'card_failed' &&
-                                                    'text-destructive',
-                                            )}
-                                            aria-hidden
-                                        />
-                                        <span className="min-w-0 flex-1 truncate">
-                                            <span className="font-medium">
-                                                {t(
-                                                    `adminHome.recent.kind.${e.kind}`,
-                                                )}
-                                            </span>
-                                            {(e.tenant?.name || what) && (
-                                                <span className="text-muted-foreground">
-                                                    {' · '}
-                                                    {[e.tenant?.name, what]
-                                                        .filter(Boolean)
-                                                        .join(' · ')}
-                                                </span>
+                                    <Icon
+                                        className={cn(
+                                            'size-3.5 shrink-0 text-muted-foreground',
+                                            e.kind === 'card_failed' &&
+                                                'text-destructive',
+                                        )}
+                                        aria-hidden
+                                    />
+                                    <span className="min-w-0 flex-1 truncate">
+                                        <span className="font-medium">
+                                            {t(
+                                                `adminHome.recent.kind.${e.kind}`,
                                             )}
                                         </span>
-                                        <time
-                                            dateTime={e.at}
-                                            className="shrink-0 text-xs text-muted-foreground tabular-nums"
-                                            suppressHydrationWarning
-                                        >
-                                            {when(e.at)}
-                                        </time>
-                                    </Link>
-                                </li>
-                            );
-                        })}
-                    </ol>
-                )}
-            </div>
-        </section>
+                                        {(e.tenant?.name || what) && (
+                                            <span className="text-muted-foreground">
+                                                {' · '}
+                                                {[e.tenant?.name, what]
+                                                    .filter(Boolean)
+                                                    .join(' · ')}
+                                            </span>
+                                        )}
+                                    </span>
+                                    <time
+                                        dateTime={e.at}
+                                        className="shrink-0 text-xs text-muted-foreground tabular-nums"
+                                        suppressHydrationWarning
+                                    >
+                                        {when(e.at)}
+                                    </time>
+                                </Link>
+                            </li>
+                        );
+                    })}
+                </ol>
+            )}
+        </DashCard>
     );
 }

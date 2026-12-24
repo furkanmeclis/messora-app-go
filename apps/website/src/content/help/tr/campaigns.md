@@ -4,7 +4,7 @@ seoTitle: "WhatsApp kampanyası oluşturma"
 description: "Messora'da kampanya sihirbazıyla onaylı bir şablonu bir segmente, gruba ya da etikete gönderin, zamanlayın, kampanya korumasını ayarlayın ve sonuçları izleyin."
 category: "messaging"
 order: 2
-updated: 2026-12-16
+updated: 2026-12-23
 howto:
   name: "Messora'da WhatsApp kampanyası nasıl oluşturulur"
   steps:
@@ -120,10 +120,11 @@ Koruma bir kampanyayı duraklattığında kampanyanın sayfası hangi kuralın t
 
 Kampanyanın sayfasındaki **Analiz merkezi**, Meta'nın bildirdikleriyle Messora'nın hesapladıklarını yan yana gösterir. Sekmeler: **Genel**, **Maliyet**, **Spam ve kalite**, **Kırılımlar**, **Tahmin vs gerçek** ve **Raporlar**.
 
+- **Genel** sekmesi, mesajların gönderimden yanıta kadar hangi adımda azaldığını gösterir.
 - Her rakamın kaynağı belirtilir: **Meta** (teslim durumları, hatalar, fiyat kategorisi) ya da **Sistem hesaplaması** (hedef kitle, yanıtlar, olumlu/olumsuz dönüşler, çıkışlar, tahminler).
 - Bir yanıt ya da abonelikten çıkma, kişiye en son ulaşan kampanyaya, atama penceresi içinde yazılır (varsayılan 7 gün).
 - Alıcılar tablosunu duruma, etikete ya da gruba göre süzebilir, seçtiğiniz alıcıları etiketleyebilir ya da onlarla bir takip kampanyası taslağı açabilirsiniz.
-- Alıcı listesini CSV ya da Excel olarak dışa aktarabilir, kampanya raporunu Excel ya da tek sayfalık PDF olarak alabilirsiniz. Büyük dışa aktarımlar hazır olunca **Raporlar** sekmesinden indirilir.
+- Alıcı listesini CSV ya da Excel olarak dışa aktarabilir, kampanya raporunu Excel ya da yazdırmaya ve paylaşmaya hazır bir PDF olarak alabilirsiniz. Büyük dışa aktarımlar hazır olunca **Raporlar** sekmesinden indirilir.
 
 Meta, hangi müşterinin sizi engellediğini ya da şikâyet ettiğini bildirmez; **Spam ve kalite** sekmesi bu yüzden yalnızca toplu sinyalleri gösterir.
 

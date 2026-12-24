@@ -154,7 +154,7 @@ func TestAssistant(t *testing.T) {
 		if info.data()["available"] != false || info.data()["reason"] != "ai_disabled" {
 			t.Fatalf("info before AI is on: %s", info.raw)
 		}
-		h.enableAI(owner, "", "")
+		h.enableAI(owner)
 		info = h.do(call{method: "GET", path: "/api/v1/assistant/info", token: owner})
 		if info.data()["reason"] != "not_configured" {
 			t.Fatalf("info without an assistant model: %s", info.raw)

@@ -110,12 +110,14 @@ test('channels: the connect form validates input and shows why Meta refused', as
         ).toBeVisible();
     }
 
-    // The webhook values moved to Settings → WhatsApp / Meta.
-    await expect(
-        page.getByRole('link', { name: 'Open the Meta connection' }),
-    ).toHaveAttribute('href', '/settings/meta');
-
-    await page.getByRole('button', { name: 'Connect account' }).click();
+    // Connecting happens on the WhatsApp connection page. This stack allows
+    // a company's own Meta app (scripts/e2e.sh), so the form is there.
+    await page.getByTestId('connect-account').click();
+    await expect(page).toHaveURL(/\/settings\/meta$/);
+    await page
+        .getByTestId('meta-steps')
+        .getByRole('button', { name: /^Connect (another )?account$/ })
+        .click();
     const dialog = page.getByRole('dialog');
     const name = dialog.getByLabel('Name', { exact: true });
     const waba = dialog.getByLabel('WhatsApp Business Account ID');

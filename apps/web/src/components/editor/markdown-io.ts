@@ -22,6 +22,53 @@ export function cleanMarkdown(md: string): string {
     );
 }
 
+/** Applies fn to the Markdown outside code blocks and inline code. */
+function outsideCode(md: string, fn: (s: string) => string): string {
+    let fence: string | null = null;
+    return md
+        .split('\n')
+        .map((line) => {
+            const mark = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
+            if (mark && (fence === null || mark.startsWith(fence))) {
+                fence = fence === null ? mark : null;
+                return line;
+            }
+            if (fence !== null) return line;
+            return line
+                .split(/(`+[^`]*`+)/)
+                .map((part, i) => (i % 2 ? part : fn(part)))
+                .join('');
+        })
+        .join('\n');
+}
+
+/**
+ * The editor's Markdown for a reader that takes it as text (an AI's
+ * instructions): line breaks without a backslash and no escapes where the
+ * character means nothing there, so `<rules>`, `[stock]` and `5 * 3` stay
+ * as the member wrote them. Read back, it is the same content.
+ */
+export function plainMarkdown(md: string): string {
+    return outsideCode(md, (s) =>
+        s
+            .replace(/\\</g, '<')
+            .replace(/\\\[([^\]]*)\](?![(:[])/g, '[$1]')
+            .replace(/(^|\s)\\\*(?=\s)/g, (all, before: string, at: number) =>
+                // At a line's start it would be a list.
+                at === 0 && before === '' ? all : `${before}*`,
+            )
+            .replace(/\\$/, ''),
+    );
+}
+
+/** Such a text made ready to read: an HTML comment stays as text. */
+export function readPlain(md: string): string {
+    return outsideCode(md, (s) => s.replace(/<!--/g, '<!\\--'));
+}
+
+/** The longest text the visual editor opens: reading more freezes the page. */
+export const VISUAL_LIMIT = 15_000;
+
 const text = (nodes: Node[] | undefined): string =>
     (nodes ?? [])
         .map((n) => (typeof n.text === 'string' ? n.text : text(n.children)))

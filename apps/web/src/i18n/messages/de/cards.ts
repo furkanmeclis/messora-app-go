@@ -125,6 +125,9 @@ const cards: Messages['cards'] = {
             reprocess: 'Erneut verarbeiten',
             reprocessed: 'Erneut verarbeitet: {outcome}.',
             all: 'Alle Ergebnisse',
+            empty: 'Noch keine PayTR-Benachrichtigungen.',
+            emptyHint:
+                'Hier erscheint das Ergebnis, das PayTR zu jeder Zahlung meldet.',
         },
         payments: {
             title: 'Kartenzahlungen',
@@ -140,6 +143,7 @@ const cards: Messages['cards'] = {
                 failed: 'Fehlgeschlagen',
             },
             attempt: 'Versuch {n}',
+            empty: 'Noch keine Kartenzahlungen.',
             nextAttempt: 'Nächster Versuch {date}',
             refunded: '{amount} erstattet',
             refundedLabel: 'Erstattet',
@@ -183,6 +187,7 @@ const cards: Messages['cards'] = {
             applied: 'Kurs angewendet.',
             settingsSaved: 'Wechselkurseinstellungen gespeichert.',
             history: 'Verlauf',
+            historyEmpty: 'Noch keine Kurse.',
             day: 'Tag',
             currency: 'Währung',
             source: 'Quelle',

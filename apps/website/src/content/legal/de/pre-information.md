@@ -31,7 +31,7 @@ Name oder Firma, türkische Identitätsnummer oder Finanzamt und Steuernummer, R
 
 ## 3. Wesentliche Merkmale des Dienstes
 
-- **Dienst:** {{marka}} — auf der offiziellen WhatsApp Business Cloud API laufende Software für Team-Inbox, Massenkampagnen, Vorlagenerstellung, Automatisierung, KI-Agenten, Analysen und Berichte. Sie wird über das Internet als Software-as-a-Service (SaaS) bereitgestellt.
+- **Dienst:** {{marka}} — auf der WhatsApp Business Cloud API laufende Software für Team-Inbox, Massenkampagnen, Vorlagenerstellung, Automatisierung, KI-Agenten, Analysen und Berichte. Sie wird über das Internet als Software-as-a-Service (SaaS) bereitgestellt.
 - **Tarif und Zeitraum:** Der in der Bestellübersicht angegebene Tarif und monatliche oder jährliche Abonnementzeitraum. Tarifinhalte und Limits (WhatsApp-Nummern, Nutzer, KI-Agenten, aktive Automatisierungen, monatliche KI-Credits, API-Kontingent) sind auf der Seite [Preise](/de/pricing) veröffentlicht.
 - **Mindestlaufzeit des Vertrags:** Der gewählte Abonnementzeitraum (ein Monat oder ein Jahr). Das Abonnement läuft weiter, solange der Käufer es verlängert.
 - **Voraussetzungen:** Ein aktueller Webbrowser, eine Internetverbindung und, um Nachrichten zu senden, das eigene Meta-Business- und WhatsApp-Business-Konto des Käufers.

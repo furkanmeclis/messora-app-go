@@ -178,6 +178,12 @@ const errors = {
     NETWORK: 'The server could not be reached. Check your connection.',
     TECH_PROVIDER_DISABLED:
         "Connecting through Messora's Meta app is not available.",
+    OWN_META_APP_DISABLED:
+        'WhatsApp accounts are connected through Messora; use Connect with Meta.',
+    AI_SETTINGS_NOT_EDITOR:
+        'Only the owner and the people they chose can change the AI settings.',
+    AI_SETTINGS_OWNER_ONLY:
+        'Only the owner chooses who can change these settings.',
     ONBOARDING_RUNNING:
         'This account is being connected already; wait a moment.',
     ONBOARDING_FINISHED: 'This connection has finished; start a new one.',
@@ -245,8 +251,10 @@ const errors = {
     DATA_REQUEST_NOT_CANCELLABLE: 'The request can no longer be cancelled.',
     DECLARATIONS_CHANGED: 'The declarations changed. Read them again.',
     DOMAIN_NOT_VERIFIED: 'Verify the domain first.',
-    DOMAIN_PRIMARY: 'Make another domain the main address first.',
-    DOMAIN_REQUIRED: 'The company’s own sub-domain cannot be removed.',
+    DOMAIN_REQUIRED: 'The first company’s main address cannot be removed.',
+    COMPANY_ACTIVE: 'The company is active. Suspend it first.',
+    PURGE_REFUSED: 'This cannot be purged.',
+    PURGE_RUNNING: 'A purge of this is already running.',
     DOMAIN_TAKEN: 'This domain is already in use.',
     EMAIL_CHANGE_INVALID: 'This confirmation link is invalid or has expired.',
     EMAIL_NOT_VERIFIED:
@@ -307,6 +315,10 @@ const errors = {
         'Choose a new password with “Forgot password” to continue.',
     PAYTR_UNAVAILABLE: 'PayTR did not answer. Try again later.',
     PLAN_EXISTS: 'A plan with this key already exists.',
+    TEMPLATE_EXISTS: 'A template with this name already exists.',
+    PRICE_CHECK_CHANGED:
+        'This price changed since you opened the page. Look at it again.',
+    PRICE_HELD: 'This price is unusual and needs its own confirmation.',
     PLAN_REQUEST_CLOSED: 'The request is already closed.',
     PROVIDER_EXISTS:
         'Messora already has a key for this provider; edit it instead.',

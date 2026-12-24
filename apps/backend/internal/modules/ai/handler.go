@@ -96,10 +96,9 @@ func (h *Handler) respondSettings(w http.ResponseWriter, r *http.Request, s Sett
 		h.fail(w, r, err)
 		return
 	}
-	httpx.JSON(w, r, http.StatusOK, api.AISettings{SystemAiAvailable: system, Enabled: s.Enabled, DefaultProviderId: s.DefaultProviderID, DefaultModel: s.DefaultModel,
+	httpx.JSON(w, r, http.StatusOK, api.AISettings{SystemAiAvailable: system, Enabled: s.Enabled, CanEdit: s.EditableBy(principal.From(r.Context())),
 		Disclosure: api.AITexts{Tr: s.Disclosure.TR, En: s.Disclosure.EN}, DataSharingNotice: api.AITexts{Tr: s.DataSharingNotice.TR, En: s.DataSharingNotice.EN},
-		FakeProviderAvailable: h.svc.FakeAllowed(), MaxRepliesPerHour: s.RepliesPerHour(), ContextMessages: s.ContextSize(),
-		ClassifyCampaignReplies: s.ClassifyCampaignReplies, MonthlyBudget: nonEmpty(s.MonthlyBudget)})
+		MaxRepliesPerHour: s.RepliesPerHour(), ContextMessages: s.ContextSize(), ClassifyCampaignReplies: s.ClassifyCampaignReplies})
 }
 
 // GetAISettings implements api.ServerInterface.
@@ -112,26 +111,27 @@ func (h *Handler) GetAISettings(w http.ResponseWriter, r *http.Request) {
 	h.respondSettings(w, r, s)
 }
 
-// UpdateAISettings implements api.ServerInterface.
+// UpdateAISettings implements api.ServerInterface. Only the owner and the
+// people the owner chose may change the settings.
 func (h *Handler) UpdateAISettings(w http.ResponseWriter, r *http.Request) {
 	var req api.UpdateAISettingsRequest
 	if err := httpx.Decode(r, &req); err != nil {
 		h.fail(w, r, err)
 		return
 	}
-	in := Settings{Enabled: req.Enabled, DefaultProviderID: req.DefaultProviderId, DefaultModel: req.DefaultModel,
-		Disclosure: Texts{TR: req.Disclosure.Tr, EN: req.Disclosure.En}, DataSharingNotice: Texts{TR: req.DataSharingNotice.Tr, EN: req.DataSharingNotice.En}}
-	// Left out: keep the stored values.
 	old, err := h.svc.Settings(r.Context())
 	if err != nil {
 		h.fail(w, r, err)
 		return
 	}
-	in.MaxRepliesPerHour, in.ContextMessages = old.MaxRepliesPerHour, old.ContextMessages
-	in.MonthlyBudget, in.ClassifyCampaignReplies = old.MonthlyBudget, old.ClassifyCampaignReplies
-	if req.MonthlyBudget != nil {
-		in.MonthlyBudget = *req.MonthlyBudget // "" removes the budget
+	if !old.EditableBy(principal.From(r.Context())) {
+		h.fail(w, r, errNotEditor)
+		return
 	}
+	// Left out: keep the stored values.
+	in := Settings{Enabled: req.Enabled, Disclosure: Texts{TR: req.Disclosure.Tr, EN: req.Disclosure.En},
+		DataSharingNotice: Texts{TR: req.DataSharingNotice.Tr, EN: req.DataSharingNotice.En},
+		MaxRepliesPerHour: old.MaxRepliesPerHour, ContextMessages: old.ContextMessages, ClassifyCampaignReplies: old.ClassifyCampaignReplies}
 	if req.ClassifyCampaignReplies != nil {
 		in.ClassifyCampaignReplies = *req.ClassifyCampaignReplies
 	}
@@ -147,103 +147,6 @@ func (h *Handler) UpdateAISettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.respondSettings(w, r, s)
-}
-
-// --------------------------------------------------------------- providers
-
-// providerToAPI never includes the key: only its last four characters.
-func providerToAPI(p db.AiProvider) api.AIProvider {
-	return api.AIProvider{Id: p.ID, Kind: api.AIProviderKind(p.Kind), Name: p.Name, KeyLast4: p.KeyLast4, BaseUrl: p.BaseUrl,
-		Status: api.AIProviderStatus(p.Status), StatusDetail: p.StatusDetail, CheckedAt: p.CheckedAt, ModelsSyncedAt: p.ModelsSyncedAt,
-		Enabled: p.Enabled, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt}
-}
-
-// ListAIProviders implements api.ServerInterface.
-func (h *Handler) ListAIProviders(w http.ResponseWriter, r *http.Request) {
-	rows, err := h.svc.ListProviders(r.Context())
-	if err != nil {
-		h.fail(w, r, err)
-		return
-	}
-	out := make([]api.AIProvider, len(rows))
-	for i, p := range rows {
-		out[i] = providerToAPI(p)
-	}
-	httpx.JSON(w, r, http.StatusOK, out)
-}
-
-// CreateAIProvider implements api.ServerInterface.
-func (h *Handler) CreateAIProvider(w http.ResponseWriter, r *http.Request) {
-	var req api.CreateAIProviderRequest
-	if err := httpx.Decode(r, &req); err != nil {
-		h.fail(w, r, err)
-		return
-	}
-	p, err := h.svc.CreateProvider(r.Context(), ProviderInput{Kind: Kind(req.Kind), Name: &req.Name, APIKey: req.ApiKey,
-		BaseURL: req.BaseUrl, Enabled: req.Enabled}, actorID(r))
-	if err != nil {
-		h.fail(w, r, err)
-		return
-	}
-	httpx.JSON(w, r, http.StatusCreated, providerToAPI(p))
-}
-
-// UpdateAIProvider implements api.ServerInterface.
-func (h *Handler) UpdateAIProvider(w http.ResponseWriter, r *http.Request, id api.ProviderId) {
-	var req api.UpdateAIProviderRequest
-	if err := httpx.Decode(r, &req); err != nil {
-		h.fail(w, r, err)
-		return
-	}
-	p, err := h.svc.UpdateProvider(r.Context(), id, ProviderInput{Name: req.Name, APIKey: req.ApiKey, BaseURL: req.BaseUrl, Enabled: req.Enabled})
-	if err != nil {
-		h.fail(w, r, err)
-		return
-	}
-	httpx.JSON(w, r, http.StatusOK, providerToAPI(p))
-}
-
-// DeleteAIProvider implements api.ServerInterface.
-func (h *Handler) DeleteAIProvider(w http.ResponseWriter, r *http.Request, id api.ProviderId) {
-	if err := h.svc.DeleteProvider(r.Context(), id); err != nil {
-		h.fail(w, r, err)
-		return
-	}
-	httpx.NoContent(w)
-}
-
-// CheckAIProvider implements api.ServerInterface.
-func (h *Handler) CheckAIProvider(w http.ResponseWriter, r *http.Request, id api.ProviderId) {
-	p, err := h.svc.CheckProvider(r.Context(), id)
-	if err != nil {
-		h.fail(w, r, err)
-		return
-	}
-	httpx.JSON(w, r, http.StatusOK, providerToAPI(p))
-}
-
-// SyncAIModels implements api.ServerInterface.
-func (h *Handler) SyncAIModels(w http.ResponseWriter, r *http.Request, id api.ProviderId) {
-	n, err := h.svc.SyncModels(r.Context(), id)
-	if err != nil {
-		h.fail(w, r, err)
-		return
-	}
-	httpx.JSON(w, r, http.StatusOK, api.AIModelSync{Models: n})
-}
-
-// ListAIModels implements api.ServerInterface.
-func (h *Handler) ListAIModels(w http.ResponseWriter, r *http.Request) {
-	rows, err := h.svc.ListModels(r.Context())
-	if err != nil {
-		h.fail(w, r, err)
-		return
-	}
-	out := make([]api.AIModel, len(rows))
-	for i, v := range rows {
-		out[i] = ModelToAPI(v)
-	}
-	httpx.JSON(w, r, http.StatusOK, out)
 }
 
 // ------------------------------------------------------------------ prices
@@ -324,19 +227,9 @@ func rulesFromAPI(r *api.AIPriceRules) Rules {
 	return out
 }
 
-// ListAIPrices implements api.ServerInterface.
-func (h *Handler) ListAIPrices(w http.ResponseWriter, r *http.Request) {
-	rows, err := h.svc.ListOwnPrices(r.Context())
-	h.respondPrices(w, r, rows, err)
-}
-
 // ListAllPrices serves the whole price table (the platform admin panel).
 func (h *Handler) ListAllPrices(w http.ResponseWriter, r *http.Request) {
 	rows, err := h.svc.ListPrices(r.Context())
-	h.respondPrices(w, r, rows, err)
-}
-
-func (h *Handler) respondPrices(w http.ResponseWriter, r *http.Request, rows []db.GetAIPriceRow, err error) {
 	if err != nil {
 		h.fail(w, r, err)
 		return
@@ -518,7 +411,7 @@ func profileToAPI(p Profile) api.AIProfile {
 		low = &v
 	}
 	return api.AIProfile{Id: p.ID, Name: p.Name, PhoneNumberId: p.PhoneNumberID, PhoneDisplay: p.PhoneDisplay, SystemPrompt: p.SystemPrompt,
-		ProviderId: p.ProviderID, Model: p.Model, SystemAi: p.SystemAI, AutoReply: p.AutoReply,
+		SystemAi: true, AutoReply: p.AutoReply,
 		Handoff: api.AIHandoff{OnRequest: true, OnLowConfidence: low, OnNoAnswer: p.Handoff.OnNoAnswer,
 			OnCriticalIntents: p.Handoff.OnCriticalIntents, OnUnauthorizedAction: p.Handoff.OnUnauthorizedAction,
 			OnHumanTakeover: ptr(api.AIHandoffOnHumanTakeover(takeoverOf(p.Handoff)))},
@@ -529,9 +422,16 @@ func profileToAPI(p Profile) api.AIProfile {
 		Warnings: warnings, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt}
 }
 
-func profileFromAPI(in api.AIProfileInput) Profile {
-	p := Profile{Name: in.Name, PhoneNumberID: in.PhoneNumberId, SystemPrompt: deref(in.SystemPrompt), ProviderID: in.ProviderId,
-		Model: in.Model, DisclosureMode: DiscloseFirstMessage, Status: ProfileActive, AllowedActions: []string{}}
+func profileFromAPI(in api.AIProfileInput) (Profile, error) {
+	// The released mobile app sends back the nulls it read.
+	if in.ProviderId != nil {
+		return Profile{}, &FieldError{"provider_id", "Messora AI answers; a provider cannot be chosen."}
+	}
+	if in.Model != nil && *in.Model != "" {
+		return Profile{}, &FieldError{"model", "Messora AI answers; a model cannot be chosen."}
+	}
+	p := Profile{Name: in.Name, PhoneNumberID: in.PhoneNumberId, SystemPrompt: deref(in.SystemPrompt),
+		DisclosureMode: DiscloseFirstMessage, Status: ProfileActive, AllowedActions: []string{}}
 	if in.AutoReply != nil {
 		p.AutoReply = *in.AutoReply
 	}
@@ -573,7 +473,7 @@ func profileFromAPI(in api.AIProfileInput) Profile {
 	if in.Status != nil {
 		p.Status = string(*in.Status)
 	}
-	return p
+	return p, nil
 }
 
 // ListAIProfiles implements api.ServerInterface.
@@ -607,7 +507,12 @@ func (h *Handler) CreateAIProfile(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
-	p, err := h.svc.CreateProfile(r.Context(), profileFromAPI(req), actorID(r))
+	in, err := profileFromAPI(req)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	p, err := h.svc.CreateProfile(r.Context(), in, actorID(r))
 	if err != nil {
 		h.fail(w, r, err)
 		return
@@ -622,7 +527,12 @@ func (h *Handler) UpdateAIProfile(w http.ResponseWriter, r *http.Request, id api
 		h.fail(w, r, err)
 		return
 	}
-	p, err := h.svc.UpdateProfile(r.Context(), id, profileFromAPI(req))
+	in, err := profileFromAPI(req)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	p, err := h.svc.UpdateProfile(r.Context(), id, in)
 	if err != nil {
 		h.fail(w, r, err)
 		return
@@ -659,23 +569,7 @@ func (h *Handler) TestAIProfile(w http.ResponseWriter, r *http.Request, id api.P
 		h.fail(w, r, err)
 		return
 	}
-	out := api.AITestResult{Text: res.Text, Model: res.Model, ProviderId: res.ProviderID, ProviderName: res.ProviderName,
-		KeySource: api.AITestResultKeySource(res.KeySource),
-		LatencyMs: res.Latency.Milliseconds(), Instructions: res.Instructions}
-	if res.KeySource == KeySourcePlatform {
-		// Tokens and cost would tell the model of Messora AI.
-		c := CreditsToAPI(res.Credits)
-		out.Credits = &c
-	} else {
-		u := res.Usage
-		out.Usage = api.AIUsageTokens{InputTokens: &u.InputTokens, CachedInputTokens: &u.CachedInputTokens, CacheWriteTokens: &u.CacheWriteTokens,
-			CacheWrite1hTokens: &u.CacheWrite1hTokens, OutputTokens: &u.OutputTokens, ReasoningTokens: &u.ReasoningTokens}
-		out.Estimated = res.Estimated
-		if res.Cost != nil {
-			c := trimZeros(*res.Cost)
-			out.Cost, out.Currency = &c, &res.Currency
-		}
-	}
+	out := api.AITestResult{Text: res.Text, Credits: CreditsToAPI(res.Credits), LatencyMs: res.Latency.Milliseconds(), Instructions: res.Instructions}
 	if rp := res.Reply; rp != nil {
 		fields := rp.ExtractedFields
 		if fields == nil {

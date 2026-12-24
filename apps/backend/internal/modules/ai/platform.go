@@ -22,13 +22,11 @@ import (
 // The platform's own AI keys and AI credits.
 //
 // Messora holds one key per provider kind (platform_ai_providers, managed
-// in the platform admin panel). A company uses the platform's default one by
-// default; every such call is paid with its AI credits
+// in the platform admin panel). Every company uses the platform's default
+// key and model; each call is paid with its AI credits
 // (internal/modules/credits), and the company sees it only as "Messora AI"
-// (systemai.go). A company whose plan includes byo_ai_keys (enterprise) may
-// add its own keys (ai_providers) and choose among their models: calls with
-// them consume no credits. On other plans the company's stored own keys are
-// kept but never used.
+// (systemai.go). A company never chooses a provider, a model or a key: the
+// table of company keys (ai_providers) is no longer read for calls.
 
 // Meter meters the AI calls made with the platform's keys (credits.Service).
 type Meter interface {
@@ -40,23 +38,21 @@ type Meter interface {
 	Consume(ctx context.Context, tx pgx.Tx, amount int64) error
 }
 
-// SetPlans installs the plan provider (features ai_agents, byo_ai_keys).
+// SetPlans installs the plan provider (feature ai_agents).
 func (s *Service) SetPlans(p entitlements.Provider) { s.plans = p }
 
 // SetMeter installs the credit meter. Without one, calls with the
 // platform's keys are not metered.
 func (s *Service) SetMeter(m Meter) { s.meter = m }
 
-// Key sources of a call (ai_usage.key_source).
-const (
-	KeySourceTenant   = "tenant"
-	KeySourcePlatform = "platform"
-)
+// KeySourcePlatform is the key source of a call (ai_usage.key_source). Rows
+// of the time when companies could connect their own keys hold "tenant".
+const KeySourcePlatform = "platform"
 
 func platformKeyAD(id uuid.UUID) string { return "platform_ai_provider.key:" + id.String() }
 
 // PlatformSettingKey holds the default provider and model of the platform's
-// keys (every call without a usable own key of the company uses them).
+// keys (every call uses them).
 const PlatformSettingKey = "ai_platform"
 
 // PlatformSettings is the platform's AI default.
@@ -83,11 +79,11 @@ func (s *Service) PlatformDefaults(ctx context.Context) (PlatformSettings, error
 	return out, nil
 }
 
-// DeepSeek is used only with a company's own key: the published list of
-// sub-processors says so. Messora's keys therefore never belong to it, under
-// its own kind or as an OpenAI-compatible endpoint.
+// DeepSeek is not one of the published sub-processors. Messora's keys
+// therefore never belong to it, under its own kind or as an
+// OpenAI-compatible endpoint.
 const (
-	platformDeepSeekKey     = "Messora's own keys cannot be DeepSeek keys; only a company can connect its own."
+	platformDeepSeekKey     = "Messora's own keys cannot be DeepSeek keys."
 	platformDeepSeekDefault = "A DeepSeek key cannot serve Messora AI; choose another key."
 )
 
@@ -330,7 +326,7 @@ func (s *Service) UpdatePlatformProvider(ctx context.Context, id uuid.UUID, in P
 }
 
 // DeletePlatformProvider removes Messora's key for a kind (and its models).
-// When it is the platform's default, companies without own keys get
+// When it is the platform's default, companies get
 // AI_NOT_CONFIGURED until a default is chosen again.
 func (s *Service) DeletePlatformProvider(ctx context.Context, id uuid.UUID) error {
 	cur, err := s.GetPlatformProvider(ctx, id)
@@ -430,9 +426,7 @@ func (s *Service) PlatformModels(ctx context.Context) ([]ModelView, error) {
 	}
 	out := make([]ModelView, len(rows))
 	for i, m := range rows {
-		out[i] = ModelView{KeySource: KeySourcePlatform, Model: db.ListAIModelsRow{ProviderID: m.ProviderID, ModelID: m.ModelID,
-			DisplayName: m.DisplayName, ContextWindow: m.ContextWindow, MaxOutput: m.MaxOutput, Capabilities: m.Capabilities,
-			Lifecycle: m.Lifecycle, SyncedAt: m.SyncedAt, ProviderKind: m.ProviderKind, ProviderName: m.ProviderName}}
+		out[i] = ModelView{Model: m}
 		_ = json.Unmarshal(m.Capabilities, &out[i].Capabilities)
 	}
 	return out, s.attachPrices(ctx, out)
@@ -440,10 +434,8 @@ func (s *Service) PlatformModels(ctx context.Context) ([]ModelView, error) {
 
 // ── Resolution of a call ───────────────────────────────────────────────────
 
-// route is the key a call uses: the company's own (tenant) or Messora's
-// (platform).
+// route is the platform key and model a call uses.
 type route struct {
-	tenant   *db.AiProvider
 	platform *db.PlatformAiProvider
 	model    string
 }
@@ -471,13 +463,6 @@ func (s *Service) AgentsRefusal(ctx context.Context) error {
 		}
 	}
 	return nil
-}
-
-// OwnKeysAllowed reports whether the context's company may use its own AI
-// keys (byo_ai_keys).
-func (s *Service) OwnKeysAllowed(ctx context.Context) bool {
-	p, err := s.plan(ctx)
-	return err == nil && p.Has(entitlements.BYOAIKeys)
 }
 
 // errCreditsExhausted is a call with the platform's keys without credits.
@@ -524,15 +509,10 @@ func (s *Service) platformRoute(ctx context.Context, id *uuid.UUID, model string
 	return rt, nil
 }
 
-// resolve picks the key and model of a call. The chosen connection is the
-// first of the call's, the profile's and the company default that is one of
-// the company's own; anything else stored or named (a key of the platform,
-// a connection that no longer exists) counts as not chosen. The company's
-// own key and the model chosen for it are used when the plan includes
-// byo_ai_keys and the connection is enabled. In every other case the call
-// goes to the platform's default provider and model and is paid with
-// credits: a company without a usable own key does not choose models.
-func (s *Service) resolve(ctx context.Context, c Call) (route, error) {
+// resolve picks the key and model of a call: always the platform's default,
+// paid with the company's credits. It fails while AI is off, not in the
+// plan, or without credits.
+func (s *Service) resolve(ctx context.Context) (route, error) {
 	st, err := s.Settings(ctx)
 	if err != nil {
 		return route{}, err
@@ -547,130 +527,11 @@ func (s *Service) resolve(ctx context.Context, c Call) (route, error) {
 	if err := plan.Require(entitlements.AIAgents); err != nil {
 		return route{}, NotInPlan("AI is not included in the workspace's plan", err)
 	}
-	if plan.Has(entitlements.BYOAIKeys) {
-		own, model, err := s.chosenOwn(ctx, c, st)
-		if err != nil {
-			return route{}, err
-		}
-		if own != nil && s.ownUsable(*own) {
-			rt := route{tenant: own, model: model}
-			if model == "" {
-				return rt, &Error{Kind: KindNotConfigured, Provider: Kind(own.Kind), Message: "no model is chosen for the AI provider"}
-			}
-			return rt, nil
-		}
-	}
 	def, err := s.PlatformDefaults(ctx)
 	if err != nil {
 		return route{}, err
 	}
 	return s.platformRoute(ctx, def.DefaultProviderID, def.DefaultModel)
-}
-
-// ownUsable reports whether a company connection may serve calls. A key the
-// provider rejects still counts: the company sees the error instead of
-// spending credits unnoticed.
-func (s *Service) ownUsable(p db.AiProvider) bool {
-	return p.Enabled && (Kind(p.Kind) != KindFake || s.opts.AllowFake)
-}
-
-// chosenOwn is the company connection a call is meant for and its model
-// (nil = none is chosen).
-func (s *Service) chosenOwn(ctx context.Context, c Call, st Settings) (*db.AiProvider, string, error) {
-	model := ""
-	if own, err := s.ownConnection(ctx, s.q, c.ProviderID); err != nil {
-		return nil, "", err
-	} else if own != nil {
-		return own, s.modelOf(own.ID, c.Model, st), nil
-	}
-	if c.ProfileID != nil {
-		pr, err := s.q.GetAIProfile(ctx, *c.ProfileID)
-		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-			return nil, "", err
-		}
-		if err == nil {
-			pid, m, err := s.profileChoice(ctx, s.q, pr, st)
-			if err != nil {
-				return nil, "", err
-			}
-			own, err := s.ownConnection(ctx, s.q, pid)
-			if err != nil {
-				return nil, "", err
-			}
-			if own != nil {
-				if c.ProviderID == nil && c.Model != "" {
-					m = &c.Model
-				}
-				return own, s.modelOf(own.ID, deref(m), st), nil
-			}
-		}
-	}
-	own, err := s.ownConnection(ctx, s.q, st.DefaultProviderID)
-	if err != nil || own == nil {
-		return nil, "", err
-	}
-	if c.ProviderID == nil {
-		model = c.Model
-	}
-	return own, s.modelOf(own.ID, model, st), nil
-}
-
-// modelOf is model, else the company's default model when id is the default
-// connection.
-func (s *Service) modelOf(id uuid.UUID, model string, st Settings) string {
-	if model == "" && st.DefaultProviderID != nil && *st.DefaultProviderID == id {
-		return st.DefaultModel
-	}
-	return model
-}
-
-// ownConnection returns the company's connection id (nil when id is nil or
-// is none of its connections).
-func (s *Service) ownConnection(ctx context.Context, q db.Querier, id *uuid.UUID) (*db.AiProvider, error) {
-	if id == nil {
-		return nil, nil
-	}
-	p, err := q.GetAIProvider(ctx, *id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return &p, nil
-}
-
-// profileChoice is the connection and model a stored profile really chooses:
-// one of the company's connections, or nil (the company default). A key of
-// the platform chosen before only own connections could be is dropped with
-// its model; a model without a connection counts for the company's default
-// connection when that one lists it.
-func (s *Service) profileChoice(ctx context.Context, q db.Querier, pr db.AiProfile, st Settings) (*uuid.UUID, *string, error) {
-	if pr.ProviderID != nil {
-		return pr.ProviderID, pr.Model, nil
-	}
-	if pr.Model == nil || pr.PlatformProviderID != nil || st.DefaultProviderID == nil {
-		return nil, nil, nil
-	}
-	_, err := q.GetAIModel(ctx, db.GetAIModelParams{ProviderID: *st.DefaultProviderID, ModelID: *pr.Model})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil, nil
-	}
-	if err != nil {
-		return nil, nil, err
-	}
-	return st.DefaultProviderID, pr.Model, nil
-}
-
-// routeConfig opens the route's key.
-func (s *Service) routeConfig(rt route) (ProviderConfig, error) {
-	if rt.tenant != nil {
-		return s.config(*rt.tenant)
-	}
-	if rt.platform != nil {
-		return s.platformConfig(*rt.platform)
-	}
-	return ProviderConfig{}, &Error{Kind: KindNotConfigured, Message: "no AI provider"}
 }
 
 // attachPrices fills each view's price valid now.

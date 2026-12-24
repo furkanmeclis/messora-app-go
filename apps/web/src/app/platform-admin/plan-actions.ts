@@ -68,12 +68,54 @@ export async function updatePlanExtensionsAction(
 export async function setTenantPlanAction(
     id: string,
     body: Schemas['SetTenantPlanRequest'],
+    okKey:
+        | 'plans.admin.tenant.assigned'
+        | 'plans.admin.limits.saved' = 'plans.admin.tenant.assigned',
 ): Promise<ActionResult<Schemas['PlatformTenantPlan']>> {
+    return call(`/platform/tenants/${id}/plan`, 'PUT', body, okKey);
+}
+
+/** What the custom limits dialog needs: every limit and feature, and the templates. */
+export async function loadLimitsFormAction(): Promise<
+    ActionResult<{
+        catalogue: Schemas['PlatformEntitlementCatalogue'];
+        templates: Schemas['PlatformLimitTemplate'][];
+    }>
+> {
+    return runAction(async () => {
+        const [catalogue, templates] = await Promise.all([
+            papi<Schemas['PlatformEntitlementCatalogue']>(
+                '/platform/entitlements/catalogue',
+            ),
+            papi<Schemas['PlatformLimitTemplate'][]>(
+                '/platform/limit-templates',
+            ),
+        ]);
+        return { catalogue: catalogue.data, templates: templates.data };
+    });
+}
+
+/** Creates a template of own limits, or replaces one (id). */
+export async function saveLimitTemplateAction(
+    id: string | null,
+    body: Schemas['PlatformLimitTemplateInput'],
+): Promise<ActionResult<Schemas['PlatformLimitTemplate']>> {
     return call(
-        `/platform/tenants/${id}/plan`,
-        'PUT',
+        id ? `/platform/limit-templates/${id}` : '/platform/limit-templates',
+        id ? 'PUT' : 'POST',
         body,
-        'plans.admin.tenant.assigned',
+        'plans.admin.limits.templateSaved',
+    );
+}
+
+export async function deleteLimitTemplateAction(
+    id: string,
+): Promise<ActionResult> {
+    return call(
+        `/platform/limit-templates/${id}`,
+        'DELETE',
+        undefined,
+        'plans.admin.limits.templateDeleted',
     );
 }
 

@@ -61,6 +61,7 @@ export default async function WelcomePage() {
             ownerEmail={me.user.email}
             customSmtp={customSmtp}
             techProvider={techProvider}
+            ownApp={connection?.own_app_enabled ?? false}
             packs={packs}
         />
     );

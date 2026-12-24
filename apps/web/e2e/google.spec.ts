@@ -22,6 +22,10 @@ test('the Google section, from connecting to publishing', async ({ page }) => {
         await page.goto(`${PLATFORM.adminUrl}/google/${path}`);
         await expect(page.getByTestId('google-not-connected')).toBeVisible();
     }
+    // The last one, Tag Manager, also says what to do in Google.
+    await expect(page.getByTestId('gtm-connect-steps')).toContainText(
+        'Tag Manager API',
+    );
     await page.getByRole('link', { name: 'Connect Google' }).click();
     await expect(page).toHaveURL(/\/settings\/google$/);
 
@@ -73,6 +77,7 @@ test('the Google section, from connecting to publishing', async ({ page }) => {
     await expect(
         page.getByTestId('google-live').getByTestId('value'),
     ).toHaveText('6');
+    await page.getByTestId('by-campaigns').click();
     await expect(page.getByTestId('google-campaigns')).toContainText(
         'spring-whatsapp-api',
     );
@@ -123,6 +128,10 @@ test('the Google section, from connecting to publishing', async ({ page }) => {
     await expect(page.getByTestId('gtm-change')).toHaveCount(2);
     await expect(page.getByTestId('gtm-tags')).toContainText(
         'Event - generate_lead',
+    );
+    await expect(page.getByTestId('gtm-step-published')).toHaveAttribute(
+        'data-state',
+        'todo',
     );
     await page.getByTestId('gtm-publish').click();
     await expect(page.getByTestId('publish-submit')).toBeDisabled();

@@ -9,8 +9,6 @@ import {
     CreditCard,
     DollarSign,
     FileText,
-    Fingerprint,
-    Flag,
     Gauge,
     Gem,
     Handshake,
@@ -21,7 +19,6 @@ import {
     LifeBuoy,
     LockKeyhole,
     LogIn,
-    Mail,
     Megaphone,
     MessageSquareHeart,
     MessagesSquare,
@@ -30,13 +27,13 @@ import {
     Puzzle,
     RadioTower,
     Repeat,
-    Scale,
     ScrollText,
     SearchCheck,
     Settings,
     ShieldAlert,
     ShieldCheck,
     SlidersHorizontal,
+    Siren,
     Smartphone,
     Sparkles,
     Tags,
@@ -46,6 +43,7 @@ import {
     Users,
     Workflow,
     type LucideIcon,
+    UserRound,
 } from 'lucide-react';
 import type { MessageKey } from '@/i18n/translate';
 
@@ -121,6 +119,10 @@ export const NAV: NavGroup[] = [
                 pages: [
                     {
                         href: '/providers',
+                        label: 'provider.admin.active.tab',
+                    },
+                    {
+                        href: '/providers/applications',
                         label: 'provider.admin.applications',
                     },
                     {
@@ -381,7 +383,7 @@ export const SETTINGS_ITEM: NavItem = {
 export const ACCOUNT_ITEM: NavItem = {
     href: '/account',
     label: 'signin.admin.accountNav',
-    icon: Fingerprint,
+    icon: UserRound,
 };
 
 /**
@@ -401,11 +403,6 @@ export const SETTINGS_NAV: SettingsGroup[] = [
                 icon: UserPlus,
             },
             {
-                href: '/settings/flags',
-                label: 'admin.settings.nav.flags',
-                icon: Flag,
-            },
-            {
                 href: '/settings/sign-in',
                 label: 'signin.admin.nav',
                 icon: LogIn,
@@ -422,19 +419,9 @@ export const SETTINGS_NAV: SettingsGroup[] = [
         label: 'admin.settings.groups.messaging',
         items: [
             {
-                href: '/settings/email',
-                label: 'plans.admin.nav.email',
-                icon: Mail,
-            },
-            {
-                href: '/settings/web-push',
-                label: 'notifications.admin.title',
+                href: '/settings/notifications',
+                label: 'notifications.platformPage.nav',
                 icon: BellRing,
-            },
-            {
-                href: '/settings/mobile-push',
-                label: 'notifications.mobileAdmin.title',
-                icon: Smartphone,
             },
             {
                 href: '/settings/iys',
@@ -475,19 +462,25 @@ export const SETTINGS_NAV: SettingsGroup[] = [
         ],
     },
     {
-        id: 'platform',
-        label: 'admin.settings.groups.platform',
+        id: 'website',
+        label: 'admin.settings.groups.website',
         items: [
             {
                 href: '/settings/branding',
-                label: 'admin.settings.nav.branding',
+                label: 'admin.settings.branding.pageTitle',
                 icon: Palette,
             },
             {
-                href: '/settings/legal',
-                label: 'admin.settings.nav.legal',
-                icon: Scale,
+                href: '/settings/google',
+                label: 'google.nav.settings',
+                icon: ChartNoAxesCombined,
             },
+        ],
+    },
+    {
+        id: 'platform',
+        label: 'admin.settings.groups.platform',
+        items: [
             {
                 href: '/settings/support',
                 label: 'support.admin.nav.settings',
@@ -503,11 +496,6 @@ export const SETTINGS_NAV: SettingsGroup[] = [
                 label: 'admin.settings.nav.media',
                 icon: ImageIcon,
             },
-            {
-                href: '/settings/google',
-                label: 'google.nav.settings',
-                icon: ChartNoAxesCombined,
-            },
         ],
     },
     {
@@ -517,7 +505,7 @@ export const SETTINGS_NAV: SettingsGroup[] = [
             {
                 href: '/settings/alerts',
                 label: 'ops.nav.alerts',
-                icon: BellRing,
+                icon: Siren,
             },
         ],
     },

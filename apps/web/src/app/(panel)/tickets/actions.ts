@@ -4,9 +4,24 @@ import { revalidatePath } from 'next/cache';
 import { getT } from '@/i18n/server';
 import { runAction } from '@/lib/server/actions';
 import { api } from '@/lib/server/api';
+import type { CursorPage } from '@/lib/paging';
+import { ticketQuery, type TicketFilters } from '@/lib/ticket-filters';
 import type { ActionResult, Schemas } from '@/lib/types';
 
 type Ticket = Schemas['Ticket'];
+
+/** The next tickets of the list, with the list's own filters. */
+export async function loadTicketsAction(
+    filters: TicketFilters,
+    cursor: string,
+): Promise<ActionResult<CursorPage<Ticket>>> {
+    return runAction(async () => {
+        const q = ticketQuery(filters);
+        q.set('cursor', cursor);
+        const r = await api<Ticket[]>(`/tickets?${q}`);
+        return { items: r.data, next: r.nextCursor };
+    });
+}
 
 /** Opens a ticket (from a conversation or for a contact). */
 export async function createTicketAction(
@@ -38,6 +53,7 @@ export async function updateTicketAction(
     );
     revalidatePath(`/tickets/${id}`);
     revalidatePath('/tickets');
+    revalidatePath('/inbox');
     return r;
 }
 
@@ -62,38 +78,14 @@ export async function sendTicketMessageAction(
 export async function addTicketNoteAction(
     id: string,
     body: string,
+    audience: Schemas['NoteAudience'] = 'company',
 ): Promise<ActionResult> {
     const r = await runAction(() =>
         api(`/tickets/${id}/notes`, {
             method: 'POST',
-            body: { body },
+            body: { body, audience },
         }).then(() => undefined),
     );
     revalidatePath(`/tickets/${id}`);
     return r;
-}
-
-/** The tickets of a conversation. */
-export async function conversationTicketsAction(
-    conversationId: string,
-): Promise<ActionResult<Ticket[]>> {
-    return runAction(
-        async () =>
-            (await api<Ticket[]>(`/conversations/${conversationId}/tickets`))
-                .data,
-    );
-}
-
-/** The SLA clocks and window of a conversation. */
-export async function conversationSLAAction(
-    conversationId: string,
-): Promise<ActionResult<Schemas['SLAStatus']>> {
-    return runAction(
-        async () =>
-            (
-                await api<Schemas['SLAStatus']>(
-                    `/conversations/${conversationId}/sla`,
-                )
-            ).data,
-    );
 }

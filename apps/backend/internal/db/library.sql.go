@@ -28,6 +28,17 @@ func (q *Queries) ClearMediaAssetUses(ctx context.Context, arg ClearMediaAssetUs
 	return err
 }
 
+const countMediaFolders = `-- name: CountMediaFolders :one
+SELECT count(*) FROM media_folders
+`
+
+func (q *Queries) CountMediaFolders(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countMediaFolders)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const deleteMediaAsset = `-- name: DeleteMediaAsset :one
 DELETE FROM media_assets WHERE id = $1 RETURNING id, tenant_id, owner_id, visibility, name, kind, mime_type, size_bytes, width, height, duration_ms, checksum, storage_key, thumb_key, thumb_bytes, folder, tags, use_count, last_used_at, created_at, updated_at
 `
@@ -72,6 +83,15 @@ type DeleteMediaAssetMetaParams struct {
 
 func (q *Queries) DeleteMediaAssetMeta(ctx context.Context, arg DeleteMediaAssetMetaParams) error {
 	_, err := q.db.Exec(ctx, deleteMediaAssetMeta, arg.AssetID, arg.PhoneNumberID)
+	return err
+}
+
+const deleteMediaFolders = `-- name: DeleteMediaFolders :exec
+DELETE FROM media_folders WHERE path = $1::text OR starts_with(path, $1::text || '/')
+`
+
+func (q *Queries) DeleteMediaFolders(ctx context.Context, path string) error {
+	_, err := q.db.Exec(ctx, deleteMediaFolders, path)
 	return err
 }
 
@@ -283,6 +303,24 @@ func (q *Queries) InsertMediaAssetUse(ctx context.Context, arg InsertMediaAssetU
 	return result.RowsAffected(), nil
 }
 
+const insertMediaFolder = `-- name: InsertMediaFolder :execrows
+INSERT INTO media_folders (path, created_by) VALUES ($1, $2)
+ON CONFLICT (tenant_id, path) DO NOTHING
+`
+
+type InsertMediaFolderParams struct {
+	Path      string
+	CreatedBy *uuid.UUID
+}
+
+func (q *Queries) InsertMediaFolder(ctx context.Context, arg InsertMediaFolderParams) (int64, error) {
+	result, err := q.db.Exec(ctx, insertMediaFolder, arg.Path, arg.CreatedBy)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const listMediaAssets = `-- name: ListMediaAssets :many
 SELECT id, tenant_id, owner_id, visibility, name, kind, mime_type, size_bytes, width, height, duration_ms, checksum, storage_key, thumb_key, thumb_bytes, folder, tags, use_count, last_used_at, created_at, updated_at FROM media_assets
 WHERE (visibility = 'team' OR owner_id = $1::uuid)
@@ -409,6 +447,45 @@ func (q *Queries) ListMediaAssetsAny(ctx context.Context, ids []uuid.UUID) ([]Me
 	return items, nil
 }
 
+const listMediaFolders = `-- name: ListMediaFolders :many
+
+SELECT coalesce(f.path, a.folder)::text AS path, coalesce(a.files, 0)::bigint AS files, f.created_by
+FROM media_folders f
+FULL JOIN (SELECT folder, count(*) AS files FROM media_assets
+            WHERE folder <> '' AND (visibility = 'team' OR owner_id = $1::uuid)
+            GROUP BY folder) a ON a.folder = f.path
+ORDER BY 1
+`
+
+type ListMediaFoldersRow struct {
+	Path      string
+	Files     int64
+	CreatedBy *uuid.UUID
+}
+
+// ── Folders ──────────────────────────────────────────────────────────────────
+// Created folders and those only files name, with how many files the
+// viewer sees directly in each.
+func (q *Queries) ListMediaFolders(ctx context.Context, viewer uuid.UUID) ([]ListMediaFoldersRow, error) {
+	rows, err := q.db.Query(ctx, listMediaFolders, viewer)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListMediaFoldersRow{}
+	for rows.Next() {
+		var i ListMediaFoldersRow
+		if err := rows.Scan(&i.Path, &i.Files, &i.CreatedBy); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockMediaChecksum = `-- name: LockMediaChecksum :exec
 SELECT pg_advisory_xact_lock(hashtextextended('messora.library:' || app_tenant_id()::text || ':' || $1::text, 0))
 `
@@ -416,6 +493,16 @@ SELECT pg_advisory_xact_lock(hashtextextended('messora.library:' || app_tenant_i
 // Serialises two uploads of the same content in one tenant.
 func (q *Queries) LockMediaChecksum(ctx context.Context, checksum string) error {
 	_, err := q.db.Exec(ctx, lockMediaChecksum, checksum)
+	return err
+}
+
+const lockMediaFolders = `-- name: LockMediaFolders :exec
+SELECT pg_advisory_xact_lock(hashtextextended('messora.library.folders:' || app_tenant_id()::text, 0))
+`
+
+// Serialises changes of one tenant's folders.
+func (q *Queries) LockMediaFolders(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, lockMediaFolders)
 	return err
 }
 
@@ -563,9 +650,51 @@ func (q *Queries) MediaAssetsByChecksum(ctx context.Context, checksum string) ([
 	return items, nil
 }
 
+const mediaFolderState = `-- name: MediaFolderState :one
+SELECT (EXISTS (SELECT 1 FROM media_folders f WHERE f.path = $1::text OR starts_with(f.path, $1::text || '/'))
+        OR EXISTS (SELECT 1 FROM media_assets a WHERE (a.folder = $1::text OR starts_with(a.folder, $1::text || '/'))
+                      AND (a.visibility = 'team' OR a.owner_id = $2::uuid)))::boolean AS present,
+       coalesce((SELECT f.created_by = $2::uuid FROM media_folders f WHERE f.path = $1::text), false)::boolean AS mine,
+       (EXISTS (SELECT 1 FROM media_assets a WHERE (a.folder = $1::text OR starts_with(a.folder, $1::text || '/'))
+                   AND a.owner_id IS DISTINCT FROM $2::uuid)
+        OR EXISTS (SELECT 1 FROM media_folders f WHERE starts_with(f.path, $1::text || '/')
+                   AND f.created_by IS DISTINCT FROM $2::uuid))::boolean AS others,
+       greatest(length($1::text),
+                (SELECT max(length(f.path)) FROM media_folders f WHERE starts_with(f.path, $1::text || '/')),
+                (SELECT max(length(a.folder)) FROM media_assets a WHERE starts_with(a.folder, $1::text || '/')))::int AS longest
+`
+
+type MediaFolderStateParams struct {
+	Path   string
+	Viewer uuid.UUID
+}
+
+type MediaFolderStateRow struct {
+	Present bool
+	Mine    bool
+	Others  bool
+	Longest int32
+}
+
+// What stands under a path: whether it exists for the viewer, who created
+// it, whether others' files or folders are inside, and its longest path.
+func (q *Queries) MediaFolderState(ctx context.Context, arg MediaFolderStateParams) (MediaFolderStateRow, error) {
+	row := q.db.QueryRow(ctx, mediaFolderState, arg.Path, arg.Viewer)
+	var i MediaFolderStateRow
+	err := row.Scan(
+		&i.Present,
+		&i.Mine,
+		&i.Others,
+		&i.Longest,
+	)
+	return i, err
+}
+
 const mediaLibraryFacets = `-- name: MediaLibraryFacets :one
-SELECT coalesce((SELECT array_agg(DISTINCT folder ORDER BY folder) FROM media_assets
-                  WHERE folder <> '' AND (visibility = 'team' OR owner_id = $1::uuid)), '{}')::text[] AS folders,
+SELECT coalesce((SELECT array_agg(f.path ORDER BY f.path) FROM (
+                   SELECT folder AS path FROM media_assets
+                    WHERE folder <> '' AND (visibility = 'team' OR owner_id = $1::uuid)
+                   UNION SELECT path FROM media_folders) f), '{}')::text[] AS folders,
        coalesce((SELECT array_agg(DISTINCT t ORDER BY t) FROM media_assets, unnest(tags) t
                   WHERE visibility = 'team' OR owner_id = $1::uuid), '{}')::text[] AS tags
 `
@@ -648,6 +777,56 @@ func (q *Queries) MediaOwnerNames(ctx context.Context, ids []uuid.UUID) ([]Media
 		return nil, err
 	}
 	return items, nil
+}
+
+const moveMediaFolderFiles = `-- name: MoveMediaFolderFiles :execrows
+UPDATE media_assets SET folder = $1::text, updated_at = now()
+WHERE folder = $2::text OR starts_with(folder, $2::text || '/')
+`
+
+type MoveMediaFolderFilesParams struct {
+	NewPath string
+	Path    string
+}
+
+// Files of a folder and its subfolders go to another one.
+func (q *Queries) MoveMediaFolderFiles(ctx context.Context, arg MoveMediaFolderFilesParams) (int64, error) {
+	result, err := q.db.Exec(ctx, moveMediaFolderFiles, arg.NewPath, arg.Path)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const renameMediaAssetFolders = `-- name: RenameMediaAssetFolders :exec
+UPDATE media_assets SET folder = $1::text || substr(folder, length($2::text) + 1), updated_at = now()
+WHERE folder = $2::text OR starts_with(folder, $2::text || '/')
+`
+
+type RenameMediaAssetFoldersParams struct {
+	NewPath string
+	Path    string
+}
+
+func (q *Queries) RenameMediaAssetFolders(ctx context.Context, arg RenameMediaAssetFoldersParams) error {
+	_, err := q.db.Exec(ctx, renameMediaAssetFolders, arg.NewPath, arg.Path)
+	return err
+}
+
+const renameMediaFolders = `-- name: RenameMediaFolders :exec
+UPDATE media_folders SET path = $1::text || substr(path, length($2::text) + 1)
+WHERE path = $2::text OR starts_with(path, $2::text || '/')
+`
+
+type RenameMediaFoldersParams struct {
+	NewPath string
+	Path    string
+}
+
+// The folder and everything under it.
+func (q *Queries) RenameMediaFolders(ctx context.Context, arg RenameMediaFoldersParams) error {
+	_, err := q.db.Exec(ctx, renameMediaFolders, arg.NewPath, arg.Path)
+	return err
 }
 
 const updateMediaAsset = `-- name: UpdateMediaAsset :one

@@ -7,6 +7,7 @@ const google = {
         settings: 'Google',
     },
     common: {
+        breakdown: 'Broken down by',
         refresh: 'Read again',
         updated: 'From Google at {time}',
         settings: 'Connection settings',
@@ -293,8 +294,47 @@ const google = {
         pendingNone: 'No changes. What you see below is published.',
         pendingSome:
             'These changes are in the draft only; the website does not load them yet.',
-        websiteNote:
-            'The website loads this container only when GTM_ID is set on its server, and only after the visitor accepts marketing cookies.',
+        guide: {
+            title: 'How it works',
+            intro: 'Tag Manager loads the small codes of ad networks (pixels) on the public website. Visits are counted by Analytics, not here.',
+            done: 'Done',
+            todo: 'To do',
+            check: 'Check yourself',
+            steps: {
+                connected: {
+                    title: 'Connect the container',
+                    text: 'This panel reads and changes {name} ({id}).',
+                },
+                website: {
+                    title: 'Load it on the website',
+                    text: 'GTM_ID must be {id} on the website’s server. The panel cannot see this. The container loads only for visitors who accept marketing cookies.',
+                },
+                tag: {
+                    title: 'Add a pixel',
+                    text: 'Add the pixel of the network you advertise on. Its id is in that network’s ads account.',
+                },
+                published: {
+                    title: 'Publish',
+                    text: 'A new tag stays a draft until you press Publish. For networks other than Google, have the website’s developer allow the network and add it to the cookie policy first.',
+                },
+            },
+            blocked:
+                'These tags do nothing on the website, which counts visits with its own Google tag: {names}. You can remove them in Tag Manager.',
+            tags: 'A code that runs on the website.',
+            triggers:
+                'When a tag runs, for example after the contact form is sent.',
+            variables:
+                'Values that tags and triggers use, such as the page address.',
+            connect: {
+                title: 'To do in Google',
+                account:
+                    'In Google Cloud, switch on the Tag Manager API, create a service account and download its JSON key.',
+                container:
+                    'In Tag Manager, create a container of the type Web for the public website.',
+                access: 'In Tag Manager → Admin → User management, add the service account’s address with the container permission “Publish”.',
+                ids: 'Enter the key and the account and container numbers in Platform settings → Google. They are the two numbers in Tag Manager’s address, not GTM-….',
+            },
+        },
         conflicts:
             'The workspace conflicts with a newer version. Solve the conflicts in Tag Manager, then publish.',
         list: 'Tags',
@@ -329,6 +369,8 @@ const google = {
             html: 'Custom HTML',
             img: 'Custom image',
             built_in: 'Built in',
+            v: 'Value from the website',
+            customEvent: 'Website event',
         },
         add: {
             button: 'Add a pixel',

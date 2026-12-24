@@ -55,7 +55,6 @@ func PeriodicJobs() []scheduler.Job {
 		// Raw webhooks: deleted people, then the old ones.
 		{Name: "whatsapp_webhook_cleanup", Every: 6 * time.Hour, TaskType: messaging.TypeWebhookCleanup},
 		{Name: "meta_cost_reconcile", Every: 24 * time.Hour, TaskType: channels.TypeCostReconcile},
-		{Name: "ai_model_sync", Every: 24 * time.Hour, TaskType: ai.TypeModelSync},
 		{Name: "ai_attribution_reconcile", Every: time.Hour, TaskType: ai.TypeAttributionReconcile},
 		{Name: "contact_import_retention", Every: 6 * time.Hour, TaskType: contacts.TypeImportRetention},
 		// Search: per tenant, rebuild old documents and expire old
@@ -99,6 +98,9 @@ func PeriodicJobs() []scheduler.Job {
 		{Name: "department_classifier_retention", Every: 24 * time.Hour, TaskType: departments.TypeClassifierRetention},
 		// The TCMB exchange rate: once per bulletin, checked hourly.
 		{Name: "billing_fx_fetch", Every: time.Hour, TaskType: billing.TypeFXFetch, Platform: true},
+		// The published prices of Meta and the AI providers: each once a
+		// day, a failed one every hour.
+		{Name: "price_check", Every: time.Hour, TaskType: queue.TypePriceCheck, Platform: true},
 		// The companies' messages per day, for the admin panel.
 		{Name: "tenant_activity", Every: 15 * time.Minute, TaskType: queue.TypeTenantActivity, Platform: true},
 		// Custom domains waiting for their TXT record are re-checked.

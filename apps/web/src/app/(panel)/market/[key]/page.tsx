@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { ArrowLeft, ShieldCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,7 @@ import {
 import { getLocale, getT } from '@/i18n/server';
 import type { MessageKey } from '@/i18n/translate';
 import { byKind, categoryKey } from '@/lib/market';
+import { isFolded } from '@/lib/market-package';
 import { ApiError, api } from '@/lib/server/api';
 import { can, requirePermission } from '@/lib/server/auth';
 import type { Schemas } from '@/lib/types';
@@ -22,7 +23,8 @@ import { ExtensionIcon } from '@/components/extension-icon';
 import { Markdown } from '../markdown';
 import { ConnectionsPanel } from './connections-panel';
 import { InstallPanel } from './install-panel';
-import { PurchasePanel, type PurchaseRow } from './purchase-panel';
+import { PackagePanel, type PackagePart } from './package-panel';
+import { PurchasePanel } from './purchase-panel';
 import { OfferBadges } from '../offer-badge';
 import { ExtensionPreviews } from './previews';
 import { PrivacyBody } from './privacy-body';
@@ -54,48 +56,57 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     }
 }
 
+/** An extension as a part of its package, with its privacy declaration as
+ * the member reads it before accepting it. */
+function asPart(
+    e: Schemas['Extension'] | Schemas['ExtensionDetail'],
+    declaration: Schemas['ExtensionPrivacy'] | null,
+): PackagePart {
+    return {
+        key: e.key,
+        name: e.name,
+        summary: e.summary,
+        icon: e.icon_svg,
+        free: e.free,
+        installed: e.installed,
+        offer: e.offer,
+        privacy: declaration && {
+            version: declaration.version,
+            body: <PrivacyBody privacy={declaration} />,
+        },
+    };
+}
+
 /**
- * The members of package key (catalogue entries whose offer names it as
- * their package), each with its privacy declaration: the package page
- * shows every member's in full (spec §3.4). A member whose page cannot be
- * read shows without it.
+ * The parts of a package (catalogue entries whose offer names it as their
+ * package), each with its privacy declaration in full (spec §3.4). A part
+ * whose page cannot be read shows without it.
  */
-async function packageMembers(
+async function packageParts(
     key: string,
+    catalogue: Schemas['Extension'][],
     locale: string,
-): Promise<
-    { row: PurchaseRow; declaration: Schemas['ExtensionPrivacy'] | null }[]
-> {
-    const all = (
-        await api<Schemas['Extension'][]>(`/extensions?lang=${locale}`)
-    ).data.filter((e) => e.offer.package === key);
+): Promise<PackagePart[]> {
     return Promise.all(
-        all.map(async (e) => {
-            const declaration = await api<Schemas['ExtensionDetail']>(
-                `/extensions/${e.key}?lang=${locale}`,
-            )
-                .then((r) => r.data.privacy)
-                .catch(() => null);
-            return {
-                row: {
-                    key: e.key,
-                    name: e.name,
-                    free: e.free,
-                    offer: e.offer,
-                    privacy: declaration && {
-                        flows: declaration.flows.length,
-                        subprocessor: declaration.subprocessor,
-                    },
-                },
-                declaration,
-            };
-        }),
+        catalogue
+            .filter((e) => e.offer.package === key)
+            .map(async (e) =>
+                asPart(
+                    e,
+                    await api<Schemas['ExtensionDetail']>(
+                        `/extensions/${e.key}?lang=${locale}`,
+                    )
+                        .then((r) => r.data.privacy)
+                        .catch(() => null),
+                ),
+            ),
     );
 }
 
 /**
  * One extension: guide, what it adds (in full when its manifest allows
- * previews), privacy declaration, install.
+ * previews), privacy declaration, install. A package (MCP) lists its parts
+ * instead, to choose from; a part's own address opens its package.
  */
 export default async function ExtensionPage({ params }: Params) {
     const me = await requirePermission('extensions.manage');
@@ -105,8 +116,22 @@ export default async function ExtensionPage({ params }: Params) {
         getLocale(),
         load(key),
     ]);
-    const members = await packageMembers(key, locale);
+    const catalogue = (
+        await api<Schemas['Extension'][]>(`/extensions?lang=${locale}`)
+    ).data;
+    const pkg = ext.offer.package;
+    // A part with its own items or accounts to connect keeps its page.
+    if (
+        isFolded(ext, pkg) &&
+        ext.items.length === 0 &&
+        !ext.connection &&
+        catalogue.some((e) => e.key === pkg)
+    )
+        redirect(`/market/${pkg}`);
+    const parts = await packageParts(key, catalogue, locale);
+    const isPackage = parts.length > 0;
     const p = ext.privacy;
+    const canPurchase = can(me, 'settings.update') && !me.support;
     const connections =
         ext.installation && ext.connection
             ? (
@@ -124,6 +149,16 @@ export default async function ExtensionPage({ params }: Params) {
                   .then((r) => !!r.data.setup_completed_at)
                   .catch(() => null)
             : null;
+    const guide = (
+        <Card>
+            <CardHeader>
+                <CardTitle>{t('market.detail.guide')}</CardTitle>
+            </CardHeader>
+            <CardContent data-testid="extension-guide">
+                <Markdown source={ext.guide} />
+            </CardContent>
+        </Card>
+    );
     return (
         <>
             <PageHeading
@@ -209,118 +244,61 @@ export default async function ExtensionPage({ params }: Params) {
                     {ext.previews && (
                         <ExtensionPreviews previews={ext.previews} />
                     )}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>{t('market.detail.guide')}</CardTitle>
-                        </CardHeader>
-                        <CardContent data-testid="extension-guide">
-                            <Markdown source={ext.guide} />
-                        </CardContent>
-                    </Card>
-                    <Card data-testid="extension-privacy">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                                <ShieldCheck className="size-4 text-primary" />
-                                {t('market.detail.privacy')}
-                            </CardTitle>
-                            <CardDescription>
-                                {t('market.detail.privacyVersion', {
-                                    version: p.version,
-                                })}
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4 text-sm">
-                            <PrivacyBody privacy={p} />
-                            <p className="text-muted-foreground">
-                                {t('market.detail.privacyAccept', {
-                                    name: ext.name,
-                                })}
-                            </p>
-                        </CardContent>
-                    </Card>
-                    {members.length > 0 && (
-                        <Card data-testid="package-privacy">
+                    {isPackage && (
+                        <PackagePanel
+                            main={asPart(ext, p)}
+                            parts={parts}
+                            lang={locale}
+                            installedKeys={catalogue
+                                .filter((e) => e.installed)
+                                .map((e) => e.key)}
+                            names={Object.fromEntries(
+                                catalogue.map((e) => [e.key, e.name]),
+                            )}
+                            canPurchase={canPurchase}
+                        />
+                    )}
+                    {!isPackage && guide}
+                    {!isPackage && (
+                        <Card data-testid="extension-privacy">
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2">
                                     <ShieldCheck className="size-4 text-primary" />
-                                    {t('market.detail.membersPrivacy')}
+                                    {t('market.detail.privacy')}
                                 </CardTitle>
                                 <CardDescription>
-                                    {t('market.detail.membersPrivacyHint')}
+                                    {t('market.detail.privacyVersion', {
+                                        version: p.version,
+                                    })}
                                 </CardDescription>
                             </CardHeader>
-                            <CardContent className="space-y-3 text-sm">
-                                {members.map(({ row, declaration }) => (
-                                    <details
-                                        key={row.key}
-                                        className="rounded-lg border px-3 py-2"
-                                        data-testid="member-privacy"
-                                        data-extension-key={row.key}
-                                    >
-                                        <summary className="cursor-pointer font-medium">
-                                            {row.name}
-                                            {declaration && (
-                                                <span className="ml-2 text-xs font-normal text-muted-foreground">
-                                                    {t(
-                                                        'market.detail.privacyVersion',
-                                                        {
-                                                            version:
-                                                                declaration.version,
-                                                        },
-                                                    )}
-                                                </span>
-                                            )}
-                                        </summary>
-                                        <div className="mt-3 space-y-4">
-                                            {declaration ? (
-                                                <PrivacyBody
-                                                    privacy={declaration}
-                                                />
-                                            ) : (
-                                                <Link
-                                                    href={`/market/${row.key}`}
-                                                    className="text-primary hover:underline"
-                                                >
-                                                    {row.name}
-                                                </Link>
-                                            )}
-                                            <p className="text-muted-foreground">
-                                                {t(
-                                                    'market.detail.privacyAccept',
-                                                    { name: row.name },
-                                                )}
-                                            </p>
-                                        </div>
-                                    </details>
-                                ))}
+                            <CardContent className="space-y-4 text-sm">
+                                <PrivacyBody privacy={p} />
+                                <p className="text-muted-foreground">
+                                    {t('market.detail.privacyAccept', {
+                                        name: ext.name,
+                                    })}
+                                </p>
                             </CardContent>
                         </Card>
                     )}
                 </div>
                 <div className="space-y-6">
-                    <PurchasePanel
-                        main={{
-                            key: ext.key,
-                            name: ext.name,
-                            free: ext.free,
-                            offer: ext.offer,
-                            privacy: {
-                                flows: p.flows.length,
-                                subprocessor: p.subprocessor,
-                            },
-                        }}
-                        members={members.map((m) => m.row)}
-                        canPurchase={can(me, 'settings.update') && !me.support}
-                    />
-                    <InstallPanel
-                        extensionKey={ext.key}
-                        name={ext.name}
-                        privacyVersion={p.version}
-                        lang={locale}
-                        workspaceLanguage={ext.workspace_language}
-                        installation={ext.installation ?? null}
-                        itemCount={ext.items.length}
-                    />
+                    {!isPackage && (
+                        <PurchasePanel main={ext} canPurchase={canPurchase} />
+                    )}
+                    {(!isPackage || ext.items.length > 0) && (
+                        <InstallPanel
+                            extensionKey={ext.key}
+                            name={ext.name}
+                            privacyVersion={p.version}
+                            lang={locale}
+                            workspaceLanguage={ext.workspace_language}
+                            installation={ext.installation ?? null}
+                            itemCount={ext.items.length}
+                        />
+                    )}
+                    {isPackage && guide}
                     {ext.installation && ext.connection && (
                         <ConnectionsPanel
                             extensionKey={ext.key}

@@ -46,6 +46,10 @@ func RunAPI(ctx context.Context) error {
 	if err != nil {
 		return reportFatal(log, err)
 	}
+	// A purge an admin starts is handed to the worker at once.
+	client := queue.NewClient(rdb)
+	defer client.Close()
+	svc.privacy.SetEnqueuePurge(purgeEnqueuer(client))
 
 	reg := metrics.NewRegistry(Version, string(config.RoleAPI))
 	reg.MustRegister(metrics.NewPoolCollector(pool), metrics.NewRedisUpGauge(rdb))

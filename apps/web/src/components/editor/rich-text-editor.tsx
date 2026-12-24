@@ -68,7 +68,12 @@ import { Label } from '@/components/ui/label';
 import { useT } from '@/i18n/client';
 import { safeImageSrc } from '@/lib/markdown';
 import { createRoom, guardPlugin, type Room } from './guard';
-import { cleanMarkdown, sanitizeNodes } from './markdown-io';
+import {
+    cleanMarkdown,
+    plainMarkdown,
+    readPlain,
+    sanitizeNodes,
+} from './markdown-io';
 import {
     BlockList,
     BlockquoteElement,
@@ -115,6 +120,9 @@ export type RichTextEditorProps = {
     /** Allow images by https URL (slash menu → Image). */
     allowImages?: boolean;
     variant?: 'default' | 'compact';
+    /** The Markdown is read as text (an AI's instructions), not rendered:
+     * without the escapes and backslash line breaks a renderer needs. */
+    plain?: boolean;
     className?: string;
 };
 
@@ -308,6 +316,7 @@ export default function RichTextEditor({
     onPasteFiles,
     allowImages = false,
     variant = 'default',
+    plain = false,
     className,
 }: RichTextEditorProps) {
     const [room] = useState(createRoom);
@@ -316,7 +325,8 @@ export default function RichTextEditor({
     const editor = usePlateEditor(
         {
             plugins: plugins(allowImages, room),
-            value: (e) => toNodes(e, value, allowImages),
+            value: (e) =>
+                toNodes(e, plain ? readPlain(value) : value, allowImages),
         },
         [allowImages],
     );
@@ -329,16 +339,18 @@ export default function RichTextEditor({
     useEffect(() => {
         if (value === emitted.current) return;
         emitted.current = value;
-        editor.tf.setValue(toNodes(editor, value, allowImages));
+        editor.tf.setValue(
+            toNodes(editor, plain ? readPlain(value) : value, allowImages),
+        );
         setLength(value.length);
-    }, [value, editor, allowImages]);
+    }, [value, editor, allowImages, plain]);
 
     return (
         <Plate
             editor={editor}
             readOnly={disabled}
             onValueChange={({ editor: e }) => {
-                const md = toMarkdown(e);
+                const md = plain ? plainMarkdown(toMarkdown(e)) : toMarkdown(e);
                 if (md === emitted.current) return;
                 emitted.current = md;
                 setLength(md.length);
@@ -378,7 +390,7 @@ function Surface({
     allowImages,
     variant,
     className,
-}: Omit<RichTextEditorProps, 'value' | 'onChange'> & {
+}: Omit<RichTextEditorProps, 'value' | 'onChange' | 'plain'> & {
     length: number;
     disabled: boolean;
     allowImages: boolean;

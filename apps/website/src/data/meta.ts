@@ -9,9 +9,9 @@ export interface PageMeta { title: string; description: string; og?: string; eye
 type Written = Record<StaticKey, Record<'tr' | 'en', PageMeta>>;
 const written: Written = {
   home: {
-    tr: { title: 'Messora — WhatsApp Business API: gelen kutusu, kampanya, AI', og: 'WhatsApp’ta satış, destek ve kampanya tek panelde', eyebrow: 'Resmi WhatsApp Business API',
+    tr: { title: 'Messora — WhatsApp Business API: gelen kutusu, kampanya, AI', og: 'WhatsApp’ta satış, destek ve kampanya tek panelde', eyebrow: 'WhatsApp Business API',
       description: 'Ekip gelen kutusu, izinli WhatsApp kampanyaları, yapay zekâ ajanları ve otomasyonlar. Meta ücretini göndermeden görün. 14 gün ücretsiz deneyin.' },
-    en: { title: 'Messora — WhatsApp Business API: inbox, campaigns, AI', og: 'Sales, support and campaigns on WhatsApp, in one place', eyebrow: 'Official WhatsApp Business API',
+    en: { title: 'Messora — WhatsApp Business API: inbox, campaigns, AI', og: 'Sales, support and campaigns on WhatsApp, in one place', eyebrow: 'WhatsApp Business API',
       description: 'Team inbox, consent-aware WhatsApp campaigns, AI agents and automations. See the Meta fee before you send. Try it free for 14 days.' },
   },
   features: {
@@ -31,6 +31,12 @@ const written: Written = {
       description: 'Messora paketleri ve fiyatları. Meta mesaj ücretleri ayrıdır ve göndermeden önce gösterilir.' /* the page builds its own from live plan data */ },
     en: { title: 'Pricing: WhatsApp Business API plans', og: 'Clear prices, Meta fees shown separately', eyebrow: 'Pricing',
       description: 'Messora plans and prices. Meta message fees are separate and shown before you send.' /* the page builds its own from live plan data */ },
+  },
+  market: {
+    tr: { title: 'Market: WhatsApp eklentileri ve entegrasyonları', og: 'Messora’ya ekleyebilecekleriniz', eyebrow: 'Market',
+      description: 'Messora Market’teki eklentiler: AI ajanları, WooCommerce, MCP sunucusu, departmanlar, hazır otomasyonlar, API, webhook ve İYS. Ne yaptıklarını ve hangi pakette olduklarını görün.' },
+    en: { title: 'Market: WhatsApp extensions and integrations', og: 'What you can add to Messora', eyebrow: 'Market',
+      description: 'The extensions in the Messora Market: AI agents, WooCommerce, an MCP server, departments, ready automations, the API, webhooks and İYS. See what each does and which plans include it.' },
   },
   security: {
     tr: { title: 'Güvenlik ve veri: KVKK, AB’de barındırma, şifreleme', og: 'Verileriniz AB’de, ayrık ve şifreli', eyebrow: 'Güvenlik',
@@ -52,9 +58,9 @@ const written: Written = {
   },
   about: {
     tr: { title: 'Hakkımızda: Messora’yı neden yapıyoruz', og: 'Messora’yı neden yapıyoruz', eyebrow: 'Hakkımızda',
-      description: 'Messora’yı neden yapıyoruz: Türkiye’deki işletmelerin WhatsApp’taki satış, destek ve kampanyaları tek panelde, Meta’nın resmi Business API’si üzerinde.' },
+      description: 'Messora’yı neden yapıyoruz: Türkiye’deki işletmelerin WhatsApp’taki satış, destek ve kampanyaları tek panelde, Meta’nın Business API’si üzerinde.' },
     en: { title: 'About us: why we build Messora', og: 'Why we build Messora', eyebrow: 'About',
-      description: 'Why we build Messora: one panel for sales, support and campaigns on WhatsApp, built on Meta’s official Business API, with your data hosted in the EU.' },
+      description: 'Why we build Messora: one panel for sales, support and campaigns on WhatsApp, built on Meta’s Business API, with your data hosted in the EU.' },
   },
   contact: {
     tr: { title: 'İletişim: satış, destek ve iş ortaklığı', og: 'Bize yazın', eyebrow: 'İletişim',
@@ -76,9 +82,9 @@ const written: Written = {
   },
   partners: {
     tr: { title: 'İş ortaklığı programı', og: 'Messora iş ortaklığı', eyebrow: 'İş ortaklığı',
-      description: 'Ajans, yazılım evi ya da danışmansanız müşterilerinize Messora ile resmi WhatsApp Business API kurun. İş ortaklığı başvurusu için formu doldurun.' },
+      description: 'Ajans, yazılım evi ya da danışmansanız müşterilerinize Messora ile WhatsApp Business API kurun. İş ortaklığı başvurusu için formu doldurun.' },
     en: { title: 'Partner programme', og: 'Partner with Messora', eyebrow: 'Partners',
-      description: 'Agencies, software houses and consultants: set up the official WhatsApp Business API for your clients with Messora. Apply with the partner form.' },
+      description: 'Agencies, software houses and consultants: set up the WhatsApp Business API for your clients with Messora. Apply with the partner form.' },
   },
   providers: {
     tr: { title: 'Bildirim sağlayıcı programı', og: 'Müşterilerinize WhatsApp bildirimi', eyebrow: 'Sağlayıcı programı',

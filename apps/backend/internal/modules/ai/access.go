@@ -13,8 +13,7 @@ import (
 
 // AI access (departments spec D24): AI routing and department AI profiles
 // depend on one check, whether the company has AI access: the ai-agents
-// extension active, AI on, and a usable channel (its own key, or Messora
-// AI with credits left).
+// extension active, AI on, and Messora AI available with credits left.
 
 // Reasons a company has no AI access.
 const (
@@ -22,7 +21,6 @@ const (
 	AccessAIOff             = "ai_off"
 	AccessNoChannel         = "no_channel"
 	AccessNoCredits         = "no_credits"
-	AccessKeyFailed         = "key_failed"
 )
 
 // AccessState is whether the company has AI access, and why not.
@@ -45,14 +43,11 @@ const accessKey = "ai_access_state"
 // accessLostKey marks the day whose loss of access admins were told about.
 func accessLostKey(day string) string { return "ai_access_lost_notified." + day }
 
-// accessOf reads a resolved call (its route and error) as an access state;
+// accessOf reads the outcome of resolve as an access state;
 // err is returned only when it is not an answer about access (a database
 // failure).
-func accessOf(rt route, err error) (AccessState, error) {
+func accessOf(err error) (AccessState, error) {
 	if err == nil {
-		if rt.tenant != nil && (KeyStatus(rt.tenant.Status) == StatusInvalid || KeyStatus(rt.tenant.Status) == StatusNoBalance) {
-			return AccessState{Reason: AccessKeyFailed}, nil
-		}
 		return AccessState{OK: true}, nil
 	}
 	switch KindOf(err) {
@@ -63,9 +58,6 @@ func accessOf(rt route, err error) (AccessState, error) {
 	case KindCreditsExhausted:
 		return AccessState{Reason: AccessNoCredits}, nil
 	case KindNotConfigured:
-		if rt.tenant != nil {
-			return AccessState{Reason: AccessKeyFailed}, nil
-		}
 		return AccessState{Reason: AccessNoChannel}, nil
 	}
 	return AccessState{}, err
@@ -74,8 +66,8 @@ func accessOf(rt route, err error) (AccessState, error) {
 // Access reports whether the context's company has AI access. The first
 // loss after access (at most once a day) tells the people who manage AI.
 func (s *Service) Access(ctx context.Context) (AccessState, error) {
-	rt, err := s.resolve(ctx, Call{Purpose: PurposeRoute})
-	st, err := accessOf(rt, err)
+	_, err := s.resolve(ctx)
+	st, err := accessOf(err)
 	if err != nil {
 		return st, err
 	}

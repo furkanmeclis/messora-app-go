@@ -92,21 +92,25 @@ const notifications = {
     off: 'off',
     prefs: {
         title: 'Notifications',
-        description:
-            'Choose which events reach you, and how: in the panel, as a push notification in your browser or the Messora mobile app, or by e-mail.',
-        matrix: 'Events',
+        description: 'Choose what you hear about, and where.',
+        matrix: 'What do you want, and where?',
+        event: 'Event',
         matrixHint:
             'Your choices apply in this workspace only. Anything you leave as it is follows the workspace default.',
         saved: 'Notification settings saved.',
         save: 'Save',
         reset: 'Use workspace defaults',
         digest: {
-            title: 'E-mail delivery',
-            hint: 'Send each e-mail at once, or gather them into a summary.',
-            immediate: 'At once',
-            hourly: 'Hourly summary',
-            daily: 'Daily summary (08:00)',
-            default: 'Workspace default ({value})',
+            title: 'How often should e-mails arrive?',
+            hint: 'For the events with E-mail turned on above. Panel and push notifications are not affected.',
+            immediate: 'Right away',
+            hourly: 'Every hour',
+            daily: 'Once a day',
+            immediateHint: 'A separate e-mail for each event.',
+            hourlyHint: 'The last hour’s events in one e-mail.',
+            dailyHint: 'The day’s events in one e-mail at 08:00 every morning.',
+            none: 'No event above is set to e-mail, so no e-mails are sent.',
+            default: 'Company default',
         },
         quiet: {
             title: 'Quiet hours',
@@ -185,6 +189,12 @@ const notifications = {
         tokenUnset: 'No access token stored.',
         clearToken: 'Remove the access token',
         saved: 'Mobile push settings saved.',
+    },
+    platformPage: {
+        nav: 'Notifications and e-mail',
+        title: 'Notification settings',
+        description:
+            'The three ways Messora reaches people: e-mail, the browser and the mobile app.',
     },
 };
 

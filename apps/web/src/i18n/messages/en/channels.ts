@@ -1,12 +1,10 @@
 const channels = {
     title: 'Channels',
-    description:
-        'WhatsApp Business accounts, their phone numbers and the webhook Meta calls.',
+    description: 'Your connected WhatsApp accounts and phone numbers.',
     loading: 'Loading',
     accounts: {
         title: 'WhatsApp accounts',
-        description:
-            'Access tokens and app secrets are stored encrypted and are never shown again.',
+        description: 'The WhatsApp Business accounts your numbers belong to.',
         label: 'WhatsApp accounts',
         empty: 'No WhatsApp account connected',
         emptyManage:
@@ -36,7 +34,6 @@ const channels = {
                 token_lost: 'Meta no longer accepts the account’s access.',
             },
         },
-        viaMessora: "Through Messora's Meta app",
         noAppSecret: 'No app secret',
         wabaId: 'WABA ID',
         appId: 'App ID',
@@ -46,8 +43,7 @@ const channels = {
         synced: 'Synced {numbers} phone number(s) and {templates} template(s).',
         enable: 'Enable',
         disable: 'Disable',
-        lastErrorHint:
-            'Sending fails fast until the connection check passes or the token is replaced.',
+        lastErrorHint: 'Until the connection works again, sends fail at once.',
         viewTemplates: 'View templates',
     },
     connect: {
@@ -76,6 +72,7 @@ const channels = {
         title: 'Edit {name}',
         description:
             'Leave a secret empty to keep the current one. A new token is checked with Meta first.',
+        nameHint: 'This name shows only in Messora.',
         name: 'Name',
         accessToken: 'New access token',
         accessTokenHint:
@@ -106,7 +103,7 @@ const channels = {
         code: 'Code {code}',
         metaSays: 'Meta says: {text}',
         problemHint:
-            'Nothing can be sent from it until the token is replaced. Messages already queued fail with this reason.',
+            'Nothing can be sent from this account until its connection is renewed. Queued messages fail for this reason.',
     },
     guide: {
         title: 'Get a token that never expires',
@@ -246,12 +243,15 @@ const channels = {
         copied: '{label} copied',
         copyFailed: 'Copying is not allowed here; select the text instead.',
         fields: 'Subscribe to these fields',
-        moved: 'Your callback URL, verify token, connection test and webhook health are under Settings → WhatsApp / Meta.',
-        open: 'Open the Meta connection',
     },
     meta: {
         tab: 'WhatsApp / Meta',
         title: 'WhatsApp / Meta connection',
+        unavailable: {
+            title: 'New connections are off right now',
+            body: 'Your connected numbers keep working. Write to our support team to connect a new one.',
+            support: 'Contact support',
+        },
         description:
             "Connect your company's own Meta app. Messora uses only your credentials: Meta's webhooks reach your own address and are verified with your App secret.",
         method: {
@@ -521,7 +521,7 @@ const channels = {
             disconnect: 'Disconnect',
             disconnectTitle: 'Disconnect {name} from Messora?',
             disconnectBody:
-                "Messora's app stops receiving this account's events and nothing is sent from it any more. Conversations and history stay. You can connect it again with Meta, or with your own app.",
+                "Messora's app stops receiving this account's events and nothing is sent from it any more. Conversations and history stay. You can connect it again with Meta.",
             disconnected: "Disconnected from Messora's Meta app.",
             errors: {
                 code_required:

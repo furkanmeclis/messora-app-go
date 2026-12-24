@@ -277,6 +277,7 @@ func (h *Handler) connectionToAPI(r *http.Request, c Connection) (api.MetaConnec
 		Fields:                append([]string(nil), WebhookFields...),
 		SignatureVerification: signed,
 		TechProviderEnabled:   h.svc.TechProviderEnabled(r.Context()),
+		OwnAppEnabled:         h.svc.OwnAppEnabled(r.Context()),
 		WebhookKeyRotatedAt:   row.WebhookKeyRotatedAt,
 		PreviousKeyExpiresAt:  futureOrNil(row.PreviousKeyExpiresAt),
 		VerifyTokenRotatedAt:  row.VerifyTokenRotatedAt,

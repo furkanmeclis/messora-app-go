@@ -38,6 +38,7 @@ set flags:
   -app-id ID                     Messora's Meta app
   -configuration-id ID           the Embedded Signup configuration
   -graph-api-version vNN.N       empty: META_GRAPH_API_VERSION
+  -own-app=true|false            let companies connect with a Meta app of their own (default off)
   -rotate-verify-token           a new webhook verify token
   -app-secret-stdin              read the App secret from standard input
 `
@@ -87,6 +88,7 @@ func RunTechProvider(ctx context.Context, args []string) error {
 		confID := fs.String("configuration-id", "", "Embedded Signup configuration ID")
 		version := fs.String("graph-api-version", "", "Graph API version")
 		rotate := fs.Bool("rotate-verify-token", false, "new webhook verify token")
+		ownApp := fs.Bool("own-app", false, "let companies connect with their own Meta app")
 		secretStdin := fs.Bool("app-secret-stdin", false, "read the App secret from standard input")
 		if err := fs.Parse(args[1:]); err != nil {
 			return err
@@ -103,6 +105,8 @@ func RunTechProvider(ctx context.Context, args []string) error {
 				p.ConfigurationID = confID
 			case "graph-api-version":
 				p.GraphAPIVersion = version
+			case "own-app":
+				p.OwnAppEnabled = ownApp
 			}
 		})
 		if *enable || *disable {
@@ -168,6 +172,7 @@ func printTechProvider(w io.Writer, c channels.TechProviderConfig, callback, def
 	_, _ = fmt.Fprintf(w, "Graph API version:  %s\n", or(c.GraphAPIVersion, defaultVersion+" (platform default)"))
 	_, _ = fmt.Fprintf(w, "App secret:         %s\n", set(c.AppSecret))
 	_, _ = fmt.Fprintf(w, "System user token:  %s\n", set(c.SystemUserToken))
+	_, _ = fmt.Fprintf(w, "Own Meta apps:      %v\n", c.OwnAppEnabled)
 	_, _ = fmt.Fprintf(w, "Coexistence:        %v (%s, %d chosen; changed in the admin panel)\n", c.CoexistenceEnabled, c.CoexistenceRollout, len(c.CoexistenceWorkspaces))
 	_, _ = fmt.Fprintf(w, "Callback URL:       %s\n", callback)
 	_, _ = fmt.Fprintf(w, "Verify token:       %s\n", or(c.VerifyToken, "not set"))

@@ -42,6 +42,14 @@ const inbox: Messages['inbox'] = {
         windowOpen: 'Fenster offen',
         windowClosing: 'Fenster läuft ab',
         windowClosed: 'Fenster geschlossen',
+        button: 'Filter',
+        clear: 'Filter zurücksetzen',
+        remove: 'Filter entfernen: {name}',
+        any: 'Alle',
+        anyStatus: 'Offen und geschlossen',
+        onlyUnread: 'Nur ungelesene',
+        department: 'Abteilung',
+        anyDepartment: 'Alle Abteilungen',
     },
     list: {
         empty: 'Keine Unterhaltungen',
@@ -50,6 +58,7 @@ const inbox: Messages['inbox'] = {
         unread: '{count} ungelesen',
         assignedTo: 'Zugewiesen an {name}',
         loadMore: 'Mehr laden',
+        noMatch: 'Kein passendes Gespräch.',
     },
     disconnected: {
         title: 'WhatsApp ist getrennt',
@@ -166,6 +175,11 @@ const inbox: Messages['inbox'] = {
             'Keine genehmigten Vorlagen. Synchronisieren Sie Vorlagen in den Kanaleinstellungen.',
         chooseTemplate: 'Vorlage auswählen',
         sendTemplate: 'Vorlage senden',
+        fillIn: 'Ausfüllen',
+        templateFor:
+            'An {name}. Die Vorschau zeigt die Nachricht so, wie sie ankommt.',
+        missing:
+            'Für diesen Kunden fehlt: {fields}. Geben Sie stattdessen einen Text ein oder füllen Sie „Falls leer“ aus.',
     },
     panel: {
         customer: 'Kunde',
@@ -193,6 +207,8 @@ const inbox: Messages['inbox'] = {
         byCustomer: 'durch eine Kundennachricht',
         by: 'von {name}',
         apiKey: 'einem API-Schlüssel',
+        title: 'Gesprächsdetails',
+        toggle: 'Details ein- oder ausblenden',
     },
     toast: {
         assigned: 'Unterhaltung zugewiesen.',
@@ -344,6 +360,7 @@ const inbox: Messages['inbox'] = {
             field_kept:
                 'Die KI hat den bestehenden Wert von {field} beibehalten.',
             by: '{name}',
+            messages_sent: '1 Nachricht gesendet|{count} Nachrichten gesendet',
         },
         run: {
             status: {
@@ -379,6 +396,13 @@ const inbox: Messages['inbox'] = {
             contactOff: 'KI für den Kontakt deaktiviert.',
             contactOn: 'KI für den Kontakt erlaubt.',
         },
+    },
+    tickets: {
+        open: '1 Ticket|{count} Tickets',
+        none: 'Noch kein Ticket',
+        noneHint:
+            'Öffnen Sie eines, wenn die Anfrage weiterverfolgt werden muss.',
+        subjectHint: 'Was ist zu tun?',
     },
 };
 export default inbox;

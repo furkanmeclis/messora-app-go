@@ -83,7 +83,7 @@ func TestExtensionSettingsAndSuggestions(t *testing.T) {
 	// Through the assistant: proposed, approved, audited as the assistant's.
 	r = h.adminDo(call{method: "POST", path: "/ai-providers", body: map[string]any{"kind": "fake", "name": "Messora fake", "api_key": aiKey}})
 	h.expect(r, 201, "")
-	h.enableAI(owner, "", "")
+	h.enableAI(owner)
 	h.expect(h.adminDo(call{method: "PATCH", path: "/ai-settings", body: map[string]any{
 		"assistant": map[string]any{"provider_id": r.data()["id"], "model": "fake-small"}}}), 200, "")
 	h.svc.ai.SetFakeScript(func(_ context.Context, req ai.Request) (ai.Response, error) {

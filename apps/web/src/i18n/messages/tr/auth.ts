@@ -19,7 +19,7 @@ const auth: Messages['auth'] = {
         conversation: 'Örnek WhatsApp konuşması',
         value1: 'Tüm sohbetler, kampanyalar ve kişiler tek yerde',
         value2: 'Cevaplayan, emin olmadığında devreden yapay zekâ',
-        value3: 'Resmî WhatsApp API ile izne saygılı kampanyalar',
+        value3: 'WhatsApp Cloud API ile izne saygılı kampanyalar',
         privacy: 'Gizlilik',
         terms: 'Koşullar',
         language: 'Dil',

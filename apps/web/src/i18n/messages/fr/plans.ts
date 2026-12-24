@@ -239,10 +239,6 @@ const plans: Messages['plans'] = {
         ownFallback:
             'Tant qu’aucune de vos clés n’est choisie, ou si la clé choisie est désactivée, Messora AI est utilisée et des crédits IA sont décomptés.',
     },
-    metaRates: {
-        publicJson:
-            'La grille actuelle est aussi publiée en JSON (sans connexion) : {url}',
-    },
     gate: {
         apiKeys:
             'L’API publique n’est pas incluse dans votre forfait. Les clés API nécessitent le forfait Growth ou supérieur.',
@@ -253,7 +249,6 @@ const plans: Messages['plans'] = {
             plans: 'Forfaits',
             planRequests: 'Demandes de forfait',
             aiKeys: 'Clés IA',
-            email: 'Expéditeur e-mail',
         },
         plans: {
             title: 'Forfaits',
@@ -293,10 +288,6 @@ const plans: Messages['plans'] = {
             description:
                 'Le forfait de l’entreprise, son utilisation et ses crédits IA.',
             plan: 'Forfait',
-            overrides: 'Limites propres (JSON)',
-            overridesHint:
-                'Limites et fonctionnalités qui remplacent celles du forfait pour cette entreprise, par ex. {"users": 50, "features": {"custom_smtp": true}}. Vide ou {} = celles du forfait.',
-            overridesInvalid: 'Les surcharges ne sont pas valides : {error}',
             assign: 'Enregistrer le forfait',
             assigned: 'Forfait enregistré.',
             downgradeHint:
@@ -323,11 +314,49 @@ const plans: Messages['plans'] = {
             granted_: 'Crédits attribués.',
             submitGrant: 'Attribuer',
         },
+        limits: {
+            title: 'Limites propres',
+            description:
+                'Limites et fonctionnalités qui remplacent celles du forfait pour cette entreprise.',
+            none: 'Aucune limite propre. Les valeurs du forfait s’appliquent.',
+            edit: 'Modifier',
+            dialogHint:
+                'Une ligne activée remplace la valeur du forfait. Une ligne désactivée suit le forfait.',
+            limitsTab: 'Limites',
+            template: 'Modèle',
+            pickTemplate: 'Remplir depuis un modèle',
+            noTemplates: 'Aucun modèle pour l’instant',
+            templateName: 'Nom du modèle',
+            saveTemplate: 'Enregistrer comme modèle',
+            updateTemplate: 'Mettre à jour le modèle',
+            deleteTemplate: 'Supprimer le modèle',
+            deleteConfirm:
+                'Supprimer {name} ? Les limites des entreprises remplies avec ce modèle ne changent pas.',
+            templateHint:
+                'Le modèle est copié dans l’entreprise. Le modifier ensuite ne change aucune entreprise.',
+            templateSaved: 'Modèle enregistré.',
+            templateDeleted: 'Modèle supprimé.',
+            planValue: 'Dans le forfait : {value}',
+            useOwn: '{name} : valeur propre',
+            asPlanOn: 'Dans le forfait : activé',
+            asPlanOff: 'Dans le forfait : désactivé',
+            plan: 'Forfait',
+            on: 'Oui',
+            off: 'Non',
+            clear: 'Tout remettre au forfait',
+            save: 'Enregistrer les limites',
+            saved: 'Limites propres enregistrées.',
+            count: '{count} valeurs propres',
+            needPlan: 'Attribuez d’abord un forfait à l’entreprise.',
+        },
         tenants: { plan: 'Forfait' },
         aiKeys: {
             title: 'Clés IA',
             description:
-                'Les clés fournisseur propres à Messora. Les entreprises les utilisent par défaut et paient avec des crédits IA.',
+                'Les clés fournisseur de Messora. L’IA de toutes les entreprises fonctionne toujours avec ces clés et se paie en crédits IA.',
+            alwaysTitle: 'L’IA utilise toujours la clé de la plateforme',
+            alwaysHint:
+                'Les entreprises ne peuvent choisir ni fournisseur, ni modèle, ni clé, et ne peuvent pas connecter la leur. La clé utilisée est la clé par défaut choisie ci-dessous.',
             add: 'Ajouter une clé',
             kind: 'Fournisseur',
             name: 'Nom',
@@ -340,16 +369,16 @@ const plans: Messages['plans'] = {
             tested: 'Vérifiée : {status}',
             remove: 'Retirer',
             removeConfirm:
-                'Retirer la clé {name} de Messora ? Les entreprises sans clé propre perdent l’IA pour ce fournisseur.',
+                'Retirer la clé {name} de Messora ? L’IA qui utilise cette clé s’arrête jusqu’au choix d’une autre clé par défaut.',
             removed: 'Clé retirée.',
             saved: 'Clé enregistrée.',
             empty: 'Aucune clé pour le moment.',
             lastCheck: 'Dernière vérification {date}',
             kindsHint:
-                'DeepSeek n’est pas proposé ici : seule une entreprise peut connecter sa propre clé DeepSeek.',
+                'DeepSeek n’est pas disponible : la liste publiée des sous-traitants ultérieurs ne l’autorise pas pour la clé de la plateforme.',
             refusedTitle: 'Les clés DeepSeek ne peuvent pas servir Messora AI',
             refusedHint:
-                '{name} : selon la liste publiée des sous-traitants ultérieurs, les données des entreprises ne parviennent à DeepSeek qu’avec leur propre clé. Cette clé n’est jamais utilisée. Supprimez-la et choisissez une autre clé par défaut si c’était elle.',
+                '{name} : la liste publiée des sous-traitants ultérieurs n’autorise pas DeepSeek pour la clé de la plateforme, cette clé n’est donc jamais utilisée. Supprimez-la et choisissez une autre clé par défaut si c’était elle.',
             creditsTitle: 'Crédits IA et modèle par défaut',
             creditsHint:
                 'Crédits facturés par appel = coût selon la table de prix de la plateforme (USD) × majoration ÷ USD par crédit, arrondi au 0,001 crédit supérieur. Un modèle sans prix coûte le montant forfaitaire par appel réussi.',
@@ -359,7 +388,7 @@ const plans: Messages['plans'] = {
             defaultProvider: 'Clé par défaut',
             defaultModel: 'Modèle par défaut',
             defaultHint:
-                'Messora AI : tout espace de travail qui n’utilise pas sa propre clé IA fonctionne avec cette clé et ce modèle. Sans eux, son IA ne fonctionne pas. Les espaces de travail ne voient jamais lesquels sont utilisés.',
+                'Tous les espaces de travail fonctionnent avec cette clé et ce modèle. Sans eux, l’IA ne fonctionne pas. Les espaces de travail ne voient jamais lesquels sont utilisés.',
             none: 'Aucun',
             settingsSaved: 'Paramètres IA enregistrés.',
             example: 'Exemple : un appel coûtant 0,002 $ = {credits} crédits.',
@@ -392,7 +421,6 @@ const plans: Messages['plans'] = {
             testTo: 'Envoyer un e-mail de test à',
             test: 'Envoyer un test',
             testSent: 'E-mail de test envoyé.',
-            replyTo: 'Adresse de réponse (paramètres de la plateforme)',
         },
         requests: {
             title: 'Demandes de forfait',

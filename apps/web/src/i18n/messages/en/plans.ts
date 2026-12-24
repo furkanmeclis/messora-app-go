@@ -235,10 +235,6 @@ const plans = {
         ownFallback:
             'While none of your own keys is chosen, or the chosen key is switched off, Messora AI is used and AI credits are counted.',
     },
-    metaRates: {
-        publicJson:
-            'The current card is also published as JSON (no sign-in): {url}',
-    },
     gate: {
         apiKeys:
             'The public API is not part of your plan. API keys need the Growth plan or higher.',
@@ -249,7 +245,6 @@ const plans = {
             plans: 'Plans',
             planRequests: 'Plan requests',
             aiKeys: 'AI keys',
-            email: 'E-mail sender',
         },
         plans: {
             title: 'Plans',
@@ -287,10 +282,6 @@ const plans = {
             title: 'Plan',
             description: 'The company’s plan, its usage and AI credits.',
             plan: 'Plan',
-            overrides: 'Own limits (JSON)',
-            overridesHint:
-                'Limits and features that replace the plan’s for this company, e.g. {"users": 50, "features": {"custom_smtp": true}}. Empty or {} = the plan’s.',
-            overridesInvalid: 'The overrides are not valid: {error}',
             assign: 'Save plan',
             assigned: 'Plan saved.',
             downgradeHint:
@@ -313,11 +304,49 @@ const plans = {
             granted_: 'Credits granted.',
             submitGrant: 'Grant',
         },
+        limits: {
+            title: 'Own limits',
+            description:
+                'Limits and features that replace the plan’s for this company.',
+            none: 'No own limits. The plan’s values apply.',
+            edit: 'Edit',
+            dialogHint:
+                'A row you turn on replaces the plan’s value. A row that is off follows the plan.',
+            limitsTab: 'Limits',
+            template: 'Template',
+            pickTemplate: 'Fill from a template',
+            noTemplates: 'No templates yet',
+            templateName: 'Template name',
+            saveTemplate: 'Save as template',
+            updateTemplate: 'Update template',
+            deleteTemplate: 'Delete template',
+            deleteConfirm:
+                'Delete {name}? The limits of companies filled from it stay as they are.',
+            templateHint:
+                'A template is copied to the company. Changing the template later does not change companies.',
+            templateSaved: 'Template saved.',
+            templateDeleted: 'Template deleted.',
+            planValue: 'In the plan: {value}',
+            useOwn: '{name}: own value',
+            asPlanOn: 'In the plan: on',
+            asPlanOff: 'In the plan: off',
+            plan: 'Plan',
+            on: 'On',
+            off: 'Off',
+            clear: 'Reset all to the plan',
+            save: 'Save limits',
+            saved: 'Own limits saved.',
+            count: '{count} own values',
+            needPlan: 'Give the company a plan first.',
+        },
         tenants: { plan: 'Plan' },
         aiKeys: {
             title: 'AI keys',
             description:
-                'Messora’s own provider keys. Companies use them by default and pay with AI credits.',
+                'Messora’s provider keys. The AI of every company always runs on these keys and is paid with AI credits.',
+            alwaysTitle: 'AI always runs on the platform key',
+            alwaysHint:
+                'Companies cannot choose a provider, a model or a key, and cannot connect one of their own. The key used is the default key chosen below.',
             add: 'Add key',
             kind: 'Provider',
             name: 'Name',
@@ -330,16 +359,16 @@ const plans = {
             tested: 'Checked: {status}',
             remove: 'Remove',
             removeConfirm:
-                'Remove Messora’s {name} key? Companies without their own key lose AI for this provider.',
+                'Remove Messora’s {name} key? AI running on this key stops until another default key is chosen.',
             removed: 'Key removed.',
             saved: 'Key saved.',
             empty: 'No keys yet.',
             lastCheck: 'Last check {date}',
             kindsHint:
-                'DeepSeek is not offered here: only a company can connect a DeepSeek key of its own.',
+                'DeepSeek is not available: the published list of sub-processors does not allow it for the platform key.',
             refusedTitle: 'DeepSeek keys do not serve Messora AI',
             refusedHint:
-                '{name}: companies’ data reaches DeepSeek only with a key of their own, as the published list of sub-processors says. This key is never used. Remove it, and choose another default key if it was the default.',
+                '{name}: the published list of sub-processors does not allow DeepSeek for the platform key, so this key is never used. Remove it, and choose another default key if it was the default.',
             creditsTitle: 'AI credits and default model',
             creditsHint:
                 'Credits charged per call = cost at the platform price table (USD) × markup ÷ USD per credit, rounded up to 0.001 credit. A model without a price costs the flat amount per successful call.',
@@ -349,7 +378,7 @@ const plans = {
             defaultProvider: 'Default key',
             defaultModel: 'Default model',
             defaultHint:
-                'Messora AI: every workspace that uses no AI key of its own runs on this key and model. Without them its AI does not work. Workspaces never see which ones they are.',
+                'Every workspace runs on this key and model. Without them AI does not work. Workspaces never see which ones they are.',
             none: 'None',
             settingsSaved: 'AI settings saved.',
             example: 'Example: a call costing $0.002 = {credits} credits.',
@@ -381,7 +410,6 @@ const plans = {
             testTo: 'Send a test e-mail to',
             test: 'Send test',
             testSent: 'Test e-mail sent.',
-            replyTo: 'Reply-to (platform settings)',
         },
         requests: {
             title: 'Plan requests',

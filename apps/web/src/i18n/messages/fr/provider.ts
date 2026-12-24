@@ -380,6 +380,17 @@ const provider: Messages['provider'] = {
         back: 'Rapport fournisseurs',
         applications: 'Candidatures',
         report: 'Rapport',
+        active: {
+            tab: 'Fournisseurs',
+            description:
+                'Les fournisseurs qui envoient pour leurs propres clients via Messora.',
+            waiting: 'Candidatures en attente de décision : {count}.',
+            review: 'Examiner les candidatures',
+            usage: 'Ouvrir l’utilisation',
+            search: 'Rechercher un fournisseur',
+            status: 'Statut',
+            emptyAction: 'Voir les candidatures',
+        },
         empty: 'Aucun fournisseur pour le moment.',
         emptyHint:
             'Les candidatures approuvées et les espaces de travail disposant de la fonctionnalité fournisseur apparaissent ici.',

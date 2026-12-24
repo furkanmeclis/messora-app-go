@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Schemas } from './types.ts';
-import { approvalBody, partnerPlans } from './partners.ts';
+import { applicationsPath, approvalBody, partnerPlans } from './partners.ts';
 
 const plan = (
     key: string,
@@ -69,5 +69,18 @@ test('an existing workspace must be chosen', () => {
             plan_key: 'provider',
             workspace: { mode: 'existing', tenant_id: 't1' },
         },
+    );
+});
+
+test('old links to the applications go to their page', () => {
+    assert.equal(applicationsPath({}), null);
+    assert.equal(applicationsPath({ q: 'acme' }), null);
+    assert.equal(
+        applicationsPath({ id: 'a1', status: '' }),
+        '/providers/applications?id=a1',
+    );
+    assert.equal(
+        applicationsPath({ status: 'pending', q: 'a b', page: '2' }),
+        '/providers/applications?status=pending&q=a+b',
     );
 });

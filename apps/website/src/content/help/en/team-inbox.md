@@ -4,7 +4,7 @@ seoTitle: "Using the team inbox"
 description: "Assign and close conversations in the Messora inbox, mention teammates with @ in internal notes, and send templates outside the 24-hour window."
 category: "inbox"
 order: 1
-updated: 2026-11-29
+updated: 2026-12-23
 faq:
   - q: "Which conversations do agents see?"
     a: "Users with the agent role see only conversations assigned to them or to nobody. Owners, admins and managers see every conversation."
@@ -30,6 +30,8 @@ The list on the left shows the most recently active conversations first. Search 
 | **AI** | Conversations **With AI** or **Waiting for a person** (if you use AI agents) |
 
 > **Note:** Users with the agent role see only conversations assigned to them or to nobody. Owners, admins and managers see them all. About roles: [Roles and permissions](/en/help/roles-and-permissions).
+
+If [departments](/en/help/departments) are on in your workspace, your departments are listed on the left as well. Open one to see that team's conversations; pick up a waiting one with **Take**, and send one that reached the wrong team on with **Transfer**.
 
 ## Assignment and status
 

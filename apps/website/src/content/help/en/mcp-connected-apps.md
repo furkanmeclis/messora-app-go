@@ -4,7 +4,7 @@ seoTitle: "MCP: connect Claude, ChatGPT, Cursor | Messora"
 description: "Connect Claude, ChatGPT, Cursor and VS Code to your workspace with the Messora MCP address: consent screen, tool packs, permissions and connected apps."
 category: "developers"
 order: 2
-updated: 2026-12-16
+updated: 2026-12-23
 howto:
   name: "How to connect an AI app to the Messora MCP server"
   steps:
@@ -37,6 +37,10 @@ Enterprise workspaces with their own address use that address followed by `/mcp`
 {{shot:connected-apps|The Connected apps page: the MCP address, connection steps per app, the tool packs and the list of connected apps.}}
 
 > **Note:** The MCP server is included on Growth and higher plans. If your plan does not include it, the page is shown locked and the consent screen says so.
+
+## Choosing the parts
+
+MCP is a package in the Market. An owner or admin checks the parts apps may use (contacts, inbox, campaigns and so on) on **Market → MCP** and clicks **Install selected**. The base part is chosen automatically. The tools of a part that is not installed never appear in an app. Some parts your plan does not include can be bought separately; see [Market](/en/help/market).
 
 ## Connecting your app
 

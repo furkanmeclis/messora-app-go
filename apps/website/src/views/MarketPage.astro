@@ -1,0 +1,112 @@
+---
+import { translator } from '../i18n/tx';
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import CtaBand from '../components/CtaBand.astro';
+import Icon from '../components/Icon.astro';
+import type { Lang } from '../data/types';
+import { appUrls, marketPaths } from '../data/routes';
+import { t } from '../i18n/ui';
+import { abs, ogFor, r, SITE } from '../lib/site';
+import { marketPage, marketPages } from '../lib/market';
+import { plans, P } from '../lib/plans';
+// @ts-ignore plain ES module shared with the server
+import { panelUrl } from '../../server/i18n.mjs';
+interface Props { lang: Lang; slug: string }
+const { lang, slug } = Astro.props;
+const T = translator(lang);
+const u = t(lang);
+const p = marketPage(slug, lang);
+const all = marketPages(lang);
+const at = all.findIndex((x) => x.slug === slug);
+const others = [1, 2, 3].map((n) => all[(at + n) % all.length]);
+const crumbs = [{ name: T('Market', 'Market'), path: r(lang, 'market') }, { name: p.name, path: p.path }];
+// Which plans include it: only the main extension (its parts have the pricing page's table).
+const lines = P.extensionLines(plans, [p.keys[0]], lang);
+const install = panelUrl(slug === p.keys[0] ? `/market/${slug}` : '/market', lang);
+const ld = {
+  '@type': 'SoftwareApplication', '@id': `${abs(p.path)}#app`, name: p.name, description: p.summary, url: abs(p.path), image: abs(ogFor(p.path)),
+  applicationCategory: 'BusinessApplication', operatingSystem: 'Web', isPartOf: { '@type': 'SoftwareApplication', name: 'Messora', url: SITE, applicationCategory: 'BusinessApplication', operatingSystem: 'Web' },
+  publisher: { '@id': `${SITE}/#org` }, featureList: p.uses,
+  ...(p.free ? { offers: { '@type': 'Offer', price: 0, priceCurrency: lang === 'tr' ? 'TRY' : 'EUR' } } : {}),
+};
+---
+<Base lang={lang} title={p.title} description={p.seoDescription} path={p.path} alt={marketPaths[slug]} crumbs={crumbs} jsonLd={[ld]}>
+  <PageHero lang={lang} eyebrow={T('Market', 'Market')} title={p.name} lead={p.summary} crumbs={crumbs} split ai={slug === 'ai-agents'}>
+    <div class="actions">
+      <a class="btn btn-lg" href={appUrls(lang).signup} data-signup>{u.trialLong}<Icon name="arrow-right" /></a>
+      <a class="btn btn-ghost btn-lg" href={install}>{T('Market’te açın', 'Open in the Market')}</a>
+    </div>
+    <div slot="aside" class="ext-hero" aria-hidden="true"><span set:html={p.icon} /></div>
+  </PageHero>
+
+  <section class="sec">
+    <div class="wrap ext-body">
+      <div>
+        <h2>{T('Ne işe yarar?', 'What is it good for?')}</h2>
+        <p class="lead">{p.description}</p>
+        <ul class="checks">{p.uses.map((x) => <li><Icon name="check" />{x}</li>)}</ul>
+      </div>
+      <aside class="grid">
+        <div class="card">
+          <h3>{T('Hangi pakette var?', 'Which plans have it?')}</h3>
+          {p.free && <p><span class="chip">{T('Ücretsiz', 'Free')}</span></p>}
+          {!p.free && lines && <Fragment set:html={P.slot(`inc.${p.keys[0]}:${lang}`, lines)} />}
+          <a class="more" href={`${r(lang, 'pricing')}#extensions`}>{T('Paketleri karşılaştırın', 'Compare plans')}<Icon name="arrow-right" /></a>
+        </div>
+        <div class="card">
+          <h3>{T('Kurulum', 'Installing')}</h3>
+          <p>{T('Panelde Market’i açın, eklentiyi seçin, gizlilik beyanını okuyup kurun. Kaldırdığınızda verileriniz silinmez.', 'Open the Market in the panel, choose the extension, read its privacy declaration and install it. Removing it does not delete your data.')}</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  {p.parts.length > 0 && (
+    <section class="sec fog">
+      <div class="wrap">
+        <div class="sec-head"><h2>{T('Paketin içindekiler', 'What is in the package')}</h2><p class="lead">{T('Yalnızca işinize yarayan parçaları kurarsınız.', 'You install only the parts you need.')}</p></div>
+        <div class="grid g3">
+          {p.parts.map((x) => (
+            <div class="card part" id={x.key}><span class="part-ic" set:html={x.icon} /><div><h3>{x.name}</h3><p>{x.summary}</p></div></div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  {p.points.length > 0 && (
+    <section class="sec fog">
+      <div class="wrap">
+        <div class="sec-head"><h2>{T('Otomasyonlara eklediği tetikleyici ve adımlar', 'Triggers and steps it adds to automations')}</h2></div>
+        <ul class="checks two">{p.points.map((x) => <li><Icon name="bolt" />{x.charAt(0).toLocaleUpperCase(lang) + x.slice(1)}</li>)}</ul>
+        {slug === 'woocommerce' && <p class="small muted" style="margin-top:28px">{T('WooCommerce, Automattic’in ticari markasıdır. Bu eklentiyi Messora geliştirir.', 'WooCommerce is a trademark of Automattic. This extension is made by Messora.')}</p>}
+      </div>
+    </section>
+  )}
+
+  <section class="sec-sm">
+    <div class="wrap">
+      <div class="sec-head"><h2 class="h2s">{T('Diğer eklentiler', 'Other extensions')}</h2></div>
+      <div class="grid g3">
+        {others.map((x) => <a class="card" href={x.path}><span class="ext-ic" set:html={x.icon} /><h3>{x.name}</h3><p>{x.summary}</p><span class="more">{u.learnMore}<Icon name="arrow-right" /></span></a>)}
+      </div>
+      <p style="margin-top:28px"><a class="link-arrow" href={r(lang, 'market')}>{T('Bütün eklentiler', 'All extensions')}<Icon name="arrow-right" /></a></p>
+    </div>
+  </section>
+  <CtaBand lang={lang} fog />
+</Base>
+<style>
+  .ext-hero { display: grid; place-items: center; min-height: 260px; border-radius: var(--r-lg); background: radial-gradient(circle at 50% 45%, rgba(91,107,240,.35), transparent 65%); }
+  .ext-hero span { width: 132px; height: 132px; filter: drop-shadow(0 24px 48px rgba(0,0,0,.45)); }
+  .ext-hero :global(svg), .ext-ic :global(svg), .part-ic :global(svg) { width: 100%; height: 100%; display: block; }
+  @media (max-width: 900px) { .ext-hero { display: none; } }
+  .ext-body { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: clamp(28px, 5vw, 72px); align-items: start; }
+  .ext-body .lead { margin: 18px 0 26px; }
+  @media (max-width: 860px) { .ext-body { grid-template-columns: minmax(0, 1fr); } }
+  .ext-ic { display: block; width: 44px; height: 44px; margin-bottom: 18px; }
+  .part { display: grid; grid-template-columns: 40px 1fr; gap: 14px; padding: 20px; scroll-margin-top: 110px; }
+  .part:target { border-color: var(--indigo); box-shadow: 0 0 0 3px var(--indigo-soft); }
+  .part h3 { font-size: 1.02rem; margin-bottom: 4px; }
+  .two { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+</style>

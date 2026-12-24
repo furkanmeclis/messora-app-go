@@ -57,7 +57,7 @@ export function PaytrForm({
         });
     return (
         <div
-            className="grid max-w-2xl gap-5 rounded-2xl border bg-card p-6"
+            className="grid gap-5 rounded-2xl border bg-card p-6"
             data-testid="paytr-form"
         >
             <div className="flex items-center justify-between gap-4">

@@ -1,11 +1,9 @@
 import type { Translate } from '../i18n/translate.ts';
-import { visibleFigures, type AttentionItem, type Figure } from './home.ts';
+import type { AttentionItem } from './home.ts';
 import type { Schemas } from './types.ts';
 
-// The platform admin's "Today": the same parts as the workspace home
-// (lib/home.ts), fed by GET /platform/overview.
+// The platform admin's "Today", fed by GET /platform/overview/*.
 
-type Overview = Schemas['PlatformOverview'];
 type Attention = Schemas['PlatformAttention'];
 export type AdminKind = Attention['kind'];
 
@@ -76,11 +74,11 @@ export type AdminRow = AttentionItem & { kind: AdminKind };
  * is about or when the next one is due, and one action to its list.
  */
 export function adminRows(
-    o: Overview,
+    attention: Attention[],
     t: Translate,
     f: AdminFormat,
 ): AdminRow[] {
-    return o.attention.map((a) => {
+    return attention.map((a) => {
         const money = [
             a.amount && f.money(a.amount, 'USD'),
             a.amount_try && f.money(a.amount_try, 'TRY'),
@@ -112,75 +110,32 @@ export function adminRows(
 }
 
 /** The "{n} things wait for you" number: info rows never count. */
-export function adminWaitingCount(o: Overview): number {
-    return o.attention.filter((a) => a.level !== 'info').length;
+export function adminWaitingCount(attention: Attention[]): number {
+    return attention.filter((a) => a.level !== 'info').length;
 }
 
-export type AdminFigureKey = 'signups' | 'revenue' | 'messages' | 'companies';
-
-export type AdminFigure = Figure<AdminFigureKey> & {
-    /** Revenue: the decimal strings behind value and previous. */
-    money?: { currency: 'USD' | 'TRY'; amount: string; previous: string };
-    /** Revenue: what came in in the other currency, when anything did. */
-    other?: { currency: 'TRY'; amount: string };
-};
-
 /**
- * The four figures of the period against the one before: new companies,
- * money received, messages, companies with messages. Revenue is in
- * dollars with the lira of older documents beside it; lira alone until the
- * first dollar. A figure zero in both periods is left out.
+ * The money received, per currency and never added up: dollars, and lira
+ * beside them when any came in; lira alone until the first dollar.
  */
-export function adminFigures(o: Overview): AdminFigure[] {
-    const m = o.metrics;
-    const count = (
-        key: AdminFigureKey,
-        x: Schemas['PlatformMetric'],
-    ): AdminFigure => ({
-        key,
-        value: x.value,
-        previous: x.previous,
-        better: 'up',
-    });
-    const usd = Number(m.revenue) !== 0 || Number(m.previous_revenue) !== 0;
-    const [currency, amount, previous] = usd
-        ? (['USD', m.revenue, m.previous_revenue] as const)
-        : (['TRY', m.revenue_try, m.previous_revenue_try] as const);
-    const revenue: AdminFigure = {
-        key: 'revenue',
-        value: Number(amount) || 0,
-        previous: Number(previous) || 0,
-        better: 'up',
-        money: { currency, amount, previous },
-        ...(usd &&
-            Number(m.revenue_try) !== 0 && {
-                other: { currency: 'TRY', amount: m.revenue_try },
-            }),
+export function moneyMetrics(
+    m: Pick<
+        Schemas['PlatformOverviewMetrics'],
+        'revenue' | 'previous_revenue' | 'revenue_try' | 'previous_revenue_try'
+    >,
+): { currency: 'USD' | 'TRY'; value: number; previous: number }[] {
+    const usd = {
+        currency: 'USD' as const,
+        value: Number(m.revenue),
+        previous: Number(m.previous_revenue),
     };
-    return visibleFigures([
-        count('signups', m.signups),
-        revenue,
-        count('messages', m.messages),
-        count('companies', m.companies_with_messages),
-    ]);
-}
-
-/**
- * The sentence under the heading, from templates: tickets past their
- * deadline, else failed card payments, else open errors; null when none
- * waits.
- */
-export function adminSummary(o: Overview, t: Translate): string | null {
-    const by = (k: AdminKind) => o.attention.find((a) => a.kind === k);
-    const tickets = by('overdue_tickets');
-    if (tickets)
-        return t('adminHome.summary.overdueTickets', { count: tickets.count });
-    const cards = by('failed_cards');
-    if (cards)
-        return t('adminHome.summary.failedCards', { count: cards.count });
-    const errors = by('errors');
-    if (errors) return t('adminHome.summary.errors', { count: errors.count });
-    return null;
+    const lira = {
+        currency: 'TRY' as const,
+        value: Number(m.revenue_try),
+        previous: Number(m.previous_revenue_try),
+    };
+    if (!lira.value && !lira.previous) return [usd];
+    return usd.value || usd.previous ? [usd, lira] : [lira];
 }
 
 /**

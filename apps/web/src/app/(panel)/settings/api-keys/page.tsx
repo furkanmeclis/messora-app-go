@@ -3,9 +3,6 @@ import type { Metadata } from 'next';
 import { extensionActive } from '@/lib/feature-gates';
 import { scopeExtension } from '@/lib/approvals';
 import { headers } from 'next/headers';
-import Link from 'next/link';
-import { BookOpen } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { getT } from '@/i18n/server';
 import { api } from '@/lib/server/api';
 import { requirePermission } from '@/lib/server/auth';
@@ -62,17 +59,7 @@ export default async function ApiKeysPage() {
             <PageHeading
                 title={t('apiKeys.title')}
                 description={t('apiKeys.description')}
-                actions={
-                    <>
-                        <Button variant="outline" asChild>
-                            <Link href="/docs/api" target="_blank">
-                                <BookOpen />
-                                {t('apiDocs.link')}
-                            </Link>
-                        </Button>
-                        {publicApi && <CreateKeyDialog scopes={scopes} />}
-                    </>
-                }
+                actions={publicApi && <CreateKeyDialog scopes={scopes} />}
             />
             {!publicApi && (
                 <div className="mb-4">

@@ -261,13 +261,13 @@ test('notification preferences are saved', async ({ page }) => {
     const push = row.locator('[data-channel="push"]');
     await expect(push).toHaveAttribute('data-state', 'checked');
     await push.click();
-    await page.getByRole('radio', { name: 'Hourly summary' }).click();
+    await page.getByRole('radio', { name: /^Every hour/ }).click();
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByText('Notification settings saved.')).toBeVisible();
     await page.reload();
     await expect(push).toHaveAttribute('data-state', 'unchecked');
     await expect(
-        page.getByRole('radio', { name: 'Hourly summary' }),
+        page.getByRole('radio', { name: /^Every hour/ }),
     ).toBeChecked();
     // Push is not set up on the stack: the page says so.
     await expect(page.getByTestId('push-card')).toContainText(

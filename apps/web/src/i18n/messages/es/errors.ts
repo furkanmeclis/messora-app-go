@@ -206,6 +206,12 @@ const errors: Messages['errors'] = {
         'No se ha podido contactar con el servidor. Compruebe su conexión.',
     TECH_PROVIDER_DISABLED:
         'La conexión a través de la aplicación de Meta de Messora no está disponible.',
+    OWN_META_APP_DISABLED:
+        'Las cuentas de WhatsApp se conectan a través de Messora; usa «Conectar con Meta».',
+    AI_SETTINGS_NOT_EDITOR:
+        'Solo el propietario y las personas que eligió pueden cambiar la configuración de IA.',
+    AI_SETTINGS_OWNER_ONLY:
+        'Solo el propietario elige quién puede cambiar esta configuración.',
     ONBOARDING_RUNNING: 'Esta cuenta ya se está conectando; espere un momento.',
     ONBOARDING_FINISHED: 'Esta conexión ha terminado; inicie una nueva.',
     MANAGED_BY_MESSORA:
@@ -283,8 +289,11 @@ const errors: Messages['errors'] = {
     DATA_REQUEST_NOT_CANCELLABLE: 'La solicitud ya no se puede cancelar.',
     DECLARATIONS_CHANGED: 'Las declaraciones han cambiado. Vuelva a leerlas.',
     DOMAIN_NOT_VERIFIED: 'Verifique primero el dominio.',
-    DOMAIN_PRIMARY: 'Convierta primero otro dominio en la dirección principal.',
-    DOMAIN_REQUIRED: 'No se puede quitar el subdominio propio de la empresa.',
+    DOMAIN_REQUIRED:
+        'No se puede quitar la dirección principal de la primera empresa.',
+    COMPANY_ACTIVE: 'La empresa está activa. Suspéndala primero.',
+    PURGE_REFUSED: 'Esto no se puede eliminar definitivamente.',
+    PURGE_RUNNING: 'Ya hay una eliminación en curso.',
     DOMAIN_TAKEN: 'Este dominio ya está en uso.',
     EMAIL_CHANGE_INVALID:
         'Este enlace de confirmación no es válido o ha caducado.',
@@ -352,6 +361,10 @@ const errors: Messages['errors'] = {
         'Elija una contraseña nueva con «¿Ha olvidado su contraseña?» para continuar.',
     PAYTR_UNAVAILABLE: 'PayTR no ha respondido. Inténtelo de nuevo más tarde.',
     PLAN_EXISTS: 'Ya existe un plan con esta clave.',
+    TEMPLATE_EXISTS: 'Ya existe una plantilla con este nombre.',
+    PRICE_CHECK_CHANGED:
+        'Este precio cambió desde que abrió la página. Revíselo de nuevo.',
+    PRICE_HELD: 'Este precio es inusual y necesita su propia confirmación.',
     PLAN_REQUEST_CLOSED: 'La solicitud ya está cerrada.',
     PROVIDER_EXISTS: 'Messora ya tiene una clave para este proveedor; edítela.',
     REFERRAL_DECIDED:

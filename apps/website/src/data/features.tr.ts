@@ -7,7 +7,7 @@ export const features: Feature[] = [
     nav: "Ekip gelen kutusu",
     icon: "inbox",
     seoTitle: "WhatsApp Ekip Gelen Kutusu ve Konuşma Atama",
-    seoDescription: "WhatsApp konuşmalarını ekipçe yönetin: atama, iç notlar, müşteri paneli, izin durumu ve 24 saat kuralı tek ekranda. Resmi WhatsApp Business API üzerinde.",
+    seoDescription: "WhatsApp konuşmalarını ekipçe yönetin: atama, iç notlar, müşteri paneli, izin durumu ve 24 saat kuralı tek ekranda. WhatsApp Business API üzerinde.",
     eyebrow: "Ekip gelen kutusu",
     h1: "WhatsApp ekip gelen kutusu: her konuşmanın bir sahibi olsun",
     lead: "Müşteri mesajları tek bir telefonda kaybolmasın. Her konuşma bir temsilciye atanır, ekip iç notlarla haberleşir, müşterinin geçmişi ve izin durumu yan panelde durur. Yeni mesajlar sayfayı yenilemeden gelir.",
@@ -86,7 +86,7 @@ export const features: Feature[] = [
     nav: "Kampanyalar",
     icon: "megaphone",
     seoTitle: "WhatsApp Toplu Mesaj ve Kampanya Yönetimi",
-    seoDescription: "Resmi API ile WhatsApp toplu mesaj gönderin: izin kontrolü, göndermeden önce Meta maliyeti, süre tahmini, duraklatma ve kalite uyarısında otomatik durdurma.",
+    seoDescription: "Cloud API ile WhatsApp toplu mesaj gönderin: izin kontrolü, göndermeden önce Meta maliyeti, süre tahmini, duraklatma ve kalite uyarısında otomatik durdurma.",
     eyebrow: "WhatsApp kampanyaları",
     h1: "WhatsApp toplu mesaj: kime gideceğini ve ne tutacağını göndermeden görün",
     lead: "Kitlenizi segment, grup, etiket ya da yüklediğiniz listeyle seçin. Messora göndermeden önce mesajın kaç kişiye gidebileceğini, kimin neden engellendiğini, Meta'nın ne kadar ücret alacağını ve gönderimin ne zaman biteceğini gösterir.",
@@ -140,11 +140,11 @@ export const features: Feature[] = [
       { title: "Ön analizi okuyun", body: "Gönderilebilecek ve engellenen kişileri, Meta maliyetini, süreyi ve bitiş zamanını inceleyin." },
       { title: "Başlatın ve izleyin", body: "Hemen başlatın ya da zamanlayın. Teslim, okunma ve yanıtlar canlı güncellenir." },
     ],
-    plans: "Kampanyalar ve izin yönetimi her planda var. Kişi sayısı tüm planlarda sınırsızdır, Başlangıç'ta adil kullanım koşuluyla. Başlangıç ve Büyüme'de 1, Pro'da 3 WhatsApp numarasından gönderirsiniz. Meta'nın mesaj başı ücretleri plan ücretine dahil değildir ve göndermeden önce gösterilir.",
+    plans: "Kampanyalar ve izin yönetimi her planda var. Kişi sayısı tüm planlarda sınırsızdır; adil kullanım koşulu geçerlidir. Başlangıç ve Büyüme'de 1, Pro'da 3 WhatsApp numarasından gönderirsiniz. Meta'nın mesaj başı ücretleri plan ücretine dahil değildir ve göndermeden önce gösterilir.",
     faq: [
       {
         q: "WhatsApp'tan toplu mesaj göndermek kurallara uygun mu?",
-        a: "Resmi WhatsApp Business API ile, Meta'nın onayladığı şablonla ve izin vermiş kişilere göndermek Meta kurallarına uygundur. Türkiye'de pazarlama mesajları ticari elektronik ileti sayılır; alıcının önceden onayı ve İYS kaydı gerekir. Messora izin kayıtlarını tutar, İYS kaydı sizin sorumluluğunuzdadır.",
+        a: "WhatsApp Business API ile, Meta'nın onayladığı şablonla ve izin vermiş kişilere göndermek Meta kurallarına uygundur. Türkiye'de pazarlama mesajları ticari elektronik ileti sayılır; alıcının önceden onayı ve İYS kaydı gerekir. Messora izin kayıtlarını tutar, İYS kaydı sizin sorumluluğunuzdadır.",
       },
       {
         q: "Messora İYS kontrolü yapıyor mu?",
@@ -214,7 +214,7 @@ export const features: Feature[] = [
       },
       {
         title: "Yayına almadan deneyin, maliyeti görün",
-        body: "Test konsolunda kayıtlı profili örnek bir konuşmayla çalıştırın; cevabı, güven değerini ve harcanan AI kredisini (kendi anahtarınızla token ve maliyeti) görürsünüz, müşteriye hiçbir şey gitmez. Her yapay zeka isteği kullanım kaydına yazılır. Saatlik cevap sınırı ve aylık bütçe dolduğunda ajan konuşmayı ekibe bırakır.",
+        body: "Test konsolunda kayıtlı profili örnek bir konuşmayla çalıştırın; cevabı, güven değerini ve harcanan AI kredisini görürsünüz, müşteriye hiçbir şey gitmez. Her yapay zeka isteği kullanım kaydına yazılır. Saatlik cevap sınırı ve aylık bütçe dolduğunda ajan konuşmayı ekibe bırakır.",
       },
       {
         title: "Konuşmalarınız model eğitimine gitmez",
@@ -227,11 +227,11 @@ export const features: Feature[] = [
       { title: "Test konsolunda deneyin", body: "Örnek sorularla profili sınayın, cevapları ve maliyeti görün." },
       { title: "Yayına alın", body: "Öneri moduyla başlayın, sonuçlardan emin olunca otomatik cevaba geçin." },
     ],
-    plans: "Başlangıç'ta 1, Büyüme'de 3, Pro'da 10 AI ajanı. Aylık AI kredisi Başlangıç'ta 300, Büyüme'de 2.000, Pro'da 8.000. Kurumsal'da özel kredi havuzu ve kendi AI anahtarlarınızı kullanma seçeneği var.",
+    plans: "Başlangıç'ta 1, Büyüme'de 3, Pro'da 10 AI ajanı. Aylık AI kredisi Başlangıç'ta 300, Büyüme'de 2.000, Pro'da 8.000. Kurumsal'da özel kredi havuzu var.",
     faq: [
       {
         q: "Hangi yapay zeka modellerini kullanabilirim?",
-        a: "Messora AI hazır gelir, model seçmeniz gerekmez ve AI kredisiyle ödenir. Kurumsal'da kendi OpenAI, Anthropic (Claude), Google Gemini ya da DeepSeek anahtarınızı bağlayabilir, modeli şirket genelinde ve her numaranın profilinde kendiniz seçebilirsiniz.",
+        a: "Messora AI hazır gelir, model seçmeniz gerekmez ve AI kredisiyle ödenir. Sağlayıcıyı Messora, yayımlanan alt işleyenler listesinden belirler.",
       },
       {
         q: "Yapay zeka müşteriye yanlış bir şey söylerse?",

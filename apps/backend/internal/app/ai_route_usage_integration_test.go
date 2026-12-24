@@ -61,8 +61,7 @@ func TestAccessLostNotifiesOnce(t *testing.T) {
 	if err != nil || !st.OK {
 		t.Fatalf("access: %+v, %v", st, err)
 	}
-	r := h.do(call{method: "PUT", path: "/api/v1/ai/settings", token: env.owner, body: map[string]any{"enabled": false, "default_provider_id": env.providerID, "default_model": "fake-small",
-		"disclosure": map[string]any{"tr": "x", "en": "x"}, "data_sharing_notice": map[string]any{"tr": "", "en": ""}}})
+	r := h.do(call{method: "PUT", path: "/api/v1/ai/settings", token: env.owner, body: aiSettings(false, nil)})
 	h.expect(r, 200, "")
 	for range 2 {
 		if st, err = h.svc.ai.Access(h.ctx()); err != nil || st.OK || st.Reason != ai.AccessAIOff {

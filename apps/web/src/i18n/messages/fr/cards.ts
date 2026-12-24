@@ -125,6 +125,9 @@ const cards: Messages['cards'] = {
             reprocess: 'Traiter à nouveau',
             reprocessed: 'Traité à nouveau : {outcome}.',
             all: 'Tous les résultats',
+            empty: 'Aucune notification PayTR pour le moment.',
+            emptyHint:
+                'Le résultat que PayTR communique pour chaque paiement apparaît ici.',
         },
         payments: {
             title: 'Paiements par carte',
@@ -136,6 +139,7 @@ const cards: Messages['cards'] = {
             },
             status: { pending: 'En attente', paid: 'Payé', failed: 'Échec' },
             attempt: 'Tentative {n}',
+            empty: 'Aucun paiement par carte pour le moment.',
             nextAttempt: 'Prochaine tentative {date}',
             refunded: 'Remboursé {amount}',
             refundedLabel: 'Remboursé',
@@ -179,6 +183,7 @@ const cards: Messages['cards'] = {
             applied: 'Taux appliqué.',
             settingsSaved: 'Paramètres du taux de change enregistrés.',
             history: 'Historique',
+            historyEmpty: 'Aucun taux pour le moment.',
             day: 'Jour',
             currency: 'Devise',
             source: 'Source',

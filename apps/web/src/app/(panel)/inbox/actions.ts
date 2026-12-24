@@ -5,6 +5,7 @@ import { api } from '@/lib/server/api';
 import { runAction } from '@/lib/server/actions';
 import { getT } from '@/i18n/server';
 import { replyTarget, validWamid } from '@/lib/quote';
+import { inboxApiQuery, parseInboxFilters } from '@/lib/inbox-filters';
 import type {
     ActionResult,
     AIDraft,
@@ -211,21 +212,11 @@ export async function moreConversationsAction(
     cursor: string,
 ): Promise<ActionResult<{ items: Conversation[]; next?: string }>> {
     check(cursor);
-    // query is the page's own parameters (status absent = open).
-    const given = new URLSearchParams(query);
-    const q = new URLSearchParams();
-    const status = given.get('status') ?? 'open';
-    if (status === 'open' || status === 'closed') q.set('status', status);
-    for (const k of ['assignee', 'q', 'ai']) {
-        const v = given.get(k);
-        if (v) q.set(k, v);
-    }
-    if (given.get('unread')) q.set('unread', 'true');
-    const win = given.get('window');
-    if (win === 'open' || win === 'closing' || win === 'closed')
-        q.set('window', win);
+    // query is the page's own parameters.
+    const q = inboxApiQuery(
+        parseInboxFilters(Object.fromEntries(new URLSearchParams(query))),
+    );
     q.set('cursor', cursor);
-    q.set('limit', '50');
     return runAction(async () => {
         const r = await api<Conversation[]>(`/conversations?${q}`);
         return { items: r.data, next: r.nextCursor };

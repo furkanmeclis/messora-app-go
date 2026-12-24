@@ -4,20 +4,18 @@ const settingsNav: Messages['settingsNav'] = {
     label: 'Ayar bölümleri',
     jump: 'Bir ayar sayfasına git',
     groups: {
-        workspace: 'Çalışma alanı',
-        channels: 'Kanallar',
+        company: 'Firma',
+        plan: 'Plan ve ödeme',
+        whatsapp: 'WhatsApp',
         messaging: 'Mesajlaşma',
         ai: 'Yapay zekâ',
-        developer: 'Geliştirici',
-        email: 'E-posta',
-        security: 'Güvenlik',
-        notifications: 'Bildirimler',
+        integrations: 'Bağlantılar',
+        records: 'Kayıtlar ve veriler',
     },
     items: {
         approvals: 'Onaylar',
         iys: 'İYS',
-        general: 'Genel',
-        regional: 'Dil ve saat',
+        general: 'Firma ayarları',
         team: 'Ekip ve roller',
         plan: 'Plan ve kullanım',
         billing: 'Faturalama',
@@ -29,20 +27,15 @@ const settingsNav: Messages['settingsNav'] = {
         'campaign-protection': 'Kampanya koruması',
         'quiet-hours': 'Sessiz saatler',
         'template-defaults': 'Şablon varsayılanları',
-        library: 'Medya kütüphanesi',
         'quick-replies': 'Hazır yanıtlar',
         'ai-settings': 'Yapay zekâ ayarları',
-        'ai-profiles': 'Yapay zekâ profilleri',
-        'ai-providers': 'Sağlayıcılar',
-        'ai-models': 'Modeller',
         'ai-usage': 'Kullanım',
         'api-keys': 'API anahtarları',
         webhooks: "Webhook'lar",
         mcp: 'Bağlı uygulamalar (MCP)',
-        'api-docs': 'API dokümanı',
         email: 'E-posta sunucusu',
-        security: '2 adımlı doğrulama, oturum',
         'audit-log': 'Denetim kaydı',
+        'failed-jobs': 'Başarısız işler',
         privacy: 'Veri ve gizlilik',
         notifications: 'Bildirim varsayılanları',
     },
@@ -62,18 +55,8 @@ const settingsNav: Messages['settingsNav'] = {
                 'Bu çalışma alanında sizin adınıza çalışan Claude, ChatGPT ve Cursor gibi yapay zekâ istemcileri.',
         },
         general: {
-            title: 'Genel',
-            description: 'Kuruluşunuzun adı ve logosu.',
-        },
-        regional: {
-            title: 'Dil ve saat',
-            description:
-                'Yeni üyeler için varsayılanlar: dil, saat dilimi, tarih ve saat biçimi.',
-        },
-        security: {
-            title: 'İki adımlı doğrulama ve oturumlar',
-            description:
-                'Hangi rollerin iki adımlı doğrulama kullanması gerektiği ve bir oturumun ne kadar süreceği.',
+            title: 'Firma ayarları',
+            description: 'Firma adı ve logosu, dil ve saat, giriş kuralları.',
         },
         plan: {
             title: 'Plan ve kullanım',
@@ -97,17 +80,12 @@ const settingsNav: Messages['settingsNav'] = {
         consent: {
             title: 'İzin ve abonelikten çıkma',
             description:
-                'Durdurma ve yeniden başlatma kelimeleri, onay mesajları ve izni bilinmeyen kişiler.',
+                'Pazarlama mesajlarını kimin aldığı, müşterinin nasıl çıktığı ve nasıl geri döndüğü.',
         },
         'template-defaults': {
             title: 'Şablon varsayılanları',
             description:
                 'Şablon oluşturucuda yeni bir şablonun dili, kategorisi ve alt bilgisi.',
-        },
-        library: {
-            title: 'Medya kütüphanesi',
-            description:
-                'Yeni yüklenen dosyaların varsayılan olarak bütün ekiple paylaşılıp paylaşılmayacağı.',
         },
         'quick-replies': {
             title: 'Hazır yanıtlar',
@@ -127,7 +105,12 @@ const settingsNav: Messages['settingsNav'] = {
         ai: {
             title: 'Yapay zekâ',
             description:
-                'Çalışma alanınızda yapay zekâ: varsayılanlar, sağlayıcılar, modeller ve kullanım.',
+                'Yapay zekâyı açın, sınırlarını belirleyin ve kredi kullanımını izleyin.',
+        },
+        'ai-usage': {
+            title: 'Yapay zekâ kullanımı',
+            description:
+                'Harcanan AI kredileri: güne, amaca ve kampanyaya göre.',
         },
         email: {
             title: 'E-posta',
@@ -143,6 +126,11 @@ const settingsNav: Messages['settingsNav'] = {
             title: 'Veri ve gizlilik',
             description:
                 'Firmanızın tüm verilerini dışa aktarma, anonimleştirme veya silme talepleri.',
+        },
+        'failed-jobs': {
+            title: 'Başarısız işler',
+            description:
+                'Birkaç denemeden sonra tamamlanamayan arka plan işleri. Yeniden deneyin ya da silin.',
         },
         notifications: {
             title: 'Bildirim varsayılanları',
