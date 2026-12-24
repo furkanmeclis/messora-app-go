@@ -16,8 +16,9 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
     const { organization_name: org, logo } = await getAppearance();
-    // The version changes with the logo, so browsers refetch it.
-    const v = encodeURIComponent(logo?.version ?? 'messora');
+    // The version changes with the logo, so browsers refetch it. Browsers
+    // keep a tab icon per address: a new Messora mark needs a new version.
+    const v = encodeURIComponent(logo?.version ?? 'messora-2');
     const banner = (await headers()).get('x-app-banner');
     return {
         title: { default: org, template: `%s · ${org}` },

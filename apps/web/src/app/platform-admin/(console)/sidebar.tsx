@@ -77,7 +77,7 @@ export function PlatformSidebar({
             <SidebarHeader className="h-14 shrink-0 justify-center border-b border-sidebar-border">
                 <Link
                     href="/"
-                    className="flex items-center gap-2.5 rounded-lg px-1 py-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    className="flex items-center gap-2.5 rounded-lg px-1 py-0.5 group-data-[collapsible=icon]:px-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     aria-label={t('admin.shell.home')}
                     data-testid="admin-logo"
                 >

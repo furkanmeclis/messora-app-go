@@ -43,10 +43,12 @@ export function WorkspaceSwitcher({
         : null;
     const face = (
         <>
+            {/* Important: the menu button sizes every icon in it to 16px,
+                which left the mark small and at the edge when collapsed. */}
             <OrgMark
                 src={logo}
                 name={organization}
-                className="size-8 shrink-0"
+                className="size-8! shrink-0"
             />
             <span className="grid min-w-0 flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-semibold">{organization}</span>
