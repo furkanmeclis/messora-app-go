@@ -260,7 +260,7 @@ export function PasswordField({
 export function OtpInput({
     name,
     label,
-    error,
+    error: given,
     autoFocus,
 }: {
     name: string;
@@ -271,8 +271,10 @@ export function OtpInput({
     const t = useT();
     const [digits, setDigits] = useState(emptyOtp);
     // "Enter the 6 digits" is out of date as soon as all six are there.
-    if (error === t('auth.validation.code') && digits.every(Boolean))
-        error = undefined;
+    const error =
+        given === t('auth.validation.code') && digits.every(Boolean)
+            ? undefined
+            : given;
     const refs = useRef<(HTMLInputElement | null)[]>([]);
     const focus = (i: number) => {
         const el = refs.current[Math.max(0, Math.min(digits.length - 1, i))];

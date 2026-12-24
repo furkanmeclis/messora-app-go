@@ -65,6 +65,7 @@ export function PayByCard({ proforma: f }: { proforma: Schemas['Proforma'] }) {
                     // the payment page (lib/csp.ts); reached by a link
                     // inside the panel, the page is loaded once more first.
                     if (!loadedOnBillingPage()) {
+                        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load is the point
                         window.location.assign(`${BILLING_PAGE}?pay-${f.id}=1`);
                         return;
                     }
