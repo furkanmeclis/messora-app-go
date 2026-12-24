@@ -84,7 +84,7 @@ jobs:
                 extensions/*) a=extensions ;;
                 deployments/*|docker-compose*.yml|.env.example|.trivyignore.yaml) a=deploy ;;
                 docs/*) a=repo-docs ;;
-                *.md|LICENSE|NOTICE|.gitignore|.gitleaks.toml|loadtest/*|apps/promo-video/*) a=meta ;;
+                *.md|LICENSE|NOTICE|.gitignore|.gitleaks.toml|loadtest/*|apps/promo-video/*|apps/product-film/*) a=meta ;;
                 *) a=unknown ;;
               esac
               area[$a]=1
