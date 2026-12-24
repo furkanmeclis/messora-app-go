@@ -22,11 +22,21 @@ export function useBackCloses(open: boolean, close: () => void) {
             here,
         );
         const onPop = () => latest.current();
+        // A link in the layer closes it and leaves: going back then would
+        // stop the navigation.
+        let followed = false;
+        const onClick = (e: MouseEvent) => {
+            if ((e.target as Element | null)?.closest?.('a[href]'))
+                followed = true;
+        };
         window.addEventListener('popstate', onPop);
+        document.addEventListener('click', onClick, true);
         return () => {
             window.removeEventListener('popstate', onPop);
+            document.removeEventListener('click', onClick, true);
             // Still on our own entry (not Back, and no link was followed).
             if (
+                !followed &&
                 window.history.state?.layer === mark &&
                 window.location.href === here
             )
