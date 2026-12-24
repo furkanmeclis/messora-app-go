@@ -3446,6 +3446,9 @@ components:
           type:
             - string
             - "null"
+        actor_name:
+          description: Name of actor_id; absent when unknown.
+          type: string
         created_at:
           format: date-time
           type: string
@@ -4452,6 +4455,10 @@ components:
           type:
             - string
             - "null"
+        paused_by_name:
+          description: Name of paused_by; absent when nobody paused it by hand or
+            the person is gone.
+          type: string
         reason:
           description: manual, system, messaging_limit, contact_limit, offer_expired,
             iys_unavailable, or a later automatic reason (license_restricted on pauses
@@ -4472,6 +4479,9 @@ components:
           type:
             - string
             - "null"
+        resumed_by_name:
+          description: Name of resumed_by; absent when unknown.
+          type: string
         snapshot:
           additionalProperties:
             format: int64
@@ -20594,6 +20604,17 @@ paths:
           name: status
           schema:
             $ref: '#/components/schemas/CampaignStatus'
+        - description: 'created (default): newest first. activity: campaigns that
+            are sending or paused first, then by when they finished, else started,
+            else were created. Keep it the same while paging.'
+          in: query
+          name: sort
+          schema:
+            default: created
+            enum:
+              - created
+              - activity
+            type: string
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
       responses:

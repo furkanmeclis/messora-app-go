@@ -3558,6 +3558,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/campaigns/{campaignId}/unschedule': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a scheduled campaign back to draft
+         * @description The campaign is not sent at its scheduled time and becomes a draft again: it can be edited, scheduled again or started. Only for campaigns in status `scheduled` (409 otherwise).
+         */
+        post: operations['unscheduleCampaign'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/campaigns/{campaignId}/failures': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Why recipients did not get the message, by reason
+         * @description The recipients whose message failed (the a_failed counter), counted by Meta's error code, most frequent first; at most 20 reasons.
+         */
+        get: operations['listCampaignFailures'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/campaigns/{campaignId}/settings': {
         parameters: {
             query?: never;
@@ -20778,6 +20818,8 @@ export interface components {
             };
             /** Format: uuid */
             actor_id?: string | null;
+            /** @description Name of actor_id; absent when unknown. */
+            actor_name?: string;
             /** Format: date-time */
             created_at: string;
         };
@@ -21110,6 +21152,8 @@ export interface components {
             paused_at: string;
             /** Format: uuid */
             paused_by?: string | null;
+            /** @description Name of paused_by; absent when nobody paused it by hand or the person is gone. */
+            paused_by_name?: string;
             /** Format: date-time */
             resume_at?: string | null;
             /** @description Counts at the pause — recipients by state (recipients_*), messages by status, recipients by unreached class (class_*). */
@@ -21120,10 +21164,37 @@ export interface components {
             resumed_at?: string | null;
             /** Format: uuid */
             resumed_by?: string | null;
+            /** @description Name of resumed_by; absent when unknown. */
+            resumed_by_name?: string;
             /** @description What was changed when resuming. */
             changes?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /**
+         * @example {
+         *       "code": "131049",
+         *       "class": "ecosystem_limit",
+         *       "title": "Message not delivered to maintain healthy ecosystem engagement",
+         *       "count": 17
+         *     }
+         */
+        CampaignFailure: {
+            /** @description Meta's error code, or Messora's own; empty when none was given. */
+            code: string;
+            /** @description Failure class (see Message.failure_class); empty when unknown. */
+            class: string;
+            /** @description The error's title as reported. */
+            title: string;
+            /**
+             * Format: int64
+             * @description Recipients.
+             */
+            count: number;
+        };
+        CampaignFailureListResponse: {
+            data: components['schemas']['CampaignFailure'][];
+            meta: components['schemas']['Meta'];
         };
         CampaignPauseListResponse: {
             data: components['schemas']['CampaignPause'][];
@@ -35949,6 +36020,8 @@ export interface operations {
         parameters: {
             query?: {
                 status?: components['schemas']['CampaignStatus'];
+                /** @description created (default): newest first. activity: campaigns that are sending or paused first, then by when they finished, else started, else were created. Keep it the same while paging. */
+                sort?: 'created' | 'activity';
                 /** @description Opaque cursor from `meta.next_cursor`. */
                 cursor?: components['parameters']['Cursor'];
                 limit?: components['parameters']['Limit'];
@@ -36304,6 +36377,63 @@ export interface operations {
             403: components['responses']['Forbidden'];
             404: components['responses']['NotFound'];
             409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    unscheduleCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: components['parameters']['CampaignId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Campaign */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CampaignResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listCampaignFailures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: components['parameters']['CampaignId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Failure reasons */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['CampaignFailureListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
             422: components['responses']['ValidationFailed'];
             429: components['responses']['RateLimited'];
             default: components['responses']['Error'];
