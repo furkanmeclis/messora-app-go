@@ -15,6 +15,20 @@ WHERE (sqlc.narg(status)::text IS NULL OR status = sqlc.narg(status)::text)
   AND (sqlc.narg(before_id)::uuid IS NULL OR id < sqlc.narg(before_id)::uuid)
 ORDER BY id DESC LIMIT @lim;
 
+-- name: ListCampaignsByActivity :many
+-- The panel's list: what is going on first (sending or paused), then by the
+-- campaign's own date: when it finished, else started, else was created.
+SELECT c.* FROM campaigns c
+WHERE (sqlc.narg(status)::text IS NULL OR c.status = sqlc.narg(status)::text)
+  AND (sqlc.narg(before_id)::uuid IS NULL
+       OR (CASE WHEN c.status IN ('preparing', 'running') OR c.status LIKE 'paused%' THEN 1 ELSE 0 END,
+           coalesce(c.finished_at, c.started_at, c.created_at), c.id)
+          < (SELECT CASE WHEN b.status IN ('preparing', 'running') OR b.status LIKE 'paused%' THEN 1 ELSE 0 END,
+                    coalesce(b.finished_at, b.started_at, b.created_at), b.id
+             FROM campaigns b WHERE b.id = sqlc.narg(before_id)::uuid))
+ORDER BY CASE WHEN c.status IN ('preparing', 'running') OR c.status LIKE 'paused%' THEN 1 ELSE 0 END DESC,
+    coalesce(c.finished_at, c.started_at, c.created_at) DESC, c.id DESC LIMIT @lim;
+
 -- name: UpdateCampaignDraft :one
 UPDATE campaigns SET
     name              = coalesce(sqlc.narg(name), name),
@@ -36,7 +50,7 @@ DELETE FROM campaigns WHERE id = @id AND status IN ('draft', 'scheduled', 'compl
 -- name: SetCampaignStatus :one
 -- Generic transition guarded by the allowed source states.
 UPDATE campaigns SET status = @status,
-    scheduled_at = CASE WHEN @status::text = 'scheduled' THEN sqlc.narg(scheduled_at) ELSE scheduled_at END,
+    scheduled_at = CASE @status::text WHEN 'scheduled' THEN sqlc.narg(scheduled_at) WHEN 'draft' THEN NULL ELSE scheduled_at END,
     started_at   = CASE WHEN @status::text IN ('preparing', 'running') THEN coalesce(started_at, now()) ELSE started_at END,
     finished_at  = CASE WHEN @status::text IN ('completed', 'cancelled', 'failed') THEN now() ELSE finished_at END,
     dispatch_gen = CASE WHEN @status::text = 'running' THEN dispatch_gen + 1 ELSE dispatch_gen END,
@@ -58,7 +72,8 @@ WHERE id = @id;
 INSERT INTO campaign_events (campaign_id, kind, detail, actor_id) VALUES (@campaign_id, @kind, @detail, sqlc.narg(actor_id));
 
 -- name: ListCampaignEvents :many
-SELECT * FROM campaign_events WHERE campaign_id = @campaign_id ORDER BY id DESC LIMIT 200;
+SELECT e.*, coalesce(u.name, '')::text AS actor_name FROM campaign_events e LEFT JOIN users u ON u.id = e.actor_id
+WHERE e.campaign_id = @campaign_id ORDER BY e.id DESC LIMIT 200;
 
 -- name: CampaignCollected :one
 -- Whether the campaign's audience was stored to the end (the event is
@@ -308,7 +323,9 @@ UPDATE campaign_pauses SET resumed_at = now(), resumed_by = sqlc.narg(resumed_by
 WHERE id = (SELECT p.id FROM campaign_pauses p WHERE p.campaign_id = @campaign_id AND p.resumed_at IS NULL ORDER BY p.id DESC LIMIT 1);
 
 -- name: ListCampaignPauses :many
-SELECT * FROM campaign_pauses WHERE campaign_id = @campaign_id ORDER BY id DESC LIMIT 100;
+SELECT sqlc.embed(p), coalesce(pu.name, '')::text AS paused_by_name, coalesce(ru.name, '')::text AS resumed_by_name
+FROM campaign_pauses p LEFT JOIN users pu ON pu.id = p.paused_by LEFT JOIN users ru ON ru.id = p.resumed_by
+WHERE p.campaign_id = @campaign_id ORDER BY p.id DESC LIMIT 100;
 
 -- name: UpdateCampaignSettings :one
 -- What may change while a campaign is in progress (and when resuming).
@@ -330,11 +347,14 @@ WHERE c.phone_number_id = @phone_number_id AND c.status = 'running'
 ORDER BY c.id;
 
 -- name: RecordDispatch :one
--- Counts messages a dispatcher tick queued and, every two seconds, turns
--- them into the measured rate; rolled = true when a new rate was computed
--- (live progress is published then).
+-- Counts messages a dispatcher tick queued and turns them into the measured
+-- rate: every two seconds, or, while fewer than ten messages went out, once a
+-- minute (a campaign held to three messages a minute has a rate of 0.05, not
+-- 0 most of the time); rolled = true when a new rate was computed (live
+-- progress is published then).
 WITH cur AS (
-    SELECT k.id, (k.rate_window_start IS NOT NULL AND now() - k.rate_window_start >= interval '2 seconds') AS roll,
+    SELECT k.id, (k.rate_window_start IS NOT NULL AND now() - k.rate_window_start >=
+               CASE WHEN k.rate_window_queued + @queued::bigint >= 10 THEN interval '2 seconds' ELSE interval '1 minute' END) AS roll,
            k.rate_window_start, k.rate_window_queued
     FROM campaigns k WHERE k.id = @id
 )

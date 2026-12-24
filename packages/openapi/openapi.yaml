@@ -5304,6 +5304,12 @@ paths:
       security: [{ session: [campaigns.read] }, { apiKey: [campaigns.read] }]
       parameters:
         - { name: status, in: query, schema: { $ref: "#/components/schemas/CampaignStatus" } }
+        - name: sort
+          in: query
+          description: >-
+            created (default): newest first. activity: campaigns that are sending or paused first, then by when
+            they finished, else started, else were created. Keep it the same while paging.
+          schema: { type: string, enum: [created, activity], default: created }
         - { $ref: "#/components/parameters/Cursor" }
         - { $ref: "#/components/parameters/Limit" }
       responses:
@@ -5638,6 +5644,56 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /campaigns/{campaignId}/unschedule:
+    post:
+      operationId: unscheduleCampaign
+      x-messora-read-only: allow
+      tags: [campaigns]
+      summary: Take a scheduled campaign back to draft
+      description: >-
+        The campaign is not sent at its scheduled time and becomes a draft again: it can be edited, scheduled
+        again or started. Only for campaigns in status `scheduled` (409 otherwise).
+      security: [{ session: [campaigns.pause] }, { apiKey: [campaigns.pause] }]
+      parameters:
+        - { $ref: "#/components/parameters/CampaignId" }
+      responses:
+        "200":
+          description: Campaign
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CampaignResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /campaigns/{campaignId}/failures:
+    get:
+      operationId: listCampaignFailures
+      tags: [campaigns]
+      summary: Why recipients did not get the message, by reason
+      description: >-
+        The recipients whose message failed (the a_failed counter), counted by Meta's error code, most frequent
+        first; at most 20 reasons.
+      security: [{ session: [campaigns.read] }, { apiKey: [campaigns.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/CampaignId" }
+      responses:
+        "200":
+          description: Failure reasons
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CampaignFailureListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
@@ -20162,12 +20218,12 @@ components:
         campaign_read_rate:
           $ref: "#/components/schemas/OpsMetric"
           description: >-
-            Share of campaign messages sent in the period that were read, in
-            basis points (0–10000). Left out, with campaign_sent, when no
+            Share of the delivered campaign messages of the period that were
+            read, in basis points (0–10000). Left out, with campaign_sent, when no
             campaign message was sent in either period. With campaigns.read.
         campaign_sent:
           $ref: "#/components/schemas/OpsMetric"
-          description: Campaign messages sent in the period (the base of the read rate). With campaigns.read.
+          description: Campaign messages sent in the period . With campaigns.read.
         ai_only:
           $ref: "#/components/schemas/OpsMetric"
           description: >-
@@ -20458,7 +20514,7 @@ components:
           description: Campaign messages sent.
         campaign_read_rate:
           $ref: "#/components/schemas/OpsDashboardMetric"
-          description: Share of the campaign messages sent that were read, in basis points (0–10000).
+          description: Share of the delivered campaign messages that were read, in basis points (0–10000).
 
     OpsDashboardDay:
       type: object
@@ -20483,11 +20539,12 @@ components:
 
     OpsDashboardCampaign:
       type: object
-      required: [id, name, sent, read]
+      required: [id, name, sent, delivered, read]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
         sent: { type: integer, format: int64, description: Messages sent in the range. }
+        delivered: { type: integer, format: int64, description: Those of them that arrived (the base of the read rate). }
         read: { type: integer, format: int64, description: Those of them that were read. }
 
     OpsDashboardPerson:
@@ -25148,6 +25205,7 @@ components:
         kind: { type: string }
         detail: { type: object, additionalProperties: true }
         actor_id: { type: [string, "null"], format: uuid }
+        actor_name: { type: string, description: Name of actor_id; absent when unknown. }
         created_at: { type: string, format: date-time }
 
     CampaignRecipient:
@@ -25342,6 +25400,7 @@ components:
         detail: { type: object, additionalProperties: true }
         paused_at: { type: string, format: date-time }
         paused_by: { type: [string, "null"], format: uuid }
+        paused_by_name: { type: string, description: "Name of paused_by; absent when nobody paused it by hand or the person is gone." }
         resume_at: { type: [string, "null"], format: date-time }
         snapshot:
           type: object
@@ -25349,6 +25408,7 @@ components:
           additionalProperties: { type: integer, format: int64 }
         resumed_at: { type: [string, "null"], format: date-time }
         resumed_by: { type: [string, "null"], format: uuid }
+        resumed_by_name: { type: string, description: Name of resumed_by; absent when unknown. }
         changes: { type: [object, "null"], additionalProperties: true, description: What was changed when resuming. }
       example:
         id: 019a8c2e-4f1b-7a06-9c3d-5e7a10000006
@@ -25363,6 +25423,23 @@ components:
         resumed_at: "2026-11-25T11:00:00Z"
         resumed_by: 019a8c2e-4f1b-7a01-9c3d-5e7a10000001
         changes: {priority: {from: normal, to: high}}
+
+    CampaignFailure:
+      type: object
+      required: [code, class, title, count]
+      properties:
+        code: { type: string, description: "Meta's error code, or Messora's own; empty when none was given." }
+        class: { type: string, description: "Failure class (see Message.failure_class); empty when unknown." }
+        title: { type: string, description: The error's title as reported. }
+        count: { type: integer, format: int64, description: Recipients. }
+      example: { code: "131049", class: ecosystem_limit, title: "Message not delivered to maintain healthy ecosystem engagement", count: 17 }
+
+    CampaignFailureListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/CampaignFailure" } }
+        meta: { $ref: "#/components/schemas/Meta" }
 
     CampaignPauseListResponse:
       type: object

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { getT } from '@/i18n/server';
 import { api } from '@/lib/server/api';
 import { runAction } from '@/lib/server/actions';
+import { webAddress } from './new/guide';
 import type { ActionResult, Offer, Schemas, Template } from '@/lib/types';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -43,11 +44,15 @@ export async function saveOfferAction(
                     starts_at: f.starts_at,
                     ends_at: f.ends_at,
                     status: f.publish ? 'scheduled' : 'draft',
-                    ...(f.image_url.trim() ? { image_url: f.image_url } : {}),
+                    ...(f.image_url.trim()
+                        ? { image_url: webAddress(f.image_url) }
+                        : {}),
                     ...(UUID.test(f.image_asset_id)
                         ? { image_asset_id: f.image_asset_id }
                         : {}),
-                    ...(f.cta_url.trim() ? { cta_url: f.cta_url } : {}),
+                    ...(f.cta_url.trim()
+                        ? { cta_url: webAddress(f.cta_url) }
+                        : {}),
                     ...(f.coupon_code.trim()
                         ? { coupon_code: f.coupon_code }
                         : {}),
@@ -63,11 +68,11 @@ export async function saveOfferAction(
                 product: f.product,
                 starts_at: f.starts_at,
                 ends_at: f.ends_at,
-                image_url: f.image_url,
+                image_url: webAddress(f.image_url),
                 image_asset_id: UUID.test(f.image_asset_id)
                     ? f.image_asset_id
                     : '',
-                cta_url: f.cta_url,
+                cta_url: webAddress(f.cta_url),
                 coupon_code: f.coupon_code,
                 status: f.publish ? 'scheduled' : 'draft',
                 ...(template

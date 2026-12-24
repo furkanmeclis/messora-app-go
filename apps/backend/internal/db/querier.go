@@ -123,6 +123,9 @@ type Querier interface {
 	// reconciled total, which covers every message of the number on those
 	// days, not only the campaign's.
 	CampaignCostDaily(ctx context.Context, arg CampaignCostDailyParams) ([]CampaignCostDailyRow, error)
+	// Why recipients were not reached for good: the failed ones (the a_failed
+	// counter) by Meta's error code, most frequent first.
+	CampaignFailures(ctx context.Context, campaignID uuid.UUID) ([]CampaignFailuresRow, error)
 	// Sends, deliveries, reads and replies per hour, from the recipient rows.
 	CampaignHourly(ctx context.Context, campaignID uuid.UUID) ([]CampaignHourlyRow, error)
 	CampaignMessageContact(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
@@ -1478,10 +1481,15 @@ type Querier interface {
 	ListBillingSubscriptions(ctx context.Context, arg ListBillingSubscriptionsParams) ([]ListBillingSubscriptionsRow, error)
 	// The context company's bought rights (source purchase) valid at @at.
 	ListBoughtRightsAt(ctx context.Context, at time.Time) ([]TenantExtensionRight, error)
-	ListCampaignEvents(ctx context.Context, campaignID uuid.UUID) ([]CampaignEvent, error)
+	// The counters of a page of campaigns in one read.
+	ListCampaignCounters(ctx context.Context, campaignIds []uuid.UUID) ([]ListCampaignCountersRow, error)
+	ListCampaignEvents(ctx context.Context, campaignID uuid.UUID) ([]ListCampaignEventsRow, error)
 	ListCampaignExports(ctx context.Context, campaignID uuid.UUID) ([]CampaignExport, error)
-	ListCampaignPauses(ctx context.Context, campaignID uuid.UUID) ([]CampaignPause, error)
+	ListCampaignPauses(ctx context.Context, campaignID uuid.UUID) ([]ListCampaignPausesRow, error)
 	ListCampaigns(ctx context.Context, arg ListCampaignsParams) ([]Campaign, error)
+	// The panel's list: what is going on first (sending or paused), then by the
+	// campaign's own date: when it finished, else started, else was created.
+	ListCampaignsByActivity(ctx context.Context, arg ListCampaignsByActivityParams) ([]Campaign, error)
 	// Realtime re-sync after missed events: campaigns changed at or after since,
 	// and every active one (their counters change without touching the row).
 	ListCampaignsChangedSince(ctx context.Context, arg ListCampaignsChangedSinceParams) ([]Campaign, error)
@@ -2159,8 +2167,9 @@ type Querier interface {
 	// on the phone; API keys and the system do not count), and no handoff
 	// raised, all within that period.
 	OpsPulseAIOnly(ctx context.Context, arg OpsPulseAIOnlyParams) (OpsPulseAIOnlyRow, error)
-	// Campaign messages sent (accepted by Meta) per period and how many of
-	// them were read.
+	// Campaign messages sent (accepted by Meta) per period, how many of them
+	// arrived and how many were read. The read rate is read of delivered, as on
+	// the campaign's own page.
 	OpsPulseCampaignRead(ctx context.Context, arg OpsPulseCampaignReadParams) (OpsPulseCampaignReadRow, error)
 	// Conversations closed per period. Served by conversation_activity_closed_idx
 	// (tenant_id, created_at) WHERE kind = 'closed'.
@@ -2335,9 +2344,11 @@ type Querier interface {
 	// The personal values a merge or number change replaced, kept with the
 	// surviving contact (never in the audit log).
 	RecordContactMergeSnapshot(ctx context.Context, arg RecordContactMergeSnapshotParams) error
-	// Counts messages a dispatcher tick queued and, every two seconds, turns
-	// them into the measured rate; rolled = true when a new rate was computed
-	// (live progress is published then).
+	// Counts messages a dispatcher tick queued and turns them into the measured
+	// rate: every two seconds, or, while fewer than ten messages went out, once a
+	// minute (a campaign held to three messages a minute has a rate of 0.05, not
+	// 0 most of the time); rolled = true when a new rate was computed (live
+	// progress is published then).
 	RecordDispatch(ctx context.Context, arg RecordDispatchParams) (RecordDispatchRow, error)
 	RecordDomainCheck(ctx context.Context, arg RecordDomainCheckParams) (TenantDomain, error)
 	// Counts consecutive failures and locks the account for lock_minutes once

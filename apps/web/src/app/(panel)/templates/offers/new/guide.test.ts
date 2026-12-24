@@ -14,6 +14,7 @@ import {
     recentCoupons,
     reusableTemplates,
     suggestedName,
+    webAddress,
     type GuideForm,
 } from './guide.ts';
 import type { Offer, Template } from '../../../../../lib/types';
@@ -143,6 +144,14 @@ test('problems: Meta limits and the required link', () => {
         ),
         { template_id: 'template' },
     );
+});
+
+test('www addresses get https', () => {
+    const f = form({ cta_url: ' www.shop.test/winter ' });
+    assert.deepEqual(guideProblems(f, NOW, 1), {});
+    assert.equal(guideBody(f).cta_url, 'https://www.shop.test/winter');
+    assert.equal(webAddress('https://shop.test'), 'https://shop.test');
+    assert.equal(webAddress('www.shop'), 'www.shop');
 });
 
 test('the request: a new template, or the reused one', () => {

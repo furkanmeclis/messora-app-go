@@ -30,14 +30,18 @@ func (h *Handler) fail(w http.ResponseWriter, r *http.Request, err error) {
 }
 
 func (h *Handler) toAPI(r *http.Request, c db.Campaign) (api.Campaign, error) {
-	var params api.CampaignParams
-	_ = json.Unmarshal(c.TemplateParams, &params)
-	var aud api.CampaignAudience
-	_ = json.Unmarshal(c.Audience, &aud)
 	counts, err := h.svc.Stats(r.Context(), c.ID)
 	if err != nil {
 		return api.Campaign{}, err
 	}
+	return campaignAPI(c, counts), nil
+}
+
+func campaignAPI(c db.Campaign, counts map[string]int64) api.Campaign {
+	var params api.CampaignParams
+	_ = json.Unmarshal(c.TemplateParams, &params)
+	var aud api.CampaignAudience
+	_ = json.Unmarshal(c.Audience, &aud)
 	rm := api.ReactionMap{}
 	_ = json.Unmarshal(c.ReactionMap, &rm)
 	window := int(c.ReplyWindowHours)
@@ -47,7 +51,7 @@ func (h *Handler) toAPI(r *http.Request, c db.Campaign) (api.Campaign, error) {
 		StartedAt: c.StartedAt, FinishedAt: c.FinishedAt, LastError: c.LastError, EndReason: c.EndReason, CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
 		OfferId: c.OfferID, Priority: api.CampaignPriority(c.Priority), MaxMps: c.MaxMps, PausedReason: c.PausedReason,
 		PausedAt: c.PausedAt, PausedBy: c.PausedBy, ResumeAt: c.ResumeAt, SendRate: c.SendRate, EtaSeconds: eta(c, counts),
-		ReplyDepartmentId: c.ReplyDepartmentID, ReplyWindowHours: &window}, nil
+		ReplyDepartmentId: c.ReplyDepartmentID, ReplyWindowHours: &window}
 }
 
 func (h *Handler) write(w http.ResponseWriter, r *http.Request, status int, c db.Campaign, err error) {
@@ -122,7 +126,14 @@ func (h *Handler) ListCampaigns(w http.ResponseWriter, r *http.Request, p api.Li
 		s := string(*p.Status)
 		status = &s
 	}
-	rows, err := h.svc.q.ListCampaigns(r.Context(), db.ListCampaignsParams{Status: status, BeforeID: before, Lim: int32(limit + 1)}) //nolint:gosec // limit ≤ 200 (spec)
+	var rows []db.Campaign
+	var err error
+	lim := int32(limit + 1) //nolint:gosec // limit ≤ 200 (spec)
+	if p.Sort != nil && *p.Sort == api.ListCampaignsParamsSortActivity {
+		rows, err = h.svc.q.ListCampaignsByActivity(r.Context(), db.ListCampaignsByActivityParams{Status: status, BeforeID: before, Lim: lim})
+	} else {
+		rows, err = h.svc.q.ListCampaigns(r.Context(), db.ListCampaignsParams{Status: status, BeforeID: before, Lim: lim})
+	}
 	if err != nil {
 		h.fail(w, r, err)
 		return
@@ -132,12 +143,14 @@ func (h *Handler) ListCampaigns(w http.ResponseWriter, r *http.Request, p api.Li
 		rows = rows[:limit]
 		next = rows[limit-1].ID.String()
 	}
+	counts, err := countsPage(r.Context(), h.svc.q, rows)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
 	out := make([]api.Campaign, len(rows))
 	for i, c := range rows {
-		if out[i], err = h.toAPI(r, c); err != nil {
-			h.fail(w, r, err)
-			return
-		}
+		out[i] = campaignAPI(c, counts[c.ID])
 	}
 	httpx.JSONPage(w, r, http.StatusOK, out, next)
 }
@@ -253,7 +266,8 @@ func (h *Handler) ListCampaignPauses(w http.ResponseWriter, r *http.Request, id 
 		return
 	}
 	out := make([]api.CampaignPause, len(rows))
-	for i, p := range rows {
+	for i, row := range rows {
+		p := row.CampaignPause
 		detail, snap := map[string]any{}, map[string]int64{}
 		_ = json.Unmarshal(p.Detail, &detail)
 		_ = json.Unmarshal(p.Snapshot, &snap)
@@ -265,7 +279,8 @@ func (h *Handler) ListCampaignPauses(w http.ResponseWriter, r *http.Request, id 
 			}
 		}
 		out[i] = api.CampaignPause{Id: p.ID, Status: api.CampaignStatus(p.Status), Reason: p.Reason, Detail: detail, PausedAt: p.PausedAt,
-			PausedBy: p.PausedBy, ResumeAt: p.ResumeAt, Snapshot: snap, ResumedAt: p.ResumedAt, ResumedBy: p.ResumedBy, Changes: changes}
+			PausedBy: p.PausedBy, PausedByName: nonEmptyStr(row.PausedByName), ResumeAt: p.ResumeAt, Snapshot: snap, ResumedAt: p.ResumedAt,
+			ResumedBy: p.ResumedBy, ResumedByName: nonEmptyStr(row.ResumedByName), Changes: changes}
 	}
 	httpx.JSON(w, r, http.StatusOK, out)
 }
@@ -334,6 +349,30 @@ func (h *Handler) CancelCampaign(w http.ResponseWriter, r *http.Request, id api.
 	h.write(w, r, http.StatusOK, c, err)
 }
 
+// UnscheduleCampaign implements api.ServerInterface.
+func (h *Handler) UnscheduleCampaign(w http.ResponseWriter, r *http.Request, id api.CampaignId) {
+	c, err := h.svc.Unschedule(r.Context(), id, actor(r))
+	h.write(w, r, http.StatusOK, c, err)
+}
+
+// ListCampaignFailures implements api.ServerInterface.
+func (h *Handler) ListCampaignFailures(w http.ResponseWriter, r *http.Request, id api.CampaignId) {
+	if _, err := h.svc.q.GetCampaign(r.Context(), id); errors.Is(err, pgx.ErrNoRows) {
+		h.fail(w, r, apperr.NotFound("Campaign not found."))
+		return
+	}
+	rows, err := h.svc.q.CampaignFailures(r.Context(), id)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	out := make([]api.CampaignFailure, len(rows))
+	for i, x := range rows {
+		out[i] = api.CampaignFailure{Code: x.Code, Class: x.Class, Title: x.Title, Count: x.N}
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
 // ListCampaignEvents implements api.ServerInterface.
 func (h *Handler) ListCampaignEvents(w http.ResponseWriter, r *http.Request, id api.CampaignId) {
 	if _, err := h.svc.q.GetCampaign(r.Context(), id); errors.Is(err, pgx.ErrNoRows) {
@@ -349,7 +388,7 @@ func (h *Handler) ListCampaignEvents(w http.ResponseWriter, r *http.Request, id 
 	for i, e := range rows {
 		detail := map[string]any{}
 		_ = json.Unmarshal(e.Detail, &detail)
-		out[i] = api.CampaignEventItem{Id: e.ID, Kind: e.Kind, Detail: detail, ActorId: e.ActorID, CreatedAt: e.CreatedAt}
+		out[i] = api.CampaignEventItem{Id: e.ID, Kind: e.Kind, Detail: detail, ActorId: e.ActorID, ActorName: nonEmptyStr(e.ActorName), CreatedAt: e.CreatedAt}
 	}
 	httpx.JSON(w, r, http.StatusOK, out)
 }

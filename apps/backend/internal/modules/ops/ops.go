@@ -358,7 +358,7 @@ func (s *Service) PulseSection(ctx context.Context, p *principal.Principal, now 
 		}
 		if r.Sent > 0 || r.PreviousSent > 0 {
 			out.Sent = &Metric{r.Sent, r.PreviousSent}
-			out.ReadRate = &Metric{basisPoints(r.Read, r.Sent), basisPoints(r.PreviousRead, r.PreviousSent)}
+			out.ReadRate = &Metric{basisPoints(r.Read, r.Delivered), basisPoints(r.PreviousRead, r.PreviousDelivered)}
 		}
 	}
 	return out, nil

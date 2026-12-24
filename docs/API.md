@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-125 operations.
+127 operations.
 
 ## Messaging
 
@@ -114,6 +114,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | GET | `/campaigns/{campaignId}/breakdown` | Figures per group, segment, tag, contact type or attribute value | `campaigns.read` | 300/min per key |
 | POST | `/campaigns/{campaignId}/cancel` | Stop for good; unsent messages are cancelled | `campaigns.pause` | 300/min per key |
 | GET | `/campaigns/{campaignId}/events` | Lifecycle events (started, paused, resumed, completed …) | `campaigns.read` | 300/min per key |
+| GET | `/campaigns/{campaignId}/failures` | Why recipients did not get the message, by reason | `campaigns.read` | 300/min per key |
 | GET | `/campaigns/{campaignId}/forecast` | The forecast fixed at start, compared with the actual figures | `campaigns.read` | 300/min per key |
 | POST | `/campaigns/{campaignId}/pause` | Pause sending; unsent messages are held | `campaigns.pause` | 300/min per key |
 | GET | `/campaigns/{campaignId}/pauses` | Pause history with the counts at each pause | `campaigns.read` | 300/min per key |
@@ -124,6 +125,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | POST | `/campaigns/{campaignId}/resume-preview` | What resuming would send, with consent checked again and the estimated time | `campaigns.start` | 300/min per key |
 | PATCH | `/campaigns/{campaignId}/settings` | Change name, priority or rate cap while the campaign is in progress | `campaigns.start` | 300/min per key |
 | POST | `/campaigns/{campaignId}/start` | Start now, or schedule with `scheduled_at` | `campaigns.start` | 300/min per key |
+| POST | `/campaigns/{campaignId}/unschedule` | Take a scheduled campaign back to draft | `campaigns.pause` | 300/min per key |
 
 ## Automation & integrations
 

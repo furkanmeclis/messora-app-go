@@ -231,11 +231,14 @@ SELECT
 FROM waits;
 
 -- name: OpsPulseCampaignRead :one
--- Campaign messages sent (accepted by Meta) per period and how many of
--- them were read.
+-- Campaign messages sent (accepted by Meta) per period, how many of them
+-- arrived and how many were read. The read rate is read of delivered, as on
+-- the campaign's own page.
 SELECT count(*) FILTER (WHERE created_at >= @mid_at::timestamptz)::bigint AS sent,
+    count(*) FILTER (WHERE created_at >= @mid_at::timestamptz AND (status IN ('delivered', 'read') OR delivered_at IS NOT NULL OR read_at IS NOT NULL))::bigint AS delivered,
     count(*) FILTER (WHERE created_at >= @mid_at::timestamptz AND (status = 'read' OR read_at IS NOT NULL))::bigint AS read,
     count(*) FILTER (WHERE created_at < @mid_at::timestamptz)::bigint AS previous_sent,
+    count(*) FILTER (WHERE created_at < @mid_at::timestamptz AND (status IN ('delivered', 'read') OR delivered_at IS NOT NULL OR read_at IS NOT NULL))::bigint AS previous_delivered,
     count(*) FILTER (WHERE created_at < @mid_at::timestamptz AND (status = 'read' OR read_at IS NOT NULL))::bigint AS previous_read
 FROM messages
 WHERE tenant_id = app_tenant_id() AND id >= @since_id::uuid AND direction = 'outbound' AND source = 'campaign'
@@ -318,9 +321,10 @@ LIMIT @lim;
 -- name: OpsDashboardCampaigns :many
 -- Campaigns by the messages they sent in the period, and how many were read
 -- (counted as OpsPulseCampaignRead does).
-SELECT c.id, c.name, m.sent, m.read
+SELECT c.id, c.name, m.sent, m.delivered, m.read
 FROM (
     SELECT campaign_id, count(*)::bigint AS sent,
+        count(*) FILTER (WHERE (status IN ('delivered', 'read') OR delivered_at IS NOT NULL OR read_at IS NOT NULL))::bigint AS delivered,
         count(*) FILTER (WHERE status = 'read' OR read_at IS NOT NULL)::bigint AS read
     FROM messages
     WHERE tenant_id = app_tenant_id() AND id >= @since_id::uuid AND direction = 'outbound' AND source = 'campaign'

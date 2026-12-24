@@ -932,6 +932,18 @@ func (s *Service) goOn(ctx context.Context, tx pgx.Tx, q *db.Queries, cur db.Cam
 	return c, err
 }
 
+// Unschedule takes a scheduled campaign back to draft: nobody was collected
+// or written to yet, so it can be edited, scheduled again or started.
+func (s *Service) Unschedule(ctx context.Context, id uuid.UUID, actor *uuid.UUID) (db.Campaign, error) {
+	var c db.Campaign
+	err := s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+		var err error
+		c, err = s.transition(ctx, q, tx, id, "draft", []string{"scheduled"}, "unscheduled", nil, actor, nil)
+		return err
+	})
+	return c, err
+}
+
 // Cancel stops the campaign for good; unsent messages are cancelled.
 func (s *Service) Cancel(ctx context.Context, id uuid.UUID, actor *uuid.UUID) (db.Campaign, error) {
 	var c db.Campaign

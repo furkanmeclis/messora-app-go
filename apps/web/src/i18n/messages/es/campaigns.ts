@@ -29,14 +29,14 @@ const campaigns: Messages['campaigns'] = {
         recipients: 'Destinatarios',
         skipped: 'Omitidos',
         waiting: 'En espera',
-        sending: 'Enviándose',
+        sending: 'En camino',
         sent: 'Enviados',
         delivered: 'Entregados',
         read: 'Leídos',
         failed: 'Fallidos',
         unknown: 'Desconocidos',
-        held: 'Retenidos',
-        deferred: 'Aplazados por Meta',
+        held: 'Se envían al reanudar',
+        deferred: 'Aplazados por Meta, se reintentará',
         cancelled: 'Cancelados',
     },
     progressValue: '{percent} % procesado ({done} de {total})',
@@ -82,7 +82,9 @@ const campaigns: Messages['campaigns'] = {
         started: 'Iniciada {date}',
         created: 'Creada {date}',
         priority: 'Prioridad',
-        eta: 'Tiempo restante',
+        delivered: 'Entregados',
+        read: 'Leídos',
+        replied: 'Respuestas',
     },
     actions: {
         invalidDate: 'Fecha no válida.',
@@ -92,9 +94,11 @@ const campaigns: Messages['campaigns'] = {
         resumed: 'Campaña reanudada.',
         cancelled: 'Campaña cancelada.',
         deleted: 'Campaña eliminada.',
+        unscheduled:
+            'Programación quitada; la campaña vuelve a ser un borrador.',
     },
     dashboard: {
-        live: 'En directo',
+        live: 'Se actualiza en directo',
         connecting: 'Conectando…',
         offline: 'Sin conexión',
         from: 'desde {sender}',
@@ -109,23 +113,22 @@ const campaigns: Messages['campaigns'] = {
         collecting: 'Recopilando destinatarios…',
         campaignProgress: 'Progreso de la campaña',
         unknownHelp:
-            'Enviado a Meta, pero la respuesta se perdió (tiempo de espera agotado o conexión interrumpida), así que no se sabe si Meta lo aceptó. Messora nunca los reenvía automáticamente; el webhook de estado de Meta los concilia como enviados, entregados o leídos.',
+            'Enviado a Meta, pero su respuesta nunca llegó, así que no se sabe si Meta lo aceptó. Messora nunca reenvía estos mensajes automáticamente, para que nadie los reciba dos veces. Si Meta informa de un estado, se actualiza aquí.',
         heldHelp:
-            'Reservados mientras la campaña estaba en pausa; se envían al reanudarla.',
+            'Estaban a punto de enviarse cuando se pausó la campaña; se envían al reanudarla.',
         deferredHelp:
-            'Meta los retuvo para proteger la experiencia del cliente (error 131049). Se vuelven a intentar pasado aproximadamente un día y mientras tanto no ocupan la ventana de envío.',
-        window: 'Mensajes en curso a la vez: {size} · creada {date}',
-        automatic: 'automático',
+            'Meta no los ha entregado por ahora porque la persona ha recibido muchos mensajes de marketing. Se reintentan solos al cabo de un día aproximadamente.',
+        window: 'Se envían como máximo {size} mensajes a la vez',
         recipients: 'Destinatarios',
         recipientsHint:
-            'Cada contacto una sola vez; se omiten los contactos cuyo consentimiento no lo permite y los números duplicados.',
+            'Cada contacto una sola vez. Se omiten quienes rechazaron los mensajes y los números duplicados; la lista indica el motivo de cada omisión.',
         eventLog: 'Registro de eventos',
         whatDoesMean: '¿Qué significa «{label}»?',
         keepAsIs: 'Dejar como está',
         startNow: 'Iniciar ahora',
         startTitle: '¿Empezar a enviar ahora?',
         startDescription:
-            'Se recopilan los destinatarios y los mensajes salen de inmediato. Puede pausarla o cancelarla mientras se ejecuta.',
+            'Los mensajes salen de inmediato. Puede pausar o cancelar durante el envío; los mensajes ya enviados no se pueden recuperar.',
         pause: 'Pausar',
         pauseTitle: '¿Pausar esta campaña?',
         pauseDescription:
@@ -134,7 +137,6 @@ const campaigns: Messages['campaigns'] = {
         resumeTitle: '¿Reanudar el envío?',
         resumeDescription:
             'Los mensajes retenidos vuelven a la cola y se envía a los destinatarios restantes.',
-        cancelSchedule: 'Cancelar programación',
         cancel: 'Cancelar',
         cancelTitle: '¿Cancelar esta campaña definitivamente?',
         cancelDescription:
@@ -156,6 +158,7 @@ const campaigns: Messages['campaigns'] = {
             paused_limit: 'Pausada por el límite de mensajes',
             resume_scheduled: 'Reanudación programada',
             settings_changed: 'Configuración cambiada',
+            unscheduled: 'Vuelta a borrador',
         },
         eventFor: 'para {date}',
         onSchedule: 'según lo programado',
@@ -165,13 +168,13 @@ const campaigns: Messages['campaigns'] = {
         byMessora: 'por Messora',
         messageStatuses: {
             pending: 'Pendiente',
-            sending: 'Enviándose',
+            sending: 'En camino',
             sent: 'Enviado',
             delivered: 'Entregado',
             read: 'Leído',
             failed: 'Fallido',
             unknown: 'Desconocido',
-            held: 'Retenido',
+            held: 'Se envía al reanudar',
             cancelled: 'Cancelado',
             deferred: 'Aplazado por Meta',
             skipped: 'No enviado',
@@ -180,15 +183,25 @@ const campaigns: Messages['campaigns'] = {
         skippedReason: 'Omitido: {reason}',
         cancelled: 'Cancelado',
         waiting: 'En espera',
+        sendingHelp:
+            'Mensajes que se están entregando a Meta o que esperan su respuesta.',
+        sentNote:
+            '«Enviados» es lo que Meta aceptó. Un mensaje que Meta no pudo entregar después cuenta en «Enviados» y en «Fallidos».',
+        unschedule: 'Volver a borrador',
+        unscheduleTitle: '¿Quitar la programación?',
+        unscheduleDescription:
+            'La campaña queda como borrador y no se inicia sola. Puede volver a programarla o iniciarla cuando quiera.',
+        byPerson: 'por {name}',
+        offer: 'Oferta: {title}',
     },
     engine: {
         priority: 'Prioridad',
         priorities: { high: 'Alta', normal: 'Normal', low: 'Baja' },
         priorityHint:
-            'Las campañas del mismo número comparten su capacidad según la prioridad (alta 4×, normal 2×, baja 1×). La prioridad baja también avanza siempre.',
+            'Las campañas del mismo número comparten su velocidad según la prioridad (alta 4×, normal 2×, baja 1×). Las campañas de prioridad baja también se envían, solo que más despacio.',
         maxMps: 'Límite de ritmo (mensajes por segundo)',
         maxMpsHint:
-            'Opcional. Vacío = la parte equitativa del número que corresponde a la campaña.',
+            'Opcional. Vacío = la parte equitativa del número que corresponde a la campaña. Ejemplo: 0,05 = 3 mensajes por minuto.',
         noCap: 'Sin límite',
         rate: 'Ritmo',
         ratePerSecond: '{rate}/s',
@@ -276,7 +289,8 @@ const campaigns: Messages['campaigns'] = {
         classes: {
             temporary: 'Error temporal',
             rejected_by_meta: 'Rechazado por Meta',
-            ecosystem_limit: 'Límite de marketing por usuario de Meta',
+            ecosystem_limit:
+                'No entregado por Meta: demasiados mensajes de marketing',
             undeliverable: 'Número no entregable',
             permanent: 'Error permanente',
             never_sent: 'Nunca enviado / cancelado',
@@ -290,9 +304,9 @@ const campaigns: Messages['campaigns'] = {
             rejected_by_meta:
                 'Meta rechazó el mensaje (p. ej., un problema de la plantilla o del número en ese momento).',
             ecosystem_limit:
-                'Meta retuvo el mensaje de marketing para este cliente (131049). Espere al menos un día.',
+                'La persona ha recibido muchos mensajes de marketing últimamente. Espere al menos un día y vuelva a enviar.',
             undeliverable:
-                'Meta no pudo entregar al número (131026). Normalmente no tiene sentido reintentarlo.',
+                'Es posible que el número no esté en WhatsApp. Compruébelo; reintentar rara vez sirve.',
             permanent:
                 'Problema de cuenta, de carga útil o de variable ausente por nuestra parte; corríjalo antes de reintentar.',
             never_sent: 'La campaña se canceló o detuvo antes de enviarlos.',
@@ -316,6 +330,10 @@ const campaigns: Messages['campaigns'] = {
         },
         audienceLabel: 'No alcanzados por {name}',
         anotherCampaign: 'una campaña anterior',
+        pausedBy: 'pausada por {name}',
+        ratePerMinute: '{rate}/min',
+        ratePerHour: '{rate}/h',
+        cap: 'Límite de ritmo',
     },
     wizard: {
         steps: {
@@ -332,7 +350,7 @@ const campaigns: Messages['campaigns'] = {
             variables:
                 'Rellene cada variable de la plantilla con datos del contacto o un texto fijo.',
             audience:
-                'Quién recibe la campaña. Los contactos dados de baja siempre se omiten.',
+                'Elija quién recibe la campaña. Quienes rechazaron los mensajes siempre quedan fuera; el último paso muestra a quienes no tienen consentimiento registrado.',
             review: 'Revíselo todo y después guarde como borrador, inicie ahora o programe.',
         },
         campaignSteps: 'Pasos de la campaña',
@@ -400,7 +418,7 @@ const campaigns: Messages['campaigns'] = {
         audience: 'Audiencia',
         aboutContacts: ' · unos {count} contactos',
         advanced: 'Avanzado',
-        inFlight: 'Mensajes en curso',
+        inFlight: 'Mensajes enviados a la vez',
         automatic: 'Automático',
         inFlightHint:
             'Cuántos mensajes pueden esperar a Meta a la vez. Vacío o 0 = automático (diez segundos de la parte de la campaña).',
@@ -417,12 +435,6 @@ const campaigns: Messages['campaigns'] = {
         saveDraft: 'Guardar borrador',
         scheduleCampaign: 'Programar campaña',
         startCampaign: 'Iniciar campaña',
-        confirmTitle: '¿Empezar a enviar ahora?',
-        confirmAbout:
-            'Unos {count} contactos recibirán «{template}» de inmediato. ',
-        confirmContacts: 'Los contactos recibirán «{template}» de inmediato. ',
-        confirmTail:
-            'Puede pausarla o cancelarla mientras se ejecuta, pero los mensajes ya enviados no se pueden recuperar.',
         cancel: 'Cancelar',
         counting: 'Contando destinatarios…',
         countUnavailable: 'Recuento de destinatarios no disponible.',
@@ -450,6 +462,25 @@ const campaigns: Messages['campaigns'] = {
         insertInto: 'Insertar datos del contacto en {label}',
         insertAttribute:
             'Inserte un atributo personalizado y luego escriba su clave',
+        scheduleTitle: '¿Programar esta campaña?',
+        scheduleBody:
+            'El envío empieza solo el {date}. Hasta entonces puede editarla, devolverla a borrador o cancelarla.',
+        facts: {
+            recipients: 'Destinatarios',
+            unavailable: 'No se pudo calcular',
+        },
+        followUpHint:
+            'A las personas seleccionadas ya se les envió «{template}». Para no repetir el mismo mensaje no se ha elegido ninguna plantilla; elija una para esta campaña.',
+        offerImage: 'Imagen de la oferta',
+    },
+    processedSkipped: '{done} / {total} procesados ({skipped} omitidos)',
+    segments: {
+        read: 'Leídos',
+        delivered: 'Entregados, sin leer',
+        sent: 'Enviados, aún sin entregar',
+        unknown: 'Desconocidos',
+        failed: 'Fallidos',
+        skipped: 'Omitidos',
     },
 };
 export default campaigns;

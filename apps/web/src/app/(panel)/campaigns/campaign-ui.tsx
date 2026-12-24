@@ -1,11 +1,17 @@
 import { Badge } from '@/components/ui/badge';
 import { useNumbers, useT } from '@/i18n/client';
+import { toneOf } from './[id]/analysis-parts';
 import type { Numbers } from '@/i18n/numbers';
 import type { Translate } from '@/i18n/translate';
 import type { CampaignStatus } from '@/lib/types';
 import { CAMPAIGN_STATUS_ICON, FallbackStatusIcon } from '@/lib/status-icons';
 import { cn } from '@/lib/utils';
-import { summarize, type Counts } from '@/lib/campaign-counts';
+import {
+    costState,
+    rateParts,
+    summarize,
+    type Counts,
+} from '@/lib/campaign-counts';
 import { isConsentReason } from '@/lib/consent';
 import type { Schemas } from '@/lib/types';
 
@@ -69,15 +75,15 @@ export function CampaignStatusBadge({ status }: { status: string }) {
     );
 }
 
-export { summarize, type Counts } from '@/lib/campaign-counts';
+export { ratio, summarize, type Counts } from '@/lib/campaign-counts';
 
 const SEGMENTS = [
-    { key: 'read', className: 'bg-emerald-600' },
-    { key: 'delivered', className: 'bg-emerald-400' },
-    { key: 'sent', className: 'bg-sky-500' },
-    { key: 'unknown', className: 'bg-amber-400' },
-    { key: 'failed', className: 'bg-destructive' },
-    { key: 'skipped', className: 'bg-muted-foreground/40' },
+    'read',
+    'delivered',
+    'sent',
+    'unknown',
+    'failed',
+    'skipped',
 ] as const;
 
 /** Stacked bar of what happened to the recipients so far. */
@@ -111,39 +117,46 @@ export function CampaignProgress({
                 className={`flex w-full overflow-hidden rounded-full bg-muted ${compact ? 'h-1.5' : 'h-3'}`}
             >
                 {s.recipients > 0 &&
-                    SEGMENTS.map((seg) => {
-                        const v = s[seg.key];
+                    SEGMENTS.map((key) => {
+                        const v = s.bar[key];
                         if (!v) return null;
                         return (
                             <div
-                                key={seg.key}
-                                className={seg.className}
+                                key={key}
                                 style={{
+                                    background: toneOf(key).color,
                                     width: `${(v / s.recipients) * 100}%`,
                                 }}
-                                title={`${t(`campaigns.counts.${seg.key}`)}: ${v}`}
+                                title={`${t(`campaigns.segments.${key}`)}: ${fmt(v)}`}
                             />
                         );
                     })}
             </div>
             <div className="flex justify-between text-xs text-muted-foreground">
                 <span>
-                    {t('campaigns.processed', {
-                        done: fmt(s.done),
-                        total: fmt(s.recipients),
-                    })}
+                    {t(
+                        s.skipped > 0
+                            ? 'campaigns.processedSkipped'
+                            : 'campaigns.processed',
+                        {
+                            done: fmt(s.done),
+                            total: fmt(s.recipients),
+                            skipped: fmt(s.skipped),
+                        },
+                    )}
                 </span>
                 <span>{percent(s.percent / 100, 0)}</span>
             </div>
             {!compact && (
                 <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                    {SEGMENTS.map((seg) => (
-                        <li key={seg.key} className="flex items-center gap-1">
+                    {SEGMENTS.map((key) => (
+                        <li key={key} className="flex items-center gap-1">
                             <span
                                 aria-hidden
-                                className={`inline-block size-2 rounded-full ${seg.className}`}
+                                className="inline-block size-2 rounded-full"
+                                style={{ background: toneOf(key).color }}
                             />
-                            {t(`campaigns.counts.${seg.key}`)}
+                            {t(`campaigns.segments.${key}`)}
                         </li>
                     ))}
                 </ul>
@@ -219,7 +232,13 @@ const PAUSE_REASONS = [
 ] as const;
 
 /** Why a campaign was paused (unknown reasons are shown as they are). */
-export function pauseReasonLabel(t: Translate, reason: string): string {
+export function pauseReasonLabel(
+    t: Translate,
+    reason: string,
+    by?: string | null,
+): string {
+    if (reason === 'manual' && by)
+        return t('campaigns.engine.pausedBy', { name: by });
     const k = PAUSE_REASONS.find((x) => x === reason);
     return k
         ? t(`campaigns.engine.pauseReasons.${k}`)
@@ -266,9 +285,34 @@ export function formatDuration(t: Translate, seconds: number): string {
         : t('common.duration.hours', { n: h });
 }
 
-/** A rate in messages per second, one decimal below 10. */
-export function formatRate({ number }: Numbers, r: number): string {
-    return number(r < 10 ? r : Math.round(r), 1);
+/** A sending rate with its unit: "20/s", "3/min", "18/h". */
+export function formatRate(
+    t: Translate,
+    { number }: Numbers,
+    perSecond: number,
+): string {
+    const { value, digits, unit } = rateParts(perSecond);
+    return t(`campaigns.engine.${unit}`, { rate: number(value, digits) });
+}
+
+/**
+ * A cost with what is known about it: "Unknown" without any price, "At
+ * least …" when some messages have none.
+ */
+export function costText(
+    t: Translate,
+    { amount }: Numbers,
+    cost: {
+        amount: string | null | undefined;
+        currency: string;
+        priced: number;
+        unpriced: number;
+    },
+): string {
+    const state = costState(cost.priced, cost.unpriced);
+    if (state === 'unknown') return t('analytics.cost.unknown');
+    const v = amount(cost.amount, cost.currency);
+    return state === 'atLeast' ? t('analytics.cost.atLeast', { amount: v }) : v;
 }
 
 /** A recipient's skip reason (consent reasons are translated). */
@@ -281,24 +325,23 @@ export function skipReasonLabel(t: Translate, reason: string): string {
         : reason.replaceAll('_', ' ');
 }
 
-const FAILURE_CLASSES = [
-    'rejected_by_meta',
-    'temporary',
-    'permanent',
-    'user_stopped_marketing',
-    'undeliverable',
-    'ecosystem_limit',
-    'blocked_by_consent',
-    'cancelled',
-] as const;
-
-/** Why a message ended failed, skipped or cancelled. */
+/**
+ * Why a message ended failed, skipped or cancelled: the same words as for a
+ * recipient who was not reached.
+ */
 export function failureClassLabel(
     t: Translate,
     c: NonNullable<Schemas['FailureClass']> | string,
 ): string {
-    const known = FAILURE_CLASSES.find((x) => x === c);
-    return known ? t(`consent.failureClasses.${known}`) : c;
+    return c === 'cancelled'
+        ? t('campaigns.dashboard.cancelled')
+        : unreachedLabel(t, c);
+}
+
+/** What to do about a class of failures; null for an unknown one. */
+export function failureAdvice(t: Translate, c: string): string | null {
+    const k = [...SELECTABLE_CLASSES, ...BLOCKED_CLASSES].find((x) => x === c);
+    return k ? t(`campaigns.engine.classHints.${k}`) : null;
 }
 
 const META_STATUSES = [

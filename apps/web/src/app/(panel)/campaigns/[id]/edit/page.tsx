@@ -17,10 +17,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export default async function EditCampaignPage({
     params,
+    searchParams,
 }: {
     params: Promise<{ id: string }>;
+    searchParams: Promise<{ followup?: string }>;
 }) {
     const { id } = await params;
+    const { followup } = await searchParams;
     if (!UUID.test(id)) notFound();
     const me = await requirePermission('campaigns.create');
     let campaign: Campaign;
@@ -45,7 +48,11 @@ export default async function EditCampaignPage({
                         : t('campaigns.editDraftHint')
                 }
             />
-            <CampaignWizard data={data} campaign={campaign} />
+            <CampaignWizard
+                data={data}
+                campaign={campaign}
+                followUp={followup === '1'}
+            />
         </>
     );
 }

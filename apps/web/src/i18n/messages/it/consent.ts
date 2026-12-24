@@ -150,17 +150,17 @@ const consent: Messages['consent'] = {
         hard: 'Sempre bloccati',
         category: {
             marketing:
-                'Questo è un modello di marketing: richiede il consenso al marketing.',
+                'Questo è un modello di marketing: chi ha rifiutato il marketing non lo riceve.',
             utility:
-                'Questo è un modello di utilità: richiede il consenso al servizio, non al marketing.',
+                'Questo è un modello di utilità: chi ha rifiutato i messaggi di servizio non lo riceve; il consenso al marketing non conta.',
             authentication:
-                'Questo è un modello di autenticazione: richiede il consenso al servizio, non al marketing.',
+                'Questo è un modello di autenticazione: chi ha rifiutato i messaggi di servizio non lo riceve; il consenso al marketing non conta.',
         },
         hardNote:
             'Ai contatti disiscritti, ai clienti che hanno interrotto il Suo marketing in WhatsApp e ai numeri non recapitabili non si può mai inviare: nessuna impostazione, chiamata API o automazione può cambiarlo.',
         unknownPolicy: {
-            allow: 'La Sua azienda invia marketing ai contatti senza consenso registrato, con un avviso.',
-            block: 'La Sua azienda non invia marketing ai contatti senza consenso registrato.',
+            allow: 'Lo riceve anche chi non ha un consenso registrato: non ha rifiutato.',
+            block: 'Le Sue impostazioni del consenso escludono chi non ha un consenso registrato.',
         },
         changePolicy: 'Modifica nelle impostazioni del consenso',
         newContacts:
@@ -168,8 +168,6 @@ const consent: Messages['consent'] = {
         overContactLimit:
             'Questa campagna supera il limite di contatti del Suo piano: il limite è {limit}, ne sono usati {used} e {n} sarebbero nuovi. Riduca il pubblico o passi a un piano superiore per avviarla.',
         noneEligible: 'Nessuno in questo pubblico può ricevere questo modello.',
-        confirmEligible:
-            '{n} contatto riceve subito “{template}”. |{n} contatti ricevono subito “{template}”. ',
     },
     settings: {
         tab: 'Iscrizione e consenso',
@@ -232,16 +230,6 @@ const consent: Messages['consent'] = {
     notification: {
         optOutRequested: 'Un cliente ha chiesto di non ricevere più messaggi.',
         open: 'Apri conversazione',
-    },
-    failureClasses: {
-        rejected_by_meta: 'Rifiutato da Meta',
-        temporary: 'Errore temporaneo',
-        permanent: 'Errore permanente',
-        user_stopped_marketing: 'Il cliente ha interrotto il marketing',
-        undeliverable: 'Non recapitabile',
-        ecosystem_limit: 'Trattenuto da Meta',
-        blocked_by_consent: 'Bloccato dal consenso',
-        cancelled: 'Annullato',
     },
 };
 export default consent;

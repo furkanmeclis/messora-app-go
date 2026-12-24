@@ -8,6 +8,15 @@ SELECT campaign_id, recipients, r_pending, r_queued, r_skipped, r_cancelled, r_r
     err_131048, err_131049, err_131050, priced, unpriced, cost::text AS cost, reconciled_at, updated_at
 FROM campaign_counters WHERE campaign_id = @campaign_id;
 
+-- name: ListCampaignCounters :many
+-- The counters of a page of campaigns in one read.
+SELECT campaign_id, recipients, r_pending, r_queued, r_skipped, r_cancelled, r_retry,
+    o_pending, o_sent, o_delivered, o_read, o_failed, o_unknown, o_blocked, o_cancelled,
+    sent, delivered, read, rejected, replied, positive, negative, neutral, opted_out,
+    m_pending, m_sending, m_unknown, m_sent, m_delivered, m_read, m_failed, m_held, m_cancelled, m_deferred, m_skipped,
+    err_131048, err_131049, err_131050, priced, unpriced, cost::text AS cost, reconciled_at, updated_at
+FROM campaign_counters WHERE campaign_id = ANY(@campaign_ids::uuid[]);
+
 -- name: RecomputeCampaignCounters :one
 SELECT campaign_counters_recompute(@campaign_id::uuid)::boolean AS drifted;
 
@@ -110,6 +119,15 @@ FROM (
     UNION ALL SELECT r.failed_at, 'failed' FROM campaign_recipients r WHERE r.campaign_id = @campaign_id AND r.failed_at IS NOT NULL
 ) t
 GROUP BY 1, 2 ORDER BY 1, 2;
+
+-- name: CampaignFailures :many
+-- Why recipients were not reached for good: the failed ones (the a_failed
+-- counter) by Meta's error code, most frequent first.
+SELECT coalesce(r.error_code, '')::text AS code, coalesce(r.failure_class, '')::text AS class,
+    coalesce(max(m.error_title), '')::text AS title, count(*)::bigint AS n
+FROM campaign_recipients r LEFT JOIN messages m ON m.id = r.message_id
+WHERE r.campaign_id = @campaign_id AND campaign_recipient_outcome(r.state, r.msg_status) = 'failed'
+GROUP BY 1, 2 ORDER BY n DESC, 1, 2 LIMIT 20;
 
 -- name: InsertCampaignForecast :execrows
 INSERT INTO campaign_forecasts (campaign_id, forecast) VALUES (@campaign_id, @forecast) ON CONFLICT (campaign_id) DO NOTHING;

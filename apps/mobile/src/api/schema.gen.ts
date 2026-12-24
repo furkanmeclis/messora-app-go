@@ -6503,6 +6503,8 @@ export interface components {
         CampaignEventItem: {
             /** Format: uuid */
             actor_id?: string | null;
+            /** @description Name of actor_id; absent when unknown. */
+            actor_name?: string;
             /** Format: date-time */
             created_at: string;
             detail: {
@@ -7183,6 +7185,8 @@ export interface components {
             paused_at: string;
             /** Format: uuid */
             paused_by?: string | null;
+            /** @description Name of paused_by; absent when nobody paused it by hand or the person is gone. */
+            paused_by_name?: string;
             /** @description manual, system, messaging_limit, contact_limit, offer_expired, iys_unavailable, or a later automatic reason (license_restricted on pauses made by the former licence check). */
             reason: string;
             /** Format: date-time */
@@ -7191,6 +7195,8 @@ export interface components {
             resumed_at?: string | null;
             /** Format: uuid */
             resumed_by?: string | null;
+            /** @description Name of resumed_by; absent when unknown. */
+            resumed_by_name?: string;
             /** @description Counts at the pause — recipients by state (recipients_*), messages by status, recipients by unreached class (class_*). */
             snapshot: {
                 [key: string]: number;
@@ -15603,6 +15609,8 @@ export interface operations {
         parameters: {
             query?: {
                 status?: components["schemas"]["CampaignStatus"];
+                /** @description created (default): newest first. activity: campaigns that are sending or paused first, then by when they finished, else started, else were created. Keep it the same while paging. */
+                sort?: "created" | "activity";
                 /** @description Opaque cursor from `meta.next_cursor`. */
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];

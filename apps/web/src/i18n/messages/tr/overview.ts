@@ -34,7 +34,6 @@ const overview: Messages['overview'] = {
             spam: '{count} spam/kalite hatası|{count} spam/kalite hatası',
             pause: 'Durdur',
             scheduledFor: '{at} başlar',
-            perSecond: '{rate}/sn',
         },
     },
     home: {

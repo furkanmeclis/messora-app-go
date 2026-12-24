@@ -855,7 +855,7 @@ export function CampaignsCard(q: CardQuery) {
         href: `/campaigns/${c.id}`,
         value: c.sent,
         line: t('overview.home.dashboard.campaignLine', {
-            rate: percent(c.sent ? c.read / c.sent : 0, 0),
+            rate: percent(c.delivered ? c.read / c.delivered : 0, 0),
         }),
     }));
     return (

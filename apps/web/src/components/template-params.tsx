@@ -715,7 +715,6 @@ function MediaPicker({
     const [link, setLink] = useState(media?.link ?? '');
     const [error, setError] = useState<string | null>(null);
     const [preview, setPreview] = useState<string | undefined>();
-    const [assetName, setAssetName] = useState<string | undefined>();
     const Icon = MEDIA_ICON[kind];
     const kindLabel = t(`params.media.${kind}`);
 
@@ -728,7 +727,6 @@ function MediaPicker({
 
     const fromLibrary = (a: MediaAsset) => {
         setError(null);
-        setAssetName(a.name);
         const src =
             kind === 'document'
                 ? undefined
@@ -739,7 +737,7 @@ function MediaPicker({
             {
                 type: kind,
                 asset_id: a.id,
-                filename: kind === 'document' ? a.name : undefined,
+                filename: a.name.slice(0, 240),
             },
             src,
         );
@@ -771,7 +769,7 @@ function MediaPicker({
             {
                 type: kind,
                 id: r.data.id,
-                filename: kind === 'document' ? r.data.filename : undefined,
+                filename: r.data.filename.slice(0, 240),
             },
             src,
         );
@@ -831,7 +829,6 @@ function MediaPicker({
                             (media.asset_id
                                 ? t('library.picker.chosen', {
                                       name:
-                                          assetName ??
                                           media.filename ??
                                           t('params.media.uploaded'),
                                   })

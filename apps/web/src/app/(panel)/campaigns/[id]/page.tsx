@@ -6,6 +6,7 @@ import { getT } from '@/i18n/server';
 import type {
     Campaign,
     CampaignEventItem,
+    Offer,
     PhoneNumber,
     Schemas,
 } from '@/lib/types';
@@ -50,9 +51,49 @@ export default async function CampaignPage({
               .catch(() => undefined)
         : undefined;
 
+    // The audience and the offer by name; a deleted one keeps its kind.
+    const a = campaign.audience;
+    const named = <T,>(
+        perm: string,
+        path: string | false | null | undefined,
+    ) =>
+        path && can(me, perm)
+            ? api<T>(path)
+                  .then((r) => r.data)
+                  .catch(() => undefined)
+            : undefined;
+    type Item = { id: string; name: string };
+    const [items, previous, offer] = await Promise.all([
+        a.segment_id
+            ? named<Item[]>('segments.read', '/segments')
+            : named<Item[]>(
+                  'contacts.read',
+                  a.group_id ? '/groups' : a.tag_id && '/tags',
+              ),
+        named<Campaign>(
+            'campaigns.read',
+            a.previous_campaign &&
+                `/campaigns/${a.previous_campaign.campaign_id}`,
+        ),
+        named<Offer>(
+            'templates.read',
+            campaign.offer_id && `/offers/${campaign.offer_id}`,
+        ),
+    ]);
+    const source = [...(items ?? []), ...(previous ? [previous] : [])].find(
+        (x) =>
+            x.id ===
+            (a.segment_id ??
+                a.group_id ??
+                a.tag_id ??
+                a.previous_campaign?.campaign_id),
+    );
+
     return (
         <CampaignDashboard
             campaign={campaign}
+            names={source ? { [source.id]: source.name } : {}}
+            offer={offer?.title}
             pauses={pauses}
             events={events}
             sender={sender?.display_phone_number}

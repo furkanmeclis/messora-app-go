@@ -464,9 +464,10 @@ func (q *Queries) OpsCampaignStatusCounts(ctx context.Context, dayStart time.Tim
 }
 
 const opsDashboardCampaigns = `-- name: OpsDashboardCampaigns :many
-SELECT c.id, c.name, m.sent, m.read
+SELECT c.id, c.name, m.sent, m.delivered, m.read
 FROM (
     SELECT campaign_id, count(*)::bigint AS sent,
+        count(*) FILTER (WHERE (status IN ('delivered', 'read') OR delivered_at IS NOT NULL OR read_at IS NOT NULL))::bigint AS delivered,
         count(*) FILTER (WHERE status = 'read' OR read_at IS NOT NULL)::bigint AS read
     FROM messages
     WHERE tenant_id = app_tenant_id() AND id >= $1::uuid AND direction = 'outbound' AND source = 'campaign'
@@ -487,10 +488,11 @@ type OpsDashboardCampaignsParams struct {
 }
 
 type OpsDashboardCampaignsRow struct {
-	ID   uuid.UUID
-	Name string
-	Sent int64
-	Read int64
+	ID        uuid.UUID
+	Name      string
+	Sent      int64
+	Delivered int64
+	Read      int64
 }
 
 // Campaigns by the messages they sent in the period, and how many were read
@@ -513,6 +515,7 @@ func (q *Queries) OpsDashboardCampaigns(ctx context.Context, arg OpsDashboardCam
 			&i.ID,
 			&i.Name,
 			&i.Sent,
+			&i.Delivered,
 			&i.Read,
 		); err != nil {
 			return nil, err
@@ -935,8 +938,10 @@ func (q *Queries) OpsPulseAIOnly(ctx context.Context, arg OpsPulseAIOnlyParams) 
 
 const opsPulseCampaignRead = `-- name: OpsPulseCampaignRead :one
 SELECT count(*) FILTER (WHERE created_at >= $1::timestamptz)::bigint AS sent,
+    count(*) FILTER (WHERE created_at >= $1::timestamptz AND (status IN ('delivered', 'read') OR delivered_at IS NOT NULL OR read_at IS NOT NULL))::bigint AS delivered,
     count(*) FILTER (WHERE created_at >= $1::timestamptz AND (status = 'read' OR read_at IS NOT NULL))::bigint AS read,
     count(*) FILTER (WHERE created_at < $1::timestamptz)::bigint AS previous_sent,
+    count(*) FILTER (WHERE created_at < $1::timestamptz AND (status IN ('delivered', 'read') OR delivered_at IS NOT NULL OR read_at IS NOT NULL))::bigint AS previous_delivered,
     count(*) FILTER (WHERE created_at < $1::timestamptz AND (status = 'read' OR read_at IS NOT NULL))::bigint AS previous_read
 FROM messages
 WHERE tenant_id = app_tenant_id() AND id >= $2::uuid AND direction = 'outbound' AND source = 'campaign'
@@ -952,14 +957,17 @@ type OpsPulseCampaignReadParams struct {
 }
 
 type OpsPulseCampaignReadRow struct {
-	Sent         int64
-	Read         int64
-	PreviousSent int64
-	PreviousRead int64
+	Sent              int64
+	Delivered         int64
+	Read              int64
+	PreviousSent      int64
+	PreviousDelivered int64
+	PreviousRead      int64
 }
 
-// Campaign messages sent (accepted by Meta) per period and how many of
-// them were read.
+// Campaign messages sent (accepted by Meta) per period, how many of them
+// arrived and how many were read. The read rate is read of delivered, as on
+// the campaign's own page.
 func (q *Queries) OpsPulseCampaignRead(ctx context.Context, arg OpsPulseCampaignReadParams) (OpsPulseCampaignReadRow, error) {
 	row := q.db.QueryRow(ctx, opsPulseCampaignRead,
 		arg.MidAt,
@@ -970,8 +978,10 @@ func (q *Queries) OpsPulseCampaignRead(ctx context.Context, arg OpsPulseCampaign
 	var i OpsPulseCampaignReadRow
 	err := row.Scan(
 		&i.Sent,
+		&i.Delivered,
 		&i.Read,
 		&i.PreviousSent,
+		&i.PreviousDelivered,
 		&i.PreviousRead,
 	)
 	return i, err

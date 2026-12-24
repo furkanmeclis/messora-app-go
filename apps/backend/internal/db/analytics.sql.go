@@ -256,6 +256,48 @@ func (q *Queries) CampaignCostDaily(ctx context.Context, arg CampaignCostDailyPa
 	return items, nil
 }
 
+const campaignFailures = `-- name: CampaignFailures :many
+SELECT coalesce(r.error_code, '')::text AS code, coalesce(r.failure_class, '')::text AS class,
+    coalesce(max(m.error_title), '')::text AS title, count(*)::bigint AS n
+FROM campaign_recipients r LEFT JOIN messages m ON m.id = r.message_id
+WHERE r.campaign_id = $1 AND campaign_recipient_outcome(r.state, r.msg_status) = 'failed'
+GROUP BY 1, 2 ORDER BY n DESC, 1, 2 LIMIT 20
+`
+
+type CampaignFailuresRow struct {
+	Code  string
+	Class string
+	Title string
+	N     int64
+}
+
+// Why recipients were not reached for good: the failed ones (the a_failed
+// counter) by Meta's error code, most frequent first.
+func (q *Queries) CampaignFailures(ctx context.Context, campaignID uuid.UUID) ([]CampaignFailuresRow, error) {
+	rows, err := q.db.Query(ctx, campaignFailures, campaignID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CampaignFailuresRow{}
+	for rows.Next() {
+		var i CampaignFailuresRow
+		if err := rows.Scan(
+			&i.Code,
+			&i.Class,
+			&i.Title,
+			&i.N,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const campaignHourly = `-- name: CampaignHourly :many
 SELECT date_trunc('hour', t.at)::timestamptz AS hour, t.kind::text AS kind, count(*)::bigint AS n
 FROM (
@@ -782,6 +824,126 @@ func (q *Queries) LatestReachedRecipient(ctx context.Context, arg LatestReachedR
 		&i.ReactionMap,
 	)
 	return i, err
+}
+
+const listCampaignCounters = `-- name: ListCampaignCounters :many
+SELECT campaign_id, recipients, r_pending, r_queued, r_skipped, r_cancelled, r_retry,
+    o_pending, o_sent, o_delivered, o_read, o_failed, o_unknown, o_blocked, o_cancelled,
+    sent, delivered, read, rejected, replied, positive, negative, neutral, opted_out,
+    m_pending, m_sending, m_unknown, m_sent, m_delivered, m_read, m_failed, m_held, m_cancelled, m_deferred, m_skipped,
+    err_131048, err_131049, err_131050, priced, unpriced, cost::text AS cost, reconciled_at, updated_at
+FROM campaign_counters WHERE campaign_id = ANY($1::uuid[])
+`
+
+type ListCampaignCountersRow struct {
+	CampaignID   uuid.UUID
+	Recipients   int64
+	RPending     int64
+	RQueued      int64
+	RSkipped     int64
+	RCancelled   int64
+	RRetry       int64
+	OPending     int64
+	OSent        int64
+	ODelivered   int64
+	ORead        int64
+	OFailed      int64
+	OUnknown     int64
+	OBlocked     int64
+	OCancelled   int64
+	Sent         int64
+	Delivered    int64
+	Read         int64
+	Rejected     int64
+	Replied      int64
+	Positive     int64
+	Negative     int64
+	Neutral      int64
+	OptedOut     int64
+	MPending     int64
+	MSending     int64
+	MUnknown     int64
+	MSent        int64
+	MDelivered   int64
+	MRead        int64
+	MFailed      int64
+	MHeld        int64
+	MCancelled   int64
+	MDeferred    int64
+	MSkipped     int64
+	Err131048    int64
+	Err131049    int64
+	Err131050    int64
+	Priced       int64
+	Unpriced     int64
+	Cost         string
+	ReconciledAt *time.Time
+	UpdatedAt    time.Time
+}
+
+// The counters of a page of campaigns in one read.
+func (q *Queries) ListCampaignCounters(ctx context.Context, campaignIds []uuid.UUID) ([]ListCampaignCountersRow, error) {
+	rows, err := q.db.Query(ctx, listCampaignCounters, campaignIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListCampaignCountersRow{}
+	for rows.Next() {
+		var i ListCampaignCountersRow
+		if err := rows.Scan(
+			&i.CampaignID,
+			&i.Recipients,
+			&i.RPending,
+			&i.RQueued,
+			&i.RSkipped,
+			&i.RCancelled,
+			&i.RRetry,
+			&i.OPending,
+			&i.OSent,
+			&i.ODelivered,
+			&i.ORead,
+			&i.OFailed,
+			&i.OUnknown,
+			&i.OBlocked,
+			&i.OCancelled,
+			&i.Sent,
+			&i.Delivered,
+			&i.Read,
+			&i.Rejected,
+			&i.Replied,
+			&i.Positive,
+			&i.Negative,
+			&i.Neutral,
+			&i.OptedOut,
+			&i.MPending,
+			&i.MSending,
+			&i.MUnknown,
+			&i.MSent,
+			&i.MDelivered,
+			&i.MRead,
+			&i.MFailed,
+			&i.MHeld,
+			&i.MCancelled,
+			&i.MDeferred,
+			&i.MSkipped,
+			&i.Err131048,
+			&i.Err131049,
+			&i.Err131050,
+			&i.Priced,
+			&i.Unpriced,
+			&i.Cost,
+			&i.ReconciledAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listCampaignExports = `-- name: ListCampaignExports :many
