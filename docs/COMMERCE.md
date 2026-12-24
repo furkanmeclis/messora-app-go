@@ -66,9 +66,14 @@ notes, IP address, card data.
 
 - Removing the store connection or the extension deletes the store with
   everything in it.
-- Erasing a contact deletes its store customers and empties its orders. A row
-  with nothing but the order's id and `erased_at` stays, so the next import
-  does not bring the order back; nothing reads it.
+- Deleting a contact deletes its store customers and empties its orders. A row
+  with nothing but the order's id, its dates and `erased_at` stays, so the next
+  import does not bring the order back; nothing reads it. An order Messora had
+  never stored, or a new one the person places later, comes in as usual: the
+  store itself still knows the person.
+- An import never creates a contact. A store customer is linked to the contact
+  with the same phone number and stays that person's when an order goes to
+  another number.
 - Anonymising or purging an account deletes all stores.
 - Orders older than two years are deleted every day.
 - Each extension's `privacy.yaml` lists what it stores and why.
@@ -151,7 +156,11 @@ registers the group `store`:
 | `search_products` | `query` | Matching products with price and stock |
 | `get_product` | `product_id` | One product with its variants, prices and stock |
 
-An AI profile uses them when its switch **Look things up in the store** is on
+Orders are read from stores whose extension is installed, active and allows AI
+lookups. A search first looks for every word (folded: `kirmizi` finds
+*Kırmızı*), then for the closest names (another word ending, a typing mistake).
+
+An AI profile uses the tools when its switch **Look things up in the store** is on
 (`ai_profiles.lookups` contains `store`) and a store is connected.
 
 ## 4. Security rules

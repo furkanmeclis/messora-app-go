@@ -364,7 +364,7 @@ const inbox: Messages['inbox'] = {
                 not_found:
                     'Die KI hat nachgeschlagen und nichts gefunden: {what}.',
                 refused:
-                    'Die KI hat nichts weitergegeben: {what} gehört nicht zur Nummer dieses Kunden.',
+                    'Die KI hat nichts weitergegeben ({what}): Das Gefragte gehört nicht zur Nummer dieses Kunden.',
                 failed: 'Die KI konnte nicht nachschlagen: {what}.',
                 invalid: 'Die KI hat fehlerhaft nachgeschlagen: {what}.',
                 unavailable:

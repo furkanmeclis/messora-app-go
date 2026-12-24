@@ -349,7 +349,7 @@ const inbox = {
                 found: 'The AI looked up {what}: {count} found.',
                 not_found: 'The AI looked up {what} and found nothing.',
                 refused:
-                    'The AI did not share {what}: it does not belong to this customer’s number.',
+                    'The AI did not share {what}: nothing asked for belongs to this customer’s number.',
                 failed: 'The AI could not look up {what}.',
                 invalid: 'The AI tried to look up {what} and asked wrongly.',
                 unavailable: 'The information the AI needed could not be read.',

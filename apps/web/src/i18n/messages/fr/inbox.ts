@@ -359,7 +359,7 @@ const inbox: Messages['inbox'] = {
                 found: 'L’IA a consulté : {what} ({count} résultat(s)).',
                 not_found: 'L’IA a consulté : {what}, sans résultat.',
                 refused:
-                    'L’IA n’a rien partagé ({what}) : cela n’appartient pas au numéro de ce client.',
+                    'L’IA n’a rien partagé ({what}) : la demande ne correspond pas au numéro de ce client.',
                 failed: 'L’IA n’a pas pu consulter : {what}.',
                 invalid: 'L’IA a fait une recherche incorrecte : {what}.',
                 unavailable:

@@ -6,7 +6,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"slices"
 	"strings"
 	"testing"
 
@@ -46,7 +45,6 @@ func (h *harness) lookupItems(token, conv string) []map[string]any {
 			out = append(out, m["data"].(map[string]any))
 		}
 	}
-	slices.Reverse(out)
 	return out
 }
 

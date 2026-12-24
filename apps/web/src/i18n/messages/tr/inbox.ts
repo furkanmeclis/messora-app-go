@@ -349,7 +349,7 @@ const inbox: Messages['inbox'] = {
                 found: 'AI {what} için arama yaptı: {count} sonuç.',
                 not_found: 'AI {what} için arama yaptı, sonuç bulamadı.',
                 refused:
-                    'AI {what} bilgisini paylaşmadı: bu müşterinin numarasına ait değil.',
+                    'AI {what} bilgisini paylaşmadı: sorulan kayıt bu müşterinin numarasına ait değil.',
                 failed: 'AI {what} bilgisine ulaşamadı.',
                 invalid: 'AI {what} için hatalı bir arama yaptı.',
                 unavailable: 'AI’ın ihtiyaç duyduğu bilgiye ulaşılamadı.',

@@ -66,6 +66,9 @@ var personalTables = []string{
 	"meta_routes", "meta_webhook_keys", "support_access_grants",
 	// A provider's opt-out list: recipients' numbers (or contacts) only.
 	"partner_opt_outs", "partner_contact_opt_outs",
+	// The stores of the extensions (docs/COMMERCE.md): the products and
+	// orders go with their connection.
+	"store_shipments", "store_order_lines", "store_orders", "store_customers", "store_variants", "store_products", "stores",
 	// Keys to other services: AI providers, webhook receivers, the Meta
 	// webhook and what extensions connect to (with what those sent).
 	"ai_providers", "webhook_endpoints", "meta_connections", "extension_credentials", "extension_deliveries", "extension_records",

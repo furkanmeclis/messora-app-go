@@ -8,6 +8,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **AI lookups** (docs/AI.md "Lookups"): while the AI answers a customer it can
+  call read-only tools that modules register. At most four rounds and eight
+  calls a turn; every round has its own usage row and credits; the timeline
+  shows each lookup without its data. A failed lookup never becomes a guess:
+  the conversation goes to a person.
+- **Common store model** (docs/COMMERCE.md): stores, products, orders and
+  shipments of any store extension, with the first AI tools on it. An order is
+  given only to the phone number it was placed with. Nothing fills the model
+  yet.
 - **Permanent purge** of a suspended or deleted company, or of an account
   (docs/PURGE.md): a check with counts first, then a typed confirmation in the
   admin panel or `messora purge … --execute`. Companies with invoices or
