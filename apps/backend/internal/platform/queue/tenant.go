@@ -31,7 +31,10 @@ var platformTasks = map[string]bool{
 	// tenants' documents (search module; no database rows).
 	TypeSearchMaintenance: true,
 	// The TCMB exchange rate fetch (billing, platform settings only).
-	TypeFXFetch:       true,
+	TypeFXFetch: true,
+	// The published prices of Meta and the AI providers (pricewatch):
+	// platform tables only; it changes no price.
+	TypePriceCheck:    true,
 	TypeStatusMonitor: true,
 	// The support inbox's e-mail tickets (no company) and KVKK deadline
 	// alerts (support.TypeInboxTick; platform role).
@@ -47,6 +50,8 @@ var platformTasks = map[string]bool{
 	// an erasure).
 	TypePrivacyTick: true,
 	TypePrivacyRun:  true,
+	// The permanent purge of a company or account (system pool).
+	TypePrivacyPurge: true,
 	// The referral programme (referrals module): holds that ended are
 	// decided and pending rewards granted, each in a transaction scoped to
 	// the inviting company.
@@ -85,12 +90,13 @@ const TypePartnersExpire = "partners:expire"
 // TypeReferralsTick is the referral programme's job (referrals.TypeTick).
 const TypeReferralsTick = "referrals:tick"
 
-// TypePrivacyTick and TypePrivacyRun are the data request jobs
-// (privacy.TypeTick, privacy.TypeRun; named here so the allowlist does
+// TypePrivacyTick, TypePrivacyRun and TypePrivacyPurge are the data
+// request and purge jobs (privacy.TypeTick, TypeRun, TypePurge; named here so the allowlist does
 // not import privacy).
 const (
-	TypePrivacyTick = "privacy:tick"
-	TypePrivacyRun  = "privacy:run"
+	TypePrivacyTick  = "privacy:tick"
+	TypePrivacyRun   = "privacy:run"
+	TypePrivacyPurge = "privacy:purge"
 )
 
 // TypeTenantActivity counts the companies' messages per day
@@ -109,6 +115,10 @@ const TypeSupportInboxTick = "support:inbox_tick"
 // TypeFXFetch is billing's exchange rate job (billing.TypeFXFetch; named
 // here so the allowlist does not import billing).
 const TypeFXFetch = "billing:fx_fetch"
+
+// TypePriceCheck compares our price tables with the pages Meta and the AI
+// providers publish (pricewatch.TypeCheck).
+const TypePriceCheck = "platform:price_check"
 
 // IsPlatformTask reports whether taskType may run without a tenant.
 func IsPlatformTask(taskType string) bool { return platformTasks[taskType] }

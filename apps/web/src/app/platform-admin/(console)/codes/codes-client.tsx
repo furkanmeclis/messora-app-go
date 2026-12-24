@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState, useTransition } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Download, Plus, Ticket } from 'lucide-react';
+import { Download, Gift, Layers, Plus, Ticket } from 'lucide-react';
 import {
     ClientDataTable,
     type ClientColumn,
@@ -61,6 +61,7 @@ import {
     updateCodeAction,
 } from '../../code-actions';
 import { ConfirmReason } from '../confirm-reason';
+import { EmptyState } from '../admin-table';
 import { AdminListPage, ViewChips } from '../list-page';
 
 type Code = Schemas['PromoCode'];
@@ -1093,7 +1094,13 @@ export function CodesClient({
                             `${c.code} ${c.note} ${c.batch?.name ?? ''}`
                         }
                         rowTestId="promo-code"
-                        empty={t('codes.admin.none')}
+                        empty={
+                            <EmptyState
+                                icon={<Ticket />}
+                                title={t('codes.admin.none')}
+                            />
+                        }
+                        noMatch={<EmptyState title={t('table.noMatch')} />}
                         onRowClick={setEditing}
                         rowActions={(c) => (
                             <Button
@@ -1116,7 +1123,13 @@ export function CodesClient({
                         initialSort="-created"
                         searchText={(b) => `${b.name} ${b.prefix}`}
                         rowTestId="promo-batch"
-                        empty={t('codes.admin.none')}
+                        empty={
+                            <EmptyState
+                                icon={<Layers />}
+                                title={t('codes.admin.none')}
+                            />
+                        }
+                        noMatch={<EmptyState title={t('table.noMatch')} />}
                         rowActions={(b) => (
                             <Button size="xs" variant="ghost" asChild>
                                 <a
@@ -1141,7 +1154,13 @@ export function CodesClient({
                             `${r.code} ${r.tenant?.name ?? ''} ${r.redeemed_by_email ?? ''}`
                         }
                         rowTestId="promo-redemption"
-                        empty={t('codes.admin.none')}
+                        empty={
+                            <EmptyState
+                                icon={<Gift />}
+                                title={t('codes.admin.none')}
+                            />
+                        }
+                        noMatch={<EmptyState title={t('table.noMatch')} />}
                         rowActions={(r) =>
                             r.status !== 'released' && (
                                 <ConfirmReason

@@ -49,6 +49,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/partners"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/plans"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/platform"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/pricewatch"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/privacy"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/quickreplies"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/quiethours"
@@ -117,6 +118,7 @@ type (
 	referralsHandler    = referrals.Handler
 	partnersHandler     = partners.Handler
 	googleHandler       = google.Handler
+	pricewatchHandler   = pricewatch.Handler
 	marketHandler       = extensions.Handler
 	mobileHandler       = mobileapp.Handler
 	approvalsHandler    = approvals.Handler
@@ -164,6 +166,7 @@ type apiServer struct {
 	*partnersHandler
 	*googleHandler
 	*marketHandler
+	*pricewatchHandler
 	*mobileHandler
 	*approvalsHandler
 	*departmentsHandler
@@ -246,6 +249,8 @@ type services struct {
 	// errors the error tracking.
 	status *status.Service
 	alerts *alerts.Service
+	// prices checks the published prices (docs/AI.md "Price check").
+	prices *pricewatch.Service
 	errors *errtrack.Recorder
 	// mobile is the mobile app's versions, error reports and widgets
 	// (docs/MOBILE-101.md).
@@ -530,6 +535,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		campaigns: camp, throttle: throttle, offers: offs, inbox: inbox, webhooks: hooks,
 		automation: auto, stores: stores, tenants: resolver, hosts: hosts, platform: plat, fairness: fair, runtime: rt, plans: planDB,
 		planDB: planDB, credits: credit, library: lib, limits: limits, quiet: quiet}
+	out.prices = pricewatch.New(pricewatch.Options{Queries: q, Tx: idsvc.PlatformTx, AI: aiSvc, Raise: alertSvc.Raise, Scheduled: cfg.PriceChecks, Logger: log})
 	out.approvals = approvals.New(pool, log)
 	out.approvals.SetMemberPrincipal(idsvc.MemberPrincipal)
 	out.departments = departments.New(pool, departments.NewPlanGate(planOf, pool), log)
@@ -686,7 +692,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	bill.SetReferrals(out.referrals)
 	idsvc.SetReferral(out.referrals.Signup)
 	out.plansSvc = plans.New(pool, plans.Options{Plans: func() entitlements.Provider { return out.plans },
-		Invalidate: planDB.Invalidate, InvalidateAll: planDB.InvalidateAll, Credits: credit, AI: aiSvc, Identity: idsvc, Redis: rdb, Logger: log, Flag: rt.Flag})
+		Invalidate: planDB.Invalidate, InvalidateAll: planDB.InvalidateAll, Credits: credit, AI: aiSvc, Identity: idsvc, Redis: rdb, Logger: log})
 	// The website's Google accounts (the admin panel): the settings page's
 	// values, else GOOGLE_* of the environment.
 	out.google = google.New(pool, google.Options{Sealer: sealer, Env: cfg.Google, Logger: log})
@@ -698,7 +704,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// preflight F-25: workers follow within their TTL); built-ins behind
 	// an off platform switch are not in the Market (F-18).
 	out.market = extensions.New(pool, extensions.Options{Plans: func() entitlements.Provider { return out.plans }, Logger: log,
-		Invalidate: planDB.Invalidate, InvalidateAll: planDB.InvalidateAll, Flag: rt.Flag,
+		Invalidate: planDB.Invalidate, InvalidateAll: planDB.InvalidateAll,
 		Sealer: sealer, PublicURL: cfg.ExtensionsPublicURL,
 		Origin: func(ctx context.Context) string { return hosts.URL(tenant.RequestHostOf(ctx)) },
 		// Removing an extension may delete its templates at Meta.
@@ -835,6 +841,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		supportHandler:     support.NewHandler(svc.support, log),
 		notifyHandler:      nh,
 		statusHandler:      status.NewHandler(svc.status, log),
+		pricewatchHandler:  pricewatch.NewHandler(svc.prices, log),
 		alertsHandler:      alerts.NewHandler(svc.alerts, func() alerts.Monitor { return svc.monitorDefaults() }, log),
 		errorsHandler:      errtrack.NewHandler(svc.errors, log),
 		searchHandler:      search.NewHandler(svc.search, ratelimit.New(rdb, "messora:rl"), log),

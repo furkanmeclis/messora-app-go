@@ -312,6 +312,10 @@ const market: Messages['market'] = {
     },
     admin: {
         nav: 'Eklentiler',
+        back: 'Tüm eklentiler',
+        visibility: 'Görünürlük',
+        requires: 'Gerekli eklentiler',
+        subExtensions: 'Alt eklentiler',
         title: 'Eklentiler',
         description:
             "messora-extensions'ın kayıttan yayımladığı sürümler. Yeni sürümler taslak olarak başlar; çalışma alanlarının marketinde yalnızca yayındaki sürümler görünür.",

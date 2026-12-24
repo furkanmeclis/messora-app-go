@@ -265,7 +265,7 @@ const admin = {
         nav: 'Platform admins',
         title: 'Platform admins',
         description:
-            'People who can sign in to this admin panel. Adding or removing an admin is confirmed with a code from your authenticator app and recorded in the audit log.',
+            'People who can sign in to this admin panel. Adding or removing one asks for a reason and an authenticator code.',
         listTitle: 'Admins',
         name: 'Name',
         email: 'E-mail',
@@ -279,19 +279,37 @@ const admin = {
         disabled: 'Disabled',
         addTitle: 'Add an admin',
         addDescription:
-            'Enter the e-mail address of an existing Messora account. The admin panel sends no invitation: someone without an account signs up first (or an operator runs messora admin create). They set up two-factor authentication at their first sign-in here.',
+            'The person needs a Messora account. No invitation is sent: someone without an account signs up first.',
         emailPlaceholder: 'name@example.com',
-        code: 'Code from your authenticator app',
-        codeHint: 'Six digits. It confirms adding or removing an admin.',
         add: 'Add admin',
-        added: '{email} is now a platform admin.',
         remove: 'Remove',
         removeTitle: 'Remove {email} as a platform admin?',
         removeBody:
             'Their admin panel sessions end at once. Their account and workspaces stay as they are.',
-        removed: 'Platform admin removed.',
         selfHint: 'You cannot remove yourself.',
         lastHint: 'The last active admin cannot be removed.',
+        addReason: 'e.g. joined the support team',
+        removeReason: 'e.g. left the team',
+        addSummary:
+            '{email} will be able to see and change everything in the admin panel.',
+        addedTitle: 'Admin added',
+        addedReady:
+            '{email} can now sign in here with their own password and authenticator code.',
+        addedSetup:
+            '{email} can now sign in here. They set up two-factor authentication at their first sign-in.',
+        removedTitle: 'Admin removed',
+        removedBody:
+            '{email} can no longer sign in here. Their open sessions were ended.',
+    },
+    stepUp: {
+        step: 'Step {n} of 2',
+        reason: 'Reason',
+        reasonHint: 'At least 3 characters. Recorded in the audit log.',
+        code: 'Code from your authenticator app',
+        codeHint:
+            'The six-digit code. Nothing happens until you confirm with it.',
+        codeRetry:
+            'Nothing was changed. A code works only once: wait for the next one in the app and enter it.',
     },
     settings: {
         saved: 'Settings saved.',
@@ -303,12 +321,12 @@ const admin = {
             access: 'Access',
             messaging: 'Messaging and AI',
             billing: 'Billing',
+            website: 'Brand and website',
             platform: 'Platform',
             alerts: 'Monitoring',
         },
         nav: {
             general: 'Sign-up and addresses',
-            flags: 'Feature flags',
             branding: 'Brand and support',
             legal: 'Legal pages',
             limits: 'Fair use',
@@ -324,12 +342,13 @@ const admin = {
                 '1–90 days. Companies already in a trial keep their end date.',
         },
         branding: {
-            pageTitle: 'Brand and support',
+            pageTitle: 'Brand and legal',
             pageDescription:
-                'The platform’s name, legal entity and support links in every e-mail and on the sign-in screens.',
-            title: 'Brand',
+                'Messora’s name, website and support links and legal pages. They appear in e-mails and on the sign-in screens.',
             description:
                 'E-mail headers and footers use these; workspaces’ e-mails still show the company’s own name.',
+            identity: 'Name and company',
+            links: 'Website and support',
             product_name: 'Product name',
             company_name: 'Legal name',
             company_nameHint: 'In the footer of every e-mail.',
@@ -344,12 +363,8 @@ const admin = {
             support_email: 'Support e-mail (optional)',
         },
         legal: {
-            pageTitle: 'Legal pages',
-            pageDescription:
-                'Where the sign-in and sign-up screens and e-mails link for privacy and terms. Public addresses are in English.',
-            title: 'Addresses',
             description:
-                'https addresses only. The website’s link check covers them.',
+                'The pages the sign-in and sign-up screens and the e-mails link to. Only https addresses.',
             privacy_url: 'Privacy policy',
             terms_url: 'Terms of service',
             cookies_url: 'Cookie policy (optional)',
@@ -363,16 +378,34 @@ const admin = {
         fairness: {
             pageTitle: 'Fair use',
             pageDescription:
-                'Limits that keep one company from slowing the others down. They apply within half a minute, without a restart.',
+                'All companies share the same servers. These two limits keep one busy company from making the others wait.',
             title: 'Per-company limits',
             description:
-                'On top of each plan’s own limits; the lower one wins.',
-            share: 'Worker share',
-            shareHint:
-                'The largest part of a worker’s slots one company’s jobs may hold (default 50%).',
-            mps: 'Campaign messages / second',
+                'The same for every company. A saved change applies within half a minute.',
+            share: 'One company’s share at busy times',
+            shareHint: '5–100%. Default 50%.',
+            mps: 'Most campaign messages per second',
             mpsHint:
-                'All campaigns of one company together (default 200; 0 = no cap).',
+                'All campaigns of the company together. Default 200; 0 removes the limit.',
+            shareExample:
+                'Example: if the server can do 20 jobs at once, one company gets at most {n} of them at a busy time.',
+            mpsExample:
+                'Example: a campaign to 10,000 people takes about {time} or longer.',
+            mpsNone:
+                'No limit: only the plan’s and Meta’s own rate limits apply.',
+            guide: {
+                title: 'How it works',
+                shareTitle: 'Share',
+                share: 'Covers all background work: sending, imports, automations. It applies only when the server is full; while there is room, a company may go above its share.',
+                mpsTitle: 'Campaign speed',
+                mps: 'Always applies and slows only campaigns. Replies from the inbox are not affected.',
+                waitTitle: 'At the limit',
+                wait: 'Nothing is lost and nothing fails. The work waits a moment and runs when its turn comes.',
+                orderTitle: 'Other limits',
+                order: 'If the company’s plan has a lower campaign speed, that one applies. Meta’s own rate limit per number applies as well.',
+                whenTitle: 'When to change them',
+                when: 'Lower them if other companies’ messages are late during a big campaign. Raise the campaign speed if campaigns are slow while the server is idle.',
+            },
         },
         media: {
             pageTitle: 'Files and media',
@@ -384,56 +417,6 @@ const admin = {
             logo_max_kb: 'Workspace logo',
             inbound_max_mb: 'Stored customer file',
             range: '{min}–{max} {unit}',
-        },
-        flags: {
-            pageTitle: 'Feature flags',
-            pageDescription:
-                'Platform-wide switches of capabilities that are being rolled out. Plans decide who gets a feature; a flag decides whether it exists at all.',
-            title: 'Flags',
-            description:
-                'A flag that is off hides the feature across the platform; once on, it shows in the workspaces whose plan includes it.',
-            items: {
-                oauth_github: {
-                    name: 'Sign in with GitHub',
-                    hint: 'Needs the GitHub OAuth app.',
-                },
-                oauth_google: {
-                    name: 'Sign in with Google',
-                    hint: 'Needs the Google OAuth client.',
-                },
-                passkeys: {
-                    name: 'Passkeys',
-                    hint: 'Passwordless sign-in with WebAuthn.',
-                },
-                global_search: {
-                    name: 'Global search',
-                    hint: 'The command palette over contacts, conversations and more.',
-                },
-                web_push: {
-                    name: 'Web push notifications',
-                    hint: 'Browser notifications next to e-mail and in-app.',
-                },
-                support_tickets: {
-                    name: 'Support tickets',
-                    hint: 'Feedback and support requests from the panel.',
-                },
-                media_library: {
-                    name: 'Media library',
-                    hint: 'The company’s shared file library.',
-                },
-                mcp_server: {
-                    name: 'MCP server',
-                    hint: 'One MCP endpoint with OAuth for AI clients.',
-                },
-                ai_assistant: {
-                    name: 'AI assistant',
-                    hint: 'The in-panel assistant.',
-                },
-                status_page: {
-                    name: 'Status page',
-                    hint: 'status.messora.tech with the public summary.',
-                },
-            },
         },
     },
 };

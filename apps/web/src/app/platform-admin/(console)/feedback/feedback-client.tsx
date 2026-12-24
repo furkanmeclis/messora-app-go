@@ -3,11 +3,18 @@
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Check, Eye, MessageSquareHeart, Tag, TicketPlus } from 'lucide-react';
+import {
+    Check,
+    Eye,
+    MessageSquareHeart,
+    RotateCcw,
+    Tag,
+    TicketPlus,
+} from 'lucide-react';
 import { ClientDataTable } from '@/components/client-data-table';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { notify } from '@/components/notify';
-import { AttachmentChip } from '@/components/support/attachments';
+import { PreviewableAttachments } from '@/components/support/attachment-preview';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -39,6 +46,12 @@ import { categoryLabelOf } from '../tickets/inbox-client';
 
 type Item = Schemas['PlatformFeedbackItem'];
 
+const STATUS_TONE: Record<Item['status'], string> = {
+    new: 'border-warning/40 bg-warning/10 text-warning',
+    reviewed: 'border-success/40 bg-success/10 text-success',
+    converted: '',
+};
+
 export function FeedbackBoard({
     items,
     categories,
@@ -56,15 +69,33 @@ export function FeedbackBoard({
     const avg = items.length
         ? items.reduce((s, i) => s + i.rating, 0) / items.length
         : 0;
-    const review = (i: Item) =>
+    const mark = (i: Item, status: 'new' | 'reviewed', done?: () => void) =>
         start(async () => {
-            if (
-                notify(await updateFeedbackAction(i.id, { status: 'reviewed' }))
-            ) {
+            if (notify(await updateFeedbackAction(i.id, { status }))) {
                 setOpen(null);
+                done?.();
                 router.refresh();
             }
         });
+    const reviewButton = (i: Item, size?: 'sm', done?: () => void) =>
+        i.status === 'new' && (
+            <Button
+                size={size}
+                disabled={pending}
+                onClick={() => mark(i, 'reviewed', done)}
+                data-testid="feedback-review"
+            >
+                <Check />
+                {t('support.admin.feedback.markReviewed')}
+            </Button>
+        );
+    const attachments = (i: Item) => (
+        <PreviewableAttachments
+            files={i.attachments}
+            href={(id) => `/bff/support/attachments/${id}`}
+            footer={(close) => reviewButton(i, undefined, close)}
+        />
+    );
     return (
         <>
             <ClientDataTable
@@ -95,6 +126,7 @@ export function FeedbackBoard({
                         title={t('support.admin.feedback.empty')}
                     />
                 }
+                noMatch={<EmptyState title={t('table.noMatch')} />}
                 rowMenu={(x) => [
                     [
                         {
@@ -103,21 +135,34 @@ export function FeedbackBoard({
                             icon: Eye,
                             run: () => setOpen(x),
                         },
+                        ...(x.status === 'new'
+                            ? [
+                                  {
+                                      id: 'review',
+                                      label: t(
+                                          'support.admin.feedback.markReviewed',
+                                      ),
+                                      icon: Check,
+                                      run: () => mark(x, 'reviewed'),
+                                  },
+                              ]
+                            : x.status === 'reviewed'
+                              ? [
+                                    {
+                                        id: 'new',
+                                        label: t(
+                                            'support.admin.feedback.markNew',
+                                        ),
+                                        icon: RotateCcw,
+                                        run: () => mark(x, 'new'),
+                                    },
+                                ]
+                              : []),
                     ],
                 ]}
                 rowActions={(x) => (
                     <div className="flex justify-end gap-1">
-                        {x.status === 'new' && (
-                            <Button
-                                size="sm"
-                                variant="ghost"
-                                disabled={pending}
-                                onClick={() => review(x)}
-                                title={t('support.admin.feedback.markReviewed')}
-                            >
-                                <Check />
-                            </Button>
-                        )}
+                        {reviewButton(x, 'sm')}
                         {x.ticket_id ? (
                             <Button size="sm" variant="ghost" asChild>
                                 <Link href={`/tickets/${x.ticket_id}`}>
@@ -157,17 +202,7 @@ export function FeedbackBoard({
                                 <p className="line-clamp-3 text-sm whitespace-pre-line">
                                     {x.message || '—'}
                                 </p>
-                                {x.attachments.length > 0 && (
-                                    <div className="flex flex-wrap gap-1">
-                                        {x.attachments.map((a) => (
-                                            <AttachmentChip
-                                                key={a.id}
-                                                a={a}
-                                                href={`/bff/support/attachments/${a.id}`}
-                                            />
-                                        ))}
-                                    </div>
-                                )}
+                                {x.attachments.length > 0 && attachments(x)}
                             </div>
                         ),
                     },
@@ -220,7 +255,13 @@ export function FeedbackBoard({
                         header: t('support.admin.feedback.columns.status'),
                         sortValue: (x) => x.status,
                         cell: (x) => (
-                            <Badge variant="outline">
+                            <Badge
+                                variant="outline"
+                                className={STATUS_TONE[x.status]}
+                                data-testid="feedback-status"
+                                data-status={x.status}
+                            >
+                                {x.status === 'reviewed' && <Check />}
                                 {t(`support.admin.feedback.status.${x.status}`)}
                             </Badge>
                         ),
@@ -251,24 +292,15 @@ export function FeedbackBoard({
                 footer={
                     open && (
                         <>
-                            {open.status === 'new' && (
-                                <Button
-                                    variant="outline"
-                                    disabled={pending}
-                                    onClick={() => review(open)}
-                                >
-                                    <Check />
-                                    {t('support.admin.feedback.markReviewed')}
-                                </Button>
-                            )}
                             {open.ticket_id ? (
-                                <Button asChild>
+                                <Button variant="outline" asChild>
                                     <Link href={`/tickets/${open.ticket_id}`}>
                                         {t('support.admin.feedback.openTicket')}
                                     </Link>
                                 </Button>
                             ) : (
                                 <Button
+                                    variant="outline"
                                     onClick={() => {
                                         setEditing(open);
                                         setOpen(null);
@@ -278,6 +310,7 @@ export function FeedbackBoard({
                                     {t('support.admin.feedback.tags')}
                                 </Button>
                             )}
+                            {reviewButton(open)}
                         </>
                     )
                 }
@@ -287,17 +320,7 @@ export function FeedbackBoard({
                         <p className="text-sm whitespace-pre-line">
                             {open.message || '—'}
                         </p>
-                        {open.attachments.length > 0 && (
-                            <div className="flex flex-wrap gap-1">
-                                {open.attachments.map((a) => (
-                                    <AttachmentChip
-                                        key={a.id}
-                                        a={a}
-                                        href={`/bff/support/attachments/${a.id}`}
-                                    />
-                                ))}
-                            </div>
-                        )}
+                        {open.attachments.length > 0 && attachments(open)}
                         <Facts
                             items={[
                                 {

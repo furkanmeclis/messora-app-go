@@ -40,13 +40,16 @@ const (
 	// SupportSLADue: a support ticket of a category with a legal deadline
 	// (KVKK requests) is close to its resolution target.
 	SupportSLADue Kind = "support_sla_due"
+	// PriceCheck: Meta or an AI provider changed its published prices, or
+	// their page cannot be read (pricewatch).
+	PriceCheck Kind = "price_check"
 	// Test is the alerts page's test alert (no rule; always sent).
 	Test Kind = "test"
 )
 
 // Kinds lists the events with a rule, in display order.
 var Kinds = []Kind{ComponentDown, ComponentDegraded, ComponentRecovered, CertificateExpiring, BackupStale, DiskLow,
-	QueueBacklog, FailedJobsSpike, PaymentCallbackFailed, ErrorNew, SupportSLADue}
+	QueueBacklog, FailedJobsSpike, PaymentCallbackFailed, ErrorNew, SupportSLADue, PriceCheck}
 
 // Severity decides what the quiet hours hold back: only critical alerts
 // are sent during them.
@@ -79,6 +82,7 @@ var defaultRules = map[Kind]Rule{
 	PaymentCallbackFailed: {true, Critical},
 	ErrorNew:              {true, Warning},
 	SupportSLADue:         {true, Warning},
+	PriceCheck:            {true, Warning},
 }
 
 // QuietHours hold back non-critical alerts between Start and End (HH:MM,

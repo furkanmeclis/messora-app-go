@@ -38,6 +38,7 @@ import {
 import { useT } from '@/i18n/client';
 import { zonedToUtc } from '@/lib/timezone';
 import type { Schemas } from '@/lib/types';
+import { EmptyState } from '../../admin-table';
 import {
     grantExtensionRightAction,
     revokeExtensionRightAction,
@@ -155,9 +156,7 @@ export function TenantExtensions({
                     </Button>
                 </form>
                 {rights.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                        {t('market.admin.grants.none')}
-                    </p>
+                    <EmptyState title={t('market.admin.grants.none')} />
                 ) : (
                     <div className="overflow-x-auto rounded-lg border">
                         <Table>

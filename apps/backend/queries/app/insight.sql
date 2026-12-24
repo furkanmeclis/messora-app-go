@@ -26,15 +26,16 @@ SET inbound = excluded.inbound, outbound = excluded.outbound, failed = excluded.
 -- ── Overview (platform role) ────────────────────────────────────────────────
 
 -- name: OverviewAttention :one
--- What waits for the platform's team, each with a list in the panel;
--- my_tickets are the open tickets assigned to the admin who asks.
+-- What waits for the platform's team, each with a list in the panel (the
+-- platform's own workspace, @excluded, is no customer whose subscription
+-- waits); my_tickets are the open tickets assigned to the admin who asks.
 SELECT
-    (SELECT count(*) FROM tenants WHERE status = 'active' AND subscription_status = 'past_due') AS past_due,
-    (SELECT count(*) FROM tenants WHERE status = 'active' AND subscription_status = 'read_only') AS read_only,
+    (SELECT count(*) FROM tenants WHERE status = 'active' AND subscription_status = 'past_due' AND id <> @excluded::uuid) AS past_due,
+    (SELECT count(*) FROM tenants WHERE status = 'active' AND subscription_status = 'read_only' AND id <> @excluded::uuid) AS read_only,
     (SELECT count(*) FROM tenants WHERE status = 'active' AND subscription_status = 'trial'
-        AND trial_ends_at BETWEEN now() AND now() + interval '7 days') AS trials_ending,
+        AND trial_ends_at BETWEEN now() AND now() + interval '7 days' AND id <> @excluded::uuid) AS trials_ending,
     (SELECT coalesce(min(trial_ends_at), 'epoch') FROM tenants WHERE status = 'active' AND subscription_status = 'trial'
-        AND trial_ends_at BETWEEN now() AND now() + interval '7 days')::timestamptz AS next_trial_end,
+        AND trial_ends_at BETWEEN now() AND now() + interval '7 days' AND id <> @excluded::uuid)::timestamptz AS next_trial_end,
     (SELECT count(*) FROM proformas p WHERE p.status IN ('open', 'partially_paid') AND EXISTS (
         SELECT 1 FROM card_payments c WHERE c.tenant_id = p.tenant_id AND c.proforma_id = p.id AND c.status = 'failed')) AS failed_cards,
     (SELECT coalesce(sum(total_kurus - paid_kurus) FILTER (WHERE currency = 'USD'), 0) FROM proformas p WHERE p.status IN ('open', 'partially_paid') AND EXISTS (
@@ -68,36 +69,78 @@ SELECT
     (SELECT count(*) FROM mobile_error_issues WHERE status = 'open') AS open_mobile_errors,
     (SELECT coalesce(max(last_seen), 'epoch') FROM mobile_error_issues WHERE status = 'open')::timestamptz AS last_mobile_error_at;
 
+-- The figures of a range of days, both ends included. The platform's own
+-- workspace (@excluded) is not a customer and never counts.
+
 -- name: SignupsByDay :many
 SELECT (created_at AT TIME ZONE 'Europe/Istanbul')::date AS day, count(*) AS companies
-FROM tenants WHERE created_at >= @since::timestamptz GROUP BY 1;
+FROM tenants WHERE created_at >= @from_at::timestamptz AND created_at < @to_at::timestamptz AND id <> @excluded::uuid GROUP BY 1;
 
 -- name: RevenueByDay :many
--- Money received, by card and by transfer; an account credit is none. Lira
--- only comes in for documents of before the dollar prices.
-SELECT received_on AS day, coalesce(sum(amount_kurus) FILTER (WHERE currency = 'USD'), 0)::bigint AS cents,
-    coalesce(sum(amount_kurus) FILTER (WHERE currency = 'TRY'), 0)::bigint AS kurus
-FROM billing_payments WHERE received_on >= @since::date AND source IN ('card', 'transfer') GROUP BY 1;
+-- Money received, by card and by transfer; an account credit is none, a
+-- payment in test mode neither. Lira is counted apart from dollars.
+SELECT b.received_on AS day, coalesce(sum(b.amount_kurus) FILTER (WHERE b.currency = 'USD'), 0)::bigint AS cents,
+    coalesce(sum(b.amount_kurus) FILTER (WHERE b.currency = 'TRY'), 0)::bigint AS kurus
+FROM billing_payments b LEFT JOIN card_payments c ON c.tenant_id = b.tenant_id AND c.id = b.card_payment_id
+WHERE b.received_on BETWEEN @from_day::date AND @to_day::date AND b.source IN ('card', 'transfer') AND c.test_mode IS NOT TRUE
+  AND b.tenant_id <> @excluded::uuid
+GROUP BY 1;
 
 -- name: MessagesByDay :many
 SELECT day, sum(inbound)::bigint AS inbound, sum(outbound)::bigint AS outbound, sum(failed)::bigint AS failed
-FROM tenant_activity_daily WHERE day >= @since::date GROUP BY 1;
+FROM tenant_activity_daily WHERE day BETWEEN @from_day::date AND @to_day::date AND tenant_id <> @excluded::uuid GROUP BY 1;
 
 -- name: CompaniesWithMessages :one
--- Companies that sent or received a message in the period and in the one
--- before it.
+-- Companies that sent or received a message in the period (from @since) and
+-- in the one before it.
 SELECT count(DISTINCT tenant_id) FILTER (WHERE day >= @since::date) AS companies,
     count(DISTINCT tenant_id) FILTER (WHERE day < @since::date) AS before
-FROM tenant_activity_daily WHERE day >= @before_since::date AND inbound + outbound > 0;
+FROM tenant_activity_daily WHERE day BETWEEN @from_day::date AND @to_day::date AND inbound + outbound > 0 AND tenant_id <> @excluded::uuid;
+
+-- name: TopCompaniesByMessages :many
+-- The companies with the most messages of the period (from @since), with
+-- what they had in the one before.
+SELECT t.id, t.name, t.slug, coalesce(sum(a.inbound + a.outbound) FILTER (WHERE a.day >= @since::date), 0)::bigint AS messages,
+    coalesce(sum(a.inbound + a.outbound) FILTER (WHERE a.day < @since::date), 0)::bigint AS before
+FROM tenant_activity_daily a JOIN tenants t ON t.id = a.tenant_id
+WHERE a.day BETWEEN @from_day::date AND @to_day::date AND a.tenant_id <> @excluded::uuid
+GROUP BY t.id HAVING sum(a.inbound + a.outbound) FILTER (WHERE a.day >= @since::date) > 0
+ORDER BY messages DESC, t.name LIMIT @lim;
+
+-- name: RevenueParts :many
+-- Money received in the period (from @since) and in the one before it, per
+-- currency, company, way of payment and kind of document.
+SELECT b.currency, b.source, f.kind, t.id AS tenant_id, t.name AS tenant_name, t.slug AS tenant_slug,
+    coalesce(sum(b.amount_kurus) FILTER (WHERE b.received_on >= @since::date), 0)::bigint AS amount,
+    coalesce(sum(b.amount_kurus) FILTER (WHERE b.received_on < @since::date), 0)::bigint AS before,
+    count(*) FILTER (WHERE b.received_on >= @since::date) AS payments,
+    count(*) FILTER (WHERE b.received_on < @since::date) AS payments_before
+FROM billing_payments b
+JOIN proformas f ON f.tenant_id = b.tenant_id AND f.id = b.proforma_id
+JOIN tenants t ON t.id = b.tenant_id
+LEFT JOIN card_payments c ON c.tenant_id = b.tenant_id AND c.id = b.card_payment_id
+WHERE b.received_on BETWEEN @from_day::date AND @to_day::date AND b.source IN ('card', 'transfer') AND c.test_mode IS NOT TRUE
+  AND b.tenant_id <> @excluded::uuid
+GROUP BY b.currency, b.source, f.kind, t.id;
+
+-- name: RefundedAmounts :many
+-- Card refunds made in the period (from @since) and in the one before it.
+SELECT c.currency, coalesce(sum(r.amount_kurus) FILTER (WHERE r.created_at >= @since::timestamptz), 0)::bigint AS amount,
+    coalesce(sum(r.amount_kurus) FILTER (WHERE r.created_at < @since::timestamptz), 0)::bigint AS before
+FROM card_refunds r JOIN card_payments c ON c.tenant_id = r.tenant_id AND c.id = r.card_payment_id
+WHERE r.status = 'succeeded' AND r.created_at >= @from_at::timestamptz AND r.created_at < @to_at::timestamptz AND NOT c.test_mode
+  AND r.tenant_id <> @excluded::uuid
+GROUP BY c.currency;
 
 -- name: OverviewRecent :many
--- The latest events across companies. Each branch reads its newest rows.
+-- The latest events across companies (@excluded, the platform's own
+-- workspace, is no new company). Each branch reads its newest rows.
 SELECT e.kind::text AS kind, e.at::timestamptz AS at, coalesce(e.tenant_id, '00000000-0000-0000-0000-000000000000')::uuid AS tenant_id,
     coalesce(t.name, '')::text AS tenant_name, coalesce(t.slug, '')::text AS tenant_slug, e.title::text AS title,
     e.amount_minor::bigint AS amount_minor, e.currency::text AS currency, coalesce(e.ref_id, '00000000-0000-0000-0000-000000000000')::uuid AS ref_id
 FROM (
     (SELECT 'company_created' AS kind, created_at AS at, id AS tenant_id, '' AS title, 0 AS amount_minor, '' AS currency, id AS ref_id
-        FROM tenants ORDER BY created_at DESC LIMIT @lim)
+        FROM tenants WHERE id <> @excluded::uuid ORDER BY created_at DESC LIMIT @lim)
     UNION ALL
     (SELECT 'payment', created_at, tenant_id, source, amount_kurus, currency, proforma_id
         FROM billing_payments WHERE source IN ('card', 'transfer') ORDER BY created_at DESC LIMIT @lim)

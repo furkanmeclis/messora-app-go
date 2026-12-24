@@ -3,6 +3,7 @@ import type { Messages } from '../en';
 const signin: Messages['signin'] = {
     passkey: {
         button: 'Passkey ile giriş',
+        signingIn: 'Giriş yapılıyor…',
         or: 'ya da',
         unsupported: 'Bu tarayıcı passkey kullanamıyor.',
         cancelled: 'Passkey penceresi kapatıldı. Tekrar deneyin.',
@@ -65,6 +66,12 @@ const signin: Messages['signin'] = {
         totpCode: 'Doğrulama kodu',
         totpHint:
             'Passkey eklemek ya da kaldırmak için doğrulama uygulamanızdaki kodu girin.',
+        addHint:
+            'Kod onayından sonra tarayıcı parmak iziniz, yüzünüz ya da PIN’inizi sorar.',
+        addedBody:
+            'Bir sonraki girişinizde “{name}” ile şifre ve kod yazmadan girebilirsiniz.',
+        removedBody: '“{name}” ile artık giriş yapılamaz.',
+        cancelled: 'Tarayıcıdaki pencere kapatıldı ya da süresi doldu.',
     },
     linked: {
         title: 'Bağlı hesaplar',
@@ -85,7 +92,7 @@ const signin: Messages['signin'] = {
     },
     admin: {
         nav: 'Giriş yöntemleri',
-        accountNav: 'Güvenliğim',
+        accountNav: 'Hesabım',
         title: 'Giriş yöntemleri',
         description:
             'Firma kullanıcıları için GitHub, Google ve Apple ile giriş. Her biri, bilgilerini ekleyip açana kadar kapalıdır.',
@@ -137,9 +144,17 @@ const signin: Messages['signin'] = {
                     'Apple {id} için yanıt vermedi. Daha sonra yeniden deneyin.',
             },
         },
-        accountTitle: 'Güvenliğim',
+        accountTitle: 'Hesabım',
         accountDescription:
-            'Yönetim paneli için passkey’ler. İki adımlı doğrulama kurtarma yolu olarak açık kalır.',
+            'Bilgileriniz, panelin görünümü ve bu panele nasıl girdiğiniz.',
+        accountProfile: 'Bilgilerim',
+        accountName: 'Ad',
+        accountEmail: 'E-posta',
+        accountMfa: 'İki adımlı doğrulama',
+        accountSessionEnds: 'Bu oturumun bitişi',
+        accountAppearance: 'Dil ve görünüm',
+        accountAppearanceHint:
+            'Seçince hemen uygulanır, yalnızca bu tarayıcıda geçerlidir.',
     },
 };
 export default signin;

@@ -246,7 +246,6 @@ const plans: Messages['plans'] = {
             plans: 'Planlar',
             planRequests: 'Plan talepleri',
             aiKeys: 'AI anahtarları',
-            email: 'E-posta gönderici',
         },
         plans: {
             title: 'Planlar',
@@ -283,10 +282,6 @@ const plans: Messages['plans'] = {
             title: 'Plan',
             description: 'Firmanın planı, kullanımı ve AI kredisi.',
             plan: 'Plan',
-            overrides: 'Özel limitler (JSON)',
-            overridesHint:
-                'Bu firma için planın yerine geçen limitler ve özellikler, ör. {"users": 50, "features": {"custom_smtp": true}}. Boş ya da {} = planınki.',
-            overridesInvalid: 'Özel limitler geçersiz: {error}',
             assign: 'Planı kaydet',
             assigned: 'Plan kaydedildi.',
             downgradeHint:
@@ -309,11 +304,49 @@ const plans: Messages['plans'] = {
             granted_: 'Kredi verildi.',
             submitGrant: 'Ver',
         },
+        limits: {
+            title: 'Özel limitler',
+            description:
+                'Bu firma için planın yerine geçen limitler ve özellikler.',
+            none: 'Özel limit yok. Plandaki değerler geçerli.',
+            edit: 'Düzenle',
+            dialogHint:
+                'Açtığınız satır plandaki değerin yerine geçer. Kapalı satırda planın değeri geçerlidir.',
+            limitsTab: 'Limitler',
+            template: 'Şablon',
+            pickTemplate: 'Şablondan doldur',
+            noTemplates: 'Henüz şablon yok',
+            templateName: 'Şablon adı',
+            saveTemplate: 'Şablon olarak kaydet',
+            updateTemplate: 'Şablonu güncelle',
+            deleteTemplate: 'Şablonu sil',
+            deleteConfirm:
+                '{name} silinsin mi? Bu şablonla doldurulan firmaların limitleri değişmez.',
+            templateHint:
+                'Şablon firmaya kopyalanır. Şablonu sonradan değiştirmek firmaları etkilemez.',
+            templateSaved: 'Şablon kaydedildi.',
+            templateDeleted: 'Şablon silindi.',
+            planValue: 'Planda: {value}',
+            useOwn: '{name}: özel değer',
+            asPlanOn: 'Planda: açık',
+            asPlanOff: 'Planda: kapalı',
+            plan: 'Plan',
+            on: 'Açık',
+            off: 'Kapalı',
+            clear: 'Hepsini plana döndür',
+            save: 'Limitleri kaydet',
+            saved: 'Özel limitler kaydedildi.',
+            count: '{count} özel değer',
+            needPlan: 'Önce firmaya bir plan verin.',
+        },
         tenants: { plan: 'Plan' },
         aiKeys: {
             title: 'AI anahtarları',
             description:
-                'Messora’nın kendi sağlayıcı anahtarları. Firmalar varsayılan olarak bunları kullanır, ücret AI kredisinden düşer.',
+                'Messora’nın sağlayıcı anahtarları. Bütün firmaların yapay zekâsı her zaman bu anahtarlarla çalışır; ücret AI kredisinden düşer.',
+            alwaysTitle: 'Yapay zekâ her zaman platform anahtarıyla çalışır',
+            alwaysHint:
+                'Firmalar sağlayıcı, model veya anahtar seçemez ve kendi anahtarını bağlayamaz. Kullanılan anahtar, aşağıda seçilen varsayılan anahtardır.',
             add: 'Anahtar ekle',
             kind: 'Sağlayıcı',
             name: 'Ad',
@@ -326,16 +359,16 @@ const plans: Messages['plans'] = {
             tested: 'Kontrol edildi: {status}',
             remove: 'Kaldır',
             removeConfirm:
-                'Messora’nın {name} anahtarı kaldırılsın mı? Kendi anahtarı olmayan firmalar bu sağlayıcıda AI kullanamaz.',
+                'Messora’nın {name} anahtarı kaldırılsın mı? Bu anahtarla çalışan yapay zekâ, başka bir varsayılan anahtar seçilene kadar durur.',
             removed: 'Anahtar kaldırıldı.',
             saved: 'Anahtar kaydedildi.',
             empty: 'Henüz anahtar yok.',
             lastCheck: 'Son kontrol {date}',
             kindsHint:
-                'DeepSeek burada sunulmaz: DeepSeek anahtarını yalnızca firma, kendi anahtarı olarak bağlayabilir.',
+                'DeepSeek kullanılamaz: yayımlanan alt işleyen listesi platform anahtarı için buna izin vermiyor.',
             refusedTitle: 'DeepSeek anahtarları Messora AI’da kullanılamaz',
             refusedHint:
-                '{name}: yayımlanan alt işleyen listesine göre firmaların verileri DeepSeek’e yalnızca kendi anahtarlarıyla gider. Bu anahtar hiç kullanılmaz. Anahtarı kaldırın; varsayılan anahtar buysa başka bir anahtar seçin.',
+                '{name}: yayımlanan alt işleyen listesi platform anahtarı için DeepSeek’e izin vermediğinden bu anahtar hiç kullanılmaz. Anahtarı kaldırın; varsayılan anahtar buysa başka bir anahtar seçin.',
             creditsTitle: 'AI kredisi ve varsayılan model',
             creditsHint:
                 'İstek başı düşülen kredi = platform fiyat tablosundaki maliyet (USD) × kâr çarpanı ÷ kredi başı USD, 0,001 krediye yukarı yuvarlanır. Fiyatı olmayan model başarılı istek başına sabit kredi harcar.',
@@ -345,7 +378,7 @@ const plans: Messages['plans'] = {
             defaultProvider: 'Varsayılan anahtar',
             defaultModel: 'Varsayılan model',
             defaultHint:
-                'Messora AI: kendi yapay zekâ anahtarını kullanmayan her çalışma alanı bu anahtar ve modelle çalışır. Seçilmezse yapay zekâları çalışmaz. Çalışma alanları hangileri olduğunu görmez.',
+                'Bütün çalışma alanları bu anahtar ve modelle çalışır. Seçilmezse yapay zekâ çalışmaz. Çalışma alanları hangileri olduğunu görmez.',
             none: 'Yok',
             settingsSaved: 'AI ayarları kaydedildi.',
             example: 'Örnek: 0,002 $ tutan bir istek = {credits} kredi.',
@@ -376,7 +409,6 @@ const plans: Messages['plans'] = {
             testTo: 'Test e-postasının gideceği adres',
             test: 'Test gönder',
             testSent: 'Test e-postası gönderildi.',
-            replyTo: 'Yanıt adresi (platform ayarları)',
         },
         requests: {
             title: 'Plan talepleri',

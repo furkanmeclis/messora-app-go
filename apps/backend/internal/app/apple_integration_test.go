@@ -28,6 +28,7 @@ import (
 	"github.com/pquerna/otp/totp"
 
 	"github.com/furkanmeclis/messora-app-go/internal/modules/identity"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/privacy"
 )
 
 // Sign in with Apple against a fake Apple: its ID tokens, the client secret
@@ -504,16 +505,18 @@ func TestMobileAppleSignIn(t *testing.T) {
 		t.Fatalf("with TOTP %s", r.raw)
 	}
 
-	// Erasing the account ends the authorization at Apple.
-	var uid uuid.UUID
-	if err := h.owner.QueryRow(context.Background(), `SELECT user_id FROM user_identities WHERE subject = '002.ada'`).Scan(&uid); err != nil {
+	// Purging the company with its accounts ends the authorization at Apple.
+	h.runPrivacy()
+	if _, err := h.owner.Exec(context.Background(), `UPDATE tenants SET status = 'suspended' WHERE id = $1`, ha.tenantID); err != nil {
 		t.Fatal(err)
 	}
-	revoke, err := h.svc.identity.IdentityRevocations(context.Background(), []uuid.UUID{uid})
-	if err != nil {
+	if _, err := h.svc.privacy.Purge(context.Background(), privacy.PurgeRequest{Kind: privacy.PurgeCompany, Target: ha.tenantID,
+		Execute: true, IncludeAccounts: true}); err != nil {
 		t.Fatal(err)
 	}
-	revoke(context.Background())
+	if n := h.countRows(`SELECT count(*) FROM user_identities WHERE subject = '002.ada'`); n != 0 {
+		t.Fatalf("%d linked accounts left", n)
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if len(f.revoked) != 1 || !strings.HasPrefix(f.revoked[0], appleBundle+":refresh-") {

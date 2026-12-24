@@ -193,6 +193,7 @@ type Querier interface {
 	// phone is its own, even when the trigger left it on another contact (a
 	// number that changed hands).
 	ClaimPhoneIdentity(ctx context.Context, arg ClaimPhoneIdentityParams) error
+	ClaimPurgeRun(ctx context.Context, id uuid.UUID) (PurgeRun, error)
 	// Written before Meta is asked for the contacts or (history) the chat
 	// history: at most one request at a time, five minutes apart, and the
 	// history only after the contacts. In the last three hours Meta takes
@@ -254,8 +255,8 @@ type Querier interface {
 	// Money received by transfer across companies in [from, to) in one currency
 	// (platform).
 	CollectedBetween(ctx context.Context, arg CollectedBetweenParams) (int64, error)
-	// Companies that sent or received a message in the period and in the one
-	// before it.
+	// Companies that sent or received a message in the period (from @since) and
+	// in the one before it.
 	CompaniesWithMessages(ctx context.Context, arg CompaniesWithMessagesParams) (CompaniesWithMessagesRow, error)
 	// The record keeps the former account ID only.
 	CompleteAccountDeletion(ctx context.Context, id uuid.UUID) (AccountDeletion, error)
@@ -452,6 +453,7 @@ type Querier interface {
 	CreateImportedContact(ctx context.Context, arg CreateImportedContactParams) (uuid.UUID, error)
 	// ── Invitations ─────────────────────────────────────────────────────────────
 	CreateInvitation(ctx context.Context, arg CreateInvitationParams) (CreateInvitationRow, error)
+	CreateLimitTemplate(ctx context.Context, arg CreateLimitTemplateParams) (PlanLimitTemplate, error)
 	// Adds the user to the connection's tenant with role_key.
 	CreateMembership(ctx context.Context, arg CreateMembershipParams) error
 	// Adds the user to tenant_id (platform role: sign-up and tenant creation).
@@ -525,6 +527,7 @@ type Querier interface {
 	DeleteExtensionInstallation(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteIdentity(ctx context.Context, arg DeleteIdentityParams) (UserIdentity, error)
 	DeleteIysExemption(ctx context.Context, tenantID uuid.UUID) (int64, error)
+	DeleteLimitTemplate(ctx context.Context, id uuid.UUID) (PlanLimitTemplate, error)
 	DeleteMediaAsset(ctx context.Context, id uuid.UUID) (MediaAsset, error)
 	DeleteMediaAssetMeta(ctx context.Context, arg DeleteMediaAssetMetaParams) error
 	DeleteMediaFolders(ctx context.Context, path string) error
@@ -541,6 +544,8 @@ type Querier interface {
 	DeleteOldNotifications(ctx context.Context, arg DeleteOldNotificationsParams) (int64, error)
 	// Retention; deliveries go with their event.
 	DeleteOldOutgoingWebhookEvents(ctx context.Context, arg DeleteOldOutgoingWebhookEventsParams) (int64, error)
+	// A check names its target in the report; it is of no use after a day.
+	DeleteOldPurgeChecks(ctx context.Context, before time.Time) error
 	// One batch of the raw webhooks that are old enough to go, those that were
 	// never processed later. One that a worker has at this moment stays.
 	DeleteOldWebhookEvents(ctx context.Context, arg DeleteOldWebhookEventsParams) (int64, error)
@@ -706,6 +711,7 @@ type Querier interface {
 	// API and partner messages do not wait: their sender is told now.
 	FailDisconnectedMessage(ctx context.Context, arg FailDisconnectedMessageParams) (Message, error)
 	FailExtensionDeliveryAttempt(ctx context.Context, arg FailExtensionDeliveryAttemptParams) error
+	FailLostPurgeRuns(ctx context.Context, before *time.Time) (int64, error)
 	FailMetaOnboarding(ctx context.Context, arg FailMetaOnboardingParams) (MetaOnboarding, error)
 	// The token works, so the refusal was about this message.
 	FailRefusedMessage(ctx context.Context, arg FailRefusedMessageParams) (Message, error)
@@ -753,6 +759,7 @@ type Querier interface {
 	FinishGoogleIndexRun(ctx context.Context, arg FinishGoogleIndexRunParams) error
 	// A request made while the run was going on stays for the next one.
 	FinishGoogleSync(ctx context.Context, arg FinishGoogleSyncParams) error
+	FinishPurgeRun(ctx context.Context, arg FinishPurgeRunParams) error
 	FinishReplyClassification(ctx context.Context, arg FinishReplyClassificationParams) error
 	// Meta accepted the request (request_id is NULL when its answer was lost),
 	// or says that another app had made it (elsewhere).
@@ -955,6 +962,7 @@ type Querier interface {
 	GetPromoCode(ctx context.Context, id uuid.UUID) (PromoCode, error)
 	GetPromoCodeByCode(ctx context.Context, code string) (GetPromoCodeByCodeRow, error)
 	GetPromoRedemptionForUpdate(ctx context.Context, id uuid.UUID) (PromoRedemption, error)
+	GetPurgeRun(ctx context.Context, id uuid.UUID) (PurgeRun, error)
 	GetQuickReply(ctx context.Context, id uuid.UUID) (QuickReply, error)
 	GetReferralByReferee(ctx context.Context, refereeTenantID uuid.UUID) (Referral, error)
 	GetReferralByRefereeForUpdate(ctx context.Context, refereeTenantID uuid.UUID) (Referral, error)
@@ -1264,6 +1272,7 @@ type Querier interface {
 	// A taken code inserts nothing.
 	InsertPromoCode(ctx context.Context, arg InsertPromoCodeParams) (PromoCode, error)
 	InsertPromoRedemption(ctx context.Context, arg InsertPromoRedemptionParams) (PromoRedemption, error)
+	InsertPurgeRun(ctx context.Context, arg InsertPurgeRunParams) (PurgeRun, error)
 	InsertQuickReply(ctx context.Context, arg InsertQuickReplyParams) (QuickReply, error)
 	// Each phone once per campaign; a contact without a phone (NULL) once too.
 	InsertRecipient(ctx context.Context, arg InsertRecipientParams) (int64, error)
@@ -1583,6 +1592,8 @@ type Querier interface {
 	// Reports waiting for approval that are due before a moment and were not
 	// escalated yet.
 	ListIysReportsDueSoon(ctx context.Context, dueBefore time.Time) ([]IysReport, error)
+	// ── Limit templates (a company's own limits, reusable) ──────────────────────
+	ListLimitTemplates(ctx context.Context) ([]PlanLimitTemplate, error)
 	// The usable previews of a page of messages.
 	ListLinkPreviews(ctx context.Context, urlHashes []string) ([]LinkPreview, error)
 	// The same versions in the same order, without their texts: the search asks
@@ -1925,6 +1936,8 @@ type Querier interface {
 	// Serialises the limit checks of campaigns sharing an account. Advisory
 	// locks are database-wide, so the key names the tenant too.
 	LockPortfolio(ctx context.Context, accountID uuid.UUID) error
+	// One change of the price checks' state at a time (pricewatch).
+	LockPriceChecks(ctx context.Context) error
 	// Redeeming takes the code's lock first: concurrent redemptions of one
 	// code count one after the other.
 	LockPromoCode(ctx context.Context, id uuid.UUID) (PromoCode, error)
@@ -2015,12 +2028,15 @@ type Querier interface {
 	MergeSupportTicket(ctx context.Context, arg MergeSupportTicketParams) (SupportTicket, error)
 	// Whether the message would go out through a disconnected account.
 	MessageOnDisconnectedAccount(ctx context.Context, id uuid.UUID) (MessageOnDisconnectedAccountRow, error)
-	MessagesByDay(ctx context.Context, since pgtype.Date) ([]MessagesByDayRow, error)
+	MessagesByDay(ctx context.Context, arg MessagesByDayParams) ([]MessagesByDayRow, error)
 	// The messages among ids that belong to the contact.
 	MessagesOfContact(ctx context.Context, arg MessagesOfContactParams) ([]uuid.UUID, error)
 	// The rates that can price a message to country in category: its own
 	// market's and the "Other" market's.
 	MetaRateCandidates(ctx context.Context, arg MetaRateCandidatesParams) ([]MetaRateCandidatesRow, error)
+	// The start dates of the imported rate cards and when each was imported
+	// (the price check compares them with the cards Meta publishes).
+	MetaRateDates(ctx context.Context) ([]MetaRateDatesRow, error)
 	MoveConversationToContact(ctx context.Context, arg MoveConversationToContactParams) error
 	MoveConversationToDepartment(ctx context.Context, arg MoveConversationToDepartmentParams) (Conversation, error)
 	// The number and tag rules of an archived department name its successor.
@@ -2168,11 +2184,13 @@ type Querier interface {
 	// Waiting runs whose resume task may have been lost.
 	OverdueWaitingRuns(ctx context.Context) ([]uuid.UUID, error)
 	// ── Overview (platform role) ────────────────────────────────────────────────
-	// What waits for the platform's team, each with a list in the panel;
-	// my_tickets are the open tickets assigned to the admin who asks.
-	OverviewAttention(ctx context.Context, adminID uuid.UUID) (OverviewAttentionRow, error)
-	// The latest events across companies. Each branch reads its newest rows.
-	OverviewRecent(ctx context.Context, lim int32) ([]OverviewRecentRow, error)
+	// What waits for the platform's team, each with a list in the panel (the
+	// platform's own workspace, @excluded, is no customer whose subscription
+	// waits); my_tickets are the open tickets assigned to the admin who asks.
+	OverviewAttention(ctx context.Context, arg OverviewAttentionParams) (OverviewAttentionRow, error)
+	// The latest events across companies (@excluded, the platform's own
+	// workspace, is no new company). Each branch reads its newest rows.
+	OverviewRecent(ctx context.Context, arg OverviewRecentParams) ([]OverviewRecentRow, error)
 	// Each customer's latest send (whenever it was).
 	PartnerLastSends(ctx context.Context, ids []uuid.UUID) ([]PartnerLastSendsRow, error)
 	// Whether a recipient opted out of every customer or of this one; also
@@ -2220,7 +2238,8 @@ type Querier interface {
 	// without activity since @before are closed.
 	PlatformAutoCloseEmailTickets(ctx context.Context, before time.Time) ([]SupportTicket, error)
 	PlatformCountOAuthGrants(ctx context.Context, arg PlatformCountOAuthGrantsParams) (PlatformCountOAuthGrantsRow, error)
-	PlatformCounts(ctx context.Context) (PlatformCountsRow, error)
+	// @first is the installation's own company: it is no customer.
+	PlatformCounts(ctx context.Context, first uuid.UUID) (PlatformCountsRow, error)
 	PlatformGetDataRequest(ctx context.Context, id uuid.UUID) (PlatformGetDataRequestRow, error)
 	PlatformGetReferral(ctx context.Context, id uuid.UUID) (PlatformGetReferralRow, error)
 	PlatformGetSupportTicket(ctx context.Context, id uuid.UUID) (PlatformGetSupportTicketRow, error)
@@ -2269,9 +2288,13 @@ type Querier interface {
 	PromoteExtensionVersion(ctx context.Context, arg PromoteExtensionVersionParams) (int64, error)
 	// After the default card is deleted the newest card becomes the default.
 	PromoteNewestCard(ctx context.Context) error
+	// What a request to purge a company is checked against before the worker
+	// takes it; confirm is what the admin types.
+	PurgeTargetStatus(ctx context.Context, id uuid.UUID) (PurgeTargetStatusRow, error)
 	// Tried again from its start after retry_seconds.
 	PutOffCoexistenceEvent(ctx context.Context, arg PutOffCoexistenceEventParams) error
 	QueueContactImport(ctx context.Context, arg QueueContactImportParams) (ContactImport, error)
+	QueuedPurgeRuns(ctx context.Context) ([]uuid.UUID, error)
 	RateSupportTicket(ctx context.Context, arg RateSupportTicketParams) (SupportTicket, error)
 	// Whether a customer already counts against the limit (another template to
 	// them within the day costs no extra capacity).
@@ -2328,6 +2351,8 @@ type Querier interface {
 	// The WhatsApp profile name of a contact found by its BSUID (the phone
 	// path does this in UpsertInboundContact).
 	RefreshInboundContactProfile(ctx context.Context, arg RefreshInboundContactProfileParams) error
+	// Card refunds made in the period (from @since) and in the one before it.
+	RefundedAmounts(ctx context.Context, arg RefundedAmountsParams) ([]RefundedAmountsRow, error)
 	ReleaseHeldMessages(ctx context.Context, campaignID *uuid.UUID) ([]uuid.UUID, error)
 	// The messages that waited for the account. A paused campaign's stay: its
 	// resume releases them.
@@ -2394,9 +2419,12 @@ type Querier interface {
 	RetireWhatsAppAccount(ctx context.Context, arg RetireWhatsAppAccountParams) (RetireWhatsAppAccountRow, error)
 	// A failed attempt of the current step: wait, then run the same step again.
 	RetryAutomationRun(ctx context.Context, arg RetryAutomationRunParams) error
-	// Money received, by card and by transfer; an account credit is none. Lira
-	// only comes in for documents of before the dollar prices.
-	RevenueByDay(ctx context.Context, since pgtype.Date) ([]RevenueByDayRow, error)
+	// Money received, by card and by transfer; an account credit is none, a
+	// payment in test mode neither. Lira is counted apart from dollars.
+	RevenueByDay(ctx context.Context, arg RevenueByDayParams) ([]RevenueByDayRow, error)
+	// Money received in the period (from @since) and in the one before it, per
+	// currency, company, way of payment and kind of document.
+	RevenueParts(ctx context.Context, arg RevenuePartsParams) ([]RevenuePartsRow, error)
 	RevokeAccessGrants(ctx context.Context, conversationID uuid.UUID) (int64, error)
 	RevokeApiKey(ctx context.Context, id uuid.UUID) (string, error)
 	RevokeInvitation(ctx context.Context, id uuid.UUID) (int64, error)
@@ -2630,7 +2658,9 @@ type Querier interface {
 	// The account's status, kept as it is until the transaction ends: a message
 	// held under it is seen by the reconnect that releases held messages.
 	ShareWhatsAppAccountStatus(ctx context.Context, id uuid.UUID) (string, error)
-	SignupsByDay(ctx context.Context, since time.Time) ([]SignupsByDayRow, error)
+	// The figures of a range of days, both ends included. The platform's own
+	// workspace (@excluded) is not a customer and never counts.
+	SignupsByDay(ctx context.Context, arg SignupsByDayParams) ([]SignupsByDayRow, error)
 	// Answers of the AI, and of automations a customer message started, that
 	// are still waiting to be sent (or for the account to be connected again)
 	// in a thread a person just answered.
@@ -2729,6 +2759,9 @@ type Querier interface {
 	TicketMessageIDs(ctx context.Context, ticketID uuid.UUID) ([]uuid.UUID, error)
 	// The first message names an untitled thread.
 	TitleAssistantThread(ctx context.Context, arg TitleAssistantThreadParams) error
+	// The companies with the most messages of the period (from @since), with
+	// what they had in the one before.
+	TopCompaniesByMessages(ctx context.Context, arg TopCompaniesByMessagesParams) ([]TopCompaniesByMessagesRow, error)
 	// The customers with the most sends in the range.
 	TopPartnerCustomers(ctx context.Context, arg TopPartnerCustomersParams) ([]TopPartnerCustomersRow, error)
 	// Updates at most once a minute to avoid write amplification under load.
@@ -2786,6 +2819,7 @@ type Querier interface {
 	// trial length of an extension.
 	UpdateExtensionSettings(ctx context.Context, arg UpdateExtensionSettingsParams) (ExtensionSetting, error)
 	UpdateFeedbackItem(ctx context.Context, arg UpdateFeedbackItemParams) (FeedbackItem, error)
+	UpdateLimitTemplate(ctx context.Context, arg UpdateLimitTemplateParams) (PlanLimitTemplate, error)
 	UpdateMediaAsset(ctx context.Context, arg UpdateMediaAssetParams) (MediaAsset, error)
 	UpdateMergedContact(ctx context.Context, arg UpdateMergedContactParams) error
 	UpdateMobileDevice(ctx context.Context, arg UpdateMobileDeviceParams) (MobileDevice, error)

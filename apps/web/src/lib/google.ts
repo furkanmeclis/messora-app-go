@@ -179,10 +179,40 @@ const TAG_TYPES = [
     'html',
     'img',
     'built_in',
+    'v',
+    'customEvent',
 ] as const;
 
 export function tagTypeKey(type: string): (typeof TAG_TYPES)[number] | null {
     return TAG_TYPES.find((v) => v === type) ?? null;
+}
+
+/** The website counts visits by itself and keeps these tags from running. */
+const BLOCKED_ON_WEBSITE = ['googtag', 'gaawc', 'gaawe'];
+
+/**
+ * What of Tag Manager is in place, as far as the container tells: a tag
+ * that can run, and everything published. Whether the website loads the
+ * container is set on its server and cannot be read here.
+ */
+export function tagSetup(
+    data: Pick<
+        Schemas['PlatformGoogleTags'],
+        'tags' | 'changes' | 'conflicts' | 'live_version'
+    >,
+): { hasTag: boolean; published: boolean; blocked: string[] } {
+    const kept = data.tags.filter((x) => x.change !== 'deleted' && !x.paused);
+    const isBlocked = (type: string) => BLOCKED_ON_WEBSITE.includes(type);
+    const hasTag = kept.some((x) => !isBlocked(x.type));
+    return {
+        hasTag,
+        published:
+            hasTag &&
+            !!data.live_version &&
+            data.changes.length === 0 &&
+            data.conflicts === 0,
+        blocked: kept.filter((x) => isBlocked(x.type)).map((x) => x.name),
+    };
 }
 
 // ── Adding a pixel ─────────────────────────────────────────────────────────

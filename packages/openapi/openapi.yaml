@@ -9152,6 +9152,78 @@ paths:
               schema: { $ref: "#/components/schemas/PlatformOverviewResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /platform/overview/attention:
+    get:
+      operationId: getPlatformAttention
+      tags: [platform]
+      summary: What waits for the platform's team, the most urgent first
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: What was asked for
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformAttentionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/overview/recent:
+    get:
+      operationId: listPlatformRecentEvents
+      tags: [platform]
+      summary: The latest events across companies
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: What was asked for
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformRecentEventsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/overview/activity:
+    get:
+      operationId: getPlatformActivity
+      tags: [platform]
+      summary: Sign-ups, money received and messages per day against the period before
+      description: >-
+        From and to are days in Europe/Istanbul, both included; the last 30 days by default, two years at most.
+        The period before has the same number of days. The platform's own workspace does not count.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: What was asked for
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformActivityResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/overview/top-companies:
+    get:
+      operationId: listPlatformTopCompanies
+      tags: [platform]
+      summary: The companies with the most messages of a period
+      description: >-
+        From and to are days in Europe/Istanbul, both included; the last 30 days by default, two years at most.
+        The period before has the same number of days. The platform's own workspace does not count.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: What was asked for
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformTopCompaniesResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /platform/tenants:
     get:
       operationId: listPlatformTenants
@@ -9521,7 +9593,12 @@ paths:
     delete:
       operationId: deletePlatformDomain
       tags: [platform]
-      summary: Remove a custom domain
+      summary: Remove an address of a company
+      description: >-
+        A custom domain or the company's own sub-domain (turned on again with
+        setPlatformTenantSubdomain). When it was the main address another
+        verified one takes over. The first company's main address is refused
+        (409 DOMAIN_REQUIRED).
       security: [{ platform: [] }]
       x-messora-host: platform
       responses:
@@ -9679,7 +9756,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/TotpConfirmRequest" }
+            schema: { $ref: "#/components/schemas/RevokePlatformAdminRequest" }
       responses:
         "204": { description: Removed }
         default: { $ref: "#/components/responses/Error" }
@@ -9767,6 +9844,7 @@ paths:
           schema: { type: string, format: uuid }
         - { name: action, in: query, description: "Action, or a prefix ending with a dot (`tenant.`).", schema: { type: string, maxLength: 80 } }
         - { name: entity_type, in: query, schema: { type: string, maxLength: 40 } }
+        - { name: entity_id, in: query, description: "Entries about this record.", schema: { type: string, format: uuid } }
         - { name: plan_key, in: query, description: "Entries about this plan (entity type plan).", schema: { type: string, maxLength: 40 } }
         - { name: q, in: query, description: "The admin's e-mail address, the action or the changes contain.", schema: { type: string, maxLength: 100 } }
         - { $ref: "#/components/parameters/PlatformFrom" }
@@ -9882,6 +9960,68 @@ paths:
               schema: { $ref: "#/components/schemas/MetaRateImportResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /platform/price-checks:
+    get:
+      operationId: getPlatformPriceChecks
+      tags: [platform]
+      summary: What the checks of the published prices found
+      description: >-
+        Meta's rate cards and the AI providers' price pages are read once a
+        day and compared with the price tables. A check never changes a price:
+        an admin applies AI prices here and imports Meta's card as CSV.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: The checks
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PriceChecksResponse" }
+        default: { $ref: "#/components/responses/Error" }
+  /platform/price-checks/run:
+    post:
+      operationId: runPlatformPriceChecks
+      tags: [platform]
+      summary: Read the pages now
+      description: >-
+        A page that cannot be read is reported in its `error`; the prices stay.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RunPriceChecksRequest" }
+      responses:
+        "200":
+          description: The checks
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PriceChecksResponse" }
+        default: { $ref: "#/components/responses/Error" }
+  /platform/price-checks/apply:
+    post:
+      operationId: applyPlatformPriceChanges
+      tags: [platform]
+      summary: Apply AI prices the check found
+      description: >-
+        Each becomes a price row valid from today, confirmed by the admin; all
+        or none. `PRICE_CHECK_CHANGED`: a price is no longer what the admin
+        saw. `PRICE_HELD`: it is held for review and `confirm_held` is not set.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ApplyPriceChangesRequest" }
+      responses:
+        "200":
+          description: The checks
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PriceChecksResponse" }
+        default: { $ref: "#/components/responses/Error" }
   /platform/ai-prices:
     get:
       operationId: listPlatformAIPrices
@@ -10050,9 +10190,8 @@ paths:
       tags: [platform]
       summary: The platform's runtime settings
       description: >-
-        Sign-up trial, fairness, media limits, branding, legal links and
-        feature flags, with the catalogue the admin panel lists. Server
-        secrets and infrastructure stay in the environment.
+        Sign-up trial, fairness, media limits, branding and legal
+        links. Server secrets and infrastructure stay in the environment.
       security: [{ platform: [] }]
       x-messora-host: platform
       responses:
@@ -10295,6 +10434,72 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PlatformPlanExtensionsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/limit-templates:
+    get:
+      operationId: listPlatformLimitTemplates
+      tags: [platform]
+      summary: The templates of company limits, by name
+      description: Reusable sets of `overrides` (setPlatformTenantPlan). A company keeps its own copy.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Templates
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformLimitTemplateListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createPlatformLimitTemplate
+      tags: [platform]
+      summary: Save limits as a template
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlatformLimitTemplateInput" }
+      responses:
+        "201":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformLimitTemplateResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/limit-templates/{limitTemplateId}:
+    parameters: [{ $ref: "#/components/parameters/LimitTemplateId" }]
+    put:
+      operationId: updatePlatformLimitTemplate
+      tags: [platform]
+      summary: Replace a template
+      description: Companies filled from it keep their limits.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlatformLimitTemplateInput" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformLimitTemplateResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deletePlatformLimitTemplate
+      tags: [platform]
+      summary: Delete a template
+      description: Companies filled from it keep their limits.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "204": { description: Deleted }
         default: { $ref: "#/components/responses/Error" }
 
   /platform/tenants/{tenantId}/plan:
@@ -11583,6 +11788,28 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PlatformBillingOverviewResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/billing/revenue:
+    get:
+      operationId: getPlatformRevenue
+      tags: [platform]
+      summary: Money received in a period against the one before, per currency
+      description: >-
+        From and to are days in Europe/Istanbul, both included; the last 30 days by default, two years at most.
+        The period before has the same number of days. The platform's own workspace does not count.
+        Payments in test mode do not count.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: What was asked for
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformRevenueResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   /platform/billing/subscriptions:
@@ -15774,6 +16001,53 @@ paths:
               schema: { $ref: "#/components/schemas/PlatformAccountDeletionListResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /platform/purges:
+    post:
+      operationId: createPlatformPurge
+      tags: [platform]
+      summary: Check or start the permanent purge of a company or an account
+      description: >-
+        Runs in the background; read it with getPlatformPurge. Without
+        `execute` it only counts what would be deleted. With it everything is
+        deleted for good: rows, files, search documents and, for an account,
+        its Sign in with Apple authorization. `confirm` is then required: the
+        company's address or the account's e-mail (`report.confirm` of the
+        check). The first company, active companies, companies with issued
+        invoices or received payments, platform admins and a company's only
+        owner are refused. Errors: 409 COMPANY_ACTIVE, PURGE_REFUSED or
+        PURGE_RUNNING.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreatePlatformPurgeRequest" }
+      responses:
+        "202":
+          description: Waiting for the worker
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformPurgeRunResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/purges/{purgeId}:
+    parameters:
+      - { name: purgeId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getPlatformPurge
+      tags: [platform]
+      summary: A purge or its check
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: The run
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformPurgeRunResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /platform/data-requests:
     get:
       operationId: listPlatformDataRequests
@@ -16148,6 +16422,11 @@ components:
       schema: { type: string, format: uuid }
     TransferId:
       name: transferId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    LimitTemplateId:
+      name: limitTemplateId
       in: path
       required: true
       schema: { type: string, format: uuid }
@@ -16800,6 +17079,63 @@ components:
       required: [data, meta]
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/PlatformAccountDeletion" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    PlatformPurgeKind:
+      type: string
+      enum: [company, account]
+    CreatePlatformPurgeRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, target_id]
+      properties:
+        kind: { $ref: "#/components/schemas/PlatformPurgeKind" }
+        target_id: { type: string, format: uuid }
+        execute: { type: boolean, default: false, description: "Delete; otherwise only count." }
+        include_accounts: { type: boolean, default: false, description: Also purge the accounts whose only company is this one. }
+        confirm: { type: string, maxLength: 254, description: The company's address or the account's e-mail (with `execute`). }
+    PlatformPurgeBlocker:
+      type: object
+      required: [code, count]
+      properties:
+        code:
+          type: string
+          enum: [first_company, company_active, issued_invoices, received_payments, platform_admin, sole_owner]
+        count: { type: integer, format: int64, description: Records that block; 0 when it is not about records. }
+    PlatformPurgeReport:
+      type: object
+      required: [tables, rows, file_count, file_bytes, accounts, sole_accounts, blockers]
+      properties:
+        tables:
+          type: object
+          description: Rows per table.
+          additionalProperties: { type: integer, format: int64 }
+        rows: { type: integer, format: int64 }
+        file_count: { type: integer, format: int64 }
+        file_bytes: { type: integer, format: int64 }
+        search_documents: { type: integer, format: int64, description: Absent without a search engine. }
+        accounts: { type: integer, format: int64, description: Accounts purged. }
+        sole_accounts: { type: integer, format: int64, description: Accounts whose only company is this one. }
+        blockers: { type: array, items: { $ref: "#/components/schemas/PlatformPurgeBlocker" } }
+        confirm: { type: string, description: What to type to confirm (a check only). }
+    PlatformPurgeRun:
+      type: object
+      required: [id, kind, execute, include_accounts, target_id, status, created_at, finished_at]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/PlatformPurgeKind" }
+        execute: { type: boolean }
+        include_accounts: { type: boolean }
+        target_id: { type: string, format: uuid }
+        status: { type: string, enum: [queued, running, completed, refused, failed] }
+        report: { $ref: "#/components/schemas/PlatformPurgeReport" }
+        error: { type: string }
+        created_at: { type: string, format: date-time }
+        finished_at: { type: [string, "null"], format: date-time }
+    PlatformPurgeRunResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/PlatformPurgeRun" }
         meta: { $ref: "#/components/schemas/Meta" }
     # ── Market (docs/EXTENSIONS.md) ──────────────────────────────────────────
     ExtensionKind:
@@ -22183,6 +22519,115 @@ components:
         confirmed_by: { type: [string, "null"], format: uuid }
         updated_at: { type: string, format: date-time }
 
+    PriceCheckSource:
+      type: string
+      enum: [meta, openai, anthropic, gemini]
+
+    PriceCheckStatus:
+      type: object
+      required: [url, last_checked_at, last_read_at, error, failing_since]
+      properties:
+        url: { type: string, description: The official page that is read. }
+        last_checked_at: { type: [string, "null"], format: date-time }
+        last_read_at: { type: [string, "null"], format: date-time, description: The last check that could read the page. }
+        error: { type: string, description: Why the last check failed; empty when it did not. }
+        failing_since: { type: [string, "null"], format: date-time }
+
+    PriceCheckCard:
+      type: object
+      required: [effective_from, upcoming, imported]
+      properties:
+        effective_from: { type: string, format: date }
+        upcoming: { type: boolean }
+        imported: { type: boolean, description: The price table has this card (or a later one). }
+
+    PriceCheckMeta:
+      type: object
+      required: [status, cards, last_updated_at]
+      properties:
+        status: { $ref: "#/components/schemas/PriceCheckStatus" }
+        cards: { type: array, items: { $ref: "#/components/schemas/PriceCheckCard" }, description: "Meta's cards, the one in force first." }
+        last_updated_at: { type: [string, "null"], format: date-time, description: The last CSV import. }
+
+    PriceCheckFigures:
+      type: object
+      description: US dollars per 1M tokens.
+      required: [currency, input, cached_input, cache_write_5m, cache_write_1h, output, thresholds]
+      properties:
+        currency: { type: string }
+        input: { type: string }
+        cached_input: { type: [string, "null"] }
+        cache_write_5m: { type: [string, "null"] }
+        cache_write_1h: { type: [string, "null"] }
+        output: { type: string }
+        thresholds: { type: array, items: { $ref: "#/components/schemas/AIPriceThreshold" } }
+
+    PriceCheckChange:
+      type: object
+      required: [model, change, current, next, held, digest]
+      properties:
+        model: { type: string }
+        change: { type: string, enum: [new, changed], description: "`new`: a model Messora may call has no price." }
+        current: { oneOf: [{ $ref: "#/components/schemas/PriceCheckFigures" }, { type: "null" }] }
+        next: { $ref: "#/components/schemas/PriceCheckFigures" }
+        held:
+          type: array
+          description: Why the change is held for review; empty when it is not.
+          items: { type: string, enum: [big_change, zero, output_below_input, cache_above_input, threshold_removed, currency] }
+        digest: { type: string, description: Names this change; send it back to apply it. }
+
+    PriceCheckProvider:
+      type: object
+      required: [provider_kind, status, last_updated_at, models_read, changes, unchecked]
+      properties:
+        provider_kind: { $ref: "#/components/schemas/AIProviderKind" }
+        status: { $ref: "#/components/schemas/PriceCheckStatus" }
+        last_updated_at: { type: [string, "null"], format: date-time, description: The last change of a price of this provider. }
+        models_read: { type: integer }
+        changes: { type: array, items: { $ref: "#/components/schemas/PriceCheckChange" } }
+        unchecked: { type: array, items: { type: string }, description: Models with a price here that the page does not list readably. }
+
+    PriceChecks:
+      type: object
+      required: [scheduled, meta, providers]
+      properties:
+        scheduled: { type: boolean, description: False where the daily check is off (PRICE_CHECKS). }
+        meta: { $ref: "#/components/schemas/PriceCheckMeta" }
+        providers: { type: array, items: { $ref: "#/components/schemas/PriceCheckProvider" } }
+
+    PriceChecksResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PriceChecks" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    RunPriceChecksRequest:
+      type: object
+      additionalProperties: false
+      required: [sources]
+      properties:
+        sources: { type: array, minItems: 1, maxItems: 4, items: { $ref: "#/components/schemas/PriceCheckSource" } }
+
+    ApplyPriceChangesRequest:
+      type: object
+      additionalProperties: false
+      required: [changes]
+      properties:
+        changes:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items: { $ref: "#/components/schemas/PriceChangeChoice" }
+
+    PriceChangeChoice:
+      type: object
+      additionalProperties: false
+      required: [provider_kind, model, digest]
+      properties:
+        provider_kind: { $ref: "#/components/schemas/AIProviderKind" }
+        model: { type: string, minLength: 1, maxLength: 200 }
+        digest: { type: string, minLength: 1, maxLength: 64 }
+        confirm_held: { type: boolean, description: The admin reviewed a change that is held. }
+
     CreateAIPriceRequest:
       type: object
       additionalProperties: false
@@ -26909,6 +27354,91 @@ components:
         amount: { type: string, description: "Payments: the amount in `currency`." }
         currency: { $ref: "#/components/schemas/BillingCurrency" }
         ref_id: { type: string, format: uuid, description: "The record (ticket, request, proforma, company)." }
+    PlatformActivity:
+      type: object
+      required: [from, to, previous_from, previous_to, metrics, series, previous_series]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        previous_from: { type: string, format: date }
+        previous_to: { type: string, format: date }
+        metrics: { $ref: "#/components/schemas/PlatformOverviewMetrics" }
+        series:
+          type: array
+          items: { $ref: "#/components/schemas/PlatformOverviewDay" }
+          description: One entry per day of the period, the oldest first.
+        previous_series:
+          type: array
+          items: { $ref: "#/components/schemas/PlatformOverviewDay" }
+          description: The same number of days before, the oldest first.
+    PlatformTopCompany:
+      type: object
+      required: [tenant, messages]
+      properties:
+        tenant: { $ref: "#/components/schemas/TenantRef" }
+        messages: { $ref: "#/components/schemas/PlatformMetric" }
+    PlatformRevenue:
+      type: object
+      required: [from, to, previous_from, previous_to, currencies]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        previous_from: { type: string, format: date }
+        previous_to: { type: string, format: date }
+        currencies:
+          type: array
+          items: { $ref: "#/components/schemas/PlatformRevenueCurrency" }
+          description: Dollars first, always; TRY only when any came in or went back. Never added together.
+    PlatformRevenueCurrency:
+      type: object
+      required: [currency, collected, previous_collected, refunded, previous_refunded, payments, companies, sources, kinds, top_companies]
+      properties:
+        currency: { $ref: "#/components/schemas/BillingCurrency" }
+        collected: { type: string, description: "Received by card and transfer, tax included, refunds not deducted." }
+        previous_collected: { type: string }
+        refunded: { type: string, description: Card refunds made in the period. }
+        previous_refunded: { type: string }
+        payments: { $ref: "#/components/schemas/PlatformMetric" }
+        companies: { $ref: "#/components/schemas/PlatformMetric" }
+        sources: { type: array, items: { $ref: "#/components/schemas/PlatformRevenueShare" }, description: "By way of payment (card, transfer), the largest first." }
+        kinds: { type: array, items: { $ref: "#/components/schemas/PlatformRevenueShare" }, description: "By what was paid for (a proforma's kind), the largest first." }
+        top_companies: { type: array, items: { $ref: "#/components/schemas/PlatformRevenueCompany" } }
+    PlatformRevenueShare:
+      type: object
+      required: [key, amount, previous_amount, payments]
+      properties:
+        key: { type: string }
+        amount: { type: string }
+        previous_amount: { type: string }
+        payments: { type: integer, format: int64 }
+    PlatformRevenueCompany:
+      type: object
+      required: [tenant, amount, previous_amount, payments]
+      properties:
+        tenant: { $ref: "#/components/schemas/TenantRef" }
+        amount: { type: string }
+        previous_amount: { type: string }
+        payments: { type: integer, format: int64 }
+    PlatformAttentionResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { type: array, items: { $ref: "#/components/schemas/PlatformAttention" } }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformRecentEventsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { type: array, items: { $ref: "#/components/schemas/PlatformRecentEvent" } }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformActivityResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformActivity" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformTopCompaniesResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { type: array, items: { $ref: "#/components/schemas/PlatformTopCompany" } }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformRevenueResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformRevenue" }, meta: { $ref: "#/components/schemas/Meta" } }
     PlatformActivityDay:
       type: object
       required: [date, inbound, outbound, failed]
@@ -27483,14 +28013,23 @@ components:
     GrantPlatformAdminRequest:
       type: object
       additionalProperties: false
-      required: [email, code]
+      required: [email, reason, code]
       properties:
         email: { $ref: "#/components/schemas/Email" }
+        reason: { type: string, minLength: 3, maxLength: 500, description: Why; recorded in the platform audit log. }
+        code: { type: string, pattern: '^\d{6}$', description: A current code from the acting admin's authenticator app. }
+
+    RevokePlatformAdminRequest:
+      type: object
+      additionalProperties: false
+      required: [reason, code]
+      properties:
+        reason: { type: string, minLength: 3, maxLength: 500, description: Why; recorded in the platform audit log. }
         code: { type: string, pattern: '^\d{6}$', description: A current code from the acting admin's authenticator app. }
 
     PlatformUserDetail:
       type: object
-      required: [user, memberships]
+      required: [user, memberships, sign_in, sessions, devices, tickets]
       properties:
         user: { $ref: "#/components/schemas/PlatformUser" }
         account_deletion:
@@ -27500,12 +28039,73 @@ components:
           type: array
           items:
             type: object
-            required: [tenant, role, status, created_at]
+            required: [tenant, tenant_status, role, status, created_at]
             properties:
               tenant: { $ref: "#/components/schemas/TenantRef" }
+              tenant_status: { type: string, enum: [active, suspended, deleted] }
               role: { type: string }
               status: { type: string, enum: [active, disabled] }
               created_at: { type: string, format: date-time }
+        sign_in: { $ref: "#/components/schemas/PlatformUserSignIn" }
+        sessions:
+          type: array
+          description: "The person's open sessions, last used first (at most 20); support sessions are left out."
+          items: { $ref: "#/components/schemas/PlatformUserSession" }
+        devices:
+          type: array
+          description: "Phones and tablets with the mobile app, last used first (at most 20)."
+          items: { $ref: "#/components/schemas/PlatformUserDevice" }
+        tickets:
+          type: array
+          description: "Support tickets the person opened, newest first (at most 10)."
+          items: { $ref: "#/components/schemas/PlatformUserTicket" }
+
+    PlatformUserSignIn:
+      type: object
+      required: [passkeys, providers]
+      properties:
+        passkeys: { type: integer, format: int64 }
+        providers:
+          type: array
+          description: Linked sign-in providers.
+          items:
+            type: object
+            required: [provider, created_at, last_used_at]
+            properties:
+              provider: { type: string, description: "google, microsoft, apple or facebook." }
+              created_at: { type: string, format: date-time }
+              last_used_at: { type: [string, "null"], format: date-time }
+    PlatformUserSession:
+      type: object
+      required: [id, tenant, mobile, user_agent, ip, created_at, last_seen_at]
+      properties:
+        id: { type: string, format: uuid }
+        tenant: { $ref: "#/components/schemas/TenantRef" }
+        mobile: { type: boolean, description: A session of the mobile app. }
+        user_agent: { type: [string, "null"] }
+        ip: { type: [string, "null"] }
+        created_at: { type: string, format: date-time }
+        last_seen_at: { type: string, format: date-time }
+    PlatformUserDevice:
+      type: object
+      required: [id, tenant, platform, name, os_version, app_version, last_seen_at]
+      properties:
+        id: { type: string, format: uuid }
+        tenant: { $ref: "#/components/schemas/TenantRef" }
+        platform: { type: string }
+        name: { type: string }
+        os_version: { type: string }
+        app_version: { type: string }
+        last_seen_at: { type: string, format: date-time }
+    PlatformUserTicket:
+      type: object
+      required: [id, number, subject, status, last_activity_at]
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: string }
+        subject: { type: string }
+        status: { type: string }
+        last_activity_at: { type: string, format: date-time }
 
     PlatformSettings:
       type: object
@@ -28197,25 +28797,13 @@ components:
         kvkk_url: { type: string, maxLength: 500, description: The KVKK disclosure shown to people in Türkiye; empty hides the link. }
     PlatformRuntimeSettings:
       type: object
-      required: [signup, fairness, media, branding, legal, flags, catalogue]
+      required: [signup, fairness, media, branding, legal]
       properties:
         signup: { $ref: "#/components/schemas/PlatformSignupSettings" }
         fairness: { $ref: "#/components/schemas/PlatformFairnessSettings" }
         media: { $ref: "#/components/schemas/PlatformMediaSettings" }
         branding: { $ref: "#/components/schemas/PlatformBrandingSettings" }
         legal: { $ref: "#/components/schemas/PlatformLegalSettings" }
-        flags: { type: object, additionalProperties: { type: boolean }, description: "Feature flag key → on." }
-        catalogue:
-          type: object
-          required: [flags]
-          properties:
-            flags:
-              type: array
-              items:
-                type: object
-                required: [key]
-                properties:
-                  key: { type: string }
     PlatformRuntimeSettingsResponse:
       type: object
       required: [data, meta]
@@ -28230,7 +28818,6 @@ components:
         media: { $ref: "#/components/schemas/PlatformMediaSettings" }
         branding: { $ref: "#/components/schemas/PlatformBrandingSettings" }
         legal: { $ref: "#/components/schemas/PlatformLegalSettings" }
-        flags: { type: object, additionalProperties: { type: boolean } }
 
     PlatformEntitlementCatalogue:
       type: object
@@ -28430,6 +29017,32 @@ components:
           type: object
           description: 'Limits (PlanLimitsInput keys) and a "features" object (PlanFeaturesInput) of this company only.'
           additionalProperties: true
+
+    PlatformLimitTemplate:
+      type: object
+      required: [id, name, overrides, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        overrides: { type: object, additionalProperties: true, description: The same shape as SetTenantPlanRequest.overrides. }
+        updated_at: { type: string, format: date-time }
+    PlatformLimitTemplateInput:
+      type: object
+      additionalProperties: false
+      required: [name, overrides]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        overrides: { type: object, minProperties: 1, additionalProperties: true }
+    PlatformLimitTemplateResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformLimitTemplate" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformLimitTemplateListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PlatformLimitTemplate" } }
+        meta: { $ref: "#/components/schemas/Meta" }
 
     PlatformAIProvider:
       allOf:
@@ -31380,7 +31993,7 @@ components:
     AlertEventKind:
       type: string
       enum: [component_down, component_degraded, component_recovered, certificate_expiring, backup_stale, disk_low,
-             queue_backlog, failed_jobs_spike, payment_callback_failed, error_new, support_sla_due]
+             queue_backlog, failed_jobs_spike, payment_callback_failed, error_new, support_sla_due, price_check]
 
     AlertSeverity:
       type: string

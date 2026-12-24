@@ -193,7 +193,7 @@ export function SignInSettingsForm({
                 router.refresh();
         });
     return (
-        <div className="grid max-w-4xl gap-6">
+        <div className="grid gap-6">
             <Card>
                 <CardContent className="flex items-start justify-between gap-4">
                     <div className="space-y-1">

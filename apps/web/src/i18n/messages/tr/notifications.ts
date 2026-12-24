@@ -193,6 +193,12 @@ const notifications: Messages['notifications'] = {
         clearToken: 'Erişim anahtarını kaldır',
         saved: 'Mobil bildirim ayarları kaydedildi.',
     },
+    platformPage: {
+        nav: 'Bildirim ve e-posta',
+        title: 'Bildirim ayarları',
+        description:
+            'Messora’nın insanlara ulaştığı üç yol: e-posta, tarayıcı ve mobil uygulama.',
+    },
 };
 
 export default notifications;

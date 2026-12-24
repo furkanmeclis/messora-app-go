@@ -108,3 +108,35 @@ LIMIT 100;
 
 -- name: MarkDataRequestAlerted :exec
 UPDATE data_requests SET alerted_at = now() WHERE id = @id;
+
+-- name: InsertPurgeRun :one
+INSERT INTO purge_runs (kind, execute, include_accounts, target_id, requested_by)
+VALUES (@kind, @execute, @include_accounts, @target_id, @requested_by)
+RETURNING *;
+
+-- name: GetPurgeRun :one
+SELECT * FROM purge_runs WHERE id = $1;
+
+-- name: PurgeTargetStatus :one
+-- What a request to purge a company is checked against before the worker
+-- takes it; confirm is what the admin types.
+SELECT t.status, coalesce((SELECT d.hostname FROM tenant_domains d WHERE d.tenant_id = t.id AND d.is_primary), t.slug)::text AS confirm
+FROM tenants t WHERE t.id = $1;
+
+-- name: ClaimPurgeRun :one
+UPDATE purge_runs SET status = 'running', started_at = now() WHERE id = $1 AND status = 'queued'
+RETURNING *;
+
+-- name: FinishPurgeRun :exec
+UPDATE purge_runs SET status = @status, report = @report, error = @error, finished_at = now() WHERE id = @id;
+
+-- name: QueuedPurgeRuns :many
+SELECT id FROM purge_runs WHERE status = 'queued' ORDER BY created_at LIMIT 20;
+
+-- name: FailLostPurgeRuns :execrows
+UPDATE purge_runs SET status = 'failed', error = 'The job did not finish; start it again.', finished_at = now()
+WHERE status = 'running' AND started_at < @before;
+
+-- name: DeleteOldPurgeChecks :exec
+-- A check names its target in the report; it is of no use after a day.
+DELETE FROM purge_runs WHERE NOT execute AND created_at < @before;

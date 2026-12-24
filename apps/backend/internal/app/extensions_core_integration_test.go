@@ -266,16 +266,7 @@ func newMarketCase(t *testing.T) marketCase {
 	h := newHarness(t)
 	h.setPlan(h.tenantID, "growth", "")
 	m := marketCase{h: h, tok: h.ownerSession("market-owner@messora.test", "Market Owner")}
-	m.switches(true, true)
 	return m
-}
-
-// switches sets the platform switches the MCP built-ins and the assistant
-// need (off by default: the Market hides them, preflight F-18).
-func (m marketCase) switches(mcp, assistant bool) {
-	m.h.t.Helper()
-	m.h.expect(m.h.adminDo(call{method: "PATCH", path: "/runtime-settings", body: map[string]any{
-		"flags": map[string]any{"mcp_server": mcp, "ai_assistant": assistant}}}), 200, "")
 }
 
 // rule sets plan's matrix cell for key and drops every cached plan.
@@ -523,27 +514,14 @@ func TestInstallInvalidatesPlan(t *testing.T) {
 	}
 }
 
-// A built-in whose platform switch is off is not in the Market: MCP and
-// its packs need mcp_server, the assistant also ai_assistant.
-func TestMarketHidesBuiltinsBehindSwitches(t *testing.T) {
+// No platform switch hides a built-in: MCP, its packs and the assistant are
+// in every workspace's Market.
+func TestMarketListsEveryBuiltin(t *testing.T) {
 	m := newMarketCase(t)
-	m.switches(false, false)
-	for _, k := range []string{"mcp", "mcp-contacts", "ai-assistant"} {
-		if m.listed(k) != nil {
-			t.Fatalf("%s listed with the switches off", k)
+	for _, k := range []string{"mcp", "mcp-inbox", "ai-assistant", "public-api", "webhooks"} {
+		if m.listed(k) == nil {
+			t.Fatalf("%s is not listed", k)
 		}
-	}
-	if m.listed("public-api") == nil || m.listed("webhooks") == nil {
-		t.Fatal("built-ins without a switch are hidden")
-	}
-	m.h.expect(m.h.do(call{method: "GET", path: "/api/v1/extensions/mcp", token: m.tok}), 404, "")
-	m.switches(true, false)
-	if m.listed("mcp") == nil || m.listed("mcp-inbox") == nil || m.listed("ai-assistant") != nil {
-		t.Fatal("mcp_server on, ai_assistant off")
-	}
-	m.switches(true, true)
-	if m.listed("ai-assistant") == nil {
-		t.Fatal("both switches on")
 	}
 }
 

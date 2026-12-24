@@ -15,6 +15,7 @@ import {
     rangeQuery,
     reasonKey,
     shortUrl,
+    tagSetup,
     type PixelForm,
 } from './google.ts';
 
@@ -166,4 +167,46 @@ test('exportState: the switch closes the download', () => {
     assert.equal(exportState(false, 0), 'off');
     assert.equal(exportState(true, 0), 'empty');
     assert.equal(exportState(true, 3), 'ready');
+});
+
+test('the tag setup: a tag that can run, published, and the blocked ones', () => {
+    const tag = (name: string, type: string, more = {}) => ({
+        id: name,
+        name,
+        type,
+        url: '',
+        paused: false,
+        triggers: [],
+        change: 'none' as const,
+        ...more,
+    });
+    const setup = (tags: ReturnType<typeof tag>[], more = {}) =>
+        tagSetup({
+            tags,
+            changes: [],
+            conflicts: 0,
+            live_version: { id: '1', name: '' },
+            ...more,
+        });
+    assert.deepEqual(setup([]), {
+        hasTag: false,
+        published: false,
+        blocked: [],
+    });
+    // The website runs its own GA4 tag: the container's does nothing there.
+    assert.deepEqual(setup([tag('GA4', 'gaawe')]), {
+        hasTag: false,
+        published: false,
+        blocked: ['GA4'],
+    });
+    assert.equal(setup([tag('Meta', 'html')]).published, true);
+    assert.equal(setup([tag('Meta', 'html', { paused: true })]).hasTag, false);
+    assert.equal(
+        setup([tag('Meta', 'html')], { conflicts: 1 }).published,
+        false,
+    );
+    assert.equal(
+        setup([tag('Meta', 'html')], { live_version: undefined }).published,
+        false,
+    );
 });

@@ -5867,6 +5867,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/overview/attention': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What waits for the platform's team, the most urgent first */
+        get: operations['getPlatformAttention'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/overview/recent': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The latest events across companies */
+        get: operations['listPlatformRecentEvents'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/overview/activity': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sign-ups, money received and messages per day against the period before
+         * @description From and to are days in Europe/Istanbul, both included; the last 30 days by default, two years at most. The period before has the same number of days. The platform's own workspace does not count.
+         */
+        get: operations['getPlatformActivity'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/overview/top-companies': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The companies with the most messages of a period
+         * @description From and to are days in Europe/Istanbul, both included; the last 30 days by default, two years at most. The period before has the same number of days. The platform's own workspace does not count.
+         */
+        get: operations['listPlatformTopCompanies'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/tenants': {
         parameters: {
             query?: never;
@@ -6155,7 +6229,10 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Remove a custom domain */
+        /**
+         * Remove an address of a company
+         * @description A custom domain or the company's own sub-domain (turned on again with setPlatformTenantSubdomain). When it was the main address another verified one takes over. The first company's main address is refused (409 DOMAIN_REQUIRED).
+         */
         delete: operations['deletePlatformDomain'];
         options?: never;
         head?: never;
@@ -6472,6 +6549,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/price-checks': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the checks of the published prices found
+         * @description Meta's rate cards and the AI providers' price pages are read once a day and compared with the price tables. A check never changes a price: an admin applies AI prices here and imports Meta's card as CSV.
+         */
+        get: operations['getPlatformPriceChecks'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/price-checks/run': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read the pages now
+         * @description A page that cannot be read is reported in its `error`; the prices stay.
+         */
+        post: operations['runPlatformPriceChecks'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/price-checks/apply': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply AI prices the check found
+         * @description Each becomes a price row valid from today, confirmed by the admin; all or none. `PRICE_CHECK_CHANGED`: a price is no longer what the admin saw. `PRICE_HELD`: it is held for review and `confirm_held` is not set.
+         */
+        post: operations['applyPlatformPriceChanges'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/ai-prices': {
         parameters: {
             query?: never;
@@ -6586,7 +6723,7 @@ export interface paths {
         };
         /**
          * The platform's runtime settings
-         * @description Sign-up trial, fairness, media limits, branding, legal links and feature flags, with the catalogue the admin panel lists. Server secrets and infrastructure stay in the environment.
+         * @description Sign-up trial, fairness, media limits, branding and legal links. Server secrets and infrastructure stay in the environment.
          */
         get: operations['getPlatformRuntimeSettings'];
         put?: never;
@@ -6782,6 +6919,53 @@ export interface paths {
          * @description Sets what the plan offers of each named extension: included, purchasable or hidden. Cells left out keep their value. An extension cannot be included where an extension it requires is hidden (422). Taking an extension out of the plan (included → purchasable or hidden) never applies mid-period: every company on the plan with the extension installed gets a `grace` right until its period ends (the later of the paid period's end and a past-due company's grace, or the end of Messora's trial); without a period it applies at once; `grace` counts both. A purchasable cell on a free extension (no price) reads as included. Answers the whole row as the GET does. Applies to every company within 30 seconds (at once on this replica); recorded in the platform audit log.
          */
         patch: operations['updatePlatformPlanExtensions'];
+        trace?: never;
+    };
+    '/platform/limit-templates': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The templates of company limits, by name
+         * @description Reusable sets of `overrides` (setPlatformTenantPlan). A company keeps its own copy.
+         */
+        get: operations['listPlatformLimitTemplates'];
+        put?: never;
+        /** Save limits as a template */
+        post: operations['createPlatformLimitTemplate'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/limit-templates/{limitTemplateId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                limitTemplateId: components['parameters']['LimitTemplateId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace a template
+         * @description Companies filled from it keep their limits.
+         */
+        put: operations['updatePlatformLimitTemplate'];
+        post?: never;
+        /**
+         * Delete a template
+         * @description Companies filled from it keep their limits.
+         */
+        delete: operations['deletePlatformLimitTemplate'];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     '/platform/tenants/{tenantId}/plan': {
@@ -7829,6 +8013,26 @@ export interface paths {
         };
         /** Recurring revenue, collections and what waits for a match */
         get: operations['getPlatformBillingOverview'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/revenue': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Money received in a period against the one before, per currency
+         * @description From and to are days in Europe/Istanbul, both included; the last 30 days by default, two years at most. The period before has the same number of days. The platform's own workspace does not count. Payments in test mode do not count.
+         */
+        get: operations['getPlatformRevenue'];
         put?: never;
         post?: never;
         delete?: never;
@@ -10874,6 +11078,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/purges': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check or start the permanent purge of a company or an account
+         * @description Runs in the background; read it with getPlatformPurge. Without `execute` it only counts what would be deleted. With it everything is deleted for good: rows, files, search documents and, for an account, its Sign in with Apple authorization. `confirm` is then required: the company's address or the account's e-mail (`report.confirm` of the check). The first company, active companies, companies with issued invoices or received payments, platform admins and a company's only owner are refused. Errors: 409 COMPANY_ACTIVE, PURGE_REFUSED or PURGE_RUNNING.
+         */
+        post: operations['createPlatformPurge'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/purges/{purgeId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purgeId: string;
+            };
+            cookie?: never;
+        };
+        /** A purge or its check */
+        get: operations['getPlatformPurge'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/data-requests': {
         parameters: {
             query?: never;
@@ -11376,6 +11619,91 @@ export interface components {
         };
         PlatformAccountDeletionListResponse: {
             data: components['schemas']['PlatformAccountDeletion'][];
+            meta: components['schemas']['Meta'];
+        };
+        /** @enum {string} */
+        PlatformPurgeKind: 'company' | 'account';
+        CreatePlatformPurgeRequest: {
+            kind: components['schemas']['PlatformPurgeKind'];
+            /** Format: uuid */
+            target_id: string;
+            /**
+             * @description Delete; otherwise only count.
+             * @default false
+             */
+            execute: boolean;
+            /**
+             * @description Also purge the accounts whose only company is this one.
+             * @default false
+             */
+            include_accounts: boolean;
+            /** @description The company's address or the account's e-mail (with `execute`). */
+            confirm?: string;
+        };
+        PlatformPurgeBlocker: {
+            /** @enum {string} */
+            code:
+                | 'first_company'
+                | 'company_active'
+                | 'issued_invoices'
+                | 'received_payments'
+                | 'platform_admin'
+                | 'sole_owner';
+            /**
+             * Format: int64
+             * @description Records that block; 0 when it is not about records.
+             */
+            count: number;
+        };
+        PlatformPurgeReport: {
+            /** @description Rows per table. */
+            tables: {
+                [key: string]: number;
+            };
+            /** Format: int64 */
+            rows: number;
+            /** Format: int64 */
+            file_count: number;
+            /** Format: int64 */
+            file_bytes: number;
+            /**
+             * Format: int64
+             * @description Absent without a search engine.
+             */
+            search_documents?: number;
+            /**
+             * Format: int64
+             * @description Accounts purged.
+             */
+            accounts: number;
+            /**
+             * Format: int64
+             * @description Accounts whose only company is this one.
+             */
+            sole_accounts: number;
+            blockers: components['schemas']['PlatformPurgeBlocker'][];
+            /** @description What to type to confirm (a check only). */
+            confirm?: string;
+        };
+        PlatformPurgeRun: {
+            /** Format: uuid */
+            id: string;
+            kind: components['schemas']['PlatformPurgeKind'];
+            execute: boolean;
+            include_accounts: boolean;
+            /** Format: uuid */
+            target_id: string;
+            /** @enum {string} */
+            status: 'queued' | 'running' | 'completed' | 'refused' | 'failed';
+            report?: components['schemas']['PlatformPurgeReport'];
+            error?: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+        };
+        PlatformPurgeRunResponse: {
+            data: components['schemas']['PlatformPurgeRun'];
             meta: components['schemas']['Meta'];
         };
         /**
@@ -17657,6 +17985,107 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
+        /** @enum {string} */
+        PriceCheckSource: 'meta' | 'openai' | 'anthropic' | 'gemini';
+        PriceCheckStatus: {
+            /** @description The official page that is read. */
+            url: string;
+            /** Format: date-time */
+            last_checked_at: string | null;
+            /**
+             * Format: date-time
+             * @description The last check that could read the page.
+             */
+            last_read_at: string | null;
+            /** @description Why the last check failed; empty when it did not. */
+            error: string;
+            /** Format: date-time */
+            failing_since: string | null;
+        };
+        PriceCheckCard: {
+            /** Format: date */
+            effective_from: string;
+            upcoming: boolean;
+            /** @description The price table has this card (or a later one). */
+            imported: boolean;
+        };
+        PriceCheckMeta: {
+            status: components['schemas']['PriceCheckStatus'];
+            /** @description Meta's cards, the one in force first. */
+            cards: components['schemas']['PriceCheckCard'][];
+            /**
+             * Format: date-time
+             * @description The last CSV import.
+             */
+            last_updated_at: string | null;
+        };
+        /** @description US dollars per 1M tokens. */
+        PriceCheckFigures: {
+            currency: string;
+            input: string;
+            cached_input: string | null;
+            cache_write_5m: string | null;
+            cache_write_1h: string | null;
+            output: string;
+            thresholds: components['schemas']['AIPriceThreshold'][];
+        };
+        PriceCheckChange: {
+            model: string;
+            /**
+             * @description `new`: a model Messora may call has no price.
+             * @enum {string}
+             */
+            change: 'new' | 'changed';
+            current: components['schemas']['PriceCheckFigures'] | null;
+            next: components['schemas']['PriceCheckFigures'];
+            /** @description Why the change is held for review; empty when it is not. */
+            held: (
+                | 'big_change'
+                | 'zero'
+                | 'output_below_input'
+                | 'cache_above_input'
+                | 'threshold_removed'
+                | 'currency'
+            )[];
+            /** @description Names this change; send it back to apply it. */
+            digest: string;
+        };
+        PriceCheckProvider: {
+            provider_kind: components['schemas']['AIProviderKind'];
+            status: components['schemas']['PriceCheckStatus'];
+            /**
+             * Format: date-time
+             * @description The last change of a price of this provider.
+             */
+            last_updated_at: string | null;
+            models_read: number;
+            changes: components['schemas']['PriceCheckChange'][];
+            /** @description Models with a price here that the page does not list readably. */
+            unchecked: string[];
+        };
+        PriceChecks: {
+            /** @description False where the daily check is off (PRICE_CHECKS). */
+            scheduled: boolean;
+            meta: components['schemas']['PriceCheckMeta'];
+            providers: components['schemas']['PriceCheckProvider'][];
+        };
+        PriceChecksResponse: {
+            data: components['schemas']['PriceChecks'];
+            meta: components['schemas']['Meta'];
+        };
+        RunPriceChecksRequest: {
+            sources: components['schemas']['PriceCheckSource'][];
+        };
+        ApplyPriceChangesRequest: {
+            changes: components['schemas']['PriceChangeChoice'][];
+        };
+        PriceChangeChoice: {
+            provider_kind: components['schemas']['AIProviderKind'];
+            model: string;
+            digest: string;
+            /** @description The admin reviewed a change that is held. */
+            confirm_held?: boolean;
+        };
         CreateAIPriceRequest: {
             provider_kind: components['schemas']['AIProviderKind'];
             model_pattern: string;
@@ -23200,6 +23629,87 @@ export interface components {
              */
             ref_id: string;
         };
+        PlatformActivity: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: date */
+            previous_from: string;
+            /** Format: date */
+            previous_to: string;
+            metrics: components['schemas']['PlatformOverviewMetrics'];
+            /** @description One entry per day of the period, the oldest first. */
+            series: components['schemas']['PlatformOverviewDay'][];
+            /** @description The same number of days before, the oldest first. */
+            previous_series: components['schemas']['PlatformOverviewDay'][];
+        };
+        PlatformTopCompany: {
+            tenant: components['schemas']['TenantRef'];
+            messages: components['schemas']['PlatformMetric'];
+        };
+        PlatformRevenue: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: date */
+            previous_from: string;
+            /** Format: date */
+            previous_to: string;
+            /** @description Dollars first, always; TRY only when any came in or went back. Never added together. */
+            currencies: components['schemas']['PlatformRevenueCurrency'][];
+        };
+        PlatformRevenueCurrency: {
+            currency: components['schemas']['BillingCurrency'];
+            /** @description Received by card and transfer, tax included, refunds not deducted. */
+            collected: string;
+            previous_collected: string;
+            /** @description Card refunds made in the period. */
+            refunded: string;
+            previous_refunded: string;
+            payments: components['schemas']['PlatformMetric'];
+            companies: components['schemas']['PlatformMetric'];
+            /** @description By way of payment (card, transfer), the largest first. */
+            sources: components['schemas']['PlatformRevenueShare'][];
+            /** @description By what was paid for (a proforma's kind), the largest first. */
+            kinds: components['schemas']['PlatformRevenueShare'][];
+            top_companies: components['schemas']['PlatformRevenueCompany'][];
+        };
+        PlatformRevenueShare: {
+            key: string;
+            amount: string;
+            previous_amount: string;
+            /** Format: int64 */
+            payments: number;
+        };
+        PlatformRevenueCompany: {
+            tenant: components['schemas']['TenantRef'];
+            amount: string;
+            previous_amount: string;
+            /** Format: int64 */
+            payments: number;
+        };
+        PlatformAttentionResponse: {
+            data: components['schemas']['PlatformAttention'][];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformRecentEventsResponse: {
+            data: components['schemas']['PlatformRecentEvent'][];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformActivityResponse: {
+            data: components['schemas']['PlatformActivity'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformTopCompaniesResponse: {
+            data: components['schemas']['PlatformTopCompany'][];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformRevenueResponse: {
+            data: components['schemas']['PlatformRevenue'];
+            meta: components['schemas']['Meta'];
+        };
         PlatformActivityDay: {
             /** Format: date */
             date: string;
@@ -23781,6 +24291,14 @@ export interface components {
         };
         GrantPlatformAdminRequest: {
             email: components['schemas']['Email'];
+            /** @description Why; recorded in the platform audit log. */
+            reason: string;
+            /** @description A current code from the acting admin's authenticator app. */
+            code: string;
+        };
+        RevokePlatformAdminRequest: {
+            /** @description Why; recorded in the platform audit log. */
+            reason: string;
             /** @description A current code from the acting admin's authenticator app. */
             code: string;
         };
@@ -23790,12 +24308,67 @@ export interface components {
             account_deletion?: components['schemas']['AccountDeletion'] | null;
             memberships: {
                 tenant: components['schemas']['TenantRef'];
+                /** @enum {string} */
+                tenant_status: 'active' | 'suspended' | 'deleted';
                 role: string;
                 /** @enum {string} */
                 status: 'active' | 'disabled';
                 /** Format: date-time */
                 created_at: string;
             }[];
+            sign_in: components['schemas']['PlatformUserSignIn'];
+            /** @description The person's open sessions, last used first (at most 20); support sessions are left out. */
+            sessions: components['schemas']['PlatformUserSession'][];
+            /** @description Phones and tablets with the mobile app, last used first (at most 20). */
+            devices: components['schemas']['PlatformUserDevice'][];
+            /** @description Support tickets the person opened, newest first (at most 10). */
+            tickets: components['schemas']['PlatformUserTicket'][];
+        };
+        PlatformUserSignIn: {
+            /** Format: int64 */
+            passkeys: number;
+            /** @description Linked sign-in providers. */
+            providers: {
+                /** @description google, microsoft, apple or facebook. */
+                provider: string;
+                /** Format: date-time */
+                created_at: string;
+                /** Format: date-time */
+                last_used_at: string | null;
+            }[];
+        };
+        PlatformUserSession: {
+            /** Format: uuid */
+            id: string;
+            tenant: components['schemas']['TenantRef'];
+            /** @description A session of the mobile app. */
+            mobile: boolean;
+            user_agent: string | null;
+            ip: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_seen_at: string;
+        };
+        PlatformUserDevice: {
+            /** Format: uuid */
+            id: string;
+            tenant: components['schemas']['TenantRef'];
+            platform: string;
+            name: string;
+            os_version: string;
+            app_version: string;
+            /** Format: date-time */
+            last_seen_at: string;
+        };
+        PlatformUserTicket: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            subject: string;
+            status: string;
+            /** Format: date-time */
+            last_activity_at: string;
         };
         PlatformSettings: {
             signup_enabled: boolean;
@@ -24728,15 +25301,6 @@ export interface components {
             media: components['schemas']['PlatformMediaSettings'];
             branding: components['schemas']['PlatformBrandingSettings'];
             legal: components['schemas']['PlatformLegalSettings'];
-            /** @description Feature flag key → on. */
-            flags: {
-                [key: string]: boolean;
-            };
-            catalogue: {
-                flags: {
-                    key: string;
-                }[];
-            };
         };
         PlatformRuntimeSettingsResponse: {
             data: components['schemas']['PlatformRuntimeSettings'];
@@ -24748,9 +25312,6 @@ export interface components {
             media?: components['schemas']['PlatformMediaSettings'];
             branding?: components['schemas']['PlatformBrandingSettings'];
             legal?: components['schemas']['PlatformLegalSettings'];
-            flags?: {
-                [key: string]: boolean;
-            };
         };
         PlatformEntitlementCatalogue: {
             features: {
@@ -24951,6 +25512,31 @@ export interface components {
             overrides?: {
                 [key: string]: unknown;
             };
+        };
+        PlatformLimitTemplate: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description The same shape as SetTenantPlanRequest.overrides. */
+            overrides: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            updated_at: string;
+        };
+        PlatformLimitTemplateInput: {
+            name: string;
+            overrides: {
+                [key: string]: unknown;
+            };
+        };
+        PlatformLimitTemplateResponse: {
+            data: components['schemas']['PlatformLimitTemplate'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformLimitTemplateListResponse: {
+            data: components['schemas']['PlatformLimitTemplate'][];
+            meta: components['schemas']['Meta'];
         };
         PlatformAIProvider: components['schemas']['AIProvider'] & {
             /** Format: int64 */
@@ -27850,7 +28436,8 @@ export interface components {
             | 'failed_jobs_spike'
             | 'payment_callback_failed'
             | 'error_new'
-            | 'support_sla_due';
+            | 'support_sla_due'
+            | 'price_check';
         /**
          * @description Only `critical` alerts are sent during the quiet hours.
          * @enum {string}
@@ -29380,6 +29967,7 @@ export interface components {
         ProformaId: string;
         InvoiceId: string;
         TransferId: string;
+        LimitTemplateId: string;
         TenantId: string;
         DomainId: string;
         IncidentId: string;
@@ -39555,6 +40143,96 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    getPlatformAttention: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What was asked for */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformAttentionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformRecentEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What was asked for */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformRecentEventsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformActivity: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What was asked for */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformActivityResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformTopCompanies: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What was asked for */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformTopCompaniesResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
     listPlatformTenants: {
         parameters: {
             query?: {
@@ -40220,7 +40898,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                'application/json': components['schemas']['TotpConfirmRequest'];
+                'application/json': components['schemas']['RevokePlatformAdminRequest'];
             };
         };
         responses: {
@@ -40336,6 +41014,8 @@ export interface operations {
                 /** @description Action, or a prefix ending with a dot (`tenant.`). */
                 action?: string;
                 entity_type?: string;
+                /** @description Entries about this record. */
+                entity_id?: string;
                 /** @description Entries about this plan (entity type plan). */
                 plan_key?: string;
                 /** @description The admin's e-mail address, the action or the changes contain. */
@@ -40481,6 +41161,77 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['MetaRateImportResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformPriceChecks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The checks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PriceChecksResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    runPlatformPriceChecks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['RunPriceChecksRequest'];
+            };
+        };
+        responses: {
+            /** @description The checks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PriceChecksResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    applyPlatformPriceChanges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ApplyPriceChangesRequest'];
+            };
+        };
+        responses: {
+            /** @description The checks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PriceChecksResponse'];
                 };
             };
             default: components['responses']['Error'];
@@ -40990,6 +41741,100 @@ export interface operations {
                 content: {
                     'application/json': components['schemas']['PlatformPlanExtensionsResponse'];
                 };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformLimitTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Templates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformLimitTemplateListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createPlatformLimitTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PlatformLimitTemplateInput'];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformLimitTemplateResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformLimitTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                limitTemplateId: components['parameters']['LimitTemplateId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PlatformLimitTemplateInput'];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformLimitTemplateResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    deletePlatformLimitTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                limitTemplateId: components['parameters']['LimitTemplateId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components['responses']['Error'];
         };
@@ -42536,6 +43381,30 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformBillingOverviewResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformRevenue: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What was asked for */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformRevenueResponse'];
                 };
             };
             default: components['responses']['Error'];
@@ -47501,6 +48370,54 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformAccountDeletionListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createPlatformPurge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CreatePlatformPurgeRequest'];
+            };
+        };
+        responses: {
+            /** @description Waiting for the worker */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformPurgeRunResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformPurge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purgeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The run */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformPurgeRunResponse'];
                 };
             };
             default: components['responses']['Error'];

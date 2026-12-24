@@ -2365,6 +2365,14 @@ type PlanLimitNotice struct {
 	CreatedAt   time.Time
 }
 
+type PlanLimitTemplate struct {
+	ID        uuid.UUID
+	Name      string
+	Overrides []byte
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type PlatformAiModel struct {
 	ProviderID    uuid.UUID
 	ModelID       string
@@ -2580,6 +2588,21 @@ type PromoRedemption struct {
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 	DiscountCents int64
+}
+
+type PurgeRun struct {
+	ID              uuid.UUID
+	Kind            string
+	Execute         bool
+	IncludeAccounts bool
+	TargetID        uuid.UUID
+	Status          string
+	Report          []byte
+	Error           string
+	RequestedBy     *uuid.UUID
+	CreatedAt       time.Time
+	StartedAt       *time.Time
+	FinishedAt      *time.Time
 }
 
 type PushSubscription struct {

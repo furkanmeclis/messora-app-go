@@ -377,6 +377,17 @@ const provider: Messages['provider'] = {
         back: 'Sağlayıcı raporu',
         applications: 'Başvurular',
         report: 'Rapor',
+        active: {
+            tab: 'Sağlayıcılar',
+            description:
+                'Müşterilerine Messora üzerinden gönderim yapan sağlayıcılar.',
+            waiting: '{count} başvuru karar bekliyor.',
+            review: 'Başvuruları incele',
+            usage: 'Kullanımı aç',
+            search: 'Sağlayıcı ara',
+            status: 'Durum',
+            emptyAction: 'Başvurulara git',
+        },
         empty: 'Henüz sağlayıcı yok.',
         emptyHint:
             'Onaylanan başvurular ve sağlayıcı özelliği olan çalışma alanları burada görünür.',

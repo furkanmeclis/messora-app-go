@@ -658,7 +658,6 @@ func TestPlatformTenantsDomainsAndSuspension(t *testing.T) {
 		t.Fatalf("routing record %s", r.raw)
 	}
 	h.expect(h.admin(admin, "POST", "/domains/"+dom["id"].(string)+"/primary", nil), 200, "")
-	h.expect(h.admin(admin, "DELETE", "/domains/"+dom["id"].(string), nil), 409, "DOMAIN_PRIMARY")
 
 	// Switching the main address back and forth between two verified
 	// domains (the one-primary index is checked row by row).
@@ -684,6 +683,32 @@ func TestPlatformTenantsDomainsAndSuspension(t *testing.T) {
 	if err := h.owner.QueryRow(context.Background(), `SELECT count(*) FROM tenant_domains WHERE tenant_id = $1 AND is_primary`, id).Scan(&primaries); err != nil || primaries != 1 {
 		t.Fatalf("primaries = %d, %v", primaries, err)
 	}
+
+	// Addresses are removed one by one, the main one hands over to another
+	// verified one; the company's own sub-domain goes like the others.
+	for left := h.countRows(`SELECT count(*) FROM tenant_domains WHERE tenant_id = $1`, id); left > 0; left-- {
+		var main string
+		if err := h.owner.QueryRow(context.Background(), `SELECT id FROM tenant_domains WHERE tenant_id = $1 AND is_primary`, id).Scan(&main); err != nil {
+			t.Fatalf("%d addresses, no main one: %v", left, err)
+		}
+		h.expect(h.admin(admin, "DELETE", "/domains/"+main, nil), 204, "")
+	}
+	r = h.admin(admin, "GET", "/tenants/"+id, nil)
+	h.expect(r, 200, "")
+	if n := h.countRows(`SELECT count(*) FROM tenant_domains WHERE tenant_id = $1`, id); n != 0 {
+		t.Fatalf("%d addresses left: %s", n, r.raw)
+	}
+	r = h.admin(admin, "PUT", "/tenants/"+id+"/subdomain", map[string]any{})
+	h.expect(r, 200, "")
+	if n := h.countRows(`SELECT count(*) FROM tenant_domains WHERE tenant_id = $1 AND is_primary AND kind = 'subdomain'`, id); n != 1 {
+		t.Fatalf("sub-domain not back: %s", r.raw)
+	}
+	// The first company keeps its main address.
+	var first string
+	if err := h.owner.QueryRow(context.Background(), `SELECT id FROM tenant_domains WHERE tenant_id = $1 AND is_primary`, h.tenantID).Scan(&first); err != nil {
+		t.Fatal(err)
+	}
+	h.expect(h.admin(admin, "DELETE", "/domains/"+first, nil), 409, "DOMAIN_REQUIRED")
 }
 
 func contains(list []string, v string) bool {
@@ -825,11 +850,24 @@ func TestPlatformDisablesAccountsAndForcesReset(t *testing.T) {
 	if ms := r.data()["memberships"].([]any); len(ms) != 1 || ms[0].(map[string]any)["role"] != "owner" {
 		t.Fatalf("user detail %s", r.raw)
 	}
+	if ss := r.data()["sessions"].([]any); len(ss) != 1 || ss[0].(map[string]any)["mobile"] != false {
+		t.Fatalf("sessions of the account %s", r.raw)
+	}
+	for _, k := range []string{"devices", "tickets"} {
+		if l, ok := r.data()[k].([]any); !ok || len(l) != 0 {
+			t.Fatalf("%s of the account %s", k, r.raw)
+		}
+	}
 
 	h.expect(h.admin(admin, "POST", "/users/"+uid+"/disable", nil), 200, "")
 	h.expect(h.do(call{method: "GET", path: "/api/v1/me", token: owner}), 401, "")
 	h.expect(h.login(h.host, "owner@example.com"), 401, "INVALID_CREDENTIALS")
 	h.expect(h.admin(admin, "POST", "/users/"+uid+"/enable", nil), 200, "")
+	r = h.admin(admin, "GET", "/audit-logs?entity_id="+uid, nil)
+	h.expect(r, 200, "")
+	if len(r.list()) != 2 {
+		t.Fatalf("audit entries of the account %s", r.raw)
+	}
 
 	r = h.admin(admin, "PATCH", "/settings", map[string]any{"reply_to": "help@messora.test"})
 	h.expect(r, 200, "")

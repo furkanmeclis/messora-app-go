@@ -7,6 +7,14 @@ import { DataTable, type Column } from '@/components/data-table';
 import type { ClientColumn } from '@/components/client-data-table';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import {
     Select,
@@ -443,7 +451,44 @@ export function DetailSheet({
     );
 }
 
-/** Label/value rows in a detail sheet. */
+/** A row's details in a dialog: for short records read at a glance. */
+export function DetailDialog({
+    open,
+    onOpenChange,
+    title,
+    description,
+    children,
+    footer,
+}: React.ComponentProps<typeof DetailSheet>) {
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent
+                className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-xl"
+                data-testid="detail-dialog"
+                // The record itself, not its first action (a link is
+                // skipped by the default, "end now" would get the focus).
+                onOpenAutoFocus={(e) => {
+                    e.preventDefault();
+                    (e.currentTarget as HTMLElement).focus();
+                }}
+                {...(description ? {} : { 'aria-describedby': undefined })}
+            >
+                <DialogHeader className="pr-8">
+                    <DialogTitle>{title}</DialogTitle>
+                    {description && (
+                        <DialogDescription>{description}</DialogDescription>
+                    )}
+                </DialogHeader>
+                <div className="-mx-4 grid content-start gap-5 overflow-y-auto px-4 pb-1">
+                    {children}
+                </div>
+                {footer && <DialogFooter>{footer}</DialogFooter>}
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+/** Label/value rows in a row's details. */
 export function Facts({
     items,
 }: {

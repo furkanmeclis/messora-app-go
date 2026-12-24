@@ -25,14 +25,15 @@ import {
     PeopleCard,
     PlanCard,
     SignalsCard,
-    SupportSections,
     ToolsCard,
     WebhooksCard,
 } from './company-ui';
-import { InviteOwner, TenantActions, TenantSettings } from './tenant-client';
+import { InviteOwner, TenantActions } from './tenant-client';
 import { TenantBilling } from './tenant-billing';
 import { TenantExtensions } from './tenant-extensions';
 import { TenantPlan } from './tenant-plan';
+import { TenantSettings } from './tenant-settings';
+import { TenantSupport } from './tenant-support';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -186,8 +187,8 @@ export default async function TenantPage({
                 ),
             ]);
             return (
-                <SupportSections
-                    id={id}
+                <TenantSupport
+                    tenant={tenant}
                     tickets={tickets?.tickets ?? null}
                     sessions={sessions}
                     requests={requests}

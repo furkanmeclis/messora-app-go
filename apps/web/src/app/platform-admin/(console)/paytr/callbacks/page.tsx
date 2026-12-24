@@ -66,7 +66,11 @@ export default async function CallbacksPage({
                 },
             }}
         >
-            <CallbacksTable key={q.toString()} rows={rows} />
+            <CallbacksTable
+                key={q.toString()}
+                rows={rows}
+                filtered={!!outcome || oid !== ''}
+            />
         </AdminListPage>
     );
 }

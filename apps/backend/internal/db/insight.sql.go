@@ -34,12 +34,14 @@ func (q *Queries) ActivityLastDay(ctx context.Context) (pgtype.Date, error) {
 const companiesWithMessages = `-- name: CompaniesWithMessages :one
 SELECT count(DISTINCT tenant_id) FILTER (WHERE day >= $1::date) AS companies,
     count(DISTINCT tenant_id) FILTER (WHERE day < $1::date) AS before
-FROM tenant_activity_daily WHERE day >= $2::date AND inbound + outbound > 0
+FROM tenant_activity_daily WHERE day BETWEEN $2::date AND $3::date AND inbound + outbound > 0 AND tenant_id <> $4::uuid
 `
 
 type CompaniesWithMessagesParams struct {
-	Since       pgtype.Date
-	BeforeSince pgtype.Date
+	Since    pgtype.Date
+	FromDay  pgtype.Date
+	ToDay    pgtype.Date
+	Excluded uuid.UUID
 }
 
 type CompaniesWithMessagesRow struct {
@@ -47,10 +49,15 @@ type CompaniesWithMessagesRow struct {
 	Before    int64
 }
 
-// Companies that sent or received a message in the period and in the one
-// before it.
+// Companies that sent or received a message in the period (from @since) and
+// in the one before it.
 func (q *Queries) CompaniesWithMessages(ctx context.Context, arg CompaniesWithMessagesParams) (CompaniesWithMessagesRow, error) {
-	row := q.db.QueryRow(ctx, companiesWithMessages, arg.Since, arg.BeforeSince)
+	row := q.db.QueryRow(ctx, companiesWithMessages,
+		arg.Since,
+		arg.FromDay,
+		arg.ToDay,
+		arg.Excluded,
+	)
 	var i CompaniesWithMessagesRow
 	err := row.Scan(&i.Companies, &i.Before)
 	return i, err
@@ -277,8 +284,14 @@ func (q *Queries) InsightWebhooks(ctx context.Context) ([]InsightWebhooksRow, er
 
 const messagesByDay = `-- name: MessagesByDay :many
 SELECT day, sum(inbound)::bigint AS inbound, sum(outbound)::bigint AS outbound, sum(failed)::bigint AS failed
-FROM tenant_activity_daily WHERE day >= $1::date GROUP BY 1
+FROM tenant_activity_daily WHERE day BETWEEN $1::date AND $2::date AND tenant_id <> $3::uuid GROUP BY 1
 `
+
+type MessagesByDayParams struct {
+	FromDay  pgtype.Date
+	ToDay    pgtype.Date
+	Excluded uuid.UUID
+}
 
 type MessagesByDayRow struct {
 	Day      pgtype.Date
@@ -287,8 +300,8 @@ type MessagesByDayRow struct {
 	Failed   int64
 }
 
-func (q *Queries) MessagesByDay(ctx context.Context, since pgtype.Date) ([]MessagesByDayRow, error) {
-	rows, err := q.db.Query(ctx, messagesByDay, since)
+func (q *Queries) MessagesByDay(ctx context.Context, arg MessagesByDayParams) ([]MessagesByDayRow, error) {
+	rows, err := q.db.Query(ctx, messagesByDay, arg.FromDay, arg.ToDay, arg.Excluded)
 	if err != nil {
 		return nil, err
 	}
@@ -315,12 +328,12 @@ func (q *Queries) MessagesByDay(ctx context.Context, since pgtype.Date) ([]Messa
 const overviewAttention = `-- name: OverviewAttention :one
 
 SELECT
-    (SELECT count(*) FROM tenants WHERE status = 'active' AND subscription_status = 'past_due') AS past_due,
-    (SELECT count(*) FROM tenants WHERE status = 'active' AND subscription_status = 'read_only') AS read_only,
+    (SELECT count(*) FROM tenants WHERE status = 'active' AND subscription_status = 'past_due' AND id <> $1::uuid) AS past_due,
+    (SELECT count(*) FROM tenants WHERE status = 'active' AND subscription_status = 'read_only' AND id <> $1::uuid) AS read_only,
     (SELECT count(*) FROM tenants WHERE status = 'active' AND subscription_status = 'trial'
-        AND trial_ends_at BETWEEN now() AND now() + interval '7 days') AS trials_ending,
+        AND trial_ends_at BETWEEN now() AND now() + interval '7 days' AND id <> $1::uuid) AS trials_ending,
     (SELECT coalesce(min(trial_ends_at), 'epoch') FROM tenants WHERE status = 'active' AND subscription_status = 'trial'
-        AND trial_ends_at BETWEEN now() AND now() + interval '7 days')::timestamptz AS next_trial_end,
+        AND trial_ends_at BETWEEN now() AND now() + interval '7 days' AND id <> $1::uuid)::timestamptz AS next_trial_end,
     (SELECT count(*) FROM proformas p WHERE p.status IN ('open', 'partially_paid') AND EXISTS (
         SELECT 1 FROM card_payments c WHERE c.tenant_id = p.tenant_id AND c.proforma_id = p.id AND c.status = 'failed')) AS failed_cards,
     (SELECT coalesce(sum(total_kurus - paid_kurus) FILTER (WHERE currency = 'USD'), 0) FROM proformas p WHERE p.status IN ('open', 'partially_paid') AND EXISTS (
@@ -348,12 +361,17 @@ SELECT
     (SELECT count(*) FROM error_events WHERE status = 'open') AS open_errors,
     (SELECT coalesce(max(last_seen), 'epoch') FROM error_events WHERE status = 'open')::timestamptz AS last_error_at,
     (SELECT count(*) FROM meta_onboardings WHERE status = 'failed') AS failed_onboardings,
-    (SELECT count(*) FROM support_tickets WHERE status = 'open' AND assignee_id = $1::uuid) AS my_tickets,
-    (SELECT count(*) FROM support_tickets WHERE status = 'open' AND assignee_id = $1::uuid
+    (SELECT count(*) FROM support_tickets WHERE status = 'open' AND assignee_id = $2::uuid) AS my_tickets,
+    (SELECT count(*) FROM support_tickets WHERE status = 'open' AND assignee_id = $2::uuid
         AND ((first_responded_at IS NULL AND first_response_due_at < now()) OR resolution_due_at < now())) AS my_tickets_overdue,
     (SELECT count(*) FROM mobile_error_issues WHERE status = 'open') AS open_mobile_errors,
     (SELECT coalesce(max(last_seen), 'epoch') FROM mobile_error_issues WHERE status = 'open')::timestamptz AS last_mobile_error_at
 `
+
+type OverviewAttentionParams struct {
+	Excluded uuid.UUID
+	AdminID  uuid.UUID
+}
 
 type OverviewAttentionRow struct {
 	PastDue              int64
@@ -388,10 +406,11 @@ type OverviewAttentionRow struct {
 }
 
 // ── Overview (platform role) ────────────────────────────────────────────────
-// What waits for the platform's team, each with a list in the panel;
-// my_tickets are the open tickets assigned to the admin who asks.
-func (q *Queries) OverviewAttention(ctx context.Context, adminID uuid.UUID) (OverviewAttentionRow, error) {
-	row := q.db.QueryRow(ctx, overviewAttention, adminID)
+// What waits for the platform's team, each with a list in the panel (the
+// platform's own workspace, @excluded, is no customer whose subscription
+// waits); my_tickets are the open tickets assigned to the admin who asks.
+func (q *Queries) OverviewAttention(ctx context.Context, arg OverviewAttentionParams) (OverviewAttentionRow, error) {
+	row := q.db.QueryRow(ctx, overviewAttention, arg.Excluded, arg.AdminID)
 	var i OverviewAttentionRow
 	err := row.Scan(
 		&i.PastDue,
@@ -433,27 +452,32 @@ SELECT e.kind::text AS kind, e.at::timestamptz AS at, coalesce(e.tenant_id, '000
     e.amount_minor::bigint AS amount_minor, e.currency::text AS currency, coalesce(e.ref_id, '00000000-0000-0000-0000-000000000000')::uuid AS ref_id
 FROM (
     (SELECT 'company_created' AS kind, created_at AS at, id AS tenant_id, '' AS title, 0 AS amount_minor, '' AS currency, id AS ref_id
-        FROM tenants ORDER BY created_at DESC LIMIT $1)
+        FROM tenants WHERE id <> $1::uuid ORDER BY created_at DESC LIMIT $2)
     UNION ALL
     (SELECT 'payment', created_at, tenant_id, source, amount_kurus, currency, proforma_id
-        FROM billing_payments WHERE source IN ('card', 'transfer') ORDER BY created_at DESC LIMIT $1)
+        FROM billing_payments WHERE source IN ('card', 'transfer') ORDER BY created_at DESC LIMIT $2)
     UNION ALL
     (SELECT 'card_failed', failed_at, tenant_id, failed_reason, amount_kurus, currency, proforma_id
-        FROM card_payments WHERE status = 'failed' AND failed_at IS NOT NULL ORDER BY failed_at DESC LIMIT $1)
+        FROM card_payments WHERE status = 'failed' AND failed_at IS NOT NULL ORDER BY failed_at DESC LIMIT $2)
     UNION ALL
-    (SELECT 'ticket', created_at, tenant_id, subject, 0, '', id FROM support_tickets ORDER BY created_at DESC LIMIT $1)
+    (SELECT 'ticket', created_at, tenant_id, subject, 0, '', id FROM support_tickets ORDER BY created_at DESC LIMIT $2)
     UNION ALL
-    (SELECT 'plan_request', created_at, tenant_id, requested_plan, 0, '', id FROM plan_change_requests ORDER BY created_at DESC LIMIT $1)
+    (SELECT 'plan_request', created_at, tenant_id, requested_plan, 0, '', id FROM plan_change_requests ORDER BY created_at DESC LIMIT $2)
     UNION ALL
-    (SELECT 'data_request', created_at, tenant_id, kind, 0, '', id FROM data_requests ORDER BY created_at DESC LIMIT $1)
+    (SELECT 'data_request', created_at, tenant_id, kind, 0, '', id FROM data_requests ORDER BY created_at DESC LIMIT $2)
     UNION ALL
-    (SELECT 'provider_application', created_at, tenant_id, company, 0, '', id FROM partner_applications ORDER BY created_at DESC LIMIT $1)
+    (SELECT 'provider_application', created_at, tenant_id, company, 0, '', id FROM partner_applications ORDER BY created_at DESC LIMIT $2)
     UNION ALL
     (SELECT 'number_connected', completed_at, tenant_id, name, 0, '', id
-        FROM meta_onboardings WHERE status = 'completed' AND completed_at IS NOT NULL ORDER BY completed_at DESC LIMIT $1)
+        FROM meta_onboardings WHERE status = 'completed' AND completed_at IS NOT NULL ORDER BY completed_at DESC LIMIT $2)
 ) e LEFT JOIN tenants t ON t.id = e.tenant_id
-ORDER BY e.at DESC LIMIT $1
+ORDER BY e.at DESC LIMIT $2
 `
+
+type OverviewRecentParams struct {
+	Excluded uuid.UUID
+	Lim      int32
+}
 
 type OverviewRecentRow struct {
 	Kind        string
@@ -467,9 +491,10 @@ type OverviewRecentRow struct {
 	RefID       uuid.UUID
 }
 
-// The latest events across companies. Each branch reads its newest rows.
-func (q *Queries) OverviewRecent(ctx context.Context, lim int32) ([]OverviewRecentRow, error) {
-	rows, err := q.db.Query(ctx, overviewRecent, lim)
+// The latest events across companies (@excluded, the platform's own
+// workspace, is no new company). Each branch reads its newest rows.
+func (q *Queries) OverviewRecent(ctx context.Context, arg OverviewRecentParams) ([]OverviewRecentRow, error) {
+	rows, err := q.db.Query(ctx, overviewRecent, arg.Excluded, arg.Lim)
 	if err != nil {
 		return nil, err
 	}
@@ -527,11 +552,68 @@ func (q *Queries) RecountActivity(ctx context.Context, arg RecountActivityParams
 	return result.RowsAffected(), nil
 }
 
-const revenueByDay = `-- name: RevenueByDay :many
-SELECT received_on AS day, coalesce(sum(amount_kurus) FILTER (WHERE currency = 'USD'), 0)::bigint AS cents,
-    coalesce(sum(amount_kurus) FILTER (WHERE currency = 'TRY'), 0)::bigint AS kurus
-FROM billing_payments WHERE received_on >= $1::date AND source IN ('card', 'transfer') GROUP BY 1
+const refundedAmounts = `-- name: RefundedAmounts :many
+SELECT c.currency, coalesce(sum(r.amount_kurus) FILTER (WHERE r.created_at >= $1::timestamptz), 0)::bigint AS amount,
+    coalesce(sum(r.amount_kurus) FILTER (WHERE r.created_at < $1::timestamptz), 0)::bigint AS before
+FROM card_refunds r JOIN card_payments c ON c.tenant_id = r.tenant_id AND c.id = r.card_payment_id
+WHERE r.status = 'succeeded' AND r.created_at >= $2::timestamptz AND r.created_at < $3::timestamptz AND NOT c.test_mode
+  AND r.tenant_id <> $4::uuid
+GROUP BY c.currency
 `
+
+type RefundedAmountsParams struct {
+	Since    time.Time
+	FromAt   time.Time
+	ToAt     time.Time
+	Excluded uuid.UUID
+}
+
+type RefundedAmountsRow struct {
+	Currency string
+	Amount   int64
+	Before   int64
+}
+
+// Card refunds made in the period (from @since) and in the one before it.
+func (q *Queries) RefundedAmounts(ctx context.Context, arg RefundedAmountsParams) ([]RefundedAmountsRow, error) {
+	rows, err := q.db.Query(ctx, refundedAmounts,
+		arg.Since,
+		arg.FromAt,
+		arg.ToAt,
+		arg.Excluded,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []RefundedAmountsRow{}
+	for rows.Next() {
+		var i RefundedAmountsRow
+		if err := rows.Scan(&i.Currency, &i.Amount, &i.Before); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const revenueByDay = `-- name: RevenueByDay :many
+SELECT b.received_on AS day, coalesce(sum(b.amount_kurus) FILTER (WHERE b.currency = 'USD'), 0)::bigint AS cents,
+    coalesce(sum(b.amount_kurus) FILTER (WHERE b.currency = 'TRY'), 0)::bigint AS kurus
+FROM billing_payments b LEFT JOIN card_payments c ON c.tenant_id = b.tenant_id AND c.id = b.card_payment_id
+WHERE b.received_on BETWEEN $1::date AND $2::date AND b.source IN ('card', 'transfer') AND c.test_mode IS NOT TRUE
+  AND b.tenant_id <> $3::uuid
+GROUP BY 1
+`
+
+type RevenueByDayParams struct {
+	FromDay  pgtype.Date
+	ToDay    pgtype.Date
+	Excluded uuid.UUID
+}
 
 type RevenueByDayRow struct {
 	Day   pgtype.Date
@@ -539,10 +621,10 @@ type RevenueByDayRow struct {
 	Kurus int64
 }
 
-// Money received, by card and by transfer; an account credit is none. Lira
-// only comes in for documents of before the dollar prices.
-func (q *Queries) RevenueByDay(ctx context.Context, since pgtype.Date) ([]RevenueByDayRow, error) {
-	rows, err := q.db.Query(ctx, revenueByDay, since)
+// Money received, by card and by transfer; an account credit is none, a
+// payment in test mode neither. Lira is counted apart from dollars.
+func (q *Queries) RevenueByDay(ctx context.Context, arg RevenueByDayParams) ([]RevenueByDayRow, error) {
+	rows, err := q.db.Query(ctx, revenueByDay, arg.FromDay, arg.ToDay, arg.Excluded)
 	if err != nil {
 		return nil, err
 	}
@@ -561,18 +643,100 @@ func (q *Queries) RevenueByDay(ctx context.Context, since pgtype.Date) ([]Revenu
 	return items, nil
 }
 
-const signupsByDay = `-- name: SignupsByDay :many
-SELECT (created_at AT TIME ZONE 'Europe/Istanbul')::date AS day, count(*) AS companies
-FROM tenants WHERE created_at >= $1::timestamptz GROUP BY 1
+const revenueParts = `-- name: RevenueParts :many
+SELECT b.currency, b.source, f.kind, t.id AS tenant_id, t.name AS tenant_name, t.slug AS tenant_slug,
+    coalesce(sum(b.amount_kurus) FILTER (WHERE b.received_on >= $1::date), 0)::bigint AS amount,
+    coalesce(sum(b.amount_kurus) FILTER (WHERE b.received_on < $1::date), 0)::bigint AS before,
+    count(*) FILTER (WHERE b.received_on >= $1::date) AS payments,
+    count(*) FILTER (WHERE b.received_on < $1::date) AS payments_before
+FROM billing_payments b
+JOIN proformas f ON f.tenant_id = b.tenant_id AND f.id = b.proforma_id
+JOIN tenants t ON t.id = b.tenant_id
+LEFT JOIN card_payments c ON c.tenant_id = b.tenant_id AND c.id = b.card_payment_id
+WHERE b.received_on BETWEEN $2::date AND $3::date AND b.source IN ('card', 'transfer') AND c.test_mode IS NOT TRUE
+  AND b.tenant_id <> $4::uuid
+GROUP BY b.currency, b.source, f.kind, t.id
 `
+
+type RevenuePartsParams struct {
+	Since    pgtype.Date
+	FromDay  pgtype.Date
+	ToDay    pgtype.Date
+	Excluded uuid.UUID
+}
+
+type RevenuePartsRow struct {
+	Currency       string
+	Source         string
+	Kind           string
+	TenantID       uuid.UUID
+	TenantName     string
+	TenantSlug     string
+	Amount         int64
+	Before         int64
+	Payments       int64
+	PaymentsBefore int64
+}
+
+// Money received in the period (from @since) and in the one before it, per
+// currency, company, way of payment and kind of document.
+func (q *Queries) RevenueParts(ctx context.Context, arg RevenuePartsParams) ([]RevenuePartsRow, error) {
+	rows, err := q.db.Query(ctx, revenueParts,
+		arg.Since,
+		arg.FromDay,
+		arg.ToDay,
+		arg.Excluded,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []RevenuePartsRow{}
+	for rows.Next() {
+		var i RevenuePartsRow
+		if err := rows.Scan(
+			&i.Currency,
+			&i.Source,
+			&i.Kind,
+			&i.TenantID,
+			&i.TenantName,
+			&i.TenantSlug,
+			&i.Amount,
+			&i.Before,
+			&i.Payments,
+			&i.PaymentsBefore,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const signupsByDay = `-- name: SignupsByDay :many
+
+SELECT (created_at AT TIME ZONE 'Europe/Istanbul')::date AS day, count(*) AS companies
+FROM tenants WHERE created_at >= $1::timestamptz AND created_at < $2::timestamptz AND id <> $3::uuid GROUP BY 1
+`
+
+type SignupsByDayParams struct {
+	FromAt   time.Time
+	ToAt     time.Time
+	Excluded uuid.UUID
+}
 
 type SignupsByDayRow struct {
 	Day       pgtype.Date
 	Companies int64
 }
 
-func (q *Queries) SignupsByDay(ctx context.Context, since time.Time) ([]SignupsByDayRow, error) {
-	rows, err := q.db.Query(ctx, signupsByDay, since)
+// The figures of a range of days, both ends included. The platform's own
+// workspace (@excluded) is not a customer and never counts.
+func (q *Queries) SignupsByDay(ctx context.Context, arg SignupsByDayParams) ([]SignupsByDayRow, error) {
+	rows, err := q.db.Query(ctx, signupsByDay, arg.FromAt, arg.ToAt, arg.Excluded)
 	if err != nil {
 		return nil, err
 	}
@@ -752,6 +916,65 @@ func (q *Queries) TenantPeople(ctx context.Context, tenantID uuid.UUID) ([]Tenan
 			&i.RoleKey,
 			&i.RoleName,
 			&i.LastSeenAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const topCompaniesByMessages = `-- name: TopCompaniesByMessages :many
+SELECT t.id, t.name, t.slug, coalesce(sum(a.inbound + a.outbound) FILTER (WHERE a.day >= $1::date), 0)::bigint AS messages,
+    coalesce(sum(a.inbound + a.outbound) FILTER (WHERE a.day < $1::date), 0)::bigint AS before
+FROM tenant_activity_daily a JOIN tenants t ON t.id = a.tenant_id
+WHERE a.day BETWEEN $2::date AND $3::date AND a.tenant_id <> $4::uuid
+GROUP BY t.id HAVING sum(a.inbound + a.outbound) FILTER (WHERE a.day >= $1::date) > 0
+ORDER BY messages DESC, t.name LIMIT $5
+`
+
+type TopCompaniesByMessagesParams struct {
+	Since    pgtype.Date
+	FromDay  pgtype.Date
+	ToDay    pgtype.Date
+	Excluded uuid.UUID
+	Lim      int32
+}
+
+type TopCompaniesByMessagesRow struct {
+	ID       uuid.UUID
+	Name     string
+	Slug     string
+	Messages int64
+	Before   int64
+}
+
+// The companies with the most messages of the period (from @since), with
+// what they had in the one before.
+func (q *Queries) TopCompaniesByMessages(ctx context.Context, arg TopCompaniesByMessagesParams) ([]TopCompaniesByMessagesRow, error) {
+	rows, err := q.db.Query(ctx, topCompaniesByMessages,
+		arg.Since,
+		arg.FromDay,
+		arg.ToDay,
+		arg.Excluded,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TopCompaniesByMessagesRow{}
+	for rows.Next() {
+		var i TopCompaniesByMessagesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Slug,
+			&i.Messages,
+			&i.Before,
 		); err != nil {
 			return nil, err
 		}

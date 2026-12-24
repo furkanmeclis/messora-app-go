@@ -1,5 +1,6 @@
 'use client';
 
+import { EmptyState } from '../../admin-table';
 import { TenantStatusBadge } from '../../badges';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -18,13 +19,6 @@ import { CostValue, Kpi, SendsChart } from '@/components/partner-usage';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-picker';
-import {
-    Empty,
-    EmptyDescription,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from '@/components/ui/empty';
 import { Label } from '@/components/ui/label';
 import { Segmented } from '@/components/ui/segmented';
 import { Spinner } from '@/components/ui/spinner';
@@ -197,18 +191,13 @@ export function ProviderReport({
                     router.push(`/providers/report/${p.tenant_id}?${range}`)
                 }
                 empty={
-                    <Empty className="py-12">
-                        <EmptyHeader>
-                            <EmptyMedia variant="icon">
-                                <Building2 />
-                            </EmptyMedia>
-                            <EmptyTitle>{t('provider.admin.empty')}</EmptyTitle>
-                            <EmptyDescription>
-                                {t('provider.admin.emptyHint')}
-                            </EmptyDescription>
-                        </EmptyHeader>
-                    </Empty>
+                    <EmptyState
+                        icon={<Building2 />}
+                        title={t('provider.admin.empty')}
+                        hint={t('provider.admin.emptyHint')}
+                    />
                 }
+                noMatch={<EmptyState title={t('table.noMatch')} />}
                 columns={[
                     {
                         id: 'provider',

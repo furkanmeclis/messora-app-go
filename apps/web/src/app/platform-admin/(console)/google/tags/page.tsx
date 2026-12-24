@@ -6,6 +6,7 @@ import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
 import { Heading } from '../../heading';
 import { Problem } from '../google-ui';
+import { ConnectSteps } from './guide';
 import { TagsClient } from './tags-client';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -44,7 +45,10 @@ export default async function GoogleTagsPage({
                     measurementId={settings.ga4_measurement_id.value}
                 />
             ) : (
-                <Problem result={data} service="tag_manager" />
+                <div className="grid gap-6">
+                    <Problem result={data} service="tag_manager" />
+                    {data.code === 'GOOGLE_NOT_CONFIGURED' && <ConnectSteps />}
+                </div>
             )}
         </>
     );

@@ -18,6 +18,7 @@ import { tagTypeKey } from '@/lib/google';
 import type { Schemas } from '@/lib/types';
 import { Refresh } from '../google-ui';
 import { AddPixel } from './add-pixel';
+import { Guide } from './guide';
 import { PublishDialog } from './publish-dialog';
 
 type Data = Schemas['PlatformGoogleTags'];
@@ -130,6 +131,8 @@ export function TagsClient({
                 />
             </div>
 
+            <Guide data={data} />
+
             <Card
                 data-testid="gtm-changes"
                 className={changed ? 'ring-2 ring-primary/40' : undefined}
@@ -182,12 +185,9 @@ export function TagsClient({
                 )}
             </Card>
 
-            <p className="-mt-2 text-xs text-muted-foreground">
-                {t('google.tags.websiteNote')}
-            </p>
-
             <Section
                 title={t('google.tags.list')}
+                hint={t('google.tags.guide.tags')}
                 count={data.tags.length}
                 empty={t('google.tags.noTags')}
                 testId="gtm-tags"
@@ -217,6 +217,7 @@ export function TagsClient({
             <div className="grid items-start gap-6 xl:grid-cols-2">
                 <Section
                     title={t('google.tags.triggers')}
+                    hint={t('google.tags.guide.triggers')}
                     count={data.triggers.length}
                     empty={t('google.tags.noTriggers')}
                     testId="gtm-triggers"
@@ -226,7 +227,7 @@ export function TagsClient({
                             key={x.name}
                             name={x.name}
                             url={x.url}
-                            detail={x.type}
+                            detail={typeName(x.type)}
                         >
                             <ChangeBadge change={x.change} />
                         </Item>
@@ -234,6 +235,7 @@ export function TagsClient({
                 </Section>
                 <Section
                     title={t('google.tags.variables')}
+                    hint={t('google.tags.guide.variables')}
                     count={data.variables.length}
                     empty={t('google.tags.noVariables')}
                     testId="gtm-variables"
@@ -311,12 +313,15 @@ export function ChangeList({ changes }: { changes: Data['changes'] }) {
 
 function Section({
     title,
+    hint,
     count,
     empty,
     testId,
     children,
 }: {
     title: string;
+    /** What this kind of thing is. */
+    hint: string;
     count: number;
     empty: string;
     testId: string;
@@ -331,6 +336,7 @@ function Section({
                         {count}
                     </span>
                 </CardTitle>
+                <p className="text-xs text-muted-foreground">{hint}</p>
             </CardHeader>
             <CardContent>
                 {count === 0 ? (

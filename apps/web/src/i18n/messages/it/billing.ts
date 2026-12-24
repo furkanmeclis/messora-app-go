@@ -187,11 +187,8 @@ const billing: Messages['billing'] = {
         },
         overview: {
             title: 'Ricavi',
-            description: 'Ricavi ricorrenti, incassi e importi in attesa.',
             mrr: 'MRR',
             arr: 'ARR',
-            collectedThisMonth: 'Incassato questo mese',
-            collectedLastMonth: 'Incassato il mese scorso',
             open: 'Proforma aperte',
             unmatched: 'Bonifici da abbinare',
             pendingInvoices: 'Fatture da emettere',

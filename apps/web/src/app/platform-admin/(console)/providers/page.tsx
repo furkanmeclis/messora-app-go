@@ -1,92 +1,49 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import { Handshake } from 'lucide-react';
 import { getT } from '@/i18n/server';
-import { PARTNER_APPLICATION_STATUSES } from '@/lib/partners';
+import { applicationsPath } from '@/lib/partners';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
 import { AdminListPage } from '../list-page';
-import { apiQuery } from '../table-params';
-import { ProvidersAdmin } from './providers-client';
+import { ActiveProviders } from './providers-client';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
     return { title: t('partners.admin.title') };
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Provider programme applications: the queue, the detail and decisions. */
+/**
+ * The providers themselves, the active ones first, with their last 30 days;
+ * applications waiting for a decision are announced above the list.
+ */
 export default async function ProvidersPage({
     searchParams,
 }: {
     searchParams: Promise<Record<string, string | undefined>>;
 }) {
-    const sp = await searchParams;
-    const raw = sp.status;
-    // The queue opens on the applications waiting for a decision.
-    const status = (PARTNER_APPLICATION_STATUSES as readonly string[]).includes(
-        raw ?? '',
-    )
-        ? raw
-        : raw === 'all'
-          ? undefined
-          : 'pending';
-    const id = sp.id && UUID.test(sp.id) ? sp.id : undefined;
-    const [t, list, plans, selected] = await Promise.all([
+    // The applications lived here: their links (?id=, ?status=) go on.
+    const moved = applicationsPath(await searchParams);
+    if (moved) redirect(moved);
+    const [t, report, pending, plans] = await Promise.all([
         getT(),
-        papi<Schemas['PartnerApplicationList']>(
-            `/platform/partner-applications?${apiQuery(sp, ['q'], { status })}`,
+        papi<Schemas['PlatformPartnerReport']>(
+            '/platform/partners/report',
         ).then((r) => r.data),
+        papi<Schemas['PartnerApplicationList']>(
+            '/platform/partner-applications?status=pending',
+        ).then((r) => r.data.counts.pending),
         papi<Schemas['PlatformPlan'][]>('/platform/plans')
             .then((r) => r.data)
             .catch(() => [] as Schemas['PlatformPlan'][]),
-        id
-            ? papi<Schemas['PartnerApplication']>(
-                  `/platform/partner-applications/${encodeURIComponent(id)}`,
-              )
-                  .then((r) => r.data)
-                  .catch(() => null)
-            : Promise.resolve(null),
     ]);
     return (
         <AdminListPage
             icon={<Handshake />}
             title={t('partners.admin.title')}
-            description={t('partners.admin.description')}
-            filters={{
-                search: { placeholder: t('partners.admin.search') },
-                chips: {
-                    allLabel: t('partners.admin.all'),
-                    allValue: 'all',
-                    fallback: 'pending',
-                    chips: [
-                        {
-                            value: 'pending',
-                            label: t('partners.statuses.pending'),
-                            tone: 'warn',
-                            count: list.counts.pending,
-                        },
-                        {
-                            value: 'approved',
-                            label: t('partners.statuses.approved'),
-                            tone: 'good',
-                            count: list.counts.approved,
-                        },
-                        {
-                            value: 'rejected',
-                            label: t('partners.statuses.rejected'),
-                            tone: 'muted',
-                            count: list.counts.rejected,
-                        },
-                    ],
-                },
-            }}
+            description={t('provider.admin.active.description')}
         >
-            <ProvidersAdmin
-                applications={list.applications}
-                plans={plans}
-                selected={selected}
-            />
+            <ActiveProviders report={report} pending={pending} plans={plans} />
         </AdminListPage>
     );
 }

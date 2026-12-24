@@ -289,10 +289,11 @@ const errors: Messages['errors'] = {
     DATA_REQUEST_NOT_CANCELLABLE: 'La demande ne peut plus être annulée.',
     DECLARATIONS_CHANGED: 'Les déclarations ont changé. Relisez-les.',
     DOMAIN_NOT_VERIFIED: 'Vérifiez d’abord le domaine.',
-    DOMAIN_PRIMARY:
-        'Définissez d’abord un autre domaine comme adresse principale.',
     DOMAIN_REQUIRED:
-        'Le sous-domaine propre de l’entreprise ne peut pas être supprimé.',
+        'L’adresse principale de la première entreprise ne peut pas être supprimée.',
+    COMPANY_ACTIVE: 'L’entreprise est active. Suspendez-la d’abord.',
+    PURGE_REFUSED: 'Ceci ne peut pas être supprimé définitivement.',
+    PURGE_RUNNING: 'Une suppression définitive est déjà en cours.',
     DOMAIN_TAKEN: 'Ce domaine est déjà utilisé.',
     EMAIL_CHANGE_INVALID:
         'Ce lien de confirmation n’est pas valide ou a expiré.',
@@ -357,6 +358,10 @@ const errors: Messages['errors'] = {
         'Choisissez un nouveau mot de passe via « Mot de passe oublié » pour continuer.',
     PAYTR_UNAVAILABLE: 'PayTR n’a pas répondu. Réessayez plus tard.',
     PLAN_EXISTS: 'Un forfait avec cette clé existe déjà.',
+    TEMPLATE_EXISTS: 'Un modèle avec ce nom existe déjà.',
+    PRICE_CHECK_CHANGED:
+        'Ce prix a changé depuis l’ouverture de la page. Vérifiez-le à nouveau.',
+    PRICE_HELD: 'Ce prix est inhabituel et demande sa propre confirmation.',
     PLAN_REQUEST_CLOSED: 'La demande est déjà clôturée.',
     PROVIDER_EXISTS:
         'Messora a déjà une clé pour ce fournisseur ; modifiez-la plutôt.',

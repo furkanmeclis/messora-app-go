@@ -294,10 +294,11 @@ const errors: Messages['errors'] = {
     DECLARATIONS_CHANGED:
         'Die Erklärungen haben sich geändert. Lesen Sie sie erneut.',
     DOMAIN_NOT_VERIFIED: 'Verifizieren Sie zuerst die Domain.',
-    DOMAIN_PRIMARY:
-        'Legen Sie zuerst eine andere Domain als Hauptadresse fest.',
     DOMAIN_REQUIRED:
-        'Die eigene Subdomain des Unternehmens kann nicht entfernt werden.',
+        'Die Hauptadresse der ersten Firma kann nicht entfernt werden.',
+    COMPANY_ACTIVE: 'Die Firma ist aktiv. Sperren Sie sie zuerst.',
+    PURGE_REFUSED: 'Dies kann nicht endgültig gelöscht werden.',
+    PURGE_RUNNING: 'Eine endgültige Löschung läuft bereits.',
     DOMAIN_TAKEN: 'Diese Domain wird bereits verwendet.',
     EMAIL_CHANGE_INVALID:
         'Dieser Bestätigungslink ist ungültig oder abgelaufen.',
@@ -367,6 +368,11 @@ const errors: Messages['errors'] = {
     PAYTR_UNAVAILABLE:
         'PayTR hat nicht geantwortet. Versuchen Sie es später erneut.',
     PLAN_EXISTS: 'Ein Tarif mit diesem Schlüssel existiert bereits.',
+    TEMPLATE_EXISTS: 'Eine Vorlage mit diesem Namen existiert bereits.',
+    PRICE_CHECK_CHANGED:
+        'Dieser Preis hat sich geändert, seit Sie die Seite geöffnet haben. Sehen Sie ihn erneut an.',
+    PRICE_HELD:
+        'Dieser Preis ist ungewöhnlich und braucht eine eigene Bestätigung.',
     PLAN_REQUEST_CLOSED: 'Die Anfrage ist bereits geschlossen.',
     PROVIDER_EXISTS:
         'Messora hat bereits einen Schlüssel für diesen Anbieter; bearbeiten Sie stattdessen diesen.',

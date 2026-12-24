@@ -41,12 +41,13 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { Textarea } from '@/components/ui/textarea';
 import { useLocale, useT } from '@/i18n/client';
-import { formatCredits, parseOverrides } from '@/lib/plan';
+import { formatCredits } from '@/lib/plan';
 import { zonedToUtc } from '@/lib/timezone';
 import type { Schemas } from '@/lib/types';
+import { EmptyState } from '../../admin-table';
 import { grantCreditsAction, setTenantPlanAction } from '../../../plan-actions';
+import { TenantLimits } from './tenant-limits';
 
 /** A company's plan, own limits, usage, credit lots and manual grants. */
 export function TenantPlan({
@@ -88,6 +89,7 @@ export function TenantPlan({
             </Card>
             <div className="grid gap-6">
                 <AssignPlan tenantId={tenantId} data={data} plans={plans} />
+                <TenantLimits tenantId={tenantId} data={data} plans={plans} />
                 <GrantCredits tenantId={tenantId} />
             </div>
         </div>
@@ -107,28 +109,14 @@ function AssignPlan({
     const router = useRouter();
     const planName = usePlanName();
     const [plan, setPlan] = useState(data.plan_key ?? '');
-    const initial =
-        Object.keys(data.overrides ?? {}).length > 0
-            ? JSON.stringify(data.overrides, null, 2)
-            : '';
-    const [overrides, setOverrides] = useState(initial);
-    const [error, setError] = useState('');
     const [pending, start] = useTransition();
     const save = () => {
-        const o = parseOverrides(overrides);
-        if (!o.ok) {
-            setError(
-                t('plans.admin.tenant.overridesInvalid', { error: o.error }),
-            );
-            return;
-        }
-        setError('');
         start(async () => {
             if (
                 notify(
                     await setTenantPlanAction(tenantId, {
                         plan_key: plan,
-                        overrides: o.value,
+                        overrides: data.overrides,
                     }),
                 )
             )
@@ -174,25 +162,6 @@ function AssignPlan({
                                 ))}
                         </SelectContent>
                     </Select>
-                    <div className="grid gap-2">
-                        <Label htmlFor="tenant-overrides">
-                            {t('plans.admin.tenant.overrides')}
-                        </Label>
-                        <Textarea
-                            id="tenant-overrides"
-                            value={overrides}
-                            rows={5}
-                            className="font-mono text-xs"
-                            placeholder="{}"
-                            onChange={(e) => setOverrides(e.target.value)}
-                        />
-                        <p className="text-xs text-muted-foreground">
-                            {t('plans.admin.tenant.overridesHint')}
-                        </p>
-                        {error && (
-                            <p className="text-xs text-destructive">{error}</p>
-                        )}
-                    </div>
                     <Button
                         type="submit"
                         disabled={pending || !plan}
@@ -307,9 +276,7 @@ function Lots({ lots }: { lots: Schemas['AICreditLot'][] }) {
                 {t('plans.admin.tenant.lots')}
             </h3>
             {lots.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                    {t('plans.admin.tenant.lotsEmpty')}
-                </p>
+                <EmptyState title={t('plans.admin.tenant.lotsEmpty')} />
             ) : (
                 <div className="overflow-x-auto rounded-lg border">
                     <Table data-testid="credit-lots">

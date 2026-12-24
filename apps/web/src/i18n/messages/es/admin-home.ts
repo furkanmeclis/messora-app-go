@@ -7,16 +7,7 @@ const adminHome: Messages['adminHome'] = {
             'Tiene {count} asunto pendiente|Tiene {count} asuntos pendientes',
         calm: 'No tiene nada pendiente',
     },
-    summary: {
-        overdueTickets:
-            '{count} ticket con el plazo vencido espera su respuesta.|{count} tickets con el plazo vencido esperan su respuesta.',
-        failedCards:
-            '{count} pago con tarjeta fallido le espera.|{count} pagos con tarjeta fallidos le esperan.',
-        errors: '{count} error abierto le espera.|{count} errores abiertos le esperan.',
-    },
     attention: {
-        title: 'Requiere su atención',
-        empty: 'No hay nada pendiente',
         emptyHint: 'Aquí aparecen los pagos, tickets, errores y solicitudes.',
         row: '{label}: {count}',
         kind: {
@@ -50,31 +41,17 @@ const adminHome: Messages['adminHome'] = {
         review: 'Revisar',
     },
     figures: {
-        title: 'Últimos {count} días',
-        compare: 'Comparado con los {count} días anteriores',
         signups: 'Empresas nuevas',
-        revenue: 'Cobros',
         messages: 'Mensajes',
         companies: 'Empresas con mensajes',
     },
     daily: {
-        title: 'Actividad diaria',
-        period: 'Últimos {count} días, comparado con los {count} días anteriores',
-        revenue: 'Cobros',
-        messages: 'Mensajes',
-        signups: 'Empresas nuevas',
         failed: 'No entregados',
-        perDay: {
-            revenue: 'Cobros por día',
-            messages: 'Mensajes por día',
-            signups: 'Empresas nuevas por día',
-        },
         empty: {
             revenue: 'Sin cobros en este período',
             messages: 'Sin mensajes en este período',
             signups: 'Ninguna empresa nueva en este período',
         },
-        emptyHint: 'El gráfico aparece con el primer dato.',
         counted: 'Los mensajes se cuentan cada 15 minutos.',
     },
     business: {

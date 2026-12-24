@@ -17,10 +17,10 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NumberField } from '@/components/ui/number-field';
-import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
+import { campaignDuration, jobsOfShare } from '@/lib/fair-use';
 import type { Schemas } from '@/lib/types';
 import { updateRuntimeSettingsAction } from '../../admin-actions';
 import { useUnsavedGuard } from '../unsaved';
@@ -138,11 +138,14 @@ function Field({
     id,
     label,
     hint,
+    example,
     children,
 }: {
     id: string;
     label: string;
     hint?: string;
+    /** What the value entered means, in numbers. */
+    example?: string;
     children: React.ReactNode;
 }) {
     return (
@@ -150,7 +153,34 @@ function Field({
             <Label htmlFor={id}>{label}</Label>
             {children}
             {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+            {example && (
+                <p
+                    className="rounded-lg bg-muted/60 px-3 py-2 text-xs"
+                    aria-live="polite"
+                    data-testid={`${id}-example`}
+                >
+                    {example}
+                </p>
+            )}
         </div>
+    );
+}
+
+/** Fields of a section that belong together, under a small title. */
+function FieldGroup({
+    title,
+    children,
+}: {
+    title: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <fieldset className="grid gap-3 not-first:border-t not-first:pt-4">
+            <legend className="float-left mb-1 w-full text-sm font-medium">
+                {title}
+            </legend>
+            {children}
+        </fieldset>
     );
 }
 
@@ -265,28 +295,39 @@ export function BrandingForm({ settings }: { settings: Runtime }) {
     return (
         <SectionCard
             testId="runtime-branding"
-            title={t('admin.settings.branding.title')}
+            title={t('admin.settings.nav.branding')}
             description={t('admin.settings.branding.description')}
             dirty={s.dirty}
             pending={s.pending}
             onSave={s.save}
             onReset={s.reset}
         >
-            <TextFields
-                section="branding"
-                value={s.draft}
-                onChange={s.setDraft}
-                keys={[
-                    { key: 'product_name', required: true },
-                    { key: 'company_name', required: true },
-                    { key: 'website_url', type: 'url', required: true },
-                    { key: 'support_url', type: 'url', required: true },
-                    { key: 'help_url', type: 'url' },
-                    { key: 'status_url', type: 'url' },
-                    { key: 'support_email', type: 'email' },
-                    { key: 'company_address', textarea: true },
-                ]}
-            />
+            <FieldGroup title={t('admin.settings.branding.identity')}>
+                <TextFields
+                    section="branding"
+                    value={s.draft}
+                    onChange={s.setDraft}
+                    keys={[
+                        { key: 'product_name', required: true },
+                        { key: 'company_name', required: true },
+                        { key: 'company_address', textarea: true },
+                    ]}
+                />
+            </FieldGroup>
+            <FieldGroup title={t('admin.settings.branding.links')}>
+                <TextFields
+                    section="branding"
+                    value={s.draft}
+                    onChange={s.setDraft}
+                    keys={[
+                        { key: 'website_url', type: 'url', required: true },
+                        { key: 'support_url', type: 'url', required: true },
+                        { key: 'help_url', type: 'url' },
+                        { key: 'status_url', type: 'url' },
+                        { key: 'support_email', type: 'email' },
+                    ]}
+                />
+            </FieldGroup>
         </SectionCard>
     );
 }
@@ -297,7 +338,7 @@ export function LegalForm({ settings }: { settings: Runtime }) {
     return (
         <SectionCard
             testId="runtime-legal"
-            title={t('admin.settings.legal.title')}
+            title={t('admin.settings.nav.legal')}
             description={t('admin.settings.legal.description')}
             dirty={s.dirty}
             pending={s.pending}
@@ -324,6 +365,7 @@ export function LegalForm({ settings }: { settings: Runtime }) {
 export function FairnessForm({ settings }: { settings: Runtime }) {
     const t = useT();
     const s = useSection('fairness', settings.fairness);
+    const time = campaignDuration(s.draft.tenant_campaign_mps);
     return (
         <SectionCard
             testId="runtime-fairness"
@@ -334,23 +376,26 @@ export function FairnessForm({ settings }: { settings: Runtime }) {
             onSave={s.save}
             onReset={s.reset}
         >
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid items-start gap-6">
                 <Field
                     id="tenant-share"
                     label={t('admin.settings.fairness.share')}
                     hint={t('admin.settings.fairness.shareHint')}
+                    example={t('admin.settings.fairness.shareExample', {
+                        n: jobsOfShare(s.draft.tenant_share),
+                    })}
                 >
                     <div className="flex items-center gap-2">
                         <NumberField
                             id="tenant-share"
-                            min={1}
+                            min={5}
                             max={100}
                             value={Math.round(s.draft.tenant_share * 100)}
                             onValueChange={(v) =>
                                 s.setDraft({
                                     ...s.draft,
                                     tenant_share:
-                                        Math.min(100, Math.max(1, v ?? 50)) /
+                                        Math.min(100, Math.max(5, v ?? 50)) /
                                         100,
                                 })
                             }
@@ -362,6 +407,15 @@ export function FairnessForm({ settings }: { settings: Runtime }) {
                     id="tenant-mps"
                     label={t('admin.settings.fairness.mps')}
                     hint={t('admin.settings.fairness.mpsHint')}
+                    example={
+                        time
+                            ? t('admin.settings.fairness.mpsExample', {
+                                  time: t(`common.duration.${time.unit}`, {
+                                      n: time.n,
+                                  }),
+                              })
+                            : t('admin.settings.fairness.mpsNone')
+                    }
                 >
                     <NumberField
                         id="tenant-mps"
@@ -378,6 +432,35 @@ export function FairnessForm({ settings }: { settings: Runtime }) {
                 </Field>
             </div>
         </SectionCard>
+    );
+}
+
+/** What the two limits do, when they apply and when to change them. */
+export function FairnessGuide() {
+    const t = useT();
+    const parts = ['share', 'mps', 'wait', 'order', 'when'] as const;
+    return (
+        <Card data-testid="fairness-guide">
+            <CardHeader>
+                <CardTitle>
+                    {t('admin.settings.fairness.guide.title')}
+                </CardTitle>
+            </CardHeader>
+            <CardContent>
+                <dl className="grid gap-4">
+                    {parts.map((k) => (
+                        <div key={k} className="grid gap-0.5">
+                            <dt className="font-medium">
+                                {t(`admin.settings.fairness.guide.${k}Title`)}
+                            </dt>
+                            <dd className="text-muted-foreground">
+                                {t(`admin.settings.fairness.guide.${k}`)}
+                            </dd>
+                        </div>
+                    ))}
+                </dl>
+            </CardContent>
+        </Card>
     );
 }
 
@@ -436,58 +519,6 @@ export function MediaForm({ settings }: { settings: Runtime }) {
                     </Field>
                 ))}
             </div>
-        </SectionCard>
-    );
-}
-
-export function FlagsForm({ settings }: { settings: Runtime }) {
-    const t = useT();
-    const s = useSection('flags', settings.flags);
-    return (
-        <SectionCard
-            testId="runtime-flags"
-            title={t('admin.settings.flags.title')}
-            description={t('admin.settings.flags.description')}
-            dirty={s.dirty}
-            pending={s.pending}
-            onSave={s.save}
-            onReset={s.reset}
-        >
-            <ul className="divide-y rounded-xl border">
-                {settings.catalogue.flags.map((f) => {
-                    const name = t(
-                        `admin.settings.flags.items.${f.key}.name` as MessageKey,
-                    );
-                    const hint = t(
-                        `admin.settings.flags.items.${f.key}.hint` as MessageKey,
-                    );
-                    return (
-                        <li key={f.key} className="flex items-start gap-4 p-3">
-                            <Switch
-                                id={`flag-${f.key}`}
-                                data-testid={`flag-${f.key}`}
-                                checked={s.draft[f.key] ?? false}
-                                onCheckedChange={(v) =>
-                                    s.setDraft({ ...s.draft, [f.key]: v })
-                                }
-                            />
-                            <Label
-                                htmlFor={`flag-${f.key}`}
-                                className="grid gap-0.5 font-normal"
-                            >
-                                <span className="flex flex-wrap items-center gap-2 font-medium">
-                                    {name.startsWith('admin.') ? f.key : name}
-                                </span>
-                                {!hint.startsWith('admin.') && (
-                                    <span className="text-xs text-muted-foreground">
-                                        {hint}
-                                    </span>
-                                )}
-                            </Label>
-                        </li>
-                    );
-                })}
-            </ul>
         </SectionCard>
     );
 }

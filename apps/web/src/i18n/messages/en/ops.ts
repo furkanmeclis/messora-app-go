@@ -147,6 +147,14 @@ const ops = {
         },
         dialog: {
             createTitle: 'New incident or maintenance',
+            createHint:
+                'Choose the affected services; the texts are written for you.',
+            texts: 'Text on the status page',
+            textsHint: 'Written from your choices; change it as you like.',
+            startsHint: 'Empty: now.',
+            endsHint: 'Optional.',
+            saveDraft: 'Save as draft',
+            publishNow: 'Publish now',
             editTitle: 'Edit incident',
             updateTitle: 'Post an update',
             updateDescription:
@@ -199,6 +207,7 @@ const ops = {
             payment_callback_failed: 'Payment callback failed',
             error_new: 'New error group',
             support_sla_due: 'Support deadline approaching',
+            price_check: 'Price check',
             test: 'Test alert',
         },
         severity: {

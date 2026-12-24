@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { RotateCw } from 'lucide-react';
+import { RotateCw, Webhook } from 'lucide-react';
 import {
     ClientDataTable,
     type ClientColumn,
@@ -15,7 +15,7 @@ import { useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { reprocessCallbackAction } from '../../../card-actions';
-import { DetailSheet, Facts } from '../../admin-table';
+import { DetailSheet, EmptyState, Facts } from '../../admin-table';
 
 type Row = Schemas['PaytrCallback'];
 
@@ -28,7 +28,14 @@ const TONE: Record<Row['outcome'], string> = {
 };
 
 /** The callback log with the payload and a re-process action. */
-export function CallbacksTable({ rows }: { rows: Row[] }) {
+export function CallbacksTable({
+    rows,
+    filtered,
+}: {
+    rows: Row[];
+    /** A filter is on: an empty list then means "no match". */
+    filtered: boolean;
+}) {
     const t = useT();
     const fmtDate = useFormatDateTime();
     const router = useRouter();
@@ -150,6 +157,17 @@ export function CallbacksTable({ rows }: { rows: Row[] }) {
                 storageKey="admin-paytr-callbacks"
                 initialSort="-received"
                 rowTestId="paytr-callback"
+                empty={
+                    filtered ? (
+                        <EmptyState title={t('table.noMatch')} />
+                    ) : (
+                        <EmptyState
+                            icon={<Webhook />}
+                            title={t('cards.admin.callbacks.empty')}
+                            hint={t('cards.admin.callbacks.emptyHint')}
+                        />
+                    )
+                }
                 onRowClick={setShown}
                 rowActions={(r) => (
                     <div className="flex gap-1">

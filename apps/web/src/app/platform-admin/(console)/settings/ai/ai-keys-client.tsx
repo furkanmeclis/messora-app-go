@@ -57,8 +57,8 @@ import { EmptyState } from '../../admin-table';
 
 type Provider = Schemas['PlatformAIProvider'];
 type Kind = Schemas['AIProviderKind'];
-// Without DeepSeek: it is used only with a company's own key, as the list of
-// sub-processors says (docs/AI.md). The API refuses it and never uses a key
+// Without DeepSeek: the published list of sub-processors does not
+// allow it for the platform's key (docs/AI.md). The API refuses it and never uses a key
 // stored before that rule.
 const KINDS: Kind[] = ['openai', 'anthropic', 'gemini'];
 
@@ -134,12 +134,7 @@ export function AIKeysClient({
     return (
         <Card>
             <CardHeader className="flex flex-row items-start justify-between gap-4">
-                <div className="grid gap-1.5">
-                    <CardTitle>{t('plans.admin.aiKeys.title')}</CardTitle>
-                    <CardDescription>
-                        {t('plans.admin.aiKeys.description')}
-                    </CardDescription>
-                </div>
+                <CardTitle>{t('plans.admin.aiKeys.title')}</CardTitle>
                 <Button
                     onClick={() => setEditing('new')}
                     disabled={kinds.every((k) => used.includes(k))}

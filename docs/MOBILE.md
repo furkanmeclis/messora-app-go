@@ -649,8 +649,10 @@ hosted inside React Native's views), takes the collection view outside the
 tabs' content as the sidebar list and paints that column, never anything
 wider than the list. It runs on theme changes and rotations
 (`useSidebarPaint` in `src/navigation/ipad-sidebar.ts`) and when the sidebar
-is shown or hidden. If a new iOS lays the sidebar out differently, nothing is
-painted (the system look stays) and the app sends one error report a launch.
+is shown or hidden, only while the tabs are the screen in front, and tries
+again for a few seconds while the tabs mount. If a new iOS lays the sidebar out
+differently, nothing is painted (the system look stays) and the app sends one
+error report a launch, only from an iPad window wide enough for a sidebar.
 `IPAD_SIDEBAR = false` in that file turns the sidebar off: iPad then shows the
 floating tab bar at the top, as in portrait.
 
@@ -1002,7 +1004,7 @@ Tickets with `DeviceNotRegistered` drop the token at once; the receipts are
 read 15 minutes later (`notify:mobile_receipts`) with the same rule; other
 refusals count, five in a row drop the token. The platform admin turns it
 on and stores Expo's access token sealed (`GET/PUT /platform/mobile-push`;
-admin panel → Platform settings → Mobile push). People choose it per event
+admin panel → Platform settings → Notifications and e-mail). People choose it per event
 in Account → Notifications (the "Mobile app" column) and turn on
 **Show message previews** there; the workspace defaults have the same
 column.

@@ -5,16 +5,7 @@ const adminHome = {
             '{count} thing is waiting for you|{count} things are waiting for you',
         calm: 'Nothing is waiting for you',
     },
-    summary: {
-        overdueTickets:
-            '{count} ticket past its deadline is waiting for a reply.|{count} tickets past their deadline are waiting for a reply.',
-        failedCards:
-            '{count} failed card payment is waiting for you.|{count} failed card payments are waiting for you.',
-        errors: '{count} open error is waiting for you.|{count} open errors are waiting for you.',
-    },
     attention: {
-        title: 'Needs your attention',
-        empty: 'Nothing is waiting',
         emptyHint: 'Payments, tickets, errors and requests show up here.',
         row: '{label}: {count}',
         kind: {
@@ -48,31 +39,17 @@ const adminHome = {
         review: 'Review',
     },
     figures: {
-        title: 'Last {count} days',
-        compare: 'Compared with the {count} days before',
         signups: 'New companies',
-        revenue: 'Money received',
         messages: 'Messages',
         companies: 'Companies with messages',
     },
     daily: {
-        title: 'Daily activity',
-        period: 'Last {count} days, compared with the {count} days before',
-        revenue: 'Money received',
-        messages: 'Messages',
-        signups: 'New companies',
         failed: 'Not delivered',
-        perDay: {
-            revenue: 'Money received per day',
-            messages: 'Messages per day',
-            signups: 'New companies per day',
-        },
         empty: {
             revenue: 'No money received in this period',
             messages: 'No messages in this period',
             signups: 'No new company in this period',
         },
-        emptyHint: 'The chart appears with the first entry.',
         counted: 'Messages are counted every 15 minutes.',
     },
     business: {

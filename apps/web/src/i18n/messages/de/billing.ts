@@ -189,12 +189,8 @@ const billing: Messages['billing'] = {
         },
         overview: {
             title: 'Umsatz',
-            description:
-                'Wiederkehrender Umsatz, Zahlungseingänge und Ausstehendes.',
             mrr: 'MRR',
             arr: 'ARR',
-            collectedThisMonth: 'Eingenommen diesen Monat',
-            collectedLastMonth: 'Eingenommen letzten Monat',
             open: 'Offene Proforma-Rechnungen',
             unmatched: 'Zuzuordnende Überweisungen',
             pendingInvoices: 'Auszustellende Rechnungen',

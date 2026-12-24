@@ -272,8 +272,11 @@ const errors: Messages['errors'] = {
     DATA_REQUEST_NOT_CANCELLABLE: 'La richiesta non può più essere annullata.',
     DECLARATIONS_CHANGED: 'Le dichiarazioni sono cambiate. Le rilegga.',
     DOMAIN_NOT_VERIFIED: 'Verifichi prima il dominio.',
-    DOMAIN_PRIMARY: 'Imposti prima un altro dominio come indirizzo principale.',
-    DOMAIN_REQUIRED: 'Il sottodominio dell’azienda non può essere rimosso.',
+    DOMAIN_REQUIRED:
+        'L’indirizzo principale della prima azienda non può essere rimosso.',
+    COMPANY_ACTIVE: 'L’azienda è attiva. La sospenda prima.',
+    PURGE_REFUSED: 'Questo non può essere eliminato definitivamente.',
+    PURGE_RUNNING: 'Un’eliminazione definitiva è già in corso.',
     DOMAIN_TAKEN: 'Questo dominio è già in uso.',
     EMAIL_CHANGE_INVALID: 'Questo link di conferma non è valido o è scaduto.',
     EMAIL_NOT_VERIFIED:
@@ -337,6 +340,10 @@ const errors: Messages['errors'] = {
         'Scelga una nuova password con “Password dimenticata” per continuare.',
     PAYTR_UNAVAILABLE: 'PayTR non ha risposto. Riprovi più tardi.',
     PLAN_EXISTS: 'Esiste già un piano con questa chiave.',
+    TEMPLATE_EXISTS: 'Esiste già un modello con questo nome.',
+    PRICE_CHECK_CHANGED:
+        'Questo prezzo è cambiato da quando ha aperto la pagina. Lo controlli di nuovo.',
+    PRICE_HELD: 'Questo prezzo è insolito e richiede una conferma separata.',
     PLAN_REQUEST_CLOSED: 'La richiesta è già chiusa.',
     PROVIDER_EXISTS:
         'Messora ha già una chiave per questo fornitore; la modifichi invece.',

@@ -6,16 +6,7 @@ const adminHome: Messages['adminHome'] = {
         waiting: '{count} Sache wartet auf Sie|{count} Dinge warten auf Sie',
         calm: 'Nichts wartet auf Sie',
     },
-    summary: {
-        overdueTickets:
-            '{count} Support-Anfrage nach Ablauf der Frist wartet auf Ihre Antwort.|{count} Support-Anfragen nach Ablauf der Frist warten auf Ihre Antwort.',
-        failedCards:
-            '{count} fehlgeschlagene Kartenzahlung wartet auf Sie.|{count} fehlgeschlagene Kartenzahlungen warten auf Sie.',
-        errors: '{count} offener Fehler wartet auf Sie.|{count} offene Fehler warten auf Sie.',
-    },
     attention: {
-        title: 'Wartet auf Sie',
-        empty: 'Nichts steht an',
         emptyHint:
             'Zahlungen, Support-Anfragen, Fehler und Anträge erscheinen hier.',
         row: '{label}: {count}',
@@ -50,31 +41,17 @@ const adminHome: Messages['adminHome'] = {
         review: 'Prüfen',
     },
     figures: {
-        title: 'Letzte {count} Tage',
-        compare: 'Im Vergleich zu den {count} Tagen davor',
         signups: 'Neue Unternehmen',
-        revenue: 'Zahlungseingänge',
         messages: 'Nachrichten',
         companies: 'Unternehmen mit Nachrichten',
     },
     daily: {
-        title: 'Tägliche Aktivität',
-        period: 'Letzte {count} Tage, im Vergleich zu den {count} Tagen davor',
-        revenue: 'Zahlungseingänge',
-        messages: 'Nachrichten',
-        signups: 'Neue Unternehmen',
         failed: 'Nicht zugestellt',
-        perDay: {
-            revenue: 'Zahlungseingänge pro Tag',
-            messages: 'Nachrichten pro Tag',
-            signups: 'Neue Unternehmen pro Tag',
-        },
         empty: {
             revenue: 'Keine Zahlungseingänge in diesem Zeitraum',
             messages: 'Keine Nachrichten in diesem Zeitraum',
             signups: 'Keine neuen Unternehmen in diesem Zeitraum',
         },
-        emptyHint: 'Das Diagramm erscheint mit dem ersten Eintrag.',
         counted: 'Nachrichten werden alle 15 Minuten gezählt.',
     },
     business: {

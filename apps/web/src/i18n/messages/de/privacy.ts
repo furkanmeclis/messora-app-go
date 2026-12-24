@@ -178,6 +178,7 @@ const privacy: Messages['privacy'] = {
         empty: 'Keine Kontolöschungen.',
         card: 'Kontolöschung',
         erased: 'Gelöschtes Konto',
+        openAccount: 'Konto öffnen',
         columns: {
             person: 'Person',
             status: 'Status',

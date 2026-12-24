@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { KeyRound } from 'lucide-react';
+import { KeyRound, ShieldCheck } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { getT } from '@/i18n/server';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
@@ -33,7 +34,16 @@ export default async function PlatformAIKeysPage() {
                 title={t('plans.admin.aiKeys.title')}
                 description={t('plans.admin.aiKeys.description')}
             />
-            <div className="grid max-w-5xl gap-6">
+            <div className="grid gap-6">
+                <Alert data-testid="ai-platform-key">
+                    <ShieldCheck />
+                    <AlertTitle>
+                        {t('plans.admin.aiKeys.alwaysTitle')}
+                    </AlertTitle>
+                    <AlertDescription>
+                        {t('plans.admin.aiKeys.alwaysHint')}
+                    </AlertDescription>
+                </Alert>
                 <AIKeysClient
                     providers={providers}
                     fakeAvailable={settings.fake_provider_available}

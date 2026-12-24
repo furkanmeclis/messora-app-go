@@ -23,6 +23,7 @@ import { useT } from '@/i18n/client';
 import { reasonKey, shortUrl } from '@/lib/google';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { EmptyState } from '../../admin-table';
 import { inspectUrlAction, refreshIndexAction } from '../../../google-actions';
 import { useNum } from '../google-ui';
 
@@ -193,14 +194,14 @@ export function IndexStatus({
                             searchText={(p) => `${p.url} ${reason(p)}`}
                             searchPlaceholder={t('google.common.filter')}
                             noMatch={
-                                <p className="p-8 text-center text-sm text-muted-foreground">
-                                    {t('google.common.noMatch')}
-                                </p>
+                                <EmptyState
+                                    title={t('google.common.noMatch')}
+                                />
                             }
                             empty={
-                                <p className="p-8 text-center text-sm text-muted-foreground">
-                                    {t('google.common.noMatch')}
-                                </p>
+                                <EmptyState
+                                    title={t('google.common.noMatch')}
+                                />
                             }
                             rowActions={(p) => (
                                 <span className="flex justify-end gap-1">

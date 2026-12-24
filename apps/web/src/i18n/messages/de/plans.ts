@@ -249,7 +249,6 @@ const plans: Messages['plans'] = {
             plans: 'Tarife',
             planRequests: 'Tarifanfragen',
             aiKeys: 'KI-Schlüssel',
-            email: 'E-Mail-Absender',
         },
         plans: {
             title: 'Tarife',
@@ -288,10 +287,6 @@ const plans: Messages['plans'] = {
             description:
                 'Der Tarif des Unternehmens, seine Nutzung und KI-Credits.',
             plan: 'Tarif',
-            overrides: 'Eigene Limits (JSON)',
-            overridesHint:
-                'Limits und Funktionen, die die des Tarifs für dieses Unternehmen ersetzen, z. B. {"users": 50, "features": {"custom_smtp": true}}. Leer oder {} = die des Tarifs.',
-            overridesInvalid: 'Die Überschreibungen sind ungültig: {error}',
             assign: 'Tarif speichern',
             assigned: 'Tarif gespeichert.',
             downgradeHint:
@@ -314,11 +309,49 @@ const plans: Messages['plans'] = {
             granted_: 'Credits gewährt.',
             submitGrant: 'Gewähren',
         },
+        limits: {
+            title: 'Eigene Limits',
+            description:
+                'Limits und Funktionen, die für dieses Unternehmen die des Tarifs ersetzen.',
+            none: 'Keine eigenen Limits. Es gelten die Werte des Tarifs.',
+            edit: 'Bearbeiten',
+            dialogHint:
+                'Eine eingeschaltete Zeile ersetzt den Wert des Tarifs. Eine ausgeschaltete folgt dem Tarif.',
+            limitsTab: 'Limits',
+            template: 'Vorlage',
+            pickTemplate: 'Aus Vorlage füllen',
+            noTemplates: 'Noch keine Vorlagen',
+            templateName: 'Name der Vorlage',
+            saveTemplate: 'Als Vorlage speichern',
+            updateTemplate: 'Vorlage aktualisieren',
+            deleteTemplate: 'Vorlage löschen',
+            deleteConfirm:
+                '{name} löschen? Die Limits der damit gefüllten Unternehmen bleiben unverändert.',
+            templateHint:
+                'Eine Vorlage wird in das Unternehmen kopiert. Spätere Änderungen an der Vorlage ändern keine Unternehmen.',
+            templateSaved: 'Vorlage gespeichert.',
+            templateDeleted: 'Vorlage gelöscht.',
+            planValue: 'Im Tarif: {value}',
+            useOwn: '{name}: eigener Wert',
+            asPlanOn: 'Im Tarif: ein',
+            asPlanOff: 'Im Tarif: aus',
+            plan: 'Tarif',
+            on: 'Ein',
+            off: 'Aus',
+            clear: 'Alles auf den Tarif zurücksetzen',
+            save: 'Limits speichern',
+            saved: 'Eigene Limits gespeichert.',
+            count: '{count} eigene Werte',
+            needPlan: 'Geben Sie dem Unternehmen zuerst einen Tarif.',
+        },
         tenants: { plan: 'Tarif' },
         aiKeys: {
             title: 'KI-Schlüssel',
             description:
-                'Die eigenen Anbieterschlüssel von Messora. Unternehmen nutzen sie standardmäßig und zahlen mit KI-Credits.',
+                'Die Anbieterschlüssel von Messora. Die KI aller Unternehmen läuft immer über diese Schlüssel und wird mit KI-Credits bezahlt.',
+            alwaysTitle: 'KI läuft immer über den Plattformschlüssel',
+            alwaysHint:
+                'Unternehmen können weder Anbieter noch Modell noch Schlüssel wählen und keinen eigenen Schlüssel verbinden. Verwendet wird der unten gewählte Standardschlüssel.',
             add: 'Schlüssel hinzufügen',
             kind: 'Anbieter',
             name: 'Name',
@@ -332,17 +365,17 @@ const plans: Messages['plans'] = {
             tested: 'Geprüft: {status}',
             remove: 'Entfernen',
             removeConfirm:
-                'Den Schlüssel {name} von Messora entfernen? Unternehmen ohne eigenen Schlüssel verlieren KI für diesen Anbieter.',
+                'Den Schlüssel {name} von Messora entfernen? KI, die über diesen Schlüssel läuft, steht still, bis ein anderer Standardschlüssel gewählt ist.',
             removed: 'Schlüssel entfernt.',
             saved: 'Schlüssel gespeichert.',
             empty: 'Noch keine Schlüssel.',
             lastCheck: 'Letzte Prüfung {date}',
             kindsHint:
-                'DeepSeek wird hier nicht angeboten: Nur ein Unternehmen kann einen eigenen DeepSeek-Schlüssel verbinden.',
+                'DeepSeek ist nicht verfügbar: Die veröffentlichte Liste der Unterauftragsverarbeiter erlaubt es für den Plattformschlüssel nicht.',
             refusedTitle:
                 'DeepSeek-Schlüssel sind für Messora AI nicht zulässig',
             refusedHint:
-                '{name}: Laut der veröffentlichten Liste der Unterauftragsverarbeiter gelangen Daten von Unternehmen nur mit deren eigenem Schlüssel zu DeepSeek. Dieser Schlüssel wird nie verwendet. Entfernen Sie ihn und wählen Sie einen anderen Standardschlüssel, falls er der Standard war.',
+                '{name}: Die veröffentlichte Liste der Unterauftragsverarbeiter erlaubt DeepSeek für den Plattformschlüssel nicht, daher wird dieser Schlüssel nie verwendet. Entfernen Sie ihn und wählen Sie einen anderen Standardschlüssel, falls er der Standard war.',
             creditsTitle: 'KI-Credits und Standardmodell',
             creditsHint:
                 'Pro Aufruf berechnete Credits = Kosten laut Preistabelle der Plattform (USD) × Aufschlag ÷ USD pro Credit, aufgerundet auf 0,001 Credit. Ein Modell ohne Preis kostet pro erfolgreichem Aufruf den Pauschalbetrag.',
@@ -352,7 +385,7 @@ const plans: Messages['plans'] = {
             defaultProvider: 'Standardschlüssel',
             defaultModel: 'Standardmodell',
             defaultHint:
-                'Messora AI: Jeder Workspace ohne eigenen KI-Schlüssel verwendet diesen Schlüssel und dieses Modell. Ohne sie funktioniert seine KI nicht. Workspaces sehen nie, welche es sind.',
+                'Jeder Workspace verwendet diesen Schlüssel und dieses Modell. Ohne sie funktioniert die KI nicht. Workspaces sehen nie, welche es sind.',
             none: 'Keiner',
             settingsSaved: 'KI-Einstellungen gespeichert.',
             example: 'Beispiel: Ein Aufruf für 0,002 $ = {credits} Credits.',
@@ -385,7 +418,6 @@ const plans: Messages['plans'] = {
             testTo: 'Test-E-Mail senden an',
             test: 'Test senden',
             testSent: 'Test-E-Mail gesendet.',
-            replyTo: 'Antwortadresse (Plattformeinstellungen)',
         },
         requests: {
             title: 'Tarifanfragen',

@@ -20,12 +20,11 @@ import {
     Metrics,
     useNum,
     RangeBar,
-    RankCard,
     TrendChart,
     usePercent,
     type Metric,
-    type RankColumn,
 } from '../google-ui';
+import { Breakdowns, BreakdownTable, type BreakdownColumn } from '../breakdown';
 
 type Data = Schemas['PlatformGoogleAnalytics'];
 type Channel = Schemas['PlatformGoogleAnalyticsChannel'];
@@ -85,24 +84,99 @@ export function AnalyticsClient({
     ];
     const label = metrics.find((m) => m.id === metric)!.label;
 
-    const channelColumns: RankColumn<Channel>[] = [
+    const columns: BreakdownColumn<Channel>[] = [
         {
             id: 'sessions',
             header: t('google.analytics.sessions'),
+            sort: (r) => r.sessions,
             value: (r) => num(r.sessions),
         },
         {
             id: 'visitors',
             header: t('google.analytics.visitors'),
+            sort: (r) => r.visitors,
             value: (r) => num(r.visitors),
-            wide: true,
         },
         {
             id: 'key',
             header: t('google.analytics.keyEvents'),
+            sort: (r) => r.key_events,
             value: (r) => num(r.key_events),
         },
     ];
+    // The API may leave some of these out.
+    const byName = (
+        [
+            ['sources', 'source', data.sources],
+            ['campaigns', 'campaign', data.campaigns],
+            ['landingPages', 'landingPage', data.landing_pages],
+            ['channels', 'channel', data.channels],
+            ['countries', 'country', data.countries],
+            ['devices', 'device', data.devices],
+        ] as const
+    ).flatMap(([id, header, rows]) =>
+        rows
+            ? [
+                  {
+                      id,
+                      title: t(`google.analytics.${id}`),
+                      table: (
+                          <BreakdownTable
+                              id={`analytics-${id}`}
+                              nameHeader={t(`google.analytics.${header}`)}
+                              rows={rows}
+                              name={(r) => r.name}
+                              columns={columns}
+                              empty={
+                                  id === 'campaigns'
+                                      ? t('google.analytics.noCampaigns')
+                                      : undefined
+                              }
+                              testId={`google-${id}`}
+                          />
+                      ),
+                  },
+              ]
+            : [],
+    );
+    const pages = {
+        id: 'pages',
+        title: t('google.analytics.pages'),
+        table: (
+            <BreakdownTable
+                id="analytics-pages"
+                nameHeader={t('google.analytics.page')}
+                rows={data.pages}
+                name={(r) => r.path}
+                columns={[
+                    {
+                        id: 'views',
+                        header: t('google.analytics.pageViews'),
+                        sort: (r) => r.page_views,
+                        value: (r) => num(r.page_views),
+                    },
+                    {
+                        id: 'visitors',
+                        header: t('google.analytics.visitors'),
+                        sort: (r) => r.visitors,
+                        value: (r) => num(r.visitors),
+                    },
+                    {
+                        id: 'key',
+                        header: t('google.analytics.keyEvents'),
+                        sort: (r) => r.key_events,
+                        value: (r) => num(r.key_events),
+                    },
+                ]}
+                testId="google-pages"
+            />
+        ),
+    };
+    const events = {
+        id: 'events',
+        title: t('google.analytics.events'),
+        table: <Events data={data} />,
+    };
 
     return (
         <>
@@ -189,81 +263,19 @@ export function AnalyticsClient({
                             .filter(Boolean)
                             .join(' ')}
                     />
-                    <div className="grid gap-6 xl:grid-cols-2">
-                        <RankCard
-                            title={t('google.analytics.sources')}
-                            nameHeader={t('google.analytics.source')}
-                            rows={data.sources}
-                            name={(r) => r.name}
-                            columns={channelColumns}
-                            testId="google-sources"
-                        />
-                        <RankCard
-                            title={t('google.analytics.campaigns')}
-                            nameHeader={t('google.analytics.campaign')}
-                            rows={data.campaigns}
-                            name={(r) => r.name}
-                            columns={channelColumns}
-                            empty={t('google.analytics.noCampaigns')}
-                            testId="google-campaigns"
-                        />
-                        <RankCard
-                            title={t('google.analytics.pages')}
-                            nameHeader={t('google.analytics.page')}
-                            rows={data.pages}
-                            name={(r) => r.path}
-                            columns={[
-                                {
-                                    id: 'views',
-                                    header: t('google.analytics.pageViews'),
-                                    value: (r) => num(r.page_views),
-                                },
-                                {
-                                    id: 'visitors',
-                                    header: t('google.analytics.visitors'),
-                                    value: (r) => num(r.visitors),
-                                    wide: true,
-                                },
-                                {
-                                    id: 'key',
-                                    header: t('google.analytics.keyEvents'),
-                                    value: (r) => num(r.key_events),
-                                },
-                            ]}
-                            testId="google-pages"
-                        />
-                        <Events data={data} />
-                        {(
-                            [
-                                ['channels', 'channel', data.channels],
-                                [
-                                    'landingPages',
-                                    'landingPage',
-                                    data.landing_pages,
-                                ],
-                                ['countries', 'country', data.countries],
-                                ['devices', 'device', data.devices],
-                            ] as const
-                        ).map(
-                            ([title, header, rows]) =>
-                                rows && (
-                                    <RankCard
-                                        key={title}
-                                        title={t(`google.analytics.${title}`)}
-                                        nameHeader={t(
-                                            `google.analytics.${header}`,
-                                        )}
-                                        rows={rows}
-                                        name={(r) => r.name}
-                                        columns={channelColumns}
-                                        testId={`google-${title}`}
-                                    />
-                                ),
-                        )}
-                    </div>
+                    <Breakdowns
+                        items={[
+                            ...byName.slice(0, 2),
+                            pages,
+                            events,
+                            ...byName.slice(2),
+                        ]}
+                    />
                 </>
             )}
-            {data.empty && data.events.length > 0 && <Events data={data} />}
+            {data.empty && data.events.length > 0 && (
+                <Breakdowns items={[events]} />
+            )}
         </>
     );
 }
@@ -273,8 +285,8 @@ function Events({ data }: { data: Data }) {
     const num = useNum();
     const t = useT();
     return (
-        <RankCard
-            title={t('google.analytics.events')}
+        <BreakdownTable
+            id="analytics-events"
             nameHeader={t('google.analytics.event')}
             rows={data.events}
             name={(r) => r.name}
@@ -292,13 +304,14 @@ function Events({ data }: { data: Data }) {
                 {
                     id: 'count',
                     header: t('google.analytics.count'),
+                    sort: (r) => r.count,
                     value: (r) => num(r.count),
                 },
                 {
                     id: 'visitors',
                     header: t('google.analytics.visitors'),
+                    sort: (r) => r.visitors,
                     value: (r) => num(r.visitors),
-                    wide: true,
                 },
             ]}
             testId="google-events"

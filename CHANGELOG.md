@@ -8,6 +8,30 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Permanent purge** of a suspended or deleted company, or of an account
+  (docs/PURGE.md): a check with counts first, then a typed confirmation in the
+  admin panel or `messora purge … --execute`. Companies with invoices or
+  payments, the first company and platform admins are refused.
+- **Admin panel: revision.**
+  - The home and revenue pages have a period, a comparison with the previous
+    one, figure cards, a trend and ranked lists.
+  - The account page shows sign-in methods, sessions, devices, companies and
+    tickets; a company's own addresses can be removed.
+  - Platform admins are added and removed in a dialog that asks the reason
+    first and the authenticator code last.
+  - The e-mail sender, web push and mobile push are on one settings page, and
+    so are brand, website and legal links.
+  - Feedback pictures open on the page; providers open on the list of
+    providers; empty tables say that they are empty.
+- **Admin panel: product and prices.**
+  - A daily price check reads the official pages of Meta, OpenAI, Anthropic and
+    Google Gemini and warns about differences; an admin applies AI prices and
+    imports Meta's card. No price changes by itself (docs/AI.md "Price check").
+  - A company's own limits are set in a form and saved as reusable templates.
+  - An extension has its own page, and plan features have icons.
+  - The AI keys page says that AI always runs on the platform key.
+  - The feature switches page is gone: every finished feature is on.
+
 - **Mobile app 1.0.1** (`apps/mobile`, a native release through App Review;
   docs/MOBILE.md "App 1.0.1").
   - Home-screen widgets: Inbox (small, medium, large), Campaign (small,

@@ -124,6 +124,9 @@ const cards: Messages['cards'] = {
             reprocess: 'Procesar de nuevo',
             reprocessed: 'Procesada de nuevo: {outcome}.',
             all: 'Todos los resultados',
+            empty: 'Aún no hay notificaciones de PayTR.',
+            emptyHint:
+                'Aquí aparece el resultado que PayTR comunica de cada pago.',
         },
         payments: {
             title: 'Pagos con tarjeta',
@@ -135,6 +138,7 @@ const cards: Messages['cards'] = {
             },
             status: { pending: 'Pendiente', paid: 'Pagado', failed: 'Fallido' },
             attempt: 'Intento {n}',
+            empty: 'Aún no hay pagos con tarjeta.',
             nextAttempt: 'Próximo intento el {date}',
             refunded: 'Reembolsado {amount}',
             refundedLabel: 'Reembolsado',
@@ -178,6 +182,7 @@ const cards: Messages['cards'] = {
             applied: 'Tipo aplicado.',
             settingsSaved: 'Configuración del tipo de cambio guardada.',
             history: 'Historial',
+            historyEmpty: 'Aún no hay tipos de cambio.',
             day: 'Día',
             currency: 'Divisa',
             source: 'Origen',

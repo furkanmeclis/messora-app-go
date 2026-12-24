@@ -25,7 +25,7 @@ export default async function Page() {
                 title={t('admin.settings.media.pageTitle')}
                 description={t('admin.settings.media.pageDescription')}
             />
-            <div className="grid max-w-3xl gap-6">
+            <div className="grid gap-6">
                 <MediaForm settings={settings} />
             </div>
         </>

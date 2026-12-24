@@ -75,13 +75,14 @@ RETURNING *;
 SELECT count(*) FROM tenant_memberships WHERE tenant_id = @tenant_id AND status = 'active';
 
 -- name: PlatformCounts :one
+-- @first is the installation's own company: it is no customer.
 SELECT
-    (SELECT count(*) FROM tenants WHERE status <> 'deleted') AS tenants,
-    (SELECT count(*) FROM tenants WHERE status = 'active') AS active_tenants,
-    (SELECT count(*) FROM tenants WHERE status = 'suspended') AS suspended_tenants,
-    (SELECT count(*) FROM tenants WHERE status = 'active' AND subscription_status = 'trial') AS trial_tenants,
+    (SELECT count(*) FROM tenants WHERE id <> @first::uuid AND status <> 'deleted') AS tenants,
+    (SELECT count(*) FROM tenants WHERE id <> @first::uuid AND status = 'active') AS active_tenants,
+    (SELECT count(*) FROM tenants WHERE id <> @first::uuid AND status = 'suspended') AS suspended_tenants,
+    (SELECT count(*) FROM tenants WHERE id <> @first::uuid AND status = 'active' AND subscription_status = 'trial') AS trial_tenants,
     (SELECT count(*) FROM users) AS users,
-    (SELECT count(*) FROM tenants WHERE created_at > now() - interval '7 days') AS signups_7d,
+    (SELECT count(*) FROM tenants WHERE id <> @first::uuid AND created_at > now() - interval '7 days') AS signups_7d,
     (SELECT count(*) FROM support_access_grants WHERE ended_at IS NULL AND expires_at > now()) AS active_support_sessions;
 
 -- name: TenantOwners :many
@@ -130,7 +131,7 @@ WHERE id = @id
 RETURNING *;
 
 -- name: DeleteTenantDomain :execrows
-DELETE FROM tenant_domains WHERE id = @id AND kind = 'custom';
+DELETE FROM tenant_domains WHERE id = @id;
 
 -- name: ClearPrimaryDomain :exec
 -- Step one of switching the main address: the unique index allows one

@@ -166,6 +166,44 @@ Where prices come from:
 3. **Manual** — an admin adds or edits a row; adding counts as confirmed.
    Confirming records who checked the row against its source; changing a
    figure without confirming clears the confirmation.
+4. **Price check** — an admin applies a difference the check found (below);
+   it becomes a manual, confirmed row valid from that day.
+
+### Price check
+
+No provider has a dependable machine-readable price source: the model APIs
+return no prices, and the pricing pages promise no shape. So nothing updates
+prices by itself. The platform job `platform:price_check`
+(`internal/modules/pricewatch`) reads the official pages of OpenAI, Anthropic
+and Google Gemini, and Meta's (docs/WHATSAPP.md "Rate card"), once a day, and
+**only compares**:
+
+| Source | Page |
+|---|---|
+| OpenAI | <https://developers.openai.com/api/docs/pricing.md> (Standard rates) |
+| Anthropic | <https://platform.claude.com/docs/en/about-claude/pricing.md> |
+| Gemini | <https://aistudio.google.com/docs/pricing.md> (Standard, paid tier) |
+
+- Compared are the models with a price row and those of Messora's own keys.
+  Admin → AI prices shows each difference; the admin applies one or all.
+  Nothing is written when the page or our price changed since it was shown.
+- **Held for review** (not part of "apply all", confirmed one by one): a rate
+  that more than doubled or halved, a zero price, output cheaper than input,
+  a cache read dearer than input, a lost long-request price, a current price
+  in another currency.
+- A page that does not read exactly as expected (or redirects to another
+  host) is an **error**, never a guess: prices and the last reading stay, the
+  page shows the error, the check runs again every hour, and the third failure
+  in a row raises the alert `price_check` (then once a day). A new difference
+  raises it once.
+- What the page does not name (e.g. a cache price) keeps our value; windows
+  are kept. OpenAI's 30-minute cache write is `cache_write_5m`; its 12-hour
+  one is not used. DeepSeek is not checked: Messora never uses its own key
+  there.
+- `PRICE_CHECKS=false` turns the daily check off (default: on only with
+  `APP_ENV=production`); "Check now" always works. State:
+  `platform_settings.price_checks`. API: `/platform/price-checks`, `/run`,
+  `/apply`.
 
 ## Messora's keys and AI credits (Phase 17 WP8)
 

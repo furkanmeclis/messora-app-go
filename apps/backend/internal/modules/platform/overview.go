@@ -7,7 +7,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
-	openapi_types "github.com/oapi-codegen/runtime/types"
 	"golang.org/x/sync/errgroup"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
@@ -137,91 +136,46 @@ func attention(a db.OverviewAttentionRow) []api.PlatformAttention {
 	return out
 }
 
-// Overview is the admin panel's first page, as adminID sees it.
+// Overview is everything the panel's first page shows at once, for the last
+// overviewDays days, as adminID sees it. The page itself reads the parts
+// (Attention, Recent, Activity, TopCompanies) so each card loads alone.
 func (s *Service) Overview(ctx context.Context, adminID uuid.UUID) (api.PlatformOverview, error) {
-	ctx = pctx(ctx)
-	since := s.today().AddDate(0, 0, 1-overviewDays)
-	before := since.AddDate(0, 0, -overviewDays)
 	var (
-		counts    db.PlatformCountsRow
-		waiting   db.OverviewAttentionRow
-		signups   []db.SignupsByDayRow
-		revenue   []db.RevenueByDayRow
-		messages  []db.MessagesByDayRow
-		companies db.CompaniesWithMessagesRow
-		recent    []db.OverviewRecentRow
+		counts   db.PlatformCountsRow
+		waiting  []api.PlatformAttention
+		activity api.PlatformActivity
+		recent   []api.PlatformRecentEvent
 	)
+	p := s.lastDays(overviewDays)
 	g, gctx := errgroup.WithContext(ctx)
-	g.SetLimit(3) // a page view does not take the pool's connections
-	g.Go(func() (err error) { counts, err = s.q.PlatformCounts(gctx); return })
-	g.Go(func() (err error) { waiting, err = s.q.OverviewAttention(gctx, adminID); return })
-	g.Go(func() (err error) { signups, err = s.q.SignupsByDay(gctx, startOf(before)); return })
-	g.Go(func() (err error) { revenue, err = s.q.RevenueByDay(gctx, pgDate(before)); return })
-	g.Go(func() (err error) { messages, err = s.q.MessagesByDay(gctx, pgDate(before)); return })
-	g.Go(func() (err error) {
-		companies, err = s.q.CompaniesWithMessages(gctx, db.CompaniesWithMessagesParams{Since: pgDate(since), BeforeSince: pgDate(before)})
-		return
-	})
-	g.Go(func() (err error) { recent, err = s.q.OverviewRecent(gctx, recentEvents); return })
+	g.Go(func() (err error) { counts, err = s.q.PlatformCounts(pctx(gctx), tenant.DefaultID); return })
+	g.Go(func() (err error) { waiting, err = s.Attention(gctx, adminID); return })
+	g.Go(func() (err error) { activity, err = s.activity(gctx, p); return })
+	g.Go(func() (err error) { recent, err = s.Recent(gctx); return })
 	if err := g.Wait(); err != nil {
 		return api.PlatformOverview{}, err
 	}
-
-	out := api.PlatformOverview{Tenants: counts.Tenants, ActiveTenants: counts.ActiveTenants, SuspendedTenants: counts.SuspendedTenants,
+	return api.PlatformOverview{Tenants: counts.Tenants, ActiveTenants: counts.ActiveTenants, SuspendedTenants: counts.SuspendedTenants,
 		TrialTenants: counts.TrialTenants, Users: counts.Users, Signups7d: counts.Signups7d, ActiveSupportSessions: counts.ActiveSupportSessions,
-		Days: overviewDays, Attention: attention(waiting), Series: make([]api.PlatformOverviewDay, overviewDays), Recent: []api.PlatformRecentEvent{}}
-	dollars, lira := make([]int64, overviewDays), make([]int64, overviewDays)
-	for i := range out.Series {
-		out.Series[i].Date = openapi_types.Date{Time: since.AddDate(0, 0, i)}
+		Days: overviewDays, Attention: waiting, Metrics: activity.Metrics, Series: activity.Series, Recent: recent}, nil
+}
+
+// Attention is what waits for the team, as adminID sees it.
+func (s *Service) Attention(ctx context.Context, adminID uuid.UUID) ([]api.PlatformAttention, error) {
+	row, err := s.q.OverviewAttention(pctx(ctx), db.OverviewAttentionParams{Excluded: tenant.DefaultID, AdminID: adminID})
+	if err != nil {
+		return nil, err
 	}
-	// index is the day's place in the series; a day of the period before is
-	// negative, one outside both is left out.
-	index := func(d pgtype.Date) (int, bool) {
-		i := int(d.Time.Sub(since).Hours() / 24)
-		return i, i >= -overviewDays && i < overviewDays
+	return attention(row), nil
+}
+
+// Recent lists the latest events, the newest first.
+func (s *Service) Recent(ctx context.Context) ([]api.PlatformRecentEvent, error) {
+	recent, err := s.q.OverviewRecent(pctx(ctx), db.OverviewRecentParams{Excluded: tenant.DefaultID, Lim: recentEvents})
+	if err != nil {
+		return nil, err
 	}
-	add := func(m *api.PlatformMetric, i int, n int64) {
-		if i < 0 {
-			m.Previous += n
-		} else {
-			m.Value += n
-		}
-	}
-	m := &out.Metrics
-	m.CompaniesWithMessages = api.PlatformMetric{Value: companies.Companies, Previous: companies.Before}
-	for _, r := range signups {
-		if i, ok := index(r.Day); ok {
-			add(&m.Signups, i, r.Companies)
-			if i >= 0 {
-				out.Series[i].Signups = r.Companies
-			}
-		}
-	}
-	for _, r := range messages {
-		if i, ok := index(r.Day); ok {
-			add(&m.Messages, i, r.Inbound+r.Outbound)
-			add(&m.FailedMessages, i, r.Failed)
-			if i >= 0 {
-				d := &out.Series[i]
-				d.Inbound, d.Outbound, d.Failed = r.Inbound, r.Outbound, r.Failed
-			}
-		}
-	}
-	var earned, earnedTry api.PlatformMetric
-	for _, r := range revenue {
-		if i, ok := index(r.Day); ok {
-			add(&earned, i, r.Cents)
-			add(&earnedTry, i, r.Kurus)
-			if i >= 0 {
-				dollars[i], lira[i] = r.Cents, r.Kurus
-			}
-		}
-	}
-	m.Revenue, m.PreviousRevenue = billing.FormatKurus(earned.Value), billing.FormatKurus(earned.Previous)
-	m.RevenueTry, m.PreviousRevenueTry = billing.FormatKurus(earnedTry.Value), billing.FormatKurus(earnedTry.Previous)
-	for i := range out.Series {
-		out.Series[i].Revenue, out.Series[i].RevenueTry = billing.FormatKurus(dollars[i]), billing.FormatKurus(lira[i])
-	}
+	out := []api.PlatformRecentEvent{}
 	for _, r := range recent {
 		e := api.PlatformRecentEvent{Kind: api.PlatformRecentEventKind(r.Kind), At: r.At, Title: r.Title, Amount: amount(r.AmountMinor), RefId: r.RefID}
 		if e.Amount != nil {
@@ -231,7 +185,7 @@ func (s *Service) Overview(ctx context.Context, adminID uuid.UUID) (api.Platform
 		if r.TenantID != uuid.Nil {
 			e.Tenant = &api.TenantRef{Id: r.TenantID, Name: r.TenantName, Slug: r.TenantSlug}
 		}
-		out.Recent = append(out.Recent, e)
+		out = append(out, e)
 	}
 	return out, nil
 }

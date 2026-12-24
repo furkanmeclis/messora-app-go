@@ -19,13 +19,12 @@ import {
     Metrics,
     useNum,
     RangeBar,
-    RankCard,
     TrendChart,
     usePercent,
     usePosition,
     type Metric,
-    type RankColumn,
 } from '../google-ui';
+import { Breakdowns, BreakdownTable, type BreakdownColumn } from '../breakdown';
 
 type Data = Schemas['PlatformGoogleSearch'];
 type Row = Schemas['PlatformGoogleSearchRow'];
@@ -40,7 +39,7 @@ export function useSearchFigures(
 ): {
     format: Record<Charted, (v: number) => string>;
     metrics: Metric<Charted>[];
-    columns: RankColumn<Row>[];
+    columns: BreakdownColumn<Row>[];
 } {
     const t = useT();
     const num = useNum();
@@ -62,28 +61,30 @@ export function useSearchFigures(
         lowerIsBetter: id === 'position',
         info: id === 'position' ? t('google.search.positionInfo') : undefined,
     }));
-    const columns: RankColumn<Row>[] = [
+    const columns: BreakdownColumn<Row>[] = [
         {
             id: 'clicks',
             header: t('google.search.clicks'),
+            sort: (r) => r.clicks,
             value: (r) => num(r.clicks),
         },
         {
             id: 'impressions',
             header: t('google.search.impressions'),
+            sort: (r) => r.impressions,
             value: (r) => num(r.impressions),
         },
         {
             id: 'ctr',
             header: t('google.search.ctr'),
+            sort: (r) => r.ctr,
             value: (r) => pct(r.ctr),
-            wide: true,
         },
         {
             id: 'position',
             header: t('google.search.position'),
+            sort: (r) => r.position,
             value: (r) => position(r.position),
-            wide: true,
         },
     ];
     return { format, metrics, columns };
@@ -156,15 +157,15 @@ export function PageLink({
     );
 }
 
-/** Countries and devices of a set of search figures. */
-export function CountriesDevices({
-    countries,
-    devices,
+/** The breakdowns of search figures, one table each. */
+export function useSearchTables({
+    site,
+    range,
     columns,
 }: {
-    countries: Row[];
-    devices: Row[];
-    columns: RankColumn<Row>[];
+    site: string;
+    range: { from: string; to: string };
+    columns: BreakdownColumn<Row>[];
 }) {
     const t = useT();
     const device = (k: string) => {
@@ -173,27 +174,49 @@ export function CountriesDevices({
             ? t(`google.search.deviceNames.${key}`)
             : k;
     };
-    return (
-        <>
-            <RankCard
-                title={t('google.search.countries')}
-                nameHeader={t('google.search.country')}
-                rows={countries}
-                name={(r) => r.key.toUpperCase()}
-                columns={columns}
-                testId="google-countries"
-            />
-            <RankCard
-                title={t('google.search.devices')}
-                nameHeader={t('google.search.device')}
-                rows={devices}
+    const table = (
+        id: 'queries' | 'pages' | 'countries' | 'devices',
+        header: 'query' | 'page' | 'country' | 'device',
+        rows: Row[],
+        more: {
+            name?: (r: Row) => string;
+            label?: (r: Row) => React.ReactNode;
+            note?: string;
+        } = {},
+    ) => ({
+        id,
+        title: t(`google.search.${id}`),
+        table: (
+            <BreakdownTable
+                id={`search-${id}`}
+                nameHeader={t(`google.search.${header}`)}
+                rows={rows}
                 name={(r) => r.key}
-                label={(r) => device(r.key)}
                 columns={columns}
-                testId="google-devices"
+                testId={`google-${id}`}
+                {...more}
             />
-        </>
-    );
+        ),
+    });
+    return {
+        queries: (rows: Row[]) =>
+            table('queries', 'query', rows, {
+                label: (r) => <QueryLink query={r.key} range={range} />,
+                note: t('google.search.hidden'),
+            }),
+        pages: (rows: Row[]) =>
+            table('pages', 'page', rows, {
+                label: (r) => (
+                    <PageLink url={r.key} site={site} range={range} />
+                ),
+            }),
+        countries: (rows: Row[]) =>
+            table('countries', 'country', rows, {
+                name: (r) => r.key.toUpperCase(),
+            }),
+        devices: (rows: Row[]) =>
+            table('devices', 'device', rows, { name: (r) => device(r.key) }),
+    };
 }
 
 export function ResultsClient({ data, last }: { data: Data; last: string }) {
@@ -206,6 +229,7 @@ export function ResultsClient({ data, last }: { data: Data; last: string }) {
     );
     const label = t(`google.search.${metric}`);
     const range = { from: data.from, to: data.to };
+    const tables = useSearchTables({ site: data.site, range, columns });
     return (
         <>
             <RangeBar
@@ -269,42 +293,18 @@ export function ResultsClient({ data, last }: { data: Data; last: string }) {
                                 : undefined
                         }
                     />
-                    <div className="grid gap-6 xl:grid-cols-2">
-                        <RankCard
-                            title={t('google.search.queries')}
-                            nameHeader={t('google.search.query')}
-                            rows={data.queries}
-                            name={(r) => r.key}
-                            label={(r) => (
-                                <QueryLink query={r.key} range={range} />
-                            )}
-                            columns={columns}
-                            note={t('google.search.hidden')}
-                            testId="google-queries"
-                        />
-                        <RankCard
-                            title={t('google.search.pages')}
-                            nameHeader={t('google.search.page')}
-                            rows={data.pages}
-                            name={(r) => r.key}
-                            label={(r) => (
-                                <PageLink
-                                    url={r.key}
-                                    site={data.site}
-                                    range={range}
-                                />
-                            )}
-                            columns={columns}
-                            testId="google-pages"
-                        />
-                        {data.countries && data.devices && (
-                            <CountriesDevices
-                                countries={data.countries}
-                                devices={data.devices}
-                                columns={columns}
-                            />
-                        )}
-                    </div>
+                    <Breakdowns
+                        items={[
+                            tables.queries(data.queries),
+                            tables.pages(data.pages),
+                            ...(data.countries
+                                ? [tables.countries(data.countries)]
+                                : []),
+                            ...(data.devices
+                                ? [tables.devices(data.devices)]
+                                : []),
+                        ]}
+                    />
                 </>
             )}
         </>

@@ -168,3 +168,12 @@ ON CONFLICT (account_id, day, phone_number, country, pricing_category, pricing_t
     cost       = excluded.cost,
     currency   = excluded.currency,
     fetched_at = now();
+
+-- name: LockPriceChecks :exec
+-- One change of the price checks' state at a time (pricewatch).
+SELECT pg_advisory_xact_lock(hashtext('price_checks'));
+
+-- name: MetaRateDates :many
+-- The start dates of the imported rate cards and when each was imported
+-- (the price check compares them with the cards Meta publishes).
+SELECT effective_from, max(imported_at)::timestamptz AS imported_at FROM meta_rates GROUP BY effective_from ORDER BY effective_from;

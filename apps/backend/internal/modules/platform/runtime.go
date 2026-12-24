@@ -64,7 +64,7 @@ func (s *Service) readRuntime(ctx context.Context) (platformcfg.Settings, fairne
 	return platformcfg.Decode(rows), fair, nil
 }
 
-// RuntimeSettings returns every section with the catalogues.
+// RuntimeSettings returns every section.
 func (s *Service) RuntimeSettings(ctx context.Context) (api.PlatformRuntimeSettings, error) {
 	v, fair, err := s.readRuntime(ctx)
 	if err != nil {
@@ -76,12 +76,6 @@ func (s *Service) RuntimeSettings(ctx context.Context) (api.PlatformRuntimeSetti
 		Media:    api.PlatformMediaSettings{ImportMaxMb: v.Media.ImportMaxMB, LogoMaxKb: v.Media.LogoMaxKB, InboundMaxMb: v.Media.InboundMaxMB},
 		Branding: brandingToAPI(v.Branding),
 		Legal:    legalToAPI(v.Legal),
-		Flags:    v.Flags,
-	}
-	for _, f := range platformcfg.Flags {
-		out.Catalogue.Flags = append(out.Catalogue.Flags, struct {
-			Key string `json:"key"`
-		}{Key: f.Key})
 	}
 	return out, nil
 }
@@ -138,20 +132,6 @@ func (s *Service) UpdateRuntimeSettings(ctx context.Context, req api.UpdatePlatf
 			return api.PlatformRuntimeSettings{}, fieldErr(err)
 		}
 		put = append(put, section{platformcfg.KeyLegal, c})
-	}
-	if v := req.Flags; v != nil {
-		if err := platformcfg.ValidateFlags(*v); err != nil {
-			return api.PlatformRuntimeSettings{}, fieldErr(err)
-		}
-		// Flags left out keep their value.
-		cur, _, err := s.readRuntime(ctx)
-		if err != nil {
-			return api.PlatformRuntimeSettings{}, err
-		}
-		for k, on := range *v {
-			cur.Flags[k] = on
-		}
-		put = append(put, section{platformcfg.KeyFlags, cur.Flags})
 	}
 	if len(put) == 0 {
 		return api.PlatformRuntimeSettings{}, apperr.Validation("", "Nothing to change")

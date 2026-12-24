@@ -249,7 +249,6 @@ const plans: Messages['plans'] = {
             plans: 'Planes',
             planRequests: 'Solicitudes de plan',
             aiKeys: 'Claves de IA',
-            email: 'Remitente de correo electrónico',
         },
         plans: {
             title: 'Planes',
@@ -288,10 +287,6 @@ const plans: Messages['plans'] = {
             title: 'Plan',
             description: 'El plan de la empresa, su uso y sus créditos de IA.',
             plan: 'Plan',
-            overrides: 'Límites propios (JSON)',
-            overridesHint:
-                'Límites y funciones que sustituyen a los del plan para esta empresa, p. ej., {"users": 50, "features": {"custom_smtp": true}}. Vacío o {} = los del plan.',
-            overridesInvalid: 'Las sustituciones no son válidas: {error}',
             assign: 'Guardar plan',
             assigned: 'Plan guardado.',
             downgradeHint:
@@ -314,11 +309,49 @@ const plans: Messages['plans'] = {
             granted_: 'Créditos concedidos.',
             submitGrant: 'Conceder',
         },
+        limits: {
+            title: 'Límites propios',
+            description:
+                'Límites y funciones que sustituyen a los del plan para esta empresa.',
+            none: 'Sin límites propios. Se aplican los valores del plan.',
+            edit: 'Editar',
+            dialogHint:
+                'Una fila activada sustituye el valor del plan. Una fila desactivada sigue el plan.',
+            limitsTab: 'Límites',
+            template: 'Plantilla',
+            pickTemplate: 'Rellenar con una plantilla',
+            noTemplates: 'Aún no hay plantillas',
+            templateName: 'Nombre de la plantilla',
+            saveTemplate: 'Guardar como plantilla',
+            updateTemplate: 'Actualizar plantilla',
+            deleteTemplate: 'Eliminar plantilla',
+            deleteConfirm:
+                '¿Eliminar {name}? Los límites de las empresas rellenadas con ella no cambian.',
+            templateHint:
+                'La plantilla se copia en la empresa. Cambiarla después no afecta a las empresas.',
+            templateSaved: 'Plantilla guardada.',
+            templateDeleted: 'Plantilla eliminada.',
+            planValue: 'En el plan: {value}',
+            useOwn: '{name}: valor propio',
+            asPlanOn: 'En el plan: activado',
+            asPlanOff: 'En el plan: desactivado',
+            plan: 'Plan',
+            on: 'Sí',
+            off: 'No',
+            clear: 'Volver todo al plan',
+            save: 'Guardar límites',
+            saved: 'Límites propios guardados.',
+            count: '{count} valores propios',
+            needPlan: 'Primero asigne un plan a la empresa.',
+        },
         tenants: { plan: 'Plan' },
         aiKeys: {
             title: 'Claves de IA',
             description:
-                'Las claves de proveedor propias de Messora. Las empresas las usan de forma predeterminada y pagan con créditos de IA.',
+                'Las claves de proveedor de Messora. La IA de todas las empresas funciona siempre con estas claves y se paga con créditos de IA.',
+            alwaysTitle: 'La IA siempre usa la clave de la plataforma',
+            alwaysHint:
+                'Las empresas no pueden elegir proveedor, modelo ni clave, ni conectar una propia. Se usa la clave predeterminada elegida abajo.',
             add: 'Añadir clave',
             kind: 'Proveedor',
             name: 'Nombre',
@@ -331,17 +364,17 @@ const plans: Messages['plans'] = {
             tested: 'Comprobado: {status}',
             remove: 'Quitar',
             removeConfirm:
-                '¿Quitar la clave {name} de Messora? Las empresas sin clave propia pierden la IA de este proveedor.',
+                '¿Quitar la clave {name} de Messora? La IA que usa esta clave se detiene hasta que se elija otra clave predeterminada.',
             removed: 'Clave quitada.',
             saved: 'Clave guardada.',
             empty: 'Todavía no hay claves.',
             lastCheck: 'Última comprobación el {date}',
             kindsHint:
-                'DeepSeek no se ofrece aquí: solo una empresa puede conectar una clave propia de DeepSeek.',
+                'DeepSeek no está disponible: la lista publicada de subencargados no lo permite para la clave de la plataforma.',
             refusedTitle:
                 'Las claves de DeepSeek no pueden servir a Messora AI',
             refusedHint:
-                '{name}: según la lista publicada de subencargados, los datos de las empresas solo llegan a DeepSeek con una clave propia. Esta clave no se usa nunca. Elimínela y elija otra clave predeterminada si lo era.',
+                '{name}: la lista publicada de subencargados no permite DeepSeek para la clave de la plataforma, por lo que esta clave no se usa nunca. Elimínela y elija otra clave predeterminada si lo era.',
             creditsTitle: 'Créditos de IA y modelo predeterminado',
             creditsHint:
                 'Créditos cobrados por llamada = coste según la tabla de precios de la plataforma (USD) × margen ÷ USD por crédito, redondeado al alza a 0,001 créditos. Un modelo sin precio cuesta el importe fijo por llamada correcta.',
@@ -351,7 +384,7 @@ const plans: Messages['plans'] = {
             defaultProvider: 'Clave predeterminada',
             defaultModel: 'Modelo predeterminado',
             defaultHint:
-                'Messora AI: todo espacio de trabajo que no usa una clave de IA propia funciona con esta clave y este modelo. Sin ellos, su IA no funciona. Los espacios de trabajo nunca ven cuáles son.',
+                'Todos los espacios de trabajo funcionan con esta clave y este modelo. Sin ellos, la IA no funciona. Los espacios de trabajo nunca ven cuáles son.',
             none: 'Ninguno',
             settingsSaved: 'Configuración de IA guardada.',
             example:
@@ -384,7 +417,6 @@ const plans: Messages['plans'] = {
             testTo: 'Enviar un correo de prueba a',
             test: 'Enviar prueba',
             testSent: 'Correo de prueba enviado.',
-            replyTo: 'Dirección de respuesta (configuración de la plataforma)',
         },
         requests: {
             title: 'Solicitudes de plan',

@@ -4,6 +4,7 @@ import type { Messages } from '../en';
 const signin: Messages['signin'] = {
     passkey: {
         button: 'Utiliser une clé d’accès',
+        signingIn: 'Connexion en cours…',
         or: 'ou',
         unsupported: 'Ce navigateur ne prend pas en charge les clés d’accès.',
         cancelled: 'La fenêtre de clé d’accès a été fermée. Réessayez.',
@@ -70,6 +71,12 @@ const signin: Messages['signin'] = {
         totpCode: 'Code d’authentification',
         totpHint:
             'Confirmez avec un code de votre application d’authentification pour ajouter ou retirer une clé d’accès.',
+        addHint:
+            'Après le code, le navigateur demande votre empreinte, votre visage ou votre code PIN.',
+        addedBody:
+            'La prochaine fois, vous pourrez vous connecter avec « {name} », sans mot de passe ni code.',
+        removedBody: '« {name} » ne permet plus de se connecter.',
+        cancelled: 'La fenêtre du navigateur a été fermée ou a expiré.',
     },
     linked: {
         title: 'Comptes associés',
@@ -90,7 +97,7 @@ const signin: Messages['signin'] = {
     },
     admin: {
         nav: 'Méthodes de connexion',
-        accountNav: 'Ma sécurité',
+        accountNav: 'Mon compte',
         title: 'Méthodes de connexion',
         description:
             'Connexion avec GitHub, Google et Apple pour les membres des entreprises. Chaque méthode reste désactivée tant que vous n’avez pas ajouté ses informations et ne l’avez pas activée.',
@@ -143,9 +150,17 @@ const signin: Messages['signin'] = {
                     'Apple n’a pas répondu pour {id}. Réessayez plus tard.',
             },
         },
-        accountTitle: 'Ma sécurité',
+        accountTitle: 'Mon compte',
         accountDescription:
-            'Clés d’accès pour le panneau d’administration. L’authentification à deux facteurs reste active comme moyen de récupération.',
+            'Vos informations, l’apparence du panneau et votre mode de connexion ici.',
+        accountProfile: 'Mes informations',
+        accountName: 'Nom',
+        accountEmail: 'E-mail',
+        accountMfa: 'Double authentification',
+        accountSessionEnds: 'Fin de cette session',
+        accountAppearance: 'Langue et apparence',
+        accountAppearanceHint:
+            'Appliqué dès le choix, dans ce navigateur uniquement.',
     },
 };
 export default signin;

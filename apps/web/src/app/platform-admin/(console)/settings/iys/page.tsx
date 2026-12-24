@@ -29,7 +29,7 @@ export default async function Page() {
                 title={t('platform.iys.title')}
                 description={t('platform.iys.description')}
             />
-            <div className="grid max-w-3xl gap-6">
+            <div className="grid gap-6">
                 <IysRequirement settings={settings} exemptions={exemptions} />
             </div>
         </>

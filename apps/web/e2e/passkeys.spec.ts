@@ -171,19 +171,41 @@ test('the platform admin adds a passkey after TOTP and signs in with it', async 
 
     await page.goto(PLATFORM.adminUrl + '/account');
     const card = page.locator('#passkeys');
-    await card
-        .getByLabel('Authenticator code')
-        .fill(await platformCode(page, account));
     await card.getByRole('button', { name: 'Add a passkey' }).click();
-    await card.getByLabel('Device name').fill('Admin key');
-    await card.getByRole('button', { name: 'Save' }).click();
+    // The name first, the code last.
+    const dialog = page.getByTestId('passkey-add-dialog');
+    await dialog.getByLabel('Device name').fill('Admin key');
+    await page.getByTestId('passkey-add-dialog-next').click();
+    await dialog
+        .getByLabel('Code from your authenticator app')
+        .fill(await platformCode(page, account));
+    await page.getByTestId('passkey-add-dialog-confirm').click();
+    await expect(page.getByTestId('passkey-add-dialog-done')).toContainText(
+        'Admin key',
+    );
+    await page.keyboard.press('Escape');
     await expect(card.getByText('Admin key')).toBeVisible();
     await shot(page, '05-admin-passkeys');
 
     await ctx.clearCookies();
     await page.goto(PLATFORM.adminUrl + '/login');
     await shot(page, '06-admin-login-passkey');
+    // A successful sign-in never shows the failure message on the way in.
+    const failures: string[] = [];
+    await page.exposeFunction('passkeyFailure', (text: string) => {
+        failures.push(text);
+    });
+    await page.evaluate(() => {
+        const report = (
+            window as unknown as { passkeyFailure: (t: string) => void }
+        ).passkeyFailure;
+        new MutationObserver(() => {
+            const m = /could not be verified/.exec(document.body.innerText);
+            if (m) report(m[0]);
+        }).observe(document.body, { childList: true, subtree: true });
+    });
     await passkeySignIn(page);
     await expect(page.getByTestId('admin-breadcrumbs')).toBeVisible();
+    expect(failures).toEqual([]);
     await ctx.close();
 });

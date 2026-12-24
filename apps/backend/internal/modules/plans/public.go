@@ -1,7 +1,6 @@
 package plans
 
 import (
-	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -13,7 +12,6 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
-	"github.com/furkanmeclis/messora-app-go/internal/extensions/builtin"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 )
@@ -54,9 +52,6 @@ func (s *Service) PublicCatalog(r *http.Request) (api.PublicPlanCatalog, error) 
 		return api.PublicPlanCatalog{}, err
 	}
 	for _, e := range exts {
-		if !s.flagsOn(ctx, e.Key) {
-			continue
-		}
 		pe, err := toPublicExtension(e)
 		if err != nil {
 			return api.PublicPlanCatalog{}, err
@@ -64,20 +59,6 @@ func (s *Service) PublicCatalog(r *http.Request) (api.PublicPlanCatalog, error) 
 		q.extensions = append(q.extensions, pe)
 	}
 	return publicCatalog(rows, updated, q), nil
-}
-
-// flagsOn reports whether the platform switches built-in key needs are on
-// (an MCP pack without mcp_server is in no catalogue).
-func (s *Service) flagsOn(ctx context.Context, key string) bool {
-	if s.o.Flag == nil {
-		return true
-	}
-	for _, f := range builtin.PlatformFlags(key) {
-		if !s.o.Flag(ctx, f) {
-			return false
-		}
-	}
-	return true
 }
 
 // publicExtension is a Market extension as the public catalogue lists it:

@@ -267,7 +267,7 @@ const admin: Messages['admin'] = {
         nav: 'Administradores de la plataforma',
         title: 'Administradores de la plataforma',
         description:
-            'Las personas que pueden iniciar sesión en este panel de administración. Añadir o quitar un administrador se confirma con un código de su aplicación de autenticación y queda en el registro de auditoría.',
+            'Las personas que pueden iniciar sesión en este panel. Para añadir o quitar a alguien se pide un motivo y un código de autenticación.',
         listTitle: 'Administradores',
         name: 'Nombre',
         email: 'Correo electrónico',
@@ -281,19 +281,37 @@ const admin: Messages['admin'] = {
         disabled: 'Desactivada',
         addTitle: 'Añadir un administrador',
         addDescription:
-            'Introduzca el correo electrónico de una cuenta de Messora existente. El panel de administración no envía invitaciones: quien no tenga cuenta se registra primero (o un operador ejecuta messora admin create). Configura la verificación en dos pasos en su primer inicio de sesión aquí.',
+            'La persona necesita una cuenta de Messora. No se envía ninguna invitación: quien no tenga cuenta se registra primero.',
         emailPlaceholder: 'nombre@ejemplo.es',
-        code: 'Código de su aplicación de autenticación',
-        codeHint: 'Seis dígitos. Confirma añadir o quitar un administrador.',
         add: 'Añadir administrador',
-        added: '{email} ya es administrador de la plataforma.',
         remove: 'Quitar',
         removeTitle: '¿Quitar a {email} como administrador de la plataforma?',
         removeBody:
             'Sus sesiones del panel de administración terminan de inmediato. Su cuenta y sus espacios de trabajo no cambian.',
-        removed: 'Administrador de la plataforma quitado.',
         selfHint: 'No puede quitarse a sí mismo.',
         lastHint: 'No se puede quitar al último administrador activo.',
+        addReason: 'p. ej., se ha unido al equipo de soporte',
+        removeReason: 'p. ej., ha dejado el equipo',
+        addSummary:
+            '{email} podrá ver y cambiar todo en el panel de administración.',
+        addedTitle: 'Administrador añadido',
+        addedReady:
+            '{email} ya puede iniciar sesión aquí con su contraseña y su código de autenticación.',
+        addedSetup:
+            '{email} ya puede iniciar sesión aquí. En su primer acceso configurará la verificación en dos pasos.',
+        removedTitle: 'Administrador quitado',
+        removedBody:
+            '{email} ya no puede iniciar sesión aquí. Sus sesiones abiertas se han cerrado.',
+    },
+    stepUp: {
+        step: 'Paso {n} de 2',
+        reason: 'Motivo',
+        reasonHint: 'Al menos 3 caracteres. Queda en el registro de auditoría.',
+        code: 'Código de su aplicación de autenticación',
+        codeHint:
+            'El código de seis dígitos. No se hace nada hasta que confirme con él.',
+        codeRetry:
+            'No se ha cambiado nada. Cada código sirve una sola vez: espere al siguiente en la aplicación e introdúzcalo.',
     },
     settings: {
         saved: 'Configuración guardada.',
@@ -306,12 +324,12 @@ const admin: Messages['admin'] = {
             access: 'Acceso',
             messaging: 'Mensajería e IA',
             billing: 'Facturación',
+            website: 'Marca y sitio web',
             platform: 'Plataforma',
             alerts: 'Supervisión',
         },
         nav: {
             general: 'Registro y direcciones',
-            flags: 'Indicadores de funciones',
             branding: 'Marca y soporte',
             legal: 'Páginas legales',
             limits: 'Uso razonable',
@@ -327,12 +345,13 @@ const admin: Messages['admin'] = {
                 'De 1 a 90 días. Las empresas que ya están en prueba conservan su fecha de fin.',
         },
         branding: {
-            pageTitle: 'Marca y soporte',
+            pageTitle: 'Marca y aspectos legales',
             pageDescription:
-                'El nombre de la plataforma, la entidad jurídica y los enlaces de soporte en todos los correos y en las pantallas de inicio de sesión.',
-            title: 'Marca',
+                'El nombre de Messora, sus enlaces web y de soporte y sus páginas legales. Aparecen en los correos y en las pantallas de inicio de sesión.',
             description:
                 'Los encabezados y pies de los correos los usan; los correos de los espacios de trabajo siguen mostrando el nombre de la propia empresa.',
+            identity: 'Nombre y empresa',
+            links: 'Sitio web y soporte',
             product_name: 'Nombre del producto',
             company_name: 'Razón social',
             company_nameHint: 'En el pie de todos los correos.',
@@ -348,12 +367,8 @@ const admin: Messages['admin'] = {
             support_email: 'Correo electrónico de soporte (opcional)',
         },
         legal: {
-            pageTitle: 'Páginas legales',
-            pageDescription:
-                'A dónde enlazan las pantallas de inicio de sesión y registro y los correos para la privacidad y las condiciones. Las direcciones públicas están en inglés.',
-            title: 'Direcciones',
             description:
-                'Solo direcciones https. La comprobación de enlaces del sitio web las incluye.',
+                'Las páginas a las que enlazan las pantallas de inicio de sesión y registro y los correos. Solo direcciones https.',
             privacy_url: 'Política de privacidad',
             terms_url: 'Condiciones del servicio',
             cookies_url: 'Política de cookies (opcional)',
@@ -367,16 +382,33 @@ const admin: Messages['admin'] = {
         fairness: {
             pageTitle: 'Uso razonable',
             pageDescription:
-                'Límites que evitan que una empresa ralentice a las demás. Se aplican en medio minuto, sin reinicio.',
+                'Todas las empresas comparten los mismos servidores. Estos dos límites evitan que una empresa muy activa haga esperar a las demás.',
             title: 'Límites por empresa',
             description:
-                'Además de los límites propios de cada plan; prevalece el más bajo.',
-            share: 'Cuota de workers',
-            shareHint:
-                'La mayor parte de las plazas de un worker que pueden ocupar las tareas de una empresa (50 % por defecto).',
-            mps: 'Mensajes de campaña / segundo',
+                'Iguales para todas las empresas. Un cambio guardado se aplica en medio minuto.',
+            share: 'Parte de una empresa en momentos de carga',
+            shareHint: '5–100 %. Por defecto, 50 %.',
+            mps: 'Máximo de mensajes de campaña por segundo',
             mpsHint:
-                'Todas las campañas de una empresa juntas (200 por defecto; 0 = sin límite).',
+                'Todas las campañas de la empresa juntas. Por defecto, 200; 0 quita el límite.',
+            shareExample:
+                'Ejemplo: si el servidor puede hacer 20 tareas a la vez, en momentos de carga una empresa ocupa como máximo {n}.',
+            mpsExample:
+                'Ejemplo: una campaña para 10.000 personas tarda unos {time} o más.',
+            mpsNone: 'Sin límite: solo se aplican los del plan y los de Meta.',
+            guide: {
+                title: 'Cómo funciona',
+                shareTitle: 'Parte',
+                share: 'Abarca todo el trabajo en segundo plano: envíos, importaciones y automatizaciones. Solo actúa cuando el servidor está lleno; si hay sitio, la empresa puede superar su parte.',
+                mpsTitle: 'Velocidad de campañas',
+                mps: 'Se aplica siempre y solo frena las campañas. No afecta a las respuestas de la bandeja de entrada.',
+                waitTitle: 'Al llegar al límite',
+                wait: 'No se pierde nada ni falla nada. El trabajo espera un momento y se hace cuando le toca.',
+                orderTitle: 'Otros límites',
+                order: 'Si el plan de la empresa tiene una velocidad menor, se aplica esa. Además rige el límite propio de Meta por número.',
+                whenTitle: 'Cuándo cambiarlos',
+                when: 'Bájelos si los mensajes de otras empresas se retrasan durante una campaña grande. Suba la velocidad si las campañas van lentas con el servidor libre.',
+            },
         },
         media: {
             pageTitle: 'Archivos y multimedia',
@@ -388,56 +420,6 @@ const admin: Messages['admin'] = {
             logo_max_kb: 'Logotipo del espacio de trabajo',
             inbound_max_mb: 'Archivo de cliente almacenado',
             range: '{min}–{max} {unit}',
-        },
-        flags: {
-            pageTitle: 'Indicadores de funciones',
-            pageDescription:
-                'Interruptores para toda la plataforma de funciones que se están desplegando. Los planes deciden quién obtiene una función; un indicador decide si existe.',
-            title: 'Indicadores',
-            description:
-                'Un indicador desactivado oculta la función en toda la plataforma; una vez activado, aparece en los espacios de trabajo cuyo plan la incluye.',
-            items: {
-                oauth_github: {
-                    name: 'Iniciar sesión con GitHub',
-                    hint: 'Necesita la app OAuth de GitHub.',
-                },
-                oauth_google: {
-                    name: 'Iniciar sesión con Google',
-                    hint: 'Necesita el cliente OAuth de Google.',
-                },
-                passkeys: {
-                    name: 'Llaves de acceso',
-                    hint: 'Inicio de sesión sin contraseña con WebAuthn.',
-                },
-                global_search: {
-                    name: 'Búsqueda global',
-                    hint: 'La paleta de comandos sobre contactos, conversaciones y más.',
-                },
-                web_push: {
-                    name: 'Notificaciones push web',
-                    hint: 'Notificaciones del navegador además del correo y las del panel.',
-                },
-                support_tickets: {
-                    name: 'Solicitudes de soporte',
-                    hint: 'Comentarios y solicitudes de soporte desde el panel.',
-                },
-                media_library: {
-                    name: 'Biblioteca multimedia',
-                    hint: 'La biblioteca de archivos compartida de la empresa.',
-                },
-                mcp_server: {
-                    name: 'Servidor MCP',
-                    hint: 'Un endpoint MCP con OAuth para clientes de IA.',
-                },
-                ai_assistant: {
-                    name: 'Asistente de IA',
-                    hint: 'El asistente del panel.',
-                },
-                status_page: {
-                    name: 'Página de estado',
-                    hint: 'status.messora.tech con el resumen público.',
-                },
-            },
         },
     },
 };

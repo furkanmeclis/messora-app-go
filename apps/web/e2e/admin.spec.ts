@@ -80,6 +80,11 @@ test('a company is opened, visited through support access, suspended and restore
         hasText: COMPANY.name,
     });
     await expect(row.getByText('Active')).toBeVisible();
+    await row.getByText('E2E support check').click();
+    const details = page.getByTestId('detail-dialog');
+    await expect(details).toContainText(COMPANY.name);
+    await page.keyboard.press('Escape');
+    await expect(details).toBeHidden();
     await row.getByRole('button', { name: 'End now' }).click();
     await expect(row.getByText('Active')).toHaveCount(0);
 
@@ -151,4 +156,23 @@ test('a company is opened, visited through support access, suspended and restore
                 .first(),
         ).toBeVisible();
     }
+});
+
+test("a company's own address is removed", async ({ page }) => {
+    await signInAdmin(page);
+    await page.goto(PLATFORM.adminUrl + '/tenants?q=' + COMPANY.slug);
+    await page.getByRole('link', { name: COMPANY.name }).click();
+    await page.getByTestId('company-tab-settings').click();
+    const row = page.getByTestId('domain-row');
+    await expect(row).toHaveCount(1);
+    await row.getByTestId('remove-address').click();
+    await page
+        .getByRole('alertdialog')
+        .getByRole('button', { name: 'Remove address' })
+        .click();
+    await expect(row).toHaveCount(0);
+    // Its links go to the shared address again.
+    await expect(page.getByTestId('links-url')).toHaveText(
+        PLATFORM.platformUrl,
+    );
 });

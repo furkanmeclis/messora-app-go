@@ -147,6 +147,14 @@ const company: Messages['company'] = {
         write: 'Puede modificar',
         dataRequests: 'Solicitudes de datos',
         noDataRequests: 'Ninguna solicitud de datos.',
+        waiting: 'Solicitudes en espera',
+        openSessions: 'Sesiones de soporte abiertas',
+        openRequests: 'Solicitudes de datos abiertas',
+        ticketsHint: 'Solicitudes de esta empresa, las más recientes primero.',
+        sessionsHint:
+            'Veces que nuestro equipo abrió el panel de esta empresa.',
+        dataRequestsHint:
+            'Solicitudes de exportación, eliminación y anonimización.',
     },
     audit: {
         hint: 'Lo que ha hecho el equipo de la plataforma en esta empresa.',

@@ -8,8 +8,10 @@ import { safeNext } from '@/lib/safe-next';
 import type { Schemas } from '@/lib/types';
 import { FormAlert } from '@/app/(auth)/_components/fields';
 import { AuthCard } from '@/app/(auth)/_components/shell';
+import { isActionRender } from '../action-render';
 import { PlatformLoginForm } from '../forms';
-import { OrDivider, PasskeySignIn } from '@/app/(auth)/_components/alt-sign-in';
+import { PlatformPasskeySignIn } from '../passkey-sign-in';
+import { OrDivider } from '@/app/(auth)/_components/alt-sign-in';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -25,7 +27,7 @@ export default async function PlatformLoginPage({
     // Where to go afterwards, e.g. an AI app's admin consent page.
     const next = safeNext(Array.isArray(raw) ? raw[0] : raw);
     const me = await tryPlatformMe().catch(() => null);
-    if (me && me !== 'invalid') redirect(next);
+    if (me && me !== 'invalid' && !(await isActionRender())) redirect(next);
     const [t, caps] = await Promise.all([
         getT(),
         api<Schemas['PlatformAuthCapabilities']>(
@@ -57,7 +59,7 @@ export default async function PlatformLoginPage({
                 {caps.passkeys && (
                     <>
                         <OrDivider />
-                        <PasskeySignIn platform next={next} />
+                        <PlatformPasskeySignIn next={next} />
                     </>
                 )}
             </div>

@@ -54,6 +54,8 @@ const (
 	TypeTick = "privacy:tick"
 	// TypeRun builds an export or erases a company (payload: request_id).
 	TypeRun = "privacy:run"
+	// TypePurge runs a purge a platform admin asked for (payload: run_id).
+	TypePurge = "privacy:purge"
 )
 
 // SettingKey is the platform setting of the data requests.
@@ -99,6 +101,7 @@ type Sealer interface {
 
 // Purger removes a company's documents from the search engine.
 type Purger interface {
+	CountTenant(ctx context.Context, tenantID uuid.UUID) (int64, error)
 	PurgeTenant(ctx context.Context, tenantID uuid.UUID, sync bool) error
 }
 
@@ -116,6 +119,9 @@ type Options struct {
 	// Enqueue starts a request's job (the worker's queue client); nil in
 	// processes without one (the API: the tick starts it).
 	Enqueue func(ctx context.Context, requestID uuid.UUID, attempt int32) error
+	// EnqueuePurge starts a purge run at once (the API and the worker);
+	// without it the tick starts it.
+	EnqueuePurge func(ctx context.Context, runID uuid.UUID) error
 	// Search purges the company's search documents (optional).
 	Search Purger
 	// Disconnect ends the company's Messora-managed WhatsApp connections
@@ -155,6 +161,11 @@ func (s *Service) SetSystemPool(p *pgxpool.Pool) { s.sys = p }
 // SetEnqueue sets how a job is started (the worker's queue client).
 func (s *Service) SetEnqueue(f func(ctx context.Context, requestID uuid.UUID, attempt int32) error) {
 	s.o.Enqueue = f
+}
+
+// SetEnqueuePurge sets how a purge run is started (the queue client).
+func (s *Service) SetEnqueuePurge(f func(ctx context.Context, runID uuid.UUID) error) {
+	s.o.EnqueuePurge = f
 }
 
 // SetClock replaces the clock (tests).

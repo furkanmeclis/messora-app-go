@@ -109,6 +109,12 @@ refuses it or changes what the plan allows, such as the address of its
 links). `Describe` also
 returns what the panel shows (key, names, overrides, subscription status).
 
+The admin panel edits the overrides in a dialog (company → plan → own
+limits): a row that is off follows the plan. **Limit templates**
+(`plan_limit_templates`, `/platform/limit-templates`) are named, reusable
+sets of overrides. A template is copied into the company, never linked, so
+changing or deleting one changes no company.
+
 A tenant **without a plan** (`plan_key` NULL: only tenants inserted by hand,
 e.g. E2E fixtures) gets the fallback: **`entitlements.NewSettingsProvider(pool)`**,
 `entitlements.Default()` overlaid with the platform setting

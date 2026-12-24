@@ -1,92 +1,56 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ShieldCheck, ShieldOff, UserPlus, UserMinus } from 'lucide-react';
-import { useConfirm } from '@/components/confirm';
+import { ShieldCheck, ShieldOff, UserMinus, UserPlus } from 'lucide-react';
 import { useFormatDateTime } from '@/components/display-preferences';
-import { notify } from '@/components/notify';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Card,
+    CardAction,
     CardContent,
-    CardDescription,
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useT } from '@/i18n/client';
-import { codeInput, isTotpCode, removeBlock } from '@/lib/platform-admins';
+import { isReason, removeBlock } from '@/lib/platform-admins';
 import type { Schemas } from '@/lib/types';
 import {
+    checkNewAdminAction,
     grantPlatformAdminAction,
     revokePlatformAdminAction,
 } from '../../../admins-actions';
+import { ReasonField, StepUpDialog } from '../../step-up-dialog';
 
 type Admin = Schemas['PlatformAdminAccount'];
 
 /**
- * The platform admins with their two-factor state and last sign-in, a form
- * to add one by e-mail and a remove button per admin. One code field
- * confirms either step (the API asks for a current authenticator code).
+ * The platform admins with their two-factor state and last sign-in. Adding
+ * and removing one are dialogs: who and why, then the authenticator code,
+ * then the outcome.
  */
 export function AdminsClient({ admins }: { admins: Admin[] }) {
     const t = useT();
-    const router = useRouter();
-    const ask = useConfirm();
     const fmt = useFormatDateTime();
-    const [pending, start] = useTransition();
-    const [email, setEmail] = useState('');
-    const [code, setCode] = useState('');
-    const codeOk = isTotpCode(code);
-
-    const add = () =>
-        start(async () => {
-            if (notify(await grantPlatformAdminAction(email, code))) {
-                setEmail('');
-                setCode('');
-                router.refresh();
-            }
-        });
-
-    const remove = (a: Admin) =>
-        start(async () => {
-            if (
-                !(await ask({
-                    destructive: true,
-                    title: t('admin.admins.removeTitle', { email: a.email }),
-                    description: t('admin.admins.removeBody'),
-                    confirmLabel: t('admin.admins.remove'),
-                }))
-            )
-                return;
-            if (notify(await revokePlatformAdminAction(a.id, code))) {
-                setCode('');
-                router.refresh();
-            }
-        });
-
+    const [adding, setAdding] = useState(false);
+    const [removing, setRemoving] = useState<Admin | null>(null);
     return (
-        <div className="grid max-w-4xl gap-6">
-            <div className="max-w-xs space-y-1.5">
-                <Label htmlFor="admin-totp">{t('admin.admins.code')}</Label>
-                <Input
-                    id="admin-totp"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    maxLength={6}
-                    value={code}
-                    onChange={(e) => setCode(codeInput(e.target.value))}
-                />
-                <p className="text-xs text-muted-foreground">
-                    {t('admin.admins.codeHint')}
-                </p>
-            </div>
+        <>
             <Card>
                 <CardHeader>
                     <CardTitle>{t('admin.admins.listTitle')}</CardTitle>
+                    <CardAction>
+                        <Button
+                            size="sm"
+                            onClick={() => setAdding(true)}
+                            data-testid="platform-admin-add"
+                        >
+                            <UserPlus /> {t('admin.admins.add')}
+                        </Button>
+                    </CardAction>
                 </CardHeader>
                 <CardContent>
                     <ul className="divide-y" data-testid="platform-admins">
@@ -95,10 +59,10 @@ export function AdminsClient({ admins }: { admins: Admin[] }) {
                             return (
                                 <li
                                     key={a.id}
-                                    className="flex flex-wrap items-center justify-between gap-3 py-3"
+                                    className="flex flex-wrap items-center gap-x-6 gap-y-3 py-3 first:pt-0 last:pb-0"
                                     data-testid="platform-admin-row"
                                 >
-                                    <div className="min-w-0 space-y-1">
+                                    <div className="min-w-0 flex-1 basis-56 space-y-1">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <span className="font-medium">
                                                 {a.name || a.email}
@@ -113,13 +77,28 @@ export function AdminsClient({ admins }: { admins: Admin[] }) {
                                                     {t('admin.admins.disabled')}
                                                 </Badge>
                                             )}
+                                        </div>
+                                        <p className="truncate text-sm text-muted-foreground">
+                                            {a.email}
+                                        </p>
+                                        {block && (
+                                            <p className="text-xs text-muted-foreground">
+                                                {block === 'self'
+                                                    ? t('admin.admins.selfHint')
+                                                    : t(
+                                                          'admin.admins.lastHint',
+                                                      )}
+                                            </p>
+                                        )}
+                                    </div>
+                                    <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-[8.5rem_8.5rem_8.5rem]">
+                                        <Fact label={t('admin.admins.mfa')}>
                                             <Badge
                                                 variant={
                                                     a.mfa_enabled
                                                         ? 'outline'
                                                         : 'destructive'
                                                 }
-                                                title={t('admin.admins.mfa')}
                                             >
                                                 {a.mfa_enabled ? (
                                                     <ShieldCheck />
@@ -130,61 +109,82 @@ export function AdminsClient({ admins }: { admins: Admin[] }) {
                                                     ? t('admin.admins.mfaOn')
                                                     : t('admin.admins.mfaOff')}
                                             </Badge>
-                                        </div>
-                                        <p className="truncate text-sm text-muted-foreground">
-                                            {a.email}
-                                        </p>
-                                        <p className="text-xs text-muted-foreground tabular-nums">
-                                            {t('admin.admins.lastLogin')}:{' '}
+                                        </Fact>
+                                        <Fact
+                                            label={t('admin.admins.lastLogin')}
+                                        >
                                             {a.last_login_at
                                                 ? fmt(a.last_login_at)
                                                 : t('admin.admins.never')}
-                                            {' · '}
-                                            {t('admin.admins.since')}:{' '}
+                                        </Fact>
+                                        <Fact label={t('admin.admins.since')}>
                                             {fmt(a.admin_since ?? a.created_at)}
-                                        </p>
+                                        </Fact>
+                                    </dl>
+                                    <div className="flex w-full justify-end sm:w-24">
+                                        {!block && (
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                className="text-destructive"
+                                                onClick={() => setRemoving(a)}
+                                                data-testid="platform-admin-remove"
+                                            >
+                                                <UserMinus />{' '}
+                                                {t('admin.admins.remove')}
+                                            </Button>
+                                        )}
                                     </div>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        className="text-destructive"
-                                        disabled={
-                                            pending || !codeOk || block !== null
-                                        }
-                                        title={
-                                            block === 'self'
-                                                ? t('admin.admins.selfHint')
-                                                : block === 'last'
-                                                  ? t('admin.admins.lastHint')
-                                                  : undefined
-                                        }
-                                        onClick={() => remove(a)}
-                                    >
-                                        <UserMinus /> {t('admin.admins.remove')}
-                                    </Button>
                                 </li>
                             );
                         })}
                     </ul>
                 </CardContent>
             </Card>
+            {adding && <AddAdmin onClose={() => setAdding(false)} />}
+            {removing && (
+                <RemoveAdmin
+                    admin={removing}
+                    onClose={() => setRemoving(null)}
+                />
+            )}
+        </>
+    );
+}
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('admin.admins.addTitle')}</CardTitle>
-                    <CardDescription>
-                        {t('admin.admins.addDescription')}
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <form
-                        className="flex flex-wrap items-end gap-3"
-                        onSubmit={(e) => {
-                            e.preventDefault();
-                            add();
-                        }}
-                    >
-                        <div className="min-w-64 flex-1 space-y-1.5">
+function Fact({
+    label,
+    children,
+}: {
+    label: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <div className="grid content-start gap-0.5">
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="tabular-nums">{children}</dd>
+        </div>
+    );
+}
+
+function AddAdmin({ onClose }: { onClose: () => void }) {
+    const t = useT();
+    const router = useRouter();
+    const [email, setEmail] = useState('');
+    const [reason, setReason] = useState('');
+    const [added, setAdded] = useState<Admin | null>(null);
+    const to = email.trim();
+    return (
+        <StepUpDialog
+            open
+            onOpenChange={(o) => !o && onClose()}
+            testId="admin-add"
+            title={t('admin.admins.addTitle')}
+            description={t('admin.admins.addDescription')}
+            details={{
+                content: (
+                    <>
+                        <div className="grid gap-1.5">
                             <Label htmlFor="admin-email">
                                 {t('admin.admins.email')}
                             </Label>
@@ -193,21 +193,92 @@ export function AdminsClient({ admins }: { admins: Admin[] }) {
                                 type="email"
                                 autoComplete="off"
                                 required
+                                autoFocus
                                 maxLength={254}
                                 placeholder={t('admin.admins.emailPlaceholder')}
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                             />
                         </div>
-                        <Button
-                            type="submit"
-                            disabled={pending || !codeOk || !email.trim()}
-                        >
-                            <UserPlus /> {t('admin.admins.add')}
-                        </Button>
-                    </form>
-                </CardContent>
-            </Card>
-        </div>
+                        <ReasonField
+                            id="admin-add-reason"
+                            value={reason}
+                            placeholder={t('admin.admins.addReason')}
+                            onChange={setReason}
+                        />
+                    </>
+                ),
+                ready: to !== '' && isReason(reason),
+                onNext: () => checkNewAdminAction(to),
+            }}
+            summary={t('admin.admins.addSummary', { email: to })}
+            confirmLabel={t('admin.admins.add')}
+            onConfirm={async (code) => {
+                const r = await grantPlatformAdminAction(to, reason, code);
+                if (r.ok) {
+                    setAdded(r.data);
+                    router.refresh();
+                }
+                return r;
+            }}
+            done={{
+                title: t('admin.admins.addedTitle'),
+                body: t(
+                    added?.mfa_enabled
+                        ? 'admin.admins.addedReady'
+                        : 'admin.admins.addedSetup',
+                    { email: added?.email ?? to },
+                ),
+            }}
+        />
+    );
+}
+
+function RemoveAdmin({
+    admin,
+    onClose,
+}: {
+    admin: Admin;
+    onClose: () => void;
+}) {
+    const t = useT();
+    const router = useRouter();
+    const [reason, setReason] = useState('');
+    return (
+        <StepUpDialog
+            open
+            onOpenChange={(o) => !o && onClose()}
+            testId="admin-remove"
+            title={t('admin.admins.removeTitle', { email: admin.email })}
+            description={t('admin.admins.removeBody')}
+            details={{
+                content: (
+                    <ReasonField
+                        id="admin-remove-reason"
+                        value={reason}
+                        placeholder={t('admin.admins.removeReason')}
+                        onChange={setReason}
+                        autoFocus
+                    />
+                ),
+                ready: isReason(reason),
+            }}
+            summary={t('admin.admins.removeBody')}
+            confirmLabel={t('admin.admins.remove')}
+            destructive
+            onConfirm={async (code) => {
+                const r = await revokePlatformAdminAction(
+                    admin.id,
+                    reason,
+                    code,
+                );
+                if (r.ok) router.refresh();
+                return r;
+            }}
+            done={{
+                title: t('admin.admins.removedTitle'),
+                body: t('admin.admins.removedBody', { email: admin.email }),
+            }}
+        />
     );
 }
