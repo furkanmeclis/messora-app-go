@@ -322,14 +322,16 @@ const analytics: Messages['analytics'] = {
     settings: {
         title: 'Kampanya koruması',
         description:
-            'Meta’nın toplu spam ve kalite sinyalleri bu eşikleri aştığında çalışan kampanyaları otomatik duraklatır.',
+            'Meta spam veya düşen kalite bildirdiğinde çalışan kampanyayı otomatik duraklatır; böylece numaranızın kısıtlanması önlenir.',
         enabled: 'Çalışan kampanyaları koru',
-        stop131048: '131048 (spam hız sınırı) gelince hemen durdur',
+        stop131048:
+            'Meta, spam bildirimleri nedeniyle gönderimi sınırladığında hemen durdur (kod 131048)',
         stopRestriction: 'Meta hesabı kısıtlarsa durdur',
-        window: 'Pencere (son gönderimler)',
-        minAttempts: 'Oranlar için en az gönderim',
-        ecosystemRate: '131049 + 131050 oranı üstünde (%)',
-        optOutRate: 'Çıkış oranı üstünde (%)',
+        window: 'Bakılacak son mesaj sayısı',
+        minAttempts: 'Aşağıdaki oranların dikkate alınması için en az gönderim',
+        ecosystemRate:
+            "Meta'nın istenmeyen pazarlama sayıp iletmediği mesajların oranı bunu aşarsa durdur (%, kod 131049 ve 131050)",
+        optOutRate: 'Abonelikten çıkanların oranı bunu aşarsa durdur (%)',
         qualityStop: 'Kalite şu seviyeye düşerse durdur',
         quality: {
             red: 'Kırmızı',
@@ -337,7 +339,7 @@ const analytics: Messages['analytics'] = {
             off: 'Hiçbir zaman',
         },
         templatePaused: 'Meta şablonu duraklatır veya kapatırsa durdur',
-        attribution: 'Atama penceresi (gün)',
+        attribution: 'Bir cevabın kampanyaya sayılacağı gün sayısı',
         attributionHint:
             'Cevaplar ve çıkışlar, müşteriye en son ulaşan kampanyaya, bir sonraki kampanya ulaşana ya da bu kadar gün geçene kadar yazılır.',
         save: 'Kaydet',

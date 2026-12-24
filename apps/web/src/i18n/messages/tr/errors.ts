@@ -114,7 +114,8 @@ const errors: Messages['errors'] = {
     DRAFT_DECIDED: 'Bu taslak için zaten karar verildi.',
     AI_DISABLED:
         'Yapay zekâ firma genelinde kapalı. Ayarlar → Yapay zekâ bölümünden açın.',
-    AI_NOT_CONFIGURED: 'Yapay zekâ ayarlanmamış: {detail}',
+    AI_NOT_CONFIGURED:
+        'Messora AI şu anda yanıt veremiyor. Daha sonra yeniden deneyin; sürerse desteğe yazın.',
     AI_RATE_LIMITED:
         'Yapay zekâ sağlayıcısı istekleri sınırlıyor. Biraz sonra tekrar deneyin.',
     AI_QUOTA_EXCEEDED:

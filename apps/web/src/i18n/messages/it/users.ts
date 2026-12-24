@@ -37,6 +37,7 @@ const users: Messages['users'] = {
         email: 'E-mail',
         role: 'Ruolo',
         send: 'Invia invito',
+        another: 'Invita un’altra persona',
     },
     invitation: {
         invitedBy: 'Invitato da',
@@ -48,11 +49,11 @@ const users: Messages['users'] = {
     },
     invitationRevoked: 'Invito revocato.',
     roleSummary: {
-        owner: 'Tutto, compresi il tema, le impostazioni di fatturazione e gli altri proprietari.',
-        admin: 'Gestisce lo spazio di lavoro: utenti, canali, impostazioni e ogni funzione.',
+        owner: 'Tutto, compresi piano, fatture, pagamento, eliminazione dell’azienda e nomina di altri titolari.',
+        admin: 'Gestisce lo spazio di lavoro: persone, numeri, impostazioni e tutte le funzioni. Può anche cambiare piano e pagare le fatture.',
         manager:
-            'Gestisce la messaggistica: contatti, segmenti, campagne, automazioni e posta in arrivo; usa i modelli ma non può crearli.',
-        agent: 'Risponde ai clienti nella posta in arrivo.',
+            'Gestisce i messaggi: contatti, campagne, automazioni e posta in arrivo. I nuovi modelli attendono l’approvazione. Vede piano e fatture ma non può modificarli.',
+        agent: 'Risponde ai clienti nella posta in arrivo. Non vede impostazioni, piano o fatture.',
     },
     areas: {
         approvals: 'Approvazioni',
@@ -81,5 +82,8 @@ const users: Messages['users'] = {
         users: 'Utenti',
         webhooks: 'Webhook',
     },
+    disableTitle: 'Disattivare {name}?',
+    disableText:
+        'La persona viene subito disconnessa ovunque e non può più accedere. Non viene eliminato nulla. Le conversazioni e i ticket assegnati restano a suo nome finché non li affida ad altri. Può riattivarla in qualsiasi momento.',
 };
 export default users;

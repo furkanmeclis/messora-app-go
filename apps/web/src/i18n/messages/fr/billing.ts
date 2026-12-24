@@ -23,7 +23,7 @@ const billing: Messages['billing'] = {
         nextRenewal: 'Proforma de renouvellement le {date}',
         trialUntil: 'Essai jusqu’au {date}',
         graceUntil: 'Délai de grâce jusqu’au {date}',
-        pending: 'Passage à {plan} · {cycle} au prochain renouvellement.',
+        pending: 'Passage à {plan} · {cycle} le {date}.',
         pendingCancel: 'Conserver le forfait actuel',
         pendingCanceled: 'Le changement programmé a été annulé.',
         accountCredit: 'Avoir du compte',
@@ -32,6 +32,11 @@ const billing: Messages['billing'] = {
         priceIncluded: '{price} par {per}, {tax} comprise',
         accountCreditTry: 'Avoir issu de paiements en livres turques',
         accountCreditUsd: 'Avoir issu de paiements en dollars américains',
+        priceUntaxed: '{price} / {per}',
+        stopTrial:
+            'Vous n’avez pas besoin de résilier l’essai : rien n’est prélevé automatiquement. Si vous ne choisissez aucun forfait, l’espace de travail passe en lecture seule à la fin de l’essai et vos données sont conservées.',
+        stopPaid:
+            'Pour arrêter, désactivez le renouvellement automatique et ne payez pas le renouvellement. L’espace de travail fonctionne jusqu’à la fin de la période payée et du délai supplémentaire, puis passe en lecture seule ; vos données sont conservées.',
     },
     alert: {
         readOnlyTitle: 'L’espace de travail est en lecture seule',
@@ -73,10 +78,12 @@ const billing: Messages['billing'] = {
         custom: 'Prix sur devis',
         contact: 'Demander un devis',
         proforma:
-            'La facture proforma {number} est prête : payez {total} avec la référence ci-dessous.',
+            'La facture proforma {number} est prête : {total}. Vous pouvez la payer sous « Factures proforma en attente ». Rien ne change avant le paiement et vous pouvez l’y annuler.',
         scheduled:
             'Enregistré : le changement s’applique au prochain renouvellement.',
         included: '{tax} comprise',
+        trying: 'En cours d’essai',
+        planned: 'Prévu',
     },
     buy: {
         packs: 'Packs de crédits IA',
@@ -125,6 +132,7 @@ const billing: Messages['billing'] = {
             paid: 'Payée',
             void: 'Annulée',
         },
+        what: 'Une facture proforma est une demande de paiement. La facture officielle est émise après votre paiement.',
     },
     profile: {
         title: 'Informations de facturation',
@@ -167,6 +175,8 @@ const billing: Messages['billing'] = {
         invoiceState: { pending: 'En cours d’émission', issued: 'Émise' },
         official: 'Facture n° {number}',
         download: 'Télécharger',
+        invoicesHint:
+            'Nous émettons la facture officielle après votre paiement. Dès qu’elle est prête, vous pouvez la télécharger ici.',
     },
     banner: {
         readOnly:

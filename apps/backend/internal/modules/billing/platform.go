@@ -103,7 +103,7 @@ func (s *Service) SetProfile(ctx context.Context, actor *principal.Principal, in
 	if len([]rune(p.Address)) < 5 {
 		return api.BillingProfile{}, apperr.Validation("address", "Enter the invoice address.")
 	}
-	if a, err := mail.ParseAddress(p.Email); err != nil || a.Address != p.Email {
+	if a, err := mail.ParseAddress(p.Email); err != nil || a.Address != p.Email || !strings.Contains(p.Email[strings.LastIndex(p.Email, "@")+1:], ".") {
 		return api.BillingProfile{}, apperr.Validation("email", "Enter the e-mail address invoices go to.")
 	}
 	var out db.BillingProfile

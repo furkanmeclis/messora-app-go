@@ -33,9 +33,11 @@ const audit: Messages['audit'] = {
         record: 'Datensatz',
         request: 'Anfrage-ID',
         filter: 'Nur diese Aktion anzeigen',
+        person: 'Betroffene Person',
     },
     empty: 'Keine Einträge.',
     system: 'System',
     unknown: 'Unbekannt',
+    anyone: 'Alle',
 };
 export default audit;

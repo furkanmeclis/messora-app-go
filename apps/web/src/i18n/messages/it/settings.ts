@@ -145,5 +145,9 @@ const settings: Messages['settings'] = {
             'Non interessati: risposte dalla posta in arrivo, risposte dell’IA nelle conversazioni, conferme di consenso e messaggi inviati tramite API.',
         saved: 'Ore di silenzio salvate',
     },
+    form: {
+        regionalHint:
+            'Lingua e formati sono valori predefiniti per i nuovi utenti, che possono scegliere i propri. Il fuso orario stabilisce anche quando valgono le ore di silenzio.',
+    },
 };
 export default settings;

@@ -22,7 +22,7 @@ const billing: Messages['billing'] = {
         nextRenewal: 'Yenileme proforması {date} tarihinde',
         trialUntil: '{date} tarihine kadar deneme',
         graceUntil: '{date} tarihine kadar ek süre',
-        pending: 'Bir sonraki yenilemede {plan} · {cycle} planına geçilecek.',
+        pending: '{date} tarihinde {plan} · {cycle} planına geçilecek.',
         pendingCancel: 'Mevcut planda kal',
         pendingCanceled: 'Planlanan değişiklik kaldırıldı.',
         accountCredit: 'Hesap alacağı',
@@ -31,6 +31,11 @@ const billing: Messages['billing'] = {
         priceIncluded: '{price} / {per}, {tax} dahil',
         accountCreditTry: 'Türk lirası ödemelerden kalan alacak',
         accountCreditUsd: 'ABD doları ödemelerden kalan alacak',
+        priceUntaxed: '{price} / {per}',
+        stopTrial:
+            'Denemeyi iptal etmeniz gerekmez: kendiliğinden ücret alınmaz. Plan seçmezseniz çalışma alanı deneme bitince salt okunur olur, verileriniz korunur.',
+        stopPaid:
+            'Aboneliği bırakmak için otomatik yenilemeyi kapatın ve yenilemeyi ödemeyin. Çalışma alanı ödenen dönem ve ek süre bitene kadar çalışır, sonra salt okunur olur; verileriniz korunur.',
     },
     alert: {
         readOnlyTitle: 'Çalışma alanı salt okunur',
@@ -72,9 +77,11 @@ const billing: Messages['billing'] = {
         custom: 'Teklifle fiyatlandırılır',
         contact: 'Teklif isteyin',
         proforma:
-            '{number} numaralı proforma hazır: {total} tutarı aşağıdaki referansla ödeyin.',
+            '{number} numaralı proforma hazır: {total}. “Açık proformalar” bölümünden ödeyebilirsiniz. Ödenene kadar hiçbir şey değişmez; isterseniz orada iptal edebilirsiniz.',
         scheduled: 'Kaydedildi: değişiklik bir sonraki yenilemede uygulanacak.',
         included: '{tax} dahil',
+        trying: 'Şu an deniyorsunuz',
+        planned: 'Planlandı',
     },
     buy: {
         packs: 'AI kredi paketleri',
@@ -123,6 +130,7 @@ const billing: Messages['billing'] = {
             paid: 'Ödendi',
             void: 'İptal',
         },
+        what: 'Proforma bir ödeme talebidir. Resmî fatura, ödemenizden sonra düzenlenir.',
     },
     profile: {
         title: 'Fatura bilgileri',
@@ -162,6 +170,8 @@ const billing: Messages['billing'] = {
         invoiceState: { pending: 'Düzenleniyor', issued: 'Düzenlendi' },
         official: 'Fatura no {number}',
         download: 'İndir',
+        invoicesHint:
+            'Resmî fatura ödemenizden sonra düzenlenir. Hazır olunca buradan indirebilirsiniz.',
     },
     banner: {
         readOnly:

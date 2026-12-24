@@ -68,7 +68,7 @@ const provider: Messages['provider'] = {
             button: 'Neuer Kunde',
             title: 'Neuer Kunde',
             description:
-                'Die externe ID ist Ihr eigener Schlüssel für den Kunden (eindeutig, später nicht änderbar).',
+                'Die externe Kennung ist Ihre eigene Nummer für den Kunden, etwa die Kundennummer in Ihrem ERP (C-1042). Sie ist eindeutig und nicht änderbar. Guthaben und Grenzen folgen danach.',
             externalId: 'Externe ID',
             name: 'Name',
             displayName: 'Anzeigename',
@@ -121,7 +121,7 @@ const provider: Messages['provider'] = {
             reactivate: 'Reaktivieren',
             suspendTitle: 'Diesen Kunden sperren?',
             suspendDescription:
-                'Seine Sendungen werden abgelehnt, bis Sie ihn reaktivieren. Seine Credits bleiben erhalten.',
+                'Sendungen werden bis zur Reaktivierung abgelehnt. Guthaben, Verlauf und Abmeldungen bleiben erhalten. Nutzen Sie dies auch, wenn Sie die Zusammenarbeit beenden.',
             reactivateTitle: 'Diesen Kunden reaktivieren?',
             reactivateDescription: 'Seine Sendungen werden wieder angenommen.',
             suspended: 'Der Kunde wurde gesperrt.',
@@ -132,7 +132,7 @@ const provider: Messages['provider'] = {
             button: 'Credits vergeben',
             title: 'Credits vergeben',
             description:
-                'Jede Vergabe braucht ein Verfallsdatum. Credits, die zuerst verfallen, werden zuerst verbraucht.',
+                'Ein Guthabenpunkt bezahlt eine Nachricht oder so viele, wie der Tarif der Vorlage vorgibt. Was Sie dafür berechnen, entscheiden Sie. Was zuerst abläuft, wird zuerst verbraucht.',
             amount: 'Credits',
             expires: 'Verfällt am',
             expiresHint: 'Die Credits verfallen am Ende dieses Tages.',
@@ -163,6 +163,7 @@ const provider: Messages['provider'] = {
                 'Geben Sie eine externe ID ein (höchstens 128 Zeichen).',
             name: 'Geben Sie einen Namen ein.',
             limit: 'Verwenden Sie eine ganze Zahl ab 1 oder lassen Sie das Feld leer.',
+            reasonHint: 'Pflichtfeld; steht im Guthabenverlauf.',
         },
         lots: {
             title: 'Credit-Kontingente',
@@ -372,6 +373,8 @@ const provider: Messages['provider'] = {
                 'Abonnieren Sie mit einem Endpunkt die Ereignisgruppe Partner-API.',
             docs: 'Partner-API-Referenz',
             open: 'Öffnen',
+            install:
+                'In Ihrem Tarif enthalten. Installieren Sie es zuerst aus dem Market.',
         },
     },
     admin: {

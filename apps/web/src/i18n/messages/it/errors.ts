@@ -177,7 +177,8 @@ const errors: Messages['errors'] = {
     DRAFT_DECIDED: 'Qualcuno ha già deciso su questa bozza.',
     AI_DISABLED:
         'L’IA è disattivata per l’azienda. La attivi in Impostazioni → IA.',
-    AI_NOT_CONFIGURED: 'L’IA non è configurata: {detail}',
+    AI_NOT_CONFIGURED:
+        'Messora AI al momento non può rispondere. Riprovi più tardi; se continua, scriva all’assistenza.',
     AI_RATE_LIMITED:
         'Il fornitore IA sta limitando le richieste. Riprovi tra poco.',
     AI_QUOTA_EXCEEDED:

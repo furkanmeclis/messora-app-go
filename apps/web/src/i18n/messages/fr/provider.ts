@@ -67,7 +67,7 @@ const provider: Messages['provider'] = {
             button: 'Nouveau client',
             title: 'Nouveau client',
             description:
-                'L’ID externe est votre propre clé pour le client (unique, non modifiable ensuite).',
+                'L’identifiant externe est votre propre code pour le client, par exemple son numéro de compte dans votre ERP (C-1042). Il est unique et définitif. Les crédits et limites viennent ensuite.',
             externalId: 'ID externe',
             name: 'Nom',
             displayName: 'Nom d’affichage',
@@ -120,7 +120,7 @@ const provider: Messages['provider'] = {
             reactivate: 'Réactiver',
             suspendTitle: 'Suspendre ce client ?',
             suspendDescription:
-                'Ses envois sont refusés jusqu’à ce que vous le réactiviez. Ses crédits sont conservés.',
+                'Ses envois sont refusés jusqu’à la réactivation. Crédits, historique et désinscriptions sont conservés. Utilisez aussi cette option si vous cessez de travailler avec ce client.',
             reactivateTitle: 'Réactiver ce client ?',
             reactivateDescription: 'Ses envois sont de nouveau acceptés.',
             suspended: 'Le client a été suspendu.',
@@ -131,7 +131,7 @@ const provider: Messages['provider'] = {
             button: 'Attribuer des crédits',
             title: 'Attribuer des crédits',
             description:
-                'Chaque attribution nécessite une date d’expiration. Les crédits qui expirent en premier sont utilisés en premier.',
+                'Un crédit paie un message, ou selon le tarif du modèle. Vous décidez du prix facturé à votre client. Les crédits qui expirent en premier sont utilisés en premier.',
             amount: 'Crédits',
             expires: 'Expire le',
             expiresHint: 'Les crédits expirent à la fin de ce jour.',
@@ -161,6 +161,7 @@ const provider: Messages['provider'] = {
             externalId: 'Saisissez un ID externe (128 caractères au maximum).',
             name: 'Saisissez un nom.',
             limit: 'Utilisez un nombre entier d’au moins 1, ou laissez vide.',
+            reasonHint: 'Obligatoire ; visible dans l’historique des crédits.',
         },
         lots: {
             title: 'Lots de crédits',
@@ -370,6 +371,8 @@ const provider: Messages['provider'] = {
                 'Abonnez un point de terminaison au groupe d’événements API partenaire.',
             docs: 'Référence de l’API partenaire',
             open: 'Ouvrir',
+            install:
+                'Inclus dans votre offre. Installez-le d’abord depuis le Market.',
         },
     },
     admin: {

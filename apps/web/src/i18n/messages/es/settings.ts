@@ -145,5 +145,9 @@ const settings: Messages['settings'] = {
             'No se ven afectados: las respuestas de la bandeja de entrada, las respuestas de la IA en conversaciones, las confirmaciones de consentimiento y los mensajes enviados a través de la API.',
         saved: 'Horas de silencio guardadas',
     },
+    form: {
+        regionalHint:
+            'El idioma y los formatos son valores iniciales para las personas nuevas, que pueden elegir los suyos. La zona horaria también decide cuándo rigen las horas de silencio.',
+    },
 };
 export default settings;

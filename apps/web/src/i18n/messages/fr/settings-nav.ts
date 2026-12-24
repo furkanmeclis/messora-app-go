@@ -68,7 +68,7 @@ const settingsNav: Messages['settingsNav'] = {
         billing: {
             title: 'Facturation',
             description:
-                'Abonnement, paiements, factures et portefeuille de messages.',
+                'Abonnement, factures proforma, paiements et factures.',
         },
         meta: {
             title: 'Connexion WhatsApp',

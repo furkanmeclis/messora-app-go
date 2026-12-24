@@ -139,5 +139,9 @@ const settings = {
             'Not affected: inbox replies, the AI’s conversation replies, consent confirmations and messages sent through the API.',
         saved: 'Quiet hours saved',
     },
+    form: {
+        regionalHint:
+            'The language and formats are defaults for new people, who can choose their own. The time zone also decides when quiet hours apply.',
+    },
 };
 export default settings;

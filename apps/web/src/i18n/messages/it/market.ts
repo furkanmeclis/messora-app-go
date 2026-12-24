@@ -76,6 +76,8 @@ const market: Messages['market'] = {
             free: 'Gratis',
             manage: 'Gestisci nel Market',
         },
+        upgradePlans:
+            'Il Suo piano non comprende questa estensione. È inclusa in: {plans}.',
     },
     package: {
         count: '{count} parti',
@@ -216,6 +218,10 @@ const market: Messages['market'] = {
         openItem: 'Apri',
         missing: 'Rimosso',
         reused: 'esistente',
+        introPlain:
+            'Questa funzione viene attivata per tutto lo spazio di lavoro. Non aggiunge elementi e non invia nulla a nessuno. Può rimuoverla in qualsiasi momento.',
+        open: 'Vai a {page}',
+        needs: 'Questa estensione funziona insieme a {list}. La installi prima, poi torni qui.',
     },
     uninstall: {
         button: 'Rimuovi',

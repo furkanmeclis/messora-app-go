@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getT } from '@/i18n/server';
 import { api } from '@/lib/server/api';
+import { hasFeature } from '@/lib/plan';
 import { can, requirePermission } from '@/lib/server/auth';
 import type { Schemas } from '@/lib/types';
 import { PageHeading } from '../../panel-header';
@@ -53,6 +54,8 @@ export default async function PartnerSettingsPage() {
                 <ConnectCard
                     keys={can(me, 'api_keys.manage')}
                     webhooks={can(me, 'webhooks.manage')}
+                    keysReady={hasFeature(me, 'public_api')}
+                    webhooksReady={hasFeature(me, 'webhooks')}
                 />
             </div>
         </>

@@ -331,18 +331,21 @@ const analytics: Messages['analytics'] = {
     settings: {
         title: 'Protection des campagnes',
         description:
-            'Suspendre automatiquement les campagnes en cours lorsque les signaux agrégés de spam et de qualité de Meta dépassent ces seuils.',
+            'Suspend automatiquement une campagne en cours lorsque Meta signale du spam ou une baisse de qualité, afin que votre numéro ne soit pas restreint.',
         enabled: 'Protéger les campagnes en cours',
-        stop131048: 'Arrêter immédiatement en cas de 131048 (limite de spam)',
+        stop131048:
+            'Arrêter immédiatement lorsque Meta limite les envois à cause de signalements de spam (code 131048)',
         stopRestriction: 'Arrêter lorsque Meta restreint le compte',
-        window: 'Fenêtre (derniers envois)',
-        minAttempts: 'Envois minimum avant prise en compte des taux',
-        ecosystemRate: 'Taux 131049 + 131050 supérieur à (%)',
-        optOutRate: 'Taux de désinscription supérieur à (%)',
+        window: 'Nombre de derniers messages examinés',
+        minAttempts: 'Messages envoyés avant que les taux ci-dessous comptent',
+        ecosystemRate:
+            'Arrêter lorsque Meta retient plus que cette part comme marketing indésirable (%, codes 131049 et 131050)',
+        optOutRate: 'Arrêter lorsque plus que cette part se désinscrit (%)',
         qualityStop: 'Arrêter lorsque la qualité tombe à',
         quality: { red: 'Rouge', yellow: 'Jaune ou rouge', off: 'Jamais' },
         templatePaused: 'Arrêter lorsque Meta suspend ou désactive le modèle',
-        attribution: 'Fenêtre d’attribution (jours)',
+        attribution:
+            'Jours pendant lesquels une réponse compte pour la campagne',
         attributionHint:
             'Les réponses et désinscriptions sont comptées pour la dernière campagne ayant atteint le client, jusqu’à ce que la suivante l’atteigne ou que ce nombre de jours soit écoulé.',
         save: 'Enregistrer',

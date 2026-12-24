@@ -32,7 +32,12 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
     >(null);
     const confirm = React.useCallback(
         (o: Options = {}) =>
-            new Promise<boolean>((resolve) => setState({ ...o, resolve })),
+            new Promise<boolean>((resolve) => {
+                // In its own task: asked inside startTransition the update
+                // would belong to that transition, which waits for the
+                // answer, and the dialog would never show.
+                queueMicrotask(() => setState({ ...o, resolve }));
+            }),
         [],
     );
     const close = (ok: boolean) => {

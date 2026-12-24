@@ -199,7 +199,9 @@ export function AlertSettingsForm({
                                     }
                                 />
                                 <p className="text-xs text-muted-foreground">
-                                    {t('ops.alerts.recipientsHint')}
+                                    {t('ops.alerts.recipientsHint')}{' '}
+                                    {!recipients.trim() &&
+                                        t('ops.alerts.recipientsEmpty')}
                                 </p>
                             </div>
                             <div className="grid gap-2">

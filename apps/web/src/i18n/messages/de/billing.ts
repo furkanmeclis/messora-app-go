@@ -23,7 +23,7 @@ const billing: Messages['billing'] = {
         nextRenewal: 'Verlängerungs-Proforma am {date}',
         trialUntil: 'Testphase bis {date}',
         graceUntil: 'Kulanzfrist bis {date}',
-        pending: 'Wechselt bei der nächsten Verlängerung zu {plan} · {cycle}.',
+        pending: 'Wechselt am {date} zu {plan} · {cycle}.',
         pendingCancel: 'Aktuellen Tarif behalten',
         pendingCanceled: 'Die geplante Änderung wurde verworfen.',
         accountCredit: 'Kontoguthaben',
@@ -32,6 +32,11 @@ const billing: Messages['billing'] = {
         priceIncluded: '{price} pro {per}, inkl. {tax}',
         accountCreditTry: 'Guthaben aus Zahlungen in türkischer Lira',
         accountCreditUsd: 'Guthaben aus Zahlungen in US-Dollar',
+        priceUntaxed: '{price} / {per}',
+        stopTrial:
+            'Sie müssen die Testphase nicht kündigen: Es wird nichts von selbst abgebucht. Wählen Sie keinen Tarif, ist der Workspace nach der Testphase schreibgeschützt; Ihre Daten bleiben erhalten.',
+        stopPaid:
+            'Zum Beenden schalten Sie die automatische Verlängerung aus und bezahlen die Verlängerung nicht. Der Workspace läuft bis zum Ende des bezahlten Zeitraums und der Nachfrist und ist danach schreibgeschützt; Ihre Daten bleiben erhalten.',
     },
     alert: {
         readOnlyTitle: 'Der Workspace ist schreibgeschützt',
@@ -73,10 +78,12 @@ const billing: Messages['billing'] = {
         custom: 'Preis auf Angebot',
         contact: 'Angebot anfragen',
         proforma:
-            'Proforma-Rechnung {number} ist bereit: Zahlen Sie {total} mit der unten stehenden Referenz.',
+            'Proforma-Rechnung {number} ist bereit: {total}. Sie können sie unter „Offene Proforma-Rechnungen“ bezahlen. Bis zur Zahlung ändert sich nichts, und Sie können sie dort stornieren.',
         scheduled:
             'Gespeichert: Die Änderung gilt ab der nächsten Verlängerung.',
         included: 'inkl. {tax}',
+        trying: 'Jetzt im Test',
+        planned: 'Geplant',
     },
     buy: {
         packs: 'KI-Credit-Pakete',
@@ -125,6 +132,7 @@ const billing: Messages['billing'] = {
             paid: 'Bezahlt',
             void: 'Storniert',
         },
+        what: 'Eine Proforma-Rechnung ist eine Zahlungsaufforderung. Die offizielle Rechnung wird nach Ihrer Zahlung ausgestellt.',
     },
     profile: {
         title: 'Rechnungsdaten',
@@ -167,6 +175,8 @@ const billing: Messages['billing'] = {
         invoiceState: { pending: 'Wird ausgestellt', issued: 'Ausgestellt' },
         official: 'Rechnung Nr. {number}',
         download: 'Herunterladen',
+        invoicesHint:
+            'Die offizielle Rechnung stellen wir nach Ihrer Zahlung aus. Sobald sie fertig ist, können Sie sie hier herunterladen.',
     },
     banner: {
         readOnly:

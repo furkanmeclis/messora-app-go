@@ -193,7 +193,7 @@ export function TwoFactorCard({
                                     2
                                 </span>
                                 <KeyRound className="size-4 text-primary" />
-                                {t('account.twoFactor.code')}
+                                {t('account.twoFactor.enterCode')}
                             </p>
                             <FormStatus state={confirmState} />
                             <TextField
@@ -228,6 +228,20 @@ export function TwoFactorCard({
                             disabled={pending}
                             onClick={() =>
                                 startTransition(async () => {
+                                    if (
+                                        !(await confirmDialog({
+                                            title: t(
+                                                'account.twoFactor.newCodesTitle',
+                                            ),
+                                            description: t(
+                                                'account.twoFactor.newCodesText',
+                                            ),
+                                            confirmLabel: t(
+                                                'account.twoFactor.newCodes',
+                                            ),
+                                        }))
+                                    )
+                                        return;
                                     const r = await guard(() =>
                                         regenerateCodesAction(),
                                     );
@@ -247,7 +261,10 @@ export function TwoFactorCard({
                                         !(await confirmDialog({
                                             destructive: true,
                                             title: t(
-                                                'account.twoFactor.turnOff',
+                                                'account.twoFactor.turnOffTitle',
+                                            ),
+                                            description: t(
+                                                'account.twoFactor.turnOffText',
                                             ),
                                             confirmLabel: t(
                                                 'account.twoFactor.turnOff',

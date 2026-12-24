@@ -28,13 +28,13 @@ You connect Messora to your store, CRM or own software in two ways: with **API k
 
 ## API keys
 
-API keys are managed on **Settings** → **Developer** → **API keys**. Roles that can manage API keys (by default **Owner** and **Admin**) can open the page. API access is included on Growth and higher plans; if your plan does not include it, the page is shown locked.
+API keys are managed on **Settings** → **Integrations** → **API keys**. Roles that can manage API keys (by default **Owner** and **Admin**) can open the page. API access is included on Growth and higher plans. Install the **Public API** extension from the **Market** first; until then the page is shown locked and links there.
 
 {{shot:api-keys|The API keys page: the workspace's API address and the list of keys.}}
 
 ### Your API address
 
-The **Your API address** card at the top shows your workspace's own API base URL. A workspace's keys work only at that address; anywhere else they get a `401`. **Copy base URL** copies it.
+The **Your API address** card at the top shows your workspace's own API base URL. Send your requests there. A key opens only its own workspace; at another company's address it gets a `401`. **Copy base URL** copies it.
 
 ### Creating a key
 
@@ -63,7 +63,7 @@ The interactive API reference, with every endpoint, request and response example
 
 ## Webhooks
 
-Webhooks are managed on **Settings** → **Developer** → **Webhooks** (you need the permission to manage webhooks). For every event you choose, Messora sends a signed HTTPS `POST` to your address.
+Webhooks are managed on **Settings** → **Integrations** → **Webhooks** (you need the permission to manage webhooks). For every event you choose, Messora sends a signed HTTPS `POST` to your address.
 
 {{shot:webhooks|The Webhooks page: the list of endpoints with their events and status.}}
 

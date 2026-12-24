@@ -21,7 +21,7 @@ const plans: Messages['plans'] = {
     },
     usageTitle: 'Nutzung',
     usageHint:
-        'API-Aufrufe und KI-Credits werden jeden Monat zurückgesetzt (UTC). Über einem Limit stoppt nichts, aber es kann nichts mehr hinzugefügt werden.',
+        'API-Aufrufe und AI-Credits beginnen jeden Monat neu (UTC). An einem Limit wird nichts Vorhandenes abgeschaltet, es kann nur nichts Neues hinzugefügt werden. Sind die monatlichen API-Aufrufe oder AI-Credits aufgebraucht, pausieren API-Anfragen und AI-Antworten bis zum nächsten Monat.',
     unlimited: 'Unbegrenzt',
     fairUse: 'Unbegrenzt (Fair Use)',
     of: '{used} von {limit}',
@@ -55,7 +55,7 @@ const plans: Messages['plans'] = {
     apiCallsNone: 'Die öffentliche API ist nicht Teil dieses Tarifs.',
     credits: {
         title: 'KI-Credits in diesem Monat',
-        hint: 'KI mit den Schlüsseln von Messora verbraucht Credits; Ihre eigenen Schlüssel (Enterprise) nicht.',
+        hint: 'Jede KI-Anfrage verbraucht Credits, längere Gespräche mehr. Bei null enden die KI-Antworten und Gespräche gehen an Ihr Team.',
         remaining: '{remaining} von {granted} Credits übrig',
         usedThisMonth: '{used} Credits in diesem Monat verbraucht',
         resets: 'Wird am {date} zurückgesetzt',
@@ -308,6 +308,9 @@ const plans: Messages['plans'] = {
             grantNote: 'Grund',
             granted_: 'Credits gewährt.',
             submitGrant: 'Gewähren',
+            assignTitle: 'Tarif von {from} auf {to} ändern?',
+            assignText:
+                'Die neuen Limits und Funktionen gelten sofort. Der laufende Zeitraum, eine Testphase und offene Proformas bleiben unverändert; der neue Preis gilt ab der nächsten Proforma. Die Änderung steht im Audit-Log der Firma.',
         },
         limits: {
             title: 'Eigene Limits',
@@ -440,6 +443,10 @@ const plans: Messages['plans'] = {
             resolved: 'Anfrage geschlossen.',
         },
     },
+    installable: 'Enthalten, nicht installiert',
+    installLink: 'Im Market installieren',
+    apiCallsNotInstalled:
+        'Die öffentliche API ist in Ihrem Tarif enthalten. Installieren Sie sie im Market, um sie zu nutzen.',
 };
 
 export default plans;

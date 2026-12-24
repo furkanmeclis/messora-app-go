@@ -33,9 +33,11 @@ const audit: Messages['audit'] = {
         record: 'Kayıt',
         request: 'İstek no',
         filter: 'Yalnızca bu işlemi göster',
+        person: 'İlgili kişi',
     },
     empty: 'Kayıt yok.',
     system: 'Sistem',
     unknown: 'Bilinmiyor',
+    anyone: 'Herkes',
 };
 export default audit;

@@ -147,5 +147,9 @@ const settings: Messages['settings'] = {
             'Nicht betroffen: Antworten im Posteingang, Antworten der KI in Unterhaltungen, Einwilligungsbestätigungen und über die API gesendete Nachrichten.',
         saved: 'Ruhezeiten gespeichert',
     },
+    form: {
+        regionalHint:
+            'Sprache und Formate sind Vorgaben für neue Personen, die selbst wählen können. Die Zeitzone bestimmt auch, wann die Ruhezeiten gelten.',
+    },
 };
 export default settings;

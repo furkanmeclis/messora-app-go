@@ -73,7 +73,12 @@ function IntroBody({
     const including = plans ? plansWith(plans, feature, locale) : null;
     // A feature that became a Market extension is installed (or bought,
     // resumed) there; the rest is a plan matter.
-    const lock = lockFor(feature, states);
+    const own = plans?.find((p) => p.current);
+    const lock = lockFor(
+        feature,
+        states,
+        !own || own.features[feature] === true,
+    );
     const Title = headingLevel === 'h1' ? 'h1' : DialogTitle;
     const Desc = headingLevel === 'h1' ? 'p' : DialogDescription;
     return (
@@ -233,7 +238,12 @@ export function FeatureLockedPage({
     children?: React.ReactNode;
 }) {
     const t = useT();
-    const lock = lockFor(feature, states);
+    const own = plans.find((p) => p.current);
+    const lock = lockFor(
+        feature,
+        states,
+        !own || own.features[feature] === true,
+    );
     if (children) {
         return (
             <div className="space-y-6">

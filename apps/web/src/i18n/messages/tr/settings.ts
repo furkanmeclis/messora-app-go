@@ -142,5 +142,9 @@ const settings: Messages['settings'] = {
             'Etkilenmeyenler: gelen kutusundan verilen yanıtlar, yapay zekânın konuşma yanıtları, izin onayları ve API üzerinden gönderilen mesajlar.',
         saved: 'Sessiz saatler kaydedildi',
     },
+    form: {
+        regionalHint:
+            'Dil ve biçimler yeni kullanıcılar için varsayılandır; herkes kendi seçimini yapabilir. Saat dilimi, sessiz saatlerin ne zaman uygulanacağını da belirler.',
+    },
 };
 export default settings;

@@ -31,9 +31,11 @@ const audit = {
         record: 'Record',
         request: 'Request ID',
         filter: 'Show only this action',
+        person: 'Person concerned',
     },
     empty: 'No entries.',
     system: 'System',
     unknown: 'Unknown',
+    anyone: 'Everyone',
 };
 export default audit;

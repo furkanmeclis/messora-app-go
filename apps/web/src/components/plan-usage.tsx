@@ -1,10 +1,12 @@
 'use client';
 
+import Link from 'next/link';
 import { AlertTriangle, Check, Minus, Sparkles } from 'lucide-react';
 import { useFormatDate } from '@/components/display-preferences';
 import { Badge } from '@/components/ui/badge';
 import { useLocale, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
+import { extensionOf } from '@/lib/feature-gates';
 import {
     formatBytes,
     formatCredits,
@@ -99,10 +101,15 @@ export function UsageBar({
 }
 
 /** Every limit of the plan next to its usage, with API calls and credits. */
-export function PlanUsage({ overview: o }: { overview: Overview }) {
+export function PlanUsage({
+    overview: o,
+    planFeatures,
+}: {
+    overview: Overview;
+    planFeatures?: Schemas['PlanFeatures'];
+}) {
     const t = useT();
     const locale = useLocale();
-    const fmtDate = useFormatDate();
     const num = (n: number) => new Intl.NumberFormat(locale).format(n);
     const c = o.ai_credits;
     return (
@@ -141,74 +148,101 @@ export function PlanUsage({ overview: o }: { overview: Overview }) {
                             {t('plans.apiCalls')}
                         </span>
                         <span className="text-muted-foreground">
-                            {t('plans.apiCallsNone')}
+                            {t(
+                                planFeatures?.public_api
+                                    ? 'plans.apiCallsNotInstalled'
+                                    : 'plans.apiCallsNone',
+                            )}
                         </span>
                     </div>
                 )}
             </div>
-            <div
-                className="grid gap-3 rounded-xl border bg-muted/20 p-4"
-                data-testid="plan-credits"
-            >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="flex items-center gap-2 font-medium">
-                        <Sparkles className="size-4 text-primary" aria-hidden />
-                        {t('plans.credits.title')}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                        {t('plans.credits.resets', {
-                            date: fmtDate(c.resets_at),
-                        })}
-                    </span>
-                </div>
-                {c.unlimited ? (
-                    <p className="text-sm text-muted-foreground">
-                        {t('plans.credits.unlimited')}
-                    </p>
-                ) : (
-                    <UsageBar
-                        label={t('plans.credits.remaining', {
-                            remaining: formatCredits(c.remaining, locale),
-                            granted: formatCredits(c.granted, locale),
-                        })}
-                        used={c.used}
-                        limit={c.granted}
-                        format={(n) => formatCredits(n, locale)}
-                    />
-                )}
-                <p className="text-xs text-muted-foreground">
-                    {t('plans.credits.usedThisMonth', {
-                        used: formatCredits(c.used_this_month, locale),
-                    })}{' '}
-                    · {t('plans.credits.hint')}
-                </p>
-                {c.exhausted && (
-                    <p
-                        className="flex items-center gap-1.5 text-sm font-medium text-warning"
-                        data-testid="credits-exhausted"
-                    >
-                        <AlertTriangle className="size-4" aria-hidden />
-                        {t('plans.credits.exhausted', {
-                            date: fmtDate(c.resets_at),
-                        })}
-                    </p>
-                )}
-            </div>
+            <AICreditCard credits={c} />
         </div>
     );
 }
 
-/** Included / not included for each feature. */
+/** The AI credits left, when they renew and what happens at zero. */
+export function AICreditCard({
+    credits: c,
+}: {
+    credits: Schemas['AICreditBalance'];
+}) {
+    const t = useT();
+    const locale = useLocale();
+    const fmtDate = useFormatDate();
+    return (
+        <div
+            className="grid gap-3 rounded-xl border bg-muted/20 p-4"
+            data-testid="plan-credits"
+        >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="flex items-center gap-2 font-medium">
+                    <Sparkles className="size-4 text-primary" aria-hidden />
+                    {t('plans.credits.title')}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                    {t('plans.credits.resets', {
+                        date: fmtDate(c.resets_at),
+                    })}
+                </span>
+            </div>
+            {c.unlimited ? (
+                <p className="text-sm text-muted-foreground">
+                    {t('plans.credits.unlimited')}
+                </p>
+            ) : (
+                <UsageBar
+                    label={t('plans.credits.remaining', {
+                        remaining: formatCredits(c.remaining, locale),
+                        granted: formatCredits(c.granted, locale),
+                    })}
+                    used={c.used}
+                    limit={c.granted}
+                    format={(n) => formatCredits(n, locale)}
+                />
+            )}
+            <p className="text-xs text-muted-foreground">
+                {t('plans.credits.usedThisMonth', {
+                    used: formatCredits(c.used_this_month, locale),
+                })}{' '}
+                · {t('plans.credits.hint')}
+            </p>
+            {c.exhausted && (
+                <p
+                    className="flex items-center gap-1.5 text-sm font-medium text-warning"
+                    data-testid="credits-exhausted"
+                >
+                    <AlertTriangle className="size-4" aria-hidden />
+                    {t('plans.credits.exhausted', {
+                        date: fmtDate(c.resets_at),
+                    })}
+                </p>
+            )}
+        </div>
+    );
+}
+
+/**
+ * Included / not included for each feature. A feature that comes with a
+ * Market extension is on only while that extension is installed: with
+ * planFeatures (what the plan itself contains) one that is merely not
+ * installed says so and links to the Market.
+ */
 export function PlanFeatureList({
     features,
+    planFeatures,
 }: {
     features: Schemas['PlanFeatures'];
+    planFeatures?: Schemas['PlanFeatures'];
 }) {
     const t = useT();
     return (
         <ul className="grid gap-3 sm:grid-cols-2" data-testid="plan-features">
             {PLAN_FEATURES.map((f) => {
                 const on = features[f];
+                const extension =
+                    !on && planFeatures?.[f] ? extensionOf(f) : null;
                 return (
                     <li
                         key={f}
@@ -239,11 +273,24 @@ export function PlanFeatureList({
                                 >
                                     {on
                                         ? t('plans.included')
-                                        : t('plans.notIncluded')}
+                                        : extension
+                                          ? t('plans.installable')
+                                          : t('plans.notIncluded')}
                                 </Badge>
                             </span>
                             <span className="text-xs text-muted-foreground">
                                 {t(`plans.features.${f}.hint`)}
+                                {extension && (
+                                    <>
+                                        {' '}
+                                        <Link
+                                            href={`/market/${extension}`}
+                                            className="text-primary underline-offset-4 hover:underline"
+                                        >
+                                            {t('plans.installLink')}
+                                        </Link>
+                                    </>
+                                )}
                             </span>
                         </span>
                     </li>

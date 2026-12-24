@@ -65,7 +65,7 @@ const provider = {
             button: 'New customer',
             title: 'New customer',
             description:
-                'The external id is your own key for the customer (unique, cannot change later).',
+                'The external ID is your own number or code for the customer, for example the account number in your ERP (C-1042). It is unique and cannot be changed later. Credits and limits come next.',
             externalId: 'External id',
             name: 'Name',
             displayName: 'Display name',
@@ -118,7 +118,7 @@ const provider = {
             reactivate: 'Reactivate',
             suspendTitle: 'Suspend this customer?',
             suspendDescription:
-                'Its sends are refused until you reactivate it. Its credits are kept.',
+                'Its sends are refused until you reactivate it. Credits, history and opt-outs are kept. Use this also when you stop working with a customer.',
             reactivateTitle: 'Reactivate this customer?',
             reactivateDescription: 'Its sends are accepted again.',
             suspended: 'The customer was suspended.',
@@ -129,7 +129,7 @@ const provider = {
             button: 'Grant credits',
             title: 'Grant credits',
             description:
-                'Every grant needs an expiry. Credits that expire first are spent first.',
+                'One credit pays for one message, or as many as the template’s rate says. You decide what you charge your customer for it. Credits that expire first are spent first.',
             amount: 'Credits',
             expires: 'Expires on',
             expiresHint: 'The credits expire at the end of this day.',
@@ -159,6 +159,7 @@ const provider = {
             externalId: 'Enter an external id (at most 128 characters).',
             name: 'Enter a name.',
             limit: 'Use a whole number of at least 1, or leave it empty.',
+            reasonHint: 'Required; it is shown in the credit history.',
         },
         lots: {
             title: 'Credit lots',
@@ -366,6 +367,7 @@ const provider = {
                 'Subscribe an endpoint to the Partner API group of events.',
             docs: 'Partner API reference',
             open: 'Open',
+            install: 'Included in your plan. Install it from the Market first.',
         },
     },
     admin: {

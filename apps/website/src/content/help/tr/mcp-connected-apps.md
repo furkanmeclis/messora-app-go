@@ -26,7 +26,7 @@ Messora'nın MCP (Model Context Protocol) sunucusu, Claude, ChatGPT, Cursor gibi
 
 ## MCP adresi
 
-Adresi **Ayarlar** → **Geliştirici** → **Bağlı uygulamalar (MCP)** sayfasındaki **MCP adresi** kartında bulursunuz. Bu sayfa her üyeye açıktır. Ortak adresi kullanan çalışma alanları için adres şudur:
+Adresi **Ayarlar** → **Bağlantılar** → **Bağlı uygulamalar (MCP)** sayfasındaki **MCP adresi** kartında bulursunuz. Bu sayfa her üyeye açıktır. Ortak adresi kullanan çalışma alanları için adres şudur:
 
 ```text
 https://app.messora.tech/mcp

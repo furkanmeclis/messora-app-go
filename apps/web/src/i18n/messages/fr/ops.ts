@@ -28,7 +28,7 @@ const ops: Messages['ops'] = {
         description:
             'Tous les composants de l’installation, les files, les tâches en échec et la surveillance de disponibilité.',
         refresh: 'Actualiser',
-        healthy: 'Tous les composants sont opérationnels',
+        healthy: 'Tout ce qui est surveillé fonctionne',
         attention: 'Attention requise',
         checkedAt: 'Vérifié {time}',
         ok: 'OK',
@@ -91,6 +91,8 @@ const ops: Messages['ops'] = {
         publicDescription:
             'Ce que les clients voient sur la page de statut publique.',
         overall: 'Global',
+        skipped:
+            '{count, plural, one {# contrôle n’est pas configuré} other {# contrôles ne sont pas configurés}}',
     },
     incidents: {
         title: 'Page de statut',
@@ -266,6 +268,8 @@ const ops: Messages['ops'] = {
             failed: 'Échec',
         },
         recovered: 'Rétabli',
+        recipientsEmpty:
+            'Aucune adresse n’est saisie : aucun e-mail d’alerte n’est envoyé.',
     },
     errors: {
         title: 'Erreurs',

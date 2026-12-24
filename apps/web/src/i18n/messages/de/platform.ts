@@ -378,7 +378,7 @@ const platform: Messages['platform'] = {
         forceReset: 'Neues Passwort verlangen',
         forceResetTitle: 'Neues Passwort verlangen?',
         forceResetBody:
-            'Alle Sitzungen enden, und die Person erhält einen Link zum Zurücksetzen. Die Anmeldung funktioniert wieder, sobald ein neues Passwort festgelegt ist.',
+            'Alle Sitzungen enden und die Person erhält einen Link zum Zurücksetzen. Nach dem neuen Passwort klappt die Anmeldung wieder. Die Zwei-Faktor-Anmeldung bleibt an: Wer sein Authenticator-Gerät verloren hat, kommt damit nicht weiter.',
         done: 'Erledigt.',
     },
     support: {

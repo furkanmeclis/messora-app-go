@@ -18,7 +18,7 @@ const plans = {
     },
     usageTitle: 'Usage',
     usageHint:
-        'API calls and AI credits reset every month (UTC). Over a limit nothing stops, but nothing more can be added.',
+        'API calls and AI credits start again every month (UTC). At a limit nothing you already have is switched off, but you cannot add more. Once the monthly API calls or AI credits are used up, API requests and AI replies pause until the next month.',
     unlimited: 'Unlimited',
     fairUse: 'Unlimited (fair use)',
     of: '{used} of {limit}',
@@ -52,7 +52,7 @@ const plans = {
     apiCallsNone: 'The public API is not part of this plan.',
     credits: {
         title: 'AI credits this month',
-        hint: 'AI with Messora’s keys uses credits; your own keys (Enterprise) do not.',
+        hint: 'Every AI request spends credits; longer conversations spend more. At zero, AI replies stop and conversations go to your team.',
         remaining: '{remaining} of {granted} credits left',
         usedThisMonth: '{used} credits used this month',
         resets: 'Resets on {date}',
@@ -303,6 +303,9 @@ const plans = {
             grantNote: 'Reason',
             granted_: 'Credits granted.',
             submitGrant: 'Grant',
+            assignTitle: 'Change the plan from {from} to {to}?',
+            assignText:
+                'The new limits and features apply at once. The current period, a running trial and open proformas stay as they are; the new price counts from the next proforma. The change is written to the company’s audit log.',
         },
         limits: {
             title: 'Own limits',
@@ -432,6 +435,10 @@ const plans = {
             resolved: 'Request closed.',
         },
     },
+    installable: 'Included, not installed',
+    installLink: 'Install in the Market',
+    apiCallsNotInstalled:
+        'The public API is included in your plan. Install it in the Market to use it.',
 };
 
 export default plans;

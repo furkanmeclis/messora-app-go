@@ -28,7 +28,7 @@ const ops: Messages['ops'] = {
         description:
             'Cada componente de la instalación, las colas, las tareas fallidas y el monitor de disponibilidad.',
         refresh: 'Actualizar',
-        healthy: 'Todos los componentes funcionan correctamente',
+        healthy: 'Todo lo que se supervisa funciona',
         attention: 'Requiere atención',
         checkedAt: 'Comprobado {time}',
         ok: 'Correcto',
@@ -91,6 +91,8 @@ const ops: Messages['ops'] = {
         publicDescription:
             'Lo que ven los clientes en la página de estado pública.',
         overall: 'General',
+        skipped:
+            '{count, plural, one {# comprobación sin configurar} other {# comprobaciones sin configurar}}',
     },
     incidents: {
         title: 'Página de estado',
@@ -267,6 +269,8 @@ const ops: Messages['ops'] = {
             failed: 'Fallida',
         },
         recovered: 'Recuperado',
+        recipientsEmpty:
+            'No hay ninguna dirección, así que no se envían correos de alerta.',
     },
     errors: {
         title: 'Errores',

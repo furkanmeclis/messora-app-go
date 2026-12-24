@@ -21,7 +21,7 @@ const plans: Messages['plans'] = {
     },
     usageTitle: 'Utilizzo',
     usageHint:
-        'Le chiamate API e i crediti IA si azzerano ogni mese (UTC). Oltre un limite nulla si ferma, ma non è possibile aggiungere altro.',
+        'Le chiamate API e i crediti IA ripartono ogni mese (UTC). Raggiunto un limite, ciò che ha già continua a funzionare, ma non può aggiungere altro. Finite le chiamate API o i crediti IA del mese, le richieste API e le risposte IA si fermano fino al mese successivo.',
     unlimited: 'Illimitato',
     fairUse: 'Illimitato (uso corretto)',
     of: '{used} di {limit}',
@@ -55,7 +55,7 @@ const plans: Messages['plans'] = {
     apiCallsNone: 'L’API pubblica non fa parte di questo piano.',
     credits: {
         title: 'Crediti IA questo mese',
-        hint: 'L’IA con le chiavi di Messora consuma crediti; le Sue chiavi (Enterprise) no.',
+        hint: 'Ogni richiesta all’IA consuma crediti; le conversazioni lunghe ne consumano di più. A zero le risposte IA si fermano e le conversazioni passano al Suo team.',
         remaining: '{remaining} di {granted} crediti rimanenti',
         usedThisMonth: '{used} crediti usati questo mese',
         resets: 'Si azzera il {date}',
@@ -313,6 +313,9 @@ const plans: Messages['plans'] = {
             grantNote: 'Motivo',
             granted_: 'Crediti concessi.',
             submitGrant: 'Concedi',
+            assignTitle: 'Cambiare il piano da {from} a {to}?',
+            assignText:
+                'I nuovi limiti e le nuove funzioni valgono subito. Il periodo in corso, la prova e le proforma aperte restano invariati; il nuovo prezzo vale dalla prossima proforma. La modifica viene scritta nel registro di audit dell’azienda.',
         },
         limits: {
             title: 'Limiti propri',
@@ -446,6 +449,10 @@ const plans: Messages['plans'] = {
             resolved: 'Richiesta chiusa.',
         },
     },
+    installable: 'Incluso, non installato',
+    installLink: 'Installi dal Market',
+    apiCallsNotInstalled:
+        'L’API pubblica è inclusa nel Suo piano. La installi dal Market per usarla.',
 };
 
 export default plans;

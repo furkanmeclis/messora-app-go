@@ -78,6 +78,9 @@ const account: Messages['account'] = {
         browserOn: '{browser} en {os}',
         ended: 'Sesión cerrada.',
         othersEnded: 'Se han cerrado todas las demás sesiones.',
+        signOutOthersTitle: '¿Cerrar todas las demás sesiones?',
+        signOutOthersText:
+            'Aquí sigue con la sesión iniciada. En los demás dispositivos habrá que volver a entrar.',
     },
     devices: {
         title: 'Aplicación móvil',
@@ -114,6 +117,13 @@ const account: Messages['account'] = {
         recoveryWarning: 'No se volverán a mostrar.',
         recoveryCopied: 'Códigos de recuperación copiados',
         savedThem: 'Ya los he guardado',
+        enterCode: 'Introduzca el código que muestra ahora la aplicación:',
+        newCodesTitle: '¿Crear nuevos códigos de recuperación?',
+        newCodesText:
+            'Los códigos que guardó antes dejan de funcionar al instante. Guarde los nuevos enseguida: solo se muestran una vez.',
+        turnOffTitle: '¿Desactivar la autenticación en dos pasos?',
+        turnOffText:
+            'Para entrar bastará su contraseña. Si su empresa exige la autenticación en dos pasos, tendrá que configurarla de nuevo enseguida.',
     },
     reauth: {
         title: 'Confirme que es usted',

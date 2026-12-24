@@ -190,7 +190,8 @@ const errors: Messages['errors'] = {
     DRAFT_DECIDED: 'Alguien ya ha tomado una decisión sobre este borrador.',
     AI_DISABLED:
         'La IA está desactivada para la empresa. Actívela en Configuración → IA.',
-    AI_NOT_CONFIGURED: 'La IA no está configurada: {detail}',
+    AI_NOT_CONFIGURED:
+        'Messora AI no puede responder en este momento. Inténtelo más tarde; si continúa, escriba a soporte.',
     AI_RATE_LIMITED:
         'El proveedor de IA está limitando las solicitudes. Inténtelo de nuevo en breve.',
     AI_QUOTA_EXCEEDED:

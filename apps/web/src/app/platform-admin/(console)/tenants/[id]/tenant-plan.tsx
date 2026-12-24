@@ -7,6 +7,7 @@ import {
     useDisplayPrefs,
     useFormatDateTime,
 } from '@/components/display-preferences';
+import { useConfirm } from '@/components/confirm';
 import { notify } from '@/components/notify';
 import {
     PlanFeatureList,
@@ -110,7 +111,21 @@ function AssignPlan({
     const planName = usePlanName();
     const [plan, setPlan] = useState(data.plan_key ?? '');
     const [pending, start] = useTransition();
-    const save = () => {
+    const ask = useConfirm();
+    const name = (key: string | null | undefined) => {
+        const p = plans.find((x) => x.key === key);
+        return p ? planName(p) : '—';
+    };
+    const save = async () => {
+        const ok = await ask({
+            title: t('plans.admin.tenant.assignTitle', {
+                from: name(data.plan_key),
+                to: name(plan),
+            }),
+            description: t('plans.admin.tenant.assignText'),
+            confirmLabel: t('plans.admin.tenant.assign'),
+        });
+        if (!ok) return;
         start(async () => {
             if (
                 notify(
@@ -136,7 +151,7 @@ function AssignPlan({
                     className="grid gap-4"
                     onSubmit={(e) => {
                         e.preventDefault();
-                        save();
+                        void save();
                     }}
                 >
                     <Select value={plan} onValueChange={setPlan}>
@@ -164,7 +179,7 @@ function AssignPlan({
                     </Select>
                     <Button
                         type="submit"
-                        disabled={pending || !plan}
+                        disabled={pending || !plan || plan === data.plan_key}
                         data-testid="tenant-plan-save"
                     >
                         {t('plans.admin.tenant.assign')}

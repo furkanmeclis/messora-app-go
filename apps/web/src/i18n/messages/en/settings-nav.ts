@@ -63,8 +63,7 @@ const settingsNav = {
         },
         billing: {
             title: 'Billing',
-            description:
-                'Subscription, payments, invoices and the message wallet.',
+            description: 'Subscription, proformas, payments and invoices.',
         },
         meta: {
             title: 'WhatsApp connection',

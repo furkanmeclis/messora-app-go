@@ -23,7 +23,7 @@ const billing: Messages['billing'] = {
         nextRenewal: 'Proforma di rinnovo il {date}',
         trialUntil: 'Prova fino al {date}',
         graceUntil: 'Periodo di tolleranza fino al {date}',
-        pending: 'Passa a {plan} · {cycle} al prossimo rinnovo.',
+        pending: 'Passa a {plan} · {cycle} il {date}.',
         pendingCancel: 'Mantieni il piano attuale',
         pendingCanceled: 'La modifica pianificata è stata annullata.',
         accountCredit: 'Credito sul conto',
@@ -32,6 +32,11 @@ const billing: Messages['billing'] = {
         priceIncluded: '{price} al {per}, {tax} inclusa',
         accountCreditTry: 'Credito da pagamenti in lire turche',
         accountCreditUsd: 'Credito da pagamenti in dollari USA',
+        priceUntaxed: '{price} / {per}',
+        stopTrial:
+            'Non occorre disdire la prova: nulla viene addebitato da solo. Se non sceglie un piano, alla fine della prova lo spazio di lavoro diventa di sola lettura e i Suoi dati restano.',
+        stopPaid:
+            'Per interrompere, disattivi il rinnovo automatico e non paghi il rinnovo. Lo spazio di lavoro funziona fino alla fine del periodo pagato e dei giorni extra, poi diventa di sola lettura; i Suoi dati restano.',
     },
     alert: {
         readOnlyTitle: 'Lo spazio di lavoro è in sola lettura',
@@ -73,9 +78,11 @@ const billing: Messages['billing'] = {
         custom: 'Prezzo su offerta',
         contact: 'Richiedi un’offerta',
         proforma:
-            'La proforma {number} è pronta: paghi {total} con il riferimento qui sotto.',
+            'La proforma {number} è pronta: {total}. Può pagarla in «Proforma aperte». Finché non è pagata non cambia nulla e può annullarla lì.',
         scheduled: 'Salvato: la modifica si applica al prossimo rinnovo.',
         included: '{tax} inclusa',
+        trying: 'In prova ora',
+        planned: 'Previsto',
     },
     buy: {
         packs: 'Pacchetti di crediti IA',
@@ -124,6 +131,7 @@ const billing: Messages['billing'] = {
             paid: 'Pagata',
             void: 'Annullata',
         },
+        what: 'La proforma è una richiesta di pagamento. La fattura ufficiale viene emessa dopo il pagamento.',
     },
     profile: {
         title: 'Dati di fatturazione',
@@ -165,6 +173,8 @@ const billing: Messages['billing'] = {
         invoiceState: { pending: 'In emissione', issued: 'Emessa' },
         official: 'Fattura n. {number}',
         download: 'Scarica',
+        invoicesHint:
+            'Emettiamo la fattura ufficiale dopo il pagamento. Appena è pronta può scaricarla qui.',
     },
     banner: {
         readOnly:

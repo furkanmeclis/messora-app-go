@@ -92,8 +92,22 @@ export function ApiKeyTable({ keys }: { keys: ApiKey[] }) {
     const formatDateTime = useFormatDateTime();
     const [pending, startTransition] = useTransition();
 
-    const revokeOne = (id: string) =>
-        startTransition(async () => void notify(await revokeApiKeyAction(id)));
+    const revokeOne = async (k: ApiKey) => {
+        const ok = await ask({
+            title: t('apiKeys.revokeOneTitle', { name: k.name }),
+            description: t('apiKeys.revokeOneText', {
+                used: k.last_used_at
+                    ? formatDateTime(k.last_used_at)
+                    : t('apiKeys.never'),
+            }),
+            confirmLabel: t('apiKeys.revoke'),
+            destructive: true,
+        });
+        if (!ok) return;
+        startTransition(
+            async () => void notify(await revokeApiKeyAction(k.id)),
+        );
+    };
     const revokeMany = async (ids: string[], clear: () => void) => {
         const ok = await ask({
             title: t('apiKeys.revokeManyTitle', { count: ids.length }),
@@ -218,7 +232,7 @@ export function ApiKeyTable({ keys }: { keys: ApiKey[] }) {
                     size="sm"
                     variant="outline"
                     disabled={pending}
-                    onClick={() => revokeOne(k.id)}
+                    onClick={() => void revokeOne(k)}
                 >
                     {t('apiKeys.revoke')}
                 </Button>
@@ -231,7 +245,7 @@ export function ApiKeyTable({ keys }: { keys: ApiKey[] }) {
                         icon: Ban,
                         danger: true,
                         disabled: pending,
-                        run: () => revokeOne(k.id),
+                        run: () => void revokeOne(k),
                     },
                 ],
             ]}
@@ -312,14 +326,19 @@ export function CreateKeyDialog({ scopes }: { scopes: Scope[] }) {
         });
     };
 
+    // A started form is not lost by a click beside it.
+    const [named, setNamed] = useState(false);
+    const dirty = !created && (named || selected.size > 0);
     return (
         <Sheet
+            modal
             open={open}
             onOpenChange={(o) => {
                 setOpen(o);
                 if (!o) {
                     setResult(null);
                     setSelected(new Set());
+                    setNamed(false);
                     setQuery('');
                     setIdem(newIdempotencyKey());
                 }
@@ -330,7 +349,12 @@ export function CreateKeyDialog({ scopes }: { scopes: Scope[] }) {
                     <Plus /> {t('apiKeys.create.button')}
                 </Button>
             </SheetTrigger>
-            <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-2xl">
+            <SheetContent
+                className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-2xl"
+                onInteractOutside={(e) => {
+                    if (dirty) e.preventDefault();
+                }}
+            >
                 <SheetHeader className="border-b pr-12">
                     <SheetTitle className="text-lg font-semibold">
                         {t('apiKeys.create.title')}
@@ -389,6 +413,9 @@ export function CreateKeyDialog({ scopes }: { scopes: Scope[] }) {
                                     required
                                     autoFocus
                                     maxLength={100}
+                                    onChange={(e) =>
+                                        setNamed(e.target.value !== '')
+                                    }
                                     placeholder={t(
                                         'apiKeys.create.namePlaceholder',
                                     )}

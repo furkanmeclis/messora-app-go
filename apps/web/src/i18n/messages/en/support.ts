@@ -329,6 +329,8 @@ const support = {
             feedback: 'Created from feedback',
             back: 'Support inbox',
             locale: 'Customer’s language: {locale}',
+            noteSaved: 'Note saved. The customer does not see it.',
+            statusMail: 'The customer gets an e-mail when the status changes.',
         },
         feedback: {
             title: 'Feedback',

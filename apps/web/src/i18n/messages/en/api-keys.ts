@@ -14,7 +14,7 @@ const apiKeys = {
     base: {
         title: 'Your API address',
         description:
-            'Every workspace has its own API address. Keys of this workspace work only here; at any other address they answer 401.',
+            'Send your requests to this address. A key opens only this workspace; at another company’s address it answers 401.',
         copy: 'Copy base URL',
         copied: 'Base URL copied',
         sample: 'Try a key',
@@ -110,6 +110,12 @@ const apiKeys = {
             'Answer the routing of a conversation (external classifier)',
         'tickets.read': 'View tickets',
         'tickets.manage': 'Create and change tickets',
+        templates: {
+            create: 'Create templates; without an owner’s or admin’s rights they wait for approval',
+        },
     },
+    revokeOneTitle: 'Revoke the API key “{name}”?',
+    revokeOneText:
+        'Every program that uses this key stops working at once. This cannot be undone. Last used: {used}.',
 };
 export default apiKeys;

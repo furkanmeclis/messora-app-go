@@ -21,7 +21,7 @@ const plans: Messages['plans'] = {
     },
     usageTitle: 'Uso',
     usageHint:
-        'Las llamadas a la API y los créditos de IA se reinician cada mes (UTC). Al superar un límite no se detiene nada, pero no se puede añadir nada más.',
+        'Las llamadas a la API y los créditos de IA empiezan de nuevo cada mes (UTC). Al llegar a un límite, lo que ya tiene sigue funcionando, pero no puede añadir más. Cuando se agotan las llamadas a la API o los créditos de IA del mes, las solicitudes a la API y las respuestas de IA se detienen hasta el mes siguiente.',
     unlimited: 'Ilimitado',
     fairUse: 'Ilimitado (uso razonable)',
     of: '{used} de {limit}',
@@ -55,7 +55,7 @@ const plans: Messages['plans'] = {
     apiCallsNone: 'La API pública no forma parte de este plan.',
     credits: {
         title: 'Créditos de IA este mes',
-        hint: 'La IA con las claves de Messora consume créditos; sus propias claves (Enterprise), no.',
+        hint: 'Cada solicitud de IA gasta créditos; las conversaciones largas gastan más. Al llegar a cero, las respuestas de IA se detienen y las conversaciones pasan a su equipo.',
         remaining: 'Quedan {remaining} de {granted} créditos',
         usedThisMonth: '{used} créditos usados este mes',
         resets: 'Se reinicia el {date}',
@@ -308,6 +308,9 @@ const plans: Messages['plans'] = {
             grantNote: 'Motivo',
             granted_: 'Créditos concedidos.',
             submitGrant: 'Conceder',
+            assignTitle: '¿Cambiar el plan de {from} a {to}?',
+            assignText:
+                'Los nuevos límites y funciones se aplican de inmediato. El periodo actual, la prueba y las proformas abiertas no cambian; el nuevo precio cuenta desde la próxima proforma. El cambio queda en el registro de auditoría de la empresa.',
         },
         limits: {
             title: 'Límites propios',
@@ -439,6 +442,10 @@ const plans: Messages['plans'] = {
             resolved: 'Solicitud cerrada.',
         },
     },
+    installable: 'Incluido, sin instalar',
+    installLink: 'Instalar en el Market',
+    apiCallsNotInstalled:
+        'La API pública está incluida en su plan. Instálela en el Market para usarla.',
 };
 
 export default plans;

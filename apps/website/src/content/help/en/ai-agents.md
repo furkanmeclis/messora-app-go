@@ -29,7 +29,7 @@ AI agents answer the messages your WhatsApp numbers receive using your instructi
 
 ## Before you start: switch AI on
 
-AI is off for a workspace by default. In **Settings → AI settings**, switch on **AI is on**. While it is off, no AI work runs anywhere: no replies, suggestions or automation steps. On the same page you can also set:
+First install the **AI agents** extension from the **Market**. Then check that **AI is on** is switched on in **Settings → AI settings**. While it is off, no AI work runs anywhere: no replies, suggestions or automation steps. On the same page you can also set:
 
 - **Default model**: Messora AI answers without any set-up and is paid with AI credits.
 - **AI disclosure**: how the AI tells customers they are talking to an AI assistant (Turkish and English).

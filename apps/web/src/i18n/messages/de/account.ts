@@ -77,6 +77,9 @@ const account: Messages['account'] = {
         browserOn: '{browser} unter {os}',
         ended: 'Sitzung beendet.',
         othersEnded: 'Alle anderen Sitzungen wurden abgemeldet.',
+        signOutOthersTitle: 'Alle anderen Sitzungen abmelden?',
+        signOutOthersText:
+            'Hier bleiben Sie angemeldet. Auf allen anderen Geräten müssen Sie sich neu anmelden.',
     },
     devices: {
         title: 'Mobile App',
@@ -113,6 +116,13 @@ const account: Messages['account'] = {
         recoveryWarning: 'Sie werden nicht erneut angezeigt.',
         recoveryCopied: 'Wiederherstellungscodes kopiert',
         savedThem: 'Ich habe sie gespeichert',
+        enterCode: 'Geben Sie den Code ein, den die App jetzt anzeigt:',
+        newCodesTitle: 'Neue Wiederherstellungscodes erstellen?',
+        newCodesText:
+            'Ihre bisher gespeicherten Codes gelten sofort nicht mehr. Speichern Sie die neuen gleich: Sie werden nur einmal angezeigt.',
+        turnOffTitle: 'Zwei-Faktor-Authentifizierung ausschalten?',
+        turnOffText:
+            'Zur Anmeldung genügt dann Ihr Passwort. Verlangt Ihr Unternehmen die Zwei-Faktor-Authentifizierung, müssen Sie sie sofort wieder einrichten.',
     },
     reauth: {
         title: 'Bestätigen Sie, dass Sie es sind',

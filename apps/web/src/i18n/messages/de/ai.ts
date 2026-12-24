@@ -17,12 +17,13 @@ const ai: Messages['ai'] = {
     /** Messora's own AI: no provider or model name is ever shown. */
     system: {
         name: 'Messora AI',
-        unavailable: 'Messora AI ist derzeit nicht verfügbar.',
+        unavailable:
+            'Messora AI ist derzeit nicht erreichbar. Es werden keine KI-Antworten gesendet, Gespräche gehen an Ihr Team. Ihre Einstellungen bleiben erhalten. Dauert es länger, schreiben Sie dem Support.',
     },
     settings: {
         title: 'KI-Einstellungen des Unternehmens',
         description:
-            'Solange KI deaktiviert ist, läuft nirgends KI-Arbeit: keine Antworten, Vorschläge oder Automatisierungsschritte.',
+            'Ist die KI aus, läuft nirgends etwas mit KI: keine Antworten, keine Vorschläge, keine Automatisierungsschritte.',
         enabled: 'KI ist aktiviert',
         enabledHintSystem:
             'Funktioniert ohne Einrichtung: Messora AI wird verwendet und mit KI-Credits bezahlt.',
@@ -105,6 +106,7 @@ const ai: Messages['ai'] = {
             route: 'Weiterleitung',
         },
         empty: 'Keine KI-Anfragen in diesem Zeitraum.',
+        perReply: 'In diesem Zeitraum verbraucht, etwa {credits} pro Antwort',
     },
     /** Used by the platform admin panel. */
     providers: {
@@ -196,7 +198,7 @@ const ai: Messages['ai'] = {
         new: 'Neues Profil',
         empty: 'Noch kein KI-Profil',
         emptyHint:
-            'Ein Profil bindet die KI an eine Nummer. Aktivieren Sie zuerst KI unter Einstellungen → KI.',
+            'Ein Profil legt fest, wie die KI auf einer WhatsApp-Nummer antwortet: Ihr Geschäft, der Ton und wann ein Mensch übernimmt.',
         columns: {
             name: 'Profil',
             number: 'Nummer',
@@ -217,7 +219,7 @@ const ai: Messages['ai'] = {
         name: 'Profilname',
         number: 'WhatsApp-Nummer',
         numberHint: 'Jede Nummer hat höchstens ein Profil.',
-        systemPrompt: 'Anweisungen (System-Prompt)',
+        systemPrompt: 'Anweisungen',
         systemPromptHint:
             'Wer die KI ist, was sie über das Unternehmen weiß, ihr Tonfall. Plattformregeln (Übergabe, KI-Hinweis, Datenerfassung) werden automatisch ergänzt.',
         tokens: '≈ {count} Tokens',
@@ -229,12 +231,12 @@ const ai: Messages['ai'] = {
         onRequest: 'Wenn der Kunde nach einer Person fragt',
         onRequestLocked:
             'Immer aktiv. Die Business Messaging Policy von Meta verlangt einen schnellen und klaren Weg zu einer Person.',
-        onLowConfidence: 'Wenn die Konfidenz unter',
+        onLowConfidence: 'Wenn die KI weniger sicher ist als (%)',
         onLowConfidenceOff: 'Aus',
         onNoAnswer: 'Wenn die KI nicht antworten kann',
-        criticalIntents: 'Diese Absichten immer übergeben',
+        criticalIntents: 'Themen, die immer an einen Menschen gehen',
         criticalIntentsHint:
-            'Kleinbuchstaben mit Unterstrichen, durch Kommas getrennt (complaint, refund_request).',
+            'Mit Kommas trennen, zum Beispiel: Beschwerde, Rückerstattung.',
         onHumanTakeover: 'Wenn eine Person übernimmt',
         onHumanTakeoverHint:
             'Was die KI tut, nachdem ein Agent antwortet, übernimmt oder eskaliert wird.',
@@ -294,6 +296,9 @@ const ai: Messages['ai'] = {
         deleteBody: 'Die Nummer erhält keine KI-Antworten mehr.',
         deleted: 'Profil gelöscht.',
         saveFirst: 'Speichern Sie das Profil, um es auszuprobieren.',
+        promptEmpty:
+            'Ohne Anweisungen weiß die KI nichts über Ihr Geschäft: Nennen Sie Öffnungszeiten, Preise, Lieferung und Rückgabe.',
+        locked: 'Die Erweiterung KI-Agenten ist nicht aktiv, daher tun diese Profile nichts. Sie bleiben erhalten und arbeiten nach der Installation weiter.',
     },
     test: {
         title: 'Testkonsole',

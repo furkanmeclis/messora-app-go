@@ -4,6 +4,9 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { CreditCard, ShieldCheck, Star, Trash2 } from 'lucide-react';
 import { useMoney } from '@/components/billing';
+import { useOpenFromQuery } from '@/hooks/use-open-from-query';
+import { BILLING_PAGE } from '@/lib/billing';
+import { isBillingPage } from '@/lib/paytr';
 import { useConfirm } from '@/components/confirm';
 import { notify } from '@/components/notify';
 import { Badge } from '@/components/ui/badge';
@@ -40,6 +43,8 @@ export function PayByCard({ proforma: f }: { proforma: Schemas['Proforma'] }) {
     const money = useMoney();
     const locale = useLocale();
     const [open, setOpen] = useState(false);
+    // Back from the full page load below: the window opens again.
+    useOpenFromQuery(setOpen, `pay-${f.id}`);
     const [store, setStore] = useState(true);
     const [frame, setFrame] = useState<Schemas['CardCheckout'] | null>(null);
     const [pending, start] = useTransition();
@@ -56,6 +61,13 @@ export function PayByCard({ proforma: f }: { proforma: Schemas['Proforma'] }) {
             <Button
                 size="sm"
                 onClick={() => {
+                    // Only a document loaded on the billing pages may frame
+                    // the payment page (lib/csp.ts); reached by a link
+                    // inside the panel, the page is loaded once more first.
+                    if (!loadedOnBillingPage()) {
+                        window.location.assign(`${BILLING_PAGE}?pay-${f.id}=1`);
+                        return;
+                    }
                     setFrame(null);
                     setOpen(true);
                 }}
@@ -130,6 +142,12 @@ export function PayByCard({ proforma: f }: { proforma: Schemas['Proforma'] }) {
             </Dialog>
         </>
     );
+}
+
+/** Whether the browser loaded its document on a billing page. */
+function loadedOnBillingPage(): boolean {
+    const nav = performance.getEntriesByType('navigation')[0];
+    return !nav || isBillingPage(new URL(nav.name).pathname);
 }
 
 export function SavedCards({

@@ -77,6 +77,9 @@ const account: Messages['account'] = {
         browserOn: '{browser} su {os}',
         ended: 'Sessione terminata.',
         othersEnded: 'Tutte le altre sessioni sono state disconnesse.',
+        signOutOthersTitle: 'Disconnettere tutte le altre sessioni?',
+        signOutOthersText:
+            'Qui resta connesso. Su tutti gli altri dispositivi dovrà accedere di nuovo.',
     },
     devices: {
         title: 'App mobile',
@@ -113,6 +116,13 @@ const account: Messages['account'] = {
         recoveryWarning: 'Non verranno mostrati di nuovo.',
         recoveryCopied: 'Codici di recupero copiati',
         savedThem: 'Li ho salvati',
+        enterCode: 'Inserisca il codice che l’app mostra ora:',
+        newCodesTitle: 'Creare nuovi codici di recupero?',
+        newCodesText:
+            'I codici salvati in precedenza smettono subito di funzionare. Salvi subito quelli nuovi: vengono mostrati una sola volta.',
+        turnOffTitle: 'Disattivare l’autenticazione a due fattori?',
+        turnOffText:
+            'Per accedere basterà la password. Se la Sua azienda richiede l’autenticazione a due fattori, dovrà configurarla di nuovo subito.',
     },
     reauth: {
         title: 'Confermi la Sua identità',

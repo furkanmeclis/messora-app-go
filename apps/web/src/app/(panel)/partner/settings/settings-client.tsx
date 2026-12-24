@@ -480,9 +480,14 @@ export function NumbersCard({
 export function ConnectCard({
     keys,
     webhooks,
+    keysReady,
+    webhooksReady,
 }: {
     keys: boolean;
     webhooks: boolean;
+    /** Their Market extensions are installed. */
+    keysReady: boolean;
+    webhooksReady: boolean;
 }) {
     const t = useT();
     const links = [
@@ -490,13 +495,21 @@ export function ConnectCard({
             href: '/settings/api-keys',
             icon: KeyRound,
             title: t('provider.settings.connect.keys'),
-            hint: t('provider.settings.connect.keysHint'),
+            hint: t(
+                keysReady
+                    ? 'provider.settings.connect.keysHint'
+                    : 'provider.settings.connect.install',
+            ),
         },
         webhooks && {
             href: '/settings/webhooks',
             icon: Webhook,
             title: t('provider.settings.connect.webhooks'),
-            hint: t('provider.settings.connect.webhooksHint'),
+            hint: t(
+                webhooksReady
+                    ? 'provider.settings.connect.webhooksHint'
+                    : 'provider.settings.connect.install',
+            ),
         },
     ].filter(Boolean) as {
         href: string;

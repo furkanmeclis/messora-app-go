@@ -866,6 +866,8 @@ type Querier interface {
 	GetIysReportForUpdate(ctx context.Context, id uuid.UUID) (IysReport, error)
 	// İYS (docs/IYS.md): the company's settings, the status cache, the opt-out
 	// reports and the evidence export.
+	// The tenant is named: the platform admin reads it as the platform role,
+	// which sees every company.
 	GetIysSettings(ctx context.Context) (IysSetting, error)
 	GetIysStatuses(ctx context.Context, phones []string) ([]IysStatus, error)
 	GetLinkPreview(ctx context.Context, id uuid.UUID) (LinkPreview, error)
@@ -2737,8 +2739,9 @@ type Querier interface {
 	TemplateInDepartment(ctx context.Context, arg TemplateInDepartmentParams) (bool, error)
 	TenantActivity(ctx context.Context, arg TenantActivityParams) ([]TenantActivityRow, error)
 	TenantAttributionOf(ctx context.Context, tenantID uuid.UUID) (TenantAttribution, error)
-	// Whether the connection's tenant has a proforma or an invoice: after the
-	// first one the company's region is locked for the owner.
+	// Whether the transaction's tenant has a proforma or an invoice: after the
+	// first one the company's region is locked for the owner. The tenant is
+	// named: the change runs as the platform role, which sees every company.
 	TenantHasBillingDocuments(ctx context.Context) (bool, error)
 	TenantLastMessageDay(ctx context.Context, tenantID uuid.UUID) (pgtype.Date, error)
 	TenantMCPConnections(ctx context.Context, tenantID uuid.UUID) (TenantMCPConnectionsRow, error)

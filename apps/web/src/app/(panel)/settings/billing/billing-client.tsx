@@ -62,6 +62,7 @@ type Overview = Schemas['BillingOverview'];
 type Cycle = Schemas['BillingCycle'];
 
 const proformaPdf = (id: string) => `/bff/billing/proformas/${id}/pdf`;
+const OPEN_PROFORMAS = 'open-proformas';
 const invoicePdf = (id: string) => `/bff/billing/invoices/${id}/pdf`;
 
 export function BillingPage({
@@ -123,7 +124,11 @@ export function BillingPage({
                     prominent
                 />
             )}
-            <Section title={t('billing.proforma.open')}>
+            <Section
+                id={OPEN_PROFORMAS}
+                title={t('billing.proforma.open')}
+                description={t('billing.proforma.what')}
+            >
                 {o.open_proformas.length === 0 ? (
                     <p
                         className="text-sm text-muted-foreground"
@@ -177,6 +182,13 @@ export function BillingPage({
     );
 }
 
+/** Brings the open proformas into view: where a new one is paid. */
+function showOpenProformas() {
+    document
+        .getElementById(OPEN_PROFORMAS)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 function SubscriptionCard({
     overview: o,
     canManage,
@@ -218,9 +230,11 @@ function SubscriptionCard({
                         {s.price && (
                             <span className="ml-2 text-base font-normal text-muted-foreground">
                                 {t(
-                                    o.offer.tax.included
-                                        ? 'billing.plan.priceIncluded'
-                                        : 'billing.plan.price',
+                                    Number(o.offer.tax.rate_percent) === 0
+                                        ? 'billing.plan.priceUntaxed'
+                                        : o.offer.tax.included
+                                          ? 'billing.plan.priceIncluded'
+                                          : 'billing.plan.price',
                                     {
                                         price: money(s.price, s.currency),
                                         tax: o.offer.tax.name,
@@ -276,12 +290,28 @@ function SubscriptionCard({
                                     date: fmtDate(s.next_renewal_at),
                                 })}
                     </p>
+                    {canManage &&
+                        (s.status === 'active' || s.status === 'trial') && (
+                            <p
+                                className="max-w-2xl text-xs text-muted-foreground"
+                                data-testid="billing-how-to-stop"
+                            >
+                                {t(
+                                    s.status === 'trial'
+                                        ? 'billing.plan.stopTrial'
+                                        : 'billing.plan.stopPaid',
+                                )}
+                            </p>
+                        )}
                     {(s.pending_plan_key || s.pending_cycle) && (
                         <div
                             className="flex flex-wrap items-center gap-2 text-sm"
                             data-testid="billing-pending"
                         >
                             {t('billing.plan.pending', {
+                                date: fmtDate(
+                                    s.period_end ?? s.next_renewal_at,
+                                ),
                                 plan: name(s.pending_plan_key ?? s.plan_key),
                                 cycle: t(
                                     `billing.cycle.${s.pending_cycle ?? s.billing_cycle}`,
@@ -451,8 +481,9 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
         });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [cycle, tiers, promo]);
+    const untaxed = Number(tax.rate_percent) === 0;
     const taxed = (price: string) =>
-        tax.included
+        tax.included || untaxed
             ? money(price, o.offer.currency)
             : t('billing.choose.net', {
                   price: money(price, o.offer.currency),
@@ -482,6 +513,7 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
                     : t('billing.choose.scheduled'),
             );
             router.refresh();
+            if (f) showOpenProformas();
         });
     return (
         <Section
@@ -553,6 +585,19 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
                         cycle === o.subscription.billing_cycle &&
                         (!tier ||
                             tier.key === o.subscription.contact_tier?.key);
+                    const trying =
+                        o.subscription.status === 'trial' && p.current;
+                    const planned =
+                        !!(
+                            o.subscription.pending_plan_key ||
+                            o.subscription.pending_cycle
+                        ) &&
+                        p.key ===
+                            (o.subscription.pending_plan_key ??
+                                o.subscription.plan_key) &&
+                        cycle ===
+                            (o.subscription.pending_cycle ??
+                                o.subscription.billing_cycle);
                     return (
                         <div
                             key={p.key}
@@ -563,8 +608,13 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
                             data-testid="billing-plan-option"
                             data-plan={p.key}
                         >
-                            <div className="font-semibold">
+                            <div className="flex flex-wrap items-center gap-2 font-semibold">
                                 {tr ? p.name_tr : p.name_en}
+                                {trying && (
+                                    <Badge variant="outline">
+                                        {t('billing.choose.trying')}
+                                    </Badge>
+                                )}
                             </div>
                             {p.contact_tiers.length > 0 && (
                                 <div className="grid gap-1 text-xs text-muted-foreground">
@@ -655,7 +705,7 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
                                             {t('codes.checkout.notForPlan')}
                                         </div>
                                     )}
-                                    {gross && (
+                                    {gross && !untaxed && (
                                         <div className="text-xs text-muted-foreground">
                                             {tax.included
                                                 ? t('billing.choose.included', {
@@ -676,6 +726,10 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
                                 {current ? (
                                     <Badge variant="outline">
                                         {t('billing.choose.current')}
+                                    </Badge>
+                                ) : planned ? (
+                                    <Badge variant="outline">
+                                        {t('billing.choose.planned')}
                                     </Badge>
                                 ) : (
                                     !p.custom_pricing &&
@@ -722,10 +776,12 @@ function Purchases({ overview: o }: { overview: Overview }) {
                 })
             ) {
                 router.refresh();
+                showOpenProformas();
             }
         });
+    const untaxed = Number(tax.rate_percent) === 0;
     const taxed = (price: string) =>
-        tax.included
+        tax.included || untaxed
             ? money(price, o.offer.currency)
             : t('billing.choose.net', {
                   price: money(price, o.offer.currency),
@@ -743,9 +799,10 @@ function Purchases({ overview: o }: { overview: Overview }) {
               });
     const packs = o.offer.ai_credit_packs;
     if (packs.length === 0) return null;
-    // The price of a thousand credits; the lowest one is the best value.
+    // The price of a thousand credits in minor units; the lowest one is the
+    // best value.
     const unit = (p: (typeof packs)[number]) =>
-        (Number(p.price) / Number(p.credits)) * 1000;
+        ((toMinor(p.price) ?? 0) / Number(p.credits)) * 1000;
     const best = Math.min(...packs.map(unit));
     const differs = packs.some((p) => unit(p) > best * 1.001);
     return (
@@ -786,12 +843,17 @@ function Purchases({ overview: o }: { overview: Overview }) {
                                 <p className="text-lg font-semibold tabular-nums">
                                     {taxed(p.price)}
                                 </p>
-                                <p className="text-xs text-muted-foreground">
-                                    {total(p.price)}
-                                </p>
+                                {!untaxed && (
+                                    <p className="text-xs text-muted-foreground">
+                                        {total(p.price)}
+                                    </p>
+                                )}
                                 <p className="text-xs text-muted-foreground">
                                     {t('billing.buy.perThousand', {
-                                        price: money(unit(p), o.offer.currency),
+                                        price: money(
+                                            Math.round(unit(p)),
+                                            o.offer.currency,
+                                        ),
                                     })}
                                 </p>
                             </div>
@@ -857,7 +919,7 @@ function Documents({
     const money = useMoney();
     const fmtDate = useFormatDate();
     return (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 2xl:grid-cols-2">
             <Section title={t('billing.docs.proformas')}>
                 {proformas.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
@@ -922,7 +984,10 @@ function Documents({
                     </Table>
                 )}
             </Section>
-            <Section title={t('billing.docs.invoices')}>
+            <Section
+                title={t('billing.docs.invoices')}
+                description={t('billing.docs.invoicesHint')}
+            >
                 {invoices.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
                         {t('billing.docs.noInvoices')}

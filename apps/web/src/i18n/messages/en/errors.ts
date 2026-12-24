@@ -163,7 +163,8 @@ const errors = {
     DRAFT_DECIDED: 'Someone already decided on this draft.',
     AI_DISABLED:
         'AI is turned off for the company. Turn it on in Settings → AI.',
-    AI_NOT_CONFIGURED: 'AI is not configured: {detail}',
+    AI_NOT_CONFIGURED:
+        'Messora AI cannot answer at the moment. Try again later; if it lasts, write to support.',
     AI_RATE_LIMITED:
         'The AI provider is rate limiting requests. Try again shortly.',
     AI_QUOTA_EXCEEDED:

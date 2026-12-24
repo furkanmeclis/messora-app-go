@@ -15,7 +15,7 @@ const gates: Messages['gates'] = {
         not_installed:
             'Bu modül bir Market eklentisi. Planınız bunu kullanabilir: Market’ten kurun.',
         not_entitled:
-            'Bu modül, planınıza dahil olmayan bir Market eklentisi. Market’ten edinebilirsiniz.',
+            'Planınız bu modülü içermiyor. Nasıl edinebileceğinizi Market’te görürsünüz.',
         paused: 'Bu modülün Market eklentisi duraklatılmış. Yeniden kullanmak için Market’te devam ettirin.',
         requires_inactive:
             'Bu modülün Market eklentisi, etkin olmayan başka bir eklentiye ihtiyaç duyuyor. Market’te kontrol edin.',

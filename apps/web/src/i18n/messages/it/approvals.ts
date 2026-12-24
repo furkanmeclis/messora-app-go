@@ -3,7 +3,7 @@ import type { Messages } from '../en';
 const approvals: Messages['approvals'] = {
     title: 'Approvazioni',
     description:
-        'I modelli creati da manager e responsabili attendono qui l’approvazione di un titolare o amministratore.',
+        'I modelli di messaggio creati dai manager attendono qui l’approvazione di un titolare o amministratore. Nient’altro richiede approvazione.',
     pending: 'In attesa',
     decided: 'Decise',
     nonePending: 'Nessuna richiesta in attesa',

@@ -21,7 +21,7 @@ const plans: Messages['plans'] = {
     },
     usageTitle: 'Utilisation',
     usageHint:
-        'Les appels API et les crédits IA sont remis à zéro chaque mois (UTC). Au-delà d’une limite, rien ne s’arrête, mais plus rien ne peut être ajouté.',
+        'Les appels API et les crédits IA repartent à zéro chaque mois (UTC). Une fois une limite atteinte, rien de ce qui existe n’est désactivé, mais vous ne pouvez plus rien ajouter. Quand les appels API ou les crédits IA du mois sont épuisés, les requêtes API et les réponses IA s’arrêtent jusqu’au mois suivant.',
     unlimited: 'Illimité',
     fairUse: 'Illimité (usage raisonnable)',
     of: '{used} sur {limit}',
@@ -55,7 +55,7 @@ const plans: Messages['plans'] = {
     apiCallsNone: 'L’API publique n’est pas incluse dans ce forfait.',
     credits: {
         title: 'Crédits IA ce mois-ci',
-        hint: 'L’IA utilisant les clés de Messora consomme des crédits ; vos propres clés (Enterprise) non.',
+        hint: 'Chaque demande à l’IA dépense des crédits, davantage pour les longues conversations. À zéro, les réponses IA s’arrêtent et les conversations passent à votre équipe.',
         remaining: '{remaining} crédits restants sur {granted}',
         usedThisMonth: '{used} crédits utilisés ce mois-ci',
         resets: 'Remise à zéro le {date}',
@@ -313,6 +313,9 @@ const plans: Messages['plans'] = {
             grantNote: 'Motif',
             granted_: 'Crédits attribués.',
             submitGrant: 'Attribuer',
+            assignTitle: 'Passer l’offre de {from} à {to} ?',
+            assignText:
+                'Les nouvelles limites et fonctions s’appliquent tout de suite. La période en cours, l’essai et les proformas ouvertes ne changent pas ; le nouveau prix vaut dès la prochaine proforma. Le changement est inscrit au journal d’audit de l’entreprise.',
         },
         limits: {
             title: 'Limites propres',
@@ -443,6 +446,10 @@ const plans: Messages['plans'] = {
             resolved: 'Demande clôturée.',
         },
     },
+    installable: 'Inclus, non installé',
+    installLink: 'Installer depuis le Market',
+    apiCallsNotInstalled:
+        'L’API publique est incluse dans votre forfait. Installez-la depuis le Market pour l’utiliser.',
 };
 
 export default plans;

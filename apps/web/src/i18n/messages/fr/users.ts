@@ -38,6 +38,7 @@ const users: Messages['users'] = {
         email: 'E-mail',
         role: 'Rôle',
         send: 'Envoyer l’invitation',
+        another: 'Inviter une autre personne',
     },
     invitation: {
         invitedBy: 'Invité par',
@@ -50,11 +51,11 @@ const users: Messages['users'] = {
     },
     invitationRevoked: 'Invitation révoquée.',
     roleSummary: {
-        owner: 'Tout, y compris le thème, les paramètres de facturation et les autres propriétaires.',
-        admin: 'Gère l’espace de travail : utilisateurs, canaux, paramètres et toutes les fonctionnalités.',
+        owner: 'Tout, y compris l’offre, les factures, le paiement, la suppression de l’entreprise et la nomination d’autres propriétaires.',
+        admin: 'Gère l’espace de travail : personnes, numéros, paramètres et toutes les fonctions. Peut aussi changer d’offre et payer les factures.',
         manager:
-            'Gère la messagerie : contacts, segments, campagnes, automatisations et boîte de réception ; utilise les modèles mais ne peut pas en créer.',
-        agent: 'Répond aux clients dans la boîte de réception.',
+            'Gère les messages : contacts, campagnes, automatisations et boîte de réception. Ses nouveaux modèles attendent une approbation. Voit l’offre et les factures sans pouvoir les modifier.',
+        agent: 'Répond aux clients dans la boîte de réception. Ne voit ni les paramètres, ni l’offre, ni les factures.',
     },
     areas: {
         approvals: 'Approbations',
@@ -83,5 +84,8 @@ const users: Messages['users'] = {
         users: 'Utilisateurs',
         webhooks: 'Webhooks',
     },
+    disableTitle: 'Désactiver {name} ?',
+    disableText:
+        'La personne est aussitôt déconnectée partout et ne peut plus se connecter. Rien n’est supprimé. Ses conversations et ses tickets lui restent attribués jusqu’à ce que vous les transfériez. Vous pouvez la réactiver à tout moment.',
 };
 export default users;

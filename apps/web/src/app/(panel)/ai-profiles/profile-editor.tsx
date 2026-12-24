@@ -149,6 +149,7 @@ export function ProfileEditor({
             const r = await saveProfileAction(profile?.id ?? null, body);
             if (notify(r)) {
                 setErrors({});
+                setIntents(parseIntents(intents).join(', '));
                 if (!profile) router.push(`/ai-profiles/${r.data.id}`);
                 else router.refresh();
             } else if (!r.ok) setErrors(r.fieldErrors ?? {});
@@ -344,7 +345,11 @@ export function ProfileEditor({
                             }
                         />
                         <div className="flex justify-between text-xs text-muted-foreground">
-                            <span>{err('system_prompt')}</span>
+                            <span>
+                                {err('system_prompt') ??
+                                    (!v.system_prompt.trim() &&
+                                        t('ai.profiles.promptEmpty'))}
+                            </span>
                             <span data-testid="ai-prompt-tokens">
                                 {t('ai.profiles.tokens', {
                                     count: tokens.toLocaleString(locale),

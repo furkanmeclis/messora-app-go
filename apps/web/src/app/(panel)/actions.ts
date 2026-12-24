@@ -320,11 +320,13 @@ export async function updateSettingsAction(
 export async function loadAuditPage(
     cursor: string | undefined,
     action: string | undefined,
+    actor: string | undefined,
 ): Promise<ActionResult<{ entries: Schemas['AuditLog'][]; next?: string }>> {
     return runAction(async () => {
         const q = new URLSearchParams({ limit: '50' });
         if (cursor) q.set('cursor', cursor);
         if (action) q.set('action', action);
+        if (actor) q.set('actor_id', actor);
         const r = await api<Schemas['AuditLog'][]>(`/audit-logs?${q}`);
         return { entries: r.data, next: r.nextCursor };
     });
