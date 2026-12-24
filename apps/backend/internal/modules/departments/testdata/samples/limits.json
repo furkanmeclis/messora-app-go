@@ -1,0 +1,10 @@
+{
+  "messages": 10,
+  "previousDepartments": 10,
+  "responseKB": 64,
+  "noteCharacters": 1000,
+  "breakerFailures": 5,
+  "breakerMinutes": 5,
+  "overlapHours": 24,
+  "replyCapSeconds": 15
+}

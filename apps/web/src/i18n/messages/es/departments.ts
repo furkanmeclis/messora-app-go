@@ -113,7 +113,7 @@ const departments: Messages['departments'] = {
             number: 'Por el número al que se escribe',
             tag: 'Por las etiquetas del contacto',
             ai: 'Por IA',
-            external: 'Con su propio clasificador',
+            external: 'Con su propio sistema',
         },
         methodHints: {
             number: 'Cada uno de sus números puede llevar a un departamento.',
@@ -122,7 +122,7 @@ const departments: Messages['departments'] = {
             external: 'Su servicio responde con un código de departamento.',
         },
         aiUnavailable: 'Requiere la IA activada con acceso a un modelo.',
-        externalSetup: 'Configurar el clasificador',
+        externalSetup: 'Configurar su sistema',
         up: 'Subir',
         down: 'Bajar',
         defaultLast: 'Después: el departamento predeterminado',
@@ -136,41 +136,188 @@ const departments: Messages['departments'] = {
         noRules: 'Aún no hay reglas: este paso no asigna nada.',
     },
     classifier: {
-        title: 'Clasificador externo',
+        title: 'Su propio sistema',
         description:
-            'Su servicio recibe la conversación y responde con un código de departamento.',
-        url: 'URL',
-        secret: 'Clave de firma',
-        secretHint:
-            'Las solicitudes se firman con ella (X-Messora-Signature). Se muestra una vez tras renovarla.',
-        rotate: 'Renovar clave',
-        rotated: 'Nueva clave: cópiela ahora, no se volverá a mostrar.',
-        copy: 'Copiar',
-        copied: 'Copiado.',
-        mode: 'Modo',
+            'Deje que su propio servicio elija el departamento. Ejemplo: un cliente escribe por el pedido 10482, su servicio lo encuentra devuelto en su ERP y la conversación va a Devoluciones.',
+        setup: 'Configuración',
+        progress: '{done} de {total} pasos completados',
+        stepDone: 'Hecho',
+        stepOpen: 'Pendiente',
+        paused: 'Su servicio falló {count} veces seguidas. El enrutamiento lo omite hasta {time}.',
+        steps: {
+            write: 'Escriba el servicio',
+            address: 'Introduzca su dirección',
+            secret: 'Cree la clave',
+            webhook: 'Conecte el webhook y la clave de API',
+            test: 'Pruébelo',
+            route: 'Actívelo en el enrutamiento',
+        },
+        mode: '¿Cuándo responde su servicio?',
         modes: {
-            direct: 'Directo: esperamos la respuesta',
-            webhook: 'Webhook: responde más tarde mediante la API',
+            direct: 'Al momento',
+            webhook: 'Más tarde, mediante la API',
+        },
+        modeHints: {
+            direct: 'Messora pregunta a su servicio y espera la respuesta 5 segundos como máximo. Es lo más sencillo: elíjalo si su sistema puede responder enseguida.',
+            webhook:
+                'Messora envía un evento de webhook y su servicio envía la respuesta a la API en un plazo de 10 a 300 segundos. Elíjalo si la consulta tarda más.',
         },
         webhookUnavailable: 'Requiere las extensiones Webhooks y Public API.',
-        timeout: 'Tiempo límite (segundos)',
-        wait: 'Esperar la respuesta (segundos)',
-        sendFields: 'Campos del contacto a enviar',
+        request: 'Qué envía Messora',
+        requestHint: {
+            direct: 'Una solicitud POST a su dirección por cada conversación nueva que llega a este paso del enrutamiento.',
+            webhook:
+                'El evento {event} a su webhook por cada conversación nueva que llega a este paso del enrutamiento.',
+        },
         sendPhone: 'Enviar el número de teléfono',
-        codes: 'Códigos de departamento',
-        test: 'Probar con un mensaje de ejemplo',
-        sample: 'Mensaje de ejemplo',
-        run: 'Ejecutar prueba',
-        outcome: 'Resultado: {outcome} en {ms} ms',
-        answer: 'Respuesta',
+        sendFields: 'Campos del contacto que se envían',
+        sendFieldsHint:
+            'Claves de los campos, separadas por comas. El ejemplo de abajo sigue sus ajustes.',
+        savedWithAddress:
+            'Estos ajustes se guardan junto con la dirección en el paso 2.',
+        exampleRequest: 'Solicitud de ejemplo',
+        exampleEvent: 'Evento de ejemplo',
+        fields: {
+            messages:
+                'Hasta {count} mensajes del cliente, del más antiguo al más reciente. media_type se rellena en los archivos.',
+            conversation:
+                'El número al que escribió el cliente, si la conversación se reabrió y cuándo se cerró por última vez.',
+            contact:
+                'El cliente: nombre, etiquetas, idioma, número de teléfono y los campos elegidos. Un campo que el contacto no tiene no se envía.',
+            previous:
+                'Hasta {count} departamentos anteriores de la conversación, primero el más reciente.',
+            departments:
+                'Sus departamentos activos. Su respuesta indica uno de ellos.',
+            before: 'Responda antes de esta hora.',
+        },
+        signature:
+            'Cada solicitud lleva la cabecera {header}: la hora (t) y un HMAC-SHA256 (v1) de la hora, un punto y el cuerpo original, creado con su clave. Los ejemplos la comprueban y rechazan solicitudes de más de 5 minutos.',
+        reply: 'Qué responde usted',
+        replyHint: {
+            direct: 'Estado 200 con este JSON, {size} KB como máximo.',
+            webhook:
+                'Envíe este JSON a la API con su clave de API. El id de la conversación está en el evento.',
+        },
+        exampleAnswer: 'Respuesta de ejemplo',
+        answerFields: {
+            department: 'Código o id de un departamento activo.',
+            assignee:
+                'Opcional. Correo o id de un miembro de ese departamento; cualquier otra persona se ignora.',
+            note: 'Opcional. Un motivo de hasta {count} caracteres, que se guarda con el enrutamiento.',
+        },
+        code: 'Servicio de ejemplo',
+        codeHint:
+            'Completo y listo para ejecutar. Busca el número de pedido en datos de ejemplo; sustituya esa parte por su propia consulta.',
+        codeWebhook:
+            'También responde a la prueba de esta página, que pregunta directamente a la dirección.',
+        language: 'Lenguaje de programación',
+        start: 'Inícielo',
+        curlRequest: 'Pruebe su servicio con curl',
+        curlAnswer: 'Envíe la respuesta con curl',
+        address: 'Dirección',
+        addressHint: {
+            direct: 'Una dirección HTTPS pública. No se siguen las redirecciones.',
+            webhook:
+                'Una dirección HTTPS pública, la misma que en su webhook. En este modo solo la prueba de esta página le pregunta directamente, pero sin ella el enrutamiento omite el paso.',
+        },
+        timeout: 'Espera máxima de la respuesta',
+        seconds: '{n} s',
+        wait: 'Espera máxima de la respuesta (segundos)',
+        failures: 'Si algo sale mal',
+        failureRules: {
+            next: 'Sin respuesta a tiempo, un estado de error, JSON no válido o un departamento desconocido: la conversación sigue con el siguiente paso del enrutamiento. Messora no vuelve a preguntar.',
+            fallback:
+                'Si ningún paso encuentra un departamento, la conversación va al departamento predeterminado.',
+            pause: 'Tras {count} fallos seguidos, el enrutamiento omite su servicio durante {minutes} minutos y avisa a quienes gestionan los departamentos. Un departamento desconocido no cuenta como fallo.',
+            late: 'Sin respuesta a tiempo: la conversación sigue con el siguiente paso del enrutamiento. Una respuesta tardía recibe el estado 409 y no cambia nada.',
+            unknown:
+                'Departamento desconocido: la API responde con el estado 422. La conversación sigue esperando, así que puede enviar una respuesta corregida.',
+            reply: 'Las automatizaciones y la respuesta de la IA esperan el departamento {seconds} segundos como máximo.',
+        },
+        secret: 'Clave de firma',
+        secretHint:
+            'Con ella su servicio comprueba que una solicitud viene realmente de Messora.',
+        secretNew:
+            'Copie la clave ahora, no se volverá a mostrar. En los ejemplos es MESSORA_SECRET.',
+        create: 'Crear clave',
+        rotate: 'Renovar clave',
+        rotateHint:
+            'La clave anterior sigue siendo válida {hours} horas: hasta entonces cada solicitud lleva una firma para ambas.',
+        webhookHint:
+            'El evento llega a su servicio por un webhook; la respuesta necesita una clave de API.',
+        endpoint: 'Webhook para el evento {event}',
+        endpointHint:
+            'Use la misma dirección. El webhook tiene su propia clave, en los ejemplos MESSORA_WEBHOOK_SECRET.',
+        openWebhooks: 'Abrir los webhooks',
+        key: 'Clave de API con el permiso {scope}',
+        keyHint: 'En los ejemplos es MESSORA_API_KEY.',
+        openKeys: 'Abrir las claves de API',
+        testHint:
+            'Envía una solicitud con un contacto de prueba a la dirección guardada. Ninguna conversación cambia y una prueba fallida no pausa su servicio.',
+        testWebhook:
+            'La prueba pregunta directamente a la dirección y lee la respuesta recibida. No envía el evento.',
+        testDirty:
+            'Tiene cambios sin guardar. La prueba usa los ajustes guardados.',
+        testNeeds: 'Introduzca primero la dirección y cree la clave.',
+        samples: 'Mensajes de ejemplo',
+        sampleTexts: {
+            returned: 'Quiero devolver el pedido 10482',
+            shipped: '¿Dónde está mi pedido 10517?',
+            other: 'Hola, ¿qué horario tienen?',
+        },
+        sample: 'Mensaje',
+        run: 'Hacer la prueba',
+        testOk: 'Funciona: la conversación iría a {name}.',
+        testFailed: 'No se eligió ningún departamento',
+        duration: '{ms} ms',
+        status: 'HTTP {status}',
+        sent: 'Solicitud enviada',
+        received: 'Respuesta recibida',
+        outcomes: {
+            ok: 'Departamento elegido',
+            timeout: 'Sin respuesta a tiempo',
+            http_error: 'Error o sin conexión',
+            invalid_json: 'JSON no válido',
+            unknown_department: 'Departamento desconocido',
+            breaker_open: 'Omitido, servicio en pausa',
+            late: 'La respuesta llegó tarde',
+            not_member: 'Persona fuera del departamento',
+        },
+        fixes: {
+            timeout:
+                'Su servicio no respondió en {seconds} segundos. Hágalo más rápido, dé más tiempo en el paso 2 o deje que responda más tarde mediante la API.',
+            connection:
+                'Messora no pudo acceder a la dirección. Compruebe que el servicio está en marcha, que la dirección es pública y que su certificado HTTPS es válido.',
+            redirect:
+                'La dirección respondió con una redirección ({status}). Introduzca la dirección final.',
+            signature:
+                'Su servicio rechazó la solicitud ({status}). Compruebe que usa la clave actual y verifica la firma sobre el cuerpo original, antes de leer el JSON.',
+            path: 'La dirección respondió {status}. Compruebe la ruta y que acepta POST.',
+            status: 'Su servicio respondió {status}. Mire su registro de errores.',
+            size: 'La respuesta supera los {size} KB. Envíe solo el JSON del paso 1.',
+            json: 'La respuesta no es un objeto JSON como el del paso 1.',
+            unknown:
+                'Ningún departamento activo tiene el código «{code}». Use uno de estos: {codes}',
+            empty: 'La respuesta no indica ningún departamento. Use uno de estos códigos: {codes}',
+        },
+        routeOn: 'El enrutamiento pregunta a su servicio en el paso {n}.',
+        routeOff:
+            'El enrutamiento aún no pregunta a su servicio. Active allí el paso «{step}» y elija su lugar en el orden.',
+        openRouting: 'Abrir el enrutamiento',
         calls: 'Llamadas recientes',
-        noCalls: 'Aún no hay llamadas.',
-        saved: 'Clasificador guardado.',
-        connection: 'Conexión',
-        codesHint: 'Su servicio responde con uno de estos.',
-        sendFieldsHint: 'Claves de los campos, separadas por comas.',
+        callsHint: 'Las últimas 20 llamadas. Las llamadas se guardan 30 días.',
+        noCalls: 'Aún no hay llamadas',
+        noCallsHint:
+            'Aquí aparecen las pruebas y las llamadas de conversaciones reales.',
+        way: 'Forma de responder',
+        testCall: 'Prueba',
         time: 'Hora',
         result: 'Resultado',
+        durationHead: 'Duración',
+        codes: 'Códigos de departamento',
+        codesHint: 'Su servicio responde con uno de estos.',
+        copyCode: 'Copiar el código {code}',
+        saved: 'Ajustes guardados.',
     },
     inbox: {
         all: 'Todos mis departamentos',
@@ -184,7 +331,7 @@ const departments: Messages['departments'] = {
             number: 'Por el número al que se escribe',
             tag: 'Por una etiqueta del contacto',
             ai: 'Por IA',
-            external: 'Por su clasificador',
+            external: 'Por su propio sistema',
             default: 'Departamento predeterminado',
             manual: 'Asignada a mano',
             transfer: 'Transferida',

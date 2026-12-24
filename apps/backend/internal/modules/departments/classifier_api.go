@@ -85,13 +85,13 @@ func (s *Service) UpdateClassifier(ctx context.Context, p *principal.Principal, 
 	}
 	url := strings.TrimSpace(in.URL)
 	if s.classifier == nil || url == "" {
-		return ClassifierSettings{}, apperr.Validation("url", "The classifier needs a public HTTPS address.")
+		return ClassifierSettings{}, apperr.Validation("url", "Your system needs a public HTTPS address.")
 	}
 	if _, err := s.classifier.client.CheckURL(url); err != nil {
-		return ClassifierSettings{}, apperr.Validation("url", "The classifier needs a public HTTPS address.")
+		return ClassifierSettings{}, apperr.Validation("url", "Your system needs a public HTTPS address.")
 	}
 	if in.Mode != ClassifierDirect && in.Mode != ClassifierWebhook {
-		return ClassifierSettings{}, apperr.Validation("mode", "The classifier mode is direct or webhook.")
+		return ClassifierSettings{}, apperr.Validation("mode", "The mode is direct or webhook.")
 	}
 	var out ClassifierSettings
 	err := s.tx(ctx, func(_ pgx.Tx, q *db.Queries) error {
@@ -193,7 +193,15 @@ type ClassifierTestResult struct {
 	HTTPStatus *int
 	Answer     *ClassifierAnswer
 	Department *db.Department
+	// RequestBody and Signature are the request as it was sent (the exact
+	// bytes the signature covers and the Messora-Signature header);
+	// ResponseBody is the start of what came back, nil without a response.
+	RequestBody, Signature string
+	ResponseBody           *string
 }
+
+// shownBodyBytes is how much of the response a test call shows.
+const shownBodyBytes = 2 << 10
 
 // TestClassifier sends a sample message from a synthetic contact ("Test")
 // to the classifier and reads the answer as direct mode does, whatever the
@@ -213,7 +221,7 @@ func (s *Service) TestClassifier(ctx context.Context, p *principal.Principal, te
 	q := db.New(s.pool)
 	cfg, err := s.classifier.config(ctx, q)
 	if errors.Is(err, ErrNotConfigured) {
-		return ClassifierTestResult{}, apperr.Validation("url", "Set the classifier's address and secret first.")
+		return ClassifierTestResult{}, apperr.Validation("url", "Enter the address and create the secret first.")
 	}
 	if err != nil {
 		return ClassifierTestResult{}, err
@@ -236,7 +244,12 @@ func (s *Service) TestClassifier(ctx context.Context, p *principal.Principal, te
 	if err != nil {
 		return ClassifierTestResult{}, err
 	}
-	out := ClassifierTestResult{Outcome: res.outcome, LatencyMs: res.latency.Milliseconds(), HTTPStatus: res.status}
+	out := ClassifierTestResult{Outcome: res.outcome, LatencyMs: res.latency.Milliseconds(), HTTPStatus: res.status,
+		RequestBody: string(res.request), Signature: res.signature}
+	if res.status != nil {
+		shown := strings.ToValidUTF8(string(res.body[:min(len(res.body), shownBodyBytes)]), "\uFFFD")
+		out.ResponseBody = &shown
+	}
 	var a ClassifierAnswer
 	if res.body != nil && json.Unmarshal(res.body, &a) == nil {
 		out.Answer = &a

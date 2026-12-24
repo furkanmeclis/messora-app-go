@@ -113,7 +113,7 @@ const departments: Messages['departments'] = {
             number: 'In base al numero contattato',
             tag: 'In base ai tag del contatto',
             ai: 'Con l’IA',
-            external: 'Con il tuo classificatore',
+            external: 'Con il tuo sistema',
         },
         methodHints: {
             number: 'Ciascuno dei tuoi numeri può portare a un reparto.',
@@ -122,7 +122,7 @@ const departments: Messages['departments'] = {
             external: 'Il tuo servizio risponde con un codice di reparto.',
         },
         aiUnavailable: 'Richiede l’IA attiva con accesso a un modello.',
-        externalSetup: 'Configura il classificatore',
+        externalSetup: 'Configura il tuo sistema',
         up: 'Sposta su',
         down: 'Sposta giù',
         defaultLast: 'Poi: il reparto predefinito',
@@ -136,41 +136,188 @@ const departments: Messages['departments'] = {
         noRules: 'Ancora nessuna regola: questo passaggio non assegna nulla.',
     },
     classifier: {
-        title: 'Classificatore esterno',
+        title: 'Il tuo sistema',
         description:
-            'Il tuo servizio riceve la conversazione e risponde con un codice di reparto.',
-        url: 'URL',
-        secret: 'Chiave di firma',
-        secretHint:
-            'Le richieste sono firmate con essa (X-Messora-Signature). Viene mostrata una volta dopo il rinnovo.',
-        rotate: 'Rinnova chiave',
-        rotated: 'Nuova chiave: copiala ora, non verrà mostrata di nuovo.',
-        copy: 'Copia',
-        copied: 'Copiato.',
-        mode: 'Modalità',
+            'Lascia che sia il tuo servizio a scegliere il reparto. Esempio: un cliente scrive per l’ordine 10482, il tuo servizio lo trova nel tuo ERP come reso e la conversazione va al reparto Resi.',
+        setup: 'Configurazione',
+        progress: '{done} passaggi su {total} completati',
+        stepDone: 'Fatto',
+        stepOpen: 'Da fare',
+        paused: 'Il tuo servizio non ha funzionato {count} volte di seguito. L’instradamento lo salta fino a {time}.',
+        steps: {
+            write: 'Scrivi il servizio',
+            address: 'Inserisci l’indirizzo',
+            secret: 'Crea la chiave',
+            webhook: 'Collega il webhook e la chiave API',
+            test: 'Fai una prova',
+            route: 'Attivalo nell’instradamento',
+        },
+        mode: 'Quando risponde il tuo servizio?',
         modes: {
-            direct: 'Diretta: attendiamo la risposta',
-            webhook: 'Webhook: rispondi più tardi tramite l’API',
+            direct: 'Subito',
+            webhook: 'Più tardi, tramite l’API',
+        },
+        modeHints: {
+            direct: 'Messora interroga il tuo servizio e attende la risposta al massimo 5 secondi. È il modo più semplice: sceglilo se il tuo sistema può rispondere subito.',
+            webhook:
+                'Messora invia un evento webhook e il tuo servizio manda la risposta all’API entro 10-300 secondi. Sceglilo se la ricerca richiede più tempo.',
         },
         webhookUnavailable: 'Richiede le estensioni Webhooks e Public API.',
-        timeout: 'Timeout (secondi)',
-        wait: 'Attesa della risposta (secondi)',
-        sendFields: 'Campi del contatto da inviare',
+        request: 'Cosa invia Messora',
+        requestHint: {
+            direct: 'Una richiesta POST al tuo indirizzo per ogni nuova conversazione che arriva a questo passaggio dell’instradamento.',
+            webhook:
+                'L’evento {event} al tuo webhook per ogni nuova conversazione che arriva a questo passaggio dell’instradamento.',
+        },
         sendPhone: 'Invia il numero di telefono',
-        codes: 'Codici di reparto',
-        test: 'Prova con un messaggio di esempio',
-        sample: 'Messaggio di esempio',
-        run: 'Esegui prova',
-        outcome: 'Esito: {outcome} in {ms} ms',
-        answer: 'Risposta',
+        sendFields: 'Campi del contatto da inviare',
+        sendFieldsHint:
+            'Chiavi dei campi, separate da virgole. L’esempio qui sotto segue le tue impostazioni.',
+        savedWithAddress:
+            'Queste impostazioni vengono salvate insieme all’indirizzo nel passaggio 2.',
+        exampleRequest: 'Richiesta di esempio',
+        exampleEvent: 'Evento di esempio',
+        fields: {
+            messages:
+                'Fino a {count} messaggi del cliente, dal più vecchio. media_type è compilato per i file.',
+            conversation:
+                'Il numero contattato, se la conversazione è stata riaperta e quando è stata chiusa l’ultima volta.',
+            contact:
+                'Il cliente: nome, tag, lingua, numero di telefono e i campi scelti. Un campo che il contatto non ha non viene inviato.',
+            previous:
+                'Fino a {count} reparti precedenti della conversazione, dal più recente.',
+            departments: 'I tuoi reparti attivi. La risposta ne indica uno.',
+            before: 'Rispondi prima di quest’ora.',
+        },
+        signature:
+            'Ogni richiesta porta l’intestazione {header}: l’ora (t) e un HMAC-SHA256 (v1) di ora, punto e corpo originale, creato con la tua chiave. Gli esempi la verificano e rifiutano le richieste più vecchie di 5 minuti.',
+        reply: 'Cosa rispondi',
+        replyHint: {
+            direct: 'Stato 200 con questo JSON, al massimo {size} KB.',
+            webhook:
+                'Invia questo JSON all’API con la tua chiave API. L’id della conversazione è nell’evento.',
+        },
+        exampleAnswer: 'Risposta di esempio',
+        answerFields: {
+            department: 'Codice o id di un reparto attivo.',
+            assignee:
+                'Facoltativo. Indirizzo e-mail o id di un membro di quel reparto; chiunque altro viene ignorato.',
+            note: 'Facoltativo. Un motivo di al massimo {count} caratteri, conservato con l’instradamento.',
+        },
+        code: 'Servizio di esempio',
+        codeHint:
+            'Completo e pronto da avviare. Cerca il numero d’ordine in dati di esempio; sostituisci quella parte con la tua ricerca.',
+        codeWebhook:
+            'Risponde anche alla prova di questa pagina, che interroga direttamente l’indirizzo.',
+        language: 'Linguaggio di programmazione',
+        start: 'Avvialo',
+        curlRequest: 'Prova il tuo servizio con curl',
+        curlAnswer: 'Invia la risposta con curl',
+        address: 'Indirizzo',
+        addressHint: {
+            direct: 'Un indirizzo HTTPS pubblico. I reindirizzamenti non vengono seguiti.',
+            webhook:
+                'Un indirizzo HTTPS pubblico, lo stesso del tuo webhook. In questa modalità solo la prova di questa pagina lo interroga direttamente, ma senza indirizzo l’instradamento salta il passaggio.',
+        },
+        timeout: 'Attesa massima della risposta',
+        seconds: '{n} s',
+        wait: 'Attesa massima della risposta (secondi)',
+        failures: 'Se qualcosa va storto',
+        failureRules: {
+            next: 'Nessuna risposta in tempo, uno stato di errore, JSON non valido o un reparto sconosciuto: la conversazione prosegue con il passaggio successivo dell’instradamento. Messora non chiede di nuovo.',
+            fallback:
+                'Se nessun passaggio trova un reparto, la conversazione va al reparto predefinito.',
+            pause: 'Dopo {count} errori di seguito, l’instradamento salta il tuo servizio per {minutes} minuti e avvisa chi gestisce i reparti. Un reparto sconosciuto non conta come errore.',
+            late: 'Nessuna risposta in tempo: la conversazione prosegue con il passaggio successivo dell’instradamento. Una risposta tardiva riceve lo stato 409 e non cambia nulla.',
+            unknown:
+                'Reparto sconosciuto: l’API risponde con lo stato 422. La conversazione resta in attesa, quindi puoi inviare una risposta corretta.',
+            reply: 'Le automazioni e la risposta dell’IA attendono il reparto al massimo {seconds} secondi.',
+        },
+        secret: 'Chiave di firma',
+        secretHint:
+            'Con questa il tuo servizio verifica che una richiesta arrivi davvero da Messora.',
+        secretNew:
+            'Copia la chiave ora, non verrà mostrata di nuovo. Negli esempi è MESSORA_SECRET.',
+        create: 'Crea chiave',
+        rotate: 'Rinnova chiave',
+        rotateHint:
+            'La vecchia chiave resta valida per {hours} ore: fino ad allora ogni richiesta porta una firma per entrambe.',
+        webhookHint:
+            'L’evento arriva al tuo servizio con un webhook; per la risposta serve una chiave API.',
+        endpoint: 'Webhook per l’evento {event}',
+        endpointHint:
+            'Usa lo stesso indirizzo. Il webhook ha una propria chiave, negli esempi MESSORA_WEBHOOK_SECRET.',
+        openWebhooks: 'Apri i webhook',
+        key: 'Chiave API con il permesso {scope}',
+        keyHint: 'Negli esempi è MESSORA_API_KEY.',
+        openKeys: 'Apri le chiavi API',
+        testHint:
+            'Invia una richiesta con un contatto di prova all’indirizzo salvato. Nessuna conversazione cambia e una prova non riuscita non mette in pausa il servizio.',
+        testWebhook:
+            'La prova interroga direttamente l’indirizzo e legge la risposta ricevuta. Non invia l’evento.',
+        testDirty:
+            'Hai modifiche non salvate. La prova usa le impostazioni salvate.',
+        testNeeds: 'Inserisci prima l’indirizzo e crea la chiave.',
+        samples: 'Messaggi di esempio',
+        sampleTexts: {
+            returned: 'Voglio restituire l’ordine 10482',
+            shipped: 'Dov’è il mio ordine 10517?',
+            other: 'Buongiorno, quali sono i vostri orari?',
+        },
+        sample: 'Messaggio',
+        run: 'Avvia la prova',
+        testOk: 'Funziona: la conversazione andrebbe a {name}.',
+        testFailed: 'Nessun reparto scelto',
+        duration: '{ms} ms',
+        status: 'HTTP {status}',
+        sent: 'Richiesta inviata',
+        received: 'Risposta ricevuta',
+        outcomes: {
+            ok: 'Reparto scelto',
+            timeout: 'Nessuna risposta in tempo',
+            http_error: 'Errore o nessuna connessione',
+            invalid_json: 'JSON non valido',
+            unknown_department: 'Reparto sconosciuto',
+            breaker_open: 'Saltato, servizio in pausa',
+            late: 'Risposta arrivata tardi',
+            not_member: 'Persona non nel reparto',
+        },
+        fixes: {
+            timeout:
+                'Il tuo servizio non ha risposto entro {seconds} secondi. Rendilo più veloce, concedi più tempo nel passaggio 2 o fallo rispondere più tardi tramite l’API.',
+            connection:
+                'Messora non ha raggiunto l’indirizzo. Controlla che il servizio sia avviato, che l’indirizzo sia pubblico e che il certificato HTTPS sia valido.',
+            redirect:
+                'L’indirizzo ha risposto con un reindirizzamento ({status}). Inserisci l’indirizzo finale.',
+            signature:
+                'Il tuo servizio ha rifiutato la richiesta ({status}). Controlla che usi la chiave attuale e verifichi la firma sul corpo originale, prima di leggere il JSON.',
+            path: 'L’indirizzo ha risposto {status}. Controlla il percorso e che accetti POST.',
+            status: 'Il tuo servizio ha risposto {status}. Guarda il suo registro degli errori.',
+            size: 'La risposta supera {size} KB. Invia solo il JSON del passaggio 1.',
+            json: 'La risposta non è un oggetto JSON come quello del passaggio 1.',
+            unknown:
+                'Nessun reparto attivo ha il codice “{code}”. Usa uno di questi: {codes}',
+            empty: 'La risposta non indica un reparto. Usa uno di questi codici: {codes}',
+        },
+        routeOn: 'L’instradamento interroga il tuo servizio al passaggio {n}.',
+        routeOff:
+            'L’instradamento non interroga ancora il tuo servizio. Attiva lì il passaggio “{step}” e scegli la sua posizione.',
+        openRouting: 'Apri l’instradamento',
         calls: 'Chiamate recenti',
-        noCalls: 'Nessuna chiamata per ora.',
-        saved: 'Classificatore salvato.',
-        connection: 'Connessione',
-        codesHint: 'Il tuo servizio risponde con uno di questi.',
-        sendFieldsHint: 'Chiavi dei campi, separate da virgole.',
+        callsHint:
+            'Le ultime 20 chiamate. Le chiamate vengono conservate per 30 giorni.',
+        noCalls: 'Ancora nessuna chiamata',
+        noCallsHint:
+            'Qui compaiono le prove e le chiamate delle conversazioni reali.',
+        way: 'Modo di risposta',
+        testCall: 'Prova',
         time: 'Ora',
         result: 'Risultato',
+        durationHead: 'Durata',
+        codes: 'Codici dei reparti',
+        codesHint: 'Il tuo servizio risponde con uno di questi.',
+        copyCode: 'Copia il codice {code}',
+        saved: 'Impostazioni salvate.',
     },
     inbox: {
         all: 'Tutti i miei reparti',
@@ -184,7 +331,7 @@ const departments: Messages['departments'] = {
             number: 'In base al numero contattato',
             tag: 'In base a un tag del contatto',
             ai: 'Con l’IA',
-            external: 'Con il tuo classificatore',
+            external: 'Dal tuo sistema',
             default: 'Reparto predefinito',
             manual: 'Assegnata a mano',
             transfer: 'Trasferita',

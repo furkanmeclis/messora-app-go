@@ -73,7 +73,7 @@ const notifications: Messages['notifications'] = {
         'approval.decided': 'Über meine Freigabeanfrage wurde entschieden',
         'ai.access_lost': 'Das Unternehmen verliert den KI-Zugang',
         'classifier.unavailable':
-            'Der externe Klassifikator antwortet nicht mehr',
+            'Ihr eigenes Routing-System antwortet nicht mehr',
         'conversation.transferred_in':
             'Ein Gespräch wird an meine Abteilung oder an mich übergeben',
         'ticket.assigned': 'Mir wird ein Ticket zugewiesen',

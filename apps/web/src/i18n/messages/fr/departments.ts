@@ -113,7 +113,7 @@ const departments: Messages['departments'] = {
             number: 'Selon le numéro contacté',
             tag: 'Selon les étiquettes du contact',
             ai: 'Par IA',
-            external: 'Avec votre propre classificateur',
+            external: 'Avec votre propre système',
         },
         methodHints: {
             number: 'Chacun de vos numéros peut mener à un service.',
@@ -122,7 +122,7 @@ const departments: Messages['departments'] = {
             external: 'Votre service répond avec un code de service.',
         },
         aiUnavailable: 'Nécessite l’IA activée avec accès à un modèle.',
-        externalSetup: 'Configurer le classificateur',
+        externalSetup: 'Configurer votre système',
         up: 'Monter',
         down: 'Descendre',
         defaultLast: 'Ensuite : le service par défaut',
@@ -136,42 +136,188 @@ const departments: Messages['departments'] = {
         noRules: 'Aucune règle : cette étape ne place rien.',
     },
     classifier: {
-        title: 'Classificateur externe',
+        title: 'Votre propre système',
         description:
-            'Votre service reçoit la conversation et répond avec un code de service.',
-        url: 'URL',
-        secret: 'Clé de signature',
-        secretHint:
-            'Les requêtes sont signées avec elle (X-Messora-Signature). Elle est affichée une fois après renouvellement.',
-        rotate: 'Renouveler la clé',
-        rotated:
-            'Nouvelle clé : copiez-la maintenant, elle ne sera plus affichée.',
-        copy: 'Copier',
-        copied: 'Copié.',
-        mode: 'Mode',
+            'Laissez votre propre système choisir le service. Exemple : un client écrit au sujet de la commande 10482, votre programme la trouve retournée dans votre ERP, et la conversation va au service Retours.',
+        setup: 'Configuration',
+        progress: '{done} étapes sur {total} terminées',
+        stepDone: 'Terminé',
+        stepOpen: 'À faire',
+        paused: 'Votre système a échoué {count} fois de suite. Le routage l’ignore jusqu’à {time}.',
+        steps: {
+            write: 'Écrire le programme',
+            address: 'Saisir son adresse',
+            secret: 'Créer la clé',
+            webhook: 'Relier le webhook et la clé API',
+            test: 'Tester',
+            route: 'Activer dans le routage',
+        },
+        mode: 'Quand votre système répond-il ?',
         modes: {
-            direct: 'Direct : nous attendons la réponse',
-            webhook: 'Webhook : vous répondez plus tard via l’API',
+            direct: 'Tout de suite',
+            webhook: 'Plus tard, via l’API',
+        },
+        modeHints: {
+            direct: 'Messora interroge votre système et attend la réponse 5 secondes au plus. C’est le plus simple : choisissez-le si votre système peut répondre aussitôt.',
+            webhook:
+                'Messora envoie un événement webhook et votre système envoie la réponse à l’API dans un délai de 10 à 300 secondes. Choisissez-le si la recherche prend plus de temps.',
         },
         webhookUnavailable: 'Nécessite les extensions Webhooks et Public API.',
-        timeout: 'Délai (secondes)',
-        wait: 'Attendre la réponse (secondes)',
-        sendFields: 'Champs du contact à envoyer',
+        request: 'Ce que Messora envoie',
+        requestHint: {
+            direct: 'Une requête POST à votre adresse pour chaque nouvelle conversation qui atteint cette étape du routage.',
+            webhook:
+                'L’événement {event} à votre webhook pour chaque nouvelle conversation qui atteint cette étape du routage.',
+        },
         sendPhone: 'Envoyer le numéro de téléphone',
-        codes: 'Codes de service',
-        test: 'Tester avec un message d’exemple',
-        sample: 'Message d’exemple',
+        sendFields: 'Champs du contact à envoyer',
+        sendFieldsHint:
+            'Clés des champs, séparées par des virgules. L’exemple ci-dessous suit vos réglages.',
+        savedWithAddress:
+            'Ces réglages sont enregistrés avec l’adresse à l’étape 2.',
+        exampleRequest: 'Exemple de requête',
+        exampleEvent: 'Exemple d’événement',
+        fields: {
+            messages:
+                'Jusqu’à {count} messages du client, du plus ancien au plus récent. media_type est rempli pour les fichiers.',
+            conversation:
+                'Le numéro contacté, si la conversation a été rouverte et la date de sa dernière fermeture.',
+            contact:
+                'Le client : nom, étiquettes, langue, numéro de téléphone et champs choisis. Un champ absent du contact n’est pas envoyé.',
+            previous:
+                'Jusqu’à {count} services précédents de la conversation, le plus récent d’abord.',
+            departments: 'Vos services actifs. Votre réponse en indique un.',
+            before: 'Répondez avant cette heure.',
+        },
+        signature:
+            'Chaque requête porte l’en-tête {header} : l’heure (t) et un HMAC-SHA256 (v1) de l’heure, d’un point et du corps brut, calculé avec votre clé. Les exemples le vérifient et refusent les requêtes de plus de 5 minutes.',
+        reply: 'Ce que vous répondez',
+        replyHint: {
+            direct: 'Le statut 200 avec ce JSON, {size} Ko au plus.',
+            webhook:
+                'Envoyez ce JSON à l’API avec votre clé API. L’identifiant de la conversation est dans l’événement.',
+        },
+        exampleAnswer: 'Exemple de réponse',
+        answerFields: {
+            department: 'Code ou identifiant d’un service actif.',
+            assignee:
+                'Facultatif. Adresse e-mail ou identifiant d’un membre de ce service ; toute autre personne est ignorée.',
+            note: 'Facultatif. Un motif de {count} caractères au plus, conservé avec le routage.',
+        },
+        code: 'Programme d’exemple',
+        codeHint:
+            'Complet et prêt à lancer. Il cherche le numéro de commande dans des données d’exemple ; remplacez cette partie par votre propre recherche.',
+        codeWebhook:
+            'Il répond aussi au test de cette page, qui interroge l’adresse directement.',
+        language: 'Langage de programmation',
+        start: 'Lancer',
+        curlRequest: 'Essayer votre programme avec curl',
+        curlAnswer: 'Envoyer la réponse avec curl',
+        address: 'Adresse',
+        addressHint: {
+            direct: 'Une adresse HTTPS publique. Les redirections ne sont pas suivies.',
+            webhook:
+                'Une adresse HTTPS publique, la même que dans votre webhook. Dans ce mode, seul le test de cette page l’interroge directement, mais sans elle le routage ignore l’étape.',
+        },
+        timeout: 'Attente maximale de la réponse',
+        seconds: '{n} s',
+        wait: 'Attente maximale de la réponse (secondes)',
+        failures: 'En cas de problème',
+        failureRules: {
+            next: 'Pas de réponse à temps, statut d’erreur, JSON non valide ou service inconnu : la conversation passe à l’étape suivante du routage. Messora ne redemande pas.',
+            fallback:
+                'Si aucune étape ne trouve de service, le service par défaut prend la conversation.',
+            pause: 'Après {count} échecs de suite, le routage ignore votre système pendant {minutes} minutes et prévient les personnes qui gèrent les services. Un service inconnu ne compte pas comme un échec.',
+            late: 'Pas de réponse à temps : la conversation passe à l’étape suivante du routage. Une réponse tardive reçoit le statut 409 et ne change rien.',
+            unknown:
+                'Service inconnu : l’API répond avec le statut 422. La conversation continue d’attendre, vous pouvez donc envoyer une réponse corrigée.',
+            reply: 'Les automatisations et la réponse de l’IA attendent le service {seconds} secondes au plus.',
+        },
+        secret: 'Clé de signature',
+        secretHint:
+            'Elle permet à votre système de vérifier qu’une requête vient bien de Messora.',
+        secretNew:
+            'Copiez la clé maintenant, elle ne sera plus affichée. Dans les exemples, c’est MESSORA_SECRET.',
+        create: 'Créer la clé',
+        rotate: 'Renouveler la clé',
+        rotateHint:
+            'L’ancienne clé reste valable {hours} heures : d’ici là, chaque requête porte une signature pour les deux.',
+        webhookHint:
+            'L’événement arrive par un webhook ; la réponse nécessite une clé API.',
+        endpoint: 'Webhook pour l’événement {event}',
+        endpointHint:
+            'Utilisez la même adresse. Le webhook a sa propre clé, MESSORA_WEBHOOK_SECRET dans les exemples.',
+        openWebhooks: 'Ouvrir les webhooks',
+        key: 'Clé API avec l’autorisation {scope}',
+        keyHint: 'Dans les exemples, c’est MESSORA_API_KEY.',
+        openKeys: 'Ouvrir les clés API',
+        testHint:
+            'Envoie une requête avec un contact de test à l’adresse enregistrée. Aucune conversation ne change et un test échoué ne met pas votre système en pause.',
+        testWebhook:
+            'Le test interroge l’adresse directement et lit la réponse reçue. Il n’envoie pas l’événement.',
+        testDirty:
+            'Vous avez des modifications non enregistrées. Le test utilise les réglages enregistrés.',
+        testNeeds: 'Saisissez d’abord l’adresse et créez la clé.',
+        samples: 'Exemples de messages',
+        sampleTexts: {
+            returned: 'Je veux retourner la commande 10482',
+            shipped: 'Où est ma commande 10517 ?',
+            other: 'Bonjour, quels sont vos horaires ?',
+        },
+        sample: 'Message',
         run: 'Lancer le test',
-        outcome: 'Résultat : {outcome} en {ms} ms',
-        answer: 'Réponse',
+        testOk: 'Cela fonctionne : la conversation irait à {name}.',
+        testFailed: 'Aucun service choisi',
+        duration: '{ms} ms',
+        status: 'HTTP {status}',
+        sent: 'Requête envoyée',
+        received: 'Réponse reçue',
+        outcomes: {
+            ok: 'Service choisi',
+            timeout: 'Pas de réponse à temps',
+            http_error: 'Erreur ou pas de connexion',
+            invalid_json: 'JSON non valide',
+            unknown_department: 'Service inconnu',
+            breaker_open: 'Ignoré, système en pause',
+            late: 'Réponse trop tardive',
+            not_member: 'Personne hors du service',
+        },
+        fixes: {
+            timeout:
+                'Votre système n’a pas répondu en {seconds} secondes. Rendez-le plus rapide, accordez plus de temps à l’étape 2 ou faites-le répondre plus tard via l’API.',
+            connection:
+                'Messora n’a pas pu joindre l’adresse. Vérifiez que le programme tourne, que l’adresse est publique et que son certificat HTTPS est valide.',
+            redirect:
+                'L’adresse a répondu par une redirection ({status}). Saisissez l’adresse finale.',
+            signature:
+                'Votre système a refusé la requête ({status}). Vérifiez qu’il utilise la clé actuelle et contrôle la signature sur le corps brut, avant de lire le JSON.',
+            path: 'L’adresse a répondu {status}. Vérifiez le chemin et qu’elle accepte POST.',
+            status: 'Votre système a répondu {status}. Consultez son journal d’erreurs.',
+            size: 'La réponse dépasse {size} Ko. Envoyez seulement le JSON de l’étape 1.',
+            json: 'La réponse n’est pas un objet JSON comme celui de l’étape 1.',
+            unknown:
+                'Aucun service actif n’a le code « {code} ». Utilisez l’un de ceux-ci : {codes}',
+            empty: 'La réponse n’indique aucun service. Utilisez l’un de ces codes : {codes}',
+        },
+        routeOn: 'Le routage interroge votre système à l’étape {n}.',
+        routeOff:
+            'Le routage n’interroge pas encore votre système. Activez-y l’étape « {step} » et choisissez sa place dans l’ordre.',
+        openRouting: 'Ouvrir le routage',
         calls: 'Appels récents',
-        noCalls: 'Aucun appel pour l’instant.',
-        saved: 'Classificateur enregistré.',
-        connection: 'Connexion',
-        codesHint: 'Votre service répond avec l’un de ces codes.',
-        sendFieldsHint: 'Clés des champs, séparées par des virgules.',
+        callsHint:
+            'Les 20 derniers appels. Les appels sont conservés 30 jours.',
+        noCalls: 'Aucun appel pour l’instant',
+        noCallsHint:
+            'Les tests et les appels des vraies conversations apparaissent ici.',
+        way: 'Mode de réponse',
+        testCall: 'Test',
         time: 'Heure',
         result: 'Résultat',
+        durationHead: 'Durée',
+        codes: 'Codes des services',
+        codesHint: 'Votre système répond avec l’un d’eux.',
+        copyCode: 'Copier le code {code}',
+        saved: 'Réglages enregistrés.',
     },
     inbox: {
         all: 'Tous mes services',
@@ -185,7 +331,7 @@ const departments: Messages['departments'] = {
             number: 'Selon le numéro contacté',
             tag: 'Selon une étiquette du contact',
             ai: 'Par IA',
-            external: 'Par votre classificateur',
+            external: 'Par votre propre système',
             default: 'Service par défaut',
             manual: 'Attribuée à la main',
             transfer: 'Transférée',

@@ -1431,13 +1431,13 @@ const ACTIONS: [string, string, string][] = [
     ['ai.access_lost', 'AI access lost', 'Yapay zekâ erişimi kesildi'],
     [
         'department.classifier',
-        'Classifier changed',
-        'Sınıflandırıcı değiştirildi',
+        'Own routing system changed',
+        'Kendi yönlendirme sistemi değiştirildi',
     ],
     [
         'department.classifier_secret',
-        'Classifier secret rotated',
-        'Sınıflandırıcı anahtarı yenilendi',
+        'Own routing system secret renewed',
+        'Kendi yönlendirme sisteminin anahtarı yenilendi',
     ],
     ['conversation.transfer', 'Conversation transferred', 'Konuşma aktarıldı'],
     [
