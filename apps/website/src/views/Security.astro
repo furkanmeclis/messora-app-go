@@ -56,11 +56,11 @@ const items: { i: IconName; h: string; p: string }[] = [
       <div class="card">
         <h3>{T('Belgeler', 'Documents')}</h3>
         <ul class="checks" style="margin-top:14px">
-          <li><Icon name="check" /><a href={legalRoutes.dpa[lang]}>{T('Veri İşleme Sözleşmesi', 'Data Processing Agreement')}</a></li>
-          <li><Icon name="check" /><a href={legalRoutes.subprocessors[lang]}>{T('Alt işleyenler listesi', 'Sub-processors')}</a></li>
-          <li><Icon name="check" /><a href={legalRoutes.kvkk[lang]}>{T('KVKK Aydınlatma Metni', 'Privacy Notice (KVKK)')}</a></li>
-          <li><Icon name="check" /><a href={legalRoutes.privacy[lang]}>{T('Gizlilik Politikası', 'Privacy Policy')}</a></li>
-          <li><Icon name="check" /><a href={r(lang, 'dataRequest')}>{T('KVKK başvurusu ve veri silme', 'Data requests and deletion')}</a></li>
+          <li><a href={legalRoutes.dpa[lang]}>{T('Veri İşleme Sözleşmesi', 'Data Processing Agreement')}</a></li>
+          <li><a href={legalRoutes.subprocessors[lang]}>{T('Alt işleyenler listesi', 'Sub-processors')}</a></li>
+          <li><a href={legalRoutes.kvkk[lang]}>{T('KVKK Aydınlatma Metni', 'Privacy Notice (KVKK)')}</a></li>
+          <li><a href={legalRoutes.privacy[lang]}>{T('Gizlilik Politikası', 'Privacy Policy')}</a></li>
+          <li><a href={r(lang, 'dataRequest')}>{T('KVKK başvurusu ve veri silme', 'Data requests and deletion')}</a></li>
         </ul>
         <p class="note">{T('Güvenlik açığı bildirmek için iletişim formunda “Teknik destek” konusunu seçin; bildiriminizi önceliklendiririz.', 'To report a vulnerability, choose “Technical support” in the contact form; we prioritise it.')}</p>
       </div>

@@ -3,6 +3,7 @@
 // an integration with (data/brands.ts), as a slow marquee of logo tiles. The
 // tiles have a fixed size, so nothing shifts; with reduced motion they stand
 // still and wrap (global.css), and the button stops them for everyone else.
+// The page holds the list once; the script adds the copy that closes the loop.
 import { translator } from '../i18n/tx';
 import Icon from './Icon.astro';
 import type { Lang } from '../data/types';
@@ -27,16 +28,14 @@ const role: Record<string, string> = {
     </div>
     <div class="marquee rv" data-ww>
       <div class="marquee-track">
-        {[false, true].map((copy) => (
-          <ul aria-hidden={copy ? 'true' : undefined}>
-            {brands.map((b) => (
-              <li class="ww-tile" style={`--c:${b.color}`}>
-                <svg viewBox="0 0 24 24" width="34" height="34" fill={b.color} aria-hidden="true"><path d={b.path} /></svg>
-                <span><b>{b.name}</b><small>{role[b.key]}</small></span>
-              </li>
-            ))}
-          </ul>
-        ))}
+        <ul>
+          {brands.map((b) => (
+            <li class="ww-tile" style={`--c:${b.color}`}>
+              <svg viewBox="0 0 24 24" width="34" height="34" fill={b.color} aria-hidden="true"><path d={b.path} /></svg>
+              <span><b>{b.name}</b><small>{role[b.key]}</small></span>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
     <p class="ww-note rv">{T('Ürünün bağlandığı servis ve araçlardır; müşterilerimiz ya da iş ortaklarımız değildir. Ad ve logolar sahiplerine aittir.', 'These are services and tools the product connects to, not customers or partners. Names and logos belong to their owners.')}</p>
@@ -67,6 +66,12 @@ const role: Record<string, string> = {
 </style>
 
 <script>
+  const list = document.querySelector('[data-ww] ul');
+  if (list) {
+    const copy = list.cloneNode(true) as HTMLElement;
+    copy.setAttribute('aria-hidden', 'true');
+    list.after(copy);
+  }
   const stop = document.querySelector<HTMLButtonElement>('[data-ww-stop]');
   stop?.addEventListener('click', () => {
     const on = stop.getAttribute('aria-pressed') !== 'true';

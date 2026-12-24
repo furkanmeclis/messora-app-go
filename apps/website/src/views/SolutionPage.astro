@@ -35,7 +35,7 @@ const fill = (b: string) => b.replace(/\{\{(\d+)\}\}/g, '<mark>{{$1}}</mark>');
       <div class="sec-head"><p class="eyebrow">{T('Tanıdık sorunlar', 'Familiar problems')}</p><h2>{T('Bugün nerede tıkanıyor?', 'Where does it get stuck today?')}</h2></div>
       <div class="grid g3">
         {s.pains.map((p) => (
-          <div class="card rv"><h3>{p.title}</h3><p>{p.body}</p>{p.points && <ul class="checks" style="margin-top:14px">{p.points.map((x) => <li><Icon name="check" />{x}</li>)}</ul>}</div>
+          <div class="card rv"><h3>{p.title}</h3><p>{p.body}</p>{p.points && <ul class="checks" style="margin-top:14px">{p.points.map((x) => <li>{x}</li>)}</ul>}</div>
         ))}
       </div>
     </div>
@@ -89,7 +89,7 @@ const fill = (b: string) => b.replace(/\{\{(\d+)\}\}/g, '<mark>{{$1}}</mark>');
       <div class="sec-head"><h2 style="font-size:clamp(1.4rem,2.4vw,1.9rem)">{T('Bu sektörde en çok kullanılan özellikler', 'Most used features in this industry')}</h2></div>
       <div class="grid g4">
         {s.features.map((fk) => { const x = feature(lang, fk); return (
-          <a class="card" href={fPath(lang, fk)}><span class:list={['ibox', { ai: fk === 'ai' }]}><Icon name={x.icon} /></span><h3>{x.nav}</h3><span class="more">{u.learnMore}<Icon name="arrow-right" /></span></a>
+          <a class="card" href={fPath(lang, fk)}><span class:list={['ibox', { ai: fk === 'ai' }]}><Icon name={x.icon} /></span><h3>{x.nav}</h3><span class="more">{u.learnMore}</span></a>
         ); })}
       </div>
     </div>

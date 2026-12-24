@@ -38,6 +38,11 @@
   --d-1: 160ms; --d-2: 280ms; --d-3: 560ms; --d-4: 900ms;
   /* Textures */
   --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Ticks (the "check" of icons.ts) in the list colours, --indigo and --mint, and in the table's stroke. */
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13.5 6.5 19 12l-5.5 5.5'/%3E%3C/svg%3E");
+  --tick-list: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233B4CCA' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+  --tick-list-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232DD4A7' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+  --tick-table: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233B4CCA' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E");
   color-scheme: light;
 }
 
@@ -136,8 +141,10 @@ section { position: relative; }
 .note { font-size: .88rem; color: var(--muted); margin-top: 14px; }
 .dark .note { color: var(--muted-d); }
 .link-arrow { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; text-decoration: none; }
-.link-arrow .ic { width: 17px; height: 17px; transition: transform var(--d-2) var(--ease-out); }
-.link-arrow:hover .ic { transform: translateX(3px); }
+/* The arrow of a text link is drawn here, in the link's colour: no element per link. */
+.link-arrow::after, .card .more::after, .split .more::after { content: ''; flex: none; width: 17px; height: 17px; background: currentColor; -webkit-mask: var(--arrow) center / contain no-repeat; mask: var(--arrow) center / contain no-repeat; transition: transform var(--d-2) var(--ease-out); }
+.link-arrow:hover::after { transform: translateX(3px); }
+@media (forced-colors: active) { .link-arrow::after, .card .more::after, .split .more::after { background: LinkText; } }
 
 /* ── Header ─────────────────────────────────────────────── */
 .hdr { position: fixed; top: 0; left: 0; right: 0; z-index: 60; padding-top: var(--safe-t); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); color: var(--on-dark); transition: transform var(--d-3) var(--ease-out); }
@@ -166,7 +173,14 @@ section { position: relative; }
 .lang { display: inline-flex; align-items: center; gap: 6px; color: #C9D0E3; text-decoration: none; font: 600 .84rem/1 var(--f-body); padding: 9px 10px; border-radius: 10px; transition: color var(--d-1), background var(--d-1); }
 .lang .ic { width: 16px; height: 16px; opacity: .8; }
 .flag { flex: none; display: inline-block; width: 20px; height: 14px; border-radius: 3.5px; overflow: hidden; box-shadow: 0 0 0 1px rgba(11,18,32,.12); }
-.flag svg { width: 100%; height: 100%; object-fit: cover; }
+/* The flags are backgrounds: a language menu shows six of them and there are several on a page. */
+.flag { background: center / contain no-repeat; }
+.flag-tr { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16'%3E%3Cpath fill='%23E30A17' d='M0 0h24v16H0z'/%3E%3Ccircle cx='8.6' cy='8' r='4' fill='%23fff'/%3E%3Ccircle cx='9.6' cy='8' r='3.2' fill='%23E30A17'/%3E%3Cpath fill='%23fff' d='m15.9 8-3.62 1.18 2.24-3.08v3.8l-2.24-3.08z'/%3E%3C/svg%3E"); }
+.flag-en { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16'%3E%3Cpath fill='%23012169' d='M0 0h24v16H0z'/%3E%3Cpath stroke='%23fff' stroke-width='3.2' d='m0 0 24 16M24 0 0 16'/%3E%3Cpath stroke='%23C8102E' stroke-width='1.2' d='m0 0 24 16M24 0 0 16'/%3E%3Cpath stroke='%23fff' stroke-width='5.4' d='M12 0v16M0 8h24'/%3E%3Cpath stroke='%23C8102E' stroke-width='3.2' d='M12 0v16M0 8h24'/%3E%3C/svg%3E"); }
+.flag-de { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16'%3E%3Cpath d='M0 0h24v5.34H0z'/%3E%3Cpath fill='%23D00' d='M0 5.33h24v5.34H0z'/%3E%3Cpath fill='%23FFCE00' d='M0 10.66h24V16H0z'/%3E%3C/svg%3E"); }
+.flag-fr { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16'%3E%3Cpath fill='%23fff' d='M0 0h24v16H0z'/%3E%3Cpath fill='%23000091' d='M0 0h8v16H0z'/%3E%3Cpath fill='%23E1000F' d='M16 0h8v16h-8z'/%3E%3C/svg%3E"); }
+.flag-it { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16'%3E%3Cpath fill='%23fff' d='M0 0h24v16H0z'/%3E%3Cpath fill='%23008C45' d='M0 0h8v16H0z'/%3E%3Cpath fill='%23CD212A' d='M16 0h8v16h-8z'/%3E%3C/svg%3E"); }
+.flag-es { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16'%3E%3Cpath fill='%23AA151B' d='M0 0h24v16H0z'/%3E%3Cpath fill='%23F1BF00' d='M0 4h24v8H0z'/%3E%3C/svg%3E"); }
 .lang .flag, .lm-grid .flag { box-shadow: 0 0 0 1px rgba(255,255,255,.16); }
 .lang:hover { color: #fff; background: rgba(255,255,255,.07); }
 .hdr .login { white-space: nowrap; color: var(--on-dark); text-decoration: none; font-weight: 600; font-size: .94rem; padding: 10px 12px; border-radius: 10px; transition: color var(--d-1), background var(--d-1); }
@@ -342,8 +356,8 @@ a.card.dark:hover { color: var(--on-dark); border-color: rgba(174,183,245,.3); }
 .dark a.card:hover { border-color: rgba(174,183,245,.3); box-shadow: 0 30px 60px -30px rgba(0,0,0,.6); }
 .card .more { display: inline-flex; gap: 6px; align-items: center; margin-top: 18px; font-weight: 600; font-size: .93rem; color: var(--indigo); }
 .dark .card .more { color: #C8CEFF; }
-.card .more .ic { width: 16px; height: 16px; transition: transform var(--d-2) var(--ease-out); }
-a.card:hover .more .ic { transform: translateX(4px); }
+.card .more::after { width: 16px; height: 16px; }
+a.card:hover .more::after { transform: translateX(4px); }
 /* Cursor spotlight: border glow + soft inner light following the pointer */
 .card::before, .card::after { content: ''; position: absolute; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity var(--d-3) var(--ease-out); }
 .card::before { inset: 0; z-index: -1; background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgba(91,107,240,.07), transparent 45%); }
@@ -360,8 +374,12 @@ a.card:hover .ibox { transform: translateY(-2px) rotate(-4deg); }
 
 .checks { list-style: none; display: grid; gap: 11px; }
 .checks li { display: flex; gap: 11px; align-items: flex-start; }
-.checks li .ic { flex: none; width: 20px; height: 20px; padding: 3px; border-radius: 6px; background: var(--indigo-soft); color: var(--indigo); margin-top: 2px; stroke-width: 2.4; }
+/* The tick is drawn here, once, and not as an <svg> in every item. A list with icons of its own is "checks ico". */
+.checks:not(.ico) > li::before, .checks li .ic { flex: none; width: 20px; height: 20px; border-radius: 6px; background: var(--indigo-soft); margin-top: 2px; }
+.checks:not(.ico) > li::before { content: ''; background: var(--tick-list) center / 14px 14px no-repeat var(--indigo-soft); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.checks li .ic { padding: 3px; color: var(--indigo); stroke-width: 2.4; }
 .dark .checks li .ic { background: rgba(45,212,167,.14); color: var(--mint); }
+.dark .checks:not(.ico) > li::before { background-image: var(--tick-list-dark); background-color: rgba(45,212,167,.14); }
 
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font: 600 .78rem/1.2 var(--f-body); background: var(--indigo-soft); color: var(--indigo-d); }
 .chip.ai { background: var(--mint); color: var(--night); }
@@ -378,8 +396,8 @@ a.card:hover .ibox { transform: translateY(-2px) rotate(-4deg); }
 .split .lead { margin-top: 16px; font-size: 1.08rem; }
 .split .checks { margin-top: 24px; }
 .split .more { display: inline-flex; gap: 6px; align-items: center; margin-top: 26px; font-weight: 600; text-decoration: none; }
-.split .more .ic { width: 18px; height: 18px; transition: transform var(--d-2) var(--ease-out); }
-.split .more:hover .ic { transform: translateX(4px); }
+.split .more::after { width: 18px; height: 18px; }
+.split .more:hover::after { transform: translateX(4px); }
 @media (max-width: 900px) { .split { grid-template-columns: minmax(0, 1fr); } .split.rev > :first-child { order: 0; } }
 
 /* Steps: numbered timeline with a line that draws in */
@@ -475,7 +493,7 @@ a.card:hover .ibox { transform: translateY(-2px) rotate(-4deg); }
 .tbl tbody tr { transition: background var(--d-1); }
 .tbl tbody tr:hover { background: var(--indigo-50); }
 .tbl tbody tr:last-child td, .tbl tbody tr:last-child th { border-bottom: 0; }
-.tbl .ic { width: 20px; height: 20px; margin: 0 auto; color: var(--indigo); stroke-width: 2.2; }
+.tbl .y::before { content: ''; display: block; width: 20px; height: 20px; margin: 0 auto; background: var(--tick-table) center / 100% no-repeat; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .tbl .no { color: #9AA3B8; }
 .tbl .hint { display: block; font-size: .82rem; color: var(--muted); margin-top: 2px; font-weight: 400; }
 @media (min-width: 900px) { .tbl-wrap { overflow: visible; } }

@@ -31,7 +31,7 @@ const list = { '@type': 'ItemList', itemListElement: posts.map((p, i) => ({ '@ty
     <div class="wrap">
       <a class="card pillar" href={r(lang, 'guide')}>
         <span class="ibox"><Icon name="layers" /></span>
-        <div><p class="small muted">{T('Temel rehber', 'Pillar guide')}</p><h2>{u.nav.guide}</h2><p>{meta.guide[lang].description}</p><span class="more">{u.readMore}<Icon name="arrow-right" /></span></div>
+        <div><p class="small muted">{T('Temel rehber', 'Pillar guide')}</p><h2>{u.nav.guide}</h2><p>{meta.guide[lang].description}</p><span class="more">{u.readMore}</span></div>
       </a>
       {foreign && <p class="small muted" style="margin-top:28px">{T.e('Our articles are written in English and Turkish. The ones below are in English.')}</p>}
       <div class="grid g3" style="margin-top:20px">

@@ -2,7 +2,6 @@
 import { translator } from '../i18n/tx';
 import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
-import Icon from '../components/Icon.astro';
 import Mock from '../components/Mock.astro';
 import CtaBand from '../components/CtaBand.astro';
 import type { Lang } from '../data/types';
@@ -34,13 +33,13 @@ const list = {
             <p class:list={['eyebrow', { ai: f.key === 'ai' }]}>{f.nav}</p>
             <h2>{f.h1}</h2>
             <p class="lead">{f.summary}</p>
-            <ul class="checks">{f.highlights.map((h) => <li><Icon name="check" />{h}</li>)}</ul>
-            <a class="more" href={fPath(lang, f.key)}>{u.learnMore}<Icon name="arrow-right" /></a>
+            <ul class="checks">{f.highlights.map((h) => <li>{h}</li>)}</ul>
+            <a class="more" href={fPath(lang, f.key)}>{u.learnMore}</a>
           </div>
           <div class="rv"><Mock kind={f.key} lang={lang} /></div>
         </div>
       ))}
-      <p class="center"><a class="link-arrow" href={r(lang, 'market')}>{T('Eklentilere göz atın', 'Browse the extensions')}<Icon name="arrow-right" /></a></p>
+      <p class="center"><a class="link-arrow" href={r(lang, 'market')}>{T('Eklentilere göz atın', 'Browse the extensions')}</a></p>
     </div>
   </section>
   <CtaBand lang={lang} fog />

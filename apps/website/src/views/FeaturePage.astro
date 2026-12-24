@@ -42,7 +42,7 @@ const extLines = extKeys.length ? P.extensionLines(plans, extKeys, lang) : '';
             <span class:list={['ibox', { ai: k === 'ai' && i === 0 }]}><Icon name={['check-circle', 'layers', 'shield', 'bolt', 'eye', 'refresh'][i % 6] as any} /></span>
             <h2 class="h3">{b.title}</h2>
             <p>{b.body}</p>
-            {b.points && <ul class="checks">{b.points.map((p) => <li><Icon name="check" />{p}</li>)}</ul>}
+            {b.points && <ul class="checks">{b.points.map((p) => <li>{p}</li>)}</ul>}
           </article>
         ))}
       </div>
@@ -69,7 +69,7 @@ const extLines = extKeys.length ? P.extensionLines(plans, extKeys, lang) : '';
       <div class="sec-head"><h2 class="h2s">{T('Birlikte iyi çalışır', 'Works well with')}</h2></div>
       <div class="grid g3">
         {f.related.map((rk) => { const x = feature(lang, rk); return (
-          <a class="card" href={fPath(lang, rk)}><span class:list={['ibox', { ai: rk === 'ai' }]}><Icon name={x.icon} /></span><h3>{x.nav}</h3><p>{x.summary}</p><span class="more">{u.learnMore}<Icon name="arrow-right" /></span></a>
+          <a class="card" href={fPath(lang, rk)}><span class:list={['ibox', { ai: rk === 'ai' }]}><Icon name={x.icon} /></span><h3>{x.nav}</h3><p>{x.summary}</p><span class="more">{u.learnMore}</span></a>
         ); })}
       </div>
     </div>

@@ -45,14 +45,14 @@ const ld = {
       <div>
         <h2>{T('Ne işe yarar?', 'What is it good for?')}</h2>
         <p class="lead">{p.description}</p>
-        <ul class="checks">{p.uses.map((x) => <li><Icon name="check" />{x}</li>)}</ul>
+        <ul class="checks">{p.uses.map((x) => <li>{x}</li>)}</ul>
       </div>
       <aside class="grid">
         <div class="card">
           <h3>{T('Hangi pakette var?', 'Which plans have it?')}</h3>
           {p.free && <p><span class="chip">{T('Ücretsiz', 'Free')}</span></p>}
           {!p.free && lines && <Fragment set:html={P.slot(`inc.${p.keys[0]}:${lang}`, lines)} />}
-          <a class="more" href={`${r(lang, 'pricing')}#extensions`}>{T('Paketleri karşılaştırın', 'Compare plans')}<Icon name="arrow-right" /></a>
+          <a class="more" href={`${r(lang, 'pricing')}#extensions`}>{T('Paketleri karşılaştırın', 'Compare plans')}</a>
         </div>
         <div class="card">
           <h3>{T('Kurulum', 'Installing')}</h3>
@@ -79,7 +79,7 @@ const ld = {
     <section class="sec fog">
       <div class="wrap">
         <div class="sec-head"><h2>{T('Otomasyonlara eklediği tetikleyici ve adımlar', 'Triggers and steps it adds to automations')}</h2></div>
-        <ul class="checks two">{p.points.map((x) => <li><Icon name="bolt" />{x.charAt(0).toLocaleUpperCase(lang) + x.slice(1)}</li>)}</ul>
+        <ul class="checks ico two">{p.points.map((x) => <li><Icon name="bolt" />{x.charAt(0).toLocaleUpperCase(lang) + x.slice(1)}</li>)}</ul>
         {slug === 'woocommerce' && <p class="small muted" style="margin-top:28px">{T('WooCommerce, Automattic’in ticari markasıdır. Bu eklentiyi Messora geliştirir.', 'WooCommerce is a trademark of Automattic. This extension is made by Messora.')}</p>}
       </div>
     </section>
@@ -89,9 +89,9 @@ const ld = {
     <div class="wrap">
       <div class="sec-head"><h2 class="h2s">{T('Diğer eklentiler', 'Other extensions')}</h2></div>
       <div class="grid g3">
-        {others.map((x) => <a class="card" href={x.path}><span class="ext-ic" set:html={x.icon} /><h3>{x.name}</h3><p>{x.summary}</p><span class="more">{u.learnMore}<Icon name="arrow-right" /></span></a>)}
+        {others.map((x) => <a class="card" href={x.path}><span class="ext-ic" set:html={x.icon} /><h3>{x.name}</h3><p>{x.summary}</p><span class="more">{u.learnMore}</span></a>)}
       </div>
-      <p style="margin-top:28px"><a class="link-arrow" href={r(lang, 'market')}>{T('Bütün eklentiler', 'All extensions')}<Icon name="arrow-right" /></a></p>
+      <p style="margin-top:28px"><a class="link-arrow" href={r(lang, 'market')}>{T('Bütün eklentiler', 'All extensions')}</a></p>
     </div>
   </section>
   <CtaBand lang={lang} fog />

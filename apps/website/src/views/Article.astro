@@ -65,7 +65,7 @@ if (d.faq?.length) ld.push(faqLd(d.faq) as any);
         <div class="sec-head"><h2 style="font-size:clamp(1.4rem,2.4vw,1.9rem)">{T('Bunlar da işinize yarayabilir', 'You may also find useful')}</h2></div>
         <div class="grid g3">
           {related.map((p) => (
-            <a class="card" href={`${blogBase[lang]}/${p.data.slug}`}><p class="small muted">{readingMinutes(p.data.words)} {u.minRead}</p><h3 style="margin-top:8px">{p.data.title}</h3><span class="more">{u.readMore}<Icon name="arrow-right" /></span></a>
+            <a class="card" href={`${blogBase[lang]}/${p.data.slug}`}><p class="small muted">{readingMinutes(p.data.words)} {u.minRead}</p><h3 style="margin-top:8px">{p.data.title}</h3><span class="more">{u.readMore}</span></a>
           ))}
         </div>
       </div>
