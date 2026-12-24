@@ -64,7 +64,8 @@ const team: Messages['team'] = {
     },
     /** What each permission allows (contacts.read → contacts_read). */
     permissions: {
-        knowledge_manage: 'Quellen der KI-Wissensdatenbank hinzufügen, aktualisieren und löschen',
+        knowledge_manage:
+            'Quellen der KI-Wissensdatenbank hinzufügen, aktualisieren und löschen',
         knowledge_read: 'KI-Wissensdatenbank ansehen',
         ai_manage:
             'KI-Anbieter verbinden, Preise, KI-Einstellungen und Profile bearbeiten',

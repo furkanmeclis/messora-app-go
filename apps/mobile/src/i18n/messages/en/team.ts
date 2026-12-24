@@ -58,7 +58,8 @@ const team = {
     },
     /** What each permission allows (contacts.read → contacts_read). */
     permissions: {
-        knowledge_manage: 'Add, refresh and delete sources of the AI knowledge base',
+        knowledge_manage:
+            'Add, refresh and delete sources of the AI knowledge base',
         knowledge_read: 'View the AI knowledge base',
         ai_manage:
             'Connect AI providers, edit prices, AI settings and profiles',

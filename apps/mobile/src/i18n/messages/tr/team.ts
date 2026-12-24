@@ -59,7 +59,8 @@ const team: Messages['team'] = {
         webhooks: 'Webhook’lar',
     },
     permissions: {
-        knowledge_manage: 'AI bilgi bankası kaynaklarını ekleme, yenileme ve silme',
+        knowledge_manage:
+            'AI bilgi bankası kaynaklarını ekleme, yenileme ve silme',
         knowledge_read: 'AI bilgi bankasını görüntüleme',
         ai_manage:
             'AI sağlayıcılarını bağlama; fiyatları, AI ayarlarını ve profilleri düzenleme',

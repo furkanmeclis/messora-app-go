@@ -60,7 +60,8 @@ const team: Messages['team'] = {
     },
     /** What each permission allows (contacts.read → contacts_read). */
     permissions: {
-        knowledge_manage: 'Añadir, actualizar y eliminar fuentes de la base de conocimiento de IA',
+        knowledge_manage:
+            'Añadir, actualizar y eliminar fuentes de la base de conocimiento de IA',
         knowledge_read: 'Ver la base de conocimiento de IA',
         ai_manage:
             'Conectar proveedores de IA, editar precios, configuración y perfiles de IA',
