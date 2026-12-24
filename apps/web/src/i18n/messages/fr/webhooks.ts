@@ -150,7 +150,7 @@ const webhooks: Messages['webhooks'] = {
         conversation_routed:
             'Une conversation a été placée dans un département par le routage.',
         conversation_routing_requested:
-            'Le routage demande à votre classificateur le département d’une nouvelle conversation.',
+            'Le routage demande à votre propre système le département d’une nouvelle conversation.',
         conversation_transferred:
             'Une conversation a été transférée à un autre département.',
         ticket_created: 'Un ticket a été ouvert.',

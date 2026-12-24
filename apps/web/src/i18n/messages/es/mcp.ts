@@ -53,7 +53,7 @@ const mcp: Messages['mcp'] = {
         },
         departments: {
             name: 'Departamentos',
-            desc: 'Departamentos, miembros y enrutamiento; transferir o tomar conversaciones y fijar tu estado (el clasificador y los ajustes de toda la empresa quedan en el panel).',
+            desc: 'Departamentos, miembros y enrutamiento; transferir o tomar conversaciones y fijar tu estado (tu propio sistema de enrutamiento y los ajustes de toda la empresa quedan en el panel).',
         },
         tickets: {
             name: 'Tickets',

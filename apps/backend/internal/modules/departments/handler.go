@@ -420,7 +420,7 @@ func (h *Handler) TestDepartmentClassifier(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	out := api.DepartmentClassifierTestResult{Outcome: api.DepartmentClassifierTestResultOutcome(res.Outcome), LatencyMs: int(res.LatencyMs),
-		HttpStatus: res.HTTPStatus}
+		HttpStatus: res.HTTPStatus, RequestBody: res.RequestBody, RequestSignature: res.Signature, ResponseBody: res.ResponseBody}
 	if res.Answer != nil {
 		a := api.ClassifierAnswer{Department: res.Answer.Department}
 		if res.Answer.Assignee != "" {

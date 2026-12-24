@@ -1,0 +1,48 @@
+{
+  "messages": [
+    {
+      "id": "01a20000-0000-7000-8000-000000000002",
+      "text": "I want to return order 10482",
+      "type": "text",
+      "media_type": null
+    }
+  ],
+  "conversation": {
+    "id": "01a20000-0000-7000-8000-000000000001",
+    "receiving_number": "+90 850 000 00 00",
+    "reopened": false,
+    "last_closed_at": null
+  },
+  "contact": {
+    "id": "01a20000-0000-7000-8000-000000000003",
+    "name": "Ayşe Örnek",
+    "tags": [
+      "vip"
+    ],
+    "custom_fields": {},
+    "language": "tr"
+  },
+  "previous_departments": [
+    {
+      "department": {
+        "id": "01a20000-0000-7000-8000-000000000101",
+        "code": "support",
+        "name": "Support"
+      },
+      "from": "2026-11-02T10:00:00Z",
+      "to": "2026-11-03T08:00:00Z"
+    }
+  ],
+  "departments": [
+    {
+      "id": "01a20000-0000-7000-8000-000000000101",
+      "code": "support",
+      "name": "Support"
+    },
+    {
+      "id": "01a20000-0000-7000-8000-000000000102",
+      "code": "returns",
+      "name": "Returns & 'exchanges'"
+    }
+  ]
+}

@@ -260,6 +260,9 @@ func TestClassifierTestDoesNotTripBreaker(t *testing.T) {
 		if r.data()["outcome"] != "http_error" || r.data()["http_status"] != float64(502) || r.data()["department"] != nil {
 			t.Fatalf("test: %s", r.raw)
 		}
+		if r.data()["response_body"] != "oops" {
+			t.Fatalf("response body: %s", r.raw)
+		}
 	}
 	if n := stub.hits.Load(); n != 6 {
 		t.Fatalf("hits %d", n)
@@ -275,6 +278,16 @@ func TestClassifierTestDoesNotTripBreaker(t *testing.T) {
 	h.expect(r, 200, "")
 	if d, _ := r.data()["department"].(map[string]any); d == nil || d["code"] != "sales" || r.data()["answer"].(map[string]any)["department"] != "sales" {
 		t.Fatalf("test: %s", r.raw)
+	}
+	// The panel shows exactly what was sent, with its signature, and what
+	// came back.
+	sent, _ := r.data()["request_body"].(string)
+	signature, _ := r.data()["request_signature"].(string)
+	if sent != string(stub.body.Load().([]byte)) || r.data()["response_body"] != stub.answer {
+		t.Fatalf("shown request or response: %s", r.raw)
+	}
+	if !webhooks.Verify(stub.secret.Load().(string), signature, []byte(sent), 5*time.Minute, time.Now()) {
+		t.Fatalf("shown signature: %s", signature)
 	}
 	var req map[string]any
 	_ = json.Unmarshal(stub.body.Load().([]byte), &req)

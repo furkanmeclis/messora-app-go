@@ -112,7 +112,7 @@ const departments: Messages['departments'] = {
             number: 'Nach der angeschriebenen Nummer',
             tag: 'Nach den Tags des Kontakts',
             ai: 'Per KI',
-            external: 'Mit Ihrem eigenen Klassifikator',
+            external: 'Mit Ihrem eigenen System',
         },
         methodHints: {
             number: 'Jede Ihrer Nummern kann zu einer Abteilung führen.',
@@ -122,7 +122,7 @@ const departments: Messages['departments'] = {
         },
         aiUnavailable:
             'Erfordert eingeschaltete KI mit Zugriff auf ein Modell.',
-        externalSetup: 'Klassifikator einrichten',
+        externalSetup: 'Ihr System einrichten',
         up: 'Nach oben',
         down: 'Nach unten',
         defaultLast: 'Danach: die Standardabteilung',
@@ -136,43 +136,189 @@ const departments: Messages['departments'] = {
         noRules: 'Noch keine Regeln: Dieser Schritt ordnet nichts zu.',
     },
     classifier: {
-        title: 'Externer Klassifikator',
+        title: 'Ihr eigenes System',
         description:
-            'Ihr Dienst erhält das Gespräch und antwortet mit einem Abteilungscode.',
-        url: 'URL',
-        secret: 'Signaturschlüssel',
-        secretHint:
-            'Anfragen werden damit signiert (X-Messora-Signature). Er wird nach dem Erneuern einmal angezeigt.',
-        rotate: 'Schlüssel erneuern',
-        rotated:
-            'Neuer Schlüssel: jetzt kopieren, er wird nicht erneut angezeigt.',
-        copy: 'Kopieren',
-        copied: 'Kopiert.',
-        mode: 'Modus',
+            'Lassen Sie Ihren eigenen Dienst die Abteilung wählen. Beispiel: Ein Kunde schreibt zur Bestellung 10482, Ihr Dienst findet sie in Ihrem ERP als retourniert, und das Gespräch geht an die Abteilung Retouren.',
+        setup: 'Einrichtung',
+        progress: '{done} von {total} Schritten erledigt',
+        stepDone: 'Erledigt',
+        stepOpen: 'Offen',
+        paused: 'Ihr Dienst ist {count}-mal hintereinander fehlgeschlagen. Die Weiterleitung überspringt ihn bis {time}.',
+        steps: {
+            write: 'Dienst schreiben',
+            address: 'Adresse eintragen',
+            secret: 'Schlüssel erstellen',
+            webhook: 'Webhook und API-Schlüssel verbinden',
+            test: 'Testen',
+            route: 'In der Weiterleitung einschalten',
+        },
+        mode: 'Wann antwortet Ihr Dienst?',
         modes: {
-            direct: 'Direkt: wir warten auf die Antwort',
-            webhook: 'Webhook: Sie antworten später über die API',
+            direct: 'Sofort',
+            webhook: 'Später, über die API',
+        },
+        modeHints: {
+            direct: 'Messora fragt Ihren Dienst und wartet höchstens 5 Sekunden auf die Antwort. Der einfachste Weg: passend, wenn Ihr System sofort antworten kann.',
+            webhook:
+                'Messora sendet ein Webhook-Ereignis, und Ihr Dienst schickt die Antwort innerhalb von 10 bis 300 Sekunden an die API. Passend, wenn die Abfrage länger dauert.',
         },
         webhookUnavailable:
             'Erfordert die Erweiterungen Webhooks und Public API.',
-        timeout: 'Zeitlimit (Sekunden)',
-        wait: 'Auf die Antwort warten (Sekunden)',
-        sendFields: 'Zu sendende Kontaktfelder',
+        request: 'Was Messora sendet',
+        requestHint: {
+            direct: 'Eine POST-Anfrage an Ihre Adresse für jedes neue Gespräch, das diesen Schritt der Weiterleitung erreicht.',
+            webhook:
+                'Das Ereignis {event} an Ihren Webhook für jedes neue Gespräch, das diesen Schritt der Weiterleitung erreicht.',
+        },
         sendPhone: 'Telefonnummer senden',
-        codes: 'Abteilungscodes',
-        test: 'Mit einer Beispielnachricht testen',
-        sample: 'Beispielnachricht',
-        run: 'Test ausführen',
-        outcome: 'Ergebnis: {outcome} in {ms} ms',
-        answer: 'Antwort',
+        sendFields: 'Zu sendende Kontaktfelder',
+        sendFieldsHint:
+            'Feldschlüssel, durch Kommas getrennt. Das Beispiel unten folgt Ihren Einstellungen.',
+        savedWithAddress:
+            'Diese Einstellungen werden zusammen mit der Adresse in Schritt 2 gespeichert.',
+        exampleRequest: 'Beispielanfrage',
+        exampleEvent: 'Beispielereignis',
+        fields: {
+            messages:
+                'Bis zu {count} Nachrichten des Kunden, die älteste zuerst. media_type ist bei Dateien ausgefüllt.',
+            conversation:
+                'Die angeschriebene Nummer, ob das Gespräch wieder geöffnet wurde und wann es zuletzt geschlossen wurde.',
+            contact:
+                'Der Kunde: Name, Tags, Sprache, Telefonnummer und die gewählten Felder. Ein Feld, das der Kontakt nicht hat, fehlt.',
+            previous:
+                'Bis zu {count} frühere Abteilungen des Gesprächs, die letzte zuerst.',
+            departments:
+                'Ihre aktiven Abteilungen. Ihre Antwort nennt eine davon.',
+            before: 'Antworten Sie vor diesem Zeitpunkt.',
+        },
+        signature:
+            'Jede Anfrage trägt den Header {header}: die Zeit (t) und einen HMAC-SHA256 (v1) über Zeit, Punkt und unveränderten Body, erzeugt mit Ihrem Schlüssel. Die Beispiele prüfen ihn und lehnen Anfragen ab, die älter als 5 Minuten sind.',
+        reply: 'Was Sie antworten',
+        replyHint: {
+            direct: 'Status 200 mit diesem JSON, höchstens {size} KB.',
+            webhook:
+                'Senden Sie dieses JSON mit Ihrem API-Schlüssel an die API. Die ID des Gesprächs steht im Ereignis.',
+        },
+        exampleAnswer: 'Beispielantwort',
+        answerFields: {
+            department: 'Code oder ID einer aktiven Abteilung.',
+            assignee:
+                'Optional. E-Mail-Adresse oder ID eines Mitglieds dieser Abteilung; andere Personen werden ignoriert.',
+            note: 'Optional. Eine Begründung mit bis zu {count} Zeichen, die im Protokoll der Weiterleitung bleibt.',
+        },
+        code: 'Beispieldienst',
+        codeHint:
+            'Vollständig und sofort lauffähig. Er sucht die Bestellnummer in Beispieldaten; ersetzen Sie diesen Teil durch Ihre eigene Abfrage.',
+        codeWebhook:
+            'Er beantwortet auch den Test auf dieser Seite, der die Adresse direkt fragt.',
+        language: 'Programmiersprache',
+        start: 'Starten',
+        curlRequest: 'Ihren Dienst mit curl ausprobieren',
+        curlAnswer: 'Die Antwort mit curl senden',
+        address: 'Adresse',
+        addressHint: {
+            direct: 'Eine öffentliche HTTPS-Adresse. Umleitungen werden nicht verfolgt.',
+            webhook:
+                'Eine öffentliche HTTPS-Adresse, dieselbe wie in Ihrem Webhook. In dieser Variante fragt nur der Test auf dieser Seite sie direkt; ohne Adresse überspringt die Weiterleitung den Schritt.',
+        },
+        timeout: 'Längste Wartezeit auf die Antwort',
+        seconds: '{n} s',
+        wait: 'Längste Wartezeit auf die Antwort (Sekunden)',
+        failures: 'Wenn etwas schiefgeht',
+        failureRules: {
+            next: 'Keine rechtzeitige Antwort, ein Fehlerstatus, ungültiges JSON oder eine unbekannte Abteilung: Das Gespräch geht mit dem nächsten Schritt der Weiterleitung weiter. Messora fragt nicht noch einmal.',
+            fallback:
+                'Findet kein Schritt eine Abteilung, übernimmt die Standardabteilung das Gespräch.',
+            pause: 'Nach {count} Fehlern hintereinander überspringt die Weiterleitung Ihren Dienst {minutes} Minuten lang und benachrichtigt alle, die Abteilungen verwalten. Eine unbekannte Abteilung zählt nicht als Fehler.',
+            late: 'Keine rechtzeitige Antwort: Das Gespräch geht mit dem nächsten Schritt der Weiterleitung weiter. Eine spätere Antwort erhält Status 409 und ändert nichts.',
+            unknown:
+                'Unbekannte Abteilung: Die API antwortet mit Status 422. Das Gespräch wartet weiter, Sie können die Antwort also korrigieren.',
+            reply: 'Automatisierungen und die KI-Antwort warten höchstens {seconds} Sekunden auf die Abteilung.',
+        },
+        secret: 'Signaturschlüssel',
+        secretHint:
+            'Damit prüft Ihr Dienst, dass eine Anfrage wirklich von Messora kommt.',
+        secretNew:
+            'Kopieren Sie den Schlüssel jetzt, er wird nicht erneut angezeigt. In den Beispielen heißt er MESSORA_SECRET.',
+        create: 'Schlüssel erstellen',
+        rotate: 'Schlüssel erneuern',
+        rotateHint:
+            'Der alte Schlüssel gilt noch {hours} Stunden: Bis dahin trägt jede Anfrage eine Signatur für beide.',
+        webhookHint:
+            'Das Ereignis erreicht Ihren Dienst über einen Webhook; für die Antwort brauchen Sie einen API-Schlüssel.',
+        endpoint: 'Webhook für das Ereignis {event}',
+        endpointHint:
+            'Verwenden Sie dieselbe Adresse. Der Webhook hat einen eigenen Schlüssel, in den Beispielen MESSORA_WEBHOOK_SECRET.',
+        openWebhooks: 'Webhooks öffnen',
+        key: 'API-Schlüssel mit der Berechtigung {scope}',
+        keyHint: 'In den Beispielen heißt er MESSORA_API_KEY.',
+        openKeys: 'API-Schlüssel öffnen',
+        testHint:
+            'Sendet eine Anfrage mit einem Testkontakt an die gespeicherte Adresse. Kein Gespräch ändert sich, und ein fehlgeschlagener Test pausiert Ihren Dienst nicht.',
+        testWebhook:
+            'Der Test fragt die Adresse direkt und liest die Antwort aus der Rückmeldung. Das Ereignis sendet er nicht.',
+        testDirty:
+            'Sie haben nicht gespeicherte Änderungen. Der Test verwendet die gespeicherten Einstellungen.',
+        testNeeds:
+            'Tragen Sie zuerst die Adresse ein und erstellen Sie den Schlüssel.',
+        samples: 'Beispielnachrichten',
+        sampleTexts: {
+            returned: 'Ich möchte die Bestellung 10482 zurückgeben',
+            shipped: 'Wo ist meine Bestellung 10517?',
+            other: 'Hallo, wann haben Sie geöffnet?',
+        },
+        sample: 'Nachricht',
+        run: 'Test starten',
+        testOk: 'Es funktioniert: Das Gespräch ginge an {name}.',
+        testFailed: 'Keine Abteilung gewählt',
+        duration: '{ms} ms',
+        status: 'HTTP {status}',
+        sent: 'Gesendete Anfrage',
+        received: 'Erhaltene Antwort',
+        outcomes: {
+            ok: 'Abteilung gewählt',
+            timeout: 'Keine rechtzeitige Antwort',
+            http_error: 'Fehler oder keine Verbindung',
+            invalid_json: 'Ungültiges JSON',
+            unknown_department: 'Unbekannte Abteilung',
+            breaker_open: 'Übersprungen, Dienst pausiert',
+            late: 'Antwort kam zu spät',
+            not_member: 'Person nicht in der Abteilung',
+        },
+        fixes: {
+            timeout:
+                'Ihr Dienst hat nicht innerhalb von {seconds} Sekunden geantwortet. Machen Sie ihn schneller, erlauben Sie in Schritt 2 mehr Zeit oder lassen Sie ihn später über die API antworten.',
+            connection:
+                'Messora konnte die Adresse nicht erreichen. Prüfen Sie, ob der Dienst läuft, die Adresse öffentlich und das HTTPS-Zertifikat gültig ist.',
+            redirect:
+                'Die Adresse antwortete mit einer Umleitung ({status}). Tragen Sie die endgültige Adresse ein.',
+            signature:
+                'Ihr Dienst hat die Anfrage abgelehnt ({status}). Prüfen Sie, ob er den aktuellen Schlüssel verwendet und die Signatur über den unveränderten Body prüft, bevor das JSON gelesen wird.',
+            path: 'Die Adresse antwortete mit {status}. Prüfen Sie den Pfad und ob sie POST annimmt.',
+            status: 'Ihr Dienst antwortete mit {status}. Sehen Sie in sein Fehlerprotokoll.',
+            size: 'Die Antwort ist größer als {size} KB. Senden Sie nur das JSON aus Schritt 1.',
+            json: 'Die Antwort ist kein JSON-Objekt wie in Schritt 1.',
+            unknown:
+                'Keine aktive Abteilung hat den Code „{code}“. Verwenden Sie einen von diesen: {codes}',
+            empty: 'Die Antwort nennt keine Abteilung. Verwenden Sie einen von diesen Codes: {codes}',
+        },
+        routeOn: 'Die Weiterleitung fragt Ihren Dienst in Schritt {n}.',
+        routeOff:
+            'Die Weiterleitung fragt Ihren Dienst noch nicht. Schalten Sie dort den Schritt „{step}“ ein und wählen Sie seinen Platz in der Reihenfolge.',
+        openRouting: 'Weiterleitung öffnen',
         calls: 'Letzte Aufrufe',
-        noCalls: 'Noch keine Aufrufe.',
-        saved: 'Klassifikator gespeichert.',
-        connection: 'Verbindung',
-        codesHint: 'Ihr Dienst antwortet mit einem davon.',
-        sendFieldsHint: 'Feldschlüssel, durch Kommas getrennt.',
+        callsHint: 'Die letzten 20 Aufrufe. Aufrufe werden 30 Tage aufbewahrt.',
+        noCalls: 'Noch keine Aufrufe',
+        noCallsHint: 'Tests und die Aufrufe echter Gespräche erscheinen hier.',
+        way: 'Antwortweg',
+        testCall: 'Test',
         time: 'Zeit',
         result: 'Ergebnis',
+        durationHead: 'Dauer',
+        codes: 'Abteilungscodes',
+        codesHint: 'Ihr Dienst antwortet mit einem davon.',
+        copyCode: 'Code {code} kopieren',
+        saved: 'Einstellungen gespeichert.',
     },
     inbox: {
         all: 'Alle meine Abteilungen',
@@ -186,7 +332,7 @@ const departments: Messages['departments'] = {
             number: 'Nach der angeschriebenen Nummer',
             tag: 'Nach einem Kontakt-Tag',
             ai: 'Per KI',
-            external: 'Durch Ihren Klassifikator',
+            external: 'Durch Ihr eigenes System',
             default: 'Standardabteilung',
             manual: 'Von Hand zugeordnet',
             transfer: 'Übergeben',
