@@ -8,21 +8,27 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 )
 
-// The test binary is its own child process, like messora.
+// The child process is built on its own: without the race detector, which
+// does not fit into the memory limit.
 func TestMain(m *testing.M) {
-	if len(os.Args) > 1 && os.Args[1] == Command {
-		if err := Child(os.Args[2:]); err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(1)
-		}
-		os.Exit(0)
+	dir, err := os.MkdirTemp("", "extract")
+	if err != nil {
+		panic(err)
 	}
-	os.Exit(m.Run())
+	child := filepath.Join(dir, "child")
+	if out, err := exec.Command("go", "build", "-o", child, "./testdata/child").CombinedOutput(); err != nil {
+		panic(fmt.Sprintf("%v: %s", err, out))
+	}
+	executable = func() (string, error) { return child, nil }
+	code := m.Run()
+	_ = os.RemoveAll(dir)
+	os.Exit(code)
 }
 
 func read(t *testing.T, name string, b []byte) (Text, error) {

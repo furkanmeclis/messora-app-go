@@ -38,8 +38,10 @@ var codes = map[string]error{"type": ErrType, "broken": ErrBroken, "password": E
 func Child(args []string) error {
 	debug.SetMemoryLimit(childMemory * 3 / 4)
 	debug.SetMaxStack(64 << 20)
-	if err := syscall.Setrlimit(syscall.RLIMIT_DATA, &syscall.Rlimit{Cur: childMemory, Max: childMemory}); err != nil {
-		return fmt.Errorf("extract: memory limit: %w", err)
+	if limitMemory {
+		if err := syscall.Setrlimit(syscall.RLIMIT_DATA, &syscall.Rlimit{Cur: childMemory, Max: childMemory}); err != nil {
+			return fmt.Errorf("extract: memory limit: %w", err)
+		}
 	}
 	if err := syscall.Setrlimit(syscall.RLIMIT_CPU, &syscall.Rlimit{Cur: childSeconds, Max: childSeconds}); err != nil {
 		return fmt.Errorf("extract: time limit: %w", err)
@@ -67,10 +69,13 @@ func Child(args []string) error {
 	return json.NewEncoder(os.Stdout).Encode(out)
 }
 
+// executable is the program that Child runs in: this one.
+var executable = os.Executable
+
 // Run reads f, a file of type mime, in a child process. The child gets no
 // environment (no secrets) and only the open file.
 func Run(ctx context.Context, f *os.File, mime string) (Text, error) {
-	exe, err := os.Executable()
+	exe, err := executable()
 	if err != nil {
 		return Text{}, err
 	}
