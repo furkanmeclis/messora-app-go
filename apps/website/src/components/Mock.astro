@@ -72,7 +72,7 @@ const who = persona(lang);
       <p class="m in">{T('Merhaba, {0}’e kurulum yapıyor musunuz? Ben {1}.', 'Hi, do you install in {0}? I’m {1}.', who.city, who.first)}</p>
       <p class="m ai"><small>{T('AI cevapladı', 'AI replied')}</small>{T('Evet, {0}’de kurulum yapıyoruz. Size uygun gün için e-posta adresinizi alabilir miyim?', 'Yes, we install in {0}. May I have your e-mail to find a suitable day?', who.city)}</p>
       <p class="m in">{who.email}</p>
-      <div class="lead"><span>{T('Yakalanan bilgiler', 'Captured details')}</span><em>{T('Ad: {0}', 'Name: {0}', who.first)}</em><em>{T('Şehir: {0}', 'City: {0}', who.city)}</em><em>{who.email}</em></div>
+      <div class="lead"><span>{T('Yakalanan bilgiler', 'Captured details')}</span>{' '}<em>{T('Ad: {0}', 'Name: {0}', who.first)}</em>{' '}<em>{T('Şehir: {0}', 'City: {0}', who.city)}</em>{' '}<em>{who.email}</em></div>
       <ul class="rules">
         <li><Icon name="check" size={14} />{T('Emin değilse temsilciye devret', 'Hand over when unsure')}</li>
         <li><Icon name="check" size={14} />{T('“temsilci” yazılınca devret', 'Hand over on “agent”')}</li>
