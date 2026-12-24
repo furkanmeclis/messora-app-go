@@ -351,7 +351,9 @@ function IysBlock({
                             {t('iys.preflight.consentedOnly')}
                         </span>
                         <span className="block text-xs text-muted-foreground">
-                            {t('iys.preflight.consentedOnlyHint')}
+                            {t('iys.preflight.consentedOnlyHint', {
+                                n: fmt(iys.unconsented),
+                            })}
                         </span>
                     </span>
                 </label>

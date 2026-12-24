@@ -148,17 +148,17 @@ const consent: Messages['consent'] = {
         hard: 'Toujours bloqué',
         category: {
             marketing:
-                'Il s’agit d’un modèle marketing : il requiert un consentement marketing.',
+                'Il s’agit d’un modèle marketing : les personnes ayant refusé le marketing ne le reçoivent pas.',
             utility:
-                'Il s’agit d’un modèle utilitaire : il requiert un consentement de service, pas un consentement marketing.',
+                'Il s’agit d’un modèle utilitaire : les personnes ayant refusé les messages de service ne le reçoivent pas ; le consentement marketing n’est pas requis.',
             authentication:
-                'Il s’agit d’un modèle d’authentification : il requiert un consentement de service, pas un consentement marketing.',
+                'Il s’agit d’un modèle d’authentification : les personnes ayant refusé les messages de service ne le reçoivent pas ; le consentement marketing n’est pas requis.',
         },
         hardNote:
             'Les contacts désinscrits, les clients qui ont arrêté votre marketing dans WhatsApp et les numéros non distribuables ne peuvent jamais être destinataires : aucun paramètre, appel API ou automatisation ne peut passer outre.',
         unknownPolicy: {
-            allow: 'Votre entreprise envoie du marketing aux contacts sans consentement enregistré, avec un avertissement.',
-            block: 'Votre entreprise n’envoie pas de marketing aux contacts sans consentement enregistré.',
+            allow: 'Les personnes sans consentement enregistré le reçoivent aussi ; elles n’ont pas refusé.',
+            block: 'Vos paramètres de consentement excluent les personnes sans consentement enregistré.',
         },
         changePolicy: 'Modifier dans les paramètres de consentement',
         newContacts:
@@ -167,8 +167,6 @@ const consent: Messages['consent'] = {
             'Cette campagne dépasse la limite de contacts de votre forfait : la limite est de {limit}, {used} sont utilisés et {n} seraient nouveaux. Réduisez l’audience ou passez à un forfait supérieur pour la lancer.',
         noneEligible:
             'Personne dans cette audience ne peut recevoir ce modèle.',
-        confirmEligible:
-            '{n} contact reçoit « {template} » immédiatement. |{n} contacts reçoivent « {template} » immédiatement. ',
     },
     settings: {
         tab: 'Abonnement et consentement',
@@ -231,16 +229,6 @@ const consent: Messages['consent'] = {
     notification: {
         optOutRequested: 'Un client a demandé à ne plus recevoir de messages.',
         open: 'Ouvrir la conversation',
-    },
-    failureClasses: {
-        rejected_by_meta: 'Rejeté par Meta',
-        temporary: 'Erreur temporaire',
-        permanent: 'Erreur permanente',
-        user_stopped_marketing: 'Le client a arrêté le marketing',
-        undeliverable: 'Non distribuable',
-        ecosystem_limit: 'Retenu par Meta',
-        blocked_by_consent: 'Bloqué par le consentement',
-        cancelled: 'Annulé',
     },
 };
 

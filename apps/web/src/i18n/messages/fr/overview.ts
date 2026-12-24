@@ -35,7 +35,6 @@ const overview: Messages['overview'] = {
             spam: '{count} erreur de spam/qualité|{count} erreurs de spam/qualité',
             pause: 'Suspendre',
             scheduledFor: 'Début {at}',
-            perSecond: '{rate}/s',
         },
     },
     home: {

@@ -5,8 +5,9 @@ import { cn } from 'cn';
 import { Minus, Plus } from 'lucide-react';
 
 /**
- * Whole-number input with steppers. A text field with a numeric keyboard,
- * not the browser's number control; the value is submitted under `name`.
+ * Number input with steppers. A text field with a numeric keyboard, not the
+ * browser's number control; the value is submitted under `name`. Whole
+ * numbers, unless step is a fraction: then a comma or a point works.
  */
 function NumberField({
     name,
@@ -50,6 +51,15 @@ function NumberField({
     const [draft, setDraft] = React.useState<string | null>(null);
     const text = draft ?? current?.toString() ?? '';
 
+    const decimal = !Number.isInteger(step);
+    const parse = (s: string): number | null => {
+        if (s.trim() === '') return null;
+        return (
+            (decimal
+                ? Number.parseFloat(s.replace(',', '.'))
+                : Number.parseInt(s, 10)) || 0
+        );
+    };
     const commit = (v: number | null) => {
         const next =
             v === null
@@ -61,7 +71,9 @@ function NumberField({
         onValueChange?.(next);
         setDraft(null);
     };
-    const bump = (d: number) => commit((current ?? Math.max(min, 0)) + d);
+    const bump = (d: number) =>
+        // No 0.30000000000000004 from adding fractions.
+        commit(Number(((current ?? Math.max(min, 0)) + d).toFixed(6)));
 
     return (
         <div
@@ -83,7 +95,7 @@ function NumberField({
             </button>
             <input
                 id={id}
-                inputMode="numeric"
+                inputMode={decimal ? 'decimal' : 'numeric'}
                 autoComplete="off"
                 className="h-full w-full min-w-0 bg-transparent text-center text-sm tabular-nums outline-none"
                 value={text}
@@ -97,15 +109,14 @@ function NumberField({
                 aria-valuemin={min}
                 aria-valuemax={max}
                 onChange={(e) =>
-                    setDraft(e.target.value.replace(/[^\d-]/g, ''))
-                }
-                onBlur={() =>
-                    commit(
-                        text.trim() === ''
-                            ? null
-                            : Number.parseInt(text, 10) || 0,
+                    setDraft(
+                        e.target.value.replace(
+                            decimal ? /[^\d.,-]/g : /[^\d-]/g,
+                            '',
+                        ),
                     )
                 }
+                onBlur={() => commit(parse(text))}
                 onKeyDown={(e) => {
                     if (e.key === 'ArrowUp') {
                         e.preventDefault();
@@ -114,11 +125,7 @@ function NumberField({
                         e.preventDefault();
                         bump(-step);
                     } else if (e.key === 'Enter') {
-                        commit(
-                            text.trim() === ''
-                                ? null
-                                : Number.parseInt(text, 10) || 0,
-                        );
+                        commit(parse(text));
                     }
                 }}
             />

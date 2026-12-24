@@ -162,7 +162,7 @@ const iys: Messages['iys'] = {
             'İYS: {ret} abgelehnt (übersprungen), {unknown} ohne Eintrag (mit Warnung gesendet), {unavailable} beim Start der Kampagne geprüft.',
         consentedOnly: 'Nur an Personen mit Einwilligung senden',
         consentedOnlyHint:
-            'Türkische Nummern ohne erfasste Marketingeinwilligung werden übersprungen.',
+            '{n} türkische Nummern ohne erfasste Einwilligung werden übersprungen. Andernfalls erhalten sie sie auch.',
         gateNeeded:
             'Der Start stoppt hier, bis Sie wählen: İYS installieren oder nur an Personen mit Einwilligung senden.',
         choose: 'Auswählen',

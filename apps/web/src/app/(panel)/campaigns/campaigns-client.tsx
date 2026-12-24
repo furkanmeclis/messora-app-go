@@ -17,9 +17,8 @@ import {
 } from '@/components/ui/empty';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { useCursorRows } from '@/hooks/use-cursor-rows';
-import { useT } from '@/i18n/client';
+import { useNumbers, useT } from '@/i18n/client';
 import { TabNav } from '@/components/tab-nav';
-import { CAMPAIGN_STATUS_ICON, STATUS_TONE } from '@/lib/status-icons';
 import type { Campaign } from '@/lib/types';
 import { loadCampaignsAction } from './actions';
 import {
@@ -28,6 +27,7 @@ import {
     CampaignStatusBadge,
     formatDuration,
     priorityLabel,
+    ratio,
     statusLabel,
     summarize,
 } from './campaign-ui';
@@ -42,12 +42,17 @@ export function StatusFilter({ status }: { status: string }) {
             items={items.map((s) => ({
                 href: s ? `/campaigns?status=${s}` : '/campaigns',
                 label: s ? statusLabel(t, s) : t('campaigns.list.all'),
-                icon: CAMPAIGN_STATUS_ICON[s || 'all'],
-                tone: s ? STATUS_TONE[s] : undefined,
                 active: s === status,
             }))}
         />
     );
+}
+
+/** What came of a campaign: people and the share the rates page shows. */
+function resultOf(c: Campaign, key: 'delivered' | 'read' | 'replied') {
+    const s = summarize(c.counts, c.total_recipients);
+    const base = { delivered: s.sent, read: s.delivered, replied: s.delivered };
+    return s.sent > 0 ? { n: s[key], rate: ratio(s[key], base[key]) } : null;
 }
 
 /** Patches a campaign row from a `campaign.updated` event. */
@@ -82,6 +87,7 @@ export function CampaignList({
     canCreate: boolean;
 }) {
     const t = useT();
+    const { number, percent } = useNumbers();
     const formatDateTime = useFormatDateTime();
     const router = useRouter();
     const {
@@ -108,40 +114,41 @@ export function CampaignList({
         update((c) => applyEvent(c, e));
     });
 
-    if (items.length === 0) {
-        return (
-            <Empty className="border py-12">
-                <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                        <Megaphone />
-                    </EmptyMedia>
-                    <EmptyTitle>
-                        {status &&
-                        CAMPAIGN_STATUSES.includes(status as Campaign['status'])
-                            ? t(
-                                  `campaigns.list.emptyByStatus.${status as Campaign['status']}`,
-                              )
-                            : t('campaigns.list.emptyTitle')}
-                    </EmptyTitle>
-                    <EmptyDescription>
-                        {status
-                            ? t('campaigns.list.emptyFilteredHint')
-                            : t('campaigns.list.emptyHint')}
-                    </EmptyDescription>
-                </EmptyHeader>
-                <HelpLink article="campaigns" />
-                {canCreate && !status && (
-                    <EmptyContent>
-                        <Button asChild>
-                            <Link href="/campaigns/new">
-                                {t('campaigns.list.create')}
-                            </Link>
-                        </Button>
-                    </EmptyContent>
-                )}
-            </Empty>
-        );
-    }
+    // Under a status tab the table stays, with its search and toolbar.
+    const empty = (
+        <Empty className="py-12">
+            <EmptyHeader>
+                <EmptyMedia variant="icon">
+                    <Megaphone />
+                </EmptyMedia>
+                <EmptyTitle>
+                    {status &&
+                    CAMPAIGN_STATUSES.includes(status as Campaign['status'])
+                        ? t(
+                              `campaigns.list.emptyByStatus.${status as Campaign['status']}`,
+                          )
+                        : t('campaigns.list.emptyTitle')}
+                </EmptyTitle>
+                <EmptyDescription>
+                    {status
+                        ? t('campaigns.list.emptyFilteredHint')
+                        : t('campaigns.list.emptyHint')}
+                </EmptyDescription>
+            </EmptyHeader>
+            <HelpLink article="campaigns" />
+            {canCreate && !status && (
+                <EmptyContent>
+                    <Button asChild>
+                        <Link href="/campaigns/new">
+                            {t('campaigns.list.create')}
+                        </Link>
+                    </Button>
+                </EmptyContent>
+            )}
+        </Empty>
+    );
+    if (items.length === 0 && !status)
+        return <div className="rounded-xl border border-dashed">{empty}</div>;
 
     const when = (c: Campaign) =>
         c.status === 'scheduled'
@@ -159,16 +166,13 @@ export function CampaignList({
                 `${c.name} ${c.template_name} ${statusLabel(t, c.status)}`
             }
             searchPlaceholder={t('table.search')}
-            noMatch={
-                <p className="p-8 text-center text-sm text-muted-foreground">
-                    {t('table.noMatch')}
-                </p>
-            }
+            empty={empty}
             columns={[
                 {
                     id: 'name',
                     header: t('campaigns.list.name'),
                     hideable: false,
+                    className: 'min-w-44',
                     sortValue: (c) => c.name,
                     cell: (c) => (
                         <Link
@@ -199,19 +203,59 @@ export function CampaignList({
                                 {t('campaigns.list.notStarted')}
                             </span>
                         ) : (
-                            <CampaignProgress
-                                compact
-                                counts={c.counts}
-                                total={c.total_recipients}
-                                label={t('campaigns.list.progressOf', {
-                                    name: c.name,
-                                })}
-                            />
+                            <>
+                                <CampaignProgress
+                                    compact
+                                    counts={c.counts}
+                                    total={c.total_recipients}
+                                    label={t('campaigns.list.progressOf', {
+                                        name: c.name,
+                                    })}
+                                />
+                                {c.eta_seconds != null && (
+                                    <p className="text-xs text-muted-foreground tabular-nums">
+                                        {t('campaigns.engine.eta')}:{' '}
+                                        {t('campaigns.engine.etaValue', {
+                                            value: formatDuration(
+                                                t,
+                                                c.eta_seconds,
+                                            ),
+                                        })}
+                                    </p>
+                                )}
+                            </>
                         ),
                 },
+                ...(['delivered', 'read', 'replied'] as const).map((key) => ({
+                    id: key,
+                    header: t(`campaigns.list.${key}`),
+                    className: 'text-right',
+                    sortValue: (c: Campaign) => resultOf(c, key)?.rate ?? null,
+                    cell: (c: Campaign) => {
+                        const r = resultOf(c, key);
+                        if (!r)
+                            return (
+                                <span className="text-muted-foreground">—</span>
+                            );
+                        return (
+                            <span
+                                className="text-sm whitespace-nowrap tabular-nums"
+                                data-testid={`campaign-${key}`}
+                            >
+                                <span className="font-medium">
+                                    {percent(r.rate)}
+                                </span>
+                                <span className="block text-xs text-muted-foreground">
+                                    {number(r.n)}
+                                </span>
+                            </span>
+                        );
+                    },
+                })),
                 {
                     id: 'priority',
                     header: t('campaigns.list.priority'),
+                    defaultHidden: true,
                     sortValue: (c) =>
                         ({ high: 0, normal: 1, low: 2 })[c.priority],
                     cell: (c) => (
@@ -224,22 +268,9 @@ export function CampaignList({
                     ),
                 },
                 {
-                    id: 'eta',
-                    header: t('campaigns.list.eta'),
-                    sortValue: (c) => c.eta_seconds ?? null,
-                    cell: (c) => (
-                        <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
-                            {c.eta_seconds != null
-                                ? t('campaigns.engine.etaValue', {
-                                      value: formatDuration(t, c.eta_seconds),
-                                  })
-                                : '—'}
-                        </span>
-                    ),
-                },
-                {
                     id: 'template',
                     header: t('campaigns.list.template'),
+                    defaultHidden: true,
                     sortValue: (c) => c.template_name,
                     cell: (c) => (
                         <span className="font-mono text-xs">

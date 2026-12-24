@@ -33,7 +33,6 @@ const overview = {
             spam: '{count} spam/quality error|{count} spam/quality errors',
             pause: 'Pause',
             scheduledFor: 'Starts {at}',
-            perSecond: '{rate}/s',
         },
     },
     home: {

@@ -29,14 +29,14 @@ const campaigns: Messages['campaigns'] = {
         recipients: 'Empfänger',
         skipped: 'Übersprungen',
         waiting: 'Wartend',
-        sending: 'Wird gesendet',
+        sending: 'Unterwegs',
         sent: 'Gesendet',
         delivered: 'Zugestellt',
         read: 'Gelesen',
         failed: 'Fehlgeschlagen',
         unknown: 'Unbekannt',
-        held: 'Zurückgehalten',
-        deferred: 'Von Meta verschoben',
+        held: 'Wird nach dem Fortsetzen gesendet',
+        deferred: 'Von Meta verschoben, neuer Versuch folgt',
         cancelled: 'Abgebrochen',
     },
     progressValue: '{percent} % verarbeitet ({done} von {total})',
@@ -84,7 +84,9 @@ const campaigns: Messages['campaigns'] = {
         started: 'Gestartet {date}',
         created: 'Erstellt {date}',
         priority: 'Priorität',
-        eta: 'Verbleibende Zeit',
+        delivered: 'Zugestellt',
+        read: 'Gelesen',
+        replied: 'Geantwortet',
     },
     actions: {
         invalidDate: 'Ungültiges Datum.',
@@ -94,9 +96,10 @@ const campaigns: Messages['campaigns'] = {
         resumed: 'Kampagne fortgesetzt.',
         cancelled: 'Kampagne abgebrochen.',
         deleted: 'Kampagne gelöscht.',
+        unscheduled: 'Planung entfernt; die Kampagne ist wieder ein Entwurf.',
     },
     dashboard: {
-        live: 'Live',
+        live: 'Wird live aktualisiert',
         connecting: 'Verbindung wird hergestellt…',
         offline: 'Offline',
         from: 'von {sender}',
@@ -110,23 +113,22 @@ const campaigns: Messages['campaigns'] = {
         collecting: 'Empfänger werden erfasst…',
         campaignProgress: 'Kampagnenfortschritt',
         unknownHelp:
-            'An Meta gesendet, aber die Antwort ging verloren (Zeitüberschreitung oder Verbindungsabbruch), daher ist unbekannt, ob Meta sie angenommen hat. Messora sendet diese nie automatisch erneut; der Status-Webhook von Meta gleicht sie auf gesendet, zugestellt oder gelesen ab.',
+            'An Meta gesendet, aber die Antwort kam nie an; ob Meta die Nachricht angenommen hat, ist unbekannt. Messora sendet sie nie automatisch erneut, damit niemand sie doppelt erhält. Meldet Meta einen Status, wird er hier aktualisiert.',
         heldHelp:
-            'Übernommen, während die Kampagne pausiert war; wird nach dem Fortsetzen gesendet.',
+            'Standen beim Pausieren kurz vor dem Versand; werden nach dem Fortsetzen gesendet.',
         deferredHelp:
-            'Meta hat diese zum Schutz des Kundenerlebnisses zurückgehalten (Fehler 131049). Sie werden nach etwa einem Tag erneut versucht und belegen in der Zwischenzeit kein Sendefenster.',
-        window: 'Gleichzeitig unterwegs: {size} Nachrichten · erstellt {date}',
-        automatic: 'automatisch',
+            'Meta hat diese vorerst nicht zugestellt, weil die Person viele Marketingnachrichten erhalten hat. Nach etwa einem Tag wird es automatisch erneut versucht.',
+        window: 'Höchstens {size} Nachrichten werden gleichzeitig gesendet',
         recipients: 'Empfänger',
         recipientsHint:
-            'Jeder Kontakt einmal; Kontakte, die die Einwilligung nicht zulässt, und doppelte Nummern werden übersprungen.',
+            'Jeder Kontakt einmal. Personen, die Nachrichten abgelehnt haben, und doppelte Nummern werden übersprungen; die Liste nennt bei jedem den Grund.',
         eventLog: 'Ereignisprotokoll',
         whatDoesMean: 'Was bedeutet „{label}“?',
         keepAsIs: 'Unverändert lassen',
         startNow: 'Jetzt starten',
         startTitle: 'Jetzt mit dem Senden beginnen?',
         startDescription:
-            'Empfänger werden erfasst und Nachrichten sofort versendet. Sie können während des Laufs pausieren oder abbrechen.',
+            'Der Versand beginnt sofort. Sie können während des Laufs pausieren oder abbrechen; bereits gesendete Nachrichten lassen sich nicht zurückholen.',
         pause: 'Pausieren',
         pauseTitle: 'Diese Kampagne pausieren?',
         pauseDescription:
@@ -135,7 +137,6 @@ const campaigns: Messages['campaigns'] = {
         resumeTitle: 'Senden fortsetzen?',
         resumeDescription:
             'Zurückgehaltene Nachrichten werden wieder eingereiht und die verbleibenden Empfänger angeschrieben.',
-        cancelSchedule: 'Planung aufheben',
         cancel: 'Abbrechen',
         cancelTitle: 'Diese Kampagne endgültig abbrechen?',
         cancelDescription:
@@ -157,6 +158,7 @@ const campaigns: Messages['campaigns'] = {
             paused_limit: 'Durch das Nachrichtenlimit pausiert',
             resume_scheduled: 'Fortsetzung geplant',
             settings_changed: 'Einstellungen geändert',
+            unscheduled: 'Zurück zum Entwurf',
         },
         eventFor: 'für {date}',
         onSchedule: 'planmäßig',
@@ -166,13 +168,13 @@ const campaigns: Messages['campaigns'] = {
         byMessora: 'durch Messora',
         messageStatuses: {
             pending: 'Ausstehend',
-            sending: 'Wird gesendet',
+            sending: 'Unterwegs',
             sent: 'Gesendet',
             delivered: 'Zugestellt',
             read: 'Gelesen',
             failed: 'Fehlgeschlagen',
             unknown: 'Unbekannt',
-            held: 'Zurückgehalten',
+            held: 'Wird nach dem Fortsetzen gesendet',
             cancelled: 'Abgebrochen',
             deferred: 'Von Meta verschoben',
             skipped: 'Nicht gesendet',
@@ -181,15 +183,25 @@ const campaigns: Messages['campaigns'] = {
         skippedReason: 'Übersprungen: {reason}',
         cancelled: 'Abgebrochen',
         waiting: 'Wartend',
+        sendingHelp:
+            'Nachrichten, die gerade an Meta übergeben werden oder auf dessen Antwort warten.',
+        sentNote:
+            '„Gesendet“ ist, was Meta angenommen hat. Konnte Meta eine Nachricht danach nicht zustellen, zählt sie bei „Gesendet“ und bei „Fehlgeschlagen“.',
+        unschedule: 'Zurück zum Entwurf',
+        unscheduleTitle: 'Planung entfernen?',
+        unscheduleDescription:
+            'Die Kampagne bleibt als Entwurf erhalten und startet nicht von selbst. Sie können sie jederzeit neu planen oder starten.',
+        byPerson: 'durch {name}',
+        offer: 'Angebot: {title}',
     },
     engine: {
         priority: 'Priorität',
         priorities: { high: 'Hoch', normal: 'Normal', low: 'Niedrig' },
         priorityHint:
-            'Kampagnen auf derselben Nummer teilen sich deren Kapazität nach Priorität (hoch 4×, normal 2×, niedrig 1×). Auch niedrige Priorität kommt immer voran.',
+            'Kampagnen auf derselben Nummer teilen sich deren Geschwindigkeit nach Priorität (hoch 4×, normal 2×, niedrig 1×). Auch Kampagnen mit niedriger Priorität werden gesendet, nur langsamer.',
         maxMps: 'Ratenobergrenze (Nachrichten pro Sekunde)',
         maxMpsHint:
-            'Optional. Leer = fairer Anteil der Kampagne an der Nummer.',
+            'Optional. Leer = fairer Anteil der Kampagne an der Nummer. Beispiel: 0,05 = 3 Nachrichten pro Minute.',
         noCap: 'Keine Obergrenze',
         rate: 'Rate',
         ratePerSecond: '{rate}/s',
@@ -277,7 +289,8 @@ const campaigns: Messages['campaigns'] = {
         classes: {
             temporary: 'Vorübergehender Fehler',
             rejected_by_meta: 'Von Meta abgelehnt',
-            ecosystem_limit: 'Marketinglimit von Meta pro Nutzer',
+            ecosystem_limit:
+                'Von Meta nicht zugestellt: zu viele Marketingnachrichten',
             undeliverable: 'Nicht zustellbare Nummer',
             permanent: 'Dauerhafter Fehler',
             never_sent: 'Nie gesendet / abgebrochen',
@@ -291,9 +304,9 @@ const campaigns: Messages['campaigns'] = {
             rejected_by_meta:
                 'Meta hat die Nachricht abgelehnt (z. B. ein Vorlagen- oder Nummernproblem zu diesem Zeitpunkt).',
             ecosystem_limit:
-                'Meta hat die Marketingnachricht für diesen Kunden zurückgehalten (131049). Warten Sie mindestens einen Tag.',
+                'Die Person hat zuletzt viele Marketingnachrichten erhalten. Warten Sie mindestens einen Tag und senden Sie dann erneut.',
             undeliverable:
-                'Meta konnte nicht an die Nummer zustellen (131026). Ein erneuter Versuch ist meist zwecklos.',
+                'Die Nummer ist möglicherweise nicht bei WhatsApp. Prüfen Sie sie; ein neuer Versuch hilft selten.',
             permanent:
                 'Problem mit Konto, Payload oder fehlender Variable auf unserer Seite; beheben Sie es vor einem erneuten Versuch.',
             never_sent:
@@ -318,6 +331,10 @@ const campaigns: Messages['campaigns'] = {
         },
         audienceLabel: 'Nicht erreicht von {name}',
         anotherCampaign: 'einer früheren Kampagne',
+        pausedBy: 'von {name} pausiert',
+        ratePerMinute: '{rate}/min',
+        ratePerHour: '{rate}/Std.',
+        cap: 'Ratenobergrenze',
     },
     wizard: {
         steps: {
@@ -334,7 +351,7 @@ const campaigns: Messages['campaigns'] = {
             variables:
                 'Füllen Sie jede Vorlagenvariable mit Kontaktdaten oder festem Text.',
             audience:
-                'Wer die Kampagne erhält. Abgemeldete Kontakte werden immer übersprungen.',
+                'Wählen Sie, wer die Kampagne erhält. Personen, die Nachrichten abgelehnt haben, werden immer ausgelassen; der letzte Schritt zeigt die ohne erfasste Einwilligung.',
             review: 'Prüfen Sie alles und speichern Sie dann als Entwurf, starten Sie sofort oder planen Sie.',
         },
         campaignSteps: 'Kampagnenschritte',
@@ -400,7 +417,7 @@ const campaigns: Messages['campaigns'] = {
         audience: 'Zielgruppe',
         aboutContacts: ' · etwa {count} Kontakte',
         advanced: 'Erweitert',
-        inFlight: 'Gleichzeitig unterwegs',
+        inFlight: 'Gleichzeitig gesendete Nachrichten',
         automatic: 'Automatisch',
         inFlightHint:
             'Wie viele Nachrichten gleichzeitig auf Meta warten dürfen. Leer oder 0 = automatisch (zehn Sekunden des Kampagnenanteils).',
@@ -417,11 +434,6 @@ const campaigns: Messages['campaigns'] = {
         saveDraft: 'Entwurf speichern',
         scheduleCampaign: 'Kampagne planen',
         startCampaign: 'Kampagne starten',
-        confirmTitle: 'Jetzt mit dem Senden beginnen?',
-        confirmAbout: 'Etwa {count} Kontakte erhalten „{template}“ sofort. ',
-        confirmContacts: 'Kontakte erhalten „{template}“ sofort. ',
-        confirmTail:
-            'Sie können während des Laufs pausieren oder abbrechen, aber bereits gesendete Nachrichten können nicht zurückgeholt werden.',
         cancel: 'Abbrechen',
         counting: 'Empfänger werden gezählt…',
         countUnavailable: 'Empfängeranzahl nicht verfügbar.',
@@ -449,6 +461,26 @@ const campaigns: Messages['campaigns'] = {
         insertInto: 'Kontaktdaten in {label} einfügen',
         insertAttribute:
             'Benutzerdefiniertes Attribut einfügen und dann seinen Schlüssel eingeben',
+        scheduleTitle: 'Diese Kampagne planen?',
+        scheduleBody:
+            'Der Versand beginnt automatisch am {date}. Bis dahin können Sie die Kampagne bearbeiten, zum Entwurf zurücksetzen oder abbrechen.',
+        facts: {
+            recipients: 'Empfänger',
+            unavailable: 'Konnte nicht berechnet werden',
+        },
+        followUpHint:
+            'Den ausgewählten Personen wurde „{template}“ bereits gesendet. Damit niemand dieselbe Nachricht erneut erhält, ist keine Vorlage gewählt; wählen Sie eine für diese Kampagne.',
+        offerImage: 'Bild des Angebots',
+    },
+    processedSkipped:
+        '{done} / {total} verarbeitet (davon {skipped} übersprungen)',
+    segments: {
+        read: 'Gelesen',
+        delivered: 'Zugestellt, nicht gelesen',
+        sent: 'Gesendet, noch nicht zugestellt',
+        unknown: 'Unbekannt',
+        failed: 'Fehlgeschlagen',
+        skipped: 'Übersprungen',
     },
 };
 export default campaigns;

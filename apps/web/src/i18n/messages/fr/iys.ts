@@ -164,7 +164,7 @@ const iys: Messages['iys'] = {
             'İYS : {ret} refus (ignorés), {unknown} sans enregistrement (envoyés avec un avertissement), {unavailable} vérifiés au lancement de la campagne.',
         consentedOnly: 'Envoyer uniquement aux personnes ayant consenti',
         consentedOnlyHint:
-            'Les numéros turcs sans consentement marketing enregistré sont ignorés.',
+            '{n} numéros turcs sans consentement enregistré sont ignorés. Sinon, ils le reçoivent aussi.',
         gateNeeded:
             'Le lancement s’arrête ici tant que vous n’avez pas choisi : installer İYS ou envoyer uniquement aux personnes ayant consenti.',
         choose: 'Choisir',

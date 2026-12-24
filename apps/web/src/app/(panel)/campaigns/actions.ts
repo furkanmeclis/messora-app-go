@@ -32,7 +32,11 @@ export async function loadCampaignsAction(
     cursor: string,
 ): Promise<ActionResult<{ items: Campaign[]; next?: string }>> {
     check(cursor);
-    const q = new URLSearchParams({ limit: '25', cursor });
+    const q = new URLSearchParams({
+        limit: '25',
+        sort: 'activity',
+        cursor,
+    });
     if (STATUSES.has(status)) q.set('status', status);
     return runAction(async () => {
         const r = await api<Campaign[]>(`/campaigns?${q}`);
@@ -102,6 +106,7 @@ const CONTROL_MESSAGES = {
     pause: 'campaigns.actions.paused',
     resume: 'campaigns.actions.resumed',
     cancel: 'campaigns.actions.cancelled',
+    unschedule: 'campaigns.actions.unscheduled',
 } as const;
 
 export async function controlCampaignAction(

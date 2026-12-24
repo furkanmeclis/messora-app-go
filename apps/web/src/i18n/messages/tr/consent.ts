@@ -144,17 +144,18 @@ const consent: Messages['consent'] = {
         warned: 'Uyarıyla gönderilecek ({n})',
         hard: 'Her zaman engelli',
         category: {
-            marketing: 'Bu bir pazarlama şablonu: pazarlama izni gerekir.',
+            marketing:
+                'Bu bir pazarlama şablonu: pazarlama mesajı istemeyenlere gönderilmez.',
             utility:
-                'Bu bir hizmet şablonu: pazarlama izni değil, hizmet izni gerekir.',
+                'Bu bir hizmet şablonu: hizmet mesajı istemeyenlere gönderilmez; pazarlama izni aranmaz.',
             authentication:
-                'Bu bir kimlik doğrulama şablonu: pazarlama izni değil, hizmet izni gerekir.',
+                'Bu bir kimlik doğrulama şablonu: hizmet mesajı istemeyenlere gönderilmez; pazarlama izni aranmaz.',
         },
         hardNote:
             'Abonelikten çıkanlara, WhatsApp’ta pazarlamanızı durduranlara ve ulaşılamayan numaralara asla mesaj gönderilmez: hiçbir ayar, API çağrısı ya da otomasyon bunu değiştiremez.',
         unknownPolicy: {
-            allow: 'Firmanız kayıtlı izni olmayan kişilere pazarlama mesajını uyarıyla gönderiyor.',
-            block: 'Firmanız kayıtlı izni olmayan kişilere pazarlama mesajı göndermiyor.',
+            allow: 'İzni kayıtlı olmayanlara da gönderilir; ret bildirmedikleri için atlanmazlar.',
+            block: 'İzin ayarlarınız gereği, izni kayıtlı olmayanlara gönderilmez.',
         },
         changePolicy: 'İzin ayarlarından değiştir',
         newContacts:
@@ -162,7 +163,6 @@ const consent: Messages['consent'] = {
         overContactLimit:
             'Bu kampanya planınızın kişi sınırını aşıyor: sınır {limit}, kullanılan {used}, kampanyadaki yeni kişi {n}. Başlatmak için kitleyi daraltın ya da planınızı yükseltin.',
         noneEligible: 'Bu kitlede bu şablonu alabilecek kimse yok.',
-        confirmEligible: '“{template}” şablonu {n} kişiye hemen gönderilecek. ',
     },
     settings: {
         tab: 'Abonelik ve izin',
@@ -225,16 +225,6 @@ const consent: Messages['consent'] = {
     notification: {
         optOutRequested: 'Bir müşteri mesajları durdurmak istedi.',
         open: 'Konuşmayı aç',
-    },
-    failureClasses: {
-        rejected_by_meta: 'Meta reddetti',
-        temporary: 'Geçici hata',
-        permanent: 'Kalıcı hata',
-        user_stopped_marketing: 'Müşteri pazarlamayı durdurdu',
-        undeliverable: 'Ulaşılamıyor',
-        ecosystem_limit: 'Meta erteledi',
-        blocked_by_consent: 'İzin nedeniyle engellendi',
-        cancelled: 'İptal edildi',
     },
 };
 

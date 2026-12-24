@@ -183,7 +183,7 @@ const channels = {
         title: 'Send capacity per number',
         description:
             'Numbers with campaigns sending or waiting: the current rate against Meta’s ceiling, the share left for campaigns, and the messaging limit.',
-        line: '{rate} of {ceiling} msg/s · campaigns get {capacity}/s',
+        line: '{rate} of {ceiling} msg/s · campaigns get {capacity}',
         limit: 'Messaging limit {used}/{limit} in 24 h',
         noLimit: 'No messaging limit',
     },
