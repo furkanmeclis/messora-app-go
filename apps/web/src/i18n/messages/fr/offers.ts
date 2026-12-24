@@ -57,10 +57,6 @@ const offers: Messages['offers'] = {
     deleted: 'Offre supprimée.',
     approval: {
         label: 'Validation Meta',
-        approved: 'Approuvé',
-        pending: 'En examen',
-        rejected: 'Refusé',
-        paused: 'En pause',
         none: 'Aucun modèle',
     },
     startCampaign: 'Lancer une campagne',
@@ -133,7 +129,6 @@ const offers: Messages['offers'] = {
         previewHint:
             'Se met à jour pendant la saisie. Le compte à rebours démarre à la réception du message.',
         category: 'Modèle marketing · offre à durée limitée',
-        submit: 'Soumettre pour validation',
         create: 'Créer l’offre',
         confirmTitle: 'Soumettre le modèle à Meta ?',
         confirmBody:

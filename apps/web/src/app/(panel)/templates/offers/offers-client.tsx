@@ -7,6 +7,7 @@ import {
 import {
     useCallback,
     useEffect,
+    useEffectEvent,
     useMemo,
     useState,
     useTransition,
@@ -72,7 +73,12 @@ import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/i18n/client';
 import type { Translate } from '@/i18n/translate';
-import { remaining, shapeOf } from '@/lib/templates';
+import {
+    isOfferTemplate,
+    remaining,
+    shapeOf,
+    templateTitle,
+} from '@/lib/templates';
 import { utcToZoned, zonedToUtc } from '@/lib/timezone';
 import type { ActionResult, Offer, OfferStatus, Template } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -85,7 +91,7 @@ import {
     type OfferForm,
 } from './actions';
 import { HelpLink } from '@/components/help-link';
-import { approvalOf, type Approval } from './new/guide';
+import { approvalOf, webAddress, type Approval } from './new/guide';
 
 const STATUS: Record<
     OfferStatus,
@@ -136,6 +142,14 @@ const APPROVAL_ICON: Record<Approval, typeof Clock> = {
     none: FileText,
 };
 
+/** The words of the templates page. */
+const REVIEW = {
+    approved: 'APPROVED',
+    pending: 'PENDING',
+    rejected: 'REJECTED',
+    paused: 'PAUSED',
+} as const;
+
 /** The linked template's Meta review as a badge. */
 export function ApprovalBadge({ template }: { template?: Template | null }) {
     const t = useT();
@@ -152,7 +166,9 @@ export function ApprovalBadge({ template }: { template?: Template | null }) {
                     a === 'pending' && 'text-amber-600',
                 )}
             />
-            {t(`offers.approval.${a}`)}
+            {a === 'none'
+                ? t('offers.approval.none')
+                : t(`templates.statuses.${REVIEW[a]}`)}
         </Badge>
     );
 }
@@ -182,6 +198,25 @@ function useNow(every = 30_000): number {
         return () => clearInterval(id);
     }, [every]);
     return now;
+}
+
+/**
+ * Calls check every few seconds while a Meta review is pending and the page
+ * is visible: reviews send no realtime event.
+ */
+export function usePollWhile(
+    pending: boolean,
+    check: () => void,
+    every = 5_000,
+) {
+    const run = useEffectEvent(check);
+    useEffect(() => {
+        if (!pending) return;
+        const id = setInterval(() => {
+            if (document.visibilityState === 'visible') run();
+        }, every);
+        return () => clearInterval(id);
+    }, [pending, every]);
 }
 
 /** Keeps the list current: offers announce changes on campaign:all. */
@@ -284,8 +319,24 @@ function OfferFormView({
     const [state, setState] = useState<ActionResult<Offer> | null>(null);
     const [pending, startTransition] = useTransition();
     const [assetName, setAssetName] = useState('');
-    const set = <K extends keyof OfferForm>(k: K, v: OfferForm[K]) =>
+    const set = <K extends keyof OfferForm>(k: K, v: OfferForm[K]) => {
         setF((p) => ({ ...p, [k]: v }));
+        // The field is being corrected: its error goes, and the summary
+        // with the last one.
+        setState((p) => {
+            if (!p || p.ok || !p.fieldErrors?.[k]) return p;
+            const rest = Object.fromEntries(
+                Object.entries(p.fieldErrors).filter(([x]) => x !== k),
+            );
+            return Object.keys(rest).length
+                ? { ...p, fieldErrors: rest }
+                : null;
+        });
+    };
+    const completeAddress = (k: 'image_url' | 'cta_url') => {
+        const v = webAddress(f[k]);
+        if (v !== f[k]) set(k, v);
+    };
     const err = (k: string) =>
         state && !state.ok ? state.fieldErrors?.[k] : undefined;
     const marketing = templates.filter(
@@ -410,10 +461,12 @@ function OfferFormView({
                 <div className="grid gap-4 sm:grid-cols-2">
                     {field('image_url', t('offers.fields.image'), {
                         inputMode: 'url',
+                        onBlur: () => completeAddress('image_url'),
                         placeholder: 'https://…',
                     })}
                     {field('cta_url', t('offers.fields.cta'), {
                         inputMode: 'url',
+                        onBlur: () => completeAddress('cta_url'),
                         placeholder: 'https://…',
                     })}
                 </div>
@@ -482,7 +535,8 @@ function OfferFormView({
                             </SelectItem>
                             {marketing.map((x) => (
                                 <SelectItem key={x.id} value={x.id}>
-                                    {x.name} ({x.language})
+                                    {templateTitle(x, offer ? [offer] : [])} (
+                                    {x.language})
                                     {shapeOf(x).lto
                                         ? ` · ${t('offers.ltoTag')}`
                                         : ''}
@@ -615,6 +669,16 @@ export function OffersTable({
         loadOffer,
     );
     const names = new Map(templates.map((x) => [x.id, x]));
+    const router = useRouter();
+    usePollWhile(
+        offers.some(
+            (o) =>
+                o.status !== 'expired' &&
+                approvalOf(names.get(o.template_id ?? '')) === 'pending',
+        ),
+        () => router.refresh(),
+        15_000,
+    );
     if (offers.length === 0) {
         return (
             <Empty className="py-12">
@@ -642,11 +706,6 @@ export function OffersTable({
                     `${o.title} ${o.discount_text} ${o.coupon_code ?? ''} ${o.product}`
                 }
                 searchPlaceholder={t('table.search')}
-                noMatch={
-                    <p className="p-8 text-center text-sm text-muted-foreground">
-                        {t('table.noMatch')}
-                    </p>
-                }
                 columns={[
                     {
                         id: 'title',
@@ -737,13 +796,16 @@ export function OffersTable({
                                 );
                             return (
                                 <div className="space-y-1">
-                                    <span className="font-mono text-xs">
-                                        {x.name}
+                                    <span className="text-xs" title={x.name}>
+                                        {/* A name Messora made says nothing
+                                            the offer's title does not. */}
+                                        {!isOfferTemplate(x) && (
+                                            <span className="mr-1 font-mono">
+                                                {x.name}
+                                            </span>
+                                        )}
                                         {shapeOf(x).lto && (
-                                            <Badge
-                                                variant="secondary"
-                                                className="ml-1"
-                                            >
+                                            <Badge variant="secondary">
                                                 {t('offers.ltoTag')}
                                             </Badge>
                                         )}

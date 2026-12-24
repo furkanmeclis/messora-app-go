@@ -57,10 +57,6 @@ const offers: Messages['offers'] = {
     deleted: 'Oferta eliminada.',
     approval: {
         label: 'Aprobación de Meta',
-        approved: 'Aprobada',
-        pending: 'En revisión',
-        rejected: 'Rechazada',
-        paused: 'En pausa',
         none: 'Sin plantilla',
     },
     startCampaign: 'Iniciar una campaña',
@@ -134,7 +130,6 @@ const offers: Messages['offers'] = {
         previewHint:
             'Se actualiza mientras escribes. La cuenta atrás empieza cuando llega el mensaje.',
         category: 'Plantilla de marketing · oferta por tiempo limitado',
-        submit: 'Enviar para aprobación',
         create: 'Crear oferta',
         confirmTitle: '¿Enviar la plantilla a Meta?',
         confirmBody:
