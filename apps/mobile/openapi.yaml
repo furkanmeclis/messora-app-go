@@ -2043,6 +2043,15 @@ components:
             contacts:
               format: int64
               type: integer
+            marketing_reachable:
+              description: Contacts that may get marketing messages.
+              format: int64
+              type: integer
+            marketing_refused:
+              description: Contacts that refused marketing, stopped it in WhatsApp
+                or opted out.
+              format: int64
+              type: integer
             new_30d:
               description: Joined in the last 30 days.
               format: int64
@@ -6074,6 +6083,11 @@ components:
             type: string
           maxItems: 1000
           type: array
+        note:
+          description: 'For opt_in and opt_out: the reason, kept in each contact''s
+            consent history.'
+          maxLength: 500
+          type: string
         tag_id:
           format: uuid
           type: string
@@ -6106,6 +6120,11 @@ components:
           type: integer
         matched:
           description: Contacts selected.
+          format: int64
+          type: integer
+        skipped_opted_out:
+          description: 'opt_in only: contacts left as they are because they refused
+            messages.'
           format: int64
           type: integer
       required:
@@ -6236,6 +6255,10 @@ components:
             number.'
           type: boolean
         group_id:
+          format: uuid
+          type: string
+        import_id:
+          description: Only the contacts this import added.
           format: uuid
           type: string
         marketing_consent:
@@ -16393,12 +16416,19 @@ components:
         {"field":..., "operator":..., "value":...}. Fields: name, profile_name, phone,
         email, var1–var5, created_at, last_inbound_at, opted_out, came_from_ad (from
         a click-to-WhatsApp ad), ad_source_id (any ad the contact ever came from),
-        tag, group. Operators: text fields eq, neq, contains, not_contains, starts_with,
-        in, not_in, is_set, is_not_set; dates before, after, within_days, older_than_days,
-        is_set, is_not_set; opted_out and came_from_ad is_true, is_false; ad_source_id
-        eq, neq, in, not_in; tag has, not_has, has_any, has_none (tag names); group
-        in_group, not_in_group (a group id). "in", "not_in", "has_any" and "has_none"
-        take a list; is_set, is_not_set, is_true and is_false take no value.'
+        tag, group, marketing_consent, service_consent (a contact opted out of everything
+        counts as opted_out in both) and attr:<key> (a custom attribute, a text field;
+        key up to 60 characters). Operators: text fields eq, neq, contains, not_contains,
+        starts_with, in, not_in, is_set, is_not_set; dates before, after, within_days,
+        older_than_days, is_set, is_not_set; opted_out and came_from_ad is_true, is_false;
+        ad_source_id eq, neq, in, not_in; tag has, not_has, has_any, has_none (tag
+        names), is_set, is_not_set (any tag at all); group in_group, not_in_group
+        (a group id); marketing_consent and service_consent allowed, not_allowed (whether
+        the person may get such messages; for marketing a stop in WhatsApp counts
+        too), eq, neq, in, not_in (consent statuses). "in", "not_in", "has_any" and
+        "has_none" take a list; is_set, is_not_set, is_true, is_false, allowed and
+        not_allowed take no value. Text and tag names match without regard to upper
+        and lower case or accents.'
       type: object
     SegmentInput:
       additionalProperties: false
@@ -19062,6 +19092,13 @@ components:
     UpdateContactRequest:
       allOf:
         - $ref: '#/components/schemas/ContactFields'
+        - properties:
+            phone:
+              description: The corrected phone number.
+              maxLength: 24
+              minLength: 7
+              type: string
+          type: object
       description: At least one field.
       example:
         attributes:
@@ -22209,6 +22246,26 @@ paths:
           name: ai_profile
           schema:
             type: boolean
+        - description: Only the contacts this import added.
+          in: query
+          name: import_id
+          schema:
+            format: uuid
+            type: string
+        - description: 'A file to read in a spreadsheet: column headers in this language
+            and, for CSV, a byte order mark. Without it the headers are the technical
+            field names. The import recognises either.'
+          in: query
+          name: lang
+          schema:
+            enum:
+              - tr
+              - en
+              - de
+              - fr
+              - it
+              - es
+            type: string
         - in: query
           name: q
           schema:
@@ -22390,6 +22447,10 @@ paths:
       x-mobile: true
   /contact-imports/{importId}/errors:
     get:
+      description: The faulty rows with the file's own columns and values, a first
+        column with the line and a last column with the reason, in the language of
+        whoever started the import. The file can be corrected and imported again;
+        the two extra columns are not mapped by default.
       operationId: getContactImportErrors
       parameters:
         - $ref: '#/components/parameters/ImportId'
@@ -22443,7 +22504,8 @@ paths:
       operationId: listContacts
       parameters:
         - description: Name, phone, e-mail or WhatsApp username (with or without "@")
-            contains
+            contains; upper and lower case and accents do not matter, and a phone
+            number may be written with spaces or the national 0
           in: query
           name: q
           schema:
@@ -22489,6 +22551,12 @@ paths:
           name: ai_profile
           schema:
             type: boolean
+        - description: Only the contacts this import added.
+          in: query
+          name: import_id
+          schema:
+            format: uuid
+            type: string
         - in: query
           name: sort
           schema:
@@ -22530,9 +22598,10 @@ paths:
         - contacts
       x-mobile: true
     post:
-      description: Adds a contact by phone number (international format; it is normalised
-        to E.164). Tags given by name are created when they do not exist. A phone
-        number that already exists answers 409.
+      description: 'Adds a contact by phone number. The number is normalised to E.164:
+        write it in international format, or as it is dialled in the workspace''s
+        country. Tags given by name are created when they do not exist. A phone number
+        that already exists answers 409.'
       operationId: createContact
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -22636,7 +22705,9 @@ paths:
       x-mobile: true
     patch:
       description: Changes the given fields only. An empty string clears an optional
-        field; `tags` and `group_ids`, when given, replace the current lists.
+        field; `tags` and `group_ids`, when given, replace the current lists. A new
+        `phone` corrects the number and keeps consent and history; a number another
+        contact has answers 409 `CONTACT_EXISTS`.
       operationId: updateContact
       parameters:
         - $ref: '#/components/parameters/ContactId'
@@ -22659,6 +22730,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         "404":
           $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
         "422":
           $ref: '#/components/responses/ValidationFailed'
         "429":
@@ -22956,9 +23029,11 @@ paths:
       x-mobile: true
   /contacts/bulk:
     post:
-      description: Targets either the given ids or every contact matching a filter
+      description: 'Targets either the given ids or every contact matching a filter
         (optionally minus exclude_ids), up to 200,000 contacts. Tag, group and consent
-        actions need contacts.update; delete needs contacts.delete.
+        actions need contacts.update; delete needs contacts.delete. `opt_in` never
+        overrides a refusal: contacts that opted out (or asked to) of a category,
+        or stopped marketing in WhatsApp, are left as they are and counted in `skipped_opted_out`.'
       operationId: bulkContacts
       requestBody:
         content:
@@ -29039,6 +29114,8 @@ paths:
         - contacts
       x-mobile: true
     post:
+      description: A name that differs from an existing tag's only in upper and lower
+        case or accents returns that tag.
       operationId: createTag
       requestBody:
         content:

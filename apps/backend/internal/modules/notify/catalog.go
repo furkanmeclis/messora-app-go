@@ -70,7 +70,7 @@ const (
 // from the departments release on is listed here; the older kinds speak
 // Turkish and English, other languages read English.
 var SixLanguageKinds = []Kind{ApprovalRequested, ApprovalDecided, AIAccessLost, ClassifierUnavailable, ConversationTransferredIn,
-	NoteDepartmentMention, TicketAssigned, TicketCustomerReplied, SLAWarning, SLABreached, ConversationWindowClosing}
+	NoteDepartmentMention, TicketAssigned, TicketCustomerReplied, SLAWarning, SLABreached, ConversationWindowClosing, ImportFinished}
 
 // Channel is a way a notification reaches a person.
 type Channel string
@@ -191,8 +191,12 @@ var defs = []Def{
 		TR: Words{Title: "Kampanya devam etmedi: {campaign}", Body: "WhatsApp yeniden bağlandı, ama kampanya kaldığı yerden sürmüyor. {reason}"},
 		EN: Words{Title: "Campaign did not continue: {campaign}", Body: "WhatsApp is connected again, but the campaign did not go on. {reason}"}},
 	{Kind: ImportFinished, Category: "contacts", Defaults: Channels{true, false, false, false},
-		TR: Words{Title: "Kişi içe aktarma bitti: {file}", Body: "{created} yeni, {updated} güncellendi, {failed} hatalı"},
-		EN: Words{Title: "Contact import finished: {file}", Body: "{created} new, {updated} updated, {failed} failed"}},
+		TR: Words{Title: "Kişi içe aktarma bitti: {file}", Body: "{created} yeni, {updated} güncellendi, {skipped} zaten vardı, {failed} hatalı"},
+		EN: Words{Title: "Contact import finished: {file}", Body: "{created} new, {updated} updated, {skipped} already existed, {failed} failed"},
+		DE: Words{Title: "Kontaktimport abgeschlossen: {file}", Body: "{created} neu, {updated} aktualisiert, {skipped} bereits vorhanden, {failed} fehlerhaft"},
+		ES: Words{Title: "Importación de contactos terminada: {file}", Body: "{created} nuevos, {updated} actualizados, {skipped} ya existían, {failed} con errores"},
+		FR: Words{Title: "Import de contacts terminé : {file}", Body: "{created} nouveaux, {updated} mis à jour, {skipped} déjà existants, {failed} en erreur"},
+		IT: Words{Title: "Importazione dei contatti terminata: {file}", Body: "{created} nuovi, {updated} aggiornati, {skipped} già presenti, {failed} con errori"}},
 	{Kind: AutomationFailed, Category: "automations", Defaults: Channels{true, false, false, true}, Coalesce: time.Hour,
 		TR: Words{Title: "Otomasyon hata verdi: {automation}", TitleMany: "Otomasyon {count} kez hata verdi: {automation}", Body: "{reason}"},
 		EN: Words{Title: "Automation failed: {automation}", TitleMany: "Automation failed {count} times: {automation}", Body: "{reason}"}},

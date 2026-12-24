@@ -420,7 +420,7 @@ func (q *Queries) ListOpenContactIdentityConflicts(ctx context.Context, lim int3
 
 const lockContactsForMerge = `-- name: LockContactsForMerge :many
 
-SELECT id, phone_e164, wa_id, name, profile_name, last_inbound_at, created_at, updated_at, email, var1, var2, var3, var4, var5, attributes, opted_out_at, opt_out_reason, source, automations_muted_until, marketing_consent, marketing_consent_at, marketing_consent_source, marketing_consent_reason, service_consent, service_consent_at, service_consent_source, service_consent_reason, meta_marketing_stopped_at, undeliverable_at, undeliverable_code, ai_disabled, contact_type, created_by_inbound_at, profile_status, profile_progress, tenant_id, address_book_name, address_book_at, counted FROM contacts WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE
+SELECT id, phone_e164, wa_id, name, profile_name, last_inbound_at, created_at, updated_at, email, var1, var2, var3, var4, var5, attributes, opted_out_at, opt_out_reason, source, automations_muted_until, marketing_consent, marketing_consent_at, marketing_consent_source, marketing_consent_reason, service_consent, service_consent_at, service_consent_source, service_consent_reason, meta_marketing_stopped_at, undeliverable_at, undeliverable_code, ai_disabled, contact_type, created_by_inbound_at, profile_status, profile_progress, tenant_id, address_book_name, address_book_at, counted, import_id FROM contacts WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE
 `
 
 // Merging two contacts that are one person, number changes, and the
@@ -476,6 +476,7 @@ func (q *Queries) LockContactsForMerge(ctx context.Context, ids []uuid.UUID) ([]
 			&i.AddressBookName,
 			&i.AddressBookAt,
 			&i.Counted,
+			&i.ImportID,
 		); err != nil {
 			return nil, err
 		}
@@ -721,21 +722,21 @@ func (q *Queries) SkipRepeatedMessageRecipient(ctx context.Context, messageID *u
 const updateMergedContact = `-- name: UpdateMergedContact :exec
 UPDATE contacts SET
     name = $1, profile_name = $2, address_book_name = $3, address_book_at = $4,
-    counted = $5, email = $6,
-    var1 = $7, var2 = $8, var3 = $9, var4 = $10, var5 = $11,
-    attributes = $12, contact_type = $13,
-    last_inbound_at = $14, automations_muted_until = $15,
-    opted_out_at = $16, opt_out_reason = $17,
-    marketing_consent = $18, marketing_consent_at = $19,
-    marketing_consent_source = $20, marketing_consent_reason = $21,
-    service_consent = $22, service_consent_at = $23,
-    service_consent_source = $24, service_consent_reason = $25,
-    meta_marketing_stopped_at = $26,
-    undeliverable_at = $27, undeliverable_code = $28,
-    ai_disabled = $29, created_by_inbound_at = $30,
-    profile_status = $31, profile_progress = $32,
-    created_at = $33, updated_at = now()
-WHERE id = $34
+    counted = $5, import_id = $6, email = $7,
+    var1 = $8, var2 = $9, var3 = $10, var4 = $11, var5 = $12,
+    attributes = $13, contact_type = $14,
+    last_inbound_at = $15, automations_muted_until = $16,
+    opted_out_at = $17, opt_out_reason = $18,
+    marketing_consent = $19, marketing_consent_at = $20,
+    marketing_consent_source = $21, marketing_consent_reason = $22,
+    service_consent = $23, service_consent_at = $24,
+    service_consent_source = $25, service_consent_reason = $26,
+    meta_marketing_stopped_at = $27,
+    undeliverable_at = $28, undeliverable_code = $29,
+    ai_disabled = $30, created_by_inbound_at = $31,
+    profile_status = $32, profile_progress = $33,
+    created_at = $34, updated_at = now()
+WHERE id = $35
 `
 
 type UpdateMergedContactParams struct {
@@ -744,6 +745,7 @@ type UpdateMergedContactParams struct {
 	AddressBookName        string
 	AddressBookAt          *time.Time
 	Counted                bool
+	ImportID               *uuid.UUID
 	Email                  *string
 	Var1                   *string
 	Var2                   *string
@@ -782,6 +784,7 @@ func (q *Queries) UpdateMergedContact(ctx context.Context, arg UpdateMergedConta
 		arg.AddressBookName,
 		arg.AddressBookAt,
 		arg.Counted,
+		arg.ImportID,
 		arg.Email,
 		arg.Var1,
 		arg.Var2,

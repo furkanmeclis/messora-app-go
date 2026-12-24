@@ -194,8 +194,8 @@ WHERE automation_id = @automation_id AND status IN ('queued', 'running', 'waitin
 
 -- name: RemoveContactTagByName :execrows
 DELETE FROM contact_tags ct USING tags t
-WHERE ct.tag_id = t.id AND ct.contact_id = @contact_id AND lower(t.name) = lower(@name::text);
+WHERE ct.tag_id = t.id AND ct.contact_id = @contact_id AND fold_text(t.name) = fold_text(@name::text);
 
 -- name: ContactHasTag :one
 SELECT EXISTS (SELECT 1 FROM contact_tags ct JOIN tags t ON t.id = ct.tag_id
-               WHERE ct.contact_id = @contact_id AND lower(t.name) = lower(@name::text));
+               WHERE ct.contact_id = @contact_id AND fold_text(t.name) = fold_text(@name::text));

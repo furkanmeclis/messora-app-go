@@ -26,6 +26,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation/trigger"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/fold"
 )
 
 // Limits.
@@ -639,7 +640,7 @@ func MatchTrigger(t Trigger, e trigger.Event) bool {
 		}
 		return false
 	case trigger.TagAdded:
-		return strings.EqualFold(t.Tag, e.Tag)
+		return fold.Equal(t.Tag, e.Tag)
 	case trigger.MessageStatus:
 		return t.Status == e.Status && campaign
 	case trigger.SubscriptionRequest:

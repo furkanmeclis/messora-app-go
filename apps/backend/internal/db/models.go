@@ -715,6 +715,7 @@ type Contact struct {
 	AddressBookName        string
 	AddressBookAt          *time.Time
 	Counted                bool
+	ImportID               *uuid.UUID
 }
 
 type ContactFieldSource struct {

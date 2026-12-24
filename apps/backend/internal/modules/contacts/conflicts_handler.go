@@ -33,6 +33,20 @@ func (h *Handler) MergeContactIdentityConflict(w http.ResponseWriter, r *http.Re
 	h.writeContact(w, r, http.StatusOK, keep)
 }
 
+// MergeContact implements api.ServerInterface.
+func (h *Handler) MergeContact(w http.ResponseWriter, r *http.Request, id api.ContactId) {
+	var req api.MergeContactRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	if err := h.svc.MergeContacts(r.Context(), id, req.ContactId); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	h.writeContact(w, r, http.StatusOK, id)
+}
+
 // DismissContactIdentityConflict implements api.ServerInterface.
 func (h *Handler) DismissContactIdentityConflict(w http.ResponseWriter, r *http.Request, id api.ConflictId) {
 	if err := h.svc.DismissIdentityConflict(r.Context(), id); err != nil {
