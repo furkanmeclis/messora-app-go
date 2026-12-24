@@ -115,7 +115,7 @@ const apiKeys: Messages['apiKeys'] = {
             'Creare e modificare reparti, membri e instradamento',
         'conversations.transfer': 'Trasferire conversazioni tra reparti',
         'conversations.route':
-            'Scegliere il reparto di una conversazione (classificatore esterno)',
+            'Scegliere il reparto di una conversazione (il tuo sistema)',
         'tickets.read': 'Vedere i ticket',
         'tickets.manage': 'Creare e modificare ticket',
         templates: {

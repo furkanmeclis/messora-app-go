@@ -118,7 +118,7 @@ const apiKeys: Messages['apiKeys'] = {
         'conversations.transfer':
             'Transferir conversaciones entre departamentos',
         'conversations.route':
-            'Elegir el departamento de una conversación (clasificador externo)',
+            'Elegir el departamento de una conversación (su propio sistema)',
         'tickets.read': 'Ver los tickets',
         'tickets.manage': 'Crear y modificar tickets',
         templates: {

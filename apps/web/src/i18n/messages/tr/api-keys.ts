@@ -114,7 +114,7 @@ const apiKeys: Messages['apiKeys'] = {
             'Departmanları, üyelerini ve yönlendirmeyi değiştirme',
         'conversations.transfer': 'Konuşmaları departmanlar arasında aktarma',
         'conversations.route':
-            'Bir konuşmanın departmanını belirleme (dış sınıflandırıcı)',
+            'Bir konuşmanın departmanını belirleme (kendi sisteminiz)',
         'tickets.read': 'Talepleri görme',
         'tickets.manage': 'Talep oluşturma ve değiştirme',
         templates: {

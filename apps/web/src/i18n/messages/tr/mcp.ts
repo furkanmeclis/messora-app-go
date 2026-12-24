@@ -52,7 +52,7 @@ const mcp: Messages['mcp'] = {
         },
         departments: {
             name: 'Departmanlar',
-            desc: 'Departmanlar, üyeler ve yönlendirme; görüşmeleri aktarma ya da alma ve durumunu ayarlama (sınıflandırıcı ve şirket geneli ayarlar panelde kalır).',
+            desc: 'Departmanlar, üyeler ve yönlendirme; görüşmeleri aktarma ya da alma ve durumunu ayarlama (kendi yönlendirme sisteminiz ve şirket geneli ayarlar panelde kalır).',
         },
         tickets: {
             name: 'Talepler',

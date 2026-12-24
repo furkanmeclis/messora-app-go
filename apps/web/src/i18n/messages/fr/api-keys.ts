@@ -119,7 +119,7 @@ const apiKeys: Messages['apiKeys'] = {
             'Créer et modifier les services, leurs membres et le routage',
         'conversations.transfer': 'Transférer des conversations entre services',
         'conversations.route':
-            'Choisir le service d’une conversation (classificateur externe)',
+            'Choisir le service d’une conversation (votre propre système)',
         'tickets.read': 'Voir les tickets',
         'tickets.manage': 'Créer et modifier des tickets',
         templates: {

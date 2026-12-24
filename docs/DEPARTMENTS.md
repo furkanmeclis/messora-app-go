@@ -104,26 +104,51 @@ Members who are busy or on a break are skipped; when nobody can take it,
 the conversation waits in the pool and is assigned, oldest first, when a
 member becomes available.
 
-### The external classifier
+### The company's own system (the external classifier)
 
-Direct mode: Messora POSTs the request to the classifier's HTTPS URL,
-signed like webhook deliveries, and the response is the answer. Webhook
-mode: Messora sends `conversation.routing_requested` to a webhook endpoint and
-the answer comes with `POST /conversations/{id}/route`. The request,
-response, timeouts and the circuit breaker are in docs/WEBHOOKS.md, "The
-departments classifier". Example of verifying a request (the secret is the
-one `POST /departments/classifier/rotate-secret` returned; the value below
-is a placeholder):
+The panel's page is Departments › Your own system (`/departments/classifier`).
+It leads through the setup in order (write the service, address, secret, in
+webhook mode the webhook and the API key, test, routing) and shows examples
+built from the form and the workspace's own department codes.
+
+Direct mode: Messora POSTs the request to the service's HTTPS URL, signed
+like webhook deliveries, and the response is the answer. Webhook mode:
+Messora sends `conversation.routing_requested` to a webhook endpoint (signed
+with that endpoint's secret) and the answer comes with
+`POST /conversations/{id}/route`. The URL and the secret of the page are
+needed in this mode too: without them the step is skipped, and the page's
+test always asks the URL directly. The request, response, timeouts and the
+circuit breaker are in docs/WEBHOOKS.md, "The departments classifier".
+
+`POST /departments/classifier/test` returns, besides the outcome, what the
+page shows: the JSON sent (`request_body`), its `Messora-Signature` header
+(`request_signature`) and the first 2048 bytes of the response
+(`response_body`, null when none came).
+
+The page's sample services (Node.js, PHP, Python, Go, each for both modes)
+and examples live in `apps/web/src/lib/classifier-samples.ts`. They cannot
+drift from the backend: `classifier-samples.test.ts` compares them with the
+files in `apps/backend/internal/modules/departments/testdata/samples` and
+with the help article, and `samples_test.go` compares the examples with the
+real request and runs every service against requests signed by the real
+code. After a change: `UPDATE_SAMPLES=1 node --test
+src/lib/classifier-samples.test.ts` in `apps/web`, then the Go tests.
+
+Verifying a request (the secret is the one
+`POST /departments/classifier/rotate-secret` returned; the value below is a
+placeholder). During the 24 hours after a renewal the header has two `v1`
+values, so check each:
 
 ```python
-import hashlib, hmac
+import hashlib, hmac, time
 
 secret = b"mcls_example-signing-secret"
 header = request.headers["Messora-Signature"]          # t=1766395864,v1=…
-parts = dict(p.split("=", 1) for p in header.split(","))
-signed = parts["t"].encode() + b"." + request.body
-expected = hmac.new(secret, signed, hashlib.sha256).hexdigest()
-assert hmac.compare_digest(expected, parts["v1"])
+parts = [p.partition("=")[::2] for p in header.split(",")]
+t = next(v for k, v in parts if k == "t")
+assert abs(time.time() - int(t)) <= 300
+expected = hmac.new(secret, t.encode() + b"." + request.body, hashlib.sha256).hexdigest()
+assert any(hmac.compare_digest(expected, v) for k, v in parts if k == "v1")
 ```
 
 ## Transfers

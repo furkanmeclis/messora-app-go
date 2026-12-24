@@ -107,7 +107,7 @@ const apiKeys = {
             'Create and change departments, members and routing',
         'conversations.transfer': 'Transfer conversations between departments',
         'conversations.route':
-            'Answer the routing of a conversation (external classifier)',
+            'Answer the routing of a conversation (your own system)',
         'tickets.read': 'View tickets',
         'tickets.manage': 'Create and change tickets',
         templates: {

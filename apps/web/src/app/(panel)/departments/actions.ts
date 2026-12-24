@@ -200,7 +200,7 @@ export async function deleteDepartmentAction(
     return r;
 }
 
-/** Saves the external classifier. */
+/** Saves the settings of the company's own routing service. */
 export async function saveClassifierAction(
     body: Schemas['DepartmentClassifierInput'],
 ): Promise<ActionResult<Schemas['DepartmentClassifier']>> {
@@ -219,7 +219,7 @@ export async function saveClassifierAction(
     return r;
 }
 
-/** Rotates the classifier's signing secret (shown once). */
+/** Creates or renews the service's signing secret (shown once). */
 export async function rotateClassifierSecretAction(): Promise<
     ActionResult<Schemas['DepartmentClassifierSecretResponse']['data']>
 > {
@@ -233,7 +233,7 @@ export async function rotateClassifierSecretAction(): Promise<
     );
 }
 
-/** Sends a sample message to the classifier. */
+/** Sends a sample message to the service. */
 export async function testClassifierAction(
     body: Schemas['DepartmentClassifierTestInput'],
 ): Promise<ActionResult<Schemas['DepartmentClassifierTestResult']>> {
