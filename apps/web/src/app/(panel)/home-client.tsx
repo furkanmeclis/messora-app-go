@@ -50,11 +50,6 @@ const SECTIONS: OpsSection[] = [
     'pulse',
 ];
 
-const STATE_LABEL = {
-    connecting: 'overview.live.connecting',
-    disconnected: 'overview.live.disconnected',
-} as const;
-
 /**
  * The current time, starting from the server's so both render the same
  * waiting times, then ticking every 30 s.
@@ -314,17 +309,15 @@ export function HomeClient(props: HomeProps) {
                     )}
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                    {state !== 'connected' && (
+                    {/* Only a lost connection: the first second of
+                        connecting made the whole page jump. */}
+                    {state === 'disconnected' && (
                         <Badge
-                            variant={
-                                state === 'disconnected'
-                                    ? 'destructive'
-                                    : 'secondary'
-                            }
+                            variant="destructive"
                             aria-live="polite"
                             data-testid="realtime-state"
                         >
-                            {t(STATE_LABEL[state])}
+                            {t('overview.live.disconnected')}
                         </Badge>
                     )}
                     {(conversations || campaigns) && (

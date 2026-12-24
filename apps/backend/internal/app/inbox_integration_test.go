@@ -168,9 +168,9 @@ func TestInboxVisibility(t *testing.T) {
 	h.inbound("905550000002", "wamid.v2", "two", time.Now())
 	c1, c2 := h.conversationOf("905550000001"), h.conversationOf("905550000002")
 
-	// Agents cannot assign (conversations.assign); the owner can.
-	h.expect(h.do(call{method: "PUT", path: "/api/v1/conversations/" + c1 + "/assignment", token: agentA, body: map[string]any{"assignee_id": agentBID}}), 403, "FORBIDDEN")
-	r := h.do(call{method: "PUT", path: "/api/v1/conversations/" + c1 + "/assignment", token: owner, body: map[string]any{"assignee_id": agentBID}})
+	// An agent hands a conversation it sees to a colleague, whom it finds in
+	// the list of assignees with how much they have open.
+	r := h.do(call{method: "PUT", path: "/api/v1/conversations/" + c1 + "/assignment", token: agentA, body: map[string]any{"assignee_id": agentBID}})
 	h.expect(r, 200, "")
 	if a := r.data()["assignee"].(map[string]any); a["id"] != agentBID || a["name"] != "User agent" {
 		t.Fatalf("assignee %v", a)
@@ -186,6 +186,19 @@ func TestInboxVisibility(t *testing.T) {
 	}
 	if got := ids(h.conversations(agentA, "")); !slices.Equal(got, []string{c2}) {
 		t.Fatalf("agent A sees %v", got)
+	}
+	// Once it is somebody else's, the agent cannot take it back.
+	h.expect(h.do(call{method: "PUT", path: "/api/v1/conversations/" + c1 + "/assignment", token: agentA, body: map[string]any{"assignee_id": nil}}), 404, "NOT_FOUND")
+	people := h.do(call{method: "GET", path: "/api/v1/conversations/assignees", token: agentA})
+	h.expect(people, 200, "")
+	found := false
+	for _, x := range people.list() {
+		if u := x.(map[string]any); u["id"] == agentBID {
+			found = u["open"] == float64(1) && u["waiting"] == float64(1)
+		}
+	}
+	if !found {
+		t.Fatalf("assignees %s", people.raw)
 	}
 	// Filters cannot widen visibility.
 	if got := h.conversations(agentA, "?assignee="+agentBID); len(got) != 0 {
@@ -263,7 +276,7 @@ func TestInboxVisibility(t *testing.T) {
 	h.expect(r, 200, "")
 	ev := r.list()
 	if len(ev) != 2 || ev[0].(map[string]any)["kind"] != "unassigned" || ev[1].(map[string]any)["kind"] != "assigned" ||
-		ev[1].(map[string]any)["actor_name"] != "Ayşe Owner" || ev[1].(map[string]any)["assignee"].(map[string]any)["id"] != agentBID {
+		ev[1].(map[string]any)["actor_name"] != "User agent" || ev[1].(map[string]any)["assignee"].(map[string]any)["id"] != agentBID {
 		t.Fatalf("events %s", r.raw)
 	}
 	if h.count("SELECT count(*) FROM audit_logs WHERE action IN ('conversation.assigned', 'conversation.unassigned') AND entity_id = $1", c1) != 2 {
@@ -370,8 +383,8 @@ func TestInboxCloseAndReopen(t *testing.T) {
 	h.inbound(testCustomer, "wamid.o1", "Merhaba", time.Now())
 	id := h.conversationOf(testCustomer)
 
-	h.expect(h.do(call{method: "POST", path: "/api/v1/conversations/" + id + "/close", token: agent}), 403, "FORBIDDEN")
-	r := h.do(call{method: "POST", path: "/api/v1/conversations/" + id + "/close", token: owner})
+	// The agent who answered closes it.
+	r := h.do(call{method: "POST", path: "/api/v1/conversations/" + id + "/close", token: agent})
 	h.expect(r, 200, "")
 	if r.data()["status"] != "closed" || r.data()["closed_at"] == nil {
 		t.Fatalf("close %s", r.raw)
@@ -695,5 +708,52 @@ FROM c`
 		if p95 > 200*time.Millisecond {
 			t.Errorf("%s: p95 %v exceeds 200 ms", tc.who, p95)
 		}
+	}
+}
+
+// Who waits longest comes first, an answer ends the wait, and a campaign
+// neither moves a conversation nor hides what the customer asked.
+func TestInboxWaitingAndCampaigns(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.connect()
+	h.inbound("905550000001", "wamid.w1", "first question", time.Now().Add(-3*time.Hour))
+	h.inbound("905550000002", "wamid.w2", "second question", time.Now().Add(-2*time.Hour))
+	h.inbound("905550000001", "wamid.w3", "are you there?", time.Now().Add(-time.Hour))
+	c1, c2 := h.conversationOf("905550000001"), h.conversationOf("905550000002")
+	waiting := func() []string { return ids(h.conversations(owner, "?waiting=true")) }
+	if got := waiting(); !slices.Equal(got, []string{c1, c2}) {
+		t.Fatalf("waiting: %v, want %v", got, []string{c1, c2})
+	}
+	first := h.conversations(owner, "?waiting=true&limit=1")
+	since, err := time.Parse(time.RFC3339, first[0]["waiting_since"].(string))
+	if err != nil || time.Since(since) < 2*time.Hour+50*time.Minute {
+		t.Fatalf("waits since the first unanswered message: %v %v", first[0]["waiting_since"], err)
+	}
+
+	// A campaign to both customers and to somebody who never wrote.
+	tag := h.seedContacts(1, "+90555")
+	h.exec(`INSERT INTO contact_tags (contact_id, tag_id) SELECT contact_id, $1 FROM conversations ON CONFLICT DO NOTHING`, tag)
+	id := h.createCampaign(owner, tag, 50, nil)
+	h.expect(h.do(call{method: "POST", path: "/api/v1/campaigns/" + id + "/start", token: owner}), 200, "")
+	if st := h.runCampaign(id, time.Minute); st != "completed" {
+		t.Fatalf("status %s", st)
+	}
+	h.want(3, `SELECT count(*) FROM messages WHERE campaign_id = $1 AND status = 'sent'`, id)
+	if got := ids(h.conversations(owner, "")); !slices.Equal(got, []string{c1, c2}) {
+		t.Fatalf("after the campaign: %v", got)
+	}
+	if got := waiting(); !slices.Equal(got, []string{c1, c2}) {
+		t.Fatalf("still waiting: %v", got)
+	}
+
+	// Our answer ends the wait.
+	h.expect(h.do(call{method: "POST", path: "/api/v1/conversations/" + c1 + "/messages", token: owner, body: textBody("Yes!")}), 202, "")
+	if got := waiting(); !slices.Equal(got, []string{c2}) {
+		t.Fatalf("after the answer: %v", got)
+	}
+
+	// Numbers are found the way people write them.
+	if got := ids(h.conversations(owner, "?q=0555+000+00+02")); !slices.Equal(got, []string{c2}) {
+		t.Fatalf("by phone: %v", got)
 	}
 }

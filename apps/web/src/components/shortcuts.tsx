@@ -45,7 +45,12 @@ function pageShortcuts(): PageShortcut[] {
         const key = el.dataset.shortcut!.toLowerCase();
         if (seen.has(key) || !visible(el)) return;
         seen.add(key);
-        const label = (el.getAttribute('aria-label') ?? el.textContent ?? '')
+        const label = (
+            el.dataset.shortcutLabel ??
+            el.getAttribute('aria-label') ??
+            el.textContent ??
+            ''
+        )
             .replace(new RegExp(`\\s*${key}\\s*$`, 'i'), '')
             .trim();
         out.push({ key, label });
@@ -57,6 +62,7 @@ function pageShortcuts(): PageShortcut[] {
  * Keyboard shortcuts for the whole panel:
  *  - a single key clicks the visible element with that data-shortcut
  *    (Button's `shortcut` prop), e.g. N for "new" on every list page;
+ *    (data-shortcut-label names it where its text does not);
  *  - G then a letter opens a section;
  *  - / focuses the page's search field; ? lists everything.
  * Nothing fires while typing or with Ctrl/Cmd/Alt held (except ⌘K, handled

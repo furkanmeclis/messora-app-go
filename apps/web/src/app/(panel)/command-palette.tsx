@@ -60,7 +60,7 @@ import {
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Kbd } from '@/components/ui/kbd';
 import { useT } from '@/i18n/client';
-import type { MessageKey } from '@/i18n/translate';
+import type { MessageKey, Translate } from '@/i18n/translate';
 import { visibleNav } from '@/lib/navigation';
 import {
     contextActions,
@@ -124,6 +124,20 @@ const TYPE_ICONS: Record<SearchType, LucideIcon> = {
     support_tickets: LifeBuoy,
     help_articles: CircleQuestionMark,
 };
+
+/** A record's status in the reader's language. */
+function statusText(t: Translate, st: string): string {
+    if (st === 'open' || st === 'closed') return t(`inbox.filters.${st}`);
+    for (const key of [
+        `search.status.${st}`,
+        `campaigns.statuses.${st}`,
+        `templates.statuses.${st.toUpperCase()}`,
+    ]) {
+        const text = t(key as MessageKey);
+        if (text !== key) return text;
+    }
+    return st;
+}
 
 /** Tile colours: one hue per kind of thing, the same wherever it shows. */
 const TINT = {
@@ -506,8 +520,10 @@ export function CommandPalette({
                       },
                   },
               ];
-        add('actions', [
-            ...assistant,
+        const actions = [
+            // Without a query the assistant leads; what was typed looks for
+            // a page or a record first, so Enter must not ask the AI.
+            ...(q ? [] : assistant),
             ...server,
             ...client
                 .filter(
@@ -517,7 +533,9 @@ export function CommandPalette({
                         matchesQuery(q, c.payload.label, c.words),
                 )
                 .map(({ id, payload }) => ({ id, payload })),
-        ]);
+            ...(q ? assistant : []),
+        ];
+        if (!q) add('actions', actions);
 
         add(
             'pages',
@@ -560,6 +578,7 @@ export function CommandPalette({
                         },
                     })),
             );
+        if (q) add('actions', actions);
         return flatten(sections);
     }, [
         q,
@@ -900,11 +919,7 @@ export function CommandPalette({
                                             lockedLabel={t('search.locked')}
                                             moreLabel={t('search.context.more')}
                                             statusLabel={(st) =>
-                                                st === 'active' ||
-                                                st === 'inactive' ||
-                                                st === 'installed'
-                                                    ? t(`search.status.${st}`)
-                                                    : st
+                                                statusText(t, st)
                                             }
                                             onHover={() =>
                                                 dispatch({

@@ -7,6 +7,7 @@ import {
     useLayoutEffect,
     useRef,
     useState,
+    useSyncExternalStore,
     useTransition,
 } from 'react';
 import {
@@ -37,6 +38,7 @@ import {
     StickyNote,
     Video,
     X,
+    Zap,
 } from 'lucide-react';
 import { deliveryError } from '@/i18n/meta-terms';
 import { AdReferrals } from '@/components/ad-referrals';
@@ -89,6 +91,13 @@ import type { MessageKey, Translate } from '@/i18n/translate';
 import type { SampleContact } from '@/lib/templates';
 import { cn } from '@/lib/utils';
 import { isConsentReason } from '@/lib/consent';
+import { waited } from '@/lib/waiting';
+import {
+    draftedConversations,
+    onDrafts,
+    readDraft,
+    writeDraft,
+} from '@/lib/reply-drafts';
 import { fromPhone, importEnd, isEdited } from '@/lib/coexistence';
 import { contactAddress, contactLabel } from '@/lib/contact-label';
 import {
@@ -114,11 +123,14 @@ import type {
     QuickReply,
     Template,
 } from '@/lib/types';
-import type { ThreadData } from './page';
+import type { Assignee, ThreadData } from './page';
 import { useRealtimeEvents } from '@/components/realtime';
+import { useBackCloses } from '@/hooks/use-back-closes';
 import { shouldDropRow, type DropEvent } from '@/lib/inbox-departments';
 import { useInboxDepartments } from './departments-context';
 import { canTake, RoutingBadge, TakeButton } from './routing-badge';
+import { ConsentBadge } from '../contacts/consent-badges';
+import { ContactTags } from './contact-tags';
 import { ContactAvatar } from './contact-avatar';
 import { ConversationHeader } from './conversation-header';
 import { TicketPanel } from './ticket-panel';
@@ -143,8 +155,6 @@ import {
     replyAction,
     typingAction,
 } from './actions';
-
-type UserOption = { id: string; name: string };
 
 /** The translated name of a WhatsApp message type, or the type itself. */
 function kindLabel(t: Translate, type: string): string {
@@ -171,6 +181,26 @@ function inboxHref(query: string, extra: Record<string, string>): string {
     return s ? `/inbox?${s}` : '/inbox';
 }
 
+/** "Waiting 2 h", stronger after a day. */
+function WaitingFor({ since, now }: { since: string; now: number }) {
+    const t = useT();
+    const w = waited(since, now);
+    return (
+        <span
+            className={cn(
+                'ml-auto flex shrink-0 items-center gap-1 tabular-nums',
+                w.unit === 'minutes'
+                    ? ''
+                    : 'font-medium text-amber-700 dark:text-amber-400',
+            )}
+            data-testid="list-waiting-since"
+        >
+            <Clock aria-hidden className="size-3" />
+            {t(`inbox.list.waiting.${w.unit}`, { count: w.count })}
+        </span>
+    );
+}
+
 // ── List ───────────────────────────────────────────────────────────────────
 
 export function ConversationList({
@@ -179,6 +209,9 @@ export function ConversationList({
     query,
     filtered,
     selected,
+    waiting,
+    me,
+    now,
 }: {
     initial: Conversation[];
     initialCursor?: string;
@@ -186,8 +219,18 @@ export function ConversationList({
     /** Whether a filter or a search narrows the list. */
     filtered: boolean;
     selected?: string;
+    /** The list shows who waits for an answer, longest first. */
+    waiting: boolean;
+    me: string;
+    /** When the page was rendered. */
+    now: number;
 }) {
     const t = useT();
+    const drafts = useSyncExternalStore(
+        onDrafts,
+        () => draftedConversations(me),
+        () => '',
+    ).split(',');
     const timeLabel = useFormatTimeLabel();
     const [more, setMore] = useState<Conversation[]>([]);
     const [cursor, setCursor] = useState<string | undefined>(undefined);
@@ -246,9 +289,11 @@ export function ConversationList({
                     </EmptyMedia>
                     <EmptyTitle>
                         {t(
-                            filtered
-                                ? 'inbox.list.noMatch'
-                                : 'inbox.list.empty',
+                            waiting
+                                ? 'inbox.list.nobodyWaits'
+                                : filtered
+                                  ? 'inbox.list.noMatch'
+                                  : 'inbox.list.empty',
                         )}
                     </EmptyTitle>
                     {!filtered && (
@@ -265,10 +310,15 @@ export function ConversationList({
             </Empty>
         );
     }
+    // J and K open the next and the previous one.
+    const at = items.findIndex((c) => c.id === selected);
     return (
         <div className="min-h-0 flex-1 overflow-y-auto">
+            <p className="sr-only" role="status">
+                {t('inbox.list.shown', { count: items.length })}
+            </p>
             <ul data-testid="conversation-list">
-                {items.map((c) => {
+                {items.map((c, i) => {
                     const name = contactLabel(t, c.contact);
                     const last = c.last_message;
                     return (
@@ -279,6 +329,16 @@ export function ConversationList({
                                     c.id === selected ? 'true' : undefined
                                 }
                                 data-testid="conversation-item"
+                                {...(i === at + 1 && {
+                                    'data-shortcut': 'j',
+                                    'data-shortcut-label': t('inbox.list.next'),
+                                })}
+                                {...(i === at - 1 && {
+                                    'data-shortcut': 'k',
+                                    'data-shortcut-label': t(
+                                        'inbox.list.previous',
+                                    ),
+                                })}
                                 className={cn(
                                     'relative flex gap-3 border-b px-3 py-2.5 outline-none hover:bg-muted/60 focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
                                     c.unread_count > 0 && 'bg-primary/[0.04]',
@@ -328,8 +388,27 @@ export function ConversationList({
                                                     : 'text-muted-foreground',
                                             )}
                                         >
-                                            {last?.direction === 'outbound' && (
-                                                <CheckCheck className="size-3.5 shrink-0" />
+                                            {drafts.includes(c.id) &&
+                                            c.id !== selected ? (
+                                                <span
+                                                    className="shrink-0 font-medium text-destructive"
+                                                    data-testid="list-draft"
+                                                >
+                                                    {t('inbox.list.draft')}
+                                                </span>
+                                            ) : (
+                                                last?.direction ===
+                                                    'outbound' &&
+                                                last.status && (
+                                                    <span className="shrink-0">
+                                                        <Ticks
+                                                            status={
+                                                                last.status as InboxMessage['status']
+                                                            }
+                                                            testId={null}
+                                                        />
+                                                    </span>
+                                                )
                                             )}
                                             <span className="truncate">
                                                 {last
@@ -390,13 +469,37 @@ export function ConversationList({
                                         </span>
                                     </span>
                                     {(c.assignee ||
+                                        c.waiting_since ||
                                         canTake(departments, c)) && (
-                                        <span className="flex h-6 items-center truncate text-[11px] text-muted-foreground">
-                                            {c.assignee
-                                                ? t('inbox.list.assignedTo', {
-                                                      name: c.assignee.name,
-                                                  })
-                                                : t('inbox.filters.unassigned')}
+                                        <span className="flex h-6 items-center gap-2 text-[11px] text-muted-foreground">
+                                            <span className="truncate">
+                                                {c.assignee
+                                                    ? t(
+                                                          'inbox.list.assignedTo',
+                                                          {
+                                                              name:
+                                                                  c.assignee
+                                                                      .id === me
+                                                                      ? t(
+                                                                            'inbox.thread.me',
+                                                                        )
+                                                                      : c
+                                                                            .assignee
+                                                                            .name,
+                                                          },
+                                                      )
+                                                    : t(
+                                                          'inbox.filters.unassigned',
+                                                      )}
+                                            </span>
+                                            {c.waiting_since &&
+                                                c.owner_type !== 'ai' &&
+                                                !canTake(departments, c) && (
+                                                    <WaitingFor
+                                                        since={c.waiting_since}
+                                                        now={now}
+                                                    />
+                                                )}
                                         </span>
                                     )}
                                 </span>
@@ -425,7 +528,13 @@ export function ConversationList({
 
 // ── Thread ─────────────────────────────────────────────────────────────────
 
-function Ticks({ status }: { status: InboxMessage['status'] }) {
+function Ticks({
+    status,
+    testId = 'ticks',
+}: {
+    status: InboxMessage['status'];
+    testId?: string | null;
+}) {
     const t = useT();
     const label = t(`inbox.status.${status}`);
     const icon =
@@ -451,7 +560,12 @@ function Ticks({ status }: { status: InboxMessage['status'] }) {
             <HelpCircle className="size-3.5" />
         );
     return (
-        <span role="img" aria-label={label} title={label} data-testid="ticks">
+        <span
+            role="img"
+            aria-label={label}
+            title={label}
+            data-testid={testId ?? undefined}
+        >
             {icon}
         </span>
     );
@@ -627,7 +741,7 @@ function ReactionBadge({
 
 /** The classes of a bubble's hover actions (react, reply). */
 const HOVER_ACTION =
-    'size-7 shrink-0 rounded-full text-[#54656f] opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 dark:text-[#8696a0]';
+    'size-7 shrink-0 rounded-full text-[#54656f] opacity-0 pointer-coarse:opacity-70 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 dark:text-[#8696a0]';
 
 /**
  * The hover button that opens the quick reactions of a message; "+" opens
@@ -635,9 +749,11 @@ const HOVER_ACTION =
  */
 function ReactionPicker({
     own,
+    tabStop,
     onReact,
 }: {
     own?: string;
+    tabStop?: boolean;
     onReact: (emoji: string) => void;
 }) {
     const t = useT();
@@ -689,6 +805,8 @@ function ReactionPicker({
                     onPointerEnter={preloadEmojiPicker}
                     onFocus={preloadEmojiPicker}
                     data-testid="react"
+                    data-message-action="react"
+                    tabIndex={tabStop ? undefined : -1}
                 >
                     <SmilePlus className="size-4" />
                 </Button>
@@ -862,7 +980,13 @@ function QuotedBlock({
 }
 
 /** The hover button that quotes a message in the composer. */
-function ReplyButton({ onClick }: { onClick: () => void }) {
+function ReplyButton({
+    tabStop,
+    onClick,
+}: {
+    tabStop?: boolean;
+    onClick: () => void;
+}) {
     const t = useT();
     return (
         <Button
@@ -873,6 +997,8 @@ function ReplyButton({ onClick }: { onClick: () => void }) {
             title={t('inbox.quote.reply')}
             onClick={onClick}
             data-testid="quote-reply"
+            data-message-action="quote"
+            tabIndex={tabStop ? undefined : -1}
         >
             <ReplyIcon className="size-4" />
         </Button>
@@ -890,6 +1016,7 @@ function Bubble({
     quoted,
     onJump,
     highlighted,
+    tabStop,
 }: {
     conversationId: string;
     m: InboxMessage;
@@ -909,6 +1036,8 @@ function Bubble({
     onJump?: () => void;
     /** Briefly marks the message (the target of a quote that was clicked). */
     highlighted?: boolean;
+    /** Its buttons are in the Tab order (moveBetweenMessages). */
+    tabStop?: boolean;
 }) {
     const t = useT();
     const menu = useContextMenu(() =>
@@ -1000,6 +1129,17 @@ function Bubble({
                 )}
                 {...menu}
             >
+                {/* Side and colour say it to the eye only. */}
+                <span className="sr-only">
+                    {t('inbox.thread.sender', {
+                        name: !out
+                            ? contact
+                            : byAI
+                              ? t('inbox.ai.aiLabel')
+                              : t('inbox.quote.you'),
+                        time: formatDateTime(at),
+                    })}
+                </span>
                 <div className="relative min-w-0">
                     <div
                         className={cn(
@@ -1007,7 +1147,7 @@ function Bubble({
                             highlighted &&
                                 'ring-4 ring-sky-400/70 dark:ring-sky-500/60',
                             template
-                                ? 'w-[20rem] overflow-hidden'
+                                ? 'w-[20rem] max-w-full overflow-hidden'
                                 : 'space-y-1 px-2.5 py-1.5',
                             out
                                 ? 'rounded-tr-none bg-[#d9fdd3] text-[#111b21] dark:bg-[#005c4b] dark:text-[#e9edef]'
@@ -1068,7 +1208,7 @@ function Bubble({
                                             ? t('inbox.status.revoked')
                                             : m.placeholder
                                               ? t('inbox.status.viewInApp')
-                                              : `[${m.type}]`}
+                                              : `[${kindLabel(t, m.type)}]`}
                                     </p>
                                 )}
                                 {footer}
@@ -1086,11 +1226,14 @@ function Bubble({
                     >
                         {onReact && (
                             <ReactionPicker
+                                tabStop={tabStop}
                                 own={ownReaction(reactions)}
                                 onReact={onReact}
                             />
                         )}
-                        {onQuote && <ReplyButton onClick={onQuote} />}
+                        {onQuote && (
+                            <ReplyButton tabStop={tabStop} onClick={onQuote} />
+                        )}
                     </div>
                 )}
             </div>
@@ -1106,20 +1249,28 @@ export function Thread({
     selected,
     data,
     me,
+    meName,
     users,
+    readAll,
     canReply,
     canAssign,
     canNote,
     backHref,
+    focus,
 }: {
     selected?: string;
     data: ThreadData | null;
     me: string;
-    users: UserOption[];
+    meName: string;
+    users: Assignee[];
+    /** Sees every conversation, not only their own and nobody's. */
+    readAll: boolean;
     canReply: boolean;
     canAssign: boolean;
     canNote: boolean;
     backHref: string;
+    /** The message a search result leads to. */
+    focus?: string;
 }) {
     const t = useT();
     if (!selected || !data) {
@@ -1147,11 +1298,14 @@ export function Thread({
         <OpenThread
             data={data}
             me={me}
+            meName={meName}
             users={users}
+            readAll={readAll}
             canReply={canReply}
             canAssign={canAssign}
             canNote={canNote}
             backHref={backHref}
+            focus={focus}
         />
     );
 }
@@ -1163,23 +1317,32 @@ type PanelTab = 'customer' | 'activity' | 'tickets';
 function OpenThread({
     data,
     me,
+    meName,
     users,
+    readAll,
     canReply,
     canAssign,
     canNote,
     backHref,
+    focus,
 }: {
     data: ThreadData;
     me: string;
-    users: UserOption[];
+    meName: string;
+    users: Assignee[];
+    /** Sees every conversation, not only their own and nobody's. */
+    readAll: boolean;
     canReply: boolean;
     canAssign: boolean;
     canNote: boolean;
     backHref: string;
+    /** The message a search result leads to. */
+    focus?: string;
 }) {
     const t = useT();
     const [dock, setDock] = useState(docked);
     const [sheet, setSheet] = useState(false);
+    useBackCloses(sheet, () => setSheet(false));
     const [tab, setTab] = useState<PanelTab>('customer');
     const show = (next?: PanelTab) => {
         if (next) setTab(next);
@@ -1201,8 +1364,10 @@ function OpenThread({
             <ThreadMain
                 data={data}
                 me={me}
+                meName={meName}
                 users={users}
                 canReply={canReply}
+                focus={focus}
                 header={
                     <ConversationHeader
                         c={data.conversation}
@@ -1214,6 +1379,7 @@ function OpenThread({
                         }
                         me={me}
                         users={users}
+                        readAll={readAll}
                         canReply={canReply}
                         canAssign={canAssign}
                         backHref={backHref}
@@ -1248,14 +1414,18 @@ function OpenThread({
 function ThreadMain({
     data,
     me,
+    meName,
     users,
     canReply,
+    focus,
     header,
 }: {
     data: ThreadData;
     me: string;
-    users: UserOption[];
+    meName: string;
+    users: Assignee[];
     canReply: boolean;
+    focus?: string;
     header: React.ReactNode;
 }) {
     const t = useT();
@@ -1270,6 +1440,7 @@ function ThreadMain({
     const topSentinel = useRef<HTMLDivElement>(null);
     const anchor = useRef<{ height: number; top: number } | null>(null);
     const nearBottom = useRef(true);
+    const seenNewest = useRef('');
     const [unseen, setUnseen] = useState(false);
     const [today] = useState(() => Date.now());
     // Our reactions not yet in the loaded history, by message id ('' =
@@ -1330,7 +1501,6 @@ function ThreadMain({
         });
     }, [data.messages]);
 
-    const meName = users.find((u) => u.id === me)?.name;
     const reactionsOf = (m: InboxMessage): MessageReaction[] => {
         const base = m.reactions ?? [];
         const p = ownPending[m.id];
@@ -1341,7 +1511,7 @@ function ThreadMain({
             {
                 type: 'member',
                 member_id: me,
-                ...(meName ? { name: meName } : {}),
+                name: meName,
             },
             new Date().toISOString(),
         );
@@ -1359,6 +1529,7 @@ function ThreadMain({
             });
         });
     };
+    const lastUsable = messages.findLast((m) => canQuote(m, c.window_open))?.id;
     const contactName = contactLabel(t, c.contact);
     const loadedByWamid = byWamid(messages);
 
@@ -1402,8 +1573,12 @@ function ThreadMain({
     const goToQuoted = async (wamid: string) => {
         const target = loadedByWamid.get(wamid);
         if (target) return reveal(target.id);
-        if (seeking || pending || missing.has(wamid)) return;
-        setSeeking(wamid);
+        if (missing.has(wamid)) return;
+        await seek(wamid, (m) => m.wamid === wamid);
+    };
+    const seek = async (wanted: string, is: (m: InboxMessage) => boolean) => {
+        if (seeking || pending) return;
+        setSeeking(wanted);
         try {
             let cursor = next;
             const found: InboxMessage[] = [];
@@ -1412,7 +1587,7 @@ function ThreadMain({
                 const r = await olderMessagesAction(c.id, cursor);
                 if (!notify(r)) return;
                 found.push(...r.data.items);
-                hit = r.data.items.find((m) => m.wamid === wamid);
+                hit = r.data.items.find(is);
                 cursor = r.data.next;
             }
             if (found.length > 0) {
@@ -1424,11 +1599,20 @@ function ThreadMain({
                 setLoadedOlder(true);
             }
             if (hit) jumpTo.current = hit.id;
-            else setMissing((s) => new Set(s).add(wamid));
+            else setMissing((s) => new Set(s).add(wanted));
         } finally {
             setSeeking(null);
         }
     };
+
+    // A search result leads to its message, not to the end of the chat.
+    useEffect(() => {
+        if (!focus) return;
+        nearBottom.current = false;
+        if (messages.some((m) => m.id === focus)) reveal(focus);
+        else void seek(focus, (m) => m.id === focus);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- once per link
+    }, [focus]);
 
     // A quoted message found in older pages: go to it once it is rendered.
     useEffect(() => {
@@ -1469,9 +1653,29 @@ function ThreadMain({
     // A new message: follow it when the reader is at the bottom, otherwise
     // offer a jump instead of moving the text they are reading.
     useEffect(() => {
-        if (nearBottom.current) toBottom();
+        // What we just sent is followed too: nobody calls that "new".
+        const mine = data.messages[0]?.direction === 'outbound';
+        const sent = newest !== seenNewest.current && mine;
+        seenNewest.current = newest;
+        if (nearBottom.current || sent) toBottom();
         else setUnseen(true);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- the newest message decides
     }, [newest, newestNote]);
+
+    // A photo or a preview that loads later makes the thread longer: stay at
+    // the end when the reader is there.
+    const list = useRef<HTMLOListElement>(null);
+    useEffect(() => {
+        const el = list.current;
+        if (!el) return;
+        const ro = new ResizeObserver(() => {
+            if (nearBottom.current && !anchor.current) toBottom();
+        });
+        ro.observe(el);
+        // The reply box growing (or a phone's keyboard) makes it shorter.
+        if (scroller.current) ro.observe(scroller.current);
+        return () => ro.disconnect();
+    }, []);
 
     const loadOlder = () => {
         const el = scroller.current;
@@ -1564,9 +1768,11 @@ function ThreadMain({
                         </div>
                     )}
                     <ol
+                        ref={list}
                         className="mx-auto max-w-3xl space-y-1.5"
                         aria-live="polite"
                         data-testid="thread"
+                        onKeyDown={moveBetweenMessages}
                     >
                         {entries.map((e, i) => {
                             const prev = entries[i - 1];
@@ -1605,6 +1811,7 @@ function ThreadMain({
                                                 if (w) void goToQuoted(w);
                                             }}
                                             highlighted={highlight === e.m.id}
+                                            tabStop={e.m.id === lastUsable}
                                         />
                                     ) : (
                                         <NoteBubble n={e.n} />
@@ -1631,7 +1838,9 @@ function ThreadMain({
                         c={c}
                         templates={data.templates}
                         quickReplies={data.quickReplies}
-                        agentName={meName ?? ''}
+                        me={me}
+                        colleagues={users.filter((u) => u.id !== me)}
+                        agentName={meName}
                         contact={sampleOf(data)}
                         contactName={contactName}
                         quote={activeQuote}
@@ -1645,6 +1854,28 @@ function ThreadMain({
             </div>
         </div>
     );
+}
+
+/**
+ * Arrow up and down go from a message's button to the same button of the
+ * message before or after: only the newest message's buttons are Tab stops,
+ * so the reply box is not dozens of presses away.
+ */
+function moveBetweenMessages(e: React.KeyboardEvent<HTMLElement>) {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    const from = (e.target as HTMLElement).closest<HTMLElement>(
+        '[data-message-action]',
+    );
+    if (!from) return;
+    const all = [
+        ...e.currentTarget.querySelectorAll<HTMLElement>(
+            `[data-message-action="${from.dataset.messageAction}"]`,
+        ),
+    ];
+    const to = all[all.indexOf(from) + (e.key === 'ArrowUp' ? -1 : 1)];
+    if (!to) return;
+    e.preventDefault();
+    to.focus();
 }
 
 function MessageWithDay({
@@ -1661,7 +1892,7 @@ function MessageWithDay({
     return (
         <>
             {day && (
-                <li className="flex justify-center py-1" aria-hidden>
+                <li className="flex justify-center py-1">
                     <span className="rounded-md bg-white/90 px-2.5 py-0.5 text-[11px] font-medium text-[#54656f] shadow-sm dark:bg-[#182229] dark:text-[#8696a0]">
                         {day}
                     </span>
@@ -1793,6 +2024,8 @@ function ReplyBox({
     c,
     templates,
     quickReplies,
+    me,
+    colleagues,
     agentName,
     contact,
     contactName,
@@ -1803,6 +2036,9 @@ function ReplyBox({
     templates: Template[];
     /** The team's quick replies, offered after typing "/". */
     quickReplies: QuickReply[];
+    me: string;
+    /** Who a note can mention. */
+    colleagues: Assignee[];
     /** The signed-in member's name ({{agent.name}}). */
     agentName: string;
     contact: SampleContact;
@@ -1813,7 +2049,18 @@ function ReplyBox({
 }) {
     const t = useT();
     const [mode, setMode] = useState(c.window_open ? 'text' : 'template');
-    const [text, setText] = useState('');
+    // What was written and not sent stays with the conversation. The server
+    // does not know it, so it is read after the first render.
+    const [text, setTextState] = useState('');
+    const setText = (v: string) => {
+        setTextState(v);
+        writeDraft(me, c.id, v);
+    };
+    useEffect(() => {
+        const kept = readDraft(me, c.id);
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- the tab's storage is not there while rendering on the server
+        if (kept) setTextState((v) => v || kept);
+    }, [me, c.id]);
     const textarea = useRef<HTMLTextAreaElement>(null);
     // The caret before the emoji picker took the focus.
     const caret = useRef<{ start: number; end: number } | null>(null);
@@ -1846,15 +2093,21 @@ function ReplyBox({
     const [uploading, setUploading] = useState(false);
 
     // "/hou" in an empty box offers the team's quick replies.
-    const slash = file || asset ? null : slashQuery(text);
+    const [quickAsked, setQuickAsked] = useState(false);
+    const slash = slashQuery(text);
     const quickMatches =
-        slash !== null && quickReplies.length > 0
-            ? matchQuickReplies(quickReplies, slash)
-            : [];
+        quickReplies.length === 0
+            ? []
+            : quickAsked
+              ? quickReplies
+              : slash !== null
+                ? matchQuickReplies(quickReplies, slash)
+                : [];
     const [quickIndex, setQuickIndex] = useState(0);
     const [quickDismissed, setQuickDismissed] = useState<string | null>(null);
     const quickOpen =
-        slash !== null && quickReplies.length > 0 && quickDismissed !== text;
+        quickAsked ||
+        (slash !== null && quickReplies.length > 0 && quickDismissed !== text);
     const quickActive = Math.min(
         quickIndex,
         Math.max(0, quickMatches.length - 1),
@@ -1865,14 +2118,21 @@ function ReplyBox({
             c.contact.name || c.contact.profile_name || '',
             agentName,
         );
-        if (r.media_asset_id && body.length > 1024) {
+        // A caption is shorter than a message. A file already attached stays.
+        const attached = !!file || !!asset;
+        const caption = attached || !!r.media_asset_id;
+        if (caption && body.length > 1024) {
             toast.warning(t('quickReplies.truncated'));
         }
-        setText(r.media_asset_id ? body.slice(0, 1024) : body);
+        // Chosen with the button, it goes after what is already written.
+        const before =
+            quickAsked && slash === null && text ? `${text.trimEnd()} ` : '';
+        setText((before + body).slice(0, caption ? 1024 : 4096));
+        setQuickAsked(false);
         setQuickIndex(0);
         caret.current = null;
         requestAnimationFrame(() => textarea.current?.focus());
-        if (r.media_asset_id) {
+        if (r.media_asset_id && !attached) {
             void getAssetAction(r.media_asset_id).then((res) => {
                 if (notify(res)) {
                     setAsset(res.data);
@@ -1923,6 +2183,15 @@ function ReplyBox({
             }
         });
     const sendText = async () => {
+        // "/refund" is a quick reply being chosen, not a message.
+        const chosen = quickOpen ? quickMatches[quickActive] : undefined;
+        if (chosen && !quickAsked) return chooseQuick(chosen);
+        // "Hello {{first_name}}" must not reach a customer.
+        const blank = /\{\{[^{}]*\}\}/.exec(text)?.[0];
+        if (blank) {
+            toast.error(t('inbox.reply.unfilled', { field: blank }));
+            return;
+        }
         if (asset) {
             send({
                 type: asset.kind,
@@ -1985,7 +2254,7 @@ function ReplyBox({
                 </TabsTrigger>
             </TabsList>
             <TabsContent value="note">
-                <NoteComposer c={c} />
+                <NoteComposer c={c} colleagues={colleagues} />
             </TabsContent>
             <TabsContent value="text" className="space-y-2">
                 {quoted && c.window_open && (
@@ -2038,6 +2307,9 @@ function ReplyBox({
                                     ]}
                                     accept={ATTACH_ACCEPT}
                                     testId="attach-picker"
+                                    // A customer's invoice is no material
+                                    // for the whole team.
+                                    saveByDefault={false}
                                     onFile={(f) => {
                                         setFile(f);
                                         setAsset(null);
@@ -2061,10 +2333,31 @@ function ReplyBox({
                                     el.setSelectionRange(at.start, at.end);
                             }}
                         />
+                        {quickReplies.length > 0 && (
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label={t('quickReplies.pickerLabel')}
+                                title={t('quickReplies.pickerLabel')}
+                                aria-pressed={quickAsked}
+                                // The box keeps the focus.
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => {
+                                    setQuickAsked((v) => !v);
+                                    setQuickIndex(0);
+                                    textarea.current?.focus();
+                                }}
+                                data-testid="composer-quick-replies"
+                            >
+                                <Zap />
+                            </Button>
+                        )}
                         <div className="relative flex-1 space-y-1">
                             {quickOpen && (
                                 <div
                                     role="listbox"
+                                    id="quick-replies"
                                     aria-label={t('quickReplies.pickerLabel')}
                                     data-testid="quick-reply-picker"
                                     className="absolute right-0 bottom-full left-0 z-20 mb-1 max-h-60 overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
@@ -2076,10 +2369,12 @@ function ReplyBox({
                                             })}
                                         </p>
                                     ) : (
-                                        quickMatches.slice(0, 8).map((r, i) => (
+                                        quickMatches.map((r, i) => (
                                             <button
                                                 key={r.id}
                                                 type="button"
+                                                tabIndex={-1}
+                                                id={`quick-reply-${i}`}
                                                 role="option"
                                                 aria-selected={
                                                     i === quickActive
@@ -2136,6 +2431,17 @@ function ReplyBox({
                             )}
                             <Textarea
                                 id="reply"
+                                data-shortcut="r"
+                                data-shortcut-label={t('inbox.reply.label')}
+                                aria-autocomplete="list"
+                                aria-controls={
+                                    quickOpen ? 'quick-replies' : undefined
+                                }
+                                aria-activedescendant={
+                                    quickOpen && quickMatches.length > 0
+                                        ? `quick-reply-${quickActive}`
+                                        : undefined
+                                }
                                 ref={textarea}
                                 value={text}
                                 maxLength={file || asset ? 1024 : 4096}
@@ -2148,6 +2454,7 @@ function ReplyBox({
                                 }
                                 onChange={(e) => {
                                     setText(e.target.value);
+                                    setQuickAsked(false);
                                     caret.current = null;
                                     if (e.target.value) signalTyping();
                                 }}
@@ -2162,10 +2469,7 @@ function ReplyBox({
                                 }}
                                 onKeyDown={(e) => {
                                     if (quickOpen && quickMatches.length > 0) {
-                                        const shown = Math.min(
-                                            quickMatches.length,
-                                            8,
-                                        );
+                                        const shown = quickMatches.length;
                                         if (e.key === 'ArrowDown') {
                                             e.preventDefault();
                                             setQuickIndex(
@@ -2182,10 +2486,9 @@ function ReplyBox({
                                             return;
                                         }
                                         if (
-                                            (e.key === 'Enter' &&
-                                                !e.ctrlKey &&
-                                                !e.metaKey) ||
-                                            e.key === 'Tab'
+                                            e.key === 'Enter' &&
+                                            !e.ctrlKey &&
+                                            !e.metaKey
                                         ) {
                                             e.preventDefault();
                                             const r = quickMatches[quickActive];
@@ -2195,6 +2498,7 @@ function ReplyBox({
                                     }
                                     if (e.key === 'Escape' && quickOpen) {
                                         e.preventDefault();
+                                        setQuickAsked(false);
                                         setQuickDismissed(text);
                                         return;
                                     }
@@ -2204,12 +2508,21 @@ function ReplyBox({
                                         onClearQuote();
                                         return;
                                     }
+                                    // Enter sends and Shift+Enter starts a
+                                    // line, as in WhatsApp; a phone's Enter
+                                    // key starts a line.
                                     if (
                                         e.key === 'Enter' &&
-                                        (e.ctrlKey || e.metaKey)
+                                        !e.shiftKey &&
+                                        !e.nativeEvent.isComposing &&
+                                        (e.ctrlKey ||
+                                            e.metaKey ||
+                                            window.matchMedia('(pointer: fine)')
+                                                .matches)
                                     ) {
                                         e.preventDefault();
-                                        sendText();
+                                        if (!pending && !uploading)
+                                            void sendText();
                                     }
                                 }}
                             />
@@ -2218,6 +2531,7 @@ function ReplyBox({
                             type="submit"
                             size="icon"
                             aria-label={t('inbox.reply.send')}
+                            title={t('inbox.reply.sendHint')}
                             disabled={
                                 pending ||
                                 uploading ||
@@ -2339,9 +2653,12 @@ function CustomerDetails({
                         {t('inbox.thread.optedOut')}
                     </Badge>
                 ) : (
-                    <Badge variant="secondary">
-                        {t('inbox.panel.subscribed')}
-                    </Badge>
+                    contact && (
+                        <ConsentBadge
+                            category="marketing"
+                            status={contact.consent.marketing.status}
+                        />
+                    )
                 )}
                 {contact && (
                     <Button asChild size="sm" variant="outline">
@@ -2355,19 +2672,13 @@ function CustomerDetails({
             {contact?.referrals && contact.referrals.length > 0 && (
                 <AdReferrals referrals={contact.referrals} limit={2} />
             )}
-            {contact && contact.tags.length > 0 && (
-                <section className="space-y-1.5">
-                    <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                        {t('inbox.panel.tags')}
-                    </h3>
-                    <div className="flex flex-wrap gap-1">
-                        {contact.tags.map((tag) => (
-                            <Badge key={tag.id} variant="outline">
-                                {tag.name}
-                            </Badge>
-                        ))}
-                    </div>
-                </section>
+            {contact && (canNote || contact.tags.length > 0) && (
+                <ContactTags
+                    key={contact.id}
+                    contactId={contact.id}
+                    tags={contact.tags}
+                    canEdit={canNote}
+                />
             )}
             {contact && (
                 <section className="space-y-2">

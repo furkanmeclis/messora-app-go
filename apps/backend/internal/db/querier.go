@@ -1456,6 +1456,10 @@ type Querier interface {
 	ListApprovalPolicies(ctx context.Context, actionType *string) ([]ApprovalPolicy, error)
 	// Newest first, keyset on (created_at, id); status and requester narrow it.
 	ListApprovalRequests(ctx context.Context, arg ListApprovalRequestsParams) ([]ApprovalRequest, error)
+	// Who a conversation can be given to: active members who can read
+	// conversations, their status and their open conversations (and how many of
+	// those wait for an answer).
+	ListAssignees(ctx context.Context) ([]ListAssigneesRow, error)
 	// A thread's turns in order (the newest @page_size).
 	ListAssistantMessages(ctx context.Context, arg ListAssistantMessagesParams) ([]AssistantMessage, error)
 	// The member's threads, most recently used first (keyset on updated_at, id).
@@ -1870,6 +1874,9 @@ type Querier interface {
 	// connected with the tenant's own app. A Tech Provider WABA is accepted
 	// only at the platform address (a WABA never receives events in two places).
 	ListWABAIDs(ctx context.Context) ([]string, error)
+	// ListConversations, only those waiting for an answer (open, the last message
+	// is the customer's), longest wait first. Same columns, same filters.
+	ListWaitingConversations(ctx context.Context, arg ListWaitingConversationsParams) ([]ListWaitingConversationsRow, error)
 	// The next settled webhooks received until @until, oldest first.
 	ListWebhookBodies(ctx context.Context, arg ListWebhookBodiesParams) ([]ListWebhookBodiesRow, error)
 	ListWebhookDeliveries(ctx context.Context, arg ListWebhookDeliveriesParams) ([]ListWebhookDeliveriesRow, error)
@@ -2078,6 +2085,8 @@ type Querier interface {
 	// the customer. Campaign messages count as ours only with
 	// @include_campaigns; for outbound the customer must have written before.
 	// A message written on the phone, or imported, starts nothing.
+	// A campaign message does not move its conversation (RecordCampaignMessage),
+	// so its own time counts.
 	NoReplyCandidates(ctx context.Context, arg NoReplyCandidatesParams) ([]NoReplyCandidatesRow, error)
 	// A reconnect of an account that is not disconnected: a disconnect from
 	// before it may still arrive.
@@ -2315,6 +2324,11 @@ type Querier interface {
 	// through the contact's messages, which are indexed.
 	RecipientRepeated(ctx context.Context, arg RecipientRepeatedParams) (bool, error)
 	RecomputeCampaignCounters(ctx context.Context, campaignID uuid.UUID) (bool, error)
+	// A campaign message in its thread. It never moves an existing conversation:
+	// a customer waiting for an answer would lose their place (and their
+	// question in the list) to our own advertising. A thread it starts is
+	// listed once the customer answers (ListConversations).
+	RecordCampaignMessage(ctx context.Context, arg RecordCampaignMessageParams) error
 	// Which rows of a table a merge moved off from_id (the dropped contact or
 	// a folded conversation).
 	RecordContactMergeMove(ctx context.Context, arg RecordContactMergeMoveParams) error

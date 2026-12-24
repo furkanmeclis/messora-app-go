@@ -152,18 +152,22 @@ export async function api<T>(
         // A server render must not fail (React #441 in production: "An
         // error occurred in the Server Components render") because a
         // burst of renders briefly used up the session's request budget.
-        // A read that would be allowed again within two seconds is retried
-        // once; anything longer (or any write) reaches the caller as 429.
-        const wait = Number(res.headers.get('retry-after'));
-        if (
-            res.status === 429 &&
-            (o.method ?? 'GET') === 'GET' &&
-            Number.isFinite(wait) &&
-            wait > 0 &&
-            wait <= 2
-        ) {
+        // A read that would be allowed again within two seconds is tried
+        // again. The reads of one page share the budget as it refills, so
+        // one more try is not enough for all of them: each waits a little
+        // longer, and not at the same moment as the others. Anything
+        // longer (or any write) reaches the caller as 429.
+        for (let tries = 1; tries <= 4; tries++) {
+            const wait = Number(res.headers.get('retry-after'));
+            if (
+                res.status !== 429 ||
+                (o.method ?? 'GET') !== 'GET' ||
+                !(wait > 0 && wait <= 2)
+            )
+                break;
             await res.body?.cancel();
-            await new Promise((r) => setTimeout(r, wait * 1000));
+            const ms = wait * 1000 * tries * (0.5 + Math.random() / 2);
+            await new Promise((r) => setTimeout(r, ms));
             res = await send();
         }
     } catch {

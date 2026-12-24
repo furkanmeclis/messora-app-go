@@ -1391,7 +1391,7 @@ ON CONFLICT (contact_id, phone_number_id) DO UPDATE SET
     last_message_at = greatest(conversations.last_message_at, excluded.last_message_at),
     last_inbound_at = greatest(conversations.last_inbound_at, excluded.last_inbound_at),
     updated_at      = now()
-RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at
+RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since
 `
 
 type UpsertHistoryConversationParams struct {
@@ -1447,6 +1447,7 @@ func (q *Queries) UpsertHistoryConversation(ctx context.Context, arg UpsertHisto
 		&i.RoutedAt,
 		&i.RoutingResumedAt,
 		&i.WindowWarnedAt,
+		&i.WaitingSince,
 	)
 	return i, err
 }

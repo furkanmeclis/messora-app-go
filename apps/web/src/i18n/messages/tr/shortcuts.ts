@@ -10,6 +10,7 @@ const shortcuts: Messages['shortcuts'] = {
     help: 'Bu listeyi göster',
     focusSearch: 'Bu sayfada ara',
     then: 'sonra',
+    skip: 'İçeriğe geç',
     none: 'Bu sayfanın kendine ait kısayolu yok.',
     hint: 'Klavye kısayolları için ? tuşuna basın',
 };

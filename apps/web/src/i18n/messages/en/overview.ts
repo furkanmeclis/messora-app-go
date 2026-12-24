@@ -43,8 +43,7 @@ const overview = {
             evening: 'Good evening, {name}',
         },
         heading: {
-            waiting:
-                '{greeting}. {count} thing is waiting for you|{greeting}. {count} things are waiting for you',
+            waiting: '{greeting}. Some things are waiting for you',
             calm: '{greeting}. Nothing is waiting for you',
         },
         list: {
@@ -54,7 +53,7 @@ const overview = {
             dismiss: 'Hide',
         },
         figures: {
-            firstResponse: 'First response time',
+            firstResponse: 'First response',
             campaignSent: 'Campaign messages',
             readRate: 'Campaign read rate',
             aiOnly: 'Answered by the AI alone',
@@ -101,7 +100,7 @@ const overview = {
             day: 'Date',
         },
         cards: {
-            sending: 'Sending now',
+            sending: 'Current campaigns',
             news: 'News from Meta',
             newsEmpty: 'No news from Meta in the last 7 days.',
             times: '{count} time|{count} times',
@@ -109,8 +108,9 @@ const overview = {
         },
         rows: {
             people: '{count} customer is waiting for a person|{count} customers are waiting for a person',
-            unassigned:
-                '{count} conversation has nobody assigned|{count} conversations have nobody assigned',
+            waiting:
+                '{count} customer is waiting for a reply|{count} customers are waiting for a reply',
+            unassignedOf: '{count} not assigned to anyone',
             longest: 'The longest has waited {age}',
             accountStatus: {
                 error: 'WhatsApp account “{name}” is in error',

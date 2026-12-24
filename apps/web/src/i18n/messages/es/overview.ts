@@ -45,8 +45,7 @@ const overview: Messages['overview'] = {
             evening: 'Buenas noches, {name}',
         },
         heading: {
-            waiting:
-                '{greeting}. Tiene {count} asunto pendiente|{greeting}. Tiene {count} asuntos pendientes',
+            waiting: '{greeting}, hay asuntos pendientes',
             calm: '{greeting}. No tiene nada pendiente',
         },
         list: {
@@ -57,9 +56,9 @@ const overview: Messages['overview'] = {
             dismiss: 'Ocultar',
         },
         figures: {
-            firstResponse: 'Tiempo de primera respuesta',
+            firstResponse: 'Primera respuesta',
             campaignSent: 'Mensajes de campaña',
-            readRate: 'Tasa de lectura de campañas',
+            readRate: 'Lectura de campañas',
             aiOnly: 'Respondidas solo por la IA',
             closed: 'Conversaciones cerradas',
             points: '{points} pts',
@@ -104,7 +103,7 @@ const overview: Messages['overview'] = {
             day: 'Fecha',
         },
         cards: {
-            sending: 'Enviándose ahora',
+            sending: 'Campañas actuales',
             news: 'Novedades de Meta',
             newsEmpty: 'Sin novedades de Meta en los últimos 7 días.',
             times: '{count} vez|{count} veces',
@@ -112,8 +111,9 @@ const overview: Messages['overview'] = {
         },
         rows: {
             people: '{count} cliente espera a una persona|{count} clientes esperan a una persona',
-            unassigned:
-                '{count} conversación no está asignada a nadie|{count} conversaciones no están asignadas a nadie',
+            waiting:
+                '{count} cliente espera respuesta|{count} clientes esperan respuesta',
+            unassignedOf: '{count} sin asignar',
             longest: 'Quien más espera lleva {age}',
             accountStatus: {
                 error: 'La cuenta de WhatsApp «{name}» tiene un error',

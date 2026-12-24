@@ -24,7 +24,9 @@ function DepartmentChannel({ id }: { id: string }) {
  * reach the inbox channels.
  */
 export function InboxRealtime({ selected }: { selected?: string }) {
-    const refresh = useDebouncedRefresh();
+    // A busy inbox changes all the time; every refresh reads the list and
+    // the open chat again.
+    const refresh = useDebouncedRefresh(500, 2500);
     const own = selected ? `conversation:${selected}` : undefined;
     useRealtimeChannel(own);
     useRealtimeEvents((channel, e) => {

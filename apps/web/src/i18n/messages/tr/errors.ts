@@ -75,6 +75,18 @@ const errors: Messages['errors'] = {
     PLATFORM_ADMIN_EXISTS: 'Bu hesap zaten platform yöneticisi.',
     PLATFORM_ADMIN_NO_ACCOUNT:
         'Bu adresi kullanan bir hesap yok. Kişi önce kayıt olur, sonra onu buradan eklersiniz.',
+    CONTACT_OPTED_OUT:
+        'Bu kişi bu tür mesajları almak istemediğini bildirdi; mesaj gönderilemez.',
+    MARKETING_STOPPED:
+        'Müşteri, işletmenizin pazarlama mesajlarını WhatsApp’ta durdurdu.',
+    CONTACT_UNDELIVERABLE:
+        'Meta bu numaraya mesaj iletemedi. Müşteri yeniden yazana kadar mesaj gönderilmez.',
+    OPT_OUT_REQUESTED:
+        'Müşteri mesaj almak istemediğini yazdı. Önce bu isteği onaylayın ya da kaldırın.',
+    CONSENT_UNKNOWN:
+        'İzin ayarlarınız, izin durumu bilinmeyen kişilere pazarlama mesajı gönderilmesine izin vermiyor.',
+    BLOCKED_BY_CONSENT:
+        'Kişinin izin durumu bu mesajın gönderilmesine izin vermiyor.',
     RATE_LIMITED: 'Çok fazla istek. Biraz bekleyip tekrar deneyin.',
     RECIPIENT_OPTED_OUT: 'Alıcı bu müşterinin mesajlarını almayı reddetti.',
     REAUTH_REQUIRED: 'Devam etmek için şifrenizi doğrulayın.',

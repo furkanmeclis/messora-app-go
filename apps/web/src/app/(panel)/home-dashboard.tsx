@@ -367,7 +367,7 @@ export function FigureStrip(q: CardQuery) {
                         <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
                             <Icon aria-hidden className="size-3.5 shrink-0" />
                             <span
-                                className="truncate"
+                                className="line-clamp-2 leading-tight"
                                 title={t(FIGURE_LABEL[f.key])}
                             >
                                 {t(FIGURE_LABEL[f.key])}
@@ -724,6 +724,8 @@ export function NumbersCard(q: CardQuery) {
                     : `var(--series-${i + 1})`,
         }));
     const colour = new Map(ring.map((s) => [s.id, s.fill]));
+    // One number is no breakdown: the figures above say it all.
+    if (card.state === 'ready' && slices.length === 1) return null;
     return (
         <Panel
             icon={ChartPie}
@@ -861,6 +863,8 @@ export function CampaignsCard(q: CardQuery) {
             icon={Megaphone}
             title={t('overview.home.dashboard.campaigns')}
             testId="home-campaigns"
+            // Fills the row when the card by number is left out.
+            className="@5xl:[&:nth-child(4)]:col-span-2"
             card={waitingFor(card)}
             empty={!rows.length}
         >

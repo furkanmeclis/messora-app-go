@@ -87,6 +87,18 @@ func TestFilterParams(t *testing.T) {
 	}
 }
 
+func TestPhoneQuery(t *testing.T) {
+	for in, want := range map[string]string{
+		"0532 411 28 78": "%5324112878%", "+90 (532) 411": "%90532411%", "2878": "%2878%",
+		"ayse": "", "12": "", "Ali 2878": "",
+	} {
+		got := phoneQuery(in)
+		if (got == nil) != (want == "") || got != nil && *got != want {
+			t.Errorf("%q: %v, want %q", in, got, want)
+		}
+	}
+}
+
 func isValidation(err error, field string) bool {
 	var ae *apperr.Error
 	return errors.As(err, &ae) && ae.Status == 422 && ae.Field == field

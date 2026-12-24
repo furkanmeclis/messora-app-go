@@ -8,6 +8,7 @@ const shortcuts = {
     help: 'Show this list',
     focusSearch: 'Search on this page',
     then: 'then',
+    skip: 'Skip to content',
     none: 'This page has no shortcuts of its own.',
     hint: 'Press ? for keyboard shortcuts',
 };

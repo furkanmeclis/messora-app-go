@@ -17,7 +17,6 @@ import type {
     Note,
     QuickReply,
     Template,
-    User,
 } from '@/lib/types';
 import {
     activeFilters,
@@ -70,6 +69,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** Who a conversation can be given to. */
+export type Assignee = Schemas['ConversationAssignee'];
 
 export type ThreadData = {
     conversation: Conversation;
@@ -215,15 +217,16 @@ export default async function InboxPage({
     const ui = inboxParams(filters);
     const backHref = ui.toString() ? `/inbox?${ui}` : '/inbox';
 
+    const now = new Date().getTime();
     const selected = sp.c && UUID.test(sp.c) ? sp.c : undefined;
     const [list, thread, users, inboxDepartments] = await Promise.all([
         api<Conversation[]>(`/conversations?${query}`),
         selected ? loadThread(selected, me.permissions) : Promise.resolve(null),
-        can(me, 'users.manage') && can(me, 'conversations.assign')
-            ? api<User[]>('/users')
-                  .then((r) => r.data.filter((u) => u.status === 'active'))
-                  .catch(() => [] as User[])
-            : Promise.resolve([] as User[]),
+        can(me, 'conversations.reply')
+            ? api<Assignee[]>('/conversations/assignees')
+                  .then((r) => r.data)
+                  .catch(() => [] as Assignee[])
+            : Promise.resolve([] as Assignee[]),
         loadInboxDepartments(me),
     ]);
     return (
@@ -231,7 +234,7 @@ export default async function InboxPage({
             <InboxRealtime selected={thread ? selected : undefined} />
             {/* Full-bleed: fills the content area below the top bar, edge to
                 edge (the panel's padding is cancelled). */}
-            <div className="-m-4 flex h-[calc(100svh-var(--topbar-h))] min-h-[28rem] flex-col overflow-hidden bg-card md:-m-6 xl:-mx-8">
+            <div className="-m-4 flex h-[calc(100dvh-var(--topbar-h))] min-h-72 flex-col overflow-hidden bg-card md:-m-6 xl:-mx-8">
                 <DisconnectedBanner
                     conversations={
                         thread ? [...list.data, thread.conversation] : list.data
@@ -248,10 +251,9 @@ export default async function InboxPage({
                     >
                         <InboxFilters
                             title={t('inbox.title')}
-                            unreadTotal={list.data.reduce(
-                                (n, c) => n + c.unread_count,
-                                0,
-                            )}
+                            people={
+                                can(me, 'conversations.read_all') ? users : []
+                            }
                             filters={filters}
                         />
                         <ConversationList
@@ -262,9 +264,14 @@ export default async function InboxPage({
                             filtered={
                                 !!filters.q ||
                                 !!filters.assignee ||
+                                filters.unread ||
+                                filters.waiting ||
                                 activeFilters(filters).length > 0
                             }
                             selected={selected}
+                            waiting={filters.waiting}
+                            me={me.user.id}
+                            now={now}
                         />
                     </section>
                     <section
@@ -279,14 +286,14 @@ export default async function InboxPage({
                             selected={selected}
                             data={thread}
                             me={me.user.id}
-                            users={users.map((u) => ({
-                                id: u.id,
-                                name: u.name,
-                            }))}
+                            meName={me.user.name}
+                            users={users}
+                            readAll={can(me, 'conversations.read_all')}
                             canReply={can(me, 'conversations.reply')}
                             canAssign={can(me, 'conversations.assign')}
                             canNote={can(me, 'contacts.update')}
                             backHref={backHref}
+                            focus={sp.m && UUID.test(sp.m) ? sp.m : undefined}
                         />
                     </section>
                 </div>

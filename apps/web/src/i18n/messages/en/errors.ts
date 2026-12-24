@@ -77,6 +77,16 @@ const errors = {
     PLATFORM_ADMIN_EXISTS: 'This account is already a platform admin.',
     PLATFORM_ADMIN_NO_ACCOUNT:
         'No account uses this address. The person signs up first, then you add them here.',
+    CONTACT_OPTED_OUT: 'This contact opted out of these messages.',
+    MARKETING_STOPPED:
+        'The customer stopped your marketing messages in WhatsApp.',
+    CONTACT_UNDELIVERABLE:
+        'Meta could not deliver to this number. Nothing is sent until the customer writes again.',
+    OPT_OUT_REQUESTED:
+        'The customer asked to stop receiving messages. Confirm or clear the request first.',
+    CONSENT_UNKNOWN:
+        'Your consent settings block marketing to contacts whose consent is unknown.',
+    BLOCKED_BY_CONSENT: 'Blocked by the contact’s consent.',
     RATE_LIMITED: 'Too many requests. Wait a moment and try again.',
     RECIPIENT_OPTED_OUT: 'The recipient opted out of this customer’s messages.',
     REAUTH_REQUIRED: 'Confirm your password to continue.',

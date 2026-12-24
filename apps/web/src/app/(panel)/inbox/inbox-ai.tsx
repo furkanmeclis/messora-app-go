@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import {
     Bot,
     Check,
@@ -29,6 +29,7 @@ import {
 } from '@/components/display-preferences';
 import { aiExtensionText, collapseExtensionErrors } from '@/lib/ai-extension';
 import { formatTime } from '@/lib/format';
+import { matchMentions, mentionQuery } from '@/lib/mentions';
 import { useT } from '@/i18n/client';
 import type { MessageKey, Translate } from '@/i18n/translate';
 import { cn } from '@/lib/utils';
@@ -336,14 +337,45 @@ export function NoteBubble({ n }: { n: ConversationNote }) {
 }
 
 /** The composer's note mode. */
-export function NoteComposer({ c }: { c: Conversation }) {
+export function NoteComposer({
+    c,
+    colleagues,
+}: {
+    c: Conversation;
+    /** Who can be mentioned with "@". */
+    colleagues: { id: string; name: string }[];
+}) {
     const t = useT();
     const [text, setText] = useState('');
     const [forAI, setForAI] = useState(false);
     const [pending, start] = useTransition();
+    const box = useRef<HTMLTextAreaElement>(null);
+    useEffect(() => box.current?.focus(), []);
+    // "@ay" offers the colleagues whose name starts with it.
+    const [mention, setMention] = useState<{
+        query: string;
+        start: number;
+    } | null>(null);
+    const [active, setActive] = useState(0);
+    const people = mention
+        ? matchMentions(colleagues, mention.query).slice(0, 6)
+        : [];
+    const current = Math.min(active, Math.max(0, people.length - 1));
+    const choose = (name: string) => {
+        if (!mention) return;
+        const end = mention.start + 1 + mention.query.length;
+        const next = `${text.slice(0, mention.start)}@${name} ${text.slice(end).trimStart()}`;
+        const caret = mention.start + name.length + 2;
+        setText(next);
+        setMention(null);
+        requestAnimationFrame(() => {
+            box.current?.focus();
+            box.current?.setSelectionRange(caret, caret);
+        });
+    };
     return (
         <form
-            className="space-y-2"
+            className="relative space-y-2"
             data-testid="note-composer"
             onSubmit={(e) => {
                 e.preventDefault();
@@ -365,14 +397,76 @@ export function NoteComposer({ c }: { c: Conversation }) {
             <Label htmlFor="conversation-note" className="sr-only">
                 {t('inbox.ai.composer.note')}
             </Label>
+            {people.length > 0 && (
+                <div
+                    role="listbox"
+                    id="mention-list"
+                    aria-label={t('inbox.ai.composer.mention')}
+                    data-testid="mention-picker"
+                    className="absolute inset-x-0 bottom-full z-20 mb-1 max-h-60 overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+                >
+                    {people.map((p, i) => (
+                        <button
+                            key={p.id}
+                            type="button"
+                            role="option"
+                            id={`mention-${i}`}
+                            aria-selected={i === current}
+                            className="block w-full truncate rounded-sm px-2 py-1.5 text-left text-sm aria-selected:bg-accent aria-selected:text-accent-foreground"
+                            onMouseEnter={() => setActive(i)}
+                            onMouseDown={(e) => {
+                                // The box keeps the focus.
+                                e.preventDefault();
+                                choose(p.name);
+                            }}
+                        >
+                            {p.name}
+                        </button>
+                    ))}
+                </div>
+            )}
             <Textarea
                 id="conversation-note"
+                ref={box}
+                aria-autocomplete="list"
+                aria-controls={people.length > 0 ? 'mention-list' : undefined}
+                aria-activedescendant={
+                    people.length > 0 ? `mention-${current}` : undefined
+                }
                 rows={2}
                 maxLength={4000}
                 value={text}
                 className="max-h-48 min-h-10 resize-none border-amber-500/50 bg-amber-50/50 dark:bg-amber-950/20"
                 placeholder={t('inbox.ai.composer.placeholder')}
-                onChange={(e) => setText(e.target.value)}
+                onChange={(e) => {
+                    setText(e.target.value);
+                    setMention(
+                        mentionQuery(e.target.value, e.target.selectionStart),
+                    );
+                    setActive(0);
+                }}
+                onBlur={() => setMention(null)}
+                onKeyDown={(e) => {
+                    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                        e.preventDefault();
+                        e.currentTarget.form?.requestSubmit();
+                        return;
+                    }
+                    if (people.length === 0) return;
+                    const move = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+                    if (move) {
+                        e.preventDefault();
+                        setActive(
+                            (current + move + people.length) % people.length,
+                        );
+                    } else if (e.key === 'Enter' || e.key === 'Tab') {
+                        e.preventDefault();
+                        choose(people[current]!.name);
+                    } else if (e.key === 'Escape') {
+                        e.preventDefault();
+                        setMention(null);
+                    }
+                }}
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="flex items-center gap-2 text-sm">

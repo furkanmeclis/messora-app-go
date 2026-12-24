@@ -116,9 +116,12 @@ func (s *Service) ChangedSince(ctx context.Context, p *principal.Principal, scop
 
 // Filter narrows a listing.
 type Filter struct {
-	Status        *string
-	Assignee      string // "", "me", "unassigned" or a user ID
-	UnreadOnly    bool
+	Status     *string
+	Assignee   string // "", "me", "unassigned" or a user ID
+	UnreadOnly bool
+	// Waiting lists only open conversations waiting for an answer, the
+	// longest wait first.
+	Waiting       bool
 	PhoneNumberID *uuid.UUID
 	ContactID     *uuid.UUID
 	Query         string
@@ -134,7 +137,9 @@ type Filter struct {
 func (f Filter) params(p *principal.Principal, v Viewer) (db.ListConversationsParams, error) {
 	out := db.ListConversationsParams{SeeAll: v.SeesAll, ViewerID: p.ID, DeptMode: v.DeptMode, MyDepartments: v.SQLDepartments(),
 		Status: f.Status, PhoneNumberID: f.PhoneNumberID, ContactID: f.ContactID, OnlyUnread: f.UnreadOnly, DepartmentID: f.DepartmentID,
-		OnlyRouting: f.Routing && v.SeesAll}
+		OnlyRouting: f.Routing && v.SeesAll,
+		// Threads with only campaign messages show where someone looks for them.
+		WithCampaignOnly: strings.TrimSpace(f.Query) != "" || f.ContactID != nil || f.Window == "closed"}
 	switch f.AI {
 	case "":
 	case "ai":
@@ -179,12 +184,31 @@ func (f Filter) params(p *principal.Principal, v Viewer) (db.ListConversationsPa
 		esc := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(q)
 		like := "%" + esc + "%"
 		out.Q = &like
+		out.PhoneQ = phoneQuery(q)
 		// "@ayse" and "ayse" both find the WhatsApp username.
 		if u := strings.TrimPrefix(esc, "@"); u != "" {
 			out.UsernameQ = "%" + u + "%"
 		}
 	}
 	return out, nil
+}
+
+// phoneQuery is the pattern a typed phone number is searched with: numbers
+// are written with spaces and a leading 0 ("0532 411 28 78") but stored as
+// +905324112878. Nil when q is no part of a number.
+func phoneQuery(q string) *string {
+	digits := strings.Map(func(r rune) rune {
+		if strings.ContainsRune(" +-()./\u00a0", r) {
+			return -1
+		}
+		return r
+	}, q)
+	digits = strings.TrimLeft(digits, "0")
+	if len(digits) < 3 || strings.Trim(digits, "0123456789") != "" {
+		return nil
+	}
+	like := "%" + digits + "%"
+	return &like
 }
 
 // List returns up to limit conversations visible to p, most recent first,
@@ -212,9 +236,43 @@ func (s *Service) list(ctx context.Context, p *principal.Principal, v Viewer, f 
 			return nil, err
 		}
 		params.BeforeAt, params.BeforeID = &c.LastMessageAt, &c.ID
+		if f.Waiting {
+			params.BeforeAt = c.LastInboundAt
+			if c.WaitingSince != nil {
+				params.BeforeAt = c.WaitingSince
+			}
+		}
 	}
 	params.Lim = int32(min(limit, 201)) //nolint:gosec // bounded above
+	if f.Waiting {
+		rows, err := s.q.ListWaitingConversations(ctx, db.ListWaitingConversationsParams(params))
+		if err != nil {
+			return nil, err
+		}
+		out := make([]db.ListConversationsRow, len(rows))
+		for i, r := range rows {
+			out[i] = db.ListConversationsRow(r)
+		}
+		return out, nil
+	}
 	return s.q.ListConversations(ctx, params)
+}
+
+// Assignees lists who a conversation can be given to, and their load.
+func (s *Service) Assignees(ctx context.Context) ([]db.ListAssigneesRow, error) {
+	return s.q.ListAssignees(ctx)
+}
+
+// waitingSince is since when the customer waits for an answer: nil when the
+// last message is ours or the conversation is closed.
+func waitingSince(c db.ListConversationsRow) *time.Time {
+	if c.Status != "open" || c.LastInboundAt == nil || c.LastInboundAt.Before(c.LastMessageAt) {
+		return nil
+	}
+	if c.WaitingSince != nil {
+		return c.WaitingSince
+	}
+	return c.LastInboundAt
 }
 
 // Get returns a conversation with its contact and number, and p's access
@@ -224,11 +282,17 @@ func (s *Service) Get(ctx context.Context, p *principal.Principal, id uuid.UUID)
 	if err != nil {
 		return db.ListConversationsRow{}, a, err
 	}
+	r, err := s.row(ctx, id)
+	return r, a, err
+}
+
+// row reads the conversation without asking who may see it.
+func (s *Service) row(ctx context.Context, id uuid.UUID) (db.ListConversationsRow, error) {
 	r, err := s.q.GetConversationRow(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return db.ListConversationsRow{}, a, errNotFound
+		return db.ListConversationsRow{}, errNotFound
 	}
-	return db.ListConversationsRow(r), a, err
+	return db.ListConversationsRow(r), err
 }
 
 // Messages returns a page of the conversation's history, newest first,

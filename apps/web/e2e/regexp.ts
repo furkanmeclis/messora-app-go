@@ -10,8 +10,8 @@ const GREETINGS = {
 
 /**
  * The home page's heading for the signed-in user: a greeting by the hour of
- * the day, then the first name ("Good morning, Ari. 2 things are waiting…",
- * "Günaydın Ari, 2 iş sizi bekliyor").
+ * the day, then the first name ("Good morning, Ari. Some things are waiting…",
+ * "Günaydın Ari, sizi bekleyen işler var").
  */
 export function homeHeading(
     firstName: string,

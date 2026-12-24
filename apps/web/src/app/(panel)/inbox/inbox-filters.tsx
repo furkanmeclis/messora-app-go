@@ -1,11 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ListFilter, Search, X } from 'lucide-react';
+import { Check, ListFilter, Search, X } from 'lucide-react';
 import { useRealtimeEvents } from '@/components/realtime';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -22,7 +21,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
 import { useT } from '@/i18n/client';
 import {
     activeFilters,
@@ -43,11 +41,12 @@ const EVERYONE = 'everyone';
  * every other filter. What is on shows as chips that can be taken off. */
 export function InboxFilters({
     title,
-    unreadTotal,
+    people,
     filters,
 }: {
     title: string;
-    unreadTotal: number;
+    /** Whose conversations can be looked at (who sees everyone's). */
+    people: { id: string; name: string }[];
     filters: InboxFilterState;
 }) {
     const t = useT();
@@ -59,13 +58,25 @@ export function InboxFilters({
     const go = (patch: Partial<InboxFilterState>) =>
         router.replace(inboxFiltersHref({ ...filters, q: typed, ...patch }));
     const base = inboxFiltersHref({ ...filters, q: typed });
+    // The address changed the search (a notification, Back): it wins over
+    // what is in the box, which would otherwise be searched for again.
+    const [shown, setShown] = useState(filters.q);
+    if (filters.q !== shown) {
+        setShown(filters.q);
+        if (filters.q !== typed) setText(filters.q);
+    }
 
     // Search as you type (after a short pause).
-    useEffect(() => {
-        if (typed === filters.q) return;
-        const id = setTimeout(() => router.replace(base), 300);
-        return () => clearTimeout(id);
-    }, [typed, filters.q, base, router]);
+    const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+    useEffect(() => () => clearTimeout(timer.current), []);
+    const search = (v: string) => {
+        setText(v);
+        clearTimeout(timer.current);
+        timer.current = setTimeout(
+            () => router.replace(inboxFiltersHref({ ...filters, q: v.trim() })),
+            300,
+        );
+    };
 
     const on = activeFilters(filters);
     const labels: Record<FilterKey, string> = {
@@ -74,28 +85,18 @@ export function InboxFilters({
                 ? 'inbox.filters.closed'
                 : 'inbox.filters.anyStatus',
         ),
-        unread: t('inbox.filters.unread'),
         window: filters.window ? t(WINDOWS[filters.window]) : '',
         ai: filters.ai ? t(AI[filters.ai]) : '',
+        person:
+            people.find((p) => p.id === filters.assignee)?.name ??
+            t('inbox.filters.person'),
         department:
             ctx?.departments.find((d) => d.id === filters.department)?.name ??
             t('inbox.filters.department'),
     };
     return (
         <div className="space-y-3 border-b p-3">
-            <div className="flex h-8 items-center justify-between gap-2">
-                <h1 className="text-lg font-semibold">{title}</h1>
-                {unreadTotal > 0 && (
-                    <Badge
-                        className="rounded-full"
-                        aria-label={t('inbox.list.unread', {
-                            count: unreadTotal,
-                        })}
-                    >
-                        {unreadTotal}
-                    </Badge>
-                )}
-            </div>
+            <h1 className="text-lg leading-8 font-semibold">{title}</h1>
             <Segmented
                 fill
                 className="[&_button]:px-1.5 [&_button]:text-xs"
@@ -138,10 +139,10 @@ export function InboxFilters({
                         data-search
                         className="pl-8"
                         placeholder={t('inbox.filters.searchPlaceholder')}
-                        onChange={(e) => setText(e.target.value)}
+                        onChange={(e) => search(e.target.value)}
                     />
                 </form>
-                <Popover>
+                <Popover modal>
                     <PopoverTrigger asChild>
                         <Button
                             variant="outline"
@@ -163,9 +164,32 @@ export function InboxFilters({
                         align="end"
                         className="w-80 max-w-[calc(100vw-2rem)] space-y-4"
                     >
-                        <FilterFields filters={filters} go={go} />
+                        <FilterFields
+                            filters={filters}
+                            people={people}
+                            go={go}
+                        />
                     </PopoverContent>
                 </Popover>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+                <QuickFilter
+                    on={filters.waiting}
+                    onClick={() =>
+                        go({ waiting: !filters.waiting, status: 'open' })
+                    }
+                    title={t('inbox.filters.waitingHint')}
+                    testId="filter-waiting"
+                >
+                    {t('inbox.filters.waiting')}
+                </QuickFilter>
+                <QuickFilter
+                    on={filters.unread}
+                    onClick={() => go({ unread: !filters.unread })}
+                    testId="filter-unread"
+                >
+                    {t('inbox.filters.unread')}
+                </QuickFilter>
             </div>
             {on.length > 0 && (
                 <div
@@ -206,6 +230,35 @@ export function InboxFilters({
     );
 }
 
+/** A filter used all day, one click away. */
+function QuickFilter({
+    on,
+    onClick,
+    title,
+    testId,
+    children,
+}: {
+    on: boolean;
+    onClick: () => void;
+    title?: string;
+    testId: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <button
+            type="button"
+            aria-pressed={on}
+            title={title}
+            data-testid={testId}
+            onClick={onClick}
+            className="inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs text-muted-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-primary/40 aria-pressed:bg-primary/10 aria-pressed:font-medium aria-pressed:text-primary pointer-coarse:h-9 pointer-coarse:px-3.5"
+        >
+            {on && <Check aria-hidden className="size-3" />}
+            {children}
+        </button>
+    );
+}
+
 const WINDOWS = {
     open: 'inbox.filters.windowOpen',
     closing: 'inbox.filters.windowClosing',
@@ -218,9 +271,11 @@ const AI = {
 
 function FilterFields({
     filters,
+    people,
     go,
 }: {
     filters: InboxFilterState;
+    people: { id: string; name: string }[];
     go: (patch: Partial<InboxFilterState>) => void;
 }) {
     const t = useT();
@@ -267,7 +322,12 @@ function FilterFields({
                     fill
                     aria-label={t('inbox.filters.status')}
                     value={filters.status}
-                    onValueChange={(status) => go({ status })}
+                    onValueChange={(status) =>
+                        go({
+                            status,
+                            waiting: filters.waiting && status === 'open',
+                        })
+                    }
                     options={[
                         { value: 'open', label: t('inbox.filters.open') },
                         { value: 'closed', label: t('inbox.filters.closed') },
@@ -275,13 +335,16 @@ function FilterFields({
                     ]}
                 />
             </div>
-            <label className="flex items-center justify-between gap-3 text-sm">
-                {t('inbox.filters.onlyUnread')}
-                <Switch
-                    checked={filters.unread}
-                    onCheckedChange={(unread) => go({ unread })}
-                />
-            </label>
+            {people.length > 0 &&
+                select(
+                    t('inbox.filters.person'),
+                    people.some((p) => p.id === filters.assignee)
+                        ? filters.assignee
+                        : '',
+                    t('inbox.filters.any'),
+                    people.map((p) => [p.id, p.name]),
+                    (assignee) => go({ assignee }),
+                )}
             {departments.length > 0 && (
                 <div className="space-y-3">
                     {select(

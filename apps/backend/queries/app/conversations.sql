@@ -15,10 +15,11 @@ SELECT * FROM conversations WHERE contact_id = @contact_id AND phone_number_id =
 WITH c AS (
     UPDATE contacts SET counted = true WHERE id = @contact_id AND NOT counted AND NOT @uncounted::bool
 )
-INSERT INTO conversations (contact_id, phone_number_id, last_message_id, last_message_at, last_inbound_at, unread_count)
+INSERT INTO conversations (contact_id, phone_number_id, last_message_id, last_message_at, last_inbound_at, unread_count, waiting_since)
 VALUES (@contact_id, @phone_number_id, @message_id, @at,
         CASE WHEN @opens_window::bool THEN @at::timestamptz END,
-        CASE WHEN @inbound::bool THEN 1 ELSE 0 END)
+        CASE WHEN @inbound::bool THEN 1 ELSE 0 END,
+        CASE WHEN @opens_window::bool THEN @at::timestamptz END)
 ON CONFLICT (contact_id, phone_number_id) DO UPDATE SET
     last_message_id = CASE WHEN excluded.last_message_at >= conversations.last_message_at
                            THEN excluded.last_message_id ELSE conversations.last_message_id END,
@@ -26,10 +27,27 @@ ON CONFLICT (contact_id, phone_number_id) DO UPDATE SET
     last_inbound_at = CASE WHEN excluded.last_inbound_at IS NULL THEN conversations.last_inbound_at
                            ELSE greatest(conversations.last_inbound_at, excluded.last_inbound_at) END,
     unread_count    = conversations.unread_count + excluded.unread_count,
+    -- The first unanswered customer message starts the wait, ours ends it.
+    waiting_since   = CASE WHEN excluded.last_inbound_at IS NOT NULL
+                                THEN coalesce(conversations.waiting_since, excluded.last_inbound_at)
+                           WHEN excluded.last_message_at >= conversations.last_message_at THEN NULL
+                           ELSE conversations.waiting_since END,
     status          = CASE WHEN @inbound::bool THEN 'open' ELSE conversations.status END,
     closed_at       = CASE WHEN @inbound::bool THEN NULL ELSE conversations.closed_at END,
     updated_at      = now()
 RETURNING *;
+
+-- name: RecordCampaignMessage :exec
+-- A campaign message in its thread. It never moves an existing conversation:
+-- a customer waiting for an answer would lose their place (and their
+-- question in the list) to our own advertising. A thread it starts is
+-- listed once the customer answers (ListConversations).
+WITH c AS (
+    UPDATE contacts SET counted = true WHERE id = @contact_id AND NOT counted
+)
+INSERT INTO conversations (contact_id, phone_number_id, last_message_id, last_message_at)
+VALUES (@contact_id, @phone_number_id, @message_id, @at)
+ON CONFLICT (contact_id, phone_number_id) DO UPDATE SET updated_at = now();
 
 -- name: GetConversation :one
 SELECT * FROM conversations WHERE id = @id;
@@ -79,7 +97,7 @@ WHERE (@see_all::bool OR c.assignee_id = @viewer_id::uuid
   AND (sqlc.narg(owner_type)::text IS NULL OR c.owner_type = sqlc.narg(owner_type)::text)
   AND (NOT @only_pending_handoff::bool OR c.pending_handoff_id IS NOT NULL)
   AND (sqlc.narg(q)::text IS NULL OR ct.name ILIKE sqlc.narg(q)::text OR ct.profile_name ILIKE sqlc.narg(q)::text
-       OR ct.phone_e164 LIKE sqlc.narg(q)::text
+       OR ct.phone_e164 LIKE sqlc.narg(phone_q)::text
        -- username_q is the search without "@" ('' matches nobody).
        OR EXISTS (SELECT 1 FROM contact_identities i WHERE i.contact_id = ct.id AND i.kind = 'username' AND i.value ILIKE @username_q::text))
   -- Customer service window (all bounds computed in Go from one "now"):
@@ -91,9 +109,65 @@ WHERE (@see_all::bool OR c.assignee_id = @viewer_id::uuid
        OR (sqlc.narg(service_window)::text = 'closing' AND c.last_inbound_at > @window_floor::timestamptz
            AND c.last_inbound_at <= @window_closing_ceil::timestamptz)
        OR (sqlc.narg(service_window)::text = 'closed' AND (c.last_inbound_at IS NULL OR c.last_inbound_at <= @window_floor::timestamptz)))
+  -- A thread with nothing but campaign messages is not a conversation yet;
+  -- a search, a contact's own list and the closed window still find it.
+  AND (@with_campaign_only::bool OR c.last_inbound_at IS NOT NULL OR m.campaign_id IS NULL)
   AND (sqlc.narg(before_at)::timestamptz IS NULL
        OR (c.last_message_at, c.id) < (sqlc.narg(before_at)::timestamptz, sqlc.narg(before_id)::uuid))
 ORDER BY c.last_message_at DESC, c.id DESC
+LIMIT @lim;
+
+-- name: ListWaitingConversations :many
+-- ListConversations, only those waiting for an answer (open, the last message
+-- is the customer's), longest wait first. Same columns, same filters.
+SELECT c.*, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
+       pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
+       m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status,
+       u.name AS assignee_name, d.name AS department_name, d.code AS department_code
+FROM conversations c
+JOIN contacts ct ON ct.id = c.contact_id
+JOIN phone_numbers pn ON pn.id = c.phone_number_id
+JOIN whatsapp_accounts wa ON wa.id = pn.account_id
+LEFT JOIN messages m ON m.id = c.last_message_id
+LEFT JOIN users u ON u.id = c.assignee_id
+LEFT JOIN departments d ON d.id = c.department_id
+WHERE (@see_all::bool OR c.assignee_id = @viewer_id::uuid
+       OR (NOT @dept_mode::bool AND c.assignee_id IS NULL)
+       OR (@dept_mode::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY (@my_departments::uuid[])
+           OR (cardinality(@my_departments::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+           OR conversation_granted(c.id, @viewer_id::uuid, @my_departments::uuid[]))))
+  -- Numbers in notification mode have no inbox (docs/PARTNERS.md).
+  AND NOT pn.notification_only
+  AND (sqlc.narg(status)::text IS NULL OR c.status = sqlc.narg(status)::text)
+  AND (NOT @only_unassigned::bool OR c.assignee_id IS NULL)
+  AND (sqlc.narg(assignee_id)::uuid IS NULL OR c.assignee_id = sqlc.narg(assignee_id)::uuid)
+  AND (sqlc.narg(phone_number_id)::uuid IS NULL OR c.phone_number_id = sqlc.narg(phone_number_id)::uuid)
+  AND (sqlc.narg(department_id)::uuid IS NULL OR c.department_id = sqlc.narg(department_id)::uuid)
+  AND (NOT @only_routing::bool OR c.routing_state = 'pending')
+  AND (sqlc.narg(contact_id)::uuid IS NULL OR c.contact_id = sqlc.narg(contact_id)::uuid)
+  AND (NOT @only_unread::bool OR c.unread_count > 0)
+  AND (sqlc.narg(owner_type)::text IS NULL OR c.owner_type = sqlc.narg(owner_type)::text)
+  AND (NOT @only_pending_handoff::bool OR c.pending_handoff_id IS NOT NULL)
+  AND (sqlc.narg(q)::text IS NULL OR ct.name ILIKE sqlc.narg(q)::text OR ct.profile_name ILIKE sqlc.narg(q)::text
+       OR ct.phone_e164 LIKE sqlc.narg(phone_q)::text
+       -- username_q is the search without "@" ('' matches nobody).
+       OR EXISTS (SELECT 1 FROM contact_identities i WHERE i.contact_id = ct.id AND i.kind = 'username' AND i.value ILIKE @username_q::text))
+  -- Customer service window (all bounds computed in Go from one "now"):
+  -- open = window_floor < last_inbound_at; closing = open and it ends within
+  -- the closing threshold (last_inbound_at <= window_closing_ceil);
+  -- closed = never wrote or window_floor >= last_inbound_at.
+  AND (sqlc.narg(service_window)::text IS NULL
+       OR (sqlc.narg(service_window)::text = 'open' AND c.last_inbound_at > @window_floor::timestamptz)
+       OR (sqlc.narg(service_window)::text = 'closing' AND c.last_inbound_at > @window_floor::timestamptz
+           AND c.last_inbound_at <= @window_closing_ceil::timestamptz)
+       OR (sqlc.narg(service_window)::text = 'closed' AND (c.last_inbound_at IS NULL OR c.last_inbound_at <= @window_floor::timestamptz)))
+  -- A thread with nothing but campaign messages is not a conversation yet;
+  -- a search, a contact's own list and the closed window still find it.
+  AND (@with_campaign_only::bool OR c.last_inbound_at IS NOT NULL OR m.campaign_id IS NULL)
+  AND c.status = 'open' AND c.last_inbound_at >= c.last_message_at
+  AND (sqlc.narg(before_at)::timestamptz IS NULL
+       OR (coalesce(c.waiting_since, c.last_inbound_at), c.id) > (sqlc.narg(before_at)::timestamptz, sqlc.narg(before_id)::uuid))
+ORDER BY coalesce(c.waiting_since, c.last_inbound_at), c.id
 LIMIT @lim;
 
 -- name: SetConversationAssignee :one
@@ -156,6 +230,23 @@ SELECT u.id, u.name FROM users u
 WHERE u.id = @id AND u.status = 'active' AND EXISTS (
     SELECT 1 FROM tenant_memberships m JOIN role_permissions rp ON rp.role_id = m.role_id
     WHERE m.user_id = u.id AND m.status = 'active' AND rp.permission_key IN ('conversations.read', 'conversations.read_all'));
+
+-- name: ListAssignees :many
+-- Who a conversation can be given to: active members who can read
+-- conversations, their status and their open conversations (and how many of
+-- those wait for an answer).
+SELECT u.id, u.name, coalesce(ms.status, 'offline')::text AS status,
+    count(c.id)::bigint AS open_count,
+    count(c.id) FILTER (WHERE c.last_inbound_at >= c.last_message_at)::bigint AS waiting_count
+FROM users u
+LEFT JOIN member_status ms ON ms.user_id = u.id
+LEFT JOIN conversations c ON c.assignee_id = u.id AND c.status = 'open'
+    AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
+WHERE u.status = 'active' AND EXISTS (
+    SELECT 1 FROM tenant_memberships m JOIN role_permissions rp ON rp.role_id = m.role_id
+    WHERE m.user_id = u.id AND m.status = 'active' AND rp.permission_key IN ('conversations.read', 'conversations.read_all'))
+GROUP BY u.id, u.name, ms.status
+ORDER BY lower(u.name), u.id;
 
 -- name: ListConversationsChangedSince :many
 -- Realtime re-sync after missed events: conversations changed at or after

@@ -49,7 +49,7 @@ func conversationToAPI(c db.ListConversationsRow, now time.Time, v Viewer, a Acc
 		Contact: api.ConversationContact{Id: c.ContactID, Phone: c.PhoneE164, WaUserId: &c.WaUserID, WaUsername: &c.WaUsername, Name: c.ContactName, ProfileName: c.ProfileName,
 			OptedOut: c.OptedOutAt != nil, AiDisabled: c.ContactAiDisabled},
 		PhoneNumber:   api.ConversationPhoneNumber{Id: c.PhoneNumberID, AccountId: c.PhoneAccountID, DisplayPhoneNumber: c.DisplayPhoneNumber, VerifiedName: c.VerifiedName, Disconnected: &c.PhoneDisconnected},
-		LastMessageAt: c.LastMessageAt, LastInboundAt: c.LastInboundAt, WindowOpen: open, WindowExpiresAt: expires,
+		LastMessageAt: c.LastMessageAt, LastInboundAt: c.LastInboundAt, WaitingSince: waitingSince(c), WindowOpen: open, WindowExpiresAt: expires,
 		ClosedAt: c.ClosedAt, CreatedAt: c.CreatedAt, OwnerType: api.ConversationOwnerType(c.OwnerType), AiMode: api.ConversationAIMode(c.AiMode),
 		AiStatus: api.ConversationAiStatus(c.AiStatus), AiStatusDetail: c.AiStatusDetail, AiProfileId: c.AiProfileID, PendingHandoffId: c.PendingHandoffID}
 	if c.AssigneeID != nil {
@@ -225,6 +225,7 @@ func (h *Handler) ListConversations(w http.ResponseWriter, r *http.Request, p ap
 		f.Now = h.now()
 	}
 	f.DepartmentID = p.DepartmentId
+	f.Waiting = p.Waiting != nil && *p.Waiting
 	f.Routing = p.Routing != nil && *p.Routing
 	cursor, err := parseCursor(p.Cursor)
 	if err != nil {
@@ -250,9 +251,43 @@ func (h *Handler) ListConversations(w http.ResponseWriter, r *http.Request, p ap
 	httpx.JSONPage(w, r, http.StatusOK, out, next)
 }
 
+// ListConversationAssignees implements api.ServerInterface.
+func (h *Handler) ListConversationAssignees(w http.ResponseWriter, r *http.Request) {
+	rows, err := h.svc.Assignees(r.Context())
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	out := make([]api.ConversationAssignee, len(rows))
+	for i, u := range rows {
+		out[i] = api.ConversationAssignee{Id: u.ID, Name: u.Name, Status: api.MemberStatusValue(u.Status), Open: u.OpenCount, Waiting: u.WaitingCount}
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
 func (h *Handler) writeConversation(w http.ResponseWriter, r *http.Request, id uuid.UUID) {
 	ctx := r.Context()
 	c, a, err := h.svc.Get(ctx, principal.From(ctx), id)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	mode, err := h.svc.DepartmentsMode(ctx)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, conversationToAPI(c, h.now(), Viewer{DeptMode: mode}, a))
+}
+
+// writeAssigned answers an assignment: who hands a conversation over may
+// not see it any more, which is no error of the assignment.
+func (h *Handler) writeAssigned(w http.ResponseWriter, r *http.Request, id uuid.UUID) {
+	ctx := r.Context()
+	c, a, err := h.svc.Get(ctx, principal.From(ctx), id)
+	if errors.Is(err, errNotFound) {
+		c, err = h.svc.row(ctx, id)
+	}
 	if err != nil {
 		h.fail(w, r, err)
 		return
@@ -389,7 +424,7 @@ func (h *Handler) AssignConversation(w http.ResponseWriter, r *http.Request, id 
 		h.fail(w, r, err)
 		return
 	}
-	h.writeConversation(w, r, id)
+	h.writeAssigned(w, r, id)
 }
 
 func (h *Handler) setStatus(w http.ResponseWriter, r *http.Request, id uuid.UUID, status string) {

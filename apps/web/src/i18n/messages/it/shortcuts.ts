@@ -10,6 +10,7 @@ const shortcuts: Messages['shortcuts'] = {
     help: 'Mostra questo elenco',
     focusSearch: 'Cerca in questa pagina',
     then: 'poi',
+    skip: 'Vai al contenuto',
     none: 'Questa pagina non ha scorciatoie proprie.',
     hint: 'Prema ? per le scorciatoie da tastiera',
 };

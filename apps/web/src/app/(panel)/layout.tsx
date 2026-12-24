@@ -2,6 +2,7 @@ import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { ConfirmProvider } from '@/components/confirm';
+import { FocusKeeper, SkipLink } from '@/components/focus-keeper';
 import { Shortcuts } from '@/components/shortcuts';
 import { ContextMenuProvider } from '@/components/context-menu';
 import { DisplayPreferences } from '@/components/display-preferences';
@@ -84,6 +85,8 @@ export default async function PanelLayout({
         >
             <HelpCenterProvider url={helpCenter}>
                 <ContextMenuProvider>
+                    <SkipLink />
+                    <FocusKeeper />
                     <SidebarProvider
                         // As the person left it (ui/sidebar.tsx keeps it).
                         defaultOpen={
@@ -121,7 +124,11 @@ export default async function PanelLayout({
                             />
                             <ReauthProvider mfaEnabled={me.user.mfa_enabled}>
                                 <ConfirmProvider>
-                                    <div className="w-full flex-1 p-4 md:p-6 xl:px-8">
+                                    <div
+                                        id="page"
+                                        tabIndex={-1}
+                                        className="w-full flex-1 p-4 outline-none md:p-6 xl:px-8"
+                                    >
                                         {me.support && (
                                             <SupportBanner
                                                 support={me.support}

@@ -754,10 +754,12 @@ CROSS JOIN LATERAL (
       AND m.type NOT IN ('reaction', 'unsupported', 'system')
       AND NOT (m.direction = 'outbound' AND m.status IN ('failed', 'cancelled'))
     ORDER BY m.id DESC LIMIT 1) lm
-WHERE c.last_message_at > $1::timestamptz AND c.last_message_at <= $2::timestamptz
-  AND lm.direction = $3::text AND lm.source NOT IN ('phone', 'history')
+WHERE ((c.last_message_at > $1::timestamptz AND c.last_message_at <= $2::timestamptz)
+    OR ($3::boolean AND lm.campaign_id IS NOT NULL
+        AND c.updated_at > $1::timestamptz AND lm.created_at > $1::timestamptz))
+  AND lm.direction = $4::text AND lm.source NOT IN ('phone', 'history')
   AND lm.created_at <= $2::timestamptz
-  AND ($3::text = 'inbound' OR (c.last_inbound_at IS NOT NULL AND ($4::boolean OR lm.campaign_id IS NULL)))
+  AND ($4::text = 'inbound' OR (c.last_inbound_at IS NOT NULL AND ($3::boolean OR lm.campaign_id IS NULL)))
   AND ($5::uuid IS NULL OR c.phone_number_id = $5::uuid)
 ORDER BY c.last_message_at
 LIMIT 1000
@@ -766,8 +768,8 @@ LIMIT 1000
 type NoReplyCandidatesParams struct {
 	After            time.Time
 	Before           time.Time
-	Direction        string
 	IncludeCampaigns bool
+	Direction        string
 	PhoneNumberID    *uuid.UUID
 }
 
@@ -784,12 +786,14 @@ type NoReplyCandidatesRow struct {
 // the customer. Campaign messages count as ours only with
 // @include_campaigns; for outbound the customer must have written before.
 // A message written on the phone, or imported, starts nothing.
+// A campaign message does not move its conversation (RecordCampaignMessage),
+// so its own time counts.
 func (q *Queries) NoReplyCandidates(ctx context.Context, arg NoReplyCandidatesParams) ([]NoReplyCandidatesRow, error) {
 	rows, err := q.db.Query(ctx, noReplyCandidates,
 		arg.After,
 		arg.Before,
-		arg.Direction,
 		arg.IncludeCampaigns,
+		arg.Direction,
 		arg.PhoneNumberID,
 	)
 	if err != nil {

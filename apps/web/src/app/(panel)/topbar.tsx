@@ -138,7 +138,6 @@ export function Topbar({
     const { resolvedTheme, setTheme } = useTheme();
     const [palette, setPalette] = useState(false);
     const [feed, setFeed] = useState<FeedItem[]>([]);
-    const [seen, setSeen] = useState(0);
     const [now, setNow] = useState(() => Date.now());
     const section = activeNav(pathname);
     const scrolled = useScrolled();
@@ -242,8 +241,6 @@ export function Topbar({
         }
     });
 
-    const fresh = feed.length - seen;
-
     const iconButton =
         'relative flex size-9 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50 outline-none';
 
@@ -318,8 +315,6 @@ export function Topbar({
                     {!restricted && (
                         <NotificationCenter
                             userId={userId}
-                            activityFresh={fresh}
-                            onActivitySeen={() => setSeen(feed.length)}
                             activity={
                                 <ul className="max-h-80 overflow-y-auto p-1">
                                     {feed.length === 0 && (

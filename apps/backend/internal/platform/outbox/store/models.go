@@ -896,6 +896,7 @@ type Conversation struct {
 	RoutedAt           pgtype.Timestamptz
 	RoutingResumedAt   pgtype.Timestamptz
 	WindowWarnedAt     pgtype.Timestamptz
+	WaitingSince       pgtype.Timestamptz
 }
 
 type ConversationAccessGrant struct {

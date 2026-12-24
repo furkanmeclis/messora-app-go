@@ -32,7 +32,7 @@ export type AttentionItem = {
 
 export type HomeKind =
     | 'people'
-    | 'unassigned'
+    | 'waiting'
     | 'account'
     | 'quality'
     | 'template'
@@ -150,32 +150,30 @@ export function homeRows(
             ),
         });
     }
-    if (c && c.unassigned_total > 0) {
-        const oldest = c.unassigned.reduce<string | undefined>(
-            (min, x) =>
-                !min || Date.parse(x.waiting_since) < Date.parse(min)
-                    ? x.waiting_since
-                    : min,
-            undefined,
-        );
-        rows.push({
-            key: 'unassigned',
-            kind: 'unassigned',
-            tone: 'warning',
-            title: t('overview.home.rows.unassigned', {
-                count: c.unassigned_total,
-            }),
-            ...(oldest && {
-                detail: t('overview.home.rows.longest', {
+    // Everyone whose last message has no answer, as the inbox's "waiting"
+    // filter lists them (assigned or not), so the number is found there.
+    if (c && c.waiting_reply_total > 0) {
+        const oldest = c.waiting_reply[0]?.waiting_since;
+        const detail = [
+            c.unassigned_total > 0 &&
+                t('overview.home.rows.unassignedOf', {
+                    count: c.unassigned_total,
+                }),
+            oldest &&
+                t('overview.home.rows.longest', {
                     age: ageText(t, oldest, ctx.now),
                 }),
-                at: oldest,
+        ].filter(Boolean);
+        rows.push({
+            key: 'waiting',
+            kind: 'waiting',
+            tone: 'warning',
+            title: t('overview.home.rows.waiting', {
+                count: c.waiting_reply_total,
             }),
-            ...link(
-                true,
-                '/inbox?assignee=unassigned',
-                t('overview.home.actions.assign'),
-            ),
+            ...(detail.length > 0 && { detail: detail.join(' · ') }),
+            ...(oldest && { at: oldest }),
+            ...link(true, '/inbox?waiting=1', t('overview.home.actions.inbox')),
         });
     }
 
@@ -505,7 +503,9 @@ export function figureView(
     const ratio =
         f.previous > 0 ? Math.abs(f.value - f.previous) / f.previous : null;
     const change = (moved: () => string) =>
-        ratio === null
+        // A figure that grew tenfold and more has no useful percentage: the
+        // value before stands next to it.
+        ratio === null || ratio >= 10
             ? undefined
             : direction === 'flat'
               ? t('overview.home.figures.same')

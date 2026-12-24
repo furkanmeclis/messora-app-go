@@ -152,7 +152,7 @@ test('the home ranks what waits and its first action opens the inbox', async ({
         'connected',
     );
     await expect(page.getByTestId('home-heading')).toHaveText(
-        /\d+ things? (is|are) waiting for you/,
+        /Some things are waiting for you/,
     );
 
     const first = page.getByTestId('attention-row').first();

@@ -260,9 +260,9 @@ func recordFailure(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message) 
 // RecordCampaignMessage keeps the thread of a campaign message current, in
 // the caller's transaction. It does not announce each message on the inbox
 // channel: campaign progress is published on the campaign's own channel, and
-// a 100k-recipient campaign must not flood every open inbox.
+// a 100k-recipient campaign must not flood every open inbox. An existing
+// conversation keeps its place in the list.
 func RecordCampaignMessage(ctx context.Context, q *db.Queries, m db.Message) error {
-	_, err := q.TouchConversation(ctx, db.TouchConversationParams{ContactID: m.ContactID, PhoneNumberID: m.PhoneNumberID,
+	return q.RecordCampaignMessage(ctx, db.RecordCampaignMessageParams{ContactID: m.ContactID, PhoneNumberID: m.PhoneNumberID,
 		MessageID: &m.ID, At: m.CreatedAt})
-	return err
 }

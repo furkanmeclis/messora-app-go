@@ -6149,7 +6149,8 @@ paths:
       description: >-
         Conversations the caller may see, most recent activity first. Filter by status, assignee
         (`me`, `unassigned` or a user ID), unread, phone number, contact, service window or a contact search.
-        Paged with `cursor`.
+        A thread that only holds campaign messages is listed once the customer answers; `q`, `contact_id`
+        and `window: closed` find it before that. Paged with `cursor`.
       security:
         - { session: [conversations.read] }
         - { session: [conversations.read_all] }
@@ -6162,6 +6163,12 @@ paths:
           description: "`me`, `unassigned` or a user ID."
           schema: { type: string, maxLength: 36 }
         - { name: unread, in: query, schema: { type: boolean }, description: Only conversations with unread customer messages. }
+        - name: waiting
+          in: query
+          description: >-
+            Only open conversations waiting for an answer (the last message is the customer's), the
+            longest wait first instead of the most recent activity.
+          schema: { type: boolean }
         - { name: phone_number_id, in: query, schema: { type: string, format: uuid } }
         - { name: contact_id, in: query, schema: { type: string, format: uuid }, description: Only the conversations with this contact. }
         - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: "Contact name, phone or WhatsApp username (with or without \"@\") contains" }
@@ -6194,6 +6201,27 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /conversations/assignees:
+    get:
+      operationId: listConversationAssignees
+      tags: [conversations]
+      summary: Who a conversation can be given to
+      description: >-
+        The active members who can read conversations, by name, with their status and how many open
+        conversations they have (and how many of those wait for an answer): who to hand a conversation
+        to, and who already has too much.
+      security: [{ session: [conversations.reply] }]
+      responses:
+        "200":
+          description: Members
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConversationAssigneeListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
@@ -23886,6 +23914,7 @@ components:
         unread_count: 2
         last_message_at: "2026-11-25T08:41:00Z"
         last_inbound_at: "2026-11-25T08:41:00Z"
+        waiting_since: "2026-11-25T08:41:00Z"
         window_open: true
         window_expires_at: "2026-11-26T08:41:00Z"
         last_message: {direction: inbound, type: text, body: 'Siparişim ne zaman gelir?',
@@ -23914,6 +23943,12 @@ components:
         unread_count: { type: integer, format: int32 }
         last_message_at: { type: string, format: date-time }
         last_inbound_at: { type: [string, "null"], format: date-time, description: Last customer message that opened the 24-hour window. }
+        waiting_since:
+          type: [string, "null"]
+          format: date-time
+          description: >-
+            When the customer's first unanswered message came in; null when the last message is ours or
+            the conversation is closed.
         window_open: { type: boolean, description: Free-form messages can be sent now. }
         window_expires_at: { type: [string, "null"], format: date-time }
         last_message:
@@ -23947,6 +23982,27 @@ components:
           description: >-
             What the caller may do (Departments mode only): `read_only` after the conversation was
             transferred away from the caller's department (replies and changes are refused).
+    ConversationAssignee:
+      example:
+        id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007
+        name: Mehmet Kaya
+        status: available
+        open: 12
+        waiting: 3
+      type: object
+      required: [id, name, status, open, waiting]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        status: { $ref: "#/components/schemas/MemberStatusValue" }
+        open: { type: integer, format: int64, description: Open conversations assigned to them. }
+        waiting: { type: integer, format: int64, description: Those of them waiting for an answer. }
+    ConversationAssigneeListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/ConversationAssignee" } }
+        meta: { $ref: "#/components/schemas/Meta" }
     ConversationResponse:
       type: object
       required: [data, meta]

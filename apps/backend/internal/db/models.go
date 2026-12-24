@@ -898,6 +898,7 @@ type Conversation struct {
 	RoutedAt           *time.Time
 	RoutingResumedAt   *time.Time
 	WindowWarnedAt     *time.Time
+	WaitingSince       *time.Time
 }
 
 type ConversationAccessGrant struct {

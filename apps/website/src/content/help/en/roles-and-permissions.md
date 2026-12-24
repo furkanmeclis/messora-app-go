@@ -66,7 +66,8 @@ The table below shows which permissions each role has. The keys in brackets are 
 | Segments | View and manage (`segments.read`, `segments.manage`) | Yes | Yes | – |
 | Campaigns | View, create, start, pause and cancel, delete (`campaigns.*`) | Yes | Yes | – |
 | Inbox | See conversations assigned to oneself or unassigned (`conversations.read`), reply (`conversations.reply`) | Yes | Yes | Yes |
-| Inbox | See every conversation (`conversations.read_all`), assign, close and reopen (`conversations.assign`) | Yes | Yes | – |
+| Inbox | Assign, close and reopen the conversations they see (`conversations.assign`) | Yes | Yes | Yes |
+| Inbox | See every conversation (`conversations.read_all`) | Yes | Yes | – |
 | Templates | View (`templates.read`) | Yes | Yes | Yes |
 | Templates | Prepare templates for approval (`templates.create`) | Yes | Yes | – |
 | Templates | Create, delete and sync with Meta (`templates.manage`) | Yes | – | – |

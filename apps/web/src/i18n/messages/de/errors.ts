@@ -93,6 +93,18 @@ const errors: Messages['errors'] = {
     PLATFORM_ADMIN_EXISTS: 'Dieses Konto ist bereits Plattform-Admin.',
     PLATFORM_ADMIN_NO_ACCOUNT:
         'Kein Konto nutzt diese Adresse. Die Person registriert sich zuerst, dann fügen Sie sie hier hinzu.',
+    CONTACT_OPTED_OUT:
+        'Diese Person möchte solche Nachrichten nicht erhalten; sie können nicht gesendet werden.',
+    MARKETING_STOPPED:
+        'Der Kunde hat Ihre Marketingnachrichten in WhatsApp gestoppt.',
+    CONTACT_UNDELIVERABLE:
+        'Meta konnte an diese Nummer nicht zustellen. Es wird nichts gesendet, bis der Kunde wieder schreibt.',
+    OPT_OUT_REQUESTED:
+        'Der Kunde möchte keine Nachrichten mehr erhalten. Bestätigen oder verwerfen Sie die Anfrage zuerst.',
+    CONSENT_UNKNOWN:
+        'Ihre Einwilligungseinstellungen erlauben kein Marketing an Personen ohne bekannte Einwilligung.',
+    BLOCKED_BY_CONSENT:
+        'Die Einwilligung der Person lässt diese Nachricht nicht zu.',
     RATE_LIMITED:
         'Zu viele Anfragen. Warten Sie einen Moment und versuchen Sie es erneut.',
     RECIPIENT_OPTED_OUT:

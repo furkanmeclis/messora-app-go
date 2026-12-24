@@ -66,7 +66,8 @@ Aşağıdaki tablo, rollerin sahip olduğu yetkileri gösterir. Parantez içinde
 | Segmentler | Görüntüleme ve yönetme (`segments.read`, `segments.manage`) | Evet | Evet | – |
 | Kampanyalar | Görüntüleme, oluşturma, başlatma, duraklatma ve iptal, silme (`campaigns.*`) | Evet | Evet | – |
 | Gelen kutusu | Kendine atanan ve atanmamış konuşmaları görme (`conversations.read`), yanıt verme (`conversations.reply`) | Evet | Evet | Evet |
-| Gelen kutusu | Bütün konuşmaları görme (`conversations.read_all`), atama, kapatma ve yeniden açma (`conversations.assign`) | Evet | Evet | – |
+| Gelen kutusu | Gördüğü konuşmaları atama, kapatma ve yeniden açma (`conversations.assign`) | Evet | Evet | Evet |
+| Gelen kutusu | Bütün konuşmaları görme (`conversations.read_all`) | Evet | Evet | – |
 | Şablonlar | Görüntüleme (`templates.read`) | Evet | Evet | Evet |
 | Şablonlar | Şablon hazırlayıp onaya sunma (`templates.create`) | Evet | Evet | – |
 | Şablonlar | Oluşturma, silme ve Meta ile eşitleme (`templates.manage`) | Evet | – | – |

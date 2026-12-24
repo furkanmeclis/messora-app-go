@@ -459,8 +459,11 @@ inbound or outbound message write updates it in the same transaction
   `conversation:<id>` realtime channel. Anything else answers `404`, the same
   as a conversation that does not exist. API keys follow the same rule (a key
   is never an assignee, so `conversations.read` gives the unassigned ones).
-- **Assignment and status** need `conversations.assign`. Assignees must be
-  active users who can read conversations. Closing is a team decision; the
+- **Assignment and status** need `conversations.assign`, which every built-in
+  role that answers customers has (agents too: they take, hand over and
+  close the conversations they see). `GET /conversations/assignees` lists who
+  can be chosen, with their open conversations. Assignees must be active
+  users who can read conversations. The
   next customer message reopens the conversation automatically (recorded as
   a `reopened` event without an actor). Outbound messages never reopen.
   Every change is kept in the conversation's history and in the audit log.

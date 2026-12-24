@@ -6586,6 +6586,7 @@ components:
           verified_name: Messora Demo
         status: open
         unread_count: 2
+        waiting_since: "2026-11-25T08:41:00Z"
         window_expires_at: "2026-11-26T08:41:00Z"
         window_open: true
       properties:
@@ -6695,6 +6696,13 @@ components:
         unread_count:
           format: int32
           type: integer
+        waiting_since:
+          description: When the customer's first unanswered message came in; null
+            when the last message is ours or the conversation is closed.
+          format: date-time
+          type:
+            - string
+            - "null"
         window_expires_at:
           format: date-time
           type:
@@ -22998,9 +23006,11 @@ paths:
       x-mobile: true
   /conversations:
     get:
-      description: Conversations the caller may see, most recent activity first. Filter
-        by status, assignee (`me`, `unassigned` or a user ID), unread, phone number,
-        contact, service window or a contact search. Paged with `cursor`.
+      description: 'Conversations the caller may see, most recent activity first.
+        Filter by status, assignee (`me`, `unassigned` or a user ID), unread, phone
+        number, contact, service window or a contact search. A thread that only holds
+        campaign messages is listed once the customer answers; `q`, `contact_id` and
+        `window: closed` find it before that. Paged with `cursor`.'
       operationId: listConversations
       parameters:
         - in: query
@@ -23019,6 +23029,13 @@ paths:
         - description: Only conversations with unread customer messages.
           in: query
           name: unread
+          schema:
+            type: boolean
+        - description: Only open conversations waiting for an answer (the last message
+            is the customer's), the longest wait first instead of the most recent
+            activity.
+          in: query
+          name: waiting
           schema:
             type: boolean
         - in: query

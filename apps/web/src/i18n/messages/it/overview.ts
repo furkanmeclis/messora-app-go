@@ -45,8 +45,7 @@ const overview: Messages['overview'] = {
             evening: 'Buonasera, {name}',
         },
         heading: {
-            waiting:
-                '{greeting}. {count} cosa La aspetta|{greeting}. {count} cose La aspettano',
+            waiting: '{greeting}, ci sono cose da fare',
             calm: '{greeting}. Nulla La aspetta',
         },
         list: {
@@ -57,9 +56,9 @@ const overview: Messages['overview'] = {
             dismiss: 'Nascondi',
         },
         figures: {
-            firstResponse: 'Tempo di prima risposta',
+            firstResponse: 'Prima risposta',
             campaignSent: 'Messaggi campagne',
-            readRate: 'Tasso di lettura delle campagne',
+            readRate: 'Lettura campagne',
             aiOnly: 'Risposte solo dall’IA',
             closed: 'Conversazioni chiuse',
             points: '{points} punti',
@@ -104,7 +103,7 @@ const overview: Messages['overview'] = {
             day: 'Data',
         },
         cards: {
-            sending: 'In invio ora',
+            sending: 'Campagne attuali',
             news: 'Novità da Meta',
             newsEmpty: 'Nessuna novità da Meta negli ultimi 7 giorni.',
             times: '{count} volta|{count} volte',
@@ -112,8 +111,9 @@ const overview: Messages['overview'] = {
         },
         rows: {
             people: '{count} cliente aspetta una persona|{count} clienti aspettano una persona',
-            unassigned:
-                '{count} conversazione non è assegnata a nessuno|{count} conversazioni non sono assegnate a nessuno',
+            waiting:
+                '{count} cliente attende una risposta|{count} clienti attendono una risposta',
+            unassignedOf: '{count} senza assegnatario',
             longest: 'Attesa più lunga: {age}',
             accountStatus: {
                 error: 'L’account WhatsApp “{name}” è in errore',

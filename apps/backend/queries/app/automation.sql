@@ -138,7 +138,11 @@ CROSS JOIN LATERAL (
       AND m.type NOT IN ('reaction', 'unsupported', 'system')
       AND NOT (m.direction = 'outbound' AND m.status IN ('failed', 'cancelled'))
     ORDER BY m.id DESC LIMIT 1) lm
-WHERE c.last_message_at > @after::timestamptz AND c.last_message_at <= @before::timestamptz
+-- A campaign message does not move its conversation (RecordCampaignMessage),
+-- so its own time counts.
+WHERE ((c.last_message_at > @after::timestamptz AND c.last_message_at <= @before::timestamptz)
+    OR (@include_campaigns::boolean AND lm.campaign_id IS NOT NULL
+        AND c.updated_at > @after::timestamptz AND lm.created_at > @after::timestamptz))
   AND lm.direction = @direction::text AND lm.source NOT IN ('phone', 'history')
   AND lm.created_at <= @before::timestamptz
   AND (@direction::text = 'inbound' OR (c.last_inbound_at IS NOT NULL AND (@include_campaigns::boolean OR lm.campaign_id IS NULL)))

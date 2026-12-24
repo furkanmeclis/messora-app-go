@@ -10,6 +10,7 @@ const shortcuts: Messages['shortcuts'] = {
     help: 'Afficher cette liste',
     focusSearch: 'Rechercher sur cette page',
     then: 'puis',
+    skip: 'Aller au contenu',
     none: 'Cette page n’a pas de raccourcis propres.',
     hint: 'Appuyez sur ? pour afficher les raccourcis clavier',
 };

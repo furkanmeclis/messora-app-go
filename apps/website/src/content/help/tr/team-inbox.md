@@ -20,12 +20,13 @@ faq:
 
 ## Konuşma listesi ve filtreler
 
-Sol taraftaki liste en son hareket gören konuşmaları üstte gösterir. Üstteki arama kutusuyla ad ya da telefona göre arayabilirsiniz. Filtreler:
+Sol taraftaki liste en son hareket gören konuşmaları üstte gösterir. Üstteki arama kutusuyla ad ya da telefona göre arayabilirsiniz; arama kapalı konuşmaları da bulur. Kampanya mesajları listeyi değiştirmez: müşteri yanıt verince konuşma üste çıkar. Filtreler:
 
 | Filtre | Seçenekler |
 |---|---|
 | **Durum** | **Açık**, **Kapalı**, **Tümü** |
-| **Atanan kişi** | **Herkes**, **Bana atananlar**, **Atanmamış** |
+| **Atanan kişi** | **Herkes**, **Bana atananlar**, **Atanmamış**; bütün konuşmaları görüyorsanız tek bir ekip arkadaşınız da |
+| **Yanıt bekleyen** | Son mesajı müşterinin yazdığı açık konuşmalar; en uzun bekleyen en üstte |
 | **Okunmamış** | Yalnızca okunmamış mesajı olan konuşmalar |
 | **AI** | **AI'da** ya da **İnsan bekleyen** konuşmalar (yapay zekâ ajanları kullanıyorsanız) |
 
@@ -35,19 +36,19 @@ Sol taraftaki liste en son hareket gören konuşmaları üstte gösterir. Üstte
 
 ## Atama ve durum
 
-Açık bir konuşmanın üst kısmındaki **Atanan kişi** listesinden konuşmayı bir ekip arkadaşınıza ya da kendinize atayın; **Atanmamış** seçeneği atamayı kaldırır. Atanan kişiye bildirim gider.
+Kimseye atanmamış bir konuşmayı **Üstlen** ile kendinize alın. Konuşmanın üst kısmındaki listeden bir ekip arkadaşınıza devredebilirsiniz; adların yanında kaç açık konuşması olduğu yazar. **Atanmamış** seçeneği atamayı kaldırır. Atanan kişiye bildirim gider.
 
 - **Kapat:** Konuşma tamamlandığında kapatın. Kapalı konuşmalar **Kapalı** filtresinde görünür.
 - **Yeniden aç:** Kapalı bir konuşmayı elle yeniden açar.
 - Müşteri kapalı bir konuşmaya yeniden yazarsa konuşma kendiliğinden açılır.
 
-Her atama, kapatma ve yeniden açma konuşmanın **Geçmiş** bölümüne ve denetim kaydına yazılır. Atama ve durum değiştirmek için rolünüzün buna izin vermesi gerekir.
+Her atama, kapatma ve yeniden açma konuşmanın **Geçmiş** bölümüne ve denetim kaydına yazılır. Bir temsilci konuşmayı başkasına devrederse o konuşma kendi listesinden çıkar.
 
 ## Yanıt verme
 
 Yanıt kutusunun üç sekmesi vardır: **Mesaj**, **Şablon** ve **Not**.
 
-**Mesaj** sekmesinde serbest metin yazıp **Gönder**'e tıklayın (ya da Ctrl+Enter). Ataç simgesiyle (**Dosya ekle**) görsel, video, belge ya da ses ekleyebilirsiniz:
+**Mesaj** sekmesinde serbest metin yazıp **Gönder**'e tıklayın ya da Enter'a basın; Shift+Enter yeni satır açar. Yarım kalan yanıt, konuşmadan çıksanız da **Taslak** olarak durur. Şimşek düğmesi ya da `/` hazır yanıtları açar. Ataç simgesiyle (**Dosya ekle**) görsel, video, belge ya da ses ekleyebilirsiniz:
 
 - **Yükle** sekmesinden bilgisayarınızdaki bir dosyayı seçin.
 - **Kütüphane** sekmesinden ekibinizin medya kütüphanesindeki bir dosyayı seçin. Kütüphane için: [Medya kütüphanesi](/help/media-library).
@@ -79,7 +80,7 @@ Gönderilen şablon, müşterinin gördüğü hâliyle konuşmada gösterilir. �
 
 **Not** sekmesinde yazdıklarınız müşteriye asla gönderilmez; yalnızca ekibiniz görür.
 
-Bir ekip arkadaşınızın dikkatini çekmek için notta **@** ile anın. Kişiyi şu biçimlerden biriyle anabilirsiniz:
+Bir ekip arkadaşınızın dikkatini çekmek için notta **@** yazıp açılan listeden seçin. Elle yazarken kişiyi şu biçimlerden biriyle anabilirsiniz:
 
 - e-posta adresinin @ işaretinden önceki kısmı (ör. `@ayse` için `ayse@firma.com`),
 - adı (ör. `@Ayşe`),
@@ -95,7 +96,7 @@ Yapay zekâ ajanı kullanıyorsanız not yazarken **AI'a not** seçeneğini aça
 
 ## Müşteri paneli ve etiketler
 
-Sağdaki **Müşteri** panelinde kişinin adı, telefonu, izin durumu ve **Etiketler**'i görünür. **Kişiyi aç** ile kişinin sayfasına gidip etiket, grup ve özel alanlarını düzenleyebilirsiniz. **Geçmiş** bölümü atama, kapatma ve abonelik değişikliklerini sırasıyla listeler.
+Sağdaki **Müşteri** panelinde kişinin adı, telefonu, izin durumu ve **Etiketler**'i görünür. Etiketleri burada düzenleyebilir, **Kişiyi aç** ile kişinin sayfasına gidip grup ve özel alanlarını değiştirebilirsiniz. **Geçmiş** bölümü atama, kapatma ve abonelik değişikliklerini sırasıyla listeler.
 
 Müşteri "İPTAL" ya da "STOP" gibi bir durdurma kelimesi yazarsa pazarlama izni kapanır ve bu, konuşmanın geçmişinde görünür.
 

@@ -3883,9 +3883,29 @@ export interface paths {
         };
         /**
          * Conversations visible to the caller, most recent activity first
-         * @description Conversations the caller may see, most recent activity first. Filter by status, assignee (`me`, `unassigned` or a user ID), unread, phone number, contact, service window or a contact search. Paged with `cursor`.
+         * @description Conversations the caller may see, most recent activity first. Filter by status, assignee (`me`, `unassigned` or a user ID), unread, phone number, contact, service window or a contact search. A thread that only holds campaign messages is listed once the customer answers; `q`, `contact_id` and `window: closed` find it before that. Paged with `cursor`.
          */
         get: operations['listConversations'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/conversations/assignees': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who a conversation can be given to
+         * @description The active members who can read conversations, by name, with their status and how many open conversations they have (and how many of those wait for an answer): who to hand a conversation to, and who already has too much.
+         */
+        get: operations['listConversationAssignees'];
         put?: never;
         post?: never;
         delete?: never;
@@ -19350,6 +19370,7 @@ export interface components {
          *       "unread_count": 2,
          *       "last_message_at": "2026-11-25T08:41:00Z",
          *       "last_inbound_at": "2026-11-25T08:41:00Z",
+         *       "waiting_since": "2026-11-25T08:41:00Z",
          *       "window_open": true,
          *       "window_expires_at": "2026-11-26T08:41:00Z",
          *       "last_message": {
@@ -19385,6 +19406,11 @@ export interface components {
              * @description Last customer message that opened the 24-hour window.
              */
             last_inbound_at: string | null;
+            /**
+             * Format: date-time
+             * @description When the customer's first unanswered message came in; null when the last message is ours or the conversation is closed.
+             */
+            waiting_since?: string | null;
             /** @description Free-form messages can be sent now. */
             window_open: boolean;
             /** Format: date-time */
@@ -19439,6 +19465,35 @@ export interface components {
              * @enum {string}
              */
             access?: 'full' | 'read_only';
+        };
+        /**
+         * @example {
+         *       "id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007",
+         *       "name": "Mehmet Kaya",
+         *       "status": "available",
+         *       "open": 12,
+         *       "waiting": 3
+         *     }
+         */
+        ConversationAssignee: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            status: components['schemas']['MemberStatusValue'];
+            /**
+             * Format: int64
+             * @description Open conversations assigned to them.
+             */
+            open: number;
+            /**
+             * Format: int64
+             * @description Those of them waiting for an answer.
+             */
+            waiting: number;
+        };
+        ConversationAssigneeListResponse: {
+            data: components['schemas']['ConversationAssignee'][];
+            meta: components['schemas']['Meta'];
         };
         ConversationResponse: {
             data: components['schemas']['Conversation'];
@@ -36841,6 +36896,8 @@ export interface operations {
                 assignee?: string;
                 /** @description Only conversations with unread customer messages. */
                 unread?: boolean;
+                /** @description Only open conversations waiting for an answer (the last message is the customer's), the longest wait first instead of the most recent activity. */
+                waiting?: boolean;
                 phone_number_id?: string;
                 /** @description Only the conversations with this contact. */
                 contact_id?: string;
@@ -36876,6 +36933,30 @@ export interface operations {
             401: components['responses']['Unauthorized'];
             403: components['responses']['Forbidden'];
             422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listConversationAssignees: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Members */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ConversationAssigneeListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
             429: components['responses']['RateLimited'];
             default: components['responses']['Error'];
         };

@@ -50,7 +50,7 @@ LIMIT @lim;
 -- name: OpsUnassignedWaiting :many
 -- Open conversations nobody is assigned to, not answered by the AI, whose
 -- last message is the customer's; longest waiting first.
-SELECT c.id, c.contact_id, c.last_inbound_at, c.unread_count, c.owner_type,
+SELECT c.id, c.contact_id, coalesce(c.waiting_since, c.last_inbound_at)::timestamptz AS waiting_since, c.unread_count, c.owner_type,
     coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_username(ct.id)::text AS wa_username, coalesce(nullif(ct.name, ''), ct.profile_name, '')::text AS contact_name,
     count(*) OVER ()::bigint AS total
 FROM conversations c
@@ -63,13 +63,13 @@ WHERE c.status = 'open' AND c.assignee_id IS NULL AND c.owner_type <> 'ai' AND c
            OR conversation_granted(c.id, @viewer_id::uuid, @my_departments::uuid[]))))
   AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
   AND c.last_inbound_at IS NOT NULL AND c.last_inbound_at >= c.last_message_at
-ORDER BY c.last_inbound_at, c.id
+ORDER BY coalesce(c.waiting_since, c.last_inbound_at), c.id
 LIMIT @lim;
 
 -- name: OpsWaitingReply :many
 -- Open conversations visible to the viewer whose last message is the
 -- customer's (waiting for an answer), longest waiting first.
-SELECT c.id, c.contact_id, c.assignee_id, c.last_inbound_at, c.unread_count, c.owner_type,
+SELECT c.id, c.contact_id, c.assignee_id, coalesce(c.waiting_since, c.last_inbound_at)::timestamptz AS waiting_since, c.unread_count, c.owner_type,
     coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_username(ct.id)::text AS wa_username, coalesce(nullif(ct.name, ''), ct.profile_name, '')::text AS contact_name,
     u.name AS assignee_name,
     count(*) OVER ()::bigint AS total
@@ -83,7 +83,7 @@ WHERE c.status = 'open' AND c.last_inbound_at IS NOT NULL AND c.last_inbound_at 
        OR (@dept_mode::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY (@my_departments::uuid[])
            OR (cardinality(@my_departments::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
            OR conversation_granted(c.id, @viewer_id::uuid, @my_departments::uuid[]))))
-ORDER BY c.last_inbound_at, c.id
+ORDER BY coalesce(c.waiting_since, c.last_inbound_at), c.id
 LIMIT @lim;
 
 -- name: OpsAIActiveCount :one

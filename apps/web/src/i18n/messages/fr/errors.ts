@@ -92,6 +92,17 @@ const errors: Messages['errors'] = {
         'Ce compte est déjà administrateur de la plateforme.',
     PLATFORM_ADMIN_NO_ACCOUNT:
         'Aucun compte n’utilise cette adresse. La personne s’inscrit d’abord, puis vous l’ajoutez ici.',
+    CONTACT_OPTED_OUT:
+        'Cette personne ne souhaite plus recevoir ce type de message ; l’envoi est impossible.',
+    MARKETING_STOPPED:
+        'Le client a arrêté vos messages marketing dans WhatsApp.',
+    CONTACT_UNDELIVERABLE:
+        'Meta n’a pas pu remettre de message à ce numéro. Rien n’est envoyé tant que le client n’a pas réécrit.',
+    OPT_OUT_REQUESTED:
+        'Le client a demandé à ne plus recevoir de messages. Confirmez ou annulez d’abord cette demande.',
+    CONSENT_UNKNOWN:
+        'Vos réglages de consentement bloquent le marketing vers les contacts dont le consentement est inconnu.',
+    BLOCKED_BY_CONSENT: 'Le consentement du contact ne permet pas cet envoi.',
     RATE_LIMITED: 'Trop de requêtes. Patientez un instant et réessayez.',
     RECIPIENT_OPTED_OUT:
         'Le destinataire s’est désinscrit des messages de ce client.',

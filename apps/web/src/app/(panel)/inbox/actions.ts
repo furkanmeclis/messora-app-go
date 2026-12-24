@@ -16,6 +16,7 @@ import type {
     ConversationNote,
     InboxMessage,
     Note,
+    Tag,
 } from '@/lib/types';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -239,6 +240,32 @@ export async function addNoteAction(
         (await getT())('inbox.toast.noteAdded'),
     );
     revalidatePath('/inbox');
+    return res;
+}
+
+/** Every tag, for the side panel's suggestions (read when it is edited). */
+export async function tagsAction(): Promise<ActionResult<Tag[]>> {
+    return runAction(async () => (await api<Tag[]>('/tags')).data);
+}
+
+/** Replaces the customer's tags; new names become new tags. */
+export async function contactTagsAction(
+    contactId: string,
+    tags: string[],
+): Promise<ActionResult> {
+    check(contactId);
+    const res = await runAction(
+        () =>
+            api(`/contacts/${contactId}`, {
+                method: 'PATCH',
+                body: { tags },
+            }).then(() => undefined),
+        (await getT())('inbox.toast.tagsSaved'),
+    );
+    if (res.ok) {
+        revalidatePath('/inbox');
+        revalidatePath('/contacts');
+    }
     return res;
 }
 

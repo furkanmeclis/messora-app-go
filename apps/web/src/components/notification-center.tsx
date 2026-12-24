@@ -179,13 +179,9 @@ export function NotificationRow({
 export function NotificationCenter({
     userId,
     activity,
-    activityFresh,
-    onActivitySeen,
 }: {
     userId: string;
     activity: React.ReactNode;
-    activityFresh: number;
-    onActivitySeen: () => void;
 }) {
     const t = useT();
     const router = useRouter();
@@ -307,7 +303,6 @@ export function NotificationCenter({
                 setOpen(o);
                 if (o) {
                     load();
-                    if (tab === 'activity') onActivitySeen();
                 }
             }}
         >
@@ -330,11 +325,7 @@ export function NotificationCenter({
                         >
                             {badge(unread)}
                         </span>
-                    ) : (
-                        activityFresh > 0 && (
-                            <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary/60 ring-2 ring-background" />
-                        )
-                    )}
+                    ) : null}
                 </button>
             </PopoverTrigger>
             <PopoverContent
@@ -346,7 +337,6 @@ export function NotificationCenter({
                     value={tab}
                     onValueChange={(v) => {
                         setTab(v);
-                        if (v === 'activity') onActivitySeen();
                     }}
                 >
                     <div className="flex items-center justify-between gap-2 border-b px-3 py-2">

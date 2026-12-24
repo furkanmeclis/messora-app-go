@@ -86,6 +86,7 @@ export function MediaLibraryPicker({
     uploadBlocked,
     hint,
     tab: tabProp,
+    saveByDefault = true,
     testId = 'media-picker',
 }: {
     /** The kinds this use accepts (one for a header, several for the inbox). */
@@ -110,6 +111,8 @@ export function MediaLibraryPicker({
      * its own, e.g. Upload / Library / Link).
      */
     tab?: PickerTab;
+    /** false: a picked file goes to the library only when asked. */
+    saveByDefault?: boolean;
     testId?: string;
 }) {
     const t = useT();
@@ -137,8 +140,13 @@ export function MediaLibraryPicker({
 
     const canSave = access === true;
     const mustSave = !onFile;
+    // The choice before the user touched it.
+    const preset: UploadChoice | null =
+        saveByDefault || mustSave ? null : { save: false, share: false };
     const shown =
-        chosen ?? pickerChoice(kinds, shareDefault, canSave, mustSave);
+        chosen ??
+        preset ??
+        pickerChoice(kinds, shareDefault, canSave, mustSave);
     const busy = phase.at === 'uploading';
 
     const kindFor = (f: File) => {
@@ -152,7 +160,7 @@ export function MediaLibraryPicker({
     const start = async (file: File) => {
         const choice = choiceFor(
             file.type,
-            chosen,
+            chosen ?? preset,
             shareDefault,
             canSave,
             mustSave,

@@ -4,9 +4,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export type InboxFilterState = {
     status: 'open' | 'closed' | 'all';
-    /** '' is everyone's. */
-    assignee: '' | 'me' | 'unassigned';
+    /** '' is everyone's; a member's ID is theirs. */
+    assignee: '' | 'me' | 'unassigned' | (string & {});
     unread: boolean;
+    /** Waiting for an answer, longest first (open conversations). */
+    waiting: boolean;
     ai: '' | 'ai' | 'waiting_human';
     window: '' | 'open' | 'closing' | 'closed';
     department: string;
@@ -21,9 +23,17 @@ export function parseInboxFilters(
     sp: Record<string, string | undefined>,
 ): InboxFilterState {
     return {
-        status: pick(sp.status, ['closed', 'all'] as const) || 'open',
-        assignee: pick(sp.assignee, ['me', 'unassigned'] as const),
+        // Only open conversations wait.
+        status:
+            (sp.waiting !== '1' &&
+                pick(sp.status, ['closed', 'all'] as const)) ||
+            'open',
+        assignee:
+            sp.assignee && UUID.test(sp.assignee)
+                ? sp.assignee
+                : pick(sp.assignee, ['me', 'unassigned'] as const),
         unread: sp.unread === '1' || sp.unread === 'true',
+        waiting: sp.waiting === '1',
         ai: pick(sp.ai, ['ai', 'waiting_human'] as const),
         window: pick(sp.window, ['open', 'closing', 'closed'] as const),
         department:
@@ -38,6 +48,7 @@ export function inboxParams(f: InboxFilterState): URLSearchParams {
     if (f.status !== 'open') p.set('status', f.status);
     if (f.assignee) p.set('assignee', f.assignee);
     if (f.unread) p.set('unread', '1');
+    if (f.waiting) p.set('waiting', '1');
     if (f.q) p.set('q', f.q);
     if (f.ai) p.set('ai', f.ai);
     if (f.window) p.set('window', f.window);
@@ -54,9 +65,12 @@ export function inboxFiltersHref(f: InboxFilterState): string {
 /** The API's query for these filters. */
 export function inboxApiQuery(f: InboxFilterState): URLSearchParams {
     const q = new URLSearchParams({ limit: '50' });
-    if (f.status !== 'all') q.set('status', f.status);
+    // A search finds closed conversations too (they are marked in the list).
+    if (f.status === 'closed' || (f.status === 'open' && !f.q))
+        q.set('status', f.status);
     if (f.assignee) q.set('assignee', f.assignee);
     if (f.unread) q.set('unread', 'true');
+    if (f.waiting) q.set('waiting', 'true');
     if (f.q) q.set('q', f.q);
     if (f.ai) q.set('ai', f.ai);
     if (f.window) q.set('window', f.window);
@@ -64,23 +78,22 @@ export function inboxApiQuery(f: InboxFilterState): URLSearchParams {
     return q;
 }
 
-export type FilterKey = 'status' | 'unread' | 'ai' | 'window' | 'department';
+export type FilterKey = 'status' | 'person' | 'ai' | 'window' | 'department';
 
-/** The filters of the filter panel that are on (the view and the search
- * show themselves). */
+/** The filters of the filter panel that are on (the view, the search and
+ * the two buttons under it show themselves). */
 export function activeFilters(f: InboxFilterState): FilterKey[] {
     const on: FilterKey[] = [];
     if (f.status !== 'open') on.push('status');
-    if (f.unread) on.push('unread');
+    if (UUID.test(f.assignee)) on.push('person');
     if (f.department) on.push('department');
     if (f.window) on.push('window');
     if (f.ai) on.push('ai');
     return on;
 }
 
-const OFF: Pick<InboxFilterState, FilterKey> = {
+const OFF: Pick<InboxFilterState, Exclude<FilterKey, 'person'>> = {
     status: 'open',
-    unread: false,
     ai: '',
     window: '',
     department: '',
@@ -91,5 +104,7 @@ export function withoutFilter(
     f: InboxFilterState,
     key?: FilterKey,
 ): InboxFilterState {
-    return key ? { ...f, [key]: OFF[key] } : { ...f, ...OFF };
+    const person = UUID.test(f.assignee) ? { assignee: '' } : {};
+    if (key === 'person') return { ...f, ...person };
+    return key ? { ...f, [key]: OFF[key] } : { ...f, ...OFF, ...person };
 }
