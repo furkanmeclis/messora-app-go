@@ -46,8 +46,10 @@ LIMIT @lim;
 
 -- name: MediaLibraryFacets :one
 -- The folders and tags the viewer's assets use (filters of the page).
-SELECT coalesce((SELECT array_agg(DISTINCT folder ORDER BY folder) FROM media_assets
-                  WHERE folder <> '' AND (visibility = 'team' OR owner_id = @viewer::uuid)), '{}')::text[] AS folders,
+SELECT coalesce((SELECT array_agg(f.path ORDER BY f.path) FROM (
+                   SELECT folder AS path FROM media_assets
+                    WHERE folder <> '' AND (visibility = 'team' OR owner_id = @viewer::uuid)
+                   UNION SELECT path FROM media_folders) f), '{}')::text[] AS folders,
        coalesce((SELECT array_agg(DISTINCT t ORDER BY t) FROM media_assets, unnest(tags) t
                   WHERE visibility = 'team' OR owner_id = @viewer::uuid), '{}')::text[] AS tags;
 
@@ -76,6 +78,61 @@ UPDATE media_assets SET use_count = use_count + 1, last_used_at = now() WHERE id
 SELECT coalesce((SELECT sum(o.size_bytes + o.thumb_bytes) FROM (SELECT DISTINCT ON (storage_key) size_bytes, thumb_bytes
                    FROM media_assets ORDER BY storage_key) o), 0)::bigint AS bytes,
        (SELECT count(*) FROM media_assets)::bigint AS assets;
+
+-- ── Folders ──────────────────────────────────────────────────────────────────
+
+-- name: ListMediaFolders :many
+-- Created folders and those only files name, with how many files the
+-- viewer sees directly in each.
+SELECT coalesce(f.path, a.folder)::text AS path, coalesce(a.files, 0)::bigint AS files, f.created_by
+FROM media_folders f
+FULL JOIN (SELECT folder, count(*) AS files FROM media_assets
+            WHERE folder <> '' AND (visibility = 'team' OR owner_id = @viewer::uuid)
+            GROUP BY folder) a ON a.folder = f.path
+ORDER BY 1;
+
+-- name: LockMediaFolders :exec
+-- Serialises changes of one tenant's folders.
+SELECT pg_advisory_xact_lock(hashtextextended('messora.library.folders:' || app_tenant_id()::text, 0));
+
+-- name: CountMediaFolders :one
+SELECT count(*) FROM media_folders;
+
+-- name: InsertMediaFolder :execrows
+INSERT INTO media_folders (path, created_by) VALUES (@path, sqlc.narg(created_by))
+ON CONFLICT (tenant_id, path) DO NOTHING;
+
+-- name: MediaFolderState :one
+-- What stands under a path: whether it exists for the viewer, who created
+-- it, whether others' files or folders are inside, and its longest path.
+SELECT (EXISTS (SELECT 1 FROM media_folders f WHERE f.path = @path::text OR starts_with(f.path, @path::text || '/'))
+        OR EXISTS (SELECT 1 FROM media_assets a WHERE (a.folder = @path::text OR starts_with(a.folder, @path::text || '/'))
+                      AND (a.visibility = 'team' OR a.owner_id = @viewer::uuid)))::boolean AS present,
+       coalesce((SELECT f.created_by = @viewer::uuid FROM media_folders f WHERE f.path = @path::text), false)::boolean AS mine,
+       (EXISTS (SELECT 1 FROM media_assets a WHERE (a.folder = @path::text OR starts_with(a.folder, @path::text || '/'))
+                   AND a.owner_id IS DISTINCT FROM @viewer::uuid)
+        OR EXISTS (SELECT 1 FROM media_folders f WHERE starts_with(f.path, @path::text || '/')
+                   AND f.created_by IS DISTINCT FROM @viewer::uuid))::boolean AS others,
+       greatest(length(@path::text),
+                (SELECT max(length(f.path)) FROM media_folders f WHERE starts_with(f.path, @path::text || '/')),
+                (SELECT max(length(a.folder)) FROM media_assets a WHERE starts_with(a.folder, @path::text || '/')))::int AS longest;
+
+-- name: RenameMediaFolders :exec
+-- The folder and everything under it.
+UPDATE media_folders SET path = @new_path::text || substr(path, length(@path::text) + 1)
+WHERE path = @path::text OR starts_with(path, @path::text || '/');
+
+-- name: RenameMediaAssetFolders :exec
+UPDATE media_assets SET folder = @new_path::text || substr(folder, length(@path::text) + 1), updated_at = now()
+WHERE folder = @path::text OR starts_with(folder, @path::text || '/');
+
+-- name: DeleteMediaFolders :exec
+DELETE FROM media_folders WHERE path = @path::text OR starts_with(path, @path::text || '/');
+
+-- name: MoveMediaFolderFiles :execrows
+-- Files of a folder and its subfolders go to another one.
+UPDATE media_assets SET folder = @new_path::text, updated_at = now()
+WHERE folder = @path::text OR starts_with(folder, @path::text || '/');
 
 -- ── Uses ─────────────────────────────────────────────────────────────────────
 

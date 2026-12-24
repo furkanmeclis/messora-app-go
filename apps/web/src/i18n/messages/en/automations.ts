@@ -679,9 +679,6 @@ const automations = {
         blocksActive:
             'This automation still needs setup (see the marked steps) before it can be turned on.',
     },
-    presets: {
-        title: 'Ready-made automations',
-    },
     runs: {
         metaTitle: 'Automation runs',
         title: 'Runs · {name}',

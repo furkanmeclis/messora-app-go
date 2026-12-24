@@ -786,10 +786,13 @@ func TestSearchQuickReplies(t *testing.T) {
 	if d := h.search(agent, "gonderim"); !hasHit(d, "quick_replies:Gönderim") {
 		t.Fatalf("renamed: %v", hitTitles(d))
 	}
-	// Another company, and a member without the permission.
+	// Another company (it finds only the help articles, which everyone
+	// has), and a member without the permission.
 	hb := h.tenant("beta")
-	if d := hb.search(hb.ownerSession("beta@example.com", "Beta"), "kargo"); len(hitTitles(d)) != 0 {
-		t.Fatalf("beta: %v", hitTitles(d))
+	for _, hit := range hitTitles(hb.search(hb.ownerSession("beta@example.com", "Beta"), "kargo")) {
+		if !strings.HasPrefix(hit, "help_articles:") {
+			t.Fatalf("beta: %s", hit)
+		}
 	}
 	h.agentWithout("quick_replies.read")
 	if d := h.search(agent, "kargo", "types=quick_replies"); len(hitTitles(d)) != 0 {

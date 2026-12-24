@@ -9,7 +9,7 @@
 //              monthly_try, yearly_try, tax_rate_try, tax_name_try },
 //     limits:{ phone_numbers, users, ai_agents, automation_flows, ai_credits_per_month,
 //              api_calls_per_month, webhook_endpoints, storage_bytes, campaign_messages_per_second },
-//     features:{ custom_smtp, byo_ai_keys, custom_domain, public_api, webhooks, ai_agents },
+//     features:{ custom_smtp, custom_domain, public_api, webhooks, ai_agents },
 //     extensions:[{ key, name:{tr,en,de,fr,it,es}, package, state: included|purchasable|hidden }] }] }
 // A null limit means unlimited (or custom on plans with custom pricing).
 // Unknown limit and feature keys are ignored; so are malformed extension
@@ -21,13 +21,14 @@
 // and invoiced in TL); without TL prices for every plan they show dollars.
 
 import { LANGS, LANG_INFO, fill, panelUrl, phrase, picker, prefix } from './i18n.mjs';
+import { marketUrl } from './market-pages.mjs';
 
 export const PLANS_API_URL = 'https://app.messora.tech/api/v1/plans';
 const SITE = 'https://messora.tech';
 const POPULAR = 'growth';
 const LIMIT_KEYS = ['phone_numbers', 'users', 'ai_agents', 'automation_flows', 'ai_credits_per_month', 'api_calls_per_month', 'webhook_endpoints', 'storage_bytes', 'campaign_messages_per_second'];
 const LIMIT_ALIASES = { active_flows: 'automation_flows', monthly_ai_credits: 'ai_credits_per_month', api_calls_month: 'api_calls_per_month', campaign_msgs_per_sec: 'campaign_messages_per_second' };
-const FEATURE_KEYS = ['custom_smtp', 'byo_ai_keys', 'custom_domain', 'public_api', 'webhooks', 'ai_agents'];
+const FEATURE_KEYS = ['custom_smtp', 'custom_domain', 'public_api', 'webhooks', 'ai_agents'];
 const EXT_STATES = ['included', 'purchasable', 'hidden'];
 
 const str = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
@@ -47,6 +48,13 @@ function normalizeExtensions(list) {
   }
   return out;
 }
+
+/** Plan texts an older app version still sends, and what the site shows instead (tenants no longer bring their own AI key). */
+const RETIRED_DESC = {
+  'Özel limitler, kendi alan adınız, SMTP sunucunuz ve AI anahtarlarınız; teklifle.': 'Özel limitler, kendi alan adınız ve SMTP sunucunuz; teklifle.',
+  'Custom limits, your own domain, SMTP server and AI keys; priced per offer.': 'Custom limits, your own domain and SMTP server; priced per offer.',
+};
+const desc = (v) => RETIRED_DESC[str(v)] ?? str(v);
 
 /** Validates an API response; returns normalised plans or null when the shape is unexpected. */
 export function normalize(json) {
@@ -83,7 +91,7 @@ export function normalize(json) {
     out.push({
       key, custom, tax, taxName: str(pr.tax_name) ?? 'VAT', included: pr.tax_included === true,
       name: { tr, en },
-      desc: { tr: str(p?.description?.tr) ?? '', en: str(p?.description?.en) ?? str(p?.description?.tr) ?? '' },
+      desc: { tr: desc(p?.description?.tr) ?? '', en: desc(p?.description?.en) ?? desc(p?.description?.tr) ?? '' },
       monthly: monthly ?? null,
       yearly: num(pr.yearly_usd) ?? null,
       lira, limits, features,
@@ -213,7 +221,6 @@ const ALL_ROWS = [
 const FEATURE_ROWS = [
   ['custom_domain', 'Kendi alt alan adı ve alan adı (firma.messora.tech / panel.firmaniz.com)', 'Own subdomain and domain (company.messora.tech / panel.yourcompany.com)', 'Diğer paketler ve deneme ortak panelde: app.messora.tech', 'Other plans and the trial use the shared panel: app.messora.tech'],
   ['custom_smtp', 'Kendi SMTP sunucunuz', 'Your own SMTP server'],
-  ['byo_ai_keys', 'Kendi AI anahtarlarınız', 'Your own AI keys'],
 ];
 const SUPPORT = {
   starter: ['E-posta', 'E-mail'], growth: ['E-posta', 'E-mail'], pro: ['Öncelikli e-posta', 'Priority e-mail'], enterprise: ['E-posta, atanmış yönetici', 'E-mail, account manager'],
@@ -228,7 +235,6 @@ export function keyPoints(p, lang) {
     out.push(T('Özel numara, kullanıcı ve ajan sayısı', 'Custom numbers, users and agents'));
     if (p.features.custom_domain) out.push(T('Kendi adresiniz: firma.messora.tech veya kendi alan adınız', 'Your own address: company.messora.tech or your own domain'));
     if (p.features.custom_smtp) out.push(T('Kendi SMTP sunucunuz', 'Your own SMTP server'));
-    if (p.features.byo_ai_keys) out.push(T('Kendi AI anahtarlarınız', 'Your own AI keys'));
     out.push(T('Sözleşmeli hizmet, atanmış yönetici', 'Contracted service, account manager'));
     return out;
   }
@@ -363,8 +369,6 @@ export function compareTable(plans, lang) {
 }
 
 // ── Extensions ─────────────────────────────────────────────
-/** An extension's page in the Market (the panel). */
-export const marketUrl = (key, lang) => panelUrl(`/market/${key}`, lang);
 /** The extensions any plan offers, in the order of the first plan that lists them (main extension before its packs). */
 function offeredExtensions(plans) {
   const seen = new Map();
@@ -432,8 +436,8 @@ export function softwareLd(plans, lang) {
   return {
     '@type': 'SoftwareApplication', '@id': `${SITE}/#app`, name: 'Messora',
     applicationCategory: 'BusinessApplication', applicationSubCategory: 'WhatsApp Business API platform', operatingSystem: 'Web', url: SITE, inLanguage: ['tr', 'en'],
-    description: L(lang)('Resmi WhatsApp Business Cloud API üzerinde ekip gelen kutusu, izinli kampanyalar, yapay zekâ ajanları, otomasyonlar, analitik ve API.',
-      'Team inbox, consent-aware campaigns, AI agents, automations, analytics and an API on the official WhatsApp Business Cloud API.'),
+    description: L(lang)('WhatsApp Business Cloud API üzerinde ekip gelen kutusu, izinli kampanyalar, yapay zekâ ajanları, otomasyonlar, analitik ve API.',
+      'Team inbox, consent-aware campaigns, AI agents, automations, analytics and an API on the WhatsApp Business Cloud API.'),
     publisher: { '@id': `${SITE}/#org` },
     ...(pp.length ? { offers: { '@type': 'AggregateOffer', priceCurrency: plans[0].cur, lowPrice: Math.min(...pp.map((p) => p.monthly)), highPrice: Math.max(...priced(plans).map((p) => p.monthly), Math.min(...pp.map((p) => p.monthly))), offerCount: plans.length, url: pricingUrl(lang) } } : {}),
   };

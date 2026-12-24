@@ -6,6 +6,12 @@ const editor: Messages['editor'] = {
     loading: 'Caricamento dell’editor…',
     counter: '{count} / {max}',
     tooLong: 'Il testo è troppo lungo: al massimo {max} caratteri.',
+    mode: {
+        label: 'Modalità di modifica',
+        visual: 'Editor',
+        source: 'Testo Markdown',
+        long: 'Il testo è lungo, quindi si modifica come testo semplice.',
+    },
     toolbar: {
         label: 'Formattazione del testo',
         focusHint: 'Alt+F10 apre la barra di formattazione.',

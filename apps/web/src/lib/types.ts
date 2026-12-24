@@ -78,6 +78,7 @@ export type QuickReply = Schemas['QuickReply'];
 export type MediaAsset = Schemas['MediaAsset'];
 export type MediaAssetDetail = Schemas['MediaAssetDetail'];
 export type MediaAssetUse = Schemas['MediaAssetUse'];
+export type MediaFolder = Schemas['MediaFolder'];
 export type MediaLibrarySummary = Schemas['MediaLibrarySummary'];
 export type OfferStatus = Schemas['OfferStatus'];
 

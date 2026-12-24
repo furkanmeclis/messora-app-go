@@ -50,6 +50,14 @@ const analytics: Messages['analytics'] = {
         negative: 'Negativos / entregados',
         opt_out: 'Bajas / entregados',
     },
+    funnel: {
+        title: 'De la audiencia a la respuesta',
+        hint: 'Los porcentajes se refieren a la audiencia.',
+    },
+    reactions: {
+        title: 'Reacciones',
+        empty: 'Aún no hay reacciones.',
+    },
     hourly: {
         title: 'Hora a hora',
         sent: 'Enviados',
@@ -281,6 +289,9 @@ const analytics: Messages['analytics'] = {
         },
     },
     reports: {
+        pdfHint: 'Un informe con gráficos, listo para compartir.',
+        xlsxHint: 'Resumen, costes y desgloses en hojas separadas.',
+        recipientsHint: 'El estado de cada destinatario.',
         title: 'Informes y exportaciones',
         description:
             'El informe contiene las hojas Resumen, Coste, Entrega, Destinatarios, Segmento, Etiqueta y Previsión y realidad. Los archivos se conservan durante 7 días.',

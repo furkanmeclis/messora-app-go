@@ -113,8 +113,8 @@ jobs:
             if has web backend openapi packages web-input; then job[web]=true; fi
             if has docs; then job[docs]=true; fi
             # The website job also runs the app's link check, which reads
-            # apps/web, apps/backend and docs/.
-            if has website web backend repo-docs; then job[website]=true; fi
+            # apps/web, apps/backend and docs/; its Market pages follow extensions/.
+            if has website web backend repo-docs extensions; then job[website]=true; fi
             # The images (backend, web, API reference, edge, backup,
             # extensions) and the stack and browser jobs that start them.
             if has backend openapi web docs deploy extensions packages; then job[stack]=true; fi

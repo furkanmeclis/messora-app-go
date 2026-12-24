@@ -76,6 +76,74 @@ export async function uninstallExtensionAction(
     return res;
 }
 
+/** What installing or removing several extensions did: the ones done, and
+ * the refusal that stopped the rest after some were done. */
+export type SeveralOutcome = {
+    done: string[];
+    failed?: { key: string; message: string };
+};
+
+/** Runs one call per key, in order; the first refusal stops the rest. A
+ * refusal of the first one fails the action, a later one is in failed. */
+async function several(
+    keys: string[],
+    call: (key: string) => Promise<unknown>,
+): Promise<ActionResult<SeveralOutcome>> {
+    keys.forEach(check);
+    const res = await runAction(async () => {
+        const out: SeveralOutcome = { done: [] };
+        for (const key of keys) {
+            try {
+                await call(key);
+            } catch (err) {
+                if (out.done.length === 0) throw err;
+                const f = await runAction<never>(() => Promise.reject(err));
+                if (!f.ok) out.failed = { key, message: f.message };
+                break;
+            }
+            out.done.push(key);
+        }
+        return out;
+    });
+    // The panel's menus list the installed extensions' pages.
+    revalidatePath('/', 'layout');
+    return res;
+}
+
+/**
+ * Installs the chosen parts of a package, in order (a requirement before
+ * what needs it), after the member accepted each one's privacy declaration
+ * shown: every part records its own acceptance.
+ */
+export async function installPartsAction(
+    parts: { key: string; privacyVersion: number }[],
+    lang: Locale,
+): Promise<ActionResult<SeveralOutcome>> {
+    const versions = new Map(parts.map((p) => [p.key, p.privacyVersion]));
+    return several(
+        parts.map((p) => p.key),
+        (key) =>
+            api(`/extensions/${key}/installation`, {
+                method: 'POST',
+                body: {
+                    accept_privacy: true,
+                    privacy_version: versions.get(key),
+                    lang,
+                },
+            }),
+    );
+}
+
+/** Removes the installed parts of a package, in the order given (what
+ * needs another one before it). Meta templates are never deleted. */
+export async function uninstallPartsAction(
+    keys: string[],
+): Promise<ActionResult<SeveralOutcome>> {
+    return several(keys, (key) =>
+        api(`/extensions/${key}/installation`, { method: 'DELETE' }),
+    );
+}
+
 const ITEM_KEY = /^[a-z][a-z0-9_]{1,39}$/;
 
 /**

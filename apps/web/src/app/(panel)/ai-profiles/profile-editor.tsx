@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
-import { Textarea } from '@/components/ui/textarea';
+import { InstructionsField } from '@/components/editor/instructions-field';
 import { useLocale, useT } from '@/i18n/client';
 import { intlLocale } from '@/i18n/config';
 import { estimateTokens, parseIntents } from '@/lib/ai';
@@ -333,16 +333,15 @@ export function ProfileEditor({
                         title={t('ai.profiles.systemPrompt')}
                         description={t('ai.profiles.systemPromptHint')}
                     >
-                        <Textarea
+                        <InstructionsField
                             id="ai-profile-prompt"
-                            aria-label={t('ai.profiles.systemPrompt')}
+                            label={t('ai.profiles.systemPrompt')}
                             value={v.system_prompt}
                             maxLength={100000}
                             disabled={readOnly}
-                            onChange={(e) =>
-                                setV({ ...v, system_prompt: e.target.value })
+                            onChange={(system_prompt) =>
+                                setV((cur) => ({ ...cur, system_prompt }))
                             }
-                            className="min-h-96 font-mono text-sm leading-relaxed"
                         />
                         <div className="flex justify-between text-xs text-muted-foreground">
                             <span>{err('system_prompt')}</span>

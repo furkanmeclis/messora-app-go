@@ -50,6 +50,14 @@ const analytics: Messages['analytics'] = {
         negative: 'Negativi / consegnati',
         opt_out: 'Disiscritti / consegnati',
     },
+    funnel: {
+        title: 'Dal pubblico alla risposta',
+        hint: 'Le percentuali si riferiscono al pubblico.',
+    },
+    reactions: {
+        title: 'Reazioni',
+        empty: 'Ancora nessuna reazione.',
+    },
     hourly: {
         title: 'Ora per ora',
         sent: 'Inviati',
@@ -281,6 +289,9 @@ const analytics: Messages['analytics'] = {
         },
     },
     reports: {
+        pdfHint: 'Un report con grafici, pronto da condividere.',
+        xlsxHint: 'Riepilogo, costi e suddivisioni su fogli separati.',
+        recipientsHint: 'Lo stato di ogni singolo destinatario.',
         title: 'Report ed esportazioni',
         description:
             'Il report contiene i fogli Riepilogo, Costi, Consegna, Destinatari, Segmento, Tag e Previsione e risultato. I file vengono conservati per 7 giorni.',

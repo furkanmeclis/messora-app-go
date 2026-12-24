@@ -2517,6 +2517,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/library/folders': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Folders of the library
+         * @description Every folder, empty ones included, ordered by path ("/" separates a folder from its subfolders), with how many files the viewer sees directly in it.
+         */
+        get: operations['listMediaFolders'];
+        put?: never;
+        /**
+         * Create a folder
+         * @description 409 CONFLICT when the folder is there already.
+         */
+        post: operations['createMediaFolder'];
+        /**
+         * Remove a folder and its subfolders
+         * @description No file is deleted: the files go to the folder above (or out of any folder). Who may do it is the same as for a rename.
+         */
+        delete: operations['deleteMediaFolder'];
+        options?: never;
+        head?: never;
+        /**
+         * Rename or move a folder
+         * @description Its files and subfolders go with it. library.manage changes every folder; without it only a folder the caller created, while nothing of others is inside.
+         */
+        patch: operations['renameMediaFolder'];
+        trace?: never;
+    };
     '/library/assets': {
         parameters: {
             query?: never;
@@ -17203,6 +17235,32 @@ export interface components {
         };
         LibrarySettingsResponse: {
             data: components['schemas']['LibrarySettings'];
+            meta: components['schemas']['Meta'];
+        };
+        MediaFolder: {
+            /** @description The folder with its parents: "Kampanyalar/Yaz". */
+            path: string;
+            /**
+             * Format: int64
+             * @description Files the viewer sees directly in it.
+             */
+            files: number;
+            /** @description The viewer may rename or remove it (refused while it holds others' files, without library.manage). */
+            can_edit: boolean;
+        };
+        MediaFolderCreate: {
+            path: string;
+        };
+        MediaFolderRename: {
+            path: string;
+            new_path: string;
+        };
+        MediaFolderResponse: {
+            data: components['schemas']['MediaFolder'];
+            meta: components['schemas']['Meta'];
+        };
+        MediaFolderListResponse: {
+            data: components['schemas']['MediaFolder'][];
             meta: components['schemas']['Meta'];
         };
         MediaLibrarySummary: {
@@ -33644,6 +33702,98 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['LibrarySettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listMediaFolders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The folders */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MediaFolderListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createMediaFolder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MediaFolderCreate'];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MediaFolderResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    deleteMediaFolder: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    renameMediaFolder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MediaFolderRename'];
+            };
+        };
+        responses: {
+            /** @description Renamed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MediaFolderResponse'];
                 };
             };
             default: components['responses']['Error'];

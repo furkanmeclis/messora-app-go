@@ -187,6 +187,11 @@ const templates = {
         description:
             "Build the template step by step; the preview shows it as WhatsApp will. Meta's limits are checked as you type.",
         fix: 'Some fields need attention.',
+        departmentsHint: 'Which departments can use this template?',
+        departmentsNone:
+            'If you choose none, only owners and admins see the template.',
+        departmentsLater:
+            'The departments were not saved: open the template and choose them there.',
         basics: 'Type, category and language',
         basicsHint:
             'The type decides which components and buttons are available.',

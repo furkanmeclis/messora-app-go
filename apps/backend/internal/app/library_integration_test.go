@@ -194,6 +194,68 @@ func TestMediaLibrary(t *testing.T) {
 		}
 	})
 
+	t.Run("folders", func(t *testing.T) {
+		const path = "/api/v1/library/folders"
+		folders := func(token string) map[string]float64 {
+			r := h.do(call{method: "GET", path: path, token: token})
+			h.expect(r, 200, "")
+			out := map[string]float64{}
+			for _, x := range r.list() {
+				f := x.(map[string]any)
+				out[f["path"].(string)] = f["files"].(float64)
+			}
+			return out
+		}
+		create := func(token, p string) resp {
+			return h.do(call{method: "POST", path: path, token: token, body: map[string]any{"path": p}})
+		}
+		rename := func(token, from, to string) resp {
+			return h.do(call{method: "PATCH", path: path, token: token, body: map[string]any{"path": from, "new_path": to}})
+		}
+		remove := func(token, p string) resp {
+			return h.do(call{method: "DELETE", path: path + "?path=" + url.QueryEscape(p), token: token})
+		}
+		before := folders(owner)
+		// An empty folder stays; its name is cleaned and used once.
+		h.expect(create(agent, " Belgeler / 2026 /"), 201, "")
+		if f := folders(owner); len(f) != len(before)+1 || f["Belgeler/2026"] != 0 {
+			t.Fatalf("folders: %v", f)
+		}
+		h.expect(create(owner, "Belgeler/2026"), 409, "CONFLICT")
+		h.expect(create(owner, "Belgeler"), 409, "CONFLICT")
+		h.expect(create(owner, " / "), 422, "")
+		// The creator renames it while nothing of others is inside.
+		h.expect(rename(agent, "Belgeler/2026", "Belgeler/2027"), 200, "")
+		h.expect(rename(agent, "Belgeler/2027", "Belgeler/2027/alt"), 422, "")
+		h.expect(rename(owner, "Yok", "Var"), 404, "")
+		// A rename takes the files and subfolders along, and only the
+		// folder itself: "Belgeler/2027x" is another one.
+		h.expect(create(owner, "Belgeler/2027x"), 201, "")
+		r := h.libUpload(owner, "sozlesme.png", "image/png", testPNG(t, 40, 40, 77), "visibility=team&folder=Belgeler%2F2027%2FSozlesme")
+		h.expect(r, 201, "")
+		id := r.data()["id"].(string)
+		h.expect(rename(agent, "Belgeler/2027", "Agent"), 403, "FORBIDDEN")
+		h.expect(rename(owner, "Belgeler/2027", "Dosyalar"), 200, "")
+		f := folders(agent)
+		if f["Dosyalar/Sozlesme"] != 1 || f["Belgeler/2027x"] != 0 || len(f) != len(before)+3 {
+			t.Fatalf("after rename: %v", f)
+		}
+		h.expect(rename(owner, "Dosyalar", strings.Repeat("a", 118)), 422, "")
+		// Removing keeps the files: they go one folder up.
+		h.expect(remove(agent, "Dosyalar/Sozlesme"), 403, "FORBIDDEN")
+		h.expect(remove(owner, "Dosyalar/Sozlesme"), 204, "")
+		if ids := h.libIDs(owner, "?folder="+url.QueryEscape("Dosyalar")); len(ids) != 1 || ids[0] != id {
+			t.Fatalf("moved files: %v", ids)
+		}
+		h.expect(remove(owner, "Dosyalar"), 204, "")
+		if ids := h.libIDs(owner, "?folder="); !slices.Contains(ids, id) || slices.Contains(ids, bannerID) {
+			t.Fatalf("files in no folder: %v", ids)
+		}
+		h.expect(remove(owner, "Belgeler/2027x"), 204, "")
+		h.expect(remove(owner, "Belgeler/2027x"), 404, "")
+		h.expect(h.do(call{method: "DELETE", path: "/api/v1/library/assets/" + id, token: owner}), 204, "")
+	})
+
 	t.Run("sends reuse the Meta id per number until it nears expiry", func(t *testing.T) {
 		h.inbound(testCustomer, "wamid.lib1", "Katalog?", time.Now())
 		conv := h.conversationOf(testCustomer)

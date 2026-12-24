@@ -29,7 +29,7 @@ import {
 } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
 import {
     categoryKey,
@@ -38,13 +38,15 @@ import {
     initialFacet,
     type Facet,
 } from '@/lib/market';
+import { groupPackages, isFolded, partName } from '@/lib/market-package';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { InstalledItems } from './items';
 import { OfferBadges } from './offer-badge';
 import { UninstallButton } from './uninstall-button';
 
-type Extension = Schemas['Extension'];
+/** An entry of the catalogue: an extension, or a package with its parts. */
+type Extension = Schemas['Extension'] & { parts: Schemas['Extension'][] };
 
 function Nothing({ text, action }: { text: string; action?: React.ReactNode }) {
     return (
@@ -191,6 +193,23 @@ function ExtensionCard({ e }: { e: Extension }) {
                 <p className="line-clamp-2 min-h-10 flex-1 px-5 text-sm text-muted-foreground">
                     {e.summary}
                 </p>
+                {e.parts.length > 0 && (
+                    <p
+                        className="px-5 pt-2 text-xs font-medium text-muted-foreground"
+                        data-testid="extension-parts"
+                    >
+                        {e.installed
+                            ? t('market.package.installed', {
+                                  installed:
+                                      1 +
+                                      e.parts.filter((p) => p.installed).length,
+                                  total: 1 + e.parts.length,
+                              })
+                            : t('market.package.count', {
+                                  count: 1 + e.parts.length,
+                              })}
+                    </p>
+                )}
                 <div className="mt-4 flex items-center justify-between gap-2 border-t px-5 py-3 text-sm">
                     <OfferBadges free={e.free} offer={e.offer} />
                     {e.installed ? (
@@ -323,14 +342,25 @@ export function Market({
     tab,
     category,
 }: {
-    catalogue: Extension[];
+    catalogue: Schemas['Extension'][];
     installed: Schemas['InstalledExtension'][];
     tab: 'catalogue' | 'installed';
     /** The category the catalogue opens filtered to (a shelf link). */
     category?: string;
 }) {
     const t = useT();
+    const locale = useLocale();
     const formatDate = useFormatDate();
+    const entries = useMemo(() => groupPackages(catalogue), [catalogue]);
+    // A package's parts stand under it, not as extensions of their own.
+    const packageOf = new Map(catalogue.map((e) => [e.key, e.offer.package]));
+    const inside = (i: Schemas['InstalledExtension']) => {
+        const pkg = packageOf.get(i.key) ?? null;
+        return isFolded(i, pkg) && installed.some((x) => x.key === pkg);
+    };
+    const shown = installed.filter((i) => !inside(i));
+    const partsOf = (key: string) =>
+        installed.filter((i) => inside(i) && packageOf.get(i.key) === key);
     return (
         <Tabs defaultValue={tab}>
             <TabsList>
@@ -341,18 +371,18 @@ export function Market({
                     value="installed"
                     data-testid="market-installed-tab"
                 >
-                    {t('market.tabs.installed')} ({installed.length})
+                    {t('market.tabs.installed')} ({shown.length})
                 </TabsTrigger>
             </TabsList>
             <TabsContent value="catalogue" className="mt-4">
-                <Catalogue catalogue={catalogue} category={category} />
+                <Catalogue catalogue={entries} category={category} />
             </TabsContent>
             <TabsContent value="installed" className="mt-4">
                 {installed.length === 0 ? (
                     <Nothing text={t('market.installedEmpty')} />
                 ) : (
                     <div className="space-y-4" data-testid="market-installed">
-                        {installed.map((i) => (
+                        {shown.map((i) => (
                             <Card key={i.key}>
                                 <CardHeader className="flex flex-row items-start gap-3">
                                     <ExtensionIcon
@@ -380,15 +410,44 @@ export function Market({
                                             })}
                                         </CardDescription>
                                     </div>
-                                    <UninstallButton
-                                        extensionKey={i.key}
-                                        name={i.name}
-                                        items={i.items}
-                                    />
+                                    {partsOf(i.key).length > 0 ? (
+                                        <Button
+                                            asChild
+                                            variant="outline"
+                                            size="sm"
+                                        >
+                                            <Link href={`/market/${i.key}`}>
+                                                {t('market.package.manage')}
+                                            </Link>
+                                        </Button>
+                                    ) : (
+                                        <UninstallButton
+                                            extensionKey={i.key}
+                                            name={i.name}
+                                            items={i.items}
+                                        />
+                                    )}
                                 </CardHeader>
-                                <CardContent>
-                                    <InstalledItems items={i.items} />
-                                </CardContent>
+                                {partsOf(i.key).length > 0 && (
+                                    <CardContent
+                                        className="flex flex-wrap gap-1.5"
+                                        data-testid="installed-parts"
+                                    >
+                                        {partsOf(i.key).map((p) => (
+                                            <Badge
+                                                key={p.key}
+                                                variant="secondary"
+                                            >
+                                                {partName(p.name, locale)}
+                                            </Badge>
+                                        ))}
+                                    </CardContent>
+                                )}
+                                {i.items.length > 0 && (
+                                    <CardContent>
+                                        <InstalledItems items={i.items} />
+                                    </CardContent>
+                                )}
                             </Card>
                         ))}
                     </div>

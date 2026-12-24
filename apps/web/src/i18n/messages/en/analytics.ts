@@ -48,6 +48,14 @@ const analytics = {
         negative: 'Negative / delivered',
         opt_out: 'Opted out / delivered',
     },
+    funnel: {
+        title: 'From audience to reply',
+        hint: 'Percentages are of the audience.',
+    },
+    reactions: {
+        title: 'Responses',
+        empty: 'No responses yet.',
+    },
     hourly: {
         title: 'Hour by hour',
         sent: 'Sent',
@@ -277,6 +285,9 @@ const analytics = {
         },
     },
     reports: {
+        pdfHint: 'A report with charts, ready to share.',
+        xlsxHint: 'Summary, cost and breakdowns on separate sheets.',
+        recipientsHint: 'The status of every single recipient.',
         title: 'Reports and exports',
         description:
             'The report has the sheets Summary, Cost, Delivery, Recipients, Segment, Tag and Forecast vs actual. Files are kept for 7 days.',

@@ -706,9 +706,6 @@ const automations: Messages['automations'] = {
         blocksActive:
             'Cette automatisation doit encore être configurée (voir les étapes signalées) avant de pouvoir être activée.',
     },
-    presets: {
-        title: 'Automatisations prêtes à l’emploi',
-    },
     runs: {
         metaTitle: 'Exécutions de l’automatisation',
         title: 'Exécutions · {name}',

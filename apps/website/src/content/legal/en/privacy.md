@@ -5,7 +5,7 @@ updated: 2026-12-08
 version: "1.6"
 ---
 
-This Privacy Policy explains in general terms how personal data are processed and protected when you use the {{web}} website operated by {{unvan}} ("**{{marka}}**", "**we**") and the {{marka}} software service built on the official WhatsApp Business Cloud API (the "**Service**").
+This Privacy Policy explains in general terms how personal data are processed and protected when you use the {{web}} website operated by {{unvan}} ("**{{marka}}**", "**we**") and the {{marka}} software service built on the WhatsApp Business Cloud API (the "**Service**").
 
 This English version is provided for convenience; the Turkish version prevails in case of any discrepancy.
 

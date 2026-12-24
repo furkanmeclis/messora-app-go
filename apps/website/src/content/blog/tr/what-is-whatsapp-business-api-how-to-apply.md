@@ -208,6 +208,6 @@ Kurulum bittiğinde işin asıl kısmı başlar. İlk günlerde şu sırayı ön
 
 ## Messora ile kurulum
 
-Messora, resmi WhatsApp Business Cloud API üzerinde çalışır. Kendi Meta uygulamanızı App ID ve System User token ile bağlarsınız; panel token'ı Meta'ya sorarak kontrol eder, süresi yaklaşan token için sizi önceden uyarır, numaralarınızı ve şablonlarınızı içeri aktarır. Tek tıkla Embedded Signup yakında geliyor.
+Messora, WhatsApp Business Cloud API üzerinde çalışır. Kendi Meta uygulamanızı App ID ve System User token ile bağlarsınız; panel token'ı Meta'ya sorarak kontrol eder, süresi yaklaşan token için sizi önceden uyarır, numaralarınızı ve şablonlarınızı içeri aktarır. Tek tıkla Embedded Signup yakında geliyor.
 
 Kurulum bittikten sonra [ekip gelen kutusu](/features/team-inbox), [şablon oluşturucu](/features/template-builder) ve [kampanyalar](/features/campaigns) aynı panelde hazır olur. Kurulumu birlikte yapmak isterseniz [demo talep edebilirsiniz](/demo).

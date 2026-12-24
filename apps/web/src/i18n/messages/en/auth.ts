@@ -17,7 +17,7 @@ const auth = {
         conversation: 'Example WhatsApp conversation',
         value1: 'Every chat, campaign and contact in one place',
         value2: 'AI that answers, and hands over when unsure',
-        value3: 'Consent-aware campaigns with the official WhatsApp API',
+        value3: 'Consent-aware campaigns on the WhatsApp Cloud API',
         privacy: 'Privacy',
         terms: 'Terms',
         language: 'Language',

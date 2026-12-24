@@ -1,0 +1,12 @@
+---
+// German, French, Italian and Spanish: /de, /fr, /it, /es (server/i18n.mjs EXTRA).
+import V from '../../../views/MarketPage.astro';
+// @ts-ignore plain ES module shared with the server
+import { EXTRA } from '../../../../server/i18n.mjs';
+import { marketSlugs } from '../../../lib/market';
+export function getStaticPaths() {
+  return EXTRA.flatMap((lang: string) => marketSlugs.map((slug) => ({ params: { lang, slug } })));
+}
+const { lang, slug } = Astro.params as any;
+---
+<V lang={lang} slug={slug} />

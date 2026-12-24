@@ -636,24 +636,32 @@ async function seedDemo(
     const automation =
         installed.items.find((x) => x.kind === 'automation')?.item_id ?? '';
 
-    // Library images and an offer using one.
-    const colours: [string, [number, number, number]][] = [
+    // Library folders and images, and an offer using one.
+    const campaigns = tr ? 'Kampanyalar' : 'Campaigns';
+    const products = tr ? 'Ürünler' : 'Products';
+    for (const path of [campaigns, products, tr ? 'Belgeler' : 'Documents'])
+        tryBff(s, 'POST', '/library/folders', { path });
+    const colours: [string, [number, number, number], string?][] = [
         [
             tr ? 'bahar-koleksiyonu.png' : 'spring-collection.png',
             [236, 154, 172],
         ],
-        [tr ? 'yeni-serum.png' : 'new-lamp.png', [120, 170, 220]],
+        [tr ? 'yeni-serum.png' : 'new-lamp.png', [120, 170, 220], products],
         [tr ? 'magaza-vitrini.png' : 'studio-window.png', [150, 200, 160]],
-        [tr ? 'kargo-kutusu.png' : 'parcel.png', [230, 196, 130]],
+        [tr ? 'kargo-kutusu.png' : 'parcel.png', [230, 196, 130], products],
         [tr ? 'hediye-seti.png' : 'gift-set.png', [190, 160, 225]],
-        [tr ? 'indirim-afisi.png' : 'sale-poster.png', [245, 170, 120]],
+        [
+            tr ? 'indirim-afisi.png' : 'sale-poster.png',
+            [245, 170, 120],
+            campaigns,
+        ],
     ];
     let firstAsset = '';
-    for (const [name, rgb] of colours) {
+    for (const [name, rgb, folder = ''] of colours) {
         const a = tryBff<{ id: string }>(
             s,
             'POST',
-            `/library/assets?filename=${encodeURIComponent(name)}&visibility=team`,
+            `/library/assets?filename=${encodeURIComponent(name)}&visibility=team&folder=${encodeURIComponent(folder)}`,
             undefined,
             {
                 data: demoPng(800, 600, rgb),

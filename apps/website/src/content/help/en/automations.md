@@ -4,11 +4,11 @@ seoTitle: "How to set up WhatsApp automations | Messora"
 description: "Build Messora automations on the flow canvas: triggers, steps, conditions, waits, template sends, AI steps, ready-made automations and run history."
 category: "messaging"
 order: 3
-updated: 2026-11-29
+updated: 2026-12-23
 howto:
   name: "How to set up an automation in Messora"
   steps:
-    - "Open Automations in the sidebar and click New automation or Ready-made automations."
+    - "Open Automations in the sidebar and click New automation, or install a ready-made automation from the Market."
     - "Select the trigger node on the canvas and choose when the automation starts."
     - "Drag steps from the Nodes panel onto the canvas and connect the nodes."
     - "Select each node and fill in its fields in the Inspector on the right."
@@ -27,10 +27,7 @@ Automations act for you when something happens: they answer an incoming message,
 
 ## The Automations page
 
-Open **Automations** in the sidebar. The list shows each automation's name, trigger, **Active** switch, number of runs and last run. At the top there are two starting points:
-
-- **New automation**: starts with an empty canvas.
-- **Ready-made automations**: opens the Market's shelf of proven flows (see below).
+Open **Automations** in the sidebar. The list shows each automation's name, trigger, **Active** switch, number of runs and last run. **New automation** starts with an empty canvas. To start from a proven flow, install a ready-made automation from the Market (see below).
 
 > **Note:** Seeing and editing automations depends on your role's permissions. If you may only view them, the editor says "You can view this automation but not change it." See [Roles and permissions](/en/help/roles-and-permissions).
 
@@ -91,7 +88,7 @@ AI steps need AI to be switched on for the workspace; while it is off, the canva
 
 ## Ready-made automations and sector suggestions
 
-Ready-made automations are free content packs in the **Market**, under **Ready automations**: welcoming new customers, an unsubscribe request, handing over to an agent, a 24-hour window reminder, following up when the customer goes quiet, campaign follow-up, positive and negative customer responses and more. **Ready-made automations** on the Automations page opens that shelf. Open one, check what it adds and install it in the language of your choice, accepting its privacy declaration (owners and admins). The automation starts switched off and is fully editable. Some flows have values only you can choose (for example which template); those nodes are marked **Setup needed** and the automation cannot be switched on until they are filled in. Those that answer or read with AI need the AI agents extension installed and active.
+Ready-made automations are free content packs in the **Market**, under **Ready automations**: welcoming new customers, an unsubscribe request, handing over to an agent, a 24-hour window reminder, following up when the customer goes quiet, campaign follow-up, positive and negative customer responses and more. Open **Market** in the sidebar and choose that category. Open one, check what it adds and install it in the language of your choice, accepting its privacy declaration (owners and admins). The automation starts switched off and is fully editable. Some flows have values only you can choose (for example which template); those nodes are marked **Setup needed** and the automation cannot be switched on until they are filled in. Those that answer or read with AI need the AI agents extension installed and active.
 
 If you chose your sector in the setup wizard or in the **Suggestions for your sector** card on the overview page, **Recommended automations** lists the ready automations that suit it; each opens its Market page.
 

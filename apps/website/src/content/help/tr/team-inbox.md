@@ -4,7 +4,7 @@ seoTitle: "Ekip gelen kutusu kullanımı"
 description: "Messora gelen kutusunda konuşmaları atayın, kapatın, dahili notlarda ekip arkadaşlarınızı @ ile anın, 24 saat penceresi dışında şablon gönderin."
 category: "inbox"
 order: 1
-updated: 2026-11-29
+updated: 2026-12-23
 faq:
   - q: "Temsilciler hangi konuşmaları görür?"
     a: "Temsilci rolündeki kullanıcılar yalnızca kendilerine atanmış ya da kimseye atanmamış konuşmaları görür. Sahip, yönetici ve müdür rolleri bütün konuşmaları görür."
@@ -30,6 +30,8 @@ Sol taraftaki liste en son hareket gören konuşmaları üstte gösterir. Üstte
 | **AI** | **AI'da** ya da **İnsan bekleyen** konuşmalar (yapay zekâ ajanları kullanıyorsanız) |
 
 > **Not:** Temsilci rolündeki kullanıcılar yalnızca kendilerine atanmış ya da kimseye atanmamış konuşmaları görür. Sahip, yönetici ve müdür bütün konuşmaları görür. Roller için: [Roller ve izinler](/help/roles-and-permissions).
+
+Çalışma alanınızda [departmanlar](/help/departments) açıksa sol tarafta departmanlarınız da listelenir. Bir departmana girince o ekibin görüşmelerini görürsünüz; havuzda bekleyen bir görüşmeyi **Üstlen** ile alır, yanlış ekibe geleni **Aktar** ile gönderirsiniz.
 
 ## Atama ve durum
 

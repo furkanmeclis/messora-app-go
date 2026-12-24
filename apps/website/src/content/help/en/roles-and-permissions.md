@@ -4,7 +4,7 @@ seoTitle: "Team, roles and permissions | Messora"
 description: "Inviting team members to Messora, what the Owner, Admin, Manager and Agent roles can do, mandatory two-factor authentication and handing over ownership."
 category: "workspace"
 order: 2
-updated: 2026-11-29
+updated: 2026-12-23
 howto:
   name: "How to invite a team member to a Messora workspace"
   steps:
@@ -68,14 +68,19 @@ The table below shows which permissions each role has. The keys in brackets are 
 | Inbox | See conversations assigned to oneself or unassigned (`conversations.read`), reply (`conversations.reply`) | Yes | Yes | Yes |
 | Inbox | See every conversation (`conversations.read_all`), assign, close and reopen (`conversations.assign`) | Yes | Yes | – |
 | Templates | View (`templates.read`) | Yes | Yes | Yes |
+| Templates | Prepare templates for approval (`templates.create`) | Yes | Yes | – |
 | Templates | Create, delete and sync with Meta (`templates.manage`) | Yes | – | – |
 | Automations | View and manage (`automations.read`, `automations.manage`) | Yes | Yes | – |
 | Channels | See WhatsApp accounts and numbers (`channels.read`) | Yes | Yes | – |
 | Channels | Connect WhatsApp and change credentials (`channels.manage`) | Yes | – | – |
 | Library | View, use and upload (`library.read`, `library.upload`) | Yes | Yes | Yes |
 | Library | Edit, share and delete every team file (`library.manage`) | Yes | Yes | – |
+| Departments | View departments (`departments.read`), transfer conversations (`conversations.transfer`) | Yes | Yes | Yes |
+| Departments | Manage departments and routing (`departments.manage`) | Yes | – | – |
+| Tickets | View and manage (`tickets.read`, `tickets.manage`) | Yes | Yes | Yes |
+| Market | Install and remove extensions (`extensions.manage`) | Yes | – | – |
 | AI | View (`ai.read`) | Yes | Yes | – |
-| AI | Manage providers, settings and profiles (`ai.manage`) | Yes | – | – |
+| AI | Manage settings and profiles (`ai.manage`) | Yes | – | – |
 | Search | Search the workspace (`search.read`) | Yes | Yes | Yes |
 | Settings | View (`settings.read`) | Yes | Yes | – |
 | Settings | Change (`settings.update`) | Yes | – | – |

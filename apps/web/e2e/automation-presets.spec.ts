@@ -109,10 +109,9 @@ const canvas = () => page.getByTestId('automation-canvas');
 const node = (type: string) =>
     canvas().locator(`[data-testid="canvas-node"][data-step-type="${type}"]`);
 
-/** Opens the Market's shelf of ready automations from the automations page. */
+/** Opens the Market's shelf of ready automations. */
 async function openShelf(): Promise<void> {
-    await page.goto('/automations');
-    await page.getByTestId('presets-link').filter({ visible: true }).click();
+    await page.goto('/market?category=automation-recipes');
     await expect(page).toHaveURL(/\/market\?category=automation-recipes$/);
     await expect(
         page
@@ -177,4 +176,29 @@ test('a pack that needs a value marks the step and cannot be enabled', async () 
     await expect(node('assign').getByTestId('setup-badge')).toBeVisible();
     await expect(page.getByTestId('setup-list')).toBeVisible();
     await expect(page.locator('#automation-active')).toBeDisabled();
+});
+
+test('a package is one card and its parts are chosen on its page', async () => {
+    await page.goto('/market');
+    const card = (key: string) =>
+        page.locator(
+            `[data-testid="extension-card"][data-extension-key="${key}"]`,
+        );
+    await expect(
+        card('departments').getByTestId('extension-parts'),
+    ).toBeVisible();
+    await expect(card('departments-notes')).toHaveCount(0);
+    // A part's own address opens its package.
+    await page.goto('/market/departments-notes');
+    await expect(page).toHaveURL(/\/market\/departments$/);
+    const part = (key: string) =>
+        page.locator(
+            `[data-testid="package-part"][data-extension-key="${key}"]`,
+        );
+    await expect(part('departments')).toBeVisible();
+    await expect(part('departments-notes')).toBeVisible();
+    await part('departments-notes').locator('summary').click();
+    await expect(
+        part('departments-notes').getByTestId('package-privacy'),
+    ).toBeVisible();
 });

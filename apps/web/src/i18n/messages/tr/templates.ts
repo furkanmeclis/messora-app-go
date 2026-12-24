@@ -191,6 +191,11 @@ const templates: Messages['templates'] = {
         description:
             'Şablonu adım adım oluşturun; önizleme WhatsApp’ta nasıl görüneceğini gösterir. Meta’nın sınırları yazarken kontrol edilir.',
         fix: 'Bazı alanların düzeltilmesi gerekiyor.',
+        departmentsHint: 'Bu şablonu hangi departmanlar kullanabilsin?',
+        departmentsNone:
+            'Hiçbirini seçmezseniz şablonu yalnızca sahip ve yöneticiler görür.',
+        departmentsLater:
+            'Departmanlar kaydedilmedi: şablonu açıp oradan seçin.',
         basics: 'Tür, kategori ve dil',
         basicsHint:
             'Tür, hangi bileşen ve butonların kullanılabileceğini belirler.',

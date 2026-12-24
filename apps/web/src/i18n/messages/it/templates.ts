@@ -192,6 +192,11 @@ const templates: Messages['templates'] = {
         description:
             'Costruisca il modello passo dopo passo; l’anteprima lo mostra come lo vedrà WhatsApp. I limiti di Meta vengono verificati mentre scrive.',
         fix: 'Alcuni campi richiedono attenzione.',
+        departmentsHint: 'Quali reparti possono usare questo modello?',
+        departmentsNone:
+            'Se non ne sceglie nessuno, vedono il modello solo proprietari e amministratori.',
+        departmentsLater:
+            'I reparti non sono stati salvati: apra il modello e li scelga lì.',
         basics: 'Tipo, categoria e lingua',
         basicsHint:
             'Il tipo determina quali componenti e pulsanti sono disponibili.',

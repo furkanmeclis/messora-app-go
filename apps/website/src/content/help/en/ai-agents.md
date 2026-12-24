@@ -4,7 +4,7 @@ seoTitle: "How to set up a WhatsApp AI agent | Messora"
 description: "Set up Messora AI agents: instructions per number, auto reply or suggestions, handoff rules, information collection, AI credits and what your plan includes."
 category: "ai"
 order: 1
-updated: 2026-11-29
+updated: 2026-12-23
 howto:
   name: "How to set up an AI agent for a WhatsApp number in Messora"
   steps:
@@ -31,7 +31,7 @@ AI agents answer the messages your WhatsApp numbers receive using your instructi
 
 AI is off for a workspace by default. In **Settings → AI settings**, switch on **AI is on**. While it is off, no AI work runs anywhere: no replies, suggestions or automation steps. On the same page you can also set:
 
-- **Default model**: Messora AI answers without any set-up and is paid with AI credits. If you have connected an AI key of your own (Enterprise plan), you choose its provider and model here; profiles that do not choose their own use it.
+- **Default model**: Messora AI answers without any set-up and is paid with AI credits.
 - **AI disclosure**: how the AI tells customers they are talking to an AI assistant (Turkish and English).
 - **Data sharing notice**: the text explaining that messages go to the AI provider and are not used for training.
 - **AI replies per conversation and hour**: a speed and cost guard; beyond it the conversation goes to an agent.
@@ -47,6 +47,8 @@ On the **AI profiles** page, click **New profile**. Each number has at most one 
 ### Instructions
 
 The **Instructions (system prompt)** field is the agent's source of knowledge: who it is, what it knows about the business (products, pricing policy, opening hours, return terms, frequent questions) and its tone. There is no separate document upload; write everything the agent needs to know here. Messora adds the platform rules itself, such as handoff, disclosure and information collection.
+
+Format the text with headings, lists and bold in the **Editor** view, or write it plainly in the **Markdown text** view. Headings and short lists help the agent follow long instructions. Very long texts open in the Markdown view only.
 
 > **Tip:** In the inbox you can add a **Note for AI** to a conversation to give instructions for that conversation only (for example "Shipping is free for this customer"). The AI reads the note as an instruction and never quotes it to the customer.
 
@@ -92,9 +94,9 @@ You can also use AI in automations (steps such as **AI: auto reply** and **AI: d
 
 ## AI credits and plans
 
-AI agents are part of every plan; how many profiles you can create and the **AI credits** included each month depend on your plan ([Pricing](/en/pricing)). AI requests use Messora AI and spend credits; nothing needs setting up and there is no model to choose. On the Enterprise plan you can connect your own AI provider keys and choose the model; those requests spend no credits. While your own key is switched off, Messora AI answers and credits are used.
+AI agents are part of every plan; how many profiles you can create and the **AI credits** included each month depend on your plan ([Pricing](/en/pricing)). AI requests use Messora AI and spend credits; nothing needs setting up and there is no model to choose.
 
-You see the remaining credits on **Settings → Plan and usage**, and what the AI used on **Settings → Usage** (in the AI group): AI credits for Messora AI, tokens and cost for requests with your own key. When the credits run out:
+You see the remaining credits on **Settings → Plan and usage**, and what the AI used on **Settings → Usage** (in the AI group). When the credits run out:
 
 - conversations the AI was answering are handed to your team with the reason **AI credits used up**;
 - AI steps in automations stop;

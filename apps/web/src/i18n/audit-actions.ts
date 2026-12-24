@@ -552,6 +552,21 @@ const ACTIONS: [string, string, string][] = [
     ],
     ['library.delete', 'Library file deleted', 'Kütüphane dosyası silindi'],
     [
+        'library.folder_create',
+        'Library folder created',
+        'Kütüphane klasörü oluşturuldu',
+    ],
+    [
+        'library.folder_delete',
+        'Library folder removed',
+        'Kütüphane klasörü kaldırıldı',
+    ],
+    [
+        'library.folder_rename',
+        'Library folder renamed',
+        'Kütüphane klasörünün adı değiştirildi',
+    ],
+    [
         'library.settings_update',
         'Library settings changed',
         'Kütüphane ayarları değiştirildi',

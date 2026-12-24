@@ -99,12 +99,12 @@ const list = [
 
 <style>
   .hv { position: relative; z-index: 2; font-size: 13px; line-height: 1.45; color: var(--on-dark); }
-  .hv::before { content: ""; position: absolute; left: 0; right: 0; top: -4%; bottom: -14%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(91,107,240,.42), rgba(45,212,167,.08) 65%, transparent); pointer-events: none; }
+  .hv::before { content: ""; position: absolute; left: 0; right: 0; top: -4%; bottom: 10%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(91,107,240,.42), rgba(45,212,167,.08) 65%, transparent); pointer-events: none; }
   .hv-stage { position: relative; transform: perspective(1800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .8s var(--ease-out); transform-style: preserve-3d; }
   :global(.js) .hv-stage { animation: hvIn 1.4s var(--ease-out) .25s backwards; }
   @keyframes hvIn { from { opacity: 0; transform: perspective(1800px) rotateX(14deg) translateY(40px) scale(.96); } }
 
-  .hv-win { position: relative; border-radius: 18px; overflow: hidden; background: linear-gradient(180deg, #111A2E, #0C1424); box-shadow: 0 0 0 1px rgba(255,255,255,.09), 0 1px 0 rgba(255,255,255,.12) inset, 0 50px 120px -30px rgba(0,0,0,.75), 0 30px 60px -40px rgba(59,76,202,.6); }
+  .hv-win { position: relative; border-radius: 18px; overflow: hidden; background: linear-gradient(180deg, #111A2E, #0C1424); box-shadow: 0 0 0 1px rgba(255,255,255,.09), 0 1px 0 rgba(255,255,255,.12) inset, 0 40px 80px -40px rgba(7,11,21,.6), 0 30px 60px -40px rgba(59,76,202,.5); }
   .hv-win::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; background: linear-gradient(115deg, rgba(255,255,255,.06), transparent 35%); }
   .hv-bar { display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border-bottom: 1px solid rgba(255,255,255,.07); background: rgba(255,255,255,.02); }
   .hv-bar i { width: 10px; height: 10px; border-radius: 50%; background: #2A3550; }

@@ -5,6 +5,7 @@ import { api } from '@/lib/server/api';
 import { can, requirePermission } from '@/lib/server/auth';
 import type { Schemas, WhatsAppAccount } from '@/lib/types';
 import { PageHeading } from '../../panel-header';
+import { templateDepartments } from '../departments';
 import { TemplateBuilder } from './builder';
 import { draftFromSaved, type TemplateDefaults } from './draft';
 
@@ -41,6 +42,7 @@ export default async function NewTemplatePage({
     const defaults = await api<TemplateDefaults>('/settings/template-defaults')
         .then((r) => r.data)
         .catch(() => undefined);
+    const departments = await templateDepartments(me);
     const t = await getT();
     return (
         <>
@@ -61,6 +63,7 @@ export default async function NewTemplatePage({
                 }
                 defaults={defaults}
                 draftId={saved?.id}
+                departments={departments}
             />
         </>
     );

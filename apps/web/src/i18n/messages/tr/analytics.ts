@@ -50,6 +50,14 @@ const analytics: Messages['analytics'] = {
         negative: 'Olumsuz / teslim',
         opt_out: 'Çıkış / teslim',
     },
+    funnel: {
+        title: 'Hedef kitleden cevaba',
+        hint: 'Yüzdeler hedef kitleye göredir.',
+    },
+    reactions: {
+        title: 'Dönüşler',
+        empty: 'Henüz dönüş yok.',
+    },
     hourly: {
         title: 'Saat saat',
         sent: 'Gönderildi',
@@ -273,6 +281,9 @@ const analytics: Messages['analytics'] = {
         },
     },
     reports: {
+        pdfHint: 'Paylaşmaya hazır, grafikli rapor.',
+        xlsxHint: 'Özet, maliyet ve kırılımlar ayrı sayfalarda.',
+        recipientsHint: 'Her alıcının durumu tek tek.',
         title: 'Raporlar ve dışa aktarma',
         description:
             'Rapor şu sayfaları içerir: Özet, Maliyet, Teslimat, Alıcılar, Segment, Etiket ve Tahmin vs Gerçek. Dosyalar 7 gün saklanır.',

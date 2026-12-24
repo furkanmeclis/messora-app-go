@@ -4,6 +4,12 @@ const editor = {
     loading: 'Loading the editor…',
     counter: '{count} / {max}',
     tooLong: 'The text is too long: at most {max} characters.',
+    mode: {
+        label: 'How to edit',
+        visual: 'Editor',
+        source: 'Markdown text',
+        long: 'This text is long, so it is edited as plain text.',
+    },
     toolbar: {
         label: 'Text formatting',
         focusHint: 'Alt+F10 opens the formatting toolbar.',

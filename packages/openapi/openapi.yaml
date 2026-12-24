@@ -3861,6 +3861,77 @@ paths:
               schema: { $ref: "#/components/schemas/LibrarySettingsResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /library/folders:
+    get:
+      operationId: listMediaFolders
+      tags: [library]
+      summary: Folders of the library
+      description: >-
+        Every folder, empty ones included, ordered by path ("/" separates a
+        folder from its subfolders), with how many files the viewer sees
+        directly in it.
+      security: [{ session: [library.read] }]
+      responses:
+        "200":
+          description: The folders
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MediaFolderListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createMediaFolder
+      tags: [library]
+      summary: Create a folder
+      description: >-
+        409 CONFLICT when the folder is there already.
+      security: [{ session: [library.upload] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MediaFolderCreate" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MediaFolderResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: renameMediaFolder
+      tags: [library]
+      summary: Rename or move a folder
+      description: >-
+        Its files and subfolders go with it. library.manage changes every
+        folder; without it only a folder the caller created, while nothing
+        of others is inside.
+      security: [{ session: [library.upload] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MediaFolderRename" }
+      responses:
+        "200":
+          description: Renamed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MediaFolderResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteMediaFolder
+      tags: [library]
+      summary: Remove a folder and its subfolders
+      description: >-
+        No file is deleted: the files go to the folder above (or out of any
+        folder). Who may do it is the same as for a rename.
+      security: [{ session: [library.upload] }]
+      parameters:
+        - { name: path, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 120 } }
+      responses:
+        "204": { description: Removed }
+        default: { $ref: "#/components/responses/Error" }
+
   /library/assets:
     get:
       operationId: listMediaAssets
@@ -21739,6 +21810,34 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/LibrarySettings" }, meta: { $ref: "#/components/schemas/Meta" } }
+    MediaFolder:
+      type: object
+      required: [path, files, can_edit]
+      properties:
+        path: { type: string, description: 'The folder with its parents: "Kampanyalar/Yaz".' }
+        files: { type: integer, format: int64, description: Files the viewer sees directly in it. }
+        can_edit: { type: boolean, description: "The viewer may rename or remove it (refused while it holds others' files, without library.manage)." }
+    MediaFolderCreate:
+      type: object
+      additionalProperties: false
+      required: [path]
+      properties:
+        path: { type: string, minLength: 1, maxLength: 120 }
+    MediaFolderRename:
+      type: object
+      additionalProperties: false
+      required: [path, new_path]
+      properties:
+        path: { type: string, minLength: 1, maxLength: 120 }
+        new_path: { type: string, minLength: 1, maxLength: 120 }
+    MediaFolderResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/MediaFolder" }, meta: { $ref: "#/components/schemas/Meta" } }
+    MediaFolderListResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { type: array, items: { $ref: "#/components/schemas/MediaFolder" } }, meta: { $ref: "#/components/schemas/Meta" } }
     MediaLibrarySummary:
       type: object
       required: [library_bytes, assets, storage_used, storage_limit, folders, tags, settings]

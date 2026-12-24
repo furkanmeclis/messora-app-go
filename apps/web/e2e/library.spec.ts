@@ -36,6 +36,7 @@ const TAG = String(Date.now()).slice(-6);
 const ACCOUNT = `E2E Library ${TAG}`;
 const PHONE_ID = `9402${TAG}`;
 const TEMPLATE = `e2e_lib_${TAG}`;
+const FOLDER = `Kampanyalar ${TAG}`;
 
 function sql(query: string): string {
     return execFileSync(
@@ -314,14 +315,22 @@ test('the uploader manages a file and deleting one in use warns first', async ({
     await card.click();
     const drawer = page.getByTestId('library-detail');
     await drawer.getByLabel('Tags').fill('Kış, indirim');
-    await drawer.getByLabel('Folder').fill('Kampanyalar');
+    // A new folder is created on the way and chosen at once.
+    await drawer.getByRole('button', { name: 'New folder' }).click();
+    const naming = page.getByTestId('folder-dialog');
+    await naming.getByLabel('Folder name').fill(FOLDER);
+    await naming.getByRole('button', { name: 'Create' }).click();
+    await expect(naming).toHaveCount(0);
+    await expect(drawer.getByTestId('asset-folder-select')).toContainText(
+        FOLDER,
+    );
     await drawer.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByText('File updated.')).toBeVisible();
     expect(
         sql(
             `SELECT folder || '|' || array_to_string(tags, ',') FROM media_assets WHERE name = 'kampanya-${TAG}.png'`,
         ),
-    ).toBe('Kampanyalar|kış,indirim');
+    ).toBe(`${FOLDER}|kış,indirim`);
     await page.keyboard.press('Escape');
 
     // Search finds names and tags.
@@ -333,6 +342,15 @@ test('the uploader manages a file and deleting one in use warns first', async ({
             .filter({ hasText: `brosur-${TAG}.pdf` }),
     ).toHaveCount(0);
     await page.getByTestId('library-search').fill('');
+
+    // The file left the top level: it stands in its folder.
+    const tile = page.getByTestId('library-folder').filter({ hasText: FOLDER });
+    await expect(tile).toContainText('1 file');
+    await expect(card).toHaveCount(0);
+    await shoot(page, 'library-folders');
+    await tile.getByRole('button', { name: FOLDER }).first().click();
+    await expect(page).toHaveURL(/folder=Kampanyalar/);
+    await expect(card).toBeVisible();
 
     // The draft campaign still uses it: the delete names it first.
     await card.getByTestId('asset-menu').click();
@@ -350,6 +368,10 @@ test('the uploader manages a file and deleting one in use warns first', async ({
     ).toBe('1');
 
     // A file nothing uses goes at once.
+    await page
+        .getByTestId('library-trail')
+        .getByRole('button', { name: 'Files' })
+        .click();
     const pdf = page
         .getByTestId('library-asset')
         .filter({ hasText: `brosur-${TAG}.pdf` });
@@ -357,6 +379,39 @@ test('the uploader manages a file and deleting one in use warns first', async ({
     await page.getByRole('menuitem', { name: 'Delete' }).click();
     await page.getByTestId('library-delete-confirm').click();
     await expect(pdf).toHaveCount(0);
+
+    // Several files move together; removing a folder keeps its files.
+    await page.getByTestId('library-new-folder').click();
+    const dialog2 = page.getByTestId('folder-dialog');
+    await dialog2.getByLabel('Folder name').fill(`Arşiv ${TAG}`);
+    await dialog2.getByRole('button', { name: 'Create' }).click();
+    const archive = page
+        .getByTestId('library-folder')
+        .filter({ hasText: `Arşiv ${TAG}` });
+    await expect(archive).toContainText('0 files');
+    const own = page
+        .getByTestId('library-asset')
+        .filter({ hasText: `private-${TAG}.png` });
+    await own.hover();
+    await own.getByRole('checkbox').check();
+    await page
+        .getByTestId('library-bulk')
+        .getByRole('button', { name: 'Move' })
+        .click();
+    const move = page.getByTestId('move-dialog');
+    await move.getByTestId('move-to-select').click();
+    await page.getByRole('option', { name: `Arşiv ${TAG}` }).click();
+    await move.getByRole('button', { name: 'Move', exact: true }).click();
+    await expect(archive).toContainText('1 file');
+    await expect(own).toHaveCount(0);
+    await archive.getByTestId('folder-menu').click();
+    await page.getByRole('menuitem', { name: 'Remove folder' }).click();
+    await page
+        .getByRole('alertdialog')
+        .getByRole('button', { name: 'Remove folder' })
+        .click();
+    await expect(archive).toHaveCount(0);
+    await expect(own).toBeVisible();
     noErrors();
 });
 

@@ -4,7 +4,7 @@ seoTitle: "WhatsApp mesaj şablonu oluşturma"
 description: "Messora şablon oluşturucusuyla WhatsApp şablonu hazırlayın: kategoriler, bileşenler, değişken örnekleri, kütüphaneden medya başlığı ve Meta onay durumları."
 category: "messaging"
 order: 1
-updated: 2026-11-29
+updated: 2026-12-23
 howto:
   name: "Messora'da WhatsApp mesaj şablonu nasıl oluşturulur ve onaya gönderilir"
   steps:
@@ -61,6 +61,7 @@ Kategori Meta'nın ücretini ve izin kurallarını belirler. Pazarlama içeriği
 - **Şablon türü:** **Standart** (başlık, gövde, altbilgi ve en fazla 10 buton), **Carousel** (pazarlama: bir mesaj ve kaydırılabilir 2–10 kart), **Süreli teklif** (pazarlama: geri sayım ve kupon) ya da **Tek kullanımlık şifre** (kopyalama ya da otomatik doldurma butonlu doğrulama kodları).
 - **Kategori** ve **Dil** (ör. `tr` ya da `en_US`).
 - **Ad:** Küçük harf, rakam ve alt çizgi, ör. `siparis_durumu`.
+- **Departmanlar:** Departmanlar açıksa şablonu hangilerinin kullanabileceği. Hiçbirini seçmezseniz şablonu yalnızca sahip ve yöneticiler görür. Bkz. [Departmanlar](/help/departments).
 
 ### 2. Başlık
 

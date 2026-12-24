@@ -191,6 +191,11 @@ const templates: Messages['templates'] = {
         description:
             'Cree la plantilla paso a paso; la vista previa la muestra como la verá WhatsApp. Los límites de Meta se comprueban mientras escribe.',
         fix: 'Algunos campos requieren atención.',
+        departmentsHint: '¿Qué departamentos pueden usar esta plantilla?',
+        departmentsNone:
+            'Si no elige ninguno, solo los propietarios y administradores ven la plantilla.',
+        departmentsLater:
+            'Los departamentos no se guardaron: abra la plantilla y elíjalos allí.',
         basics: 'Tipo, categoría e idioma',
         basicsHint:
             'El tipo determina qué componentes y botones están disponibles.',

@@ -128,6 +128,6 @@ Some panels offer both the official API and an unofficial "QR" line. Ask any pro
 
 ## Moving with Messora
 
-Messora runs only on the official WhatsApp Business Cloud API; there is no unofficial connection option. In the [team inbox](/en/features/team-inbox) you assign conversations, add internal notes and see the 24-hour window. You can import customers from CSV or XLSX and send [campaigns](/en/features/campaigns) that follow consent rules. Today you connect your own Meta app; one-click Embedded Signup is coming soon, so coexistence isn't available through Messora yet.
+Messora runs only on the WhatsApp Business Cloud API; there is no unofficial connection option. In the [team inbox](/en/features/team-inbox) you assign conversations, add internal notes and see the 24-hour window. You can import customers from CSV or XLSX and send [campaigns](/en/features/campaigns) that follow consent rules. Today you connect your own Meta app; one-click Embedded Signup is coming soon, so coexistence isn't available through Messora yet.
 
 If you want to talk through your own move before you decide, [book a demo](/en/demo). What the platform costs is on the [pricing page](/en/pricing).

@@ -1,23 +1,33 @@
 'use client';
 
-import { useMemo, useRef, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
+    ChevronRight,
+    Clock,
     Copy,
     Download,
     FileUp,
     FolderInput,
+    FolderOpen,
+    FolderPlus,
+    HardDrive,
     LayoutGrid,
     List,
     Lock,
     MoreHorizontal,
     Pencil,
     Search,
+    Settings2,
     Trash2,
+    Upload,
+    UserRound,
     Users,
+    X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ClientDataTable } from '@/components/client-data-table';
+import { useConfirm } from '@/components/confirm';
 import { useFormatDateTime } from '@/components/display-preferences';
 import {
     AssetThumb,
@@ -26,18 +36,9 @@ import {
     uploadToLibrary,
 } from '@/components/media-library/shared';
 import { notify } from '@/components/notify';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -54,6 +55,11 @@ import {
 } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from '@/components/ui/popover';
 import { Segmented } from '@/components/ui/segmented';
 import {
     Select,
@@ -62,45 +68,80 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetHeader,
-    SheetTitle,
-} from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
+import { HelpLink } from '@/components/help-link';
 import { useLocale, useT } from '@/i18n/client';
 import { intlLocale } from '@/i18n/config';
 import {
-    matchesFilter,
-    parseTags,
+    folderName,
+    folderTrail,
+    folderTree,
+    joinFolder,
+    LIBRARY_VIEWS,
+    libraryPlace,
+    parentFolder,
+    placeQuery,
     type AssetKind,
-    type LibraryFilter,
+    type FolderLike,
+    type LibraryPlace,
+    type LibraryView,
 } from '@/lib/media-library';
 import { formatBytes, usagePercent } from '@/lib/plan';
-import type {
-    MediaAsset,
-    MediaAssetDetail,
-    MediaLibrarySummary,
-} from '@/lib/types';
+import type { MediaAsset, MediaFolder, MediaLibrarySummary } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import {
     assetLinkAction,
-    deleteAssetAction,
-    getAssetAction,
+    deleteAssetsAction,
     listLibraryAction,
+    removeFolderAction,
+    renameFolderAction,
     saveLibrarySettingsAction,
     updateAssetAction,
+    updateAssetsAction,
 } from './actions';
-import { HelpLink } from '@/components/help-link';
+import { DeleteDialog, DetailSheet } from './detail';
+import {
+    ASSET_DRAG,
+    FolderNameDialog,
+    FolderTile,
+    FolderTree,
+    MoveDialog,
+    useFolderDrop,
+    type FolderEdit,
+} from './folders';
 
 const ALL = '__all';
+const PAGE = 200;
 const KINDS: AssetKind[] = ['image', 'video', 'document', 'audio'];
+const VIEW_ICON = {
+    files: HardDrive,
+    recent: Clock,
+    mine: UserRound,
+    team: Users,
+} satisfies Record<LibraryView, unknown>;
+
+type Filter = { q: string; kind: string; tag: string; owner: string };
+const NO_FILTER: Filter = { q: '', kind: '', tag: '', owner: '' };
+
+/** What is listed: a place, or (with a filter) the files of every folder. */
+function requestOf(place: LibraryPlace, f: Filter, me: string) {
+    const { owner_id, folder, visibility } = placeQuery(place, me);
+    const filtered = Object.values(f).some((v) => v.trim());
+    return {
+        q: f.q.trim() || undefined,
+        kind: f.kind || undefined,
+        tag: f.tag || undefined,
+        owner: f.owner || owner_id,
+        visibility,
+        folder: filtered ? undefined : folder,
+    };
+}
 
 export function LibraryClient({
     summary,
+    folders: rawFolders,
+    place: firstPlace,
     assets: initial,
     next: initialNext,
     me,
@@ -110,6 +151,9 @@ export function LibraryClient({
     focusUpload,
 }: {
     summary: MediaLibrarySummary;
+    folders: MediaFolder[];
+    /** Where `assets` were read. */
+    place: LibraryPlace;
     assets: MediaAsset[];
     next?: string;
     me: string;
@@ -123,43 +167,115 @@ export function LibraryClient({
     const t = useT();
     const locale = useLocale();
     const router = useRouter();
-    const [assets, setAssets] = useState(initial);
-    const [next, setNext] = useState(initialNext);
-    const [view, setView] = useState<'grid' | 'list'>('grid');
-    const [filter, setFilter] = useState<LibraryFilter>({});
-    const [open, setOpen] = useState<string | null>(openAsset ?? null);
-    const [deleting, setDeleting] = useState<MediaAsset | null>(null);
-    const [share, setShare] = useState(summary.settings.share_by_default);
-    const [loadingMore, startMore] = useTransition();
+    const ask = useConfirm();
+    const params = useSearchParams();
+    const place = libraryPlace(params.get('view'), params.get('folder'));
+    const { view, folder } = place;
 
-    // Server updates (router.refresh) replace the list.
-    const [seen, setSeen] = useState(initial);
-    if (seen !== initial) {
-        setSeen(initial);
-        setAssets(initial);
-        setNext(initialNext);
+    const [layout, setLayout] = useState<'grid' | 'list'>('grid');
+    const [filter, setFilter] = useState<Filter>(NO_FILTER);
+    // What is typed is searched a moment later.
+    const [q, setQ] = useState('');
+    useEffect(() => {
+        if (q === filter.q) return;
+        const timer = setTimeout(() => setFilter((f) => ({ ...f, q })), 300);
+        return () => clearTimeout(timer);
+    }, [q, filter.q]);
+    const filtered = Object.values(filter).some((v) => v.trim());
+
+    const request = requestOf(place, filter, me);
+    const key = JSON.stringify(request);
+    const [list, setList] = useState({
+        key: JSON.stringify(requestOf(firstPlace, NO_FILTER, me)),
+        assets: initial,
+        next: initialNext,
+    });
+    const [version, setVersion] = useState(0);
+    const loaded = useRef({ key: list.key, version: 0 });
+    useEffect(() => {
+        if (loaded.current.key === key && loaded.current.version === version)
+            return;
+        let stale = false;
+        void listLibraryAction({ ...JSON.parse(key), limit: PAGE }).then(
+            (r) => {
+                if (stale) return;
+                loaded.current = { key, version };
+                setList({
+                    key,
+                    assets: notify(r) ? r.data.assets : [],
+                    next: r.ok ? r.data.next : undefined,
+                });
+            },
+        );
+        return () => {
+            stale = true;
+        };
+    }, [key, version]);
+    const loading = list.key !== key;
+    const assets = list.assets;
+    const setAssets = (f: (a: MediaAsset[]) => MediaAsset[]) =>
+        setList((l) => ({ ...l, assets: f(l.assets) }));
+    /** Reads the files, the folders and the usage again. */
+    const refresh = () => {
+        setVersion((v) => v + 1);
+        router.refresh();
+    };
+
+    const folders = useMemo(
+        () => folderTree(rawFolders, intlLocale(locale), canManage),
+        [rawFolders, locale, canManage],
+    );
+    const here =
+        view === 'files' && !filtered
+            ? folders.filter((f) => parentFolder(f.path) === folder)
+            : [];
+    // The uploaders seen so far: a filter must not empty its own list.
+    const [owners, setOwners] = useState<Record<string, string>>({});
+    const unseen = assets.filter((a) => a.owner_id && !(a.owner_id in owners));
+    if (unseen.length) {
+        setOwners({
+            ...owners,
+            ...Object.fromEntries(
+                unseen.map((a) => [a.owner_id, a.owner_name ?? '—']),
+            ),
+        });
     }
 
-    const owners = useMemo(() => {
-        const m = new Map<string, string>();
-        for (const a of assets) {
-            if (a.owner_id) m.set(a.owner_id, a.owner_name ?? a.owner_id);
-        }
-        return [...m.entries()];
-    }, [assets]);
-    const shown = assets.filter((a) => matchesFilter(a, filter));
+    const [open, setOpen] = useState<string | null>(openAsset ?? null);
+    const [deleting, setDeleting] = useState<MediaAsset | null>(null);
+    const [edit, setEdit] = useState<FolderEdit | null>(null);
+    const [moving, setMoving] = useState<
+        | { ids: string[]; from: string; clear?: () => void }
+        | { folder: FolderLike }
+        | null
+    >(null);
+    const [picked, setPicked] = useState<string[]>([]);
+    const [busy, startBusy] = useTransition();
+    const [loadingMore, startMore] = useTransition();
+
+    const go = (p: { view?: LibraryView; folder?: string }) => {
+        const n = new URLSearchParams();
+        if (p.view && p.view !== 'files') n.set('view', p.view);
+        if (p.folder) n.set('folder', p.folder);
+        const s = n.toString();
+        window.history.pushState(null, '', `/library${s ? `?${s}` : ''}`);
+        setFilter(NO_FILTER);
+        setQ('');
+        setPicked([]);
+    };
     const mayEdit = (a: MediaAsset) =>
         a.owner_id === me || (a.visibility === 'team' && canManage);
+    const newFolder = (parent: string) =>
+        new Promise<string | null>((done) =>
+            setEdit({ mode: 'new', parent, done }),
+        );
 
-    const replace = (a: MediaAsset) =>
-        setAssets((list) => list.map((x) => (x.id === a.id ? a : x)));
     const change = async (
         a: MediaAsset,
         body: Parameters<typeof updateAssetAction>[1],
     ) => {
         const r = await updateAssetAction(a.id, body);
-        if (notify(r)) replace(r.data);
-        return r.ok;
+        if (notify(r)) refresh();
     };
     const copyLink = async (a: MediaAsset) => {
         const r = await assetLinkAction(a.id);
@@ -172,12 +288,100 @@ export function LibraryClient({
     };
     const loadMore = () =>
         startMore(async () => {
-            const r = await listLibraryAction({ cursor: next, limit: 200 });
+            const r = await listLibraryAction({
+                ...request,
+                cursor: list.next,
+                limit: PAGE,
+            });
             if (notify(r)) {
-                setAssets((list) => [...list, ...r.data.assets]);
-                setNext(r.data.next);
+                setList((l) =>
+                    l.key === key
+                        ? {
+                              key,
+                              assets: [...l.assets, ...r.data.assets],
+                              next: r.data.next,
+                          }
+                        : l,
+                );
             }
         });
+    const changeMany = (
+        ids: string[],
+        what: Parameters<typeof updateAssetsAction>[1],
+        done: 'moved' | 'shared',
+        clear?: () => void,
+    ) =>
+        startBusy(async () => {
+            const r = await updateAssetsAction(ids, what);
+            if (!notify(r)) return;
+            toast.success(t(`library.bulk.${done}`, { count: r.data.done }));
+            if (r.data.failed)
+                toast.error(t('library.bulk.failed', { count: r.data.failed }));
+            setMoving(null);
+            clear?.();
+            refresh();
+        });
+    const dropOn = canUpload
+        ? (ids: string[], to: string) =>
+              changeMany(ids, { folder: to }, 'moved', () => setPicked([]))
+        : undefined;
+    const deleteMany = async (ids: string[], clear: () => void) => {
+        const ok = await ask({
+            title: t('library.bulk.deleteTitle', { count: ids.length }),
+            description: t('library.bulk.deleteText'),
+            confirmLabel: t('library.actions.delete'),
+            destructive: true,
+        });
+        if (!ok) return;
+        startBusy(async () => {
+            const r = await deleteAssetsAction(ids);
+            if (!notify(r)) return;
+            const { deleted, inUse, failed } = r.data;
+            if (deleted.length)
+                toast.success(
+                    t('library.bulk.deleted', { count: deleted.length }),
+                );
+            if (inUse) toast.error(t('library.bulk.inUse', { count: inUse }));
+            if (failed)
+                toast.error(t('library.bulk.failed', { count: failed }));
+            clear();
+            refresh();
+        });
+    };
+    const removeFolder = async (f: FolderLike) => {
+        const ok = await ask({
+            title: t('library.folders.removeTitle', {
+                name: folderName(f.path),
+            }),
+            description: t('library.folders.removeText'),
+            confirmLabel: t('library.folders.remove'),
+            destructive: true,
+        });
+        if (ok && notify(await removeFolderAction(f.path))) refresh();
+    };
+    const moveFolder = (f: FolderLike, to: string) =>
+        startBusy(async () => {
+            const path = joinFolder(to, folderName(f.path));
+            if (notify(await renameFolderAction(f.path, path))) {
+                setMoving(null);
+                refresh();
+            }
+        });
+
+    const input = useRef<HTMLInputElement>(null);
+    const [share, setShare] = useState(summary.settings.share_by_default);
+    const [shareNew, setShareNew] = useState(share);
+    const uploads = useUploads({
+        folder: view === 'files' && !filtered ? folder : '',
+        share: shareNew,
+        onDone: () => {
+            if (input.current) input.current.value = '';
+            refresh();
+        },
+    });
+    const [over, setOver] = useState(false);
+    const filesOver = (e: React.DragEvent) =>
+        canUpload && e.dataTransfer.types.includes('Files');
 
     const menu = (a: MediaAsset) => (
         <DropdownMenu>
@@ -200,6 +404,15 @@ export function LibraryClient({
                 <DropdownMenuItem onSelect={() => setOpen(a.id)}>
                     <Pencil /> {t('library.actions.open')}
                 </DropdownMenuItem>
+                {mayEdit(a) && (
+                    <DropdownMenuItem
+                        onSelect={() =>
+                            setMoving({ ids: [a.id], from: a.folder })
+                        }
+                    >
+                        <FolderInput /> {t('library.actions.move')}
+                    </DropdownMenuItem>
+                )}
                 {mayEdit(a) &&
                     (a.visibility === 'private' ? (
                         <DropdownMenuItem
@@ -242,134 +455,394 @@ export function LibraryClient({
             </DropdownMenuContent>
         </DropdownMenu>
     );
+    const bulk = (ids: string[], clear: () => void) => {
+        const rows = assets.filter((a) => ids.includes(a.id));
+        const from = rows.every((a) => a.folder === rows[0]?.folder)
+            ? (rows[0]?.folder ?? '')
+            : folder;
+        return (
+            <>
+                {busy && <Spinner />}
+                <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => setMoving({ ids, from, clear })}
+                >
+                    <FolderInput /> {t('library.folders.move')}
+                </Button>
+                <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() =>
+                        changeMany(ids, { visibility: 'team' }, 'shared', clear)
+                    }
+                >
+                    <Users /> {t('library.actions.share')}
+                </Button>
+                <Button
+                    size="sm"
+                    variant="destructive"
+                    disabled={busy}
+                    onClick={() => void deleteMany(ids, clear)}
+                >
+                    <Trash2 /> {t('library.actions.delete')}
+                </Button>
+            </>
+        );
+    };
 
+    const upload = uploads.start;
     return (
-        <div className="space-y-5">
-            <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
-                {canUpload ? (
-                    <UploadZone
-                        autoFocus={focusUpload}
-                        share={share}
-                        folders={summary.folders}
-                        onDone={() => router.refresh()}
+        <div className="space-y-4">
+            {/* The views, one tap away where the side column is hidden. */}
+            <nav
+                aria-label={t('library.title')}
+                className="flex gap-1.5 overflow-x-auto pb-1 lg:hidden"
+            >
+                {LIBRARY_VIEWS.map((v) => (
+                    <ViewButton
+                        key={v}
+                        view={v}
+                        chip
+                        active={view === v}
+                        onClick={() => go({ view: v })}
                     />
-                ) : (
-                    <div />
+                ))}
+            </nav>
+            <div
+                className={cn(
+                    'flex min-h-[32rem] overflow-hidden rounded-xl border bg-card transition-shadow',
+                    over && 'ring-3 ring-primary/50',
                 )}
-                <div className="space-y-4 rounded-xl border p-4">
-                    <Usage summary={summary} />
-                    {canManage && (
-                        <div className="flex items-start justify-between gap-3 border-t pt-3">
-                            <div>
-                                <Label htmlFor="library-share-default">
-                                    {t('library.settings.shareByDefault')}
-                                </Label>
-                                <p className="text-xs text-muted-foreground">
-                                    {t('library.settings.shareByDefaultHint')}
-                                </p>
-                            </div>
-                            <Switch
-                                id="library-share-default"
-                                checked={share}
-                                data-testid="library-share-default"
-                                onCheckedChange={async (v) => {
-                                    setShare(v);
-                                    const r =
-                                        await saveLibrarySettingsAction(v);
-                                    if (!notify(r)) setShare(!v);
-                                    resetLibrarySummary();
-                                }}
+                onDragOver={(e) => {
+                    if (!filesOver(e)) return;
+                    e.preventDefault();
+                    setOver(true);
+                }}
+                onDragLeave={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node))
+                        setOver(false);
+                }}
+                onDrop={(e) => {
+                    setOver(false);
+                    if (!filesOver(e)) return;
+                    e.preventDefault();
+                    void upload([...e.dataTransfer.files]);
+                }}
+            >
+                <aside className="hidden w-60 shrink-0 flex-col border-r bg-muted/20 lg:flex">
+                    <nav
+                        aria-label={t('library.title')}
+                        className="flex-1 space-y-0.5 overflow-y-auto p-3"
+                    >
+                        {LIBRARY_VIEWS.map((v) => (
+                            <ViewButton
+                                key={v}
+                                view={v}
+                                active={view === v && !folder}
+                                onClick={() => go({ view: v })}
                             />
+                        ))}
+                        <div className="flex items-center justify-between pt-4 pb-1 pl-2">
+                            <p className="text-xs font-medium text-muted-foreground">
+                                {t('library.folders.title')}
+                            </p>
+                            {canUpload && (
+                                <Button
+                                    size="icon-sm"
+                                    variant="ghost"
+                                    aria-label={t('library.folders.new')}
+                                    title={t('library.folders.new')}
+                                    onClick={() => void newFolder(folder)}
+                                >
+                                    <FolderPlus />
+                                </Button>
+                            )}
                         </div>
-                    )}
+                        {folders.length ? (
+                            <FolderTree
+                                folders={folders}
+                                current={view === 'files' ? folder : null}
+                                onOpen={(p) => go({ folder: p })}
+                                onDropAssets={dropOn}
+                            />
+                        ) : (
+                            <p className="px-2 text-xs text-muted-foreground">
+                                {t('library.folders.none')}
+                            </p>
+                        )}
+                    </nav>
+                    <div className="border-t p-4">
+                        <Usage summary={summary} />
+                    </div>
+                </aside>
+
+                <div className="flex min-w-0 flex-1 flex-col">
+                    <div className="space-y-3 border-b p-3 sm:p-4">
+                        <div className="flex flex-wrap items-center gap-2">
+                            {view === 'files' && !filtered ? (
+                                <Trail
+                                    folder={folder}
+                                    onOpen={(p) => go({ folder: p })}
+                                    onDropAssets={dropOn}
+                                />
+                            ) : (
+                                <p className="mr-auto text-sm font-medium">
+                                    {filtered
+                                        ? t('library.results')
+                                        : t(`library.views.${view}`)}
+                                </p>
+                            )}
+                            {canManage && (
+                                <ShareDefault
+                                    share={share}
+                                    onChange={async (v) => {
+                                        setShare(v);
+                                        setShareNew(v);
+                                        const r =
+                                            await saveLibrarySettingsAction(v);
+                                        if (!notify(r)) {
+                                            setShare(!v);
+                                            setShareNew(!v);
+                                        }
+                                        resetLibrarySummary();
+                                    }}
+                                />
+                            )}
+                            {canUpload && (
+                                <>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        data-testid="library-new-folder"
+                                        onClick={() => void newFolder(folder)}
+                                    >
+                                        <FolderPlus />{' '}
+                                        {t('library.folders.new')}
+                                    </Button>
+                                    <Button
+                                        size="sm"
+                                        disabled={!!uploads.progress}
+                                        onClick={() => input.current?.click()}
+                                    >
+                                        {uploads.progress ? (
+                                            <Spinner />
+                                        ) : (
+                                            <Upload />
+                                        )}{' '}
+                                        {t('library.upload')}
+                                    </Button>
+                                </>
+                            )}
+                        </div>
+                        <Toolbar
+                            q={q}
+                            setQ={setQ}
+                            filter={filter}
+                            setFilter={(f) => {
+                                setFilter(f);
+                                setPicked([]);
+                            }}
+                            clear={
+                                filtered
+                                    ? () => {
+                                          setFilter(NO_FILTER);
+                                          setQ('');
+                                      }
+                                    : undefined
+                            }
+                            layout={layout}
+                            setLayout={(v) => {
+                                setLayout(v);
+                                setPicked([]);
+                            }}
+                            tags={summary.tags}
+                            owners={view === 'mine' ? {} : owners}
+                            me={me}
+                        />
+                    </div>
+
+                    <div
+                        className={cn(
+                            'flex-1 space-y-4 p-3 transition-opacity sm:p-4',
+                            loading && 'pointer-events-none opacity-60',
+                        )}
+                        aria-busy={loading}
+                    >
+                        {canUpload && !filtered && view === 'files' && (
+                            <UploadZone
+                                autoFocus={focusUpload}
+                                folder={folder}
+                                progress={uploads.progress}
+                                share={shareNew}
+                                setShare={setShareNew}
+                                browse={() => input.current?.click()}
+                            />
+                        )}
+                        {here.length > 0 && (
+                            <div
+                                className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+                                data-testid="library-folders"
+                            >
+                                {here.map((f) => (
+                                    <FolderTile
+                                        key={f.path}
+                                        folder={f}
+                                        onOpen={() => go({ folder: f.path })}
+                                        onRename={() =>
+                                            setEdit({
+                                                mode: 'rename',
+                                                folder: f,
+                                            })
+                                        }
+                                        onMove={() => setMoving({ folder: f })}
+                                        onRemove={() => void removeFolder(f)}
+                                        onDropAssets={
+                                            dropOn &&
+                                            ((ids) => dropOn(ids, f.path))
+                                        }
+                                    />
+                                ))}
+                            </div>
+                        )}
+                        {assets.length === 0 ? (
+                            loading ? (
+                                <div className="flex justify-center p-10">
+                                    <Spinner />
+                                </div>
+                            ) : filtered ? (
+                                <p className="p-10 text-center text-sm text-muted-foreground">
+                                    {t('library.noMatch')}
+                                </p>
+                            ) : here.length > 0 ? null : (
+                                <Empty>
+                                    <EmptyHeader>
+                                        <EmptyMedia variant="icon">
+                                            {folder ? (
+                                                <FolderOpen />
+                                            ) : (
+                                                <FileUp />
+                                            )}
+                                        </EmptyMedia>
+                                        <EmptyTitle>
+                                            {folder || view !== 'files'
+                                                ? t('library.folders.empty')
+                                                : t('library.empty.title')}
+                                        </EmptyTitle>
+                                        <EmptyDescription>
+                                            {folder && canUpload
+                                                ? t('library.folders.emptyHint')
+                                                : t(
+                                                      'library.empty.description',
+                                                  )}
+                                        </EmptyDescription>
+                                    </EmptyHeader>
+                                    {!folder && (
+                                        <HelpLink article="media-library" />
+                                    )}
+                                </Empty>
+                            )
+                        ) : layout === 'grid' ? (
+                            <div
+                                className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
+                                data-testid="library-grid"
+                            >
+                                {assets.map((a) => (
+                                    <AssetCard
+                                        key={a.id}
+                                        asset={a}
+                                        folderShown={
+                                            filtered || view !== 'files'
+                                        }
+                                        picked={picked.includes(a.id)}
+                                        picking={picked.length > 0}
+                                        dragIds={
+                                            !canUpload || !mayEdit(a)
+                                                ? undefined
+                                                : picked.includes(a.id)
+                                                  ? picked
+                                                  : [a.id]
+                                        }
+                                        onPick={
+                                            mayEdit(a)
+                                                ? (on) =>
+                                                      setPicked((p) =>
+                                                          on
+                                                              ? [...p, a.id]
+                                                              : p.filter(
+                                                                    (x) =>
+                                                                        x !==
+                                                                        a.id,
+                                                                ),
+                                                      )
+                                                : undefined
+                                        }
+                                        onOpen={() => setOpen(a.id)}
+                                        menu={menu(a)}
+                                    />
+                                ))}
+                            </div>
+                        ) : (
+                            <AssetTable
+                                rows={assets}
+                                menu={menu}
+                                onOpen={(a) => setOpen(a.id)}
+                                bulk={canUpload ? bulk : undefined}
+                            />
+                        )}
+                        {list.next && !loading && (
+                            <div className="flex justify-center">
+                                <Button
+                                    variant="outline"
+                                    onClick={loadMore}
+                                    disabled={loadingMore}
+                                >
+                                    {loadingMore && <Spinner />}{' '}
+                                    {t('library.loadMore')}
+                                </Button>
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
+            <div className="rounded-xl border p-4 lg:hidden">
+                <Usage summary={summary} />
+            </div>
 
-            <Toolbar
-                filter={filter}
-                setFilter={setFilter}
-                view={view}
-                setView={setView}
-                folders={summary.folders}
-                tags={summary.tags}
-                owners={owners}
-                me={me}
-            />
-
-            {assets.length === 0 ? (
-                <Empty className="border">
-                    <EmptyHeader>
-                        <EmptyMedia variant="icon">
-                            <FileUp />
-                        </EmptyMedia>
-                        <EmptyTitle>{t('library.empty.title')}</EmptyTitle>
-                        <EmptyDescription>
-                            {t('library.empty.description')}
-                        </EmptyDescription>
-                    </EmptyHeader>
-                    <HelpLink article="media-library" />
-                </Empty>
-            ) : shown.length === 0 ? (
-                <p className="rounded-xl border p-8 text-center text-sm text-muted-foreground">
-                    {t('library.noMatch')}
-                </p>
-            ) : view === 'grid' ? (
-                <div
-                    className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6"
-                    data-testid="library-grid"
-                >
-                    {shown.map((a) => (
-                        <div
-                            key={a.id}
-                            role="button"
-                            tabIndex={0}
-                            data-testid="library-asset"
-                            data-name={a.name}
-                            onClick={() => setOpen(a.id)}
-                            // Not for Enter on the card's menu.
-                            onKeyDown={(e) =>
-                                e.key === 'Enter' &&
-                                e.target === e.currentTarget &&
-                                setOpen(a.id)
-                            }
-                            className="group overflow-hidden rounded-xl border bg-card text-left transition hover:border-primary/60 hover:shadow-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                        >
-                            <AssetThumb
-                                asset={a}
-                                className="aspect-[4/3] w-full"
-                            />
-                            <div className="flex items-start gap-1 p-2">
-                                <div className="min-w-0 flex-1">
-                                    <p className="truncate text-sm font-medium">
-                                        {a.name}
-                                    </p>
-                                    <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                                        <VisibilityIcon v={a.visibility} />
-                                        {t(`library.kinds.${a.kind}`)} ·{' '}
-                                        {formatBytes(a.size_bytes, locale)}
-                                    </p>
-                                </div>
-                                {menu(a)}
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            ) : (
-                <AssetTable
-                    rows={shown}
-                    menu={menu}
-                    onOpen={(a) => setOpen(a.id)}
+            {canUpload && (
+                <input
+                    ref={input}
+                    // eslint-disable-next-line no-restricted-syntax
+                    type="file"
+                    multiple
+                    className="sr-only"
+                    tabIndex={-1}
+                    aria-label={t('library.upload')}
+                    data-testid="library-file-input"
+                    onChange={(e) => void upload([...(e.target.files ?? [])])}
                 />
             )}
-            {next && (
-                <div className="flex justify-center">
-                    <Button
-                        variant="outline"
-                        onClick={loadMore}
-                        disabled={loadingMore}
-                    >
-                        {loadingMore && <Spinner />} {t('library.loadMore')}
-                    </Button>
+            {picked.length > 0 && layout === 'grid' && (
+                <div
+                    className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4"
+                    data-testid="library-bulk"
+                >
+                    <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-2 rounded-2xl border bg-popover/95 p-2 pl-4 text-popover-foreground shadow-2xl shadow-black/15 backdrop-blur-xl">
+                        <span className="mr-1 text-sm font-medium tabular-nums">
+                            {t('table.selected', { count: picked.length })}
+                        </span>
+                        {bulk(picked, () => setPicked([]))}
+                        <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={t('table.clearSelection')}
+                            onClick={() => setPicked([])}
+                        >
+                            <X />
+                        </Button>
+                    </div>
                 </div>
             )}
 
@@ -378,8 +851,9 @@ export function LibraryClient({
                 onClose={() => setOpen(null)}
                 mayEdit={mayEdit}
                 me={me}
-                folders={summary.folders}
-                onSaved={replace}
+                folders={folders}
+                onSaved={refresh}
+                onNewFolder={() => newFolder('')}
                 onCopyLink={copyLink}
                 onDelete={(a) => setDeleting(a)}
             />
@@ -387,11 +861,235 @@ export function LibraryClient({
                 asset={deleting}
                 onClose={() => setDeleting(null)}
                 onDeleted={(id) => {
-                    setAssets((list) => list.filter((x) => x.id !== id));
+                    setAssets((l) => l.filter((x) => x.id !== id));
                     setOpen(null);
-                    router.refresh();
+                    refresh();
                 }}
             />
+            <MoveDialog
+                open={!!moving}
+                count={moving && 'ids' in moving ? moving.ids.length : 0}
+                folder={
+                    moving && 'folder' in moving
+                        ? moving.folder.path
+                        : undefined
+                }
+                from={
+                    !moving
+                        ? ''
+                        : 'ids' in moving
+                          ? moving.from
+                          : parentFolder(moving.folder.path)
+                }
+                folders={folders}
+                pending={busy}
+                onNewFolder={() => newFolder('')}
+                onMove={(to) => {
+                    if (!moving) return;
+                    if ('ids' in moving)
+                        changeMany(
+                            moving.ids,
+                            { folder: to },
+                            'moved',
+                            moving.clear,
+                        );
+                    else moveFolder(moving.folder, to);
+                }}
+                onClose={() => setMoving(null)}
+            />
+            <FolderNameDialog
+                edit={edit}
+                folders={folders}
+                onClose={() => setEdit(null)}
+                onSaved={refresh}
+            />
+        </div>
+    );
+}
+
+function ViewButton({
+    view,
+    active,
+    chip,
+    onClick,
+}: {
+    view: LibraryView;
+    active: boolean;
+    chip?: boolean;
+    onClick: () => void;
+}) {
+    const t = useT();
+    const Icon = VIEW_ICON[view];
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            aria-current={active ? 'true' : undefined}
+            className={cn(
+                'flex items-center gap-2 text-sm whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                chip
+                    ? 'rounded-full border px-3 py-1.5'
+                    : 'w-full rounded-md px-2 py-1.5',
+                active
+                    ? 'bg-accent font-medium text-accent-foreground'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+            )}
+        >
+            <Icon className="size-4" />
+            {t(`library.views.${view}`)}
+        </button>
+    );
+}
+
+/** The way to the open folder; files can be dropped on every step. */
+function Trail({
+    folder,
+    onOpen,
+    onDropAssets,
+}: {
+    folder: string;
+    onOpen: (path: string) => void;
+    onDropAssets?: (ids: string[], to: string) => void;
+}) {
+    const t = useT();
+    const steps = ['', ...folderTrail(folder)];
+    return (
+        <nav
+            aria-label={t('library.folders.title')}
+            className="mr-auto flex min-w-0 flex-wrap items-center gap-0.5 text-sm"
+            data-testid="library-trail"
+        >
+            {steps.map((p, i) => (
+                <span key={p} className="flex min-w-0 items-center gap-0.5">
+                    {i > 0 && (
+                        <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
+                    )}
+                    <TrailStep
+                        label={p ? folderName(p) : t('library.views.files')}
+                        last={i === steps.length - 1}
+                        onOpen={() => onOpen(p)}
+                        onDropAssets={
+                            onDropAssets && ((ids) => onDropAssets(ids, p))
+                        }
+                    />
+                </span>
+            ))}
+        </nav>
+    );
+}
+
+function TrailStep({
+    label,
+    last,
+    onOpen,
+    onDropAssets,
+}: {
+    label: string;
+    last: boolean;
+    onOpen: () => void;
+    onDropAssets?: (ids: string[]) => void;
+}) {
+    const drop = useFolderDrop(last ? undefined : onDropAssets);
+    return (
+        <button
+            type="button"
+            onClick={onOpen}
+            aria-current={last ? 'location' : undefined}
+            className={cn(
+                'max-w-48 truncate rounded-md px-1.5 py-1 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50',
+                last ? 'font-medium' : 'text-muted-foreground',
+                drop.over && 'bg-primary/15 ring-1 ring-primary',
+            )}
+            {...drop.props}
+        >
+            {label}
+        </button>
+    );
+}
+
+function AssetCard({
+    asset: a,
+    folderShown,
+    picked,
+    picking,
+    dragIds,
+    onPick,
+    onOpen,
+    menu,
+}: {
+    asset: MediaAsset;
+    folderShown: boolean;
+    picked: boolean;
+    /** Something is selected: every card shows its box. */
+    picking: boolean;
+    /** What a drag from this card moves. */
+    dragIds?: string[];
+    onPick?: (on: boolean) => void;
+    onOpen: () => void;
+    menu: React.ReactNode;
+}) {
+    const t = useT();
+    const locale = useLocale();
+    return (
+        <div
+            role="button"
+            tabIndex={0}
+            data-testid="library-asset"
+            data-name={a.name}
+            draggable={!!dragIds}
+            onDragStart={(e) => {
+                if (!dragIds) return;
+                e.dataTransfer.setData(ASSET_DRAG, dragIds.join(','));
+                e.dataTransfer.effectAllowed = 'move';
+            }}
+            onClick={onOpen}
+            // Not for Enter on the card's menu.
+            onKeyDown={(e) =>
+                e.key === 'Enter' && e.target === e.currentTarget && onOpen()
+            }
+            className={cn(
+                'group relative overflow-hidden rounded-xl border bg-card text-left transition hover:border-primary/60 hover:shadow-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+                picked && 'border-primary ring-1 ring-primary',
+            )}
+        >
+            {onPick && (
+                <span
+                    className={cn(
+                        'absolute top-2 left-2 z-10 flex rounded-md bg-background/90 p-1 shadow-sm transition-opacity',
+                        !picked &&
+                            !picking &&
+                            'opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100',
+                    )}
+                    onClick={(e) => e.stopPropagation()}
+                >
+                    <Checkbox
+                        checked={picked}
+                        aria-label={t('library.folders.pick', { name: a.name })}
+                        onCheckedChange={(v) => onPick(v === true)}
+                    />
+                </span>
+            )}
+            <AssetThumb asset={a} className="aspect-[4/3] w-full" />
+            <div className="flex items-start gap-1 p-2">
+                <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium" title={a.name}>
+                        {a.name}
+                    </p>
+                    <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                        <VisibilityIcon v={a.visibility} />
+                        <span className="truncate">
+                            {t(`library.kinds.${a.kind}`)} ·{' '}
+                            {formatBytes(a.size_bytes, locale)}
+                        </span>
+                    </p>
+                    {folderShown && a.folder && (
+                        <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                            {a.folder.split('/').join(' / ')}
+                        </p>
+                    )}
+                </div>
+                {menu}
+            </div>
         </div>
     );
 }
@@ -447,29 +1145,70 @@ function Usage({ summary: s }: { summary: MediaLibrarySummary }) {
     );
 }
 
-/** Drop or choose several files; each is uploaded to the library. */
-function UploadZone({
-    autoFocus,
-    share: shareDefault,
-    folders,
+/** Whether new uploads start shared with the team (library managers). */
+function ShareDefault({
+    share,
+    onChange,
+}: {
+    share: boolean;
+    onChange: (v: boolean) => void;
+}) {
+    const t = useT();
+    return (
+        <Popover>
+            <PopoverTrigger asChild>
+                <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={t('library.settings.title')}
+                    title={t('library.settings.title')}
+                    data-testid="library-settings"
+                >
+                    <Settings2 />
+                </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-80 space-y-3">
+                <p className="text-sm font-medium">
+                    {t('library.settings.title')}
+                </p>
+                <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-1">
+                        <Label htmlFor="library-share-default">
+                            {t('library.settings.shareByDefault')}
+                        </Label>
+                        <p className="text-xs text-muted-foreground">
+                            {t('library.settings.shareByDefaultHint')}
+                        </p>
+                    </div>
+                    <Switch
+                        id="library-share-default"
+                        checked={share}
+                        data-testid="library-share-default"
+                        onCheckedChange={onChange}
+                    />
+                </div>
+            </PopoverContent>
+        </Popover>
+    );
+}
+
+/** Uploads files one after another into the open folder. */
+function useUploads({
+    folder,
+    share,
     onDone,
 }: {
-    autoFocus?: boolean;
+    folder: string;
     share: boolean;
-    folders: string[];
     onDone: () => void;
 }) {
     const t = useT();
-    const input = useRef<HTMLInputElement>(null);
-    const [over, setOver] = useState(false);
-    const [share, setShare] = useState(shareDefault);
-    const [folder, setFolder] = useState('');
     const [progress, setProgress] = useState<{
         done: number;
         total: number;
     } | null>(null);
-    const upload = async (files: File[]) => {
-        if (!files.length) return;
+    const start = async (files: File[]) => {
+        if (!files.length || progress) return;
         setProgress({ done: 0, total: files.length });
         let ok = 0;
         for (const [i, f] of files.entries()) {
@@ -502,124 +1241,108 @@ function UploadZone({
         if (files.length > 1 && ok > 0)
             toast.success(t('library.uploaded', { count: ok }));
         setProgress(null);
-        if (input.current) input.current.value = '';
         onDone();
     };
+    return { progress, start };
+}
+
+/** Says where a dropped file goes and who will see it. */
+function UploadZone({
+    autoFocus,
+    folder,
+    progress,
+    share,
+    setShare,
+    browse,
+}: {
+    autoFocus?: boolean;
+    folder: string;
+    progress: { done: number; total: number } | null;
+    share: boolean;
+    setShare: (v: boolean) => void;
+    browse: () => void;
+}) {
+    const t = useT();
     return (
-        <div className="space-y-3">
-            <div
-                role="button"
-                tabIndex={0}
+        <div className="flex flex-col gap-3 rounded-xl border-2 border-dashed border-input bg-muted/30 p-3 sm:flex-row sm:items-center">
+            <button
+                type="button"
                 autoFocus={autoFocus}
+                disabled={!!progress}
                 data-testid="library-drop"
-                onClick={() => !progress && input.current?.click()}
-                onKeyDown={(e) => {
-                    if ((e.key === 'Enter' || e.key === ' ') && !progress) {
-                        e.preventDefault();
-                        input.current?.click();
-                    }
-                }}
-                onDragOver={(e) => {
-                    e.preventDefault();
-                    setOver(true);
-                }}
-                onDragLeave={() => setOver(false)}
-                onDrop={(e) => {
-                    e.preventDefault();
-                    setOver(false);
-                    if (!progress) void upload([...e.dataTransfer.files]);
-                }}
-                className={cn(
-                    'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-input bg-muted/30 px-4 py-8 text-center transition-all outline-none hover:border-primary/50 hover:bg-accent/30 focus-visible:ring-3 focus-visible:ring-ring/50',
-                    over && 'scale-[1.01] border-primary bg-accent/50',
-                )}
+                onClick={browse}
+                className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             >
-                <span className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-                    {progress ? <Spinner /> : <FileUp className="size-5" />}
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                    {progress ? <Spinner /> : <FileUp className="size-4" />}
                 </span>
-                <p className="text-sm font-medium">
-                    {progress
-                        ? t('library.uploading', progress)
-                        : t('library.upload')}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                    {t('library.dropHint')}
-                </p>
-                <input
-                    ref={input}
-                    // eslint-disable-next-line no-restricted-syntax
-                    type="file"
-                    multiple
-                    className="sr-only"
-                    tabIndex={-1}
-                    data-testid="library-file-input"
-                    onClick={(e) => e.stopPropagation()}
-                    onChange={(e) => void upload([...(e.target.files ?? [])])}
+                <span className="min-w-0">
+                    <span className="block text-sm font-medium">
+                        {progress
+                            ? t('library.uploading', progress)
+                            : folder
+                              ? t('library.folders.uploadTo', {
+                                    folder: folderName(folder),
+                                })
+                              : t('library.upload')}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                        {t('library.dropHint')}
+                    </span>
+                </span>
+            </button>
+            <label className="flex items-center gap-2 text-sm">
+                <Switch
+                    checked={share}
+                    onCheckedChange={setShare}
+                    data-testid="library-upload-share"
                 />
-            </div>
-            <div className="flex flex-wrap items-center gap-4">
-                <label className="flex items-center gap-2 text-sm">
-                    <Switch
-                        checked={share}
-                        onCheckedChange={setShare}
-                        data-testid="library-upload-share"
-                    />
-                    {t('library.shareNew')}
-                </label>
-                <Input
-                    value={folder}
-                    onChange={(e) => setFolder(e.target.value)}
-                    placeholder={t('library.folderForUpload')}
-                    aria-label={t('library.folderForUpload')}
-                    list="library-folders"
-                    className="h-8 w-64"
-                />
-                <datalist id="library-folders">
-                    {folders.map((f) => (
-                        <option key={f} value={f} />
-                    ))}
-                </datalist>
-            </div>
+                {t('library.shareNew')}
+            </label>
         </div>
     );
 }
 
 function Toolbar({
+    q,
+    setQ,
     filter,
     setFilter,
-    view,
-    setView,
-    folders,
+    clear,
+    layout,
+    setLayout,
     tags,
     owners,
     me,
 }: {
-    filter: LibraryFilter;
-    setFilter: (f: LibraryFilter) => void;
-    view: 'grid' | 'list';
-    setView: (v: 'grid' | 'list') => void;
-    folders: string[];
+    q: string;
+    setQ: (q: string) => void;
+    filter: Filter;
+    setFilter: (f: Filter) => void;
+    /** Set while a filter is on. */
+    clear?: () => void;
+    layout: 'grid' | 'list';
+    setLayout: (v: 'grid' | 'list') => void;
     tags: string[];
-    owners: [string, string][];
+    owners: Record<string, string>;
     me: string;
 }) {
     const t = useT();
     const sel = (
-        value: string | undefined,
-        set: (v: string) => void,
-        label: string,
+        id: 'kind' | 'tag' | 'owner',
         all: string,
         items: [string, string][],
-        testId: string,
     ) => (
         <Select
-            value={value || ALL}
-            onValueChange={(v) => set(v === ALL ? '' : v)}
+            value={filter[id] || ALL}
+            onValueChange={(v) =>
+                setFilter({ ...filter, [id]: v === ALL ? '' : v })
+            }
         >
             <SelectTrigger
-                className="h-9 w-40"
-                aria-label={label}
-                data-testid={testId}
+                className="h-9 w-36"
+                aria-label={t(`library.filters.${id}`)}
+                data-testid={`library-filter-${id}`}
             >
                 <SelectValue />
             </SelectTrigger>
@@ -633,16 +1356,13 @@ function Toolbar({
             </SelectContent>
         </Select>
     );
-    const active = Object.values(filter).some(Boolean);
     return (
         <div className="flex flex-wrap items-center gap-2">
-            <div className="relative min-w-56 flex-1">
+            <div className="relative min-w-52 flex-1">
                 <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
                 <Input
-                    value={filter.q ?? ''}
-                    onChange={(e) =>
-                        setFilter({ ...filter, q: e.target.value })
-                    }
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
                     placeholder={t('library.filters.search')}
                     aria-label={t('library.filters.search')}
                     className="pl-8"
@@ -650,65 +1370,33 @@ function Toolbar({
                 />
             </div>
             {sel(
-                filter.kind,
-                (v) => setFilter({ ...filter, kind: v as AssetKind | '' }),
-                t('library.filters.kind'),
+                'kind',
                 t('library.filters.allKinds'),
                 KINDS.map((k) => [k, t(`library.kinds.${k}`)]),
-                'library-filter-kind',
             )}
             {tags.length > 0 &&
                 sel(
-                    filter.tag,
-                    (v) => setFilter({ ...filter, tag: v }),
-                    t('library.filters.tag'),
+                    'tag',
                     t('library.filters.allTags'),
                     tags.map((x) => [x, `#${x}`]),
-                    'library-filter-tag',
                 )}
-            {folders.length > 0 &&
+            {Object.keys(owners).length > 1 &&
                 sel(
-                    filter.folder,
-                    (v) => setFilter({ ...filter, folder: v }),
-                    t('library.filters.folder'),
-                    t('library.filters.allFolders'),
-                    folders.map((x) => [x, x]),
-                    'library-filter-folder',
+                    'owner',
+                    t('library.filters.allOwners'),
+                    Object.entries(owners).map(([id, n]) => [
+                        id,
+                        id === me ? t('library.filters.mine') : n,
+                    ]),
                 )}
-            {sel(
-                filter.owner,
-                (v) => setFilter({ ...filter, owner: v }),
-                t('library.filters.owner'),
-                t('library.filters.allOwners'),
-                owners.map(([id, n]) => [
-                    id,
-                    id === me ? t('library.filters.mine') : n,
-                ]),
-                'library-filter-owner',
-            )}
-            {sel(
-                filter.visibility,
-                (v) =>
-                    setFilter({
-                        ...filter,
-                        visibility: v as 'private' | 'team' | '',
-                    }),
-                t('library.filters.visibility'),
-                t('library.filters.allVisibility'),
-                [
-                    ['private', t('library.visibility.private')],
-                    ['team', t('library.visibility.team')],
-                ],
-                'library-filter-visibility',
-            )}
-            {active && (
-                <Button variant="ghost" size="sm" onClick={() => setFilter({})}>
+            {clear && (
+                <Button variant="ghost" size="sm" onClick={clear}>
                     {t('library.filters.clear')}
                 </Button>
             )}
             <Segmented
-                value={view}
-                onValueChange={setView}
+                value={layout}
+                onValueChange={setLayout}
                 options={[
                     {
                         value: 'grid',
@@ -730,10 +1418,12 @@ function AssetTable({
     rows,
     menu,
     onOpen,
+    bulk,
 }: {
     rows: MediaAsset[];
     menu: (a: MediaAsset) => React.ReactNode;
     onOpen: (a: MediaAsset) => void;
+    bulk?: (ids: string[], clear: () => void) => React.ReactNode;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -747,6 +1437,8 @@ function AssetTable({
             rowTestId="library-row"
             onRowClick={onOpen}
             rowActions={menu}
+            selectable={!!bulk}
+            bulkActions={bulk}
             columns={[
                 {
                     id: 'name',
@@ -857,495 +1549,5 @@ function AssetTable({
                 },
             ]}
         />
-    );
-}
-
-function DetailSheet({
-    id,
-    onClose,
-    mayEdit,
-    me,
-    folders,
-    onSaved,
-    onCopyLink,
-    onDelete,
-}: {
-    id: string | null;
-    onClose: () => void;
-    mayEdit: (a: MediaAsset) => boolean;
-    me: string;
-    folders: string[];
-    onSaved: (a: MediaAsset) => void;
-    onCopyLink: (a: MediaAsset) => void;
-    onDelete: (a: MediaAsset) => void;
-}) {
-    const t = useT();
-    const locale = useLocale();
-    const formatDateTime = useFormatDateTime();
-    const [detail, setDetail] = useState<MediaAssetDetail | null>(null);
-    const [form, setForm] = useState({ name: '', folder: '', tags: '' });
-    const [saving, startSave] = useTransition();
-    const [loadedFor, setLoadedFor] = useState<string | null>(null);
-
-    if (id && id !== loadedFor) {
-        setLoadedFor(id);
-        setDetail(null);
-        void getAssetAction(id).then((r) => {
-            if (notify(r)) {
-                setDetail(r.data);
-                setForm({
-                    name: r.data.name,
-                    folder: r.data.folder,
-                    tags: r.data.tags.join(', '),
-                });
-            }
-        });
-    }
-    if (!id && loadedFor) setLoadedFor(null);
-
-    const a = detail;
-    const editable = a ? mayEdit(a) : false;
-    const save = () =>
-        startSave(async () => {
-            if (!a) return;
-            const r = await updateAssetAction(a.id, {
-                name: form.name,
-                folder: form.folder,
-                tags: parseTags(form.tags),
-            });
-            if (notify(r)) {
-                onSaved(r.data);
-                setDetail({ ...a, ...r.data });
-            }
-        });
-    const setVisibility = async (team: boolean) => {
-        if (!a) return;
-        const r = await updateAssetAction(a.id, {
-            visibility: team ? 'team' : 'private',
-        });
-        if (notify(r)) {
-            onSaved(r.data);
-            setDetail({ ...a, ...r.data });
-        }
-    };
-    const dims =
-        a?.width && a.height ? `${a.width} × ${a.height} px` : undefined;
-    const duration =
-        a?.duration_ms != null
-            ? `${Math.round(a.duration_ms / 100) / 10} s`
-            : undefined;
-    return (
-        <Sheet open={!!id} onOpenChange={(o) => !o && onClose()}>
-            <SheetContent
-                className="w-full overflow-y-auto sm:max-w-lg"
-                data-testid="library-detail"
-            >
-                <SheetHeader>
-                    <SheetTitle className="truncate pr-8">
-                        {a?.name ?? t('library.detail.title')}
-                    </SheetTitle>
-                    <SheetDescription>
-                        {t('library.detail.title')}
-                    </SheetDescription>
-                </SheetHeader>
-                {!a ? (
-                    <div className="flex justify-center p-8">
-                        <Spinner />
-                    </div>
-                ) : (
-                    <div className="space-y-5 px-4 pb-6">
-                        <Preview asset={a} />
-                        <div className="flex flex-wrap gap-2">
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => onCopyLink(a)}
-                                data-testid="library-copy-link"
-                            >
-                                <Copy /> {t('library.actions.copyLink')}
-                            </Button>
-                            <Button size="sm" variant="outline" asChild>
-                                <a href={`/bff/library/${a.id}?download=1`}>
-                                    <Download /> {t('library.actions.download')}
-                                </a>
-                            </Button>
-                            {editable && (
-                                <Button
-                                    size="sm"
-                                    variant="outline"
-                                    className="text-destructive"
-                                    onClick={() => onDelete(a)}
-                                >
-                                    <Trash2 /> {t('library.actions.delete')}
-                                </Button>
-                            )}
-                        </div>
-
-                        <section className="space-y-3">
-                            <h3 className="text-sm font-medium">
-                                {t('library.detail.metadata')}
-                            </h3>
-                            {!editable && (
-                                <p className="text-xs text-muted-foreground">
-                                    {t('library.detail.readOnly')}
-                                </p>
-                            )}
-                            <div className="space-y-1.5">
-                                <Label htmlFor="asset-name">
-                                    {t('library.detail.name')}
-                                </Label>
-                                <Input
-                                    id="asset-name"
-                                    value={form.name}
-                                    disabled={!editable}
-                                    onChange={(e) =>
-                                        setForm({
-                                            ...form,
-                                            name: e.target.value,
-                                        })
-                                    }
-                                />
-                            </div>
-                            <div className="grid gap-3 sm:grid-cols-2">
-                                <div className="space-y-1.5">
-                                    <Label htmlFor="asset-folder">
-                                        <FolderInput className="size-3.5" />{' '}
-                                        {t('library.detail.folder')}
-                                    </Label>
-                                    <Input
-                                        id="asset-folder"
-                                        value={form.folder}
-                                        disabled={!editable}
-                                        list="library-folders-detail"
-                                        placeholder={t('library.noFolder')}
-                                        onChange={(e) =>
-                                            setForm({
-                                                ...form,
-                                                folder: e.target.value,
-                                            })
-                                        }
-                                    />
-                                    <datalist id="library-folders-detail">
-                                        {folders.map((f) => (
-                                            <option key={f} value={f} />
-                                        ))}
-                                    </datalist>
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label htmlFor="asset-tags">
-                                        {t('library.detail.tags')}
-                                    </Label>
-                                    <Input
-                                        id="asset-tags"
-                                        value={form.tags}
-                                        disabled={!editable}
-                                        onChange={(e) =>
-                                            setForm({
-                                                ...form,
-                                                tags: e.target.value,
-                                            })
-                                        }
-                                    />
-                                    <p className="text-xs text-muted-foreground">
-                                        {t('library.detail.tagsHint')}
-                                    </p>
-                                </div>
-                            </div>
-                            {editable && (
-                                <Button
-                                    size="sm"
-                                    onClick={save}
-                                    disabled={saving || !form.name.trim()}
-                                >
-                                    {saving && <Spinner />}{' '}
-                                    {t('library.detail.save')}
-                                </Button>
-                            )}
-                            <label className="flex items-start justify-between gap-3 rounded-lg border p-3">
-                                <span>
-                                    <span className="block text-sm font-medium">
-                                        {t('library.picker.shareWithTeam')}
-                                    </span>
-                                    <span className="text-xs text-muted-foreground">
-                                        {t(
-                                            a.visibility === 'team'
-                                                ? 'library.visibility.teamHint'
-                                                : 'library.visibility.privateHint',
-                                        )}
-                                    </span>
-                                </span>
-                                <Switch
-                                    checked={a.visibility === 'team'}
-                                    data-testid="library-detail-share"
-                                    disabled={
-                                        !editable ||
-                                        (a.visibility === 'team' &&
-                                            a.owner_id !== me)
-                                    }
-                                    onCheckedChange={(v) =>
-                                        void setVisibility(v)
-                                    }
-                                />
-                            </label>
-                            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-                                <dt className="text-muted-foreground">
-                                    {t('library.detail.type')}
-                                </dt>
-                                <dd>
-                                    {t(`library.kinds.${a.kind}`)} ·{' '}
-                                    <code className="text-xs">
-                                        {a.mime_type}
-                                    </code>
-                                </dd>
-                                <dt className="text-muted-foreground">
-                                    {t('library.detail.size')}
-                                </dt>
-                                <dd>{formatBytes(a.size_bytes, locale)}</dd>
-                                {dims && (
-                                    <>
-                                        <dt className="text-muted-foreground">
-                                            {t('library.detail.dimensions')}
-                                        </dt>
-                                        <dd>{dims}</dd>
-                                    </>
-                                )}
-                                {duration && (
-                                    <>
-                                        <dt className="text-muted-foreground">
-                                            {t('library.detail.duration')}
-                                        </dt>
-                                        <dd>{duration}</dd>
-                                    </>
-                                )}
-                                <dt className="text-muted-foreground">
-                                    {t('library.detail.owner')}
-                                </dt>
-                                <dd>{a.owner_name ?? '—'}</dd>
-                                <dt className="text-muted-foreground">
-                                    {t('library.detail.created')}
-                                </dt>
-                                <dd>{formatDateTime(a.created_at)}</dd>
-                                <dt className="text-muted-foreground">
-                                    {t('library.detail.lastUsed')}
-                                </dt>
-                                <dd>
-                                    {a.last_used_at
-                                        ? `${formatDateTime(a.last_used_at)} · ${t('library.detail.useCount', { count: a.use_count })}`
-                                        : t('library.detail.neverUsed')}
-                                </dd>
-                                <dt className="text-muted-foreground">
-                                    {t('library.detail.checksum')}
-                                </dt>
-                                <dd
-                                    className="truncate font-mono text-xs"
-                                    title={a.checksum}
-                                >
-                                    {a.checksum}
-                                </dd>
-                            </dl>
-                        </section>
-
-                        <section
-                            className="space-y-2"
-                            data-testid="library-uses"
-                        >
-                            <h3 className="text-sm font-medium">
-                                {t('library.detail.uses')}
-                            </h3>
-                            {a.uses.length === 0 ? (
-                                <p className="text-sm text-muted-foreground">
-                                    {t('library.detail.noUses')}
-                                </p>
-                            ) : (
-                                <ul className="space-y-1.5">
-                                    {a.uses.map((u) => (
-                                        <li
-                                            key={`${u.kind}-${u.id}`}
-                                            className="flex items-center gap-2 text-sm"
-                                        >
-                                            <Badge variant="outline">
-                                                {t(
-                                                    `library.useKinds.${u.kind}`,
-                                                )}
-                                            </Badge>
-                                            <UseLink
-                                                kind={u.kind}
-                                                id={u.id}
-                                                label={u.label}
-                                            />
-                                            {u.active && (
-                                                <Badge variant="secondary">
-                                                    {t('library.detail.active')}
-                                                </Badge>
-                                            )}
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
-                        </section>
-                    </div>
-                )}
-            </SheetContent>
-        </Sheet>
-    );
-}
-
-function UseLink({
-    kind,
-    id,
-    label,
-}: {
-    kind: string;
-    id: string;
-    label: string;
-}) {
-    const href =
-        kind === 'campaign'
-            ? `/campaigns/${id}`
-            : kind === 'automation'
-              ? `/automations/${id}`
-              : kind === 'offer'
-                ? '/templates/offers'
-                : undefined;
-    return href ? (
-        <a href={href} className="truncate underline-offset-4 hover:underline">
-            {label || id}
-        </a>
-    ) : (
-        <span className="truncate">{label || id}</span>
-    );
-}
-
-function Preview({ asset: a }: { asset: MediaAsset }) {
-    const t = useT();
-    const src = `/bff/library/${a.id}`;
-    return (
-        <div
-            className="overflow-hidden rounded-lg border bg-muted/40"
-            data-testid="library-preview"
-        >
-            {a.kind === 'image' ? (
-                // eslint-disable-next-line @next/next/no-img-element -- a streamed private file
-                <img
-                    src={src}
-                    alt={a.name}
-                    className="max-h-80 w-full object-contain"
-                />
-            ) : a.kind === 'video' ? (
-                <video
-                    src={src}
-                    controls
-                    preload="metadata"
-                    className="max-h-80 w-full"
-                />
-            ) : a.kind === 'audio' ? (
-                <audio
-                    src={src}
-                    controls
-                    preload="metadata"
-                    className="w-full p-3"
-                />
-            ) : (
-                <div className="flex flex-col items-center gap-2 p-8 text-sm text-muted-foreground">
-                    <AssetThumb
-                        asset={a}
-                        className="size-16 rounded-lg bg-transparent"
-                    />
-                    {t('library.detail.noPreview')}
-                </div>
-            )}
-        </div>
-    );
-}
-
-function DeleteDialog({
-    asset,
-    onClose,
-    onDeleted,
-}: {
-    asset: MediaAsset | null;
-    onClose: () => void;
-    onDeleted: (id: string) => void;
-}) {
-    const t = useT();
-    const [uses, setUses] = useState<
-        { kind: string; id: string; label: string }[] | null
-    >(null);
-    const [pending, startDelete] = useTransition();
-    const [shownFor, setShownFor] = useState<string | null>(null);
-    if ((asset?.id ?? null) !== shownFor) {
-        setShownFor(asset?.id ?? null);
-        setUses(null);
-    }
-    const run = (force: boolean) =>
-        startDelete(async () => {
-            if (!asset) return;
-            const r = await deleteAssetAction(asset.id, force);
-            if (!r.ok && r.code === 'ASSET_IN_USE' && 'uses' in r) {
-                setUses(r.uses);
-                return;
-            }
-            if (notify(r as Parameters<typeof notify>[0])) {
-                onDeleted(asset.id);
-                onClose();
-            }
-        });
-    return (
-        <AlertDialog open={!!asset} onOpenChange={(o) => !o && onClose()}>
-            <AlertDialogContent data-testid="library-delete">
-                <AlertDialogHeader>
-                    <AlertDialogTitle>
-                        {uses
-                            ? t('library.delete.inUseTitle', {
-                                  name: asset?.name ?? '',
-                              })
-                            : t('library.delete.title', {
-                                  name: asset?.name ?? '',
-                              })}
-                    </AlertDialogTitle>
-                    <AlertDialogDescription asChild>
-                        <div>
-                            {uses ? (
-                                <>
-                                    <p>{t('library.delete.inUse')}</p>
-                                    <ul
-                                        className="mt-2 list-disc pl-5"
-                                        data-testid="library-delete-uses"
-                                    >
-                                        {uses.map((u) => (
-                                            <li key={`${u.kind}-${u.id}`}>
-                                                {t(
-                                                    `library.useKinds.${u.kind as 'campaign'}`,
-                                                )}
-                                                : {u.label}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </>
-                            ) : (
-                                <p>{t('library.delete.description')}</p>
-                            )}
-                        </div>
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-                    <AlertDialogAction
-                        variant="destructive"
-                        disabled={pending}
-                        data-testid="library-delete-confirm"
-                        onClick={(e) => {
-                            e.preventDefault();
-                            run(!!uses);
-                        }}
-                    >
-                        {pending && <Spinner />}
-                        {uses
-                            ? t('library.delete.force')
-                            : t('library.actions.delete')}
-                    </AlertDialogAction>
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
     );
 }

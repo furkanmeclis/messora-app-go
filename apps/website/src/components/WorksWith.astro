@@ -12,8 +12,8 @@ const { lang } = Astro.props;
 const T = translator(lang);
 const agents = T('AI ajanları', 'AI agents');
 const role: Record<string, string> = {
-  whatsapp: T('Resmi Cloud API', 'Official Cloud API'),
-  openai: agents, claude: agents, gemini: agents, deepseek: agents,
+  whatsapp: T('Cloud API', 'Cloud API'),
+  openai: agents, claude: agents, gemini: agents,
   mcp: T('Bağlı uygulamalar', 'Connected apps'),
   cursor: T('MCP ile bağlanır', 'Connects over MCP'),
   n8n: T('API, webhook ve MCP', 'API, webhooks and MCP'),

@@ -194,6 +194,11 @@ const templates: Messages['templates'] = {
         description:
             'Erstellen Sie die Vorlage Schritt für Schritt; die Vorschau zeigt sie so, wie WhatsApp sie anzeigt. Die Limits von Meta werden während der Eingabe geprüft.',
         fix: 'Einige Felder erfordern Ihre Aufmerksamkeit.',
+        departmentsHint: 'Welche Abteilungen dürfen diese Vorlage nutzen?',
+        departmentsNone:
+            'Ohne Auswahl sehen nur Inhaber und Administratoren die Vorlage.',
+        departmentsLater:
+            'Die Abteilungen wurden nicht gespeichert: Öffnen Sie die Vorlage und wählen Sie sie dort.',
         basics: 'Typ, Kategorie und Sprache',
         basicsHint:
             'Der Typ bestimmt, welche Komponenten und Buttons verfügbar sind.',

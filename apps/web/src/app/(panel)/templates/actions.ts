@@ -30,10 +30,13 @@ export async function deleteTemplateDraftAction(
 }
 
 /** Submits a template to Meta for review (it starts as PENDING), or, for
- * members who need the company's approval, sends it for approval (202). */
+ * members who need the company's approval, sends it for approval (202).
+ * departmentIds opens the new template to departments (Departments mode);
+ * one that waits for approval has no template yet to open. */
 export async function createTemplateAction(
     input: Schemas['CreateTemplateRequest'],
     idempotencyKey: string,
+    departmentIds: string[] = [],
 ): Promise<ActionResult<Template | Schemas['ApprovalRequest']>> {
     const t = await getT();
     if (!UUID.test(input.account_id ?? '')) {
@@ -67,6 +70,14 @@ export async function createTemplateAction(
                 ? 'approvals.awaiting'
                 : 'templates.create.submitted',
         );
+        if (departmentIds.length > 0) {
+            const opened =
+                sent.outcome === 'submitted' &&
+                (await setTemplateDepartmentsAction(res.data.id, departmentIds))
+                    .ok;
+            if (!opened)
+                res.message += ` ${t('templates.builder.departmentsLater')}`;
+        }
     }
     revalidatePath('/templates');
     return res;

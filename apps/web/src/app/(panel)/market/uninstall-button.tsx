@@ -41,12 +41,15 @@ export function UninstallButton({
     extensionKey,
     name,
     items = [],
+    compact = false,
     onRemoved,
 }: {
     extensionKey: string;
     name: string;
     /** The installation's items (their Meta templates). */
     items?: Schemas['InstalledExtensionItem'][];
+    /** Only the icon, for a row of a list. */
+    compact?: boolean;
     /** Called when the result is closed (the installation is gone). */
     onRemoved?: () => void;
 }) {
@@ -73,13 +76,18 @@ export function UninstallButton({
             <AlertDialog onOpenChange={(o) => !o && setDeleteMeta(false)}>
                 <AlertDialogTrigger asChild>
                     <Button
-                        variant="outline"
-                        size="sm"
+                        variant={compact ? 'ghost' : 'outline'}
+                        size={compact ? 'icon-sm' : 'sm'}
+                        aria-label={
+                            compact
+                                ? t('market.uninstall.title', { name })
+                                : undefined
+                        }
                         disabled={pending}
                         data-testid="extension-uninstall"
                     >
                         {pending ? <Spinner /> : <Trash2 />}
-                        {t('market.uninstall.button')}
+                        {!compact && t('market.uninstall.button')}
                     </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>

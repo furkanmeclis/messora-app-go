@@ -188,6 +188,6 @@ Bazı paneller hem resmi API hem de "QR ile bağlanan" resmi olmayan hat seçene
 
 ## Messora ile geçiş
 
-Messora resmi WhatsApp Business Cloud API üzerinde çalışır; resmi olmayan bağlantı seçeneği yoktur. [Ekip gelen kutusunda](/features/team-inbox) konuşmaları temsilcilere atar, iç not alır ve 24 saat kuralını panelde görürsünüz. Müşteri listenizi CSV veya XLSX ile içe aktarabilir, [kampanyaları](/features/campaigns) onay kurallarına uygun şekilde gönderebilirsiniz. Meta bağlantısı şu an kendi Meta uygulamanızla yapılıyor; tek tıkla Embedded Signup yakında geliyor, bu nedenle coexistence de şu an Messora üzerinden sunulmuyor.
+Messora WhatsApp Business Cloud API üzerinde çalışır; resmi olmayan bağlantı seçeneği yoktur. [Ekip gelen kutusunda](/features/team-inbox) konuşmaları temsilcilere atar, iç not alır ve 24 saat kuralını panelde görürsünüz. Müşteri listenizi CSV veya XLSX ile içe aktarabilir, [kampanyaları](/features/campaigns) onay kurallarına uygun şekilde gönderebilirsiniz. Meta bağlantısı şu an kendi Meta uygulamanızla yapılıyor; tek tıkla Embedded Signup yakında geliyor, bu nedenle coexistence de şu an Messora üzerinden sunulmuyor.
 
 Karar vermeden önce kendi durumunuzu konuşmak isterseniz [demo talep edebilirsiniz](/demo). Platformun ücreti [fiyatlar sayfasında](/pricing) yer alır.

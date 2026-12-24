@@ -27,7 +27,7 @@ Bu Kullanım Koşulları ve Hizmet Sözleşmesi ("**Sözleşme**"), {{marka}} ya
 
 ## 3. Hizmetin kapsamı
 
-3.1. {{marka}}, Müşterinin kendi WhatsApp Business hesabını resmi WhatsApp Business Cloud API üzerinden yönetmesini sağlayan bir yazılım aracıdır. {{marka}}, Meta'nın bir iş ortağı veya çözüm sağlayıcısı (BSP) olduğunu beyan etmez; Meta ile ilişki Müşterinin kendi Meta hesabı ve Meta ile kabul ettiği koşullar üzerinden yürür.
+3.1. {{marka}}, Müşterinin kendi WhatsApp Business hesabını WhatsApp Business Cloud API üzerinden yönetmesini sağlayan bir yazılım aracıdır. {{marka}}, Meta'nın bir iş ortağı veya çözüm sağlayıcısı (BSP) olduğunu beyan etmez; Meta ile ilişki Müşterinin kendi Meta hesabı ve Meta ile kabul ettiği koşullar üzerinden yürür.
 
 3.2. Hizmet'in içeriği, özellikleri ve limitleri seçilen Plana göre belirlenir. Güncel Plan içerikleri [Fiyatlar](/pricing) sayfasında yayımlanır.
 

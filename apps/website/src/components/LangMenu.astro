@@ -8,6 +8,7 @@
 //   grid  — mobile menu: all languages as a two-column list
 //   inline — footer: a compact row
 import Icon from './Icon.astro';
+import Flag from './Flag.astro';
 import type { Lang } from '../data/types';
 import { LANG_INFO } from '../i18n/tx';
 import { t } from '../i18n/ui';
@@ -22,7 +23,7 @@ const code = (l: Lang) => l.toUpperCase();
 {variant === 'menu' && (
   <details class="lm" data-lm>
     <summary class="lang" aria-label={`${code(lang)}, ${cur.name}. ${u.chooseLanguage}`}>
-      <Icon name="globe" /><span aria-hidden="true">{code(lang)}</span><Icon name="chevron-down" />
+      <Flag lang={lang} /><span aria-hidden="true">{code(lang)}</span><Icon name="chevron-down" />
     </summary>
     <div class="lm-pop">
       <p class="lm-h" id={`${id}-h`}>{u.chooseLanguage}</p>
@@ -30,6 +31,7 @@ const code = (l: Lang) => l.toUpperCase();
         {links.map((l) => (
           <li>
             <a href={l.href} hreflang={l.lang} lang={l.lang} aria-current={l.lang === lang ? 'true' : undefined} data-lang-pick={l.lang}>
+              <Flag lang={l.lang} />
               <span class="n">{LANG_INFO[l.lang].name}</span>
               <span class="c" aria-hidden="true">{code(l.lang)}</span>
               {l.lang === lang && <Icon name="check" />}
@@ -47,7 +49,7 @@ const code = (l: Lang) => l.toUpperCase();
       {links.map((l) => (
         <li>
           <a href={l.href} hreflang={l.lang} lang={l.lang} aria-current={l.lang === lang ? 'true' : undefined} data-lang-pick={l.lang}>
-            <span class="n">{LANG_INFO[l.lang].name}</span><span class="c" aria-hidden="true">{code(l.lang)}</span>
+            <Flag lang={l.lang} /><span class="n">{LANG_INFO[l.lang].name}</span><span class="c" aria-hidden="true">{code(l.lang)}</span>
           </a>
         </li>
       ))}
