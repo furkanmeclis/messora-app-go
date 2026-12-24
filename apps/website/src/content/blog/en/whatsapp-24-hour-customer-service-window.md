@@ -92,7 +92,7 @@ Messora's [team inbox](/en/features/team-inbox) shows at the top of every conver
 
 ## Sources
 
-- [Meta: Sending messages, customer service windows](https://developers.facebook.com/docs/whatsapp/cloud-api/guides/send-messages)
+- [Meta: Sending messages, customer service windows](https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages)
 - [Meta: Pricing on the WhatsApp Business Platform](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing)
 
 The rules in this article were checked against Meta's documentation on 23 December 2026. Meta may change them.

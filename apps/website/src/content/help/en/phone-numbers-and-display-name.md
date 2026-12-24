@@ -62,7 +62,7 @@ When quality drops to medium or low, an alert appears under **Alerts** on the **
 The messaging limit is the number of **unique customers** you can start conversations with outside the 24-hour customer service window, within a rolling 24 hours. Meta sets it for your business portfolio; numbers in the same portfolio share the limit.
 
 - Replies to a customer who wrote to you within the last 24 hours do not count against it.
-- Meta raises the limit step by step while your quality stays good and your volume grows. Current tiers and conditions are on [Meta's messaging limits page](https://developers.facebook.com/docs/whatsapp/messaging-limits).
+- Meta raises the limit step by step while your quality stays good and your volume grows. Current tiers and conditions are on [Meta's messaging limits page](https://developers.facebook.com/documentation/business-messaging/whatsapp/messaging-limits).
 - Meta may not report the limit of a newly connected number right away. Until it does, campaigns go to at most **250 people a day**; the rest wait and are sent the following days. Replies to customers who write to you are not affected.
 - The **Pre-launch analysis** on the review step of the campaign wizard shows whether the send fits in what is left of the limit.
 - When the limit is reached the campaign switches to **Waiting for limit**; messages already queued are still sent, and the campaign continues by itself once the limit frees up.
@@ -79,7 +79,7 @@ The display name is the name your customers see for your business in WhatsApp. Y
 - The approved name appears in the **Verified name** column on the **Channels** page.
 - To change the name, open WhatsApp Manager in Meta; the new name is reviewed again. Once it is approved, use **Sync** to refresh it in Messora.
 
-For the detailed rules see [Meta's phone numbers documentation](https://developers.facebook.com/docs/whatsapp/cloud-api/phone-numbers).
+For the detailed rules see [Meta's phone numbers documentation](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/phone-numbers).
 
 ## Business profile
 

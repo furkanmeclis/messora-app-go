@@ -43,7 +43,7 @@ Los siguientes procesos **dependen de Meta y quedan fuera del control de {{marka
 - límites de mensajería (niveles) y calificación de calidad,
 - cobro de las tarifas de Meta.
 
-El tiempo que requieren estos procesos lo determina Meta. Los retrasos en los procesos de Meta no significan que el servicio de {{marka}} no se haya ejecutado; le orientamos en estos procesos a través del panel y de nuestros canales de soporte. Documentación oficial de Meta: [developers.facebook.com/docs/whatsapp](https://developers.facebook.com/docs/whatsapp).
+El tiempo que requieren estos procesos lo determina Meta. Los retrasos en los procesos de Meta no significan que el servicio de {{marka}} no se haya ejecutado; le orientamos en estos procesos a través del panel y de nuestros canales de soporte. Documentación oficial de Meta: [developers.facebook.com/docs/whatsapp](https://developers.facebook.com/documentation/business-messaging/whatsapp/overview).
 
 ## 5. Continuidad del Servicio
 

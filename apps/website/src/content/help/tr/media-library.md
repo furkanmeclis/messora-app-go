@@ -101,7 +101,7 @@ Kütüphane WhatsApp'ın gönderemeyeceği dosyaları da saklayabilir (örneğin
 | Ses | AAC, AMR, MP3, M4A, OGG (Opus); en fazla 16 MB |
 | Belge | PDF, Word, Excel, PowerPoint, metin; en fazla 100 MB |
 
-Kaynak: Meta'nın Cloud API medya belgesi ([developers.facebook.com](https://developers.facebook.com/docs/whatsapp/cloud-api/reference/media)).
+Kaynak: Meta'nın Cloud API medya belgesi ([developers.facebook.com](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/media)).
 
 ## Arama
 

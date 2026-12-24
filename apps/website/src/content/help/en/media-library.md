@@ -101,7 +101,7 @@ The library can keep files WhatsApp cannot send (a 20 MB image or a WAV file, fo
 | Audio | AAC, AMR, MP3, M4A, OGG (Opus); at most 16 MB |
 | Document | PDF, Word, Excel, PowerPoint, text; at most 100 MB |
 
-Source: Meta's Cloud API media reference ([developers.facebook.com](https://developers.facebook.com/docs/whatsapp/cloud-api/reference/media)).
+Source: Meta's Cloud API media reference ([developers.facebook.com](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/media)).
 
 ## Search
 

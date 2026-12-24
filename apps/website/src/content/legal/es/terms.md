@@ -54,9 +54,9 @@ Esta versión en español se ofrece para su comodidad; en caso de discrepancia p
 Al utilizar la Plataforma WhatsApp Business, el Cliente se compromete a cumplir todas las condiciones y políticas de Meta que resulten aplicables, en particular:
 
 - las Condiciones de WhatsApp Business y las condiciones comerciales de Meta relacionadas,
-- la [WhatsApp Business Messaging Policy](https://business.whatsapp.com/policy) (política de mensajería de WhatsApp Business),
+- la [WhatsApp Business Messaging Policy](https://whatsappbusiness.com/policy/) (política de mensajería de WhatsApp Business),
 - la WhatsApp Commerce Policy (política de comercio de WhatsApp),
-- las normas de Meta sobre mensajes de plantilla, categorías de mensajes, precios y calidad ([developers.facebook.com](https://developers.facebook.com/docs/whatsapp)).
+- las normas de Meta sobre mensajes de plantilla, categorías de mensajes, precios y calidad ([developers.facebook.com](https://developers.facebook.com/documentation/business-messaging/whatsapp/overview)).
 
 {{marka}} no es responsable si Meta restringe, suspende o cierra la cuenta, el número o las plantillas del Cliente por un incumplimiento de las políticas de Meta. El Servicio incluye controles de apoyo, como impedir el envío de texto libre fuera de la ventana de atención al cliente de 24 horas, no enviar mensajes a las personas que se han dado de baja y detener las campañas ante avisos de calidad. Estos controles no eliminan la obligación de cumplimiento del Cliente.
 

@@ -94,7 +94,7 @@ C’est une question d’usage de WhatsApp plus que de taille d’entreprise. En
 | Authentification | Chaque message délivré ; en général nettement moins cher que le marketing |
 | Service (réponses) | 1 000 gratuits par numéro et par mois ; facturés au-delà depuis le 1er octobre 2026 |
 
-Meta ne modifie ses tarifs qu’au 1er janvier, 1er avril, 1er juillet et 1er octobre. Consultez la [page tarifaire de Meta](https://developers.facebook.com/docs/whatsapp/pricing) pour les tarifs de votre pays, et notre [guide des tarifs WhatsApp](/en/blog/whatsapp-pricing-2026-guide) (en anglais) pour des exemples chiffrés.
+Meta ne modifie ses tarifs qu’au 1er janvier, 1er avril, 1er juillet et 1er octobre. Consultez la [page tarifaire de Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing) pour les tarifs de votre pays, et notre [guide des tarifs WhatsApp](/en/blog/whatsapp-pricing-2026-guide) (en anglais) pour des exemples chiffrés.
 
 **2. Les frais de plateforme.** L’abonnement au logiciel par lequel vous utilisez l’API : boîte de réception, campagnes, automatisations et IA.
 
