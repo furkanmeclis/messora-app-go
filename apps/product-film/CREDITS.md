@@ -19,7 +19,7 @@ The muted version contains no music and needs no credit.
 | Files | Source | Licence |
 | --- | --- | --- |
 | `click`, `tick`, `whoosh-1` | Remotion's `@remotion/sfx`, copied from `apps/promo-video` | CC0 1.0 |
-| `pop`, `slide`, `soft` | Kenney (https://kenney.nl): bong_001, card-slide-1, impactSoft_medium_001 | CC0 1.0 as published by Kenney; the local copies came without a licence file, so confirm on kenney.nl before publishing the version with music |
+| `pop`, `slide`, `soft` | Kenney (https://kenney.nl): bong_001, card-slide-1, impactSoft_medium_001 | CC0 1.0, as stated on kenney.nl |
 
 ## Fonts
 
