@@ -8,6 +8,7 @@ import {
     useState,
     useTransition,
 } from 'react';
+import { CodeBlock } from '@/components/code-block';
 import { useOpenFromQuery } from '@/hooks/use-open-from-query';
 import {
     ArrowLeft,
@@ -81,13 +82,6 @@ export function eventDescription(t: Translate, e: EventInfo): string {
     const key = `webhooks.events.${eventKey(e.type)}` as MessageKey;
     const v = t(key);
     return v === key ? e.description : v;
-}
-
-function copy(t: Translate, text: string) {
-    void navigator.clipboard.writeText(text).then(
-        () => toast.success(t('webhooks.form.copied')),
-        () => undefined,
-    );
 }
 
 /** Shows a signing secret once, with a copy button. */
@@ -787,31 +781,13 @@ function EventGroupCard({
 
 function ExamplePayload({ id, type }: { id: string; type: string }) {
     const t = useT();
-    const json = exampleJSON(type);
     return (
-        <figure
+        <CodeBlock
             id={id}
-            className="relative mt-3 overflow-hidden rounded-lg border bg-muted/50"
-        >
-            <figcaption className="flex items-center justify-between border-b px-3 py-1.5 text-xs text-muted-foreground">
-                {t('webhooks.form.examplePayloadOf', { type })}
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 text-xs"
-                    onClick={() => copy(t, json)}
-                >
-                    <Copy /> {t('webhooks.form.copy')}
-                </Button>
-            </figcaption>
-            <pre
-                className="max-h-72 overflow-auto p-3 font-mono text-[11px] leading-relaxed"
-                tabIndex={0}
-            >
-                {json}
-            </pre>
-        </figure>
+            className="mt-3"
+            caption={t('webhooks.form.examplePayloadOf', { type })}
+            code={exampleJSON(type)}
+        />
     );
 }
 

@@ -150,7 +150,7 @@ const webhooks: Messages['webhooks'] = {
         conversation_routed:
             'Una conversazione è stata assegnata a un reparto dall’instradamento.',
         conversation_routing_requested:
-            'L’instradamento chiede al tuo classificatore il reparto di una nuova conversazione.',
+            'L’instradamento chiede al tuo sistema il reparto di una nuova conversazione.',
         conversation_transferred:
             'Una conversazione è stata trasferita a un altro reparto.',
         ticket_created: 'È stato aperto un ticket.',

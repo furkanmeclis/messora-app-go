@@ -1,9 +1,12 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { getT } from '@/i18n/server';
 import { api } from '@/lib/server/api';
-import { requirePermission } from '@/lib/server/auth';
+import { can, requirePermission } from '@/lib/server/auth';
+import { requestOrigin } from '@/lib/server/tenant-host';
+import { ROUTE_SCOPE, ROUTING_EVENT } from '@/lib/classifier-samples';
 import { extensionActive } from '@/lib/feature-gates';
-import type { Schemas } from '@/lib/types';
+import type { ApiKey, Schemas } from '@/lib/types';
 import { PageHeading } from '../../panel-header';
 import { loadDepartments } from '../data';
 import { DepartmentsNav } from '../departments-nav';
@@ -15,7 +18,8 @@ export async function generateMetadata(): Promise<Metadata> {
     return { title: t('departments.classifier.title') };
 }
 
-/** Departments › External classifier: the company's own routing service. */
+/** Departments › Your own system: how a company connects its own routing
+ * service (examples, address, secret, test, call log). */
 export default async function ClassifierPage() {
     const me = await requirePermission('departments.manage');
     const t = await getT();
@@ -28,7 +32,11 @@ export default async function ClassifierPage() {
             </>
         );
     }
-    const [classifier, calls] = await Promise.all([
+    const states = me.tenant?.plan?.extensions;
+    const webhookAvailable =
+        extensionActive('webhooks', states) &&
+        extensionActive('public-api', states);
+    const [classifier, calls, routing, endpoint, key] = await Promise.all([
         api<Schemas['DepartmentClassifier']>('/departments/classifier').then(
             (r) => r.data,
         ),
@@ -37,8 +45,29 @@ export default async function ClassifierPage() {
         )
             .then((r) => r.data)
             .catch(() => [] as Schemas['DepartmentClassifierCall'][]),
+        api<Schemas['DepartmentRouting']>('/departments/routing').then(
+            (r) => r.data,
+        ),
+        // What webhook mode needs besides this page; null: not ours to see.
+        webhookAvailable && can(me, 'webhooks.manage')
+            ? api<Schemas['WebhookEndpoint'][]>('/webhook-endpoints')
+                  .then((r) =>
+                      r.data.some(
+                          (e) =>
+                              e.active && e.event_types.includes(ROUTING_EVENT),
+                      ),
+                  )
+                  .catch(() => null)
+            : null,
+        webhookAvailable && can(me, 'api_keys.manage')
+            ? api<ApiKey[]>('/api-keys')
+                  .then((r) =>
+                      r.data.some((k) => k.scopes.includes(ROUTE_SCOPE)),
+                  )
+                  .catch(() => null)
+            : null,
     ]);
-    const states = me.tenant?.plan?.extensions;
+    const step = routing.methods.findIndex((m) => m.method === 'external');
     return (
         <>
             <PageHeading
@@ -50,9 +79,12 @@ export default async function ClassifierPage() {
                 classifier={classifier}
                 calls={calls}
                 departments={list}
-                webhookAvailable={
-                    extensionActive('webhooks', states) &&
-                    extensionActive('public-api', states)
+                webhookAvailable={webhookAvailable}
+                webhookReady={{ endpoint, key }}
+                routingStep={routing.methods[step]?.enabled ? step + 1 : null}
+                apiBase={
+                    me.tenant?.api_base_url ??
+                    `${requestOrigin(await headers())}/api/v1`
                 }
             />
         </>

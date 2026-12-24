@@ -72,7 +72,7 @@ const notifications: Messages['notifications'] = {
         'approval.requested': 'Biri onayımı istiyor',
         'approval.decided': 'Onay isteğim sonuçlandı',
         'ai.access_lost': 'Şirketin yapay zekâ erişimi kesilir',
-        'classifier.unavailable': 'Harici sınıflandırıcı yanıt vermez',
+        'classifier.unavailable': 'Kendi yönlendirme sisteminiz yanıt vermez',
         'conversation.transferred_in':
             'Departmanıma ya da bana bir konuşma aktarılır',
         'ticket.assigned': 'Bana bir talep atanır',

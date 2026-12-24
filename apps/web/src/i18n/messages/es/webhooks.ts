@@ -150,7 +150,7 @@ const webhooks: Messages['webhooks'] = {
         conversation_routed:
             'Una conversación fue asignada a un departamento por el enrutamiento.',
         conversation_routing_requested:
-            'El enrutamiento pregunta a su clasificador el departamento de una nueva conversación.',
+            'El enrutamiento pregunta a su propio sistema el departamento de una nueva conversación.',
         conversation_transferred:
             'Una conversación fue transferida a otro departamento.',
         ticket_created: 'Se abrió un ticket.',
