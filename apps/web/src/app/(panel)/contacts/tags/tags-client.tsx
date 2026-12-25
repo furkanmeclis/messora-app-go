@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { FormStatus, TextField, fieldError } from '@/components/forms';
 import { Button } from '@/components/ui/button';
+import { Combobox } from '@/components/ui/combobox';
 import { Spinner } from '@/components/ui/spinner';
 import {
     Dialog,
@@ -157,15 +158,20 @@ function TagForm({
     const [name, setName] = useState(tag?.name ?? '');
     const [sent, setSent] = useState('');
     const submit = useSubmit((form) => {
+        if (existing) return;
         setSent(name);
         action(form);
     });
+    const same = (typed: string) =>
+        tags.find(
+            (x) => x.id !== tag?.id && fold(x.name) === fold(typed.trim()),
+        );
     const taken =
         tag && state && !state.ok && state.code === 'TAG_EXISTS'
-            ? tags.find(
-                  (x) => x.id !== tag.id && fold(x.name) === fold(sent.trim()),
-              )
+            ? same(sent)
             : undefined;
+    // The API would hand back the tag there is, as if it were new.
+    const existing = tag ? undefined : same(name);
     useEffect(() => {
         if (state?.ok) onDone();
     }, [state, onDone]);
@@ -185,7 +191,11 @@ function TagForm({
                     autoFocus
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    error={fieldError(state, 'name')}
+                    error={
+                        existing
+                            ? t('contacts.tags.exists', { name: existing.name })
+                            : fieldError(state, 'name')
+                    }
                 />
                 <FieldSet>
                     <FieldLegend variant="label">
@@ -221,10 +231,78 @@ function TagForm({
                     )}
                 </FieldSet>
             </FieldGroup>
-            <FormButtons pending={pending}>
+            <FormButtons pending={pending} disabled={!!existing}>
                 {tag ? t('contacts.tags.save') : t('contacts.tags.create')}
             </FormButtons>
         </form>
+    );
+}
+
+/** From the row menu: pick the tag that takes this one's contacts. */
+function MergeTagDialog({
+    tag,
+    tags,
+    onClose,
+}: {
+    tag: Tag;
+    tags: Tag[];
+    onClose: () => void;
+}) {
+    const t = useT();
+    const { number } = useNumbers();
+    const [intoId, setIntoId] = useState('');
+    const [pending, start] = useTransition();
+    const into = tags.find((x) => x.id === intoId);
+    return (
+        <Dialog open onOpenChange={(o) => !o && onClose()}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>{t('contacts.tags.mergeWith')}</DialogTitle>
+                    <DialogDescription className="wrap-anywhere">
+                        {t('contacts.tags.mergeHint', { name: tag.name })}
+                    </DialogDescription>
+                </DialogHeader>
+                <form
+                    className="space-y-4"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        if (!into) return;
+                        start(async () => {
+                            if (notify(await mergeTagAction(tag.id, into.id)))
+                                onClose();
+                        });
+                    }}
+                >
+                    <Combobox
+                        aria-label={t('contacts.tags.mergePick')}
+                        options={tags
+                            .filter((x) => x.id !== tag.id)
+                            .map((x) => ({ value: x.id, label: x.name }))}
+                        value={intoId}
+                        onValueChange={setIntoId}
+                        placeholder={t('contacts.tags.mergePick')}
+                        searchPlaceholder={t('common.searchPlaceholder')}
+                        emptyText={t('common.noResults')}
+                    />
+                    {into && (
+                        <Alert>
+                            <Merge />
+                            <AlertDescription className="wrap-anywhere">
+                                {t('contacts.tags.mergeResult', {
+                                    count: tag.contact_count,
+                                    formatted: number(tag.contact_count),
+                                    name: tag.name,
+                                    into: into.name,
+                                })}
+                            </AlertDescription>
+                        </Alert>
+                    )}
+                    <FormButtons pending={pending} disabled={!into}>
+                        {t('contacts.conflicts.merge')}
+                    </FormButtons>
+                </form>
+            </DialogContent>
+        </Dialog>
     );
 }
 
@@ -240,6 +318,7 @@ export function TagTable({
     const router = useRouter();
     const ask = useConfirm();
     const [editing, setEditing] = useState<Tag | null>(null);
+    const [merging, setMerging] = useState<Tag | null>(null);
     const menu = (tag: Tag): MenuGroup[] => [
         [
             {
@@ -263,6 +342,16 @@ export function TagTable({
                       icon: Pencil,
                       run: () => setEditing(tag),
                   },
+                  ...(tags.length > 1
+                      ? [
+                            {
+                                id: 'merge',
+                                label: t('contacts.tags.mergeWith'),
+                                icon: Merge,
+                                run: () => setMerging(tag),
+                            },
+                        ]
+                      : []),
                   {
                       id: 'delete',
                       label: t('common.delete'),
@@ -299,6 +388,13 @@ export function TagTable({
                     onClose={() => setEditing(null)}
                 />
             )}
+            {merging && (
+                <MergeTagDialog
+                    tag={merging}
+                    tags={tags}
+                    onClose={() => setMerging(null)}
+                />
+            )}
             <ClientDataTable
                 rows={tags}
                 rowId={(tag) => tag.id}
@@ -312,7 +408,7 @@ export function TagTable({
                         title={t('contacts.tags.empty')}
                         hint={t('contacts.tags.emptyHint')}
                     >
-                        {canManage && <TagDialog second />}
+                        {canManage && <TagDialog second tags={tags} />}
                     </TableEmpty>
                 }
                 columns={[

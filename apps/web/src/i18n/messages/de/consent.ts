@@ -120,6 +120,10 @@ const consent: Messages['consent'] = {
             'Ein Kunde, der Marketing in WhatsApp gestoppt hat, oder eine Nummer, an die Meta nicht zustellen kann, bleibt unabhängig von der Auswahl hier gesperrt.',
         save: 'Speichern',
         saved: 'Einwilligung aktualisiert.',
+        permission: 'Wie wurde die Erlaubnis gegeben?',
+        permissionPlaceholder: 'z. B. Hat im Geschäft um Angebote gebeten',
+        permissionRequired:
+            'Diese Person hatte Nachrichten abgelehnt. Schreiben Sie, wie sie jetzt die Erlaubnis gegeben hat.',
     },
     history: {
         title: 'Einwilligungsverlauf',

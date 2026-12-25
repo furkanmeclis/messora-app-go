@@ -22,6 +22,7 @@ import {
     contactValues,
     type ContactValues,
 } from './contact-changes';
+import { contactLabel } from '@/lib/contact-label';
 import { contactParams, parseContactFilters } from '@/lib/contact-filters';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -52,10 +53,29 @@ export async function loadContactsAction(
     });
 }
 
+/** Who already has the number a contact was to get. */
+export type NumberOwner = { id: string; name: string };
+export type ContactResult = ActionResult<Contact> & { owner?: NumberOwner };
+
+/** After CONTACT_EXISTS: the contact that has the typed number. */
+async function numberOwner(phone: string): Promise<NumberOwner | undefined> {
+    const digits = phone.replace(/\D/g, '').replace(/^0+/, '');
+    if (digits.length < 5) return undefined;
+    const found = await api<Contact[]>(
+        `/contacts?${new URLSearchParams({ q: phone, limit: '10' })}`,
+    )
+        .then((r) => r.data)
+        .catch(() => []);
+    const c =
+        found.find((x) => x.phone.endsWith(digits)) ??
+        (found.length === 1 ? found[0] : undefined);
+    return c && { id: c.id, name: contactLabel(await getT(), c) };
+}
+
 export async function createContactAction(
-    _prev: ActionResult<Contact> | null,
+    _prev: ContactResult | null,
     form: FormData,
-): Promise<ActionResult<Contact>> {
+): Promise<ContactResult> {
     const optional = (k: string) => field(form, k) || undefined;
     const res = await runAction(
         async () =>
@@ -73,6 +93,8 @@ export async function createContactAction(
         (await getT())('contacts.toast.contactAdded'),
     );
     if (res.ok) revalidatePath('/contacts');
+    else if (res.code === 'CONTACT_EXISTS')
+        return { ...res, owner: await numberOwner(field(form, 'phone')) };
     return res;
 }
 
@@ -82,7 +104,7 @@ export async function updateContactAction(
     /** The values the form was opened with, and those it has now. */
     from: ContactValues,
     to: ContactValues,
-): Promise<ActionResult<Contact>> {
+): Promise<ContactResult> {
     check(id, ...to.group_ids);
     const res = await runAction(
         async () => {
@@ -101,7 +123,8 @@ export async function updateContactAction(
     if (res.ok) {
         revalidatePath('/contacts');
         revalidatePath(`/contacts/${id}`);
-    }
+    } else if (res.code === 'CONTACT_EXISTS')
+        return { ...res, owner: await numberOwner(to.phone) };
     return res;
 }
 

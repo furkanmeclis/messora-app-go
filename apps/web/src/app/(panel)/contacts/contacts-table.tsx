@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -45,7 +45,7 @@ import {
     PopoverTrigger,
 } from '@/components/ui/popover';
 import { useT } from '@/i18n/client';
-import type { Contact } from '@/lib/types';
+import type { Contact, Schemas } from '@/lib/types';
 import type { MenuGroup } from '@/components/context-menu';
 import { bulkContactsAction, saveGroupAction, type BulkBody } from './actions';
 import { CONSENT_CATEGORIES } from '@/lib/consent';
@@ -55,7 +55,11 @@ import {
 } from '@/lib/contact-filters';
 import { contactAddress, contactLabel } from '@/lib/contact-label';
 import { ContactAvatar } from '../inbox/contact-avatar';
-import { BulkConsentDialog } from './bulk-consent-dialog';
+import {
+    BulkConsentDialog,
+    KeptContactsDialog,
+    type KeptContacts,
+} from './bulk-consent-dialog';
 import { ContactFilters } from './contacts-client';
 import { MergePairDialog } from './merge-dialog';
 import { RowActions } from './row-actions';
@@ -109,6 +113,17 @@ export function ContactsTable({
     const t = useT();
     const router = useRouter();
     const formatDateTime = useFormatDateTime();
+    const [kept, setKept] = useState<KeptContacts | null>(null);
+    const list = useRef<HTMLDivElement>(null);
+    // The bar goes with the selection and takes the focus along: the list's
+    // first control gets it, unless something else has it by then.
+    const focusList = () =>
+        setTimeout(() => {
+            if (document.activeElement === document.body)
+                list.current
+                    ?.querySelector<HTMLElement>('thead [role="checkbox"]')
+                    ?.focus();
+        }, 100);
 
     const columns: Column<Contact>[] = [
         {
@@ -284,54 +299,67 @@ export function ContactsTable({
     ];
 
     return (
-        <DataTable
-            storageKey="contacts"
-            rowTestId="contact-row"
-            rowMenu={menu}
-            rowLabel={(c) => contactLabel(t, c)}
-            rows={contacts}
-            rowId={(c) => c.id}
-            columns={columns}
-            total={total}
-            page={page}
-            pageSize={pageSize}
-            sort={sort}
-            selectable={canUpdate || canDelete}
-            onRowClick={(c) => router.push(`/contacts/${c.id}`)}
-            rowActions={(c) => (
-                <RowActions name={contactLabel(t, c)} groups={menu(c)} />
-            )}
-            toolbar={
-                <ContactFilters
-                    filters={filters}
-                    tags={tags}
-                    groups={groups}
-                    segments={segments}
-                />
-            }
-            filtered={filtered}
-            onClearFilters={() => router.push('/contacts')}
-            empty={
-                <TableEmpty
-                    icon={UserX}
-                    title={t('contacts.table.empty')}
-                    hint={t('contacts.table.emptyHint')}
-                >
-                    <HelpLink article="contacts-and-import" />
-                </TableEmpty>
-            }
-            bulkActions={(sel, clear) => (
-                <BulkBar
-                    selection={sel}
-                    clear={clear}
-                    filters={filters}
-                    tags={tags}
-                    groups={groups}
-                    canUpdate={canUpdate}
-                    canDelete={canDelete}
+        <div ref={list} className="contents">
+            {kept && (
+                <KeptContactsDialog
+                    kept={kept}
+                    onClose={() => {
+                        setKept(null);
+                        focusList();
+                    }}
                 />
             )}
-        />
+            <DataTable
+                storageKey="contacts"
+                rowTestId="contact-row"
+                rowMenu={menu}
+                rowLabel={(c) => contactLabel(t, c)}
+                rows={contacts}
+                rowId={(c) => c.id}
+                columns={columns}
+                total={total}
+                page={page}
+                pageSize={pageSize}
+                sort={sort}
+                selectable={canUpdate || canDelete}
+                onRowClick={(c) => router.push(`/contacts/${c.id}`)}
+                rowActions={(c) => (
+                    <RowActions name={contactLabel(t, c)} groups={menu(c)} />
+                )}
+                toolbar={
+                    <ContactFilters
+                        filters={filters}
+                        tags={tags}
+                        groups={groups}
+                        segments={segments}
+                    />
+                }
+                filtered={filtered}
+                onClearFilters={() => router.push('/contacts')}
+                empty={
+                    <TableEmpty
+                        icon={UserX}
+                        title={t('contacts.table.empty')}
+                        hint={t('contacts.table.emptyHint')}
+                    >
+                        <HelpLink article="contacts-and-import" />
+                    </TableEmpty>
+                }
+                bulkActions={(sel, clear) => (
+                    <BulkBar
+                        selection={sel}
+                        clear={clear}
+                        filters={filters}
+                        tags={tags}
+                        groups={groups}
+                        canUpdate={canUpdate}
+                        canDelete={canDelete}
+                        onKept={setKept}
+                        onDone={focusList}
+                    />
+                )}
+            />
+        </div>
     );
 }
 
@@ -343,6 +371,8 @@ function BulkBar({
     groups,
     canUpdate,
     canDelete,
+    onKept,
+    onDone,
 }: {
     selection: Selection;
     clear: () => void;
@@ -351,12 +381,17 @@ function BulkBar({
     groups: Option[];
     canUpdate: boolean;
     canDelete: boolean;
+    /** The bar goes with the selection, so the table shows who was left. */
+    onKept: (kept: KeptContacts) => void;
+    /** An action went through and the bar closes. */
+    onDone: () => void;
 }) {
     const t = useT();
     const router = useRouter();
     const ask = useConfirm();
     const [busy, start] = useTransition();
     const count = selectionCount(selection);
+    const pair = selection.mode === 'ids' && count === 2;
     const [consent, setConsent] = useState<'opt_in' | 'opt_out' | null>(null);
     const [merging, setMerging] = useState(false);
 
@@ -365,11 +400,7 @@ function BulkBar({
     const send = async (
         body: Action,
         done: (affected: number) => string,
-        rest?: (r: {
-            matched: number;
-            affected: number;
-            skipped_opted_out?: number;
-        }) => string | false,
+        rest?: (r: Schemas['ContactBulkResult']) => string | false,
     ) => {
         const r = await bulkContactsAction({
             ...body,
@@ -379,13 +410,23 @@ function BulkBar({
             toast.error(r.message);
             return;
         }
-        const others = rest?.(r.data);
-        if (r.data.affected === 0) toast.info(others || t('table.bulkNothing'));
-        else
+        const named = r.data.skipped_contacts ?? [];
+        if (named.length > 0)
+            onKept({
+                total: r.data.skipped_opted_out ?? named.length,
+                contacts: named,
+            });
+        // Who was left alone is named in a dialog, not said twice.
+        const others = named.length === 0 && rest?.(r.data);
+        if (r.data.affected === 0) {
+            if (named.length === 0)
+                toast.info(others || t('table.bulkNothing'));
+        } else
             toast.success(
                 [done(r.data.affected), others].filter(Boolean).join(' '),
             );
         clear();
+        onDone();
         router.refresh();
     };
     const run = (...args: Parameters<typeof send>) =>
@@ -527,16 +568,19 @@ function BulkBar({
                                 <BellOff />
                                 {t('contacts.bulk.optOut')}
                             </DropdownMenuItem>
-                            {canDelete &&
-                                selection.mode === 'ids' &&
-                                count === 2 && (
-                                    <DropdownMenuItem
-                                        onSelect={() => setMerging(true)}
-                                    >
-                                        <Merge />
-                                        {t('contacts.conflicts.merge')}
-                                    </DropdownMenuItem>
-                                )}
+                            {canDelete && (
+                                <DropdownMenuItem
+                                    disabled={!pair}
+                                    onSelect={() => setMerging(true)}
+                                >
+                                    <Merge />
+                                    {t(
+                                        pair
+                                            ? 'contacts.conflicts.merge'
+                                            : 'contacts.bulk.mergeTwo',
+                                    )}
+                                </DropdownMenuItem>
+                            )}
                         </>
                     )}
                     {canDelete && (
@@ -581,7 +625,12 @@ function BulkBar({
                     onClose={() => setConsent(null)}
                     onSubmit={(note) =>
                         run(
-                            { action: consent, note: note || undefined },
+                            {
+                                action: consent,
+                                category:
+                                    consent === 'opt_in' ? 'marketing' : 'all',
+                                note: note || undefined,
+                            },
                             (n) =>
                                 t(
                                     consent === 'opt_in'
@@ -603,7 +652,9 @@ function BulkBar({
                     ids={selection.ids as [string, string]}
                     onClose={(merged) => {
                         setMerging(false);
-                        if (merged) clear();
+                        if (!merged) return;
+                        clear();
+                        onDone();
                     }}
                 />
             )}

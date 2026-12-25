@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ArrowRight, Building2, LayoutGrid } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getT } from '@/i18n/server';
+import { firstInitials } from '@/lib/people';
 import { api } from '@/lib/server/api';
 import { requireMe } from '@/lib/server/auth';
 import type { Membership } from '@/lib/auth/contracts';
@@ -19,17 +20,6 @@ export async function generateMetadata(): Promise<Metadata> {
 /** The workspaces this person belongs to. */
 async function memberships(): Promise<Membership[]> {
     return (await api<Membership[]>('/me/memberships')).data;
-}
-
-function initials(name: string) {
-    return (
-        name
-            .split(/\s+/)
-            .filter(Boolean)
-            .slice(0, 2)
-            .map((w) => w[0]!.toLocaleUpperCase('tr'))
-            .join('') || '?'
-    );
 }
 
 export default async function SelectWorkspacePage() {
@@ -98,7 +88,7 @@ export default async function SelectWorkspacePage() {
                                             className="size-full bg-white object-contain p-1"
                                         />
                                     ) : m.tenant.name ? (
-                                        initials(m.tenant.name)
+                                        firstInitials(m.tenant.name)
                                     ) : (
                                         <Building2
                                             className="size-5"

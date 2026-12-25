@@ -772,32 +772,33 @@ type ContactIdentityConflict struct {
 }
 
 type ContactImport struct {
-	ID              pgtype.UUID
-	Filename        string
-	StorageKey      string
-	SizeBytes       int64
-	Status          string
-	Headers         []byte
-	Preview         []byte
-	Mapping         []byte
-	DuplicatePolicy string
-	AddTags         []string
-	GroupID         pgtype.UUID
-	TotalRows       int64
-	ProcessedRows   int64
-	CreatedCount    int64
-	UpdatedCount    int64
-	SkippedCount    int64
-	FailedCount     int64
-	ErrorReportKey  *string
-	LastError       *string
-	CancelRequested bool
-	CreatedBy       pgtype.UUID
-	CreatedAt       pgtype.Timestamptz
-	StartedAt       pgtype.Timestamptz
-	FinishedAt      pgtype.Timestamptz
-	UpdatedAt       pgtype.Timestamptz
-	TenantID        pgtype.UUID
+	ID               pgtype.UUID
+	Filename         string
+	StorageKey       string
+	SizeBytes        int64
+	Status           string
+	Headers          []byte
+	Preview          []byte
+	Mapping          []byte
+	DuplicatePolicy  string
+	AddTags          []string
+	GroupID          pgtype.UUID
+	TotalRows        int64
+	ProcessedRows    int64
+	CreatedCount     int64
+	UpdatedCount     int64
+	SkippedCount     int64
+	FailedCount      int64
+	ErrorReportKey   *string
+	LastError        *string
+	CancelRequested  bool
+	CreatedBy        pgtype.UUID
+	CreatedAt        pgtype.Timestamptz
+	StartedAt        pgtype.Timestamptz
+	FinishedAt       pgtype.Timestamptz
+	UpdatedAt        pgtype.Timestamptz
+	TenantID         pgtype.UUID
+	SkippedReportKey *string
 }
 
 type ContactMergeMove struct {

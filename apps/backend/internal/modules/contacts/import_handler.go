@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
@@ -24,11 +25,12 @@ func importToAPI(i db.ContactImport) api.ContactImport {
 	if tags == nil {
 		tags = []string{}
 	}
+	skipped := i.SkippedReportKey != nil
 	return api.ContactImport{Id: i.ID, Filename: i.Filename, Status: api.ContactImportStatus(i.Status), Headers: headers,
 		Preview: preview, Mapping: mapping, DuplicatePolicy: api.ContactImportDuplicatePolicy(i.DuplicatePolicy), AddTags: tags,
 		GroupId: i.GroupID, TotalRows: i.TotalRows, ProcessedRows: i.ProcessedRows, CreatedCount: i.CreatedCount,
 		UpdatedCount: i.UpdatedCount, SkippedCount: i.SkippedCount, FailedCount: i.FailedCount,
-		HasErrorReport: i.ErrorReportKey != nil, LastError: i.LastError, CreatedAt: i.CreatedAt, StartedAt: i.StartedAt,
+		HasErrorReport: i.ErrorReportKey != nil, HasSkippedReport: &skipped, LastError: i.LastError, CreatedAt: i.CreatedAt, StartedAt: i.StartedAt,
 		FinishedAt: i.FinishedAt}
 }
 
@@ -111,6 +113,33 @@ func (h *Handler) CheckContactImport(w http.ResponseWriter, r *http.Request, id 
 	for i, e := range c.Examples {
 		out.Examples[i].Line, out.Examples[i].Reason = e.Line, e.Reason
 	}
+	out.DifferentNames = c.Different
+	names := principal.From(r.Context()).Has("contacts.read")
+	out.ExistingRows = make([]struct {
+		ContactId  uuid.UUID `json:"contact_id"`
+		Different  bool      `json:"different"`
+		Line       int64     `json:"line"`
+		Name       string    `json:"name"`
+		Phone      string    `json:"phone"`
+		StoredName string    `json:"stored_name"`
+	}, len(c.Stored))
+	for i, e := range c.Stored {
+		o := &out.ExistingRows[i]
+		o.Line, o.Phone, o.Name, o.ContactId, o.Different = e.Line, e.Phone, e.Name, e.ContactID, e.Different
+		if names {
+			o.StoredName = e.StoredName
+		}
+	}
+	out.RepeatedRows = make([]struct {
+		FirstLine int64  `json:"first_line"`
+		Line      int64  `json:"line"`
+		Name      string `json:"name"`
+		Phone     string `json:"phone"`
+	}, len(c.Repeated))
+	for i, e := range c.Repeated {
+		o := &out.RepeatedRows[i]
+		o.Line, o.FirstLine, o.Phone, o.Name = e.Line, e.First, e.Phone, e.Name
+	}
 	httpx.JSON(w, r, http.StatusOK, out)
 }
 
@@ -141,21 +170,30 @@ func (h *Handler) CancelContactImport(w http.ResponseWriter, r *http.Request, id
 
 // GetContactImportErrors implements api.ServerInterface.
 func (h *Handler) GetContactImportErrors(w http.ResponseWriter, r *http.Request, id api.ImportId) {
-	imp, ok := h.loadImport(w, r, id)
-	if !ok {
-		return
+	if imp, ok := h.loadImport(w, r, id); ok {
+		h.importReport(w, r, imp.ErrorReportKey, "import-errors.csv")
 	}
-	if imp.ErrorReportKey == nil {
+}
+
+// GetContactImportSkipped implements api.ServerInterface.
+func (h *Handler) GetContactImportSkipped(w http.ResponseWriter, r *http.Request, id api.ImportId) {
+	if imp, ok := h.loadImport(w, r, id); ok {
+		h.importReport(w, r, imp.SkippedReportKey, "import-skipped.csv")
+	}
+}
+
+func (h *Handler) importReport(w http.ResponseWriter, r *http.Request, key *string, filename string) {
+	if key == nil {
 		h.fail(w, r, apperr.NotFound("This import has no error report."))
 		return
 	}
-	f, err := h.svc.imp.Open(r.Context(), *imp.ErrorReportKey)
+	f, err := h.svc.imp.Open(r.Context(), *key)
 	if err != nil {
 		h.fail(w, r, apperr.NotFound("The error report is no longer available."))
 		return
 	}
 	defer func() { _ = f.Close() }()
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
-	w.Header().Set("Content-Disposition", `attachment; filename="import-errors.csv"`)
+	w.Header().Set("Content-Disposition", `attachment; filename="`+filename+`"`)
 	_, _ = io.Copy(w, f)
 }

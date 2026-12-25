@@ -10,6 +10,7 @@ const table: Messages['table'] = {
     selectAll: 'Bu sayfadakilerin tümünü seç',
     selectRow: 'Satırı seç',
     selected: '{count} seçili',
+    toActions: 'Seçilenler için işlemlere geç',
     selectedAll: '{count} kaydın tümü seçili',
     selectAllMatching: 'Eşleşen {count} kaydın tümünü seç',
     pageSelected: 'Bu sayfadaki {count} kaydın tümü seçili.',

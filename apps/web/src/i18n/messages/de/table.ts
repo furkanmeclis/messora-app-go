@@ -10,6 +10,7 @@ const table: Messages['table'] = {
     selectAll: 'Alle auf dieser Seite auswählen',
     selectRow: 'Zeile auswählen',
     selected: '{count} ausgewählt',
+    toActions: 'Zu den Aktionen für die Auswahl',
     selectedAll: 'Alle {count} ausgewählt',
     selectAllMatching: 'Alle {count} Treffer auswählen',
     pageSelected: 'Alle {count} auf dieser Seite sind ausgewählt.',

@@ -114,6 +114,10 @@ const consent = {
             'A customer who stopped marketing in WhatsApp, or a number Meta cannot deliver to, stays blocked whatever is chosen here.',
         save: 'Save',
         saved: 'Consent updated.',
+        permission: 'How did they give permission?',
+        permissionPlaceholder: 'e.g. Asked for offers in the shop',
+        permissionRequired:
+            'This person had refused messages. Write how they gave permission now.',
     },
     history: {
         title: 'Consent history',

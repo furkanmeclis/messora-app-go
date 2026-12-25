@@ -26,6 +26,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/fold"
 )
 
 // TypeImport is the worker task that runs an import.
@@ -304,6 +305,29 @@ func (s *Service) ready(ctx context.Context, id uuid.UUID, o ImportOptions) (db.
 type ImportCheck struct {
 	New, Existing, Duplicates, Faulty int64
 	Examples                          []ImportFault
+	// Different counts the existing contacts with another name than the file.
+	Different int64
+	// Stored and Repeated are the rows behind Existing and Duplicates, at
+	// most maxCheckRows each; Stored has those with another name first.
+	Stored   []ImportStored
+	Repeated []ImportRepeated
+}
+
+const maxCheckRows = 100
+
+// ImportStored is a row whose number a contact already has.
+type ImportStored struct {
+	Line        int64
+	Phone, Name string
+	ContactID   uuid.UUID
+	StoredName  string
+	Different   bool
+}
+
+// ImportRepeated is a row whose number an earlier row (First) has.
+type ImportRepeated struct {
+	Line, First int64
+	Phone, Name string
 }
 
 // ImportFault is a row that cannot be imported.
@@ -314,7 +338,7 @@ type ImportFault struct {
 
 // Check reads the whole file with the mapping of o and counts what an
 // import would do, without changing anything. Like Run it holds one batch
-// of rows, and the numbers seen as integers. The faults are explained in
+// of rows, and the numbers seen as integers with their line. The faults are explained in
 // the language of member.
 func (s *Service) Check(ctx context.Context, id uuid.UUID, o ImportOptions, member *uuid.UUID) (ImportCheck, error) {
 	out := ImportCheck{Examples: []ImportFault{}}
@@ -340,26 +364,43 @@ func (s *Service) Check(ctx context.Context, id uuid.UUID, o ImportOptions, memb
 		return out, err
 	}
 	idx := columns(headers, o.Mapping)
-	lang := s.locale(ctx, member)
-	seen := map[uint64]struct{}{}
-	phones := make([]string, 0, importBatch)
+	lang, _ := s.member(ctx, member)
+	seen := seenPhones{}
+	batch := make([]importRow, 0, importBatch)
+	var same []ImportStored // under the name the file has
 	flush := func() error {
-		if len(phones) == 0 {
-			return nil
-		}
-		existing, err := s.q.ExistingContactPhones(ctx, db.ExistingContactPhonesParams{Phones: phones})
+		known, err := storedNames(ctx, s.q, batch)
 		if err != nil {
 			return err
 		}
-		out.Existing += int64(len(existing))
-		out.New += int64(len(phones) - len(existing))
-		phones = phones[:0]
+		for _, r := range batch {
+			c, ok := known[r.phone]
+			if !ok {
+				out.New++
+				continue
+			}
+			out.Existing++
+			row := ImportStored{Line: r.line, Phone: r.phone, Name: r.name, ContactID: c.ID, StoredName: c.Name,
+				Different: r.name != "" && c.Name != "" && !fold.Equal(r.name, c.Name)}
+			switch {
+			case !row.Different && len(same) < maxCheckRows:
+				same = append(same, row)
+			case row.Different && len(out.Stored) < maxCheckRows:
+				out.Stored = append(out.Stored, row)
+			}
+			if row.Different {
+				out.Different++
+			}
+		}
+		batch = batch[:0]
 		return nil
 	}
 	for {
 		rec, err := cr.Read()
 		if errors.Is(err, io.EOF) {
-			return out, flush()
+			err := flush()
+			out.Stored = append(out.Stored, same[:min(len(same), maxCheckRows-len(out.Stored))]...)
+			return out, err
 		}
 		if err != nil {
 			return out, err
@@ -375,18 +416,49 @@ func (s *Service) Check(ctx context.Context, id uuid.UUID, o ImportOptions, memb
 			}
 			continue
 		}
-		n, _ := strconv.ParseUint(row.phone[1:], 10, 64) // at most 15 digits
-		if _, ok := seen[n]; ok {
+		row.line = lineOf(cr)
+		if first := seen.add(row.phone, row.line); first != 0 {
 			out.Duplicates++
+			if len(out.Repeated) < maxCheckRows {
+				out.Repeated = append(out.Repeated, ImportRepeated{Line: row.line, First: first, Phone: row.phone, Name: row.name})
+			}
 			continue
 		}
-		seen[n] = struct{}{}
-		if phones = append(phones, row.phone); len(phones) == importBatch {
+		if batch = append(batch, row); len(batch) == importBatch {
 			if err := flush(); err != nil {
 				return out, err
 			}
 		}
 	}
+}
+
+// seenPhones are the numbers of a file read so far, with their line.
+type seenPhones map[uint64]int64
+
+// add notes a number; first is the earlier line that has it, or 0.
+func (s seenPhones) add(phone string, line int64) (first int64) {
+	n, _ := strconv.ParseUint(phone[1:], 10, 64) // at most 15 digits
+	if first = s[n]; first == 0 {
+		s[n] = line
+	}
+	return first
+}
+
+// storedNames are the contacts that have the numbers of rows, by number.
+func storedNames(ctx context.Context, q *db.Queries, rows []importRow) (map[string]db.ContactNamesByPhoneRow, error) {
+	out := map[string]db.ContactNamesByPhoneRow{}
+	if len(rows) == 0 {
+		return out, nil
+	}
+	phones := make([]string, len(rows))
+	for i, r := range rows {
+		phones[i] = r.phone
+	}
+	found, err := q.ContactNamesByPhone(ctx, phones)
+	for _, c := range found {
+		out[c.PhoneE164] = c
+	}
+	return out, err
 }
 
 // columns are the positions of the mapped columns by contact field.
@@ -510,6 +582,7 @@ func (s *Service) Run(ctx context.Context, id uuid.UUID) error {
 	resumeFrom := imp.ProcessedRows
 	var batch []importRow
 	var dataRow int64
+	seen := seenPhones{}
 
 	flush := func() (bool, error) {
 		if err := s.applyBatch(ctx, imp, batch, &c, rep); err != nil {
@@ -533,18 +606,21 @@ func (s *Service) Run(ctx context.Context, id uuid.UUID) error {
 			continue
 		}
 		dataRow++
+		row, reason := parseRow(rec, idx, country)
+		row.line = lineOf(cr)
+		if reason.key == "" {
+			row.first = seen.add(row.phone, row.line)
+		}
 		if dataRow <= resumeFrom {
 			continue // processed by an earlier, interrupted run
 		}
-		row, reason := parseRow(rec, idx, country)
 		if reason.key != "" {
 			c.processed++
 			c.failed++
-			if len(rep.rows) < 100_000 {
-				rep.rows = append(rep.rows, rowError{line: lineOf(cr), reason: reason, rec: append([]string(nil), rec...)})
+			if len(rep.rows) < maxReportRows {
+				rep.rows = append(rep.rows, rowError{line: row.line, reason: reason, rec: append([]string(nil), rec...)})
 			}
 		} else {
-			row.line = lineOf(cr)
 			row.rec = append([]string(nil), rec...)
 			batch = append(batch, row)
 		}
@@ -597,6 +673,7 @@ type importRow struct {
 	tags  []string
 	attrs map[string]string
 	line  int64
+	first int64 // an earlier line with the same number, or 0
 	rec   []string
 }
 
@@ -729,6 +806,26 @@ func (s *Service) applyBatch(ctx context.Context, imp db.ContactImport, rows []i
 		if err := res.Close(); err != nil {
 			return err
 		}
+		var left []importRow // skipped
+		for i, r := range rows {
+			if ids[i] == uuid.Nil {
+				left = append(left, r)
+			}
+		}
+		known, err := storedNames(ctx, q, left)
+		if err != nil {
+			return err
+		}
+		for _, r := range left {
+			switch name := known[r.phone].Name; {
+			case r.first != 0:
+				rep.skip(r, rowReason{reasonRepeated, []any{r.first}})
+			case name != "":
+				rep.skip(r, rowReason{reasonStored, []any{name}})
+			default:
+				rep.skip(r, rowReason{key: reasonStoredNoName})
+			}
+		}
 		tagIDs := map[string]uuid.UUID{}
 		tagFor := func(name string) (uuid.UUID, error) {
 			k := strings.ToLower(name)
@@ -765,16 +862,15 @@ func (s *Service) applyBatch(ctx context.Context, imp db.ContactImport, rows []i
 }
 
 func (s *Service) finish(ctx context.Context, id uuid.UUID, status string, rep *importReport, msg string) error {
-	var key *string
-	if rep != nil && len(rep.rows) > 0 {
-		k, err := newKey(ctx, "import-errors")
-		if err != nil {
+	var faulty, skipped *string
+	if rep != nil {
+		var err error
+		if faulty, err = s.writeReport(ctx, rep, rep.rows, 1); err != nil {
 			return err
 		}
-		if err := s.writeErrors(context.WithoutCancel(ctx), k, rep); err != nil {
+		if skipped, err = s.writeReport(ctx, rep, rep.skipped, 2); err != nil {
 			return err
 		}
-		key = &k
 	}
 	var last *string
 	if msg != "" {
@@ -787,7 +883,7 @@ func (s *Service) finish(ctx context.Context, id uuid.UUID, status string, rep *
 	}
 	defer func() { _ = tx.Rollback(bg) }()
 	q := s.q.WithTx(tx)
-	if err := q.FinishContactImport(bg, db.FinishContactImportParams{ID: id, Status: status, ErrorReportKey: key, LastError: last}); err != nil {
+	if err := q.FinishContactImport(bg, db.FinishContactImportParams{ID: id, Status: status, ErrorReportKey: faulty, SkippedReportKey: skipped, LastError: last}); err != nil {
 		return err
 	}
 	// Whoever started the import hears that it ended (not a cancel: they

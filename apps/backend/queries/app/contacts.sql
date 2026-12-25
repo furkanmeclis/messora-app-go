@@ -144,6 +144,17 @@ FROM contact_tags ct JOIN tags t ON t.id = ct.tag_id
 WHERE ct.contact_id = ANY(@contact_ids::uuid[])
 ORDER BY lower(t.name);
 
+-- name: GroupNamesForContacts :many
+SELECT gm.contact_id, g.name
+FROM contact_group_members gm JOIN contact_groups g ON g.id = gm.group_id
+WHERE gm.contact_id = ANY(@contact_ids::uuid[])
+ORDER BY lower(g.name);
+
+-- name: ContactNamesByPhone :many
+-- Who has one of the numbers, by the name the team sees.
+SELECT id, coalesce(phone_e164, '')::text AS phone_e164, coalesce(nullif(name, ''), profile_name)::text AS name
+FROM contacts WHERE phone_e164 = ANY(@phones::text[]);
+
 -- name: AddContactTag :exec
 INSERT INTO contact_tags (contact_id, tag_id) VALUES (@contact_id, @tag_id) ON CONFLICT DO NOTHING;
 
@@ -252,6 +263,7 @@ RETURNING cancel_requested;
 
 -- name: FinishContactImport :exec
 UPDATE contact_imports SET status = @status, error_report_key = sqlc.narg(error_report_key),
+    skipped_report_key = sqlc.narg(skipped_report_key),
     last_error = sqlc.narg(last_error), finished_at = now(), updated_at = now()
 WHERE id = @id;
 
@@ -259,7 +271,7 @@ WHERE id = @id;
 -- Imports past the retention period (finished, or uploaded and never
 -- started), oldest first; their files and the rows are removed
 -- (contacts.ExpireImports). Running and queued imports are left alone.
-SELECT id, storage_key, error_report_key FROM contact_imports
+SELECT id, storage_key, error_report_key, skipped_report_key FROM contact_imports
 WHERE status IN ('uploaded', 'completed', 'failed', 'cancelled')
   AND coalesce(finished_at, created_at) < sqlc.arg(before)::timestamptz
 ORDER BY id

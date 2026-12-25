@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -35,6 +36,10 @@ const (
 	reasonVar          = "variable %d is longer than 500 characters"
 	reasonTag          = "a tag is longer than 60 characters"
 	reasonLimit        = "the plan's contact limit is reached (%d of %d this period)"
+	// Why a row was skipped, which is no fault.
+	reasonStored       = "already stored as \u201c%s\u201d"
+	reasonStoredNoName = "already stored, without a name"
+	reasonRepeated     = "this number is already in the file (line %d)"
 )
 
 // rowReasons are the reasons in the panel's languages (English is the key).
@@ -49,6 +54,9 @@ var rowReasons = map[string]map[string]string{
 		reasonVar:          "Değişken %d 500 karakterden uzun",
 		reasonTag:          "bir etiket 60 karakterden uzun",
 		reasonLimit:        "planın kişi sınırına ulaşıldı (bu dönem %d / %d)",
+		reasonStored:       "“%s” adıyla zaten kayıtlı",
+		reasonStoredNoName: "zaten kayıtlı, adı yok",
+		reasonRepeated:     "bu numara dosyada daha önce de var (%d. satır)",
 	},
 	"de": {
 		reasonPhoneMissing: "Telefonnummer fehlt",
@@ -60,6 +68,9 @@ var rowReasons = map[string]map[string]string{
 		reasonVar:          "Variable %d ist länger als 500 Zeichen",
 		reasonTag:          "ein Tag ist länger als 60 Zeichen",
 		reasonLimit:        "das Kontaktlimit des Tarifs ist erreicht (%d von %d in diesem Zeitraum)",
+		reasonStored:       "bereits gespeichert als „%s“",
+		reasonStoredNoName: "bereits gespeichert, ohne Namen",
+		reasonRepeated:     "diese Nummer steht schon weiter oben in der Datei (Zeile %d)",
 	},
 	"fr": {
 		reasonPhoneMissing: "numéro de téléphone manquant",
@@ -71,6 +82,9 @@ var rowReasons = map[string]map[string]string{
 		reasonVar:          "la variable %d dépasse 500 caractères",
 		reasonTag:          "un tag dépasse 60 caractères",
 		reasonLimit:        "la limite de contacts de l’offre est atteinte (%d sur %d pour cette période)",
+		reasonStored:       "déjà enregistré sous « %s »",
+		reasonStoredNoName: "déjà enregistré, sans nom",
+		reasonRepeated:     "ce numéro figure déjà plus haut dans le fichier (ligne %d)",
 	},
 	"it": {
 		reasonPhoneMissing: "numero di telefono mancante",
@@ -82,6 +96,9 @@ var rowReasons = map[string]map[string]string{
 		reasonVar:          "la variabile %d supera i 500 caratteri",
 		reasonTag:          "un tag supera i 60 caratteri",
 		reasonLimit:        "raggiunto il limite di contatti del piano (%d di %d in questo periodo)",
+		reasonStored:       "già salvato come “%s”",
+		reasonStoredNoName: "già salvato, senza nome",
+		reasonRepeated:     "questo numero compare già prima nel file (riga %d)",
 	},
 	"es": {
 		reasonPhoneMissing: "falta el número de teléfono",
@@ -93,6 +110,9 @@ var rowReasons = map[string]map[string]string{
 		reasonVar:          "la variable %d supera los 500 caracteres",
 		reasonTag:          "una etiqueta supera los 60 caracteres",
 		reasonLimit:        "se alcanzó el límite de contactos del plan (%d de %d en este período)",
+		reasonStored:       "ya guardado como «%s»",
+		reasonStoredNoName: "ya guardado, sin nombre",
+		reasonRepeated:     "este número ya aparece antes en el archivo (línea %d)",
 	},
 }
 
@@ -107,75 +127,110 @@ func (r rowReason) text(lang string) string {
 	return fmt.Sprintf(format, r.args...)
 }
 
-// reportColumns head the two columns an error report adds to the file's
-// own, by language. The panel leaves them out of the suggested mapping, so
-// a corrected report can be imported again.
-var reportColumns = map[string][2]string{
-	"tr": {"Satır", "Hata"},
-	"en": {"Line", "Error"},
-	"de": {"Zeile", "Fehler"},
-	"fr": {"Ligne", "Erreur"},
-	"it": {"Riga", "Errore"},
-	"es": {"Línea", "Motivo del error"},
+// reportColumns head the two columns a report adds to the file's own, by
+// language: the line and the fault, or the reason of a skipped row. The
+// panel leaves them out of the suggested mapping, so a corrected report can
+// be imported again.
+var reportColumns = map[string][3]string{
+	"tr": {"Satır", "Hata", "Neden"},
+	"en": {"Line", "Error", "Reason"},
+	"de": {"Zeile", "Fehler", "Grund"},
+	"fr": {"Ligne", "Erreur", "Motif"},
+	"it": {"Riga", "Errore", "Motivo"},
+	"es": {"Línea", "Motivo del error", "Motivo"},
 }
 
-// importReport collects the rows an import could not take.
+// importReport collects the rows an import could not take, and those it
+// skipped.
 type importReport struct {
-	headers []string
-	comma   rune
-	lang    string
-	rows    []rowError
+	headers       []string
+	comma         rune
+	lang          string
+	rows, skipped []rowError
 }
 
-// locale is the two-letter language of a member ("en" when unknown).
-func (s *Service) locale(ctx context.Context, id *uuid.UUID) string {
+// maxReportRows bounds each list of a report.
+const maxReportRows = 100_000
+
+func (r *importReport) skip(row importRow, why rowReason) {
+	if len(r.skipped) < maxReportRows {
+		r.skipped = append(r.skipped, rowError{line: row.line, reason: why, rec: row.rec})
+	}
+}
+
+// member is the two-letter language and the time zone of a member ("en"
+// and UTC when unknown).
+func (s *Service) member(ctx context.Context, id *uuid.UUID) (lang string, zone *time.Location) {
+	lang, zone = "en", time.UTC
 	if id == nil {
-		return "en"
+		return lang, zone
 	}
 	rs, err := s.q.ListNotifyRecipients(ctx, db.ListNotifyRecipientsParams{Ids: []uuid.UUID{*id}})
-	if err != nil || len(rs) == 0 || len(rs[0].Locale) < 2 {
-		return "en"
+	if err != nil || len(rs) == 0 {
+		return lang, zone
 	}
-	if l := strings.ToLower(rs[0].Locale[:2]); reportColumns[l][0] != "" {
-		return l
+	if loc, err := time.LoadLocation(rs[0].Timezone); err == nil {
+		zone = loc
 	}
-	return "en"
+	if l := strings.ToLower(rs[0].Locale); len(l) >= 2 && reportColumns[l[:2]][0] != "" {
+		lang = l[:2]
+	}
+	return lang, zone
 }
 
 // newImportReport reads the language and delimiter of the import's report.
 // A workbook has no delimiter: the report gets the one Excel expects in
 // the language.
 func (s *Service) newImportReport(ctx context.Context, imp db.ContactImport, headers []string, comma rune) *importReport {
-	r := &importReport{headers: headers, comma: comma, lang: s.locale(ctx, imp.CreatedBy)}
-	if strings.HasSuffix(strings.ToLower(imp.Filename), ".xlsx") && r.lang != "en" {
-		r.comma = ';'
+	lang, _ := s.member(ctx, imp.CreatedBy)
+	r := &importReport{headers: headers, comma: comma, lang: lang}
+	if strings.HasSuffix(strings.ToLower(imp.Filename), ".xlsx") {
+		r.comma = excelComma(lang)
 	}
 	return r
 }
 
-// isReport reports whether headers are those of an earlier error report.
+// excelComma separates the cells of a CSV file as Excel expects it in a
+// language: a semicolon where the comma is the decimal sign.
+func excelComma(lang string) rune {
+	if lang == "en" {
+		return ','
+	}
+	return ';'
+}
+
+// isReport reports whether headers are those of an earlier report.
 func isReport(headers []string) bool {
 	if len(headers) < 3 {
 		return false
 	}
 	for _, c := range reportColumns {
-		if headers[0] == c[0] && headers[len(headers)-1] == c[1] {
+		if last := headers[len(headers)-1]; headers[0] == c[0] && (last == c[1] || last == c[2]) {
 			return true
 		}
 	}
 	return false
 }
 
-func (s *Service) writeErrors(ctx context.Context, key string, r *importReport) error {
-	_, err := storage.PutFunc(ctx, s.imp.st, key, "text/csv; charset=utf-8", storage.PutOptions{}, func(out io.Writer) error {
-		return r.write(out)
+// writeReport stores rows as a file and returns its key (nil without rows).
+// reason is the reportColumns index of the last column.
+func (s *Service) writeReport(ctx context.Context, r *importReport, rows []rowError, reason int) (*string, error) {
+	if len(rows) == 0 {
+		return nil, nil
+	}
+	key, err := newKey(ctx, "import-errors")
+	if err != nil {
+		return nil, err
+	}
+	_, err = storage.PutFunc(context.WithoutCancel(ctx), s.imp.st, key, "text/csv; charset=utf-8", storage.PutOptions{}, func(out io.Writer) error {
+		return r.write(out, rows, reason)
 	})
-	return err
+	return &key, err
 }
 
-// write writes the faulty rows as they were in the file, between the line
-// and the reason. The columns of an earlier report are replaced.
-func (r *importReport) write(out io.Writer) error {
+// write writes rows as they were in the file, between the line and the
+// reason. The columns of an earlier report are replaced.
+func (r *importReport) write(out io.Writer, rows []rowError, reason int) error {
 	if _, err := io.WriteString(out, utf8BOM); err != nil {
 		return err
 	}
@@ -196,10 +251,10 @@ func (r *importReport) write(out io.Writer) error {
 	row := func(first string, cells []string, last string) error {
 		return w.Write(append(append([]string{first}, safeCSV(cells)...), last))
 	}
-	if err := row(label(0), slices.Clone(own), label(1)); err != nil {
+	if err := row(label(0), slices.Clone(own), label(reason)); err != nil {
 		return err
 	}
-	for _, e := range r.rows {
+	for _, e := range rows {
 		cells := make([]string, len(own)) // rows may be shorter or longer than the header
 		if from < len(e.rec) {
 			copy(cells, e.rec[from:])

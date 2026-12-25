@@ -251,6 +251,7 @@ func contains(q string) string {
 
 // phoneMatch is the condition (with its OR) for a phone number that
 // contains q, written with spaces, dashes, brackets, 00 or the national 0;
+// or for an earlier number of the person (changed, or of a merged contact);
 // "" when q is no number.
 func phoneMatch(q string, bind func(any) string) string {
 	if !phoneLike(q) {
@@ -260,7 +261,9 @@ func phoneMatch(q string, bind func(any) string) string {
 	if t := strings.TrimPrefix(strings.TrimPrefix(d, "00"), "0"); t != "" {
 		d = t
 	}
-	return " OR c.phone_e164 LIKE " + bind(contains(d))
+	like := bind(contains(d))
+	return " OR c.phone_e164 LIKE " + like +
+		" OR EXISTS (SELECT 1 FROM contact_identities i WHERE i.contact_id = c.id AND i.kind = 'phone' AND i.value LIKE " + like + ")"
 }
 
 // usernameMatch is the condition (with its OR) for a WhatsApp username that
