@@ -491,7 +491,7 @@ WHERE ($1::bool OR c.assignee_id = $2::uuid
   AND (NOT $12::bool OR c.unread_count > 0)
   AND ($13::text IS NULL OR c.owner_type = $13::text)
   AND (NOT $14::bool OR c.pending_handoff_id IS NOT NULL)
-  AND ($15::text IS NULL OR fold_text(ct.name) LIKE fold_text($15::text) OR fold_text(ct.profile_name) LIKE fold_text($15::text)
+  AND ($15::text IS NULL OR fold_text(ct.name) LIKE (SELECT fold_text($15::text)) OR fold_text(ct.profile_name) LIKE (SELECT fold_text($15::text))
        OR ct.phone_e164 LIKE $16::text
        -- username_q is the search without "@" ('' matches nobody).
        OR EXISTS (SELECT 1 FROM contact_identities i WHERE i.contact_id = ct.id AND i.kind = 'username' AND i.value ILIKE $17::text))
@@ -1057,7 +1057,7 @@ WHERE ($1::bool OR c.assignee_id = $2::uuid
   AND (NOT $12::bool OR c.unread_count > 0)
   AND ($13::text IS NULL OR c.owner_type = $13::text)
   AND (NOT $14::bool OR c.pending_handoff_id IS NOT NULL)
-  AND ($15::text IS NULL OR fold_text(ct.name) LIKE fold_text($15::text) OR fold_text(ct.profile_name) LIKE fold_text($15::text)
+  AND ($15::text IS NULL OR fold_text(ct.name) LIKE (SELECT fold_text($15::text)) OR fold_text(ct.profile_name) LIKE (SELECT fold_text($15::text))
        OR ct.phone_e164 LIKE $16::text
        -- username_q is the search without "@" ('' matches nobody).
        OR EXISTS (SELECT 1 FROM contact_identities i WHERE i.contact_id = ct.id AND i.kind = 'username' AND i.value ILIKE $17::text))

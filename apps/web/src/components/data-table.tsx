@@ -813,6 +813,7 @@ export function DataTable<T>({
             {selectable && count > 0 && bulkActions && (
                 <div
                     ref={bar}
+                    data-bottom-bar
                     className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4"
                 >
                     <div className="pointer-events-auto flex max-w-full animate-in flex-wrap items-center gap-2 rounded-2xl border bg-popover/95 p-2 pl-4 text-popover-foreground shadow-2xl shadow-black/15 backdrop-blur-xl fade-in-0 slide-in-from-bottom-4">
