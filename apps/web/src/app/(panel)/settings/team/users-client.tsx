@@ -8,6 +8,7 @@ import { useActionState, useState, useTransition } from 'react';
 import { Ban, Copy, Mail, UserCheck, UserPlus, UserX } from 'lucide-react';
 import { toast } from 'sonner';
 import { ClientDataTable } from '@/components/client-data-table';
+import { useConfirm } from '@/components/confirm';
 import {
     FormStatus,
     SubmitButton,
@@ -25,7 +26,13 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
+import {
+    Field,
+    FieldDescription,
+    FieldError,
+    FieldGroup,
+    FieldLabel,
+} from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import {
     Select,
@@ -51,7 +58,12 @@ import {
 } from '../../actions';
 import { roleLabel } from '@/i18n/roles';
 
-type RoleOption = { key: RoleKey; name: string };
+type RoleOption = {
+    key: RoleKey;
+    name: string;
+    /** What the role may do, in one sentence (built-in roles). */
+    summary?: string;
+};
 const RANK: Record<string, number> = {
     owner: 0,
     admin: 10,
@@ -98,10 +110,22 @@ export function UserTable({
         );
     const editable = (u: User) =>
         u.id !== meId && (meIsOwner || (RANK[u.role.key] ?? 0) > myRank);
-    const toggle = (u: User) =>
-        update(u.id, {
-            status: u.status === 'active' ? 'disabled' : 'active',
-        });
+    const ask = useConfirm();
+    const toggle = async (u: User) => {
+        const disable = u.status === 'active';
+        if (
+            disable &&
+            !(await ask({
+                title: t('users.disableTitle', { name: u.name }),
+                description: t('users.disableText'),
+                confirmLabel: t('users.disable'),
+                destructive: true,
+            }))
+        ) {
+            return;
+        }
+        update(u.id, { status: disable ? 'disabled' : 'active' });
+    };
 
     return (
         <ClientDataTable
@@ -215,7 +239,7 @@ export function UserTable({
                         size="sm"
                         variant="outline"
                         disabled={pending}
-                        onClick={() => toggle(u)}
+                        onClick={() => void toggle(u)}
                     >
                         {u.status === 'active'
                             ? t('users.disable')
@@ -243,7 +267,7 @@ export function UserTable({
                                       u.status === 'active' ? UserX : UserCheck,
                                   danger: u.status === 'active',
                                   disabled: pending,
-                                  run: () => toggle(u),
+                                  run: () => void toggle(u),
                               },
                           ]
                         : []),
@@ -256,24 +280,15 @@ export function UserTable({
 export function InviteDialog({ roles }: { roles: RoleOption[] }) {
     const t = useT();
     const [open, setOpen] = useState(false);
+    // Every opening starts with an empty form: a new round remounts it.
+    const [round, setRound] = useState(0);
     useOpenFromQuery(setOpen, 'invite');
-    const [key, setKey] = useState(newIdempotencyKey);
-    const [email, setEmail] = useState('');
-    const [state, action] = useActionState<
-        ActionResult<Schemas['InvitationCreated']> | null,
-        FormData
-    >(inviteAction, null);
-    const created = state?.ok ? state.data : null;
-
     return (
         <Dialog
             open={open}
             onOpenChange={(o) => {
+                if (o) setRound((n) => n + 1);
                 setOpen(o);
-                if (!o) {
-                    setKey(newIdempotencyKey());
-                    setEmail('');
-                }
             }}
         >
             <DialogTrigger asChild>
@@ -288,99 +303,131 @@ export function InviteDialog({ roles }: { roles: RoleOption[] }) {
                         {t('users.invite.description')}
                     </DialogDescription>
                 </DialogHeader>
-                {created && created.invitation.id && state?.ok ? (
-                    <div className="space-y-3 text-sm">
-                        <p>
-                            {created.email_sent
-                                ? t('users.invite.emailed', {
-                                      email: created.invitation.email,
-                                  })
-                                : t('users.invite.noEmail', {
-                                      email: created.invitation.email,
-                                  })}
-                        </p>
-                        <div className="flex gap-2">
-                            <Input
-                                readOnly
-                                value={created.accept_url}
-                                className="font-mono text-xs"
-                            />
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="icon"
-                                aria-label={t('users.invite.copyLink')}
-                                onClick={() => {
-                                    void navigator.clipboard.writeText(
-                                        created.accept_url,
-                                    );
-                                    toast.success(t('users.invite.linkCopied'));
-                                }}
-                            >
-                                <Copy />
-                            </Button>
-                        </div>
-                        <Button
-                            className="w-full"
-                            onClick={() => setOpen(false)}
-                        >
-                            {t('users.invite.done')}
-                        </Button>
-                    </div>
-                ) : (
-                    <form action={action} className="space-y-4">
-                        <input
-                            type="hidden"
-                            name="idempotency_key"
-                            value={key}
-                        />
-                        <FormStatus state={state} />
-                        <FieldGroup>
-                            <TextField
-                                label={t('users.invite.email')}
-                                name="email"
-                                type="email"
-                                required
-                                autoFocus
-                                // Kept when the invitation is refused.
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                error={fieldError(state, 'email')}
-                            />
-                            <Field>
-                                <FieldLabel htmlFor="field-role">
-                                    {t('users.invite.role')}
-                                </FieldLabel>
-                                <Select
-                                    name="role"
-                                    defaultValue={roles.at(-1)?.key}
-                                >
-                                    <SelectTrigger
-                                        id="field-role"
-                                        className="w-full"
-                                    >
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {roles.map((r) => (
-                                            <SelectItem
-                                                key={r.key}
-                                                value={r.key}
-                                            >
-                                                {r.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </Field>
-                        </FieldGroup>
-                        <SubmitButton className="w-full">
-                            {t('users.invite.send')}
-                        </SubmitButton>
-                    </form>
-                )}
+                <InviteForm
+                    key={round}
+                    roles={roles}
+                    onDone={() => setOpen(false)}
+                    onAnother={() => setRound((n) => n + 1)}
+                />
             </DialogContent>
         </Dialog>
+    );
+}
+
+function InviteForm({
+    roles,
+    onDone,
+    onAnother,
+}: {
+    roles: RoleOption[];
+    onDone: () => void;
+    onAnother: () => void;
+}) {
+    const t = useT();
+    const [key] = useState(newIdempotencyKey);
+    // Both are kept when the invitation is refused.
+    const [email, setEmail] = useState('');
+    const [role, setRole] = useState<string>(roles.at(-1)?.key ?? '');
+    const [state, action] = useActionState<
+        ActionResult<Schemas['InvitationCreated']> | null,
+        FormData
+    >(inviteAction, null);
+    const created = state?.ok ? state.data : null;
+
+    if (created) {
+        return (
+            <div className="space-y-3 text-sm">
+                <p>
+                    {created.email_sent
+                        ? t('users.invite.emailed', {
+                              email: created.invitation.email,
+                          })
+                        : t('users.invite.noEmail', {
+                              email: created.invitation.email,
+                          })}
+                </p>
+                <div className="flex gap-2">
+                    <Input
+                        readOnly
+                        value={created.accept_url}
+                        aria-label={t('users.invite.copyLink')}
+                        className="font-mono text-xs"
+                    />
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        aria-label={t('users.invite.copyLink')}
+                        onClick={() => {
+                            void navigator.clipboard.writeText(
+                                created.accept_url,
+                            );
+                            toast.success(t('users.invite.linkCopied'));
+                        }}
+                    >
+                        <Copy />
+                    </Button>
+                </div>
+                <div className="flex flex-wrap gap-2 [&>*]:flex-1">
+                    <Button variant="outline" onClick={onAnother}>
+                        {t('users.invite.another')}
+                    </Button>
+                    <Button onClick={onDone}>{t('users.invite.done')}</Button>
+                </div>
+            </div>
+        );
+    }
+    const roleError = fieldError(state, 'role');
+    const summary = roles.find((r) => r.key === role)?.summary;
+    return (
+        <form action={action} className="space-y-4">
+            <input type="hidden" name="idempotency_key" value={key} />
+            <FormStatus state={state} />
+            <FieldGroup>
+                <TextField
+                    label={t('users.invite.email')}
+                    name="email"
+                    type="email"
+                    required
+                    autoFocus
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    error={fieldError(state, 'email')}
+                />
+                <Field data-invalid={!!roleError || undefined}>
+                    <FieldLabel htmlFor="field-role">
+                        {t('users.invite.role')}
+                    </FieldLabel>
+                    <input type="hidden" name="role" value={role} />
+                    <Select value={role} onValueChange={setRole}>
+                        <SelectTrigger
+                            id="field-role"
+                            className="w-full"
+                            aria-invalid={!!roleError || undefined}
+                            aria-describedby="field-role-hint"
+                        >
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {roles.map((r) => (
+                                <SelectItem key={r.key} value={r.key}>
+                                    {r.name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    {summary && (
+                        <FieldDescription id="field-role-hint">
+                            {summary}
+                        </FieldDescription>
+                    )}
+                    {roleError && <FieldError>{roleError}</FieldError>}
+                </Field>
+            </FieldGroup>
+            <SubmitButton className="w-full">
+                {t('users.invite.send')}
+            </SubmitButton>
+        </form>
     );
 }
 
@@ -388,8 +435,21 @@ export function InvitationList({ invitations }: { invitations: Invitation[] }) {
     const t = useT();
     const formatDateTime = useFormatDateTime();
     const [pending, startTransition] = useTransition();
+    const ask = useConfirm();
     const revoke = (ids: string[], done?: () => void) =>
         startTransition(async () => {
+            const ok = await ask({
+                title: t('users.invitation.revokeTitle'),
+                description: t('users.invitation.revokeText', {
+                    who: invitations
+                        .filter((i) => ids.includes(i.id))
+                        .map((i) => i.email)
+                        .join(', '),
+                }),
+                confirmLabel: t('users.invitation.revoke'),
+                destructive: true,
+            });
+            if (!ok) return;
             if (ids.length === 1) {
                 if (notify(await revokeInvitationAction(ids[0]!))) done?.();
                 return;

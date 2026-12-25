@@ -65,7 +65,7 @@ const provider: Messages['provider'] = {
             button: 'Yeni müşteri',
             title: 'Yeni müşteri',
             description:
-                'Harici kimlik, müşteri için sizin kendi anahtarınızdır (benzersizdir, sonradan değişmez).',
+                'Harici kimlik, müşterinin sizdeki numarası veya kodudur; örneğin ERP’nizdeki cari kodu (C-1042). Benzersizdir ve sonradan değiştirilemez. Kredi ve sınırları sonraki adımda girersiniz.',
             externalId: 'Harici kimlik',
             name: 'Ad',
             displayName: 'Görünen ad',
@@ -118,7 +118,7 @@ const provider: Messages['provider'] = {
             reactivate: 'Yeniden etkinleştir',
             suspendTitle: 'Bu müşteri askıya alınsın mı?',
             suspendDescription:
-                'Yeniden etkinleştirene kadar gönderimleri reddedilir. Kredileri korunur.',
+                'Yeniden etkinleştirene kadar gönderimleri reddedilir. Kredileri, geçmişi ve izin iptalleri korunur. Çalışmayı bıraktığınız müşteriler için de bunu kullanın.',
             reactivateTitle: 'Bu müşteri yeniden etkinleştirilsin mi?',
             reactivateDescription: 'Gönderimleri yeniden kabul edilir.',
             suspended: 'Müşteri askıya alındı.',
@@ -129,7 +129,7 @@ const provider: Messages['provider'] = {
             button: 'Kredi yükle',
             title: 'Kredi yükle',
             description:
-                'Her yüklemenin son kullanma tarihi olmalıdır. Süresi önce dolan kredi önce harcanır.',
+                'Bir kredi bir mesaj içindir; şablonun tarifesi farklıysa o kadar düşer. Müşterinizden ne kadar ücret alacağınıza siz karar verirsiniz. Süresi önce dolan kredi önce harcanır.',
             amount: 'Kredi',
             expires: 'Son kullanma günü',
             expiresHint: 'Krediler bu günün sonunda sona erer.',
@@ -159,6 +159,7 @@ const provider: Messages['provider'] = {
             externalId: 'Bir harici kimlik girin (en çok 128 karakter).',
             name: 'Bir ad girin.',
             limit: 'En az 1 olan bir tam sayı girin ya da boş bırakın.',
+            reasonHint: 'Zorunludur; kredi geçmişinde görünür.',
         },
         lots: {
             title: 'Kredi partileri',
@@ -367,6 +368,7 @@ const provider: Messages['provider'] = {
                 'Bir uç noktayı olayların Partner API grubuna abone edin.',
             docs: 'Partner API belgeleri',
             open: 'Aç',
+            install: 'Planınıza dahildir. Önce Market’ten kurun.',
         },
     },
     admin: {

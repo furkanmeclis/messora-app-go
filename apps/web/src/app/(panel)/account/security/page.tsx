@@ -139,7 +139,7 @@ export default async function SecurityPage({
                                 <Laptop className="size-5" />
                             </span>
                             <div className="space-y-1.5">
-                                <CardTitle>
+                                <CardTitle role="heading" aria-level={2}>
                                     {t('account.sessions.title')}
                                 </CardTitle>
                                 <CardDescription>

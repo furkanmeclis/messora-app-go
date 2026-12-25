@@ -27,7 +27,7 @@ const ops: Messages['ops'] = {
         description:
             'Kurulumun her bileşeni, kuyruklar, başarısız işler ve uptime izleyicisi.',
         refresh: 'Yenile',
-        healthy: 'Tüm bileşenler sağlıklı',
+        healthy: 'İzlenen her şey çalışıyor',
         attention: 'İlgilenilmesi gerekiyor',
         checkedAt: 'Kontrol: {time}',
         ok: 'Sağlıklı',
@@ -90,6 +90,7 @@ const ops: Messages['ops'] = {
         publicDescription:
             'Müşterilerin herkese açık durum sayfasında gördüğü.',
         overall: 'Genel',
+        skipped: '{count} kontrol kurulmamış',
     },
     incidents: {
         title: 'Durum sayfası',
@@ -263,6 +264,8 @@ const ops: Messages['ops'] = {
             failed: 'Gönderilemedi',
         },
         recovered: 'Düzeldi',
+        recipientsEmpty:
+            'Adres girilmediği için uyarı e-postası gönderilmiyor.',
     },
     errors: {
         title: 'Hatalar',

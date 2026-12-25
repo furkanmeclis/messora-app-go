@@ -16,13 +16,14 @@ const ai: Messages['ai'] = {
     /** Messora's own AI: no provider or model name is ever shown. */
     system: {
         name: 'Messora AI',
-        unavailable: 'Messora AI non è disponibile in questo momento.',
+        unavailable:
+            'Messora AI al momento non è raggiungibile: non vengono inviate risposte IA e le conversazioni passano al Suo team. Le impostazioni restano salvate. Se continua, scriva all’assistenza.',
     },
     settings: {
         title: 'Impostazioni IA dell’azienda',
         description:
-            'Quando l’IA è disattivata non viene eseguita nessuna attività IA: né risposte, né suggerimenti, né passaggi di automazione.',
-        enabled: 'IA attiva',
+            'Quando l’IA è disattivata, nulla usa l’IA: niente risposte, suggerimenti o passaggi di automazione.',
+        enabled: 'Usa l’IA',
         enabledHintSystem:
             'Funziona senza configurazione: viene usata Messora AI, pagata con crediti IA.',
         disclosure: 'Dichiarazione IA',
@@ -103,6 +104,7 @@ const ai: Messages['ai'] = {
             route: 'Instradamento',
         },
         empty: 'Nessuna richiesta IA in questo periodo.',
+        perReply: 'Spesi in questo periodo, circa {credits} per risposta',
     },
     /** Used by the platform admin panel. */
     providers: {
@@ -192,7 +194,7 @@ const ai: Messages['ai'] = {
         new: 'Nuovo profilo',
         empty: 'Ancora nessun profilo IA',
         emptyHint:
-            'Un profilo associa l’IA a un numero. Prima attivi l’IA in Impostazioni → IA.',
+            'Un profilo dice all’IA come rispondere su un numero WhatsApp: la Sua attività, il tono e quando subentra una persona.',
         columns: {
             name: 'Profilo',
             number: 'Numero',
@@ -213,7 +215,7 @@ const ai: Messages['ai'] = {
         name: 'Nome del profilo',
         number: 'Numero WhatsApp',
         numberHint: 'Ogni numero ha al massimo un profilo.',
-        systemPrompt: 'Istruzioni (system prompt)',
+        systemPrompt: 'Istruzioni',
         systemPromptHint:
             'Chi è l’IA, cosa sa dell’attività, il suo tono. Le regole della piattaforma (passaggio, dichiarazione, raccolta dati) vengono aggiunte automaticamente.',
         tokens: '≈ {count} token',
@@ -225,12 +227,12 @@ const ai: Messages['ai'] = {
         onRequest: 'Quando il cliente chiede di parlare con una persona',
         onRequestLocked:
             'Sempre attivo. La Business Messaging Policy di Meta richiede un modo rapido e chiaro per raggiungere una persona.',
-        onLowConfidence: 'Quando la confidenza è inferiore a',
+        onLowConfidence: 'Quando l’IA è meno sicura di (%)',
         onLowConfidenceOff: 'Disattivato',
         onNoAnswer: 'Quando l’IA non sa rispondere',
-        criticalIntents: 'Passa sempre questi intenti',
+        criticalIntents: 'Argomenti che passano sempre a una persona',
         criticalIntentsHint:
-            'Minuscolo con trattini bassi, separati da virgole (complaint, refund_request).',
+            'Li separi con virgole, per esempio: reclamo, rimborso.',
         onHumanTakeover: 'Quando una persona prende in carico',
         onHumanTakeoverHint:
             'Cosa fa l’IA dopo che un agente risponde, prende in carico o dopo un’escalation.',
@@ -299,6 +301,12 @@ const ai: Messages['ai'] = {
         deleteBody: 'Il numero non riceverà più risposte dall’IA.',
         deleted: 'Profilo eliminato.',
         saveFirst: 'Salvi il profilo per provarlo.',
+        promptEmpty:
+            'Senza istruzioni l’IA non sa nulla della Sua attività: indichi orari, prezzi, consegna e resi.',
+        locked: 'L’estensione Agenti IA non è attiva, quindi questi profili non fanno nulla. Restano salvati e funzionano di nuovo dopo l’installazione.',
+        changedElsewhere:
+            'Questo profilo è stato modificato altrove dopo che Lei lo ha aperto. Copi ciò che vuole conservare, ricarichi la pagina e riprovi.',
+        paused: 'Al momento non risponde',
     },
     test: {
         title: 'Console di test',

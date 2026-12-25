@@ -70,7 +70,8 @@ export function ReauthProvider({
         if (first.ok || first.code !== 'REAUTH_REQUIRED') return first;
         const confirmed = await new Promise<boolean>((resolve) => {
             pending.current = resolve;
-            setOpen(true);
+            // Outside a caller's transition, as in components/confirm.tsx.
+            queueMicrotask(() => setOpen(true));
         });
         return confirmed ? fn() : first;
     };

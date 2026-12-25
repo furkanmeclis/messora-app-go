@@ -326,18 +326,20 @@ const analytics = {
     settings: {
         title: 'Campaign protection',
         description:
-            'Pause running campaigns automatically when Meta’s aggregate spam and quality signals cross these thresholds.',
+            'Pauses a running campaign automatically when Meta reports spam or falling quality, so your number is not restricted.',
         enabled: 'Protect running campaigns',
-        stop131048: 'Stop at once on 131048 (spam rate limit)',
+        stop131048:
+            'Stop at once when Meta limits sending because of spam reports (code 131048)',
         stopRestriction: 'Stop when Meta restricts the account',
-        window: 'Window (latest sends)',
-        minAttempts: 'Minimum sends before rates count',
-        ecosystemRate: '131049 + 131050 rate above (%)',
-        optOutRate: 'Opt-out rate above (%)',
+        window: 'Number of latest messages to look at',
+        minAttempts: 'Messages sent before the rates below count',
+        ecosystemRate:
+            'Stop when Meta holds back more than this share as unwanted marketing (%, codes 131049 and 131050)',
+        optOutRate: 'Stop when more than this share opts out (%)',
         qualityStop: 'Stop when quality drops to',
         quality: { red: 'Red', yellow: 'Yellow or red', off: 'Never' },
         templatePaused: 'Stop when Meta pauses or disables the template',
-        attribution: 'Attribution window (days)',
+        attribution: 'Days a reply still counts for a campaign',
         attributionHint:
             'Replies and opt-outs count for the campaign that reached the customer last, until the next campaign reaches them or this many days pass.',
         save: 'Save',

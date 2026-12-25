@@ -29,6 +29,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
 .banner.major_outage{background:#C5303A}.banner.maintenance{background:#3B4CCA}.banner.checking{background:#5B6479}
 .dot{width:12px;height:12px;border-radius:50%;background:#fff;flex:none}
 .note{background:var(--card);border:1px dashed var(--border);border-radius:10px;padding:10px 14px;color:var(--muted);margin-bottom:20px}
+.banner h1{font:inherit;margin:0}
 h2{font-size:16px;margin:0 0 12px}
 .comp{padding:14px 0;border-top:1px solid var(--border)}.comp:first-of-type{border-top:0;padding-top:0}
 .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
@@ -62,7 +63,7 @@ footer{color:var(--muted);font-size:13px;display:flex;gap:16px;flex-wrap:wrap;ju
 </header>
 
 <main>
-<div class="card banner {{.Overall}}" data-testid="overall" data-status="{{.Overall}}"><span class="dot"></span><span>{{.OverallText}}</span></div>
+<div class="card banner {{.Overall}}" data-testid="overall" data-status="{{.Overall}}"><span class="dot"></span><h1>{{.OverallText}}</h1></div>
 {{if .Stale}}<p class="note" data-testid="stale">{{.T.StaleNote}}</p>{{end}}
 
 {{if .Active}}<section class="card" aria-labelledby="active"><h2 id="active">{{.T.ActiveIncidents}}</h2>
@@ -75,8 +76,8 @@ footer{color:var(--muted);font-size:13px;display:flex;gap:16px;flex-wrap:wrap;ju
 {{$t := .T}}{{range .Components}}
 <div class="comp" data-testid="component" data-key="{{.Key}}" data-status="{{.Status}}">
   <div class="row"><span class="name">{{.Name}}</span><span class="state {{.Status}}">{{.StatusText}}</span></div>
-  <div class="bars" role="img" aria-label="{{$t.Legend}}">{{range .Bars}}<span class="bar {{.Status}}" title="{{.Title}}"></span>{{end}}</div>
-  <div class="axis"><span>{{$t.DaysAgo}}</span>{{if .Uptime}}<span>{{.Uptime}} {{$t.UptimeLabel}}</span>{{end}}<span>{{$t.Today}}</span></div>
+  <div class="bars" role="img" aria-label="{{.Summary}}">{{range .Bars}}<span class="bar {{.Status}}" title="{{.Title}}"></span>{{end}}</div>
+  <div class="axis"><span>{{$t.DaysAgo}}</span>{{if .Uptime}}<span>{{.Uptime}}</span>{{end}}<span>{{$t.Today}}</span></div>
 </div>
 {{end}}
 </section>

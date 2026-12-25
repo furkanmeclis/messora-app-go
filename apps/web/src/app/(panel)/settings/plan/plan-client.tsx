@@ -71,6 +71,7 @@ export function PlanPage({
     const planName = usePlanName();
     const [open, setOpen] = useState(false);
     const req = o.open_request;
+    const planFeatures = plans.find((p) => p.key === o.key)?.features;
     const nameOf = (key: string) => {
         const p = plans.find((x) => x.key === key);
         return p ? planName(p) : key;
@@ -139,12 +140,20 @@ export function PlanPage({
                     </p>
                 ) : (
                     canRequest && (
-                        <Button
-                            onClick={() => setOpen(true)}
-                            data-testid="plan-change"
-                        >
-                            {t('plans.change.button')}
-                        </Button>
+                        <div className="flex flex-wrap gap-2">
+                            <Button asChild data-testid="plan-change">
+                                <Link href="/settings/billing#plans">
+                                    {t('plans.change.button')}
+                                </Link>
+                            </Button>
+                            <Button
+                                variant="outline"
+                                onClick={() => setOpen(true)}
+                                data-testid="plan-request"
+                            >
+                                {t('plans.change.ask')}
+                            </Button>
+                        </div>
                     )
                 )}
             </section>
@@ -153,17 +162,21 @@ export function PlanPage({
                 title={t('plans.usageTitle')}
                 description={t('plans.usageHint')}
             >
-                <PlanUsage overview={o} />
+                <PlanUsage overview={o} planFeatures={planFeatures} />
             </Section>
 
             <Section title={t('plans.featuresTitle')}>
-                <PlanFeatureList features={o.features} />
+                <PlanFeatureList
+                    features={o.features}
+                    planFeatures={planFeatures}
+                />
             </Section>
 
             {o.features.partner === true && <PartnerActive />}
 
             {plans.length > 0 && (
                 <Section
+                    id="compare"
                     title={t('plans.compareTitle')}
                     description={t('plans.compareHint')}
                 >

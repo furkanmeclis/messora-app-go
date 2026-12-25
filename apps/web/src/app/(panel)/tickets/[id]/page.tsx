@@ -1,3 +1,4 @@
+import { NotInstalled } from '../../departments/not-installed';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -53,10 +54,9 @@ export default async function TicketPage({
     try {
         ticket = (await api<Schemas['Ticket']>(`/tickets/${id}`)).data;
     } catch (err) {
-        if (
-            err instanceof ApiError &&
-            (err.status === 404 || err.status === 403)
-        )
+        if (err instanceof ApiError && err.code === 'EXTENSION_NOT_ACTIVE')
+            return <NotInstalled />;
+        if (err instanceof ApiError && [403, 404, 422].includes(err.status))
             notFound();
         throw err;
     }

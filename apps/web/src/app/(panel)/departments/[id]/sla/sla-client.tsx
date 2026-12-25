@@ -20,7 +20,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import { Section } from '../../../settings/section';
 import { saveSLAPoliciesAction } from '../../actions';
@@ -70,6 +70,7 @@ export function SLAClient({
     manage: boolean;
 }) {
     const t = useT();
+    const locale = useLocale();
     const initial = policies.some((p) => p.ticket_priority === null)
         ? policies
         : [blank(null), ...policies];
@@ -122,6 +123,9 @@ export function SLAClient({
                 onSave={save}
                 onReset={() => setRows(server)}
             >
+                <p className="text-sm text-muted-foreground">
+                    {t('sla.whoIsTold')}
+                </p>
                 <ul className="-my-3 divide-y">
                     {rows.map((r, i) => {
                         const name = r.ticket_priority
@@ -233,7 +237,16 @@ export function SLAClient({
                                 <TableRow
                                     key={`${r.day}-${r.assignee_id ?? ''}`}
                                 >
-                                    <TableCell>{r.day}</TableCell>
+                                    <TableCell>
+                                        {new Date(
+                                            `${r.day}T00:00:00Z`,
+                                        ).toLocaleDateString(locale, {
+                                            timeZone: 'UTC',
+                                            day: '2-digit',
+                                            month: '2-digit',
+                                            year: 'numeric',
+                                        })}
+                                    </TableCell>
                                     <TableCell>
                                         {r.assignee_id
                                             ? (names[r.assignee_id] ?? '—')

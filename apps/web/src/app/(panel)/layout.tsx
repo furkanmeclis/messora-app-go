@@ -11,6 +11,9 @@ import { getCapabilities } from '@/lib/server/auth-context';
 import { HelpCenterProvider } from '@/components/help-link';
 import { RealtimeProvider } from '@/components/realtime';
 import { ReauthProvider } from '@/components/reauth';
+import { getT } from '@/i18n/server';
+import { TabIdentity } from '@/components/tab-identity';
+import { UnsavedGuard } from '@/components/unsaved-guard';
 import { AppSidebar } from './app-sidebar';
 import { Topbar } from './topbar';
 import { SetupBanner } from './setup-banner';
@@ -33,6 +36,7 @@ export default async function PanelLayout({
     children: React.ReactNode;
 }) {
     const me = await requireMe({ allowMfaPending: true });
+    const t = await getT();
     const path = (await headers()).get('x-pathname') ?? '/';
     // Roles with mandatory two-factor authentication must enrol before
     // anything else; the API enforces the same rule.
@@ -84,6 +88,7 @@ export default async function PanelLayout({
         >
             <HelpCenterProvider url={helpCenter}>
                 <ContextMenuProvider>
+                    <TabIdentity identity={identity} />
                     <SidebarProvider
                         // As the person left it (ui/sidebar.tsx keeps it).
                         defaultOpen={
@@ -91,6 +96,12 @@ export default async function PanelLayout({
                             'false'
                         }
                     >
+                        <a
+                            href="#content"
+                            className="sr-only rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
+                        >
+                            {t('common.skipToContent')}
+                        </a>
                         <AppSidebar
                             user={me.user}
                             permissions={me.permissions}
@@ -121,7 +132,11 @@ export default async function PanelLayout({
                             />
                             <ReauthProvider mfaEnabled={me.user.mfa_enabled}>
                                 <ConfirmProvider>
-                                    <div className="w-full flex-1 p-4 md:p-6 xl:px-8">
+                                    <div
+                                        id="content"
+                                        tabIndex={-1}
+                                        className="w-full flex-1 p-4 outline-none md:p-6 xl:px-8"
+                                    >
                                         {me.support && (
                                             <SupportBanner
                                                 support={me.support}
@@ -162,7 +177,9 @@ export default async function PanelLayout({
                                             dateFormat={appearance.date_format}
                                             timeFormat={appearance.time_format}
                                         >
-                                            {children}
+                                            <UnsavedGuard>
+                                                {children}
+                                            </UnsavedGuard>
                                             {!me.mfa_required &&
                                                 !me.support && (
                                                     <AppPrompt

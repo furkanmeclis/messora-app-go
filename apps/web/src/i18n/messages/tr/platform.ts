@@ -372,7 +372,7 @@ const platform: Messages['platform'] = {
         forceReset: 'Yeni şifre iste',
         forceResetTitle: 'Yeni şifre istensin mi?',
         forceResetBody:
-            'Tüm oturumlar kapanır ve kişiye bir sıfırlama bağlantısı gider. Yeni şifre belirlenince giriş yeniden çalışır.',
+            'Tüm oturumlar kapanır ve kişiye sıfırlama bağlantısı gider. Yeni şifre belirlenince yeniden giriş yapılabilir. İki adımlı doğrulama açık kalır; doğrulama cihazını kaybeden birine bu işlem yardımcı olmaz.',
         done: 'Tamam.',
     },
     support: {

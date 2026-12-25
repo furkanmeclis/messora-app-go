@@ -30,6 +30,7 @@ const search: Messages['search'] = {
         actions: 'Actions rapides',
         pages: 'Pages',
         settings: 'Paramètres',
+        assistant: 'Assistant IA',
     },
     quick: {
         askAssistant: 'Demander à l’assistant : « {q} »',
@@ -63,6 +64,8 @@ const search: Messages['search'] = {
                 'demande de données export exporter anonymiser supprimer effacer données personnelles rgpd gdpr kvkk télécharger confidentialité',
             referrals:
                 'parrainage invitation code lien récompense recommander ami programme',
+            billing:
+                'abonnement résilier annuler facture carte paiement renouveler crédits prix',
         },
     },
     context: {
@@ -85,7 +88,7 @@ const search: Messages['search'] = {
         inactive: 'Inactif',
         installed: 'Installée',
     },
-    locked: 'Non inclus dans votre forfait',
+    locked: 'Pas encore actif',
     copied: 'Copié',
     loading: 'Recherche…',
     error: 'La recherche est indisponible pour le moment. Les pages et les actions fonctionnent toujours.',

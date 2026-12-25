@@ -1,6 +1,6 @@
 {{define "content"}}
-<p {{ui "p"}}>Because of an unpaid invoice, {{with .C.TenantName}}the <strong>{{.}}</strong> workspace{{else}}your workspace{{end}} switched to read-only mode on {{datetime .D.SuspendedAt}}.</p>
-{{template "rows" (rows "Invoice no." .D.InvoiceNo "Open balance" (opt (gt .D.Amount.Minor 0) (money .D.Amount)))}}
+<p {{ui "p"}}>Because of an unpaid proforma invoice, {{with .C.TenantName}}the <strong>{{.}}</strong> workspace{{else}}your workspace{{end}} switched to read-only mode on {{datetime .D.SuspendedAt}}.</p>
+{{template "rows" (rows "Proforma no." .D.InvoiceNo "Open balance" (opt (gt .D.Amount.Minor 0) (money .D.Amount)))}}
 {{template "notice" (notice "danger" "Sending is paused." "Messages, campaigns and automations have stopped. Your data is safe and nothing has been deleted; you can still view the dashboard.")}}
 <p {{ui "p"}}>Once the open balance is paid, full access usually returns within a few minutes. Bank transfers can take a business day to match.</p>
 {{template "button" (dict "URL" .D.BillingURL "Label" "Complete payment")}}

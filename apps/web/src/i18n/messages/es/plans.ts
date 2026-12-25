@@ -21,7 +21,7 @@ const plans: Messages['plans'] = {
     },
     usageTitle: 'Uso',
     usageHint:
-        'Las llamadas a la API y los créditos de IA se reinician cada mes (UTC). Al superar un límite no se detiene nada, pero no se puede añadir nada más.',
+        'Las llamadas a la API y los créditos de IA empiezan de nuevo cada mes (UTC). Al llegar a un límite, lo que ya tiene sigue funcionando, pero no puede añadir más. Cuando se agotan las llamadas a la API o los créditos de IA del mes, las solicitudes a la API y las respuestas de IA se detienen hasta el mes siguiente.',
     unlimited: 'Ilimitado',
     fairUse: 'Ilimitado (uso razonable)',
     of: '{used} de {limit}',
@@ -61,7 +61,7 @@ const plans: Messages['plans'] = {
     apiCallsNone: 'La API pública no forma parte de este plan.',
     credits: {
         title: 'Créditos de IA este mes',
-        hint: 'La IA con las claves de Messora consume créditos; sus propias claves (Enterprise), no.',
+        hint: 'Cada solicitud de IA gasta créditos; las conversaciones largas gastan más. Al llegar a cero, las respuestas de IA se detienen y las conversaciones pasan a su equipo.',
         remaining: 'Quedan {remaining} de {granted} créditos',
         usedThisMonth: '{used} créditos usados este mes',
         resets: 'Se reinicia el {date}',
@@ -177,9 +177,9 @@ const plans: Messages['plans'] = {
     yourPlan: 'Su plan',
     change: {
         button: 'Cambiar plan',
-        title: 'Cambiar plan',
+        title: 'Solicitar un cambio de plan',
         description:
-            'Indíquenos qué plan desea. Messora se pondrá en contacto con usted y cambiará el plan; la facturación de autoservicio llegará más adelante.',
+            'Díganos qué plan quiere o qué necesita y le responderemos. También puede elegir y pagar un plan usted mismo en Facturación.',
         plan: 'Plan',
         cycle: 'Facturación',
         message: 'Mensaje (opcional)',
@@ -188,12 +188,13 @@ const plans: Messages['plans'] = {
         submit: 'Enviar solicitud',
         sent: 'Solicitud enviada. Le responderemos en breve.',
         open: 'Cambio de plan solicitado: {plan} ({cycle}) el {date}. Le responderemos en breve.',
+        ask: 'Enviar una solicitud',
     },
     upgrade: {
         title: 'No incluido en su plan',
         hint: '{feature} no forma parte de su plan.',
         link: 'Ver planes',
-        limit: 'Su plan permite {limit} {resource}; tiene {current}.',
+        limit: 'Ha alcanzado el límite de su plan ({resource}: {current} de {limit}).',
         limitAdded: 'Contactos nuevos en esta campaña: {added}.',
         limitShort: 'Se ha alcanzado el límite de su plan para {resource}.',
         market: 'Instalar desde el Market',
@@ -236,6 +237,8 @@ const plans: Messages['plans'] = {
         lastFailure:
             'Su servidor SMTP falló el {date} ({error}); el correo electrónico se envió desde el remitente de Messora.',
         saved: 'Configuración de correo electrónico guardada.',
+        replyToInvalid:
+            'Escriba una dirección de correo completa, por ejemplo info@example.com.',
     },
     ai: {
         storedUnused:
@@ -314,6 +317,9 @@ const plans: Messages['plans'] = {
             grantNote: 'Motivo',
             granted_: 'Créditos concedidos.',
             submitGrant: 'Conceder',
+            assignTitle: '¿Cambiar el plan de {from} a {to}?',
+            assignText:
+                'Los nuevos límites y funciones se aplican de inmediato. El periodo actual, la prueba y las proformas abiertas no cambian; el nuevo precio cuenta desde la próxima proforma. El cambio queda en el registro de auditoría de la empresa.',
         },
         limits: {
             title: 'Límites propios',
@@ -395,6 +401,8 @@ const plans: Messages['plans'] = {
             settingsSaved: 'Configuración de IA guardada.',
             example:
                 'Ejemplo: una llamada que cuesta 0,002 $ = {credits} créditos.',
+            noneWarning:
+                'Sin un proveedor predeterminado, las respuestas de IA quedan desactivadas en todos los espacios.',
         },
         email: {
             title: 'Remitente de correo electrónico',
@@ -445,6 +453,10 @@ const plans: Messages['plans'] = {
             resolved: 'Solicitud cerrada.',
         },
     },
+    installable: 'Incluido, sin instalar',
+    installLink: 'Instalar en el Market',
+    apiCallsNotInstalled:
+        'La API pública está incluida en su plan. Instálela en el Market para usarla.',
 };
 
 export default plans;

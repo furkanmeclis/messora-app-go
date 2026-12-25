@@ -1,6 +1,6 @@
 'use client';
 
-import { Bot, Lock, UserRound } from 'lucide-react';
+import { Headset, Lock, UserRound } from 'lucide-react';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { useT } from '@/i18n/client';
 import type { MessageKey, Translate } from '@/i18n/translate';
@@ -128,7 +128,7 @@ export function Thread({
                     {internal ? (
                         <Lock className="size-4" />
                     ) : who === 'support' ? (
-                        <Bot className="size-4" />
+                        <Headset className="size-4" />
                     ) : (
                         <UserRound className="size-4" />
                     )}

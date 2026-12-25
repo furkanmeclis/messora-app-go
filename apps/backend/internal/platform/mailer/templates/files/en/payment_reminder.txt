@@ -1,13 +1,13 @@
-{{define "subject"}}{{if .D.Overdue}}Overdue invoice: {{.D.InvoiceNo}}{{else}}Upcoming payment: {{.D.InvoiceNo}}, due {{date .D.DueDate}}{{end}}{{end}}
+{{define "subject"}}{{if .D.Overdue}}Overdue proforma invoice: {{.D.InvoiceNo}}{{else}}Upcoming payment: {{.D.InvoiceNo}}, due {{date .D.DueDate}}{{end}}{{end}}
 {{define "preheader"}}{{if .D.Overdue}}To avoid any interruption, please pay by {{date .D.GraceEndsAt}}.{{else}}{{money .D.Amount}} · due {{date .D.DueDate}}{{end}}{{end}}
-{{define "title"}}{{if .D.Overdue}}An invoice is overdue{{else}}Upcoming payment reminder{{end}}{{end}}
+{{define "title"}}{{if .D.Overdue}}A proforma invoice is overdue{{else}}Upcoming payment reminder{{end}}{{end}}
 {{define "reason"}}You're receiving this because billing notices for your Messora subscription are sent to this address.{{end}}
 {{define "content"}}{{if .D.Overdue -}}
-Invoice {{.D.InvoiceNo}} was due on {{date .D.DueDate}} and we haven't seen the payment yet. Your account is working normally for now; if the payment doesn't arrive by {{date .D.GraceEndsAt}}, your workspace will switch to read-only mode.
+Proforma invoice {{.D.InvoiceNo}} was due on {{date .D.DueDate}} and we haven't seen the payment yet. Your account is working normally for now; if the payment doesn't arrive by {{date .D.GraceEndsAt}}, your workspace will switch to read-only mode.
 {{- else -}}
-A friendly reminder: invoice {{.D.InvoiceNo}} is due on {{date .D.DueDate}}.
+A friendly reminder: proforma invoice {{.D.InvoiceNo}} is due on {{date .D.DueDate}}.
 {{- end}}
-{{template "rows" (rows "Invoice no." .D.InvoiceNo "Amount" (money .D.Amount) "Due date" (date .D.DueDate) "Grace period ends" (opt .D.Overdue (date .D.GraceEndsAt)))}}
+{{template "rows" (rows "Proforma no." .D.InvoiceNo "Amount" (money .D.Amount) "Due date" (date .D.DueDate) "Grace period ends" (opt .D.Overdue (date .D.GraceEndsAt)))}}
 {{- with .D.Bank}}
 {{template "bank" (dict "B" . "L" $.L)}}{{end}}
 Pay here:

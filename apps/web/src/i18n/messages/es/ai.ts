@@ -16,13 +16,14 @@ const ai: Messages['ai'] = {
     /** Messora's own AI: no provider or model name is ever shown. */
     system: {
         name: 'Messora AI',
-        unavailable: 'Messora AI no está disponible en este momento.',
+        unavailable:
+            'Messora AI no está disponible en este momento: no se envían respuestas de IA y las conversaciones pasan a su equipo. Sus ajustes se conservan. Si dura mucho, escriba a soporte.',
     },
     settings: {
         title: 'Configuración de IA de la empresa',
         description:
-            'Mientras la IA está desactivada no se ejecuta ningún trabajo de IA: ni respuestas, ni sugerencias, ni pasos de automatización.',
-        enabled: 'IA activada',
+            'Con la IA desactivada, nada funciona con IA: ni respuestas, ni sugerencias, ni pasos de automatización.',
+        enabled: 'Usar la IA',
         enabledHintSystem:
             'Funciona sin configuración: se usa Messora AI, que se paga con créditos de IA.',
         disclosure: 'Aviso de IA',
@@ -104,6 +105,7 @@ const ai: Messages['ai'] = {
             route: 'Enrutamiento',
         },
         empty: 'No hay solicitudes de IA en este periodo.',
+        perReply: 'Gastados en este periodo, unos {credits} por respuesta',
     },
     /** Used by the platform admin panel. */
     providers: {
@@ -193,7 +195,7 @@ const ai: Messages['ai'] = {
         new: 'Nuevo perfil',
         empty: 'Aún no hay ningún perfil de IA',
         emptyHint:
-            'Un perfil vincula la IA a un número. Primero active la IA en Configuración → IA.',
+            'Un perfil indica a la IA cómo responder en un número de WhatsApp: su negocio, el tono y cuándo toma el relevo una persona.',
         columns: {
             name: 'Perfil',
             number: 'Número',
@@ -214,7 +216,7 @@ const ai: Messages['ai'] = {
         name: 'Nombre del perfil',
         number: 'Número de WhatsApp',
         numberHint: 'Cada número tiene como máximo un perfil.',
-        systemPrompt: 'Instrucciones (prompt del sistema)',
+        systemPrompt: 'Instrucciones',
         systemPromptHint:
             'Quién es la IA, qué sabe del negocio y su tono. Las reglas de la plataforma (derivación, aviso de IA, recopilación de datos) se añaden automáticamente.',
         tokens: '≈ {count} tokens',
@@ -226,12 +228,12 @@ const ai: Messages['ai'] = {
         onRequest: 'Cuando el cliente pide hablar con una persona',
         onRequestLocked:
             'Siempre activado. La Política de mensajería empresarial de Meta exige una forma rápida y clara de contactar con una persona.',
-        onLowConfidence: 'Cuando la confianza es inferior a',
+        onLowConfidence: 'Cuando la IA está menos segura que (%)',
         onLowConfidenceOff: 'Desactivado',
         onNoAnswer: 'Cuando la IA no sabe responder',
-        criticalIntents: 'Derivar siempre estas intenciones',
+        criticalIntents: 'Temas que siempre pasan a una persona',
         criticalIntentsHint:
-            'En minúsculas con guiones bajos, separadas por comas (complaint, refund_request).',
+            'Sepárelos con comas, por ejemplo: queja, reembolso.',
         onHumanTakeover: 'Cuando una persona se hace cargo',
         onHumanTakeoverHint:
             'Qué hace la IA después de que un agente responda, se haga cargo o haya una derivación.',
@@ -300,6 +302,12 @@ const ai: Messages['ai'] = {
         deleteBody: 'El número dejará de recibir respuestas de IA.',
         deleted: 'Perfil eliminado.',
         saveFirst: 'Guarde el perfil para probarlo.',
+        promptEmpty:
+            'Sin instrucciones, la IA no sabe nada de su negocio: indique horarios, precios, entrega y devoluciones.',
+        locked: 'La extensión Agentes de IA no está activa, así que estos perfiles no hacen nada. Se conservan y vuelven a funcionar al instalarla.',
+        changedElsewhere:
+            'Este perfil se modificó en otro lugar desde que lo abrió. Copie lo que quiera conservar, recargue la página e inténtelo de nuevo.',
+        paused: 'Ahora no responde',
     },
     test: {
         title: 'Consola de pruebas',

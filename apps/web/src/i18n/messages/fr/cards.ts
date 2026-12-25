@@ -33,6 +33,7 @@ const cards: Messages['cards'] = {
         reason: 'Motif : {reason}',
         back: 'Retour à la facturation',
         notFound: 'Ce paiement est introuvable.',
+        again: 'Revenir à la facturation et réessayer',
     },
     saved: {
         title: 'Cartes enregistrées',

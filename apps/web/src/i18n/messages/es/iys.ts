@@ -81,6 +81,16 @@ const iys: Messages['iys'] = {
         addPhrases: 'Añadir las frases turcas sugeridas',
         phrasesAdded: 'Frases añadidas a tus palabras de baja',
         openConsent: 'Abrir los ajustes de consentimiento',
+        testErrors: {
+            not_configured:
+                'elija primero su integrador İYS, introduzca las credenciales y guarde.',
+            auth: 'el integrador rechazó las credenciales, el acceso a la API está desactivado o la marca İYS no está activa.',
+            rate_limited:
+                'el integrador avisa de demasiadas solicitudes; inténtelo de nuevo en un minuto.',
+            invalid:
+                'el integrador rechazó la solicitud; revise el código İYS y el código de marca.',
+            other: 'no se pudo contactar con el integrador; inténtelo más tarde.',
+        },
     },
     field: {
         api_key: 'Clave API',

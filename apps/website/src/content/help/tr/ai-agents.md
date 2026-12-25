@@ -29,7 +29,7 @@ AI ajanları, WhatsApp numaralarınıza gelen mesajları sizin talimatlarınızl
 
 ## Başlamadan önce: yapay zekâyı açın
 
-Yapay zekâ çalışma alanında varsayılan olarak kapalıdır. **Ayarlar → Yapay zekâ ayarları** sayfasında **Yapay zekâ açık** anahtarını açın. Kapalıyken hiçbir yerde AI işi çalışmaz: yanıt, öneri ya da otomasyon adımı yok. Aynı sayfada şunları da ayarlayabilirsiniz:
+Önce **Market**'ten **AI ajanları** eklentisini kurun. Ardından **Ayarlar → Yapay zekâ ayarları** sayfasında **Yapay zekâ açık** anahtarının açık olduğunu kontrol edin. Kapalıyken hiçbir yerde AI işi çalışmaz: yanıt, öneri ya da otomasyon adımı yok. Aynı sayfada şunları da ayarlayabilirsiniz:
 
 - **Varsayılan model**: Messora AI kurulum gerektirmeden yanıt verir ve AI kredisiyle ödenir.
 - **Yapay zekâ bilgilendirmesi**: AI'ın müşteriye bir yapay zekâ asistanıyla konuştuğunu nasıl söyleyeceği (Türkçe ve İngilizce).

@@ -3,7 +3,7 @@ import type { Messages } from '../en';
 const approvals: Messages['approvals'] = {
     title: 'Aprobaciones',
     description:
-        'Las plantillas que crean gerentes y responsables esperan aquí hasta que un propietario o administrador las apruebe.',
+        'Las plantillas de mensaje creadas por gerentes esperan aquí hasta que un propietario o administrador las apruebe. Nada más requiere aprobación.',
     pending: 'Pendientes',
     decided: 'Decididas',
     nonePending: 'No hay solicitudes pendientes',

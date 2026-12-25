@@ -604,6 +604,11 @@ export function AISettingsCard({
                                     ))}
                                 </SelectContent>
                             </Select>
+                            {provider === NONE && (
+                                <p className="text-sm text-destructive">
+                                    {t('plans.admin.aiKeys.noneWarning')}
+                                </p>
+                            )}
                         </div>
                         <div className="grid gap-2">
                             <Label htmlFor="ai-default-model">

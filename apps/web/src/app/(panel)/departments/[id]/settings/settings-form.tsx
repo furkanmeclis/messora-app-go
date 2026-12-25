@@ -265,6 +265,9 @@ export function DepartmentSettings({
             >
                 <div className="divide-y" data-testid="business-hours">
                     {WEEKDAYS.map((day) => {
+                        const anyHours = WEEKDAYS.some(
+                            (d) => (f.hours?.[d] ?? []).length > 0,
+                        );
                         const spans = f.hours?.[day] ?? [];
                         return (
                             <div
@@ -276,7 +279,11 @@ export function DepartmentSettings({
                                 </span>
                                 {spans.length === 0 && (
                                     <span className="text-muted-foreground">
-                                        {t('departments.hours.closed')}
+                                        {t(
+                                            anyHours
+                                                ? 'departments.hours.closed'
+                                                : 'departments.hours.always',
+                                        )}
                                     </span>
                                 )}
                                 {spans.map((s, i) => (
@@ -400,6 +407,14 @@ function Archive({
                     title: t('departments.archive.confirm', {
                         name: department.name,
                     }),
+                    description: target
+                        ? t('departments.archive.confirmTo', {
+                              target:
+                                  targets.find((d) => d.id === target)?.name ??
+                                  '',
+                          })
+                        : t('departments.archive.confirmEmpty'),
+                    confirmLabel: t('departments.archive.action'),
                     destructive: true,
                 }))
             )
@@ -409,7 +424,14 @@ function Archive({
                 target || null,
             );
             if (!r.ok) {
-                notify(r);
+                notify(
+                    r.code === 'DEPARTMENT_HAS_OPEN_CONVERSATIONS'
+                        ? {
+                              ...r,
+                              message: t('departments.archive.chooseTarget'),
+                          }
+                        : r,
+                );
                 return;
             }
             notify({

@@ -3,7 +3,7 @@ import type { Messages } from '../en';
 const departments: Messages['departments'] = {
     title: 'Departmanlar',
     description:
-        'Her görüşmeyi doğru ekibe yönlendirin, ekipler arasında aktarın ve kimin müsait olduğunu görün.',
+        'Her konuşmayı doğru ekibe yönlendirin, ekipler arasında aktarın ve kimin müsait olduğunu görün.',
     new: 'Yeni departman',
     setupTitle: 'Departmanları kur',
     setupHint:
@@ -26,18 +26,18 @@ const departments: Messages['departments'] = {
         descriptionHint:
             'Departmanın neyle ilgilendiği. Yapay zekâ yönlendirmesi departman seçerken bunu okur.',
         assignmentMode: 'Atama',
-        memberCap: 'Üye başına açık görüşme',
+        memberCap: 'Üye başına açık konuşma',
         memberCapHint: 'Boş: sınır yok.',
         businessHours: 'Çalışma saatleri',
         businessHoursHint:
             'SLA hedefleri yalnızca bu saatlerde sayılır. Boş: günün her saati.',
-        reopenRule: 'Kapanan bir görüşme yeniden açıldığında',
+        reopenRule: 'Kapanan bir konuşma yeniden açıldığında',
         reopenDays: 'Gün',
         aiProfile: 'Yapay zekâ profili',
         aiProfileNone: 'Numaranın profili',
     },
     assignment: {
-        pool: 'Ortak havuz (üyeler görüşme alır)',
+        pool: 'Ortak havuz (üyeler konuşma alır)',
         round_robin: 'Sırayla',
         least_busy: 'En az meşgul olana',
     },
@@ -65,6 +65,7 @@ const departments: Messages['departments'] = {
             tooManySpans: 'Günde en fazla 3 aralık.',
             overlap: 'Bir günün aralıkları çakışıyor.',
         },
+        always: 'Günün her saati',
     },
     roles: {
         member: 'Üye',
@@ -72,7 +73,7 @@ const departments: Messages['departments'] = {
     },
     membersTitle: 'Üyeler',
     membersHint:
-        'Üyeler departmanın görüşmelerini görür ve yanıtlar; liderler ayrıca departmanı yönetir ve aktarımlardan haberdar olur.',
+        'Üyeler departmanın konuşmalarını görür ve yanıtlar; liderler ayrıca departmanı yönetir ve aktarımlardan haberdar olur.',
     addMember: 'Üye ekle',
     removeMember: 'Kaldır',
     saved: 'Departman kaydedildi.',
@@ -81,25 +82,31 @@ const departments: Messages['departments'] = {
     archive: {
         title: 'Arşivle',
         action: 'Departmanı arşivle',
-        hint: 'Açık görüşmeleri ve talepleri seçtiğiniz departmana taşınır; kapananlar ve raporlar onu korur.',
+        hint: 'Açık konuşmaları ve talepleri seçtiğiniz departmana taşınır; kapananlar ve raporlar onu korur.',
         target: 'Açık işleri taşı',
         targetNone: 'Taşınacak bir şey yok',
         confirm: '{name} arşivlensin mi?',
-        done: '{name} arşivlendi: {conversations} görüşme ve {tickets} talep taşındı.',
+        done: '{name} arşivlendi: {conversations} konuşma ve {tickets} talep taşındı.',
         restore: 'Geri yükle',
         restored: 'Departman geri yüklendi.',
         delete: 'Sil',
         deleteHint:
-            'Yalnızca hiç görüşme ya da talep barındırmamış bir departman silinebilir.',
+            'Yalnızca hiç konuşma ya da talep barındırmamış bir departman silinebilir.',
         deleteConfirm: '{name} kalıcı olarak silinsin mi?',
         deleted: 'Departman silindi.',
+        confirmTo:
+            'Açık konuşmalar ve talepler {target} departmanına taşınır, sorumluları değişmez. Departmanı sonradan geri yükleyebilirsiniz; taşınanlar yeni yerinde kalır.',
+        confirmEmpty:
+            'Açık işlerin nereye taşınacağını seçmediniz; bu yalnızca burada açık iş yoksa çalışır. Departmanı sonradan geri yükleyebilirsiniz.',
+        chooseTarget:
+            'Bu departmanda hâlâ açık iş var. Düğmenin yanındaki kutudan nereye taşınacağını seçip yeniden arşivleyin.',
     },
     settingsTitle: 'Şirket ayarları',
     defaultDepartment: 'Varsayılan departman',
-    defaultHint: 'Hiçbir kuralın yerleştirmediği görüşmeler buraya gelir.',
+    defaultHint: 'Hiçbir kuralın yerleştirmediği konuşmalar buraya gelir.',
     transferVisibility: 'Aktarımdan sonra',
     visibility: {
-        nobody: 'Görüşmeyi yalnızca yeni departman görür',
+        nobody: 'Konuşmayı yalnızca yeni departman görür',
         transferrer: 'Aktaran kişi salt okunur erişimi korur',
         old_department: 'Eski departman salt okunur erişimi korur',
     },
@@ -107,7 +114,7 @@ const departments: Messages['departments'] = {
     routing: {
         title: 'Yönlendirme',
         description:
-            'Yeni bir görüşme açık yöntemlerden sırayla geçer; ilk eşleşme onu yerleştirir, yoksa varsayılan departman alır.',
+            'Yeni bir konuşma açık yöntemlerden sırayla geçer; ilk eşleşme onu yerleştirir, yoksa varsayılan departman alır.',
         methods: {
             number: 'Yazılan numaraya göre',
             tag: 'Kişinin etiketlerine göre',
@@ -138,7 +145,7 @@ const departments: Messages['departments'] = {
     classifier: {
         title: 'Kendi sisteminiz',
         description:
-            'Departmanı kendi servisiniz seçsin. Örnek: Müşteri 10482 numaralı siparişi için yazar, servisiniz siparişi ERP’nizde bulup iade edildiğini görür ve görüşme İade departmanına gider.',
+            'Departmanı kendi servisiniz seçsin. Örnek: Müşteri 10482 numaralı siparişi için yazar, servisiniz siparişi ERP’nizde bulup iade edildiğini görür ve konuşma İade departmanına gider.',
         setup: 'Kurulum',
         progress: '{total} adımdan {done} tanesi tamam',
         stepDone: 'Tamam',
@@ -165,9 +172,9 @@ const departments: Messages['departments'] = {
         webhookUnavailable: 'Webhooks ve Public API eklentileri gerekir.',
         request: 'Messora ne gönderir?',
         requestHint: {
-            direct: 'Bu yönlendirme adımına gelen her yeni görüşme için adresinize bir POST isteği.',
+            direct: 'Bu yönlendirme adımına gelen her yeni konuşma için adresinize bir POST isteği.',
             webhook:
-                'Bu yönlendirme adımına gelen her yeni görüşme için webhook’unuza {event} olayı.',
+                'Bu yönlendirme adımına gelen her yeni konuşma için webhook’unuza {event} olayı.',
         },
         sendPhone: 'Telefon numarasını gönder',
         sendFields: 'Gönderilecek kişi alanları',
@@ -180,11 +187,11 @@ const departments: Messages['departments'] = {
             messages:
                 'Müşterinin en fazla {count} mesajı, eskiden yeniye. media_type dosyalarda dolu gelir.',
             conversation:
-                'Müşterinin yazdığı numara, görüşmenin yeniden açılıp açılmadığı ve en son ne zaman kapatıldığı.',
+                'Müşterinin yazdığı numara, konuşmanın yeniden açılıp açılmadığı ve en son ne zaman kapatıldığı.',
             contact:
                 'Müşteri: adı, etiketleri, dili, telefon numarası ve seçtiğiniz alanlar. Kişide olmayan alan gönderilmez.',
             previous:
-                'Görüşmenin daha önce bulunduğu en fazla {count} departman, yeniden eskiye.',
+                'Konuşmanın daha önce bulunduğu en fazla {count} departman, yeniden eskiye.',
             departments:
                 'Etkin departmanlarınız. Yanıtınızda bunlardan birini belirtirsiniz.',
             before: 'Yanıtı bu zamandan önce gönderin.',
@@ -195,7 +202,7 @@ const departments: Messages['departments'] = {
         replyHint: {
             direct: '200 durum koduyla bu JSON, en fazla {size} KB.',
             webhook:
-                'Bu JSON’u API anahtarınızla API’ye gönderin. Görüşmenin kimliği olayın içindedir.',
+                'Bu JSON’u API anahtarınızla API’ye gönderin. Konuşmanın kimliği olayın içindedir.',
         },
         exampleAnswer: 'Örnek yanıt',
         answerFields: {
@@ -224,13 +231,13 @@ const departments: Messages['departments'] = {
         wait: 'Yanıt için en uzun bekleme (saniye)',
         failures: 'Bir sorun çıkarsa',
         failureRules: {
-            next: 'Yanıt zamanında gelmezse, hata kodu dönerse, JSON geçersizse ya da departman bilinmiyorsa görüşme sıradaki yönlendirme adımıyla devam eder. Messora yeniden sormaz.',
+            next: 'Yanıt zamanında gelmezse, hata kodu dönerse, JSON geçersizse ya da departman bilinmiyorsa konuşma sıradaki yönlendirme adımıyla devam eder. Messora yeniden sormaz.',
             fallback:
-                'Hiçbir adım departman bulamazsa görüşmeyi varsayılan departman alır.',
+                'Hiçbir adım departman bulamazsa konuşmayı varsayılan departman alır.',
             pause: 'Art arda {count} hatadan sonra yönlendirme servisinizi {minutes} dakika atlar ve departmanları yönetenlere bildirim gönderir. Bilinmeyen departman hata sayılmaz.',
-            late: 'Yanıt zamanında gelmezse görüşme sıradaki yönlendirme adımıyla devam eder. Geç gelen yanıta 409 döner ve hiçbir şey değişmez.',
+            late: 'Yanıt zamanında gelmezse konuşma sıradaki yönlendirme adımıyla devam eder. Geç gelen yanıta 409 döner ve hiçbir şey değişmez.',
             unknown:
-                'Departman bilinmiyorsa API 422 döner. Görüşme beklemeye devam eder, yanıtı düzeltip yeniden gönderebilirsiniz.',
+                'Departman bilinmiyorsa API 422 döner. Konuşma beklemeye devam eder, yanıtı düzeltip yeniden gönderebilirsiniz.',
             reply: 'Otomasyonlar ve yapay zekâ yanıtı departmanı en fazla {seconds} saniye bekler.',
         },
         secret: 'İmza anahtarı',
@@ -252,7 +259,7 @@ const departments: Messages['departments'] = {
         keyHint: 'Örneklerdeki adı MESSORA_API_KEY.',
         openKeys: 'API anahtarlarını aç',
         testHint:
-            'Kayıtlı adrese bir deneme kişisiyle istek gönderir. Hiçbir görüşme değişmez, başarısız deneme servisinizi duraklatmaz.',
+            'Kayıtlı adrese bir deneme kişisiyle istek gönderir. Hiçbir konuşma değişmez, başarısız deneme servisinizi duraklatmaz.',
         testWebhook:
             'Deneme adrese doğrudan sorar ve yanıtı dönen cevaptan okur; olayı göndermez.',
         testDirty:
@@ -266,7 +273,7 @@ const departments: Messages['departments'] = {
         },
         sample: 'Mesaj',
         run: 'Dene',
-        testOk: 'Çalışıyor: görüşme {name} departmanına giderdi.',
+        testOk: 'Çalışıyor: konuşma {name} departmanına giderdi.',
         testFailed: 'Departman seçilemedi',
         duration: '{ms} ms',
         status: 'HTTP {status}',
@@ -307,7 +314,7 @@ const departments: Messages['departments'] = {
         callsHint: 'Son 20 çağrı. Çağrılar 30 gün saklanır.',
         noCalls: 'Henüz çağrı yok',
         noCallsHint:
-            'Denemeler ve gerçek görüşmelerin çağrıları burada görünür.',
+            'Denemeler ve gerçek konuşmaların çağrıları burada görünür.',
         way: 'Yanıt yolu',
         testCall: 'Deneme',
         time: 'Zaman',
@@ -324,7 +331,7 @@ const departments: Messages['departments'] = {
         routing: 'Yönlendiriliyor…',
         readOnly: 'Salt okunur',
         take: 'Üstlen',
-        taken: 'Görüşme artık sizde.',
+        taken: 'Konuşma artık sizde.',
         reasons: {
             sticky: 'Son departmanına döndü',
             number: 'Yazılan numaraya göre',
@@ -360,6 +367,7 @@ const departments: Messages['departments'] = {
         minutes: '{minutes} dk',
         until: 'Dönüş {time}',
         saved: 'Durum güncellendi.',
+        hint: 'Yeni konuşmalar size yalnızca “Müsait” durumundayken otomatik atanır.',
     },
     wizard: {
         steps: {
@@ -380,21 +388,28 @@ const departments: Messages['departments'] = {
         remove: 'Kaldır',
         membersTitle: 'Her departmanda kimler çalışıyor?',
         needsLead: 'Her departmanın bir lideri olmalı.',
-        defaultTitle: 'Hiçbir kural eşleşmezse görüşmeler nereye gitsin?',
-        routingTitle: 'Yeni görüşmeler departmanlarını nasıl bulsun?',
+        defaultTitle: 'Hiçbir kural eşleşmezse konuşmalar nereye gitsin?',
+        routingTitle: 'Yeni konuşmalar departmanlarını nasıl bulsun?',
         reviewTitle: 'Hazır',
         reviewHint:
-            'Bitirince departmanı olmayan açık görüşmeler numara ve etiket kurallarınıza göre, kalanlar varsayılan departmana yerleştirilir. Kapalı görüşmeler olduğu gibi kalır.',
+            'Bitirince departmanı olmayan açık konuşmalar numara ve etiket kurallarınıza göre, kalanlar varsayılan departmana yerleştirilir. Kapalı konuşmalar olduğu gibi kalır.',
         back: 'Geri',
         next: 'İleri',
-        finish: 'Bitir ve açık görüşmeleri yerleştir',
-        placing: 'Açık görüşmeler yerleştiriliyor…',
-        placed: '{placed} görüşme yerleştirildi.',
+        finish: 'Bitir ve açık konuşmaları yerleştir',
+        placing: 'Açık konuşmalar yerleştiriliyor…',
+        placed: '{placed} konuşma yerleştirildi.',
         byReason:
             'Numaraya göre: {number} · etikete göre: {tag} · varsayılan: {default}',
-        pending: '{pending} görüşme arka planda yerleştiriliyor.',
+        pending: '{pending} konuşma arka planda yerleştiriliyor.',
         done: 'Departmanlar açık.',
         openDepartments: 'Departmanları aç',
+        notInIt: 'Bu departmanda değil',
+        missing: {
+            departments:
+                'Her departmana bir ad ve en az iki karakterlik bir kod verin ya da boş olanı kaldırın.',
+            members: 'Devam etmek için her departmana bir lider seçin.',
+            default: 'Devam etmek için varsayılan departmanı seçin.',
+        },
     },
     newHint: 'Üyelerini bir sonraki adımda eklersiniz.',
     noDepartmentsHint:
@@ -410,17 +425,19 @@ const departments: Messages['departments'] = {
         least_busy: 'En az yoğun',
     },
     assignmentHint: {
-        pool: 'Görüşmeler bekler, üyeler alır.',
-        round_robin: 'Her görüşme sıradaki müsait üyeye gider.',
-        least_busy: 'En az açık görüşmesi olan müsait üyeye gider.',
+        pool: 'Konuşmalar bekler, üyeler alır.',
+        round_robin:
+            'Her konuşma sıradaki müsait üyeye gider. “Müsait”, herkesin profil menüsünden kendisinin seçtiği durumdur; kimse müsait değilse konuşmalar ortak havuzda bekler.',
+        least_busy:
+            'En az açık konuşması olan müsait üyeye gider. “Müsait”, herkesin profil menüsünden kendisinin seçtiği durumdur; kimse müsait değilse konuşmalar ortak havuzda bekler.',
     },
     noMembers: 'Henüz üye yok',
-    noMembersHint: 'Üye yoksa buraya gelen görüşmeleri kimse görmez.',
+    noMembersHint: 'Üye yoksa buraya gelen konuşmaları kimse görmez.',
     memberAdded: '{name} eklendi.',
     memberRemoved: '{name} çıkarıldı.',
     removeConfirm: '{name} departmandan çıkarılsın mı?',
     removeConfirmHint:
-        'Departmanın görüşmelerini artık görmez. Sonra yeniden ekleyebilirsiniz.',
+        'Departmanın konuşmalarını artık görmez. Sonra yeniden ekleyebilirsiniz.',
     removeNamed: '{name} üyesini çıkar',
     roleOf: '{name} üyesinin rolü',
     openCount: '{count} açık',
@@ -435,7 +452,7 @@ const departments: Messages['departments'] = {
         title: 'Özet',
         available: 'Şu an müsait',
         availableOf: '{total} üyeden {available}',
-        open: 'Üyelerdeki açık görüşmeler',
+        open: 'Üyelerdeki açık konuşmalar',
         noLimit: 'Sınır yok',
         always: 'Günün her saati',
         change: 'Ayarları değiştir',

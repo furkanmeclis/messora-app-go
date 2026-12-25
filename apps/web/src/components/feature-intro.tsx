@@ -73,7 +73,12 @@ function IntroBody({
     const including = plans ? plansWith(plans, feature, locale) : null;
     // A feature that became a Market extension is installed (or bought,
     // resumed) there; the rest is a plan matter.
-    const lock = lockFor(feature, states);
+    const own = plans?.find((p) => p.current);
+    const lock = lockFor(
+        feature,
+        states,
+        !own || own.features[feature] === true,
+    );
     const Title = headingLevel === 'h1' ? 'h1' : DialogTitle;
     const Desc = headingLevel === 'h1' ? 'p' : DialogDescription;
     return (
@@ -119,7 +124,10 @@ function IntroBody({
                 ))}
             </ul>
             {/* A Market extension the plan includes needs no other plan. */}
-            {!(lock.market && including?.length === 0) && (
+            {!(
+                lock.market &&
+                (including?.length === 0 || own?.features[feature] === true)
+            ) && (
                 <div className="space-y-2">
                     <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                         {t('gates.includedIn')}
@@ -233,7 +241,12 @@ export function FeatureLockedPage({
     children?: React.ReactNode;
 }) {
     const t = useT();
-    const lock = lockFor(feature, states);
+    const own = plans.find((p) => p.current);
+    const lock = lockFor(
+        feature,
+        states,
+        !own || own.features[feature] === true,
+    );
     if (children) {
         return (
             <div className="space-y-6">

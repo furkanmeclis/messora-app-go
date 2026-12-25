@@ -330,19 +330,21 @@ const analytics: Messages['analytics'] = {
     settings: {
         title: 'Kampagnenschutz',
         description:
-            'Laufende Kampagnen automatisch pausieren, wenn die aggregierten Spam- und Qualitätssignale von Meta diese Schwellen überschreiten.',
+            'Pausiert eine laufende Kampagne automatisch, wenn Meta Spam oder sinkende Qualität meldet, damit Ihre Nummer nicht eingeschränkt wird.',
         enabled: 'Laufende Kampagnen schützen',
-        stop131048: 'Bei 131048 (Spam-Ratenlimit) sofort stoppen',
+        stop131048:
+            'Sofort stoppen, wenn Meta das Senden wegen Spam-Meldungen begrenzt (Code 131048)',
         stopRestriction: 'Stoppen, wenn Meta das Konto einschränkt',
-        window: 'Fenster (letzte Sendungen)',
-        minAttempts: 'Mindestanzahl Sendungen, bevor Quoten zählen',
-        ecosystemRate: 'Quote 131049 + 131050 über (%)',
-        optOutRate: 'Abmeldequote über (%)',
+        window: 'Anzahl der zuletzt gesendeten Nachrichten, die geprüft werden',
+        minAttempts: 'Gesendete Nachrichten, bevor die folgenden Quoten zählen',
+        ecosystemRate:
+            'Stoppen, wenn Meta mehr als diesen Anteil als unerwünschte Werbung zurückhält (%, Codes 131049 und 131050)',
+        optOutRate: 'Stoppen, wenn sich mehr als dieser Anteil abmeldet (%)',
         qualityStop: 'Stoppen, wenn die Qualität sinkt auf',
         quality: { red: 'Rot', yellow: 'Gelb oder rot', off: 'Nie' },
         templatePaused:
             'Stoppen, wenn Meta die Vorlage pausiert oder deaktiviert',
-        attribution: 'Zuordnungszeitraum (Tage)',
+        attribution: 'Tage, an denen eine Antwort noch zur Kampagne zählt',
         attributionHint:
             'Antworten und Abmeldungen zählen für die Kampagne, die den Kunden zuletzt erreicht hat, bis die nächste Kampagne ihn erreicht oder so viele Tage vergangen sind.',
         save: 'Speichern',

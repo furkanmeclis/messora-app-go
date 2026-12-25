@@ -28,6 +28,7 @@ const cards: Messages['cards'] = {
         reason: 'Neden: {reason}',
         back: 'Faturalamaya dön',
         notFound: 'Bu ödeme bulunamadı.',
+        again: 'Faturalamaya dönüp yeniden deneyin',
     },
     saved: {
         title: 'Kayıtlı kartlar',

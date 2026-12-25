@@ -19,3 +19,8 @@ export function roleLabel(
     if (isBuiltIn(key)) return t(`settings.security.roles.${key}`);
     return (typeof role === 'string' ? undefined : role.name) || key;
 }
+
+/** What a built-in role may do in one sentence; custom roles have none. */
+export function roleSummary(t: Translate, key: string): string | undefined {
+    return isBuiltIn(key) ? t(`users.roleSummary.${key}`) : undefined;
+}

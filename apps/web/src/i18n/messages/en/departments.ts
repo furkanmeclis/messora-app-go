@@ -63,6 +63,7 @@ const departments = {
             tooManySpans: 'At most 3 spans a day.',
             overlap: 'The spans of a day overlap.',
         },
+        always: 'Around the clock',
     },
     roles: {
         member: 'Member',
@@ -91,6 +92,12 @@ const departments = {
             'Only a department that never held a conversation or ticket can be deleted.',
         deleteConfirm: 'Delete {name} for good?',
         deleted: 'Department deleted.',
+        confirmTo:
+            'Open conversations and tickets move to {target}; whoever has them keeps them. You can restore the department later, but what moved stays there.',
+        confirmEmpty:
+            'You have not chosen where open work goes: this only works when nothing is open here. You can restore the department later.',
+        chooseTarget:
+            'This department still has open work. Choose where it goes in the box next to the button, then archive again.',
     },
     settingsTitle: 'Company settings',
     defaultDepartment: 'Default department',
@@ -357,6 +364,7 @@ const departments = {
         minutes: '{minutes} min',
         until: 'Back at {time}',
         saved: 'Status updated.',
+        hint: 'New conversations are given to you automatically only while you are available.',
     },
     wizard: {
         steps: {
@@ -391,6 +399,13 @@ const departments = {
         pending: '{pending} still being placed in the background.',
         done: 'Departments are on.',
         openDepartments: 'Open departments',
+        notInIt: 'Not in this one',
+        missing: {
+            departments:
+                'Give every department a name and a code of at least two characters, or remove the empty one.',
+            members: 'Choose a lead for every department to go on.',
+            default: 'Choose the default department to go on.',
+        },
     },
     newHint: 'You add its members in the next step.',
     noDepartmentsHint:
@@ -408,9 +423,10 @@ const departments = {
     },
     assignmentHint: {
         pool: 'Conversations wait and members take them.',
-        round_robin: 'Each conversation goes to the next available member.',
+        round_robin:
+            'Each conversation goes to the next available member. “Available” is the status people set in their profile menu; while nobody is available, conversations wait in the shared pool.',
         least_busy:
-            'Goes to the available member with the fewest open conversations.',
+            'Goes to the available member with the fewest open conversations. “Available” is the status people set in their profile menu; while nobody is available, conversations wait in the shared pool.',
     },
     noMembers: 'No members yet',
     noMembersHint:

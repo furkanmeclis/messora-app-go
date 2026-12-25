@@ -82,6 +82,16 @@ const iys: Messages['iys'] = {
         addPhrases: 'Vorgeschlagene türkische Ausdrücke hinzufügen',
         phrasesAdded: 'Ausdrücke zu Ihren Stoppwörtern hinzugefügt',
         openConsent: 'Einwilligungseinstellungen öffnen',
+        testErrors: {
+            not_configured:
+                'Wählen Sie zuerst Ihren İYS-Integrator, geben Sie die Zugangsdaten ein und speichern Sie.',
+            auth: 'Der Integrator hat die Zugangsdaten abgelehnt, der API-Zugang ist aus oder die İYS-Marke ist nicht aktiv.',
+            rate_limited:
+                'Der Integrator meldet zu viele Anfragen; versuchen Sie es in einer Minute erneut.',
+            invalid:
+                'Der Integrator hat die Anfrage abgelehnt; prüfen Sie den İYS-Code und den Markencode.',
+            other: 'Der Integrator ist nicht erreichbar; versuchen Sie es später erneut.',
+        },
     },
     field: {
         api_key: 'API-Schlüssel',

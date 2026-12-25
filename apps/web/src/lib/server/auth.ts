@@ -65,9 +65,9 @@ export function can(me: Me, permission: string): boolean {
     return me.permissions.includes(permission);
 }
 
-/** Like requireMe, but also requires a permission (404 otherwise). */
+/** Like requireMe, but also requires a permission (else a page says so). */
 export async function requirePermission(permission: string): Promise<Me> {
     const me = await requireMe();
-    if (!can(me, permission)) redirect('/');
+    if (!can(me, permission)) redirect('/no-access');
     return me;
 }

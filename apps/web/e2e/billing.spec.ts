@@ -220,7 +220,11 @@ test('a read-only company sees the banner', async ({ page, browser }) => {
     await page.getByRole('option', { name: 'Read-only' }).click();
     await box.locator('#ba-reason').fill('E2E read-only check');
     await box.getByTestId('billing-action-apply').click();
-    await expect(page.getByText('Done.')).toBeVisible();
+    await page
+        .getByRole('alertdialog')
+        .getByRole('button', { name: 'Apply' })
+        .click();
+    await expect(page.getByText('Done.', { exact: true })).toBeVisible();
 
     const tenant = await (await browser.newContext()).newPage();
     await signIn(tenant);

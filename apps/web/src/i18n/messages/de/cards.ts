@@ -33,6 +33,7 @@ const cards: Messages['cards'] = {
         reason: 'Grund: {reason}',
         back: 'Zurück zur Abrechnung',
         notFound: 'Diese Zahlung wurde nicht gefunden.',
+        again: 'Zur Abrechnung und erneut versuchen',
     },
     saved: {
         title: 'Gespeicherte Karten',

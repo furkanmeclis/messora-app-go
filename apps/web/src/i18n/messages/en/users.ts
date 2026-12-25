@@ -35,6 +35,7 @@ const users = {
         email: 'E-mail',
         role: 'Role',
         send: 'Send invitation',
+        another: 'Invite someone else',
     },
     invitation: {
         invitedBy: 'Invited by',
@@ -43,14 +44,17 @@ const users = {
         expired: 'Expired',
         revoke: 'Revoke',
         revokedMany: '{count} invitation revoked.|{count} invitations revoked.',
+        revokeTitle: 'Take the invitation back?',
+        revokeText:
+            'The link sent to {who} stops working at once. You can send a new invitation at any time.',
     },
     invitationRevoked: 'Invitation revoked.',
     roleSummary: {
-        owner: 'Everything, including the theme, billing-level settings and other owners.',
-        admin: 'Runs the workspace: users, channels, settings and every feature.',
+        owner: 'Everything, including the plan, invoices, payment, deleting the company and naming other owners.',
+        admin: 'Runs the workspace: people, numbers, settings and every feature. Can also change the plan and pay invoices.',
         manager:
-            'Runs messaging: contacts, segments, campaigns, automations and the inbox; uses templates but cannot create them.',
-        agent: 'Answers customers in the inbox.',
+            'Runs messaging: contacts, campaigns, automations and the inbox. New templates wait for approval. Sees the plan and invoices but cannot change them.',
+        agent: 'Answers customers in the inbox. Sees no settings, plan or invoices.',
     },
     areas: {
         approvals: 'Approvals',
@@ -81,5 +85,9 @@ const users = {
         users: 'Users',
         webhooks: 'Webhooks',
     },
+    disableTitle: 'Disable {name}?',
+    disableText:
+        'They are signed out everywhere at once and can no longer sign in. Nothing is deleted. Conversations and tickets assigned to them stay with them until you hand them over. You can enable them again at any time.',
+    noAccessTo: 'No access:',
 };
 export default users;

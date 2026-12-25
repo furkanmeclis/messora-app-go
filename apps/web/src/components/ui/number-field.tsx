@@ -48,6 +48,14 @@ function NumberField({
     const current = controlled ? value : inner;
     // While typing, the raw text; otherwise the committed value.
     const [draft, setDraft] = React.useState<string | null>(null);
+    // The value before typing: a number that is not allowed goes back to it
+    // instead of silently becoming another one.
+    const before = React.useRef(current);
+    const typed =
+        draft === null || draft.trim() === ''
+            ? null
+            : Number.parseInt(draft, 10);
+    const invalid = typed !== null && !(typed >= min && typed <= max);
     const text = draft ?? current?.toString() ?? '';
 
     const commit = (v: number | null) => {
@@ -91,21 +99,30 @@ function NumberField({
                 disabled={disabled}
                 required={required}
                 aria-label={ariaLabel}
-                aria-invalid={ariaInvalid}
+                aria-invalid={invalid || ariaInvalid}
+                onFocus={() => {
+                    before.current = current;
+                }}
                 role="spinbutton"
                 aria-valuenow={current ?? undefined}
                 aria-valuemin={min}
                 aria-valuemax={max}
-                onChange={(e) =>
-                    setDraft(e.target.value.replace(/[^\d-]/g, ''))
-                }
-                onBlur={() =>
-                    commit(
-                        text.trim() === ''
-                            ? null
-                            : Number.parseInt(text, 10) || 0,
-                    )
-                }
+                onChange={(e) => {
+                    const text = e.target.value.replace(/[^\d-]/g, '');
+                    setDraft(text);
+                    // A form sees a whole, allowed number while it is
+                    // typed; anything else is settled on leaving the field.
+                    const n = Number.parseInt(text, 10);
+                    if (n >= min && n <= max) {
+                        if (!controlled) setInner(n);
+                        onValueChange?.(n);
+                    }
+                }}
+                onBlur={() => {
+                    if (draft === null) return;
+                    if (invalid) commit(before.current ?? null);
+                    else commit(typed);
+                }}
                 onKeyDown={(e) => {
                     if (e.key === 'ArrowUp') {
                         e.preventDefault();
@@ -113,12 +130,10 @@ function NumberField({
                     } else if (e.key === 'ArrowDown') {
                         e.preventDefault();
                         bump(-step);
-                    } else if (e.key === 'Enter') {
-                        commit(
-                            text.trim() === ''
-                                ? null
-                                : Number.parseInt(text, 10) || 0,
-                        );
+                    } else if (e.key === 'Enter' && draft !== null) {
+                        // Not sent with a number that is not allowed.
+                        if (invalid) e.preventDefault();
+                        else commit(typed);
                     }
                 }}
             />

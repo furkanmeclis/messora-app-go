@@ -135,7 +135,7 @@ test('set up the fake provider, AI and a profile on the number', async ({
     await page.getByLabel('WhatsApp number').click();
     await page.getByRole('option', { name: display, exact: false }).click();
     await page
-        .getByLabel('Instructions (system prompt)')
+        .getByLabel('Instructions', { exact: true })
         .fill('You are the support assistant of Acme.');
     await page.getByTestId('ai-profile-save').click();
     await expect(page).toHaveURL(/\/ai-profiles\/[0-9a-f-]{36}$/);

@@ -68,7 +68,7 @@ const settingsNav: Messages['settingsNav'] = {
         billing: {
             title: 'Abrechnung',
             description:
-                'Abonnement, Zahlungen, Rechnungen und das Nachrichten-Guthaben.',
+                'Abonnement, Proforma-Rechnungen, Zahlungen und Rechnungen.',
         },
         meta: {
             title: 'WhatsApp-Verbindung',
@@ -146,6 +146,6 @@ const settingsNav: Messages['settingsNav'] = {
     unsavedTitle: 'Ohne Speichern verlassen?',
     unsavedBody: 'Änderungen auf dieser Seite sind noch nicht gespeichert.',
     leave: 'Verlassen',
-    stay: 'Bleiben',
+    stay: 'Auf der Seite bleiben',
 };
 export default settingsNav;

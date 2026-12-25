@@ -25,9 +25,12 @@ type Profile = Schemas['AIProfile'];
 export function ProfilesTable({
     profiles,
     canManage,
+    working,
 }: {
     profiles: Profile[];
     canManage: boolean;
+    /** The AI can answer now: switched on for the company and reachable. */
+    working: boolean;
 }) {
     const t = useT();
     const router = useRouter();
@@ -129,12 +132,14 @@ export function ProfilesTable({
                         <Badge
                             variant="outline"
                             className={
-                                p.status === 'active'
+                                p.status === 'active' && working
                                     ? 'border-success/40 bg-success/10 text-success'
                                     : ''
                             }
                         >
-                            {t(`ai.profiles.status.${p.status}`)}
+                            {p.status === 'active' && !working
+                                ? t('ai.profiles.paused')
+                                : t(`ai.profiles.status.${p.status}`)}
                         </Badge>
                     ),
                 },

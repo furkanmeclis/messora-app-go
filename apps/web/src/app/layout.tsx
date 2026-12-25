@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { ErrorReporter } from '@/components/error-reporter';
+import { OfflineSaves } from '@/components/offline-saves';
 import { ServiceWorkerCleanup } from '@/components/service-worker-cleanup';
 import { headers } from 'next/headers';
 import { ThemeProvider } from '@/components/theme-provider';
@@ -53,6 +54,7 @@ export default async function RootLayout({
                     <I18nProvider locale={locale}>
                         <ServiceWorkerCleanup />
                         <ErrorReporter />
+                        <OfflineSaves />
                         <TooltipProvider>{children}</TooltipProvider>
                         <Toaster richColors position="bottom-right" />
                     </I18nProvider>

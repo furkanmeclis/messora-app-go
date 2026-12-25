@@ -16,7 +16,7 @@ const apiKeys: Messages['apiKeys'] = {
     base: {
         title: 'Votre adresse API',
         description:
-            'Chaque espace de travail a sa propre adresse API. Les clés de cet espace de travail ne fonctionnent qu’ici ; à toute autre adresse, elles renvoient 401.',
+            'Envoyez vos requêtes à cette adresse. Une clé n’ouvre que cet espace de travail ; à l’adresse d’une autre entreprise, elle renvoie 401.',
         copy: 'Copier l’URL de base',
         copied: 'URL de base copiée',
         sample: 'Tester une clé',
@@ -126,6 +126,13 @@ const apiKeys: Messages['apiKeys'] = {
         'commerce.read': 'Voir les boutiques et les commandes des clients',
         'tickets.read': 'Voir les tickets',
         'tickets.manage': 'Créer et modifier des tickets',
+        templates: {
+            create: 'Créer des modèles ; sans droits de propriétaire ou d’administrateur, ils attendent une approbation',
+        },
     },
+    revokeOneTitle: 'Révoquer la clé API « {name} » ?',
+    revokeOneText:
+        'Tout programme qui utilise cette clé cesse aussitôt de fonctionner. Cette action est irréversible. Dernière utilisation : {used}.',
+    neverUsed: 'jamais',
 };
 export default apiKeys;

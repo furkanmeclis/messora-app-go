@@ -17,7 +17,7 @@ const nav: Messages['nav'] = {
     channels: 'Kanallar',
     automations: 'Otomasyonlar',
     market: 'Market',
-    users: 'Kullanıcılar',
+    users: 'Ekip',
     partner: 'Müşterilerim',
     apiKeys: 'API anahtarları',
     audit: 'Denetim kaydı',
@@ -40,5 +40,6 @@ const nav: Messages['nav'] = {
     sidebar: 'Menü',
     sidebarHint: 'Panelin sayfaları.',
     userMenu: 'Hesap menüsü: {name}',
+    main: 'Ana menü',
 };
 export default nav;

@@ -11,8 +11,23 @@ type Profile = Schemas['AIProfile'];
 export async function saveProfileAction(
     id: string | null,
     body: Schemas['AIProfileInput'],
+    /** updated_at of the profile the editor was opened with. */
+    seen?: string,
 ): Promise<ActionResult<Profile>> {
     const t = await getT();
+    // The whole profile is written: never over someone else's newer one.
+    if (id && seen) {
+        const now = await runAction(
+            async () => (await api<Profile>(`/ai/profiles/${id}`)).data,
+        );
+        if (!now.ok) return now;
+        if (now.data.updated_at !== seen)
+            return {
+                ok: false,
+                code: 'CHANGED_ELSEWHERE',
+                message: t('ai.profiles.changedElsewhere'),
+            };
+    }
     const r = await runAction(
         async () =>
             (

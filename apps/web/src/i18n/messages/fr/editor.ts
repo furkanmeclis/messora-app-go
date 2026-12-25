@@ -14,7 +14,8 @@ const editor: Messages['editor'] = {
     },
     toolbar: {
         label: 'Mise en forme du texte',
-        focusHint: 'Alt+F10 ouvre la barre de mise en forme.',
+        focusHint:
+            'Tab quitte l’éditeur. Dans une liste, appuyez d’abord sur Échap. Alt+F10 ouvre la barre de mise en forme.',
         bold: 'Gras',
         italic: 'Italique',
         strikethrough: 'Barré',

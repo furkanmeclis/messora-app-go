@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/google/uuid"
@@ -483,7 +484,9 @@ func (h *Handler) ExportContacts(w http.ResponseWriter, r *http.Request, p api.E
 	}
 	_ = out.Write(ExportColumns)
 	var batch []db.Contact
+	total := 0
 	flush := func() error {
+		total += len(batch)
 		ids := make([]uuid.UUID, len(batch))
 		for i, c := range batch {
 			ids[i] = c.ID
@@ -532,7 +535,20 @@ func (h *Handler) ExportContacts(w http.ResponseWriter, r *http.Request, p api.E
 		h.log.ErrorContext(r.Context(), "contact export aborted", "error", err)
 		return
 	}
-	_ = audit.Record(r.Context(), h.svc.q, audit.Entry{Action: "contact.export", EntityType: "contact"})
+	_ = audit.Record(r.Context(), h.svc.q, audit.Entry{Action: "contact.export", EntityType: "contact",
+		// How many people left, and whether a filter chose them (not the
+		// filter itself: it may hold a name or a number).
+		Changes: map[string]any{"contacts": total, "filtered": filtered(r.URL.Query())}})
+}
+
+// filtered reports whether an export was narrowed by anything but its format.
+func filtered(q url.Values) bool {
+	for k, v := range q {
+		if k != "format" && strings.Join(v, "") != "" {
+			return true
+		}
+	}
+	return false
 }
 
 type rowWriter interface {

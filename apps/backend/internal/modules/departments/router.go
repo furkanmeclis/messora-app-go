@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/activity"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
@@ -109,6 +110,9 @@ type RouteInput struct {
 type Decision struct {
 	DepartmentID uuid.UUID
 	Assignee     *uuid.UUID
+	// KeepAssignee leaves the conversation with the member who has it,
+	// available or not (setup: nobody loses their conversations).
+	KeepAssignee bool
 	Note, Reason string
 	Detail       map[string]any
 	// Await is what a waiting method sends (ErrAwaitAnswer) and Wait how
@@ -586,9 +590,11 @@ func (r *Router) place(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conve
 	if preferred == nil {
 		preferred = c.AssigneeID
 	}
-	who, err := r.s.AutoAssign(ctx, tx, q, placed, dept, preferred)
-	if err != nil {
-		return c, err
+	who := c.AssigneeID
+	if !d.KeepAssignee {
+		if who, err = r.s.AutoAssign(ctx, tx, q, placed, dept, preferred); err != nil {
+			return c, err
+		}
 	}
 	switch {
 	case who != nil && (c.AssigneeID == nil || *c.AssigneeID != *who):
@@ -598,6 +604,12 @@ func (r *Router) place(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conve
 	case who == nil && c.AssigneeID != nil:
 		// The last assignee cannot take it now: back to the pool.
 		if placed, err = q.SetConversationAssignee(ctx, db.SetConversationAssigneeParams{ID: c.ID, AssigneeID: nil}); err != nil {
+			return c, err
+		}
+		if _, err := q.InsertConversationEvent(ctx, db.InsertConversationEventParams{ConversationID: c.ID, Kind: "unassigned", ActorType: "system"}); err != nil {
+			return c, err
+		}
+		if _, err := activity.Record(ctx, tx, q, c.ID, activity.AssigneeChanged, activity.Actor{Type: "system"}, activity.Data{}); err != nil {
 			return c, err
 		}
 	}

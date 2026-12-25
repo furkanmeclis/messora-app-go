@@ -216,9 +216,10 @@ WHERE i.token_hash = @token_hash AND i.accepted_at IS NULL AND i.revoked_at IS N
 UPDATE user_invitations SET accepted_at = now()
 WHERE id = @id AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now();
 
--- name: RevokeInvitation :execrows
+-- name: RevokeInvitation :one
 UPDATE user_invitations SET revoked_at = now()
-WHERE id = @id AND accepted_at IS NULL AND revoked_at IS NULL;
+WHERE id = @id AND accepted_at IS NULL AND revoked_at IS NULL
+RETURNING email;
 
 -- ── Password reset ──────────────────────────────────────────────────────────
 

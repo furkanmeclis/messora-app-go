@@ -114,7 +114,8 @@ const errors: Messages['errors'] = {
     DRAFT_DECIDED: 'Bu taslak için zaten karar verildi.',
     AI_DISABLED:
         'Yapay zekâ firma genelinde kapalı. Ayarlar → Yapay zekâ bölümünden açın.',
-    AI_NOT_CONFIGURED: 'Yapay zekâ ayarlanmamış: {detail}',
+    AI_NOT_CONFIGURED:
+        'Messora AI şu anda yanıt veremiyor. Daha sonra yeniden deneyin; sürerse desteğe yazın.',
     AI_RATE_LIMITED:
         'Yapay zekâ sağlayıcısı istekleri sınırlıyor. Biraz sonra tekrar deneyin.',
     AI_QUOTA_EXCEEDED:
@@ -387,9 +388,9 @@ const errors: Messages['errors'] = {
         'Bu konuşmayı okuyabilirsiniz ama üzerinde işlem yapamazsınız: başka bir departmana aktarıldı.',
     ROUTING_NOT_PENDING: 'Konuşma artık yönlendirme beklemiyor.',
     DEPARTMENTS_MODE_OFF: 'Önce departman kurulumunu tamamlayın.',
-    CONVERSATION_TAKEN: 'Bu görüşmeyi başka biri aldı.',
+    CONVERSATION_TAKEN: 'Bu konuşmayı başka biri aldı.',
     DEPARTMENT_IN_USE:
-        'Departman görüşme ya da talep barındırdı; bunun yerine arşivleyin.',
+        'Departman konuşma ya da talep barındırdı; bunun yerine arşivleyin.',
     IYS_EXTENSION_REQUIRED:
         'Türkiye (+90) numaralarına pazarlama şablonu için İYS eklentisi ya da kayıtlı pazarlama izni gerekir. İYS’yi (ücretsiz) kurun ya da yalnızca izin verenlere gönderin.',
     KNOWLEDGE_READING: 'Bu kaynak zaten okunuyor.',

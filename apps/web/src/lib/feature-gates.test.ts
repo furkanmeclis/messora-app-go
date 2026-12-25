@@ -61,6 +61,17 @@ test('lockFor sends a moved feature to the Market by its state', () => {
     assert.equal(lockFor('mcp_server', { mcp: 'paused' }).href, '/market/mcp');
 });
 
+test('lockFor does not say "install" for a feature the plan lacks', () => {
+    assert.equal(
+        lockFor('mcp_server', {}, false).text,
+        'gates.market.not_entitled',
+    );
+    assert.equal(
+        lockFor('mcp_server', {}, true).text,
+        'gates.market.not_installed',
+    );
+});
+
 test('lockFor keeps the plan page for features that stay in plans', () => {
     for (const f of ['custom_smtp', 'custom_domain'] as const)
         assert.deepEqual(lockFor(f, { 'public-api': 'paused' }), {

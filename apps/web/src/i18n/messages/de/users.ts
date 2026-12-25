@@ -37,6 +37,7 @@ const users: Messages['users'] = {
         email: 'E-Mail',
         role: 'Rolle',
         send: 'Einladung senden',
+        another: 'Weitere Person einladen',
     },
     invitation: {
         invitedBy: 'Eingeladen von',
@@ -46,14 +47,17 @@ const users: Messages['users'] = {
         revoke: 'Widerrufen',
         revokedMany:
             '{count} Einladung widerrufen.|{count} Einladungen widerrufen.',
+        revokeTitle: 'Einladung zurückziehen?',
+        revokeText:
+            'Der an {who} gesendete Link gilt ab sofort nicht mehr. Sie können jederzeit neu einladen.',
     },
     invitationRevoked: 'Einladung widerrufen.',
     roleSummary: {
-        owner: 'Alles, einschließlich Design, abrechnungsrelevanter Einstellungen und weiterer Inhaber.',
-        admin: 'Leitet den Workspace: Benutzer, Kanäle, Einstellungen und alle Funktionen.',
+        owner: 'Alles, auch Tarif, Rechnungen, Zahlung, das Löschen der Firma und weitere Inhaber.',
+        admin: 'Leitet den Arbeitsbereich: Personen, Nummern, Einstellungen und alle Funktionen. Kann auch den Tarif ändern und Rechnungen bezahlen.',
         manager:
-            'Leitet das Messaging: Kontakte, Segmente, Kampagnen, Automatisierungen und den Posteingang; nutzt Vorlagen, kann aber keine erstellen.',
-        agent: 'Beantwortet Kundenanfragen im Posteingang.',
+            'Leitet die Kommunikation: Kontakte, Kampagnen, Automatisierungen und Posteingang. Neue Vorlagen warten auf Freigabe. Sieht Tarif und Rechnungen, kann sie aber nicht ändern.',
+        agent: 'Beantwortet Kundennachrichten im Posteingang. Sieht keine Einstellungen, keinen Tarif und keine Rechnungen.',
     },
     areas: {
         approvals: 'Freigaben',
@@ -84,5 +88,9 @@ const users: Messages['users'] = {
         users: 'Benutzer',
         webhooks: 'Webhooks',
     },
+    disableTitle: '{name} deaktivieren?',
+    disableText:
+        'Die Person wird sofort überall abgemeldet und kann sich nicht mehr anmelden. Es wird nichts gelöscht. Zugewiesene Unterhaltungen und Tickets bleiben bei ihr, bis Sie sie übergeben. Sie können die Person jederzeit wieder aktivieren.',
+    noAccessTo: 'Kein Zugriff:',
 };
 export default users;

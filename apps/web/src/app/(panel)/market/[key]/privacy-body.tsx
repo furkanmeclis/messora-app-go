@@ -27,14 +27,19 @@ export async function PrivacyBody({
                         {p.flows.map((f) => (
                             <li key={f.id}>
                                 {f.purpose}{' '}
-                                <span className="text-muted-foreground">
-                                    ({f.data.join(', ')}
-                                    {f.destination ? ` → ${f.destination}` : ''}
-                                    {f.optional
-                                        ? `, ${t('market.privacy.optional')}`
-                                        : ''}
-                                    )
-                                </span>
+                                {(f.destination || f.optional) && (
+                                    <span className="text-muted-foreground">
+                                        (
+                                        {[
+                                            f.destination,
+                                            f.optional &&
+                                                t('market.privacy.optional'),
+                                        ]
+                                            .filter(Boolean)
+                                            .join(', ')}
+                                        )
+                                    </span>
+                                )}
                             </li>
                         ))}
                     </ul>

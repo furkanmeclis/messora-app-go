@@ -188,7 +188,8 @@ const errors: Messages['errors'] = {
     DRAFT_DECIDED: 'Quelqu’un a déjà pris une décision sur ce brouillon.',
     AI_DISABLED:
         'L’IA est désactivée pour l’entreprise. Activez-la dans Paramètres → IA.',
-    AI_NOT_CONFIGURED: 'L’IA n’est pas configurée : {detail}',
+    AI_NOT_CONFIGURED:
+        'Messora AI ne peut pas répondre pour le moment. Réessayez plus tard ; si cela persiste, écrivez au support.',
     AI_RATE_LIMITED:
         'Le fournisseur d’IA limite le nombre de requêtes. Réessayez dans un instant.',
     AI_QUOTA_EXCEEDED:

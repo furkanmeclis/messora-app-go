@@ -372,7 +372,7 @@ const platform = {
         forceReset: 'Require a new password',
         forceResetTitle: 'Require a new password?',
         forceResetBody:
-            'Every session ends and a reset link goes to the person. Sign-in works again after a new password is set.',
+            'Every session ends and a reset link goes to the person. Sign-in works again after a new password is set. Two-step sign-in stays on: this does not help someone who lost their authenticator device.',
         done: 'Done.',
     },
     support: {

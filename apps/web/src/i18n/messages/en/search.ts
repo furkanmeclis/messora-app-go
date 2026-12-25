@@ -27,6 +27,7 @@ const search = {
         actions: 'Quick actions',
         pages: 'Pages',
         settings: 'Settings',
+        assistant: 'AI assistant',
     },
     quick: {
         askAssistant: 'Ask the assistant: “{q}”',
@@ -60,6 +61,8 @@ const search = {
                 'data request export anonymize delete erase personal data gdpr kvkk download privacy',
             referrals:
                 'referral invite code link reward recommend friend programme',
+            billing:
+                'subscription cancel unsubscribe invoice card payment renew upgrade credits price',
         },
     },
     context: {
@@ -82,7 +85,7 @@ const search = {
         inactive: 'Inactive',
         installed: 'Installed',
     },
-    locked: 'Not in your plan',
+    locked: 'Not active yet',
     copied: 'Copied',
     loading: 'Searching…',
     error: 'Search is unavailable right now. Pages and actions still work.',

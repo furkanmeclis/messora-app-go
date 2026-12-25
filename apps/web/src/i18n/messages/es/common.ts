@@ -92,5 +92,21 @@ const common: Messages['common'] = {
     appDescription: 'Plataforma de WhatsApp Business Cloud API',
     previousMonth: 'Mes anterior',
     nextMonth: 'Mes siguiente',
+    offline: {
+        title: 'Sin conexión',
+        body: 'No se ha perdido nada. Deje la página abierta: el cambio se guardará cuando vuelva la conexión.',
+    },
+    skipToContent: 'Ir al contenido',
+    download: 'Descargar',
+    noAccess: {
+        title: 'Su rol no incluye esta página',
+        description:
+            'Si la necesita para su trabajo, pídasela a un propietario o administrador de su empresa.',
+    },
+    signedOut: {
+        title: 'Su sesión se ha cerrado',
+        body: 'No se ha perdido nada. Deje abierta esta página e inicie sesión de nuevo en otra pestaña; su cambio se guardará entonces.',
+        action: 'Iniciar sesión',
+    },
 };
 export default common;

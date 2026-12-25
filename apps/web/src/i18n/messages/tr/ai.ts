@@ -16,13 +16,14 @@ const ai: Messages['ai'] = {
     /** Messora's own AI: no provider or model name is ever shown. */
     system: {
         name: 'Messora AI',
-        unavailable: 'Messora AI şu anda kullanılamıyor.',
+        unavailable:
+            'Messora AI’a şu anda ulaşılamıyor; bu sürede AI yanıtı gönderilmez, konuşmalar ekibinize kalır. Ayarlarınız korunur. Uzun sürerse desteğe yazın.',
     },
     settings: {
         title: 'Firma yapay zekâ ayarları',
         description:
-            'Yapay zekâ kapalıyken hiçbir yerde AI işi çalışmaz: yanıt, öneri veya otomasyon adımı yok.',
-        enabled: 'Yapay zekâ açık',
+            'Yapay zekâ kapalıyken hiçbir yerde çalışmaz: yanıt, öneri veya otomasyon adımı yok.',
+        enabled: 'Yapay zekâyı kullan',
         enabledHintSystem:
             'Kurulum gerekmez: Messora AI kullanılır, ücreti yapay zekâ kredisinden düşer.',
         disclosure: 'Yapay zekâ bilgilendirmesi',
@@ -101,6 +102,7 @@ const ai: Messages['ai'] = {
             route: 'Yönlendirme',
         },
         empty: 'Bu dönemde AI isteği yok.',
+        perReply: 'Bu dönemde harcanan, yanıt başına yaklaşık {credits}',
     },
     /** Used by the platform admin panel. */
     providers: {
@@ -189,7 +191,7 @@ const ai: Messages['ai'] = {
         new: 'Yeni profil',
         empty: 'Henüz yapay zekâ profili yok',
         emptyHint:
-            'Profil yapay zekâyı bir numaraya bağlar. Önce Ayarlar → Yapay zekâ bölümünden açın.',
+            'Profil, yapay zekânın bir WhatsApp numarasında nasıl yanıt vereceğini belirler: işletmeniz, üslubu ve ne zaman bir insana devredeceği.',
         columns: {
             name: 'Profil',
             number: 'Numara',
@@ -210,7 +212,7 @@ const ai: Messages['ai'] = {
         name: 'Profil adı',
         number: 'WhatsApp numarası',
         numberHint: 'Her numaranın en fazla bir profili olur.',
-        systemPrompt: 'Talimatlar (sistem promptu)',
+        systemPrompt: 'Talimatlar',
         systemPromptHint:
             'Yapay zekânın kim olduğu, işletme hakkında bildikleri, üslubu. Platform kuralları (devir, bilgilendirme, bilgi toplama) otomatik eklenir.',
         tokens: '≈ {count} token',
@@ -222,12 +224,11 @@ const ai: Messages['ai'] = {
         onRequest: 'Müşteri bir insan istediğinde',
         onRequestLocked:
             'Her zaman açık. Meta’nın İş Mesajlaşma Politikası bir insana hızlı ve açık bir yol zorunlu kılar.',
-        onLowConfidence: 'Güven şunun altındaysa',
+        onLowConfidence: 'Yapay zekâ bundan daha az eminse (%)',
         onLowConfidenceOff: 'Kapalı',
         onNoAnswer: 'Yapay zekâ yanıt veremediğinde',
-        criticalIntents: 'Bu niyetleri her zaman devret',
-        criticalIntentsHint:
-            'Küçük harf ve alt çizgiyle, virgülle ayrılmış (complaint, refund_request).',
+        criticalIntents: 'Her zaman bir insana devredilecek konular',
+        criticalIntentsHint: 'Virgülle ayırın; örneğin: şikayet, para iadesi.',
         onHumanTakeover: 'Bir temsilci devraldığında',
         onHumanTakeoverHint:
             'Temsilci yanıtladığında, devraldığında ya da devir olduğunda AI ne yapar.',
@@ -297,6 +298,12 @@ const ai: Messages['ai'] = {
         deleteBody: 'Numara artık yapay zekâ yanıtı almaz.',
         deleted: 'Profil silindi.',
         saveFirst: 'Denemek için önce profili kaydedin.',
+        promptEmpty:
+            'Talimat yazmazsanız yapay zekâ işletmenizi tanımaz: çalışma saatlerini, fiyatları, teslimat ve iade koşullarını yazın.',
+        locked: 'AI ajanları eklentisi etkin değil; bu profiller şu anda çalışmıyor. Profiller saklanır, eklenti kurulunca yeniden çalışır.',
+        changedElsewhere:
+            'Bu profil, siz açtıktan sonra başka bir yerde değiştirildi. Saklamak istediklerinizi kopyalayın, sayfayı yenileyip tekrar deneyin.',
+        paused: 'Şu anda yanıtlamıyor',
     },
     test: {
         title: 'Test konsolu',

@@ -211,5 +211,7 @@
     }
     html {
         @apply font-sans;
+        /* What the keyboard reaches must not stop under the top bar. */
+        scroll-padding-top: 5rem;
     }
 }

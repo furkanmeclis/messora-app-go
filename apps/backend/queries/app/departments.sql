@@ -125,6 +125,14 @@ SELECT EXISTS (SELECT 1 FROM department_members WHERE department_id = @departmen
 -- name: IsDepartmentMember :one
 SELECT EXISTS (SELECT 1 FROM department_members WHERE department_id = @department_id AND user_id = @user_id)::bool;
 
+-- name: PreferredDepartmentOfMember :one
+-- An active department of a member: the given one if it is theirs, else
+-- the one they joined first.
+SELECT d.id FROM department_members m JOIN departments d ON d.id = m.department_id
+WHERE m.user_id = @user_id AND d.status = 'active'
+ORDER BY (d.id = @preferred_id) DESC, m.created_at, d.id
+LIMIT 1;
+
 -- name: UserIsAnyLead :one
 SELECT EXISTS (
     SELECT 1 FROM department_members m JOIN departments d ON d.id = m.department_id

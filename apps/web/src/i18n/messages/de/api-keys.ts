@@ -17,7 +17,7 @@ const apiKeys: Messages['apiKeys'] = {
     base: {
         title: 'Ihre API-Adresse',
         description:
-            'Jeder Workspace hat eine eigene API-Adresse. Schlüssel dieses Workspace funktionieren nur hier; an jeder anderen Adresse antworten sie mit 401.',
+            'Senden Sie Ihre Anfragen an diese Adresse. Ein Schlüssel öffnet nur diesen Arbeitsbereich; an der Adresse einer anderen Firma erhalten Sie 401.',
         copy: 'Basis-URL kopieren',
         copied: 'Basis-URL kopiert',
         sample: 'Schlüssel testen',
@@ -128,6 +128,13 @@ const apiKeys: Messages['apiKeys'] = {
         'commerce.read': 'Shops und Bestellungen der Kunden ansehen',
         'tickets.read': 'Tickets ansehen',
         'tickets.manage': 'Tickets erstellen und ändern',
+        templates: {
+            create: 'Vorlagen erstellen; ohne Inhaber- oder Adminrechte warten sie auf Freigabe',
+        },
     },
+    revokeOneTitle: 'Den API-Schlüssel „{name}“ widerrufen?',
+    revokeOneText:
+        'Jedes Programm, das diesen Schlüssel nutzt, funktioniert sofort nicht mehr. Das lässt sich nicht rückgängig machen. Zuletzt verwendet: {used}.',
+    neverUsed: 'nie',
 };
 export default apiKeys;

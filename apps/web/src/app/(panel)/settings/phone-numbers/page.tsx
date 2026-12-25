@@ -24,7 +24,7 @@ import { SendCapacity } from './send-capacity';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
-    return { title: t('channels.title') };
+    return { title: t('settingsNav.items.phone-numbers') };
 }
 
 export default async function ChannelsPage() {
@@ -67,7 +67,7 @@ export default async function ChannelsPage() {
     return (
         <>
             <PageHeading
-                title={t('channels.title')}
+                title={t('settingsNav.items.phone-numbers')}
                 description={t('channels.description')}
                 actions={
                     manage ? (

@@ -95,6 +95,10 @@ test('a company is opened, visited through support access, suspended and restore
     await page.getByTestId('tenant-plan-select').click();
     await page.getByRole('option', { name: 'Enterprise', exact: true }).click();
     await page.getByTestId('tenant-plan-save').click();
+    await page
+        .getByRole('alertdialog')
+        .getByRole('button', { name: 'Save plan' })
+        .click();
     await expect(page.getByText('Plan saved.')).toBeVisible();
     await page.getByTestId('company-tab-settings').click();
     await page.waitForURL(/tab=settings/);

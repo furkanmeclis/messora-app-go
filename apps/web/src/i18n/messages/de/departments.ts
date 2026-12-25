@@ -65,6 +65,7 @@ const departments: Messages['departments'] = {
             tooManySpans: 'Höchstens 3 Zeiträume pro Tag.',
             overlap: 'Die Zeiträume eines Tages überschneiden sich.',
         },
+        always: 'Rund um die Uhr',
     },
     roles: {
         member: 'Mitglied',
@@ -93,6 +94,12 @@ const departments: Messages['departments'] = {
             'Nur eine Abteilung, die nie ein Gespräch oder Ticket hatte, kann gelöscht werden.',
         deleteConfirm: '{name} endgültig löschen?',
         deleted: 'Abteilung gelöscht.',
+        confirmTo:
+            'Offene Unterhaltungen und Tickets gehen an {target}; die Zuständigen bleiben. Sie können die Abteilung später wiederherstellen, Verschobenes bleibt am neuen Ort.',
+        confirmEmpty:
+            'Sie haben kein Ziel für offene Arbeit gewählt: Das geht nur, wenn hier nichts offen ist. Sie können die Abteilung später wiederherstellen.',
+        chooseTarget:
+            'Diese Abteilung hat noch offene Arbeit. Wählen Sie im Feld neben der Schaltfläche ein Ziel und archivieren Sie erneut.',
     },
     settingsTitle: 'Unternehmenseinstellungen',
     defaultDepartment: 'Standardabteilung',
@@ -362,6 +369,7 @@ const departments: Messages['departments'] = {
         minutes: '{minutes} Min.',
         until: 'Zurück um {time}',
         saved: 'Status aktualisiert.',
+        hint: 'Neue Unterhaltungen werden Ihnen nur automatisch zugewiesen, solange Sie verfügbar sind.',
     },
     wizard: {
         steps: {
@@ -397,6 +405,14 @@ const departments: Messages['departments'] = {
         pending: '{pending} werden im Hintergrund noch zugeordnet.',
         done: 'Abteilungen sind aktiv.',
         openDepartments: 'Abteilungen öffnen',
+        notInIt: 'Nicht dabei',
+        missing: {
+            departments:
+                'Geben Sie jeder Abteilung einen Namen und einen Code mit mindestens zwei Zeichen oder entfernen Sie die leere.',
+            members:
+                'Wählen Sie für jede Abteilung eine Leitung, um fortzufahren.',
+            default: 'Wählen Sie die Standardabteilung, um fortzufahren.',
+        },
     },
     newHint: 'Die Mitglieder fügen Sie im nächsten Schritt hinzu.',
     noDepartmentsHint:
@@ -414,9 +430,10 @@ const departments: Messages['departments'] = {
     },
     assignmentHint: {
         pool: 'Gespräche warten, bis Mitglieder sie übernehmen.',
-        round_robin: 'Jedes Gespräch geht an das nächste verfügbare Mitglied.',
+        round_robin:
+            'Jede Unterhaltung geht an das nächste verfügbare Mitglied. „Verfügbar“ stellt jede Person im Profilmenü ein; ist niemand verfügbar, warten Unterhaltungen im gemeinsamen Pool.',
         least_busy:
-            'Geht an das verfügbare Mitglied mit den wenigsten offenen Gesprächen.',
+            'Geht an das verfügbare Mitglied mit den wenigsten offenen Unterhaltungen. „Verfügbar“ stellt jede Person im Profilmenü ein; ist niemand verfügbar, warten Unterhaltungen im gemeinsamen Pool.',
     },
     noMembers: 'Noch keine Mitglieder',
     noMembersHint:

@@ -102,7 +102,7 @@ test('channels: the connect form validates input and shows why Meta refused', as
     await signIn(page);
     await page.goto('/channels');
     await expect(
-        page.getByRole('heading', { name: 'Channels', level: 1 }),
+        page.getByRole('heading', { name: 'Numbers', level: 1 }),
     ).toBeVisible();
     if (count('SELECT count(*) FROM whatsapp_accounts') === 0) {
         await expect(

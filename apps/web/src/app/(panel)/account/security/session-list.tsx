@@ -112,7 +112,12 @@ export function SessionList({ sessions }: { sessions: SessionInfo[] }) {
                             if (
                                 !(await ask({
                                     destructive: true,
-                                    title: t('account.sessions.signOutOthers'),
+                                    title: t(
+                                        'account.sessions.signOutOthersTitle',
+                                    ),
+                                    description: t(
+                                        'account.sessions.signOutOthersText',
+                                    ),
                                     confirmLabel: t(
                                         'account.sessions.signOutOthers',
                                     ),

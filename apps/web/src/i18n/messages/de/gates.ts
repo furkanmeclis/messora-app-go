@@ -15,7 +15,7 @@ const gates: Messages['gates'] = {
         not_installed:
             'Dieses Modul ist eine Market-Erweiterung. Ihr Tarif kann sie nutzen: Installieren Sie sie im Market.',
         not_entitled:
-            'Dieses Modul ist eine Market-Erweiterung, die Ihr Tarif nicht enthält. Sie erhalten sie im Market.',
+            'Ihr Tarif enthält dieses Modul nicht. Im Market sehen Sie, wie Sie es bekommen.',
         paused: 'Die Market-Erweiterung dieses Moduls ist pausiert. Setzen Sie sie im Market fort, um sie wieder zu nutzen.',
         requires_inactive:
             'Die Market-Erweiterung dieses Moduls benötigt eine andere Erweiterung, die nicht aktiv ist. Prüfen Sie sie im Market.',

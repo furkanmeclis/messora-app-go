@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import type { MessageKey } from '@/i18n/translate';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { notify } from '@/components/notify';
@@ -25,6 +26,7 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { useUnsaved } from '@/components/unsaved-guard';
 import { useT } from '@/i18n/client';
 import {
     canFinish,
@@ -114,6 +116,7 @@ export function SetupWizard({
     const [result, setResult] = useState<
         Schemas['DepartmentSetupResult'] | null
     >(null);
+    useUnsaved(step !== 'ai' && !result);
     const [pending, setPending] = useState<number | null>(null);
 
     useEffect(() => {
@@ -126,6 +129,19 @@ export function SetupWizard({
     }, [result, pending]);
 
     const index = STEPS.indexOf(step);
+    // A new question takes the focus, so it is read out and the keyboard
+    // goes on from there.
+    const question = useRef<HTMLDivElement>(null);
+    const first = useRef(true);
+    useEffect(() => {
+        if (first.current) {
+            first.current = false;
+            return;
+        }
+        question.current?.focus();
+    }, [step, result]);
+    // The only department is the default without asking.
+    const chosenDefault = rows.length === 1 ? rows[0]!.key : defaultKey;
     const update = (key: string, patch: Partial<Row>) =>
         setRows((rs) =>
             rs.map((r) => (r.key === key ? { ...r, ...patch } : r)),
@@ -160,9 +176,12 @@ export function SetupWizard({
             case 'members':
                 return rows.every((r) => r.leads.length > 0);
             case 'default':
-                return rows.some((r) => r.key === defaultKey);
+                return rows.some((r) => r.key === chosenDefault);
             case 'review':
-                return canFinish({ departments: rows, defaultKey });
+                return canFinish({
+                    departments: rows,
+                    defaultKey: chosenDefault,
+                });
             default:
                 return true;
         }
@@ -207,7 +226,7 @@ export function SetupWizard({
                 )
                     return;
             }
-            const def = saved.find((r) => r.key === defaultKey);
+            const def = saved.find((r) => r.key === chosenDefault);
             if (!def?.id) return;
             const d = await setDefaultAction(def.id);
             if (!d.ok) {
@@ -236,7 +255,12 @@ export function SetupWizard({
 
     if (result) {
         return (
-            <Card className="max-w-2xl" data-testid="departments-setup-done">
+            <Card
+                ref={question}
+                tabIndex={-1}
+                className="max-w-2xl outline-none"
+                data-testid="departments-setup-done"
+            >
                 <CardHeader>
                     <CardTitle>{t('departments.wizard.done')}</CardTitle>
                     <CardDescription>
@@ -285,7 +309,13 @@ export function SetupWizard({
                 ))}
             </ol>
             <Card>
-                <CardContent className="space-y-4 pt-6">
+                <CardContent
+                    ref={question}
+                    tabIndex={-1}
+                    role="group"
+                    aria-label={t(`departments.wizard.steps.${step}`)}
+                    className="space-y-4 outline-none"
+                >
                     {step === 'ai' && (
                         <>
                             <h2 className="font-medium">
@@ -336,6 +366,7 @@ export function SetupWizard({
                                     <label className="grid gap-1 text-xs text-muted-foreground">
                                         {t('departments.fields.name')}
                                         <Input
+                                            className="text-foreground"
                                             value={r.name}
                                             maxLength={80}
                                             onChange={(e) =>
@@ -356,6 +387,7 @@ export function SetupWizard({
                                     <label className="grid gap-1 text-xs text-muted-foreground">
                                         {t('departments.fields.code')}
                                         <Input
+                                            className="text-foreground"
                                             value={r.code}
                                             maxLength={32}
                                             disabled={!!r.id}
@@ -372,6 +404,7 @@ export function SetupWizard({
                                     <label className="grid gap-1 text-xs text-muted-foreground sm:col-span-2">
                                         {t('departments.fields.description')}
                                         <Textarea
+                                            className="text-foreground"
                                             value={r.description ?? ''}
                                             maxLength={500}
                                             rows={2}
@@ -447,7 +480,7 @@ export function SetupWizard({
                                             {r.name}
                                         </span>
                                         {r.leads.length === 0 && (
-                                            <span className="text-xs text-destructive">
+                                            <span className="text-xs text-muted-foreground">
                                                 {t(
                                                     'departments.wizard.needsLead',
                                                 )}
@@ -458,7 +491,7 @@ export function SetupWizard({
                                         {users.map((u) => (
                                             <li
                                                 key={u.id}
-                                                className="flex items-center justify-between gap-2 text-sm"
+                                                className="flex items-center justify-between gap-3 text-sm"
                                             >
                                                 <span className="truncate">
                                                     {u.name}
@@ -477,7 +510,8 @@ export function SetupWizard({
                                                     }
                                                 >
                                                     <SelectTrigger
-                                                        className="w-32"
+                                                        aria-label={`${u.name}: ${r.name}`}
+                                                        className="w-48"
                                                         size="sm"
                                                     >
                                                         <SelectValue />
@@ -485,7 +519,7 @@ export function SetupWizard({
                                                     <SelectContent>
                                                         <SelectItem value="none">
                                                             {t(
-                                                                'departments.routing.none',
+                                                                'departments.wizard.notInIt',
                                                             )}
                                                         </SelectItem>
                                                         <SelectItem value="member">
@@ -513,7 +547,7 @@ export function SetupWizard({
                                 {t('departments.wizard.defaultTitle')}
                             </h2>
                             <RadioCards
-                                value={defaultKey ?? ''}
+                                value={chosenDefault ?? ''}
                                 onValueChange={setDefaultKey}
                             >
                                 {rows.map((r) => (
@@ -577,9 +611,7 @@ export function SetupWizard({
                                         <Button
                                             variant="ghost"
                                             size="icon"
-                                            aria-label={t(
-                                                'departments.routing.up',
-                                            )}
+                                            aria-label={`${t('departments.routing.up')}: ${t(`departments.routing.methods.${m.method as Method}`)}`}
                                             disabled={i === 0}
                                             onClick={() =>
                                                 setMethods((ms) =>
@@ -592,9 +624,7 @@ export function SetupWizard({
                                         <Button
                                             variant="ghost"
                                             size="icon"
-                                            aria-label={t(
-                                                'departments.routing.down',
-                                            )}
+                                            aria-label={`${t('departments.routing.down')}: ${t(`departments.routing.methods.${m.method as Method}`)}`}
                                             disabled={i === methods.length - 1}
                                             onClick={() =>
                                                 setMethods((ms) =>
@@ -629,7 +659,7 @@ export function SetupWizard({
                                         <span className="text-muted-foreground">
                                             @{r.code}
                                         </span>{' '}
-                                        {r.key === defaultKey && (
+                                        {r.key === chosenDefault && (
                                             <Badge variant="secondary">
                                                 {t('departments.isDefault')}
                                             </Badge>
@@ -644,10 +674,47 @@ export function SetupWizard({
                                     </li>
                                 ))}
                             </ul>
+                            <dl className="space-y-2 border-t pt-3 text-sm">
+                                <div>
+                                    <dt className="text-muted-foreground">
+                                        {t('departments.wizard.aiTitle')}
+                                    </dt>
+                                    <dd>
+                                        {t(
+                                            aiReply === 'on'
+                                                ? 'departments.wizard.aiOn'
+                                                : 'departments.wizard.aiOff',
+                                        )}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-muted-foreground">
+                                        {t('departments.wizard.routingTitle')}
+                                    </dt>
+                                    <dd>
+                                        {methods
+                                            .filter((m) => m.enabled)
+                                            .map((m) =>
+                                                t(
+                                                    `departments.routing.methods.${m.method as Method}`,
+                                                ),
+                                            )
+                                            .join(' → ') || '—'}
+                                    </dd>
+                                </div>
+                            </dl>
                         </>
                     )}
                 </CardContent>
             </Card>
+            {!stepValid(step) && step !== 'review' && (
+                <p
+                    className="text-right text-sm text-muted-foreground"
+                    role="status"
+                >
+                    {t(`departments.wizard.missing.${step}` as MessageKey)}
+                </p>
+            )}
             <div className="flex justify-between gap-2">
                 <Button
                     variant="outline"

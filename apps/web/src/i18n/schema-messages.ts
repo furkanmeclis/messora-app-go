@@ -79,6 +79,11 @@ const REASONS: [string, string, string][] = [
         'The format is not valid.',
         'Biçim geçerli değil.',
     ],
+    [
+        'value doesn\'t match any schema from "%s"',
+        'This value is not valid.',
+        'Bu değer geçerli değil.',
+    ],
     ['value must be an integer', 'Enter a whole number.', 'Tam sayı girin.'],
     ['value must be a number', 'Enter a number.', 'Sayı girin.'],
     [

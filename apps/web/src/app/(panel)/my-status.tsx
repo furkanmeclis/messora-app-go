@@ -135,6 +135,9 @@ export function StatusPicker({
                     );
                 })}
             </div>
+            <p className="px-1 text-xs text-muted-foreground">
+                {t('departments.status.hint')}
+            </p>
             {onBreak && (
                 <div className="flex items-center gap-1.5">
                     <span className="min-w-0 flex-1 text-xs text-muted-foreground">

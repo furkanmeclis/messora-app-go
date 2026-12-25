@@ -28,6 +28,7 @@ const search: Messages['search'] = {
         actions: 'Hızlı işlemler',
         pages: 'Sayfalar',
         settings: 'Ayarlar',
+        assistant: 'AI asistanı',
     },
     quick: {
         askAssistant: 'Asistana sor: “{q}”',
@@ -61,6 +62,8 @@ const search: Messages['search'] = {
                 'kvkk gdpr kişisel veri talebi dışa aktarım aktar indir anonimleştir anonimleştirme verilerimi sil silme gizlilik',
             referrals:
                 'referans davet kodu bağlantısı tavsiye ödül arkadaş program',
+            billing:
+                'abonelik iptal vazgeç bırak fatura kart ödeme yenileme yükselt kredi fiyat',
         },
     },
     context: {
@@ -83,7 +86,7 @@ const search: Messages['search'] = {
         inactive: 'Kapalı',
         installed: 'Kurulu',
     },
-    locked: 'Planınızda yok',
+    locked: 'Henüz etkin değil',
     copied: 'Kopyalandı',
     loading: 'Aranıyor…',
     error: 'Arama şu anda kullanılamıyor. Sayfalar ve işlemler çalışmaya devam eder.',

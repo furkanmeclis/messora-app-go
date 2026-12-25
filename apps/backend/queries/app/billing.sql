@@ -356,6 +356,8 @@ RETURNING id;
 DELETE FROM try_price_rates WHERE id = @id AND valid_from > now();
 
 -- name: TenantHasBillingDocuments :one
--- Whether the connection's tenant has a proforma or an invoice: after the
--- first one the company's region is locked for the owner.
-SELECT (EXISTS (SELECT 1 FROM proformas) OR EXISTS (SELECT 1 FROM invoices))::bool AS has_documents;
+-- Whether the transaction's tenant has a proforma or an invoice: after the
+-- first one the company's region is locked for the owner. The tenant is
+-- named: the change runs as the platform role, which sees every company.
+SELECT (EXISTS (SELECT 1 FROM proformas WHERE tenant_id = app_tenant_id())
+     OR EXISTS (SELECT 1 FROM invoices WHERE tenant_id = app_tenant_id()))::bool AS has_documents;

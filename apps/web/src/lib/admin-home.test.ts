@@ -103,14 +103,14 @@ test('a row says the money it is about, else when', () => {
     assert.match(trials.detail!, /adminHome\.attention\.nextDue/);
 });
 
-test('info kinds are not counted as waiting', () => {
+test('the heading counts every row the card lists', () => {
     const o = [
         row('failed_cards', 'critical'),
         row('my_tickets', 'warning', 4),
         row('trials_ending', 'info'),
         row('feedback', 'info'),
     ];
-    assert.equal(adminWaitingCount(o), 2);
+    assert.equal(adminWaitingCount(o), o.length);
     assert.equal(adminWaitingCount([]), 0);
 });
 

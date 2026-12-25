@@ -190,7 +190,8 @@ const errors: Messages['errors'] = {
     DRAFT_DECIDED: 'Über diesen Entwurf wurde bereits entschieden.',
     AI_DISABLED:
         'KI ist für das Unternehmen ausgeschaltet. Schalten Sie sie unter Einstellungen → KI ein.',
-    AI_NOT_CONFIGURED: 'KI ist nicht konfiguriert: {detail}',
+    AI_NOT_CONFIGURED:
+        'Messora AI kann gerade nicht antworten. Versuchen Sie es später erneut; hält es an, schreiben Sie dem Support.',
     AI_RATE_LIMITED:
         'Der KI-Anbieter drosselt Anfragen. Versuchen Sie es gleich erneut.',
     AI_QUOTA_EXCEEDED:

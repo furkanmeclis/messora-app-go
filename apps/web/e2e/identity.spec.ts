@@ -258,11 +258,12 @@ test('invitee joins as an agent and sees only what the role allows', async ({
     ).toBeVisible();
     const nav = page.locator('[data-sidebar="sidebar"]');
     await expect(nav.getByRole('link', { name: 'Overview' })).toBeVisible();
-    await expect(nav.getByRole('link', { name: 'Users' })).toHaveCount(0);
+    await expect(nav.getByRole('link', { name: 'Team' })).toHaveCount(0);
     await expect(nav.getByRole('link', { name: 'API keys' })).toHaveCount(0);
     // Direct navigation is refused too.
     await page.goto('/users');
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/no-access$/);
+    await expect(page.getByTestId('no-access')).toBeVisible();
     noErrors();
     await context.close();
 });

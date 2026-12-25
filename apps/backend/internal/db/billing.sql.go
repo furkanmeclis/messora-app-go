@@ -2599,11 +2599,13 @@ func (q *Queries) SetTenantSubscriptionStatus(ctx context.Context, arg SetTenant
 }
 
 const tenantHasBillingDocuments = `-- name: TenantHasBillingDocuments :one
-SELECT (EXISTS (SELECT 1 FROM proformas) OR EXISTS (SELECT 1 FROM invoices))::bool AS has_documents
+SELECT (EXISTS (SELECT 1 FROM proformas WHERE tenant_id = app_tenant_id())
+     OR EXISTS (SELECT 1 FROM invoices WHERE tenant_id = app_tenant_id()))::bool AS has_documents
 `
 
-// Whether the connection's tenant has a proforma or an invoice: after the
-// first one the company's region is locked for the owner.
+// Whether the transaction's tenant has a proforma or an invoice: after the
+// first one the company's region is locked for the owner. The tenant is
+// named: the change runs as the platform role, which sees every company.
 func (q *Queries) TenantHasBillingDocuments(ctx context.Context) (bool, error) {
 	row := q.db.QueryRow(ctx, tenantHasBillingDocuments)
 	var has_documents bool

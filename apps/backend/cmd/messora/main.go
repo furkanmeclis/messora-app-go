@@ -11,6 +11,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/app"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/knowledge/extract"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/memlimit"
 	statuspage "github.com/furkanmeclis/messora-app-go/status"
 )
 
@@ -48,6 +49,7 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+	memlimit.Apply()
 
 	var err error
 	switch os.Args[1] {

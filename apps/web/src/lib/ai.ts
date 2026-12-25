@@ -14,6 +14,11 @@ export function parseIntents(text: string): string[] {
         const v = part
             .trim()
             .toLowerCase()
+            // Letters outside a-z keep their base letter: "şikâyet" → sikayet.
+            .replace(/ı/g, 'i')
+            .replace(/ß/g, 'ss')
+            .normalize('NFD')
+            .replace(/\p{M}/gu, '')
             .replace(/[\s-]+/g, '_')
             .replace(/[^a-z0-9_]/g, '');
         if (v && !out.includes(v)) out.push(v);

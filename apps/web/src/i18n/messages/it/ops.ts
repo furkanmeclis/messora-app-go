@@ -28,7 +28,7 @@ const ops: Messages['ops'] = {
         description:
             'Tutti i componenti dell’installazione, le code, i job non riusciti e il monitoraggio della disponibilità.',
         refresh: 'Aggiorna',
-        healthy: 'Tutti i componenti funzionano',
+        healthy: 'Tutto ciò che è monitorato funziona',
         attention: 'Richiede attenzione',
         checkedAt: 'Verificato {time}',
         ok: 'OK',
@@ -91,6 +91,8 @@ const ops: Messages['ops'] = {
         publicDescription:
             'Ciò che i clienti vedono sulla pagina di stato pubblica.',
         overall: 'Complessivo',
+        skipped:
+            '{count} controllo non configurato|{count} controlli non configurati',
     },
     incidents: {
         title: 'Pagina di stato',
@@ -266,6 +268,8 @@ const ops: Messages['ops'] = {
             failed: 'Non riuscito',
         },
         recovered: 'Ripristinato',
+        recipientsEmpty:
+            'Nessun indirizzo inserito: non vengono inviate e-mail di avviso.',
     },
     errors: {
         title: 'Errori',

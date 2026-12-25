@@ -37,6 +37,7 @@ const users: Messages['users'] = {
         email: 'E-posta',
         role: 'Rol',
         send: 'Davet gönder',
+        another: 'Başka birini davet et',
     },
     invitation: {
         invitedBy: 'Davet eden',
@@ -45,14 +46,17 @@ const users: Messages['users'] = {
         expired: 'Süresi doldu',
         revoke: 'İptal et',
         revokedMany: '{count} davet iptal edildi.',
+        revokeTitle: 'Davet geri çekilsin mi?',
+        revokeText:
+            '{who} adresine gönderilen bağlantı hemen geçersiz olur. İstediğiniz zaman yeni bir davet gönderebilirsiniz.',
     },
     invitationRevoked: 'Davet iptal edildi.',
     roleSummary: {
-        owner: 'Her şey: tema, sistem ayarları ve diğer sahipler dahil.',
-        admin: 'Çalışma alanını yönetir: kullanıcılar, kanallar, ayarlar ve tüm özellikler.',
+        owner: 'Her şey; plan, faturalar, ödeme, firmayı silme ve başka sahip atama dahil.',
+        admin: 'Çalışma alanını yönetir: kullanıcılar, numaralar, ayarlar ve tüm özellikler. Planı değiştirebilir ve fatura ödeyebilir.',
         manager:
-            'Mesajlaşmayı yönetir: kişiler, segmentler, kampanyalar, otomasyonlar ve gelen kutusu; şablonları kullanır ama oluşturamaz.',
-        agent: 'Gelen kutusunda müşterilere yanıt verir.',
+            'Mesajlaşmayı yönetir: kişiler, kampanyalar, otomasyonlar ve gelen kutusu. Oluşturduğu şablonlar onay bekler. Planı ve faturaları görür, değiştiremez.',
+        agent: 'Gelen kutusunda müşterilere cevap verir. Ayarları, planı ve faturaları görmez.',
     },
     areas: {
         approvals: 'Onaylar',
@@ -83,5 +87,9 @@ const users: Messages['users'] = {
         users: 'Kullanıcılar',
         webhooks: "Webhook'lar",
     },
+    disableTitle: '{name} devre dışı bırakılsın mı?',
+    disableText:
+        'Bu kişinin tüm oturumları hemen kapanır ve bir daha giriş yapamaz. Hiçbir şey silinmez. Atanmış sohbetler ve talepler, siz başkasına devredene kadar bu kişide kalır. İstediğiniz zaman yeniden etkinleştirebilirsiniz.',
+    noAccessTo: 'Yetkisi yok:',
 };
 export default users;

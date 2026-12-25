@@ -30,6 +30,7 @@ const cards = {
         reason: 'Reason: {reason}',
         back: 'Back to billing',
         notFound: 'This payment was not found.',
+        again: 'Back to billing to try again',
     },
     saved: {
         title: 'Saved cards',
