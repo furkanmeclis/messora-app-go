@@ -1,0 +1,8 @@
+{{define "content"}}
+{{if .D.Overdue}}<p {{ui "p"}}>Die Rechnung <strong>{{.D.InvoiceNo}}</strong> war am {{date .D.DueDate}} fällig, die Zahlung ist noch nicht eingegangen.</p>
+{{template "notice" (notice "warning" "Ihr Workspace funktioniert vorerst normal." (printf "Geht die Zahlung nicht bis zum %s ein, wechselt er in den Nur-Lese-Modus." (date .D.GraceEndsAt)))}}{{else}}<p {{ui "p"}}>Zur Erinnerung: Die Rechnung <strong>{{.D.InvoiceNo}}</strong> ist am <strong>{{date .D.DueDate}}</strong> fällig.</p>{{end}}
+{{template "rows" (rows "Rechnungsnr." .D.InvoiceNo "Betrag" (money .D.Amount) "Fällig am" (date .D.DueDate) "Ende der Nachfrist" (opt .D.Overdue (date .D.GraceEndsAt)))}}
+{{with .D.Bank}}{{template "bank" (dict "B" . "L" $.L)}}{{end}}
+{{template "button" (dict "URL" .D.PayURL "Label" "Jetzt bezahlen")}}
+<p {{ui "small"}}>Schon bezahlt? Vielen Dank. Die Zuordnung einer Überweisung kann einen Werktag dauern.</p>
+{{end}}

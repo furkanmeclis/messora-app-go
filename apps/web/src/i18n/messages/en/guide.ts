@@ -9,6 +9,10 @@ const guide = {
         services: 'Service businesses',
         other: 'Other',
     },
+    /** Who a sector is for, where the name alone does not say it. */
+    sectorHints: {
+        services: 'Hair, beauty, repairs…',
+    },
     choose: 'Your sector',
     chooseHint:
         'We suggest templates, automations and tips for it. You can change it later.',
@@ -31,6 +35,8 @@ const guide = {
     requiresAi: 'Needs AI',
     create: 'Create these',
     creating: 'Creating…',
+    submitted:
+        '{count} template sent to Meta for approval. It usually takes a few minutes.|{count} templates sent to Meta for approval. It usually takes a few minutes.',
     created: '{templates} template drafts created.',
     partial: 'Some items could not be created: {errors}',
     needsWhatsApp:

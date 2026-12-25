@@ -70,7 +70,7 @@ const billing: Messages['billing'] = {
     choose: {
         title: 'Tarife',
         description:
-            'Die Preise sind in türkischer Lira bei Rechnungsdaten in der Türkei (zzgl. KDV), sonst in US-Dollar (ohne türkische MwSt.: Dienstleistungsexport). Die Steuer wird auf der Proforma-Rechnung gesondert ausgewiesen. Ein höherer Tarif gilt, sobald seine anteilige Proforma-Rechnung bezahlt ist, ein niedrigerer Tarif oder ein anderer Zyklus ab der nächsten Verlängerung.',
+            'Ein höherer Tarif gilt, sobald seine anteilige Proforma-Rechnung bezahlt ist, ein niedrigerer Tarif oder ein anderer Zyklus ab der nächsten Verlängerung.',
         yearlyHint: 'Jährlich: 12 Monate zum Preis von 10',
         net: '{price} + {tax}',
         gross: '{price} inkl. {tax}',
@@ -106,6 +106,7 @@ const billing: Messages['billing'] = {
         beforeDiscount: 'Preis vor Rabatt',
         vat: '{tax} {rate} %',
         total: 'Gesamt inkl. Steuer',
+        totalPlain: 'Gesamt',
         paid: 'Bezahlt',
         remaining: 'Noch zu zahlen',
         reference: 'Zahlungsreferenz',

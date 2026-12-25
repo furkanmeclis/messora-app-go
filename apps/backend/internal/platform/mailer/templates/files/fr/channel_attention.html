@@ -1,0 +1,8 @@
+{{define "content"}}
+<p {{ui "p"}}>Le compte WhatsApp <strong>{{.D.AccountName}}</strong> {{with .C.TenantName}}de l’espace de travail <strong>{{.}}</strong>{{else}}de votre espace de travail{{end}} a un problème : Meta n’accepte plus ses identifiants.</p>
+{{template "rows" (rows "Compte" .D.AccountName "ID WABA" (mono .D.WabaID))}}
+{{template "notice" (notice "warning" "Problème :" .D.Reason)}}
+<p {{ui "p"}}>Tant que ce n’est pas résolu, les envois depuis ce compte peuvent échouer. Ouvrez la connexion Meta et renouvelez les identifiants du compte.</p>
+{{template "button" (dict "URL" .D.ManageURL "Label" "Ouvrir la connexion Meta")}}
+<p {{ui "small"}}>Nous envoyons cette alerte au plus une fois par jour et par compte.</p>
+{{end}}

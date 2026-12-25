@@ -126,8 +126,8 @@ func (s *Service) Apply(ctx context.Context, in api.PartnerApplicationRequest) (
 	if p.UseCase, err = formText("use_case", in.UseCase, 1, 4000, true); err != nil {
 		return api.PartnerApplicationReceipt{}, err
 	}
-	if in.Locale != nil && *in.Locale == api.PartnerApplicationRequestLocaleEn {
-		p.Locale = "en"
+	if in.Locale != nil {
+		p.Locale = templates.Locale(string(*in.Locale))
 	}
 	if p.Consents, err = consents(in.Consents); err != nil {
 		return api.PartnerApplicationReceipt{}, err

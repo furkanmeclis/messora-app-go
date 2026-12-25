@@ -1,0 +1,8 @@
+{{define "can"}}{{if eq .D.RoleKey "owner"}}Sie verwalten den gesamten Workspace, einschließlich Abrechnung und weiterer Inhaber.{{else if eq .D.RoleKey "admin"}}Sie verwalten Benutzer, Kanäle, Einstellungen und alle Funktionen.{{else if eq .D.RoleKey "manager"}}Sie verwalten Kontakte, Kampagnen, Automatisierungen und den Posteingang.{{else if eq .D.RoleKey "agent"}}Sie beantworten Kundenanfragen im Posteingang.{{else}}Ihr Team bearbeitet dort gemeinsam WhatsApp-Unterhaltungen, Kampagnen und Automatisierungen.{{end}}{{end}}
+{{define "content"}}
+<p {{ui "p"}}><strong>{{.D.InviterName}}</strong> hat Sie bei Messora in den Workspace <strong>{{.D.WorkspaceName}}</strong> eingeladen. Ihre Rolle: <strong>{{.D.Role}}</strong>. {{template "can" .}}</p>
+{{template "button" (dict "URL" .D.AcceptURL "Label" "Einladung annehmen")}}
+{{template "fallback" (dict "URL" .D.AcceptURL "L" .L)}}
+<p {{ui "small"}}>Die Einladung ist <strong>{{dur .D.ExpiresIn}}</strong> gültig.</p>
+{{template "notice" (notice "info" "Sie haben das nicht erwartet?" "Sie können diese E-Mail ignorieren; ohne Ihre Zustimmung wird kein Konto für Sie angelegt.")}}
+{{end}}

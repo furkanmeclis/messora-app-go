@@ -2,7 +2,7 @@
 
 import { rejectionReason } from '@/i18n/meta-terms';
 import { inSentence } from '@/i18n/text';
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useOpenRecordFromQuery } from '@/hooks/use-open-from-query';
 import { TemplateDepartments } from './template-departments';
@@ -56,7 +56,8 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { useFormatDateTime } from '@/components/display-preferences';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
+import { templateLanguageName } from '@/lib/template-languages';
 import type { Translate } from '@/i18n/translate';
 import {
     TEMPLATE_STATUSES,
@@ -200,6 +201,26 @@ export function TemplateFilters({
     );
 }
 
+/**
+ * Meta decides on a submitted template within minutes: while one waits, a
+ * visible page asks again every half minute and when it is returned to.
+ */
+function usePendingRefresh(waiting: boolean) {
+    const router = useRouter();
+    useEffect(() => {
+        if (!waiting) return;
+        const refresh = () => {
+            if (document.visibilityState === 'visible') router.refresh();
+        };
+        const timer = setInterval(refresh, 30_000);
+        document.addEventListener('visibilitychange', refresh);
+        return () => {
+            clearInterval(timer);
+            document.removeEventListener('visibilitychange', refresh);
+        };
+    }, [waiting, router]);
+}
+
 // ── List ──────────────────────────────────────────────────────────────────
 
 export function TemplateList({
@@ -221,6 +242,7 @@ export function TemplateList({
 }) {
     const t = useT();
     const [q, setQ] = useState('');
+    const locale = useLocale();
     const [cat, setCat] = useState('all');
     const [lang, setLang] = useState('all');
     const [head, setHead] = useState('all');
@@ -253,6 +275,10 @@ export function TemplateList({
         return true;
     });
 
+    usePendingRefresh(
+        templates.some((x) => x.status.toUpperCase() === 'PENDING'),
+    );
+
     if (templates.length === 0) {
         return (
             <Card>
@@ -275,6 +301,15 @@ export function TemplateList({
                                       : t('templates.list.emptyNoAccounts')}
                             </EmptyDescription>
                         </EmptyHeader>
+                        {!filtered && !hasAccounts && (
+                            <Button asChild>
+                                <Link href="/settings/meta">
+                                    {t(
+                                        'overview.home.start.steps.number.action',
+                                    )}
+                                </Link>
+                            </Button>
+                        )}
                         <HelpLink article="message-templates" />
                     </Empty>
                 </CardContent>
@@ -326,7 +361,13 @@ export function TemplateList({
                 {languages.length > 1 &&
                     select(t('templates.list.language'), lang, setLang, [
                         ['all', t('templates.list.allLanguages')],
-                        ...languages.map((l) => [l, l] as [string, string]),
+                        ...languages.map(
+                            (l) =>
+                                [l, templateLanguageName(l, locale)] as [
+                                    string,
+                                    string,
+                                ],
+                        ),
                     ])}
                 {select(t('templates.list.headerType'), head, setHead, [
                     ['all', t('templates.list.allHeaders')],
@@ -369,8 +410,14 @@ export function TemplateList({
                                                     {tpl.name}
                                                 </h2>
                                                 <div className="mt-1 flex flex-wrap gap-1">
-                                                    <Badge variant="outline">
-                                                        {tpl.language}
+                                                    <Badge
+                                                        variant="outline"
+                                                        title={tpl.language}
+                                                    >
+                                                        {templateLanguageName(
+                                                            tpl.language,
+                                                            locale,
+                                                        )}
                                                     </Badge>
                                                     <Badge variant="outline">
                                                         {category(tpl.category)}

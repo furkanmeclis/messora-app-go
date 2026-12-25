@@ -1,0 +1,27 @@
+Subject: Un endpoint webhook è stato disattivato
+Preheader: 20 tentativi di consegna consecutivi non sono riusciti. Non vi vengono più inviati eventi.
+
+Messora · Acme Gıda
+========================================
+
+Un endpoint webhook è stato disattivato
+
+Buongiorno Ayşe,
+
+Messora ha disattivato un endpoint webhook dello spazio di lavoro Acme Gıda perché i tentativi di consegna continuavano a non riuscire. Data: 27 novembre 2026, 14:05 (UTC+03:00).
+
+  Endpoint: https://crm.acmegida.com.tr/hooks/messora
+  Descrizione: Sincronizzazione CRM
+  Tentativi falliti consecutivi: 20
+  Errori dal: 26 novembre 2026, 12:05 (UTC+03:00)
+  Ultimo errore: HTTP 503
+
+Finché l’endpoint non viene riattivato, non riceve nuovi eventi. Gli eventi già registrati restano nel registro delle consegne per 30 giorni e possono essere inviati di nuovo.
+
+Corregga il destinatario, invii un evento di prova e riattivi l’endpoint:
+https://acme.messora.tech/settings/webhooks
+
+----------------------------------------
+Riceve questa e-mail perché è proprietario o admin dello spazio di lavoro Acme Gıda su Messora.
+Ha domande? Consulti il nostro centro assistenza: https://messora.tech/en/help
+Questa e-mail è stata inviata automaticamente. © Messora · https://messora.tech/it

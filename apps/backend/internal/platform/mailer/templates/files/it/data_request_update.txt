@@ -1,0 +1,18 @@
+{{define "kindname"}}{{index (dict "export" "esportazione dei dati" "anonymize" "anonimizzazione" "delete" "eliminazione") .D.Kind}}{{end}}
+{{define "subject"}}{{if eq .D.Stage "received"}}Abbiamo ricevuto la Sua richiesta di {{template "kindname" .}}{{else if eq .D.Stage "approved"}}La Sua esportazione dei dati è stata approvata{{else if eq .D.Stage "rejected"}}La Sua richiesta di {{template "kindname" .}} non è stata approvata{{else if eq .D.Stage "export_ready"}}La Sua esportazione dei dati è pronta{{else if eq .D.Stage "cooling_off"}}La Sua richiesta di {{template "kindname" .}} è stata approvata{{else if eq .D.Stage "cancelled"}}La Sua richiesta di {{template "kindname" .}} è stata annullata{{else if eq .D.Stage "completed"}}La Sua richiesta di {{template "kindname" .}} è stata completata{{else}}Non è stato possibile completare la Sua richiesta di {{template "kindname" .}}{{end}}{{end}}
+{{define "preheader"}}{{if eq .D.Stage "export_ready"}}La scarichi e ne veda la password nel pannello.{{else if eq .D.Stage "cooling_off"}}Può ancora annullarla prima della fine del periodo di ripensamento.{{else}}La richiesta sui dati della Sua azienda ha un nuovo stato.{{end}}{{end}}
+{{define "title"}}{{template "subject" .}}{{end}}
+{{define "reason"}}Riceve questa e-mail perché ha inviato una richiesta sui dati{{with .C.TenantName}} per lo spazio di lavoro {{.}}{{end}} su Messora.{{end}}
+{{define "content"}}{{if eq .D.Stage "received"}}La Sua richiesta ci è arrivata. {{if eq .D.Kind "export"}}Appena viene approvata prepariamo l’esportazione e La avvisiamo.{{else}}Il nostro team la esamina. Dopo l’approvazione inizia un periodo di ripensamento durante il quale può annullarla.{{end}}
+{{else if eq .D.Stage "approved"}}Stiamo preparando la Sua esportazione. Le invieremo un’e-mail quando sarà pronta.
+{{else if eq .D.Stage "rejected"}}Il nostro team non ha approvato la richiesta.
+{{else if eq .D.Stage "export_ready"}}La Sua esportazione è pronta: un file ZIP cifrato (AES-256). Per la Sua sicurezza la password del file non viene inviata per e-mail. Apra il pannello e confermi la password del Suo account per vederla.
+{{else if eq .D.Stage "cooling_off"}}La richiesta è stata approvata. Sarà eseguita al termine del periodo di ripensamento; fino ad allora può annullarla nel pannello. Dopo non sarà più possibile tornare indietro. Le fatture sono conservate in forma anonima, come richiede la normativa fiscale.
+{{else if eq .D.Stage "cancelled"}}La richiesta è stata annullata; non è stato modificato nulla.
+{{else if eq .D.Stage "completed"}}{{if eq .D.Kind "export"}}La Sua esportazione è stata preparata.{{else if eq .D.Kind "anonymize"}}I dati personali della Sua azienda sono stati resi anonimi. Le fatture sono conservate in forma anonima, come richiede la normativa fiscale.{{else}}I dati della Sua azienda sono stati eliminati. Le fatture sono conservate in forma anonima, come richiede la normativa fiscale; i dati eliminati restano nei backup fino alla loro rotazione (30 giorni).{{end}}
+{{else}}Si è verificato un problema durante l’esecuzione della richiesta. Il nostro team è stato avvisato e La ricontatterà.
+{{end}}
+{{template "rows" (rows "Richiesta" (index (dict "export" "Esportazione dei dati" "anonymize" "Anonimizzazione" "delete" "Eliminazione") .D.Kind) "Data della richiesta" (datetime .D.RequestedAt) "Risposta entro" (opt (eq .D.Stage "received") (date .D.DueAt)) "Annullabile fino a" (opt (eq .D.Stage "cooling_off") (datetime .D.RunAfter)) "Link di download valido fino a" (opt (eq .D.Stage "export_ready") (datetime .D.ExpiresAt)) "Motivo" .D.Reason)}}
+{{with .D.PanelURL}}Apra il pannello:
+{{.}}
+{{end}}{{end}}

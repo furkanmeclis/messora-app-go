@@ -1,0 +1,13 @@
+{{define "subject"}}Il Suo account WhatsApp richiede attenzione: {{.D.AccountName}}{{end}}
+{{define "preheader"}}Meta non accetta più le credenziali di questo account; gli invii potrebbero non riuscire.{{end}}
+{{define "title"}}Il Suo account WhatsApp richiede attenzione{{end}}
+{{define "reason"}}Riceve questa e-mail perché è proprietario o admin{{with .C.TenantName}} dello spazio di lavoro {{.}}{{end}} su Messora.{{end}}
+{{define "content"}}L’account WhatsApp {{.D.AccountName}} {{with .C.TenantName}}dello spazio di lavoro {{.}}{{else}}del Suo spazio di lavoro{{end}} ha un problema: Meta non accetta più le sue credenziali.
+{{template "rows" (rows "Account" .D.AccountName "ID WABA" .D.WabaID)}}
+Problema: {{.D.Reason}}
+
+Finché non viene risolto, gli invii da questo account potrebbero non riuscire. Apra il collegamento con Meta e aggiorni le credenziali dell’account:
+{{.D.ManageURL}}
+
+Inviamo questo avviso al massimo una volta al giorno per account.
+{{end}}

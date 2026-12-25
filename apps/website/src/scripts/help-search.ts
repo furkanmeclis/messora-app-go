@@ -1,8 +1,8 @@
 // Help center search in the browser: the language's index (title,
-// description, category, headings, text) is fetched once; every word of the
-// query must match a word prefix somewhere. Turkish letters are folded, so
-// "sablon" finds "şablon" and "isik" finds "Işık". Also the screenshot zoom.
-import { fold, search, type Item } from './help-match';
+// description, category, headings, text) is fetched once and matched by word,
+// prefix or stem (help-match.ts). Turkish letters are folded, so "sablon" finds
+// "şablon" and "isik" finds "Işık". Also the screenshot zoom.
+import { fold, search, stem, terms, type Item } from './help-match';
 
 const cache = new Map<string, Promise<Item[]>>();
 const load = (url: string) => {
@@ -17,8 +17,13 @@ function mark(text: string, words: string[]): string {
   const f = fold(text);
   const hits: [number, number][] = [];
   for (const w of words) {
-    let i = 0;
-    while ((i = f.indexOf(w, i)) !== -1) { if (i === 0 || !/[a-z0-9]/.test(f[i - 1])) hits.push([i, i + w.length]); i += w.length; }
+    // The word itself, else the words that share its stem.
+    for (const part of [w, stem(w)]) {
+      const before = hits.length;
+      let i = 0;
+      while ((i = f.indexOf(part, i)) !== -1) { if (i === 0 || !/[a-z0-9]/.test(f[i - 1])) hits.push([i, i + part.length]); i += part.length; }
+      if (hits.length > before) break;
+    }
   }
   hits.sort((a, b) => a[0] - b[0]);
   let out = ''; let at = 0;
@@ -30,7 +35,11 @@ function snippet(item: Item, words: string[]): string {
   const src = item.d + ' ' + item.b;
   const f = fold(src);
   let at = -1;
-  for (const w of words) { const i = f.indexOf(w); if (i !== -1 && (at === -1 || i < at)) at = i; }
+  for (const w of words) {
+    const whole = f.indexOf(w);
+    const i = whole !== -1 ? whole : f.indexOf(stem(w));
+    if (i !== -1 && (at === -1 || i < at)) at = i;
+  }
   if (at < 120) return src.slice(0, 150) + (src.length > 150 ? '…' : '');
   const start = src.lastIndexOf(' ', at - 40) + 1;
   return '…' + src.slice(start, start + 150) + '…';
@@ -55,7 +64,7 @@ for (const box of document.querySelectorAll<HTMLElement>('[data-help-search]')) 
 
   const run = async () => {
     const q = input.value;
-    const words = fold(q).split(/[^a-z0-9]+/).filter(Boolean);
+    const words = terms(q);
     if (!words.length) { close(); live.textContent = ''; return; }
     const results = search(await load(url), q).slice(0, 8);
     if (input.value !== q) return;
@@ -101,6 +110,15 @@ document.addEventListener('keydown', (e) => {
   const input = document.querySelector<HTMLInputElement>('[data-help-search] input');
   if (input) { e.preventDefault(); input.focus(); }
 });
+
+// The list of all articles stands below the text on small screens, closed; beside it on wide ones it is always open.
+const nav = document.querySelector<HTMLDetailsElement>('.help-nav');
+if (nav) {
+  const narrow = matchMedia('(max-width: 980px)');
+  const sync = () => { nav.open = !narrow.matches; };
+  sync();
+  narrow.addEventListener('change', sync);
+}
 
 // Screenshot zoom: the large image in a dialog.
 const dlg = document.querySelector<HTMLDialogElement>('dialog.shot-dlg');

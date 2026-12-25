@@ -1,0 +1,16 @@
+{{define "subject"}}Su espacio de trabajo está ahora en modo de solo lectura{{end}}
+{{define "preheader"}}Cuando se complete el pago, todo seguirá donde se quedó.{{end}}
+{{define "title"}}Su espacio de trabajo está ahora en modo de solo lectura{{end}}
+{{define "reason"}}Recibe este correo porque los avisos de facturación de su suscripción a Messora se envían a esta dirección.{{end}}
+{{define "content"}}Por una factura pendiente de pago, {{with .C.TenantName}}el espacio de trabajo {{.}}{{else}}su espacio de trabajo{{end}} pasó a modo de solo lectura el {{datetime .D.SuspendedAt}}.
+{{template "rows" (rows "N.º de factura" .D.InvoiceNo "Importe pendiente" (opt (gt .D.Amount.Minor 0) (money .D.Amount)))}}
+¿Qué ha cambiado?
+- Sus datos están a salvo; no se ha eliminado nada.
+- Puede seguir consultando el panel, pero el envío de mensajes, las campañas y las automatizaciones están en pausa.
+
+Cómo solucionarlo
+Tras pagar el importe pendiente, el acceso completo suele volver en pocos minutos. Asociar una transferencia puede tardar un día laborable.
+
+Complete el pago:
+{{.D.BillingURL}}
+{{end}}

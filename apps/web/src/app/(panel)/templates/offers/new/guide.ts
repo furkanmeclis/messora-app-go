@@ -1,5 +1,6 @@
 import type { Offer, Schemas, Template } from '../../../../../lib/types';
 import { shapeOf, variablesOf } from '../../../../../lib/templates.ts';
+import { variableAtEdge } from '../../new/draft.ts';
 
 /**
  * The offer screen (/templates/offers/new): one guided form makes the
@@ -228,6 +229,7 @@ export type Problem =
     | 'url'
     | 'body'
     | 'bodyLong'
+    | 'bodyEdges'
     | 'example'
     | 'button'
     | 'image'
@@ -264,6 +266,7 @@ export function guideProblems(
     if (!isURL(f.cta_url)) e.cta_url = 'url';
     if (!f.body.trim()) e.body = 'body';
     else if (len(f.body) > GUIDE_LIMITS.body) e.body = 'bodyLong';
+    else if (variableAtEdge(f.body)) e.body = 'bodyEdges';
     bodyVariables(f.body).forEach((_, i) => {
         if (!f.body_examples[i]?.trim()) e[`example-${i}`] = 'example';
     });

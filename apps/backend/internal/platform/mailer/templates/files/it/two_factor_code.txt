@@ -1,0 +1,12 @@
+{{define "subject"}}Il Suo codice di accesso a Messora{{end}}
+{{define "preheader"}}Il Suo codice monouso è valido per {{dur .D.ExpiresIn}}.{{end}}
+{{define "title"}}Il Suo codice di accesso{{end}}
+{{define "reason"}}Riceve questa e-mail perché durante l’accesso al Suo account è stato richiesto un codice di verifica in due passaggi.{{end}}
+{{define "content"}}Inserisca questo codice monouso per completare l’accesso:
+
+    {{.D.Code}}
+
+Il codice è valido per {{dur .D.ExpiresIn}} e può essere usato una sola volta.
+
+Non condivida questo codice con nessuno; il team di Messora non Glielo chiederà mai. Se non sta effettuando l’accesso, Le consigliamo di cambiare la password.
+{{end}}

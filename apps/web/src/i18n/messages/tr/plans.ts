@@ -7,7 +7,9 @@ const plans: Messages['plans'] = {
         'Planınız, plana dahil olanlar ve çalışma alanının ne kadarını kullandığı.',
     current: 'Mevcut plan',
     defaultPlan: 'Varsayılan plan',
-    trialUntil: '{date} tarihine kadar deneme',
+    trialUntil: 'Denemeniz {date} tarihinde bitiyor ({count} gün kaldı).',
+    trialEnd:
+        'O güne kadar plan satın almazsanız çalışma alanı salt okunur olur: kayıtlarınızı görmeye ve dışa aktarmaya devam edersiniz, gönderim durur.',
     overridden: 'Özel limitler',
     overriddenHint: 'Messora bu çalışma alanı için özel limitler tanımladı.',
     status: {
@@ -77,6 +79,8 @@ const plans: Messages['plans'] = {
     },
     included: 'Dahil',
     notIncluded: 'Dahil değil',
+    notInstalled: 'Dahil, henüz kurulu değil',
+    notActive: 'Dahil, şu an etkin değil',
     features: {
         custom_smtp: {
             name: 'Kendi SMTP sunucunuz',
@@ -177,7 +181,9 @@ const plans: Messages['plans'] = {
         button: 'Planı değiştir',
         title: 'Plan değişikliği talebi',
         description:
-            'Hangi planı istediğinizi ya da neye ihtiyacınız olduğunu yazın, size dönüş yapalım. Planı Faturalama sayfasından kendiniz seçip ödeyebilirsiniz de.',
+            'İstediğiniz planı seçin; Messora sizinle iletişime geçer. Beklemeden geçmek için planı Faturalama sayfasından satın alabilirsiniz.',
+        trial: 'Talep, denemenizin bitiş tarihini değiştirmez.',
+        billing: 'Faturalamaya git',
         plan: 'Plan',
         cycle: 'Ödeme dönemi',
         message: 'Mesaj (isteğe bağlı)',
@@ -449,10 +455,6 @@ const plans: Messages['plans'] = {
             resolved: 'Talep kapatıldı.',
         },
     },
-    installable: 'Dahil, kurulu değil',
-    installLink: 'Market’ten kurun',
-    apiCallsNotInstalled:
-        'Public API planınıza dahil. Kullanmak için Market’ten kurun.',
 };
 
 export default plans;

@@ -7907,6 +7907,18 @@ export interface components {
             stop: string[];
         };
         /**
+         * @description The confirmation in each panel language. It is sent in the
+         *     workspace's default language; without a text there, in English.
+         */
+        ConsentMessages: {
+            de?: string;
+            en: string;
+            es?: string;
+            fr?: string;
+            it?: string;
+            tr: string;
+        };
+        /**
          * @description Give kind (legacy, both categories) or status.
          * @example {
          *       "category": "marketing",
@@ -7933,8 +7945,8 @@ export interface components {
             /** @description Reply with a confirmation after a stop or resume word. */
             confirm: boolean;
             keywords: components["schemas"]["ConsentKeywords"];
-            resume_message: components["schemas"]["LocalizedText"];
-            stop_message: components["schemas"]["LocalizedText"];
+            resume_message: components["schemas"]["ConsentMessages"];
+            stop_message: components["schemas"]["ConsentMessages"];
             /**
              * @description Marketing to contacts whose consent is unknown is sent with a warning (allow) or refused (block).
              * @enum {string}
@@ -13129,11 +13141,14 @@ export interface components {
             /** @description WhatsApp message ID to quote. */
             reply_to?: string;
             template?: {
+                /** @description Raw Meta components. With contact_id, prefer params. */
                 components?: {
                     [key: string]: unknown;
                 }[];
                 language: string;
                 name: string;
+                /** @description Values for the template's variables, header media and URL buttons, in the campaign format; placeholders such as {{first_name}} are filled from the contact. Needs contact_id. Checked against the template before sending. */
+                params?: components["schemas"]["CampaignParams"];
             };
             text?: {
                 body: string;
@@ -13282,7 +13297,7 @@ export interface components {
             duplicate_policy: "skip" | "update";
             /** Format: uuid */
             group_id?: string;
-            /** @description Contact field → column header. "phone" is required; other keys are name, email, var1–var5, tags, or "attr:<name>". */
+            /** @description Contact field → column header. "phone" is required; other keys are name, email, consent (marketing consent, yes or no), var1–var5, tags, or "attr:<name>". */
             mapping: {
                 [key: string]: string;
             };

@@ -231,6 +231,15 @@ func (s *Service) RemovePushDevice(ctx context.Context, p *principal.Principal, 
 	return nil
 }
 
+var testPushBody = map[string]string{
+	"tr": "Deneme bildirimi: bu cihazda web bildirimleri çalışıyor.",
+	"en": "Test notification: web push works on this device.",
+	"de": "Testbenachrichtigung: Web-Push funktioniert auf diesem Gerät.",
+	"es": "Notificación de prueba: las notificaciones web funcionan en este dispositivo.",
+	"fr": "Notification de test : les notifications web fonctionnent sur cet appareil.", //nolint:misspell // French "appareil"
+	"it": "Notifica di prova: le notifiche web funzionano su questo dispositivo.",
+}
+
 // TestPush sends a test message to the caller's devices.
 func (s *Service) TestPush(ctx context.Context, p *principal.Principal, locale string) (sent, failed int, err error) {
 	cfg, err := s.loadPush(ctx)
@@ -240,9 +249,9 @@ func (s *Service) TestPush(ctx context.Context, p *principal.Principal, locale s
 	if !cfg.usable() {
 		return 0, 0, apperr.Conflict("WEB_PUSH_DISABLED", "Web push is not available.")
 	}
-	title, body := "Messora", "Test notification: web push works on this device."
-	if strings.HasPrefix(locale, "tr") {
-		body = "Deneme bildirimi: bu cihazda web bildirimleri çalışıyor."
+	body, ok := testPushBody[langOf(locale)]
+	if !ok {
+		body = testPushBody["en"]
 	}
-	return s.pushTo(ctx, p.ID, pushMessage{Title: title, Body: body, URL: s.link(ctx, "/account/notifications"), Tag: "test", Test: true})
+	return s.pushTo(ctx, p.ID, pushMessage{Title: "Messora", Body: body, URL: s.link(ctx, "/account/notifications"), Tag: "test", Test: true})
 }

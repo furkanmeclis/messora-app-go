@@ -2,7 +2,7 @@
 title: "WhatsApp Business API nedir?"
 seoTitle: "WhatsApp Business API nedir? Fiyat ve başvuru"
 description: "WhatsApp Business API nedir, nasıl başvurulur, ne kadar tutar? 2026 Meta ücretleri, Cloud API gereksinimleri, mesaj limitleri ve şablon kuralları tek rehberde."
-updated: 2026-12-22
+updated: 2026-12-24
 faq:
   - q: "WhatsApp Business API ücretsiz mi?"
     a: "Hayır. Meta teslim edilen mesajları kategoriye ve alıcının ülkesine göre ücretlendirir. Numara başına ayda 1.000 servis mesajı ücretsizdir. Bunun dışında kullandığınız platformun abonelik ücreti ayrıca ödenir."
@@ -11,7 +11,7 @@ faq:
   - q: "Kaç kişiye mesaj gönderebilirim?"
     a: "Yeni bir işletme portföyü 24 saatte 250 farklı kişiye mesaj başlatabilir. İşletme doğrulaması ve kaliteli gönderimlerle limit 2.000, 10.000, 100.000 ve sınırsıza kadar kademeli olarak artar. Size yazan müşterilere verdiğiniz cevaplar bu limitten düşmez."
   - q: "Mevcut WhatsApp numaramı kullanabilir miyim?"
-    a: "Evet, ama WhatsApp uygulamasındaki hesabın silinmesi gerekir; numara aynı anda hem uygulamada hem API'de kullanılamaz. Meta'nın coexistence seçeneği bazı kurulumlarda iki tarafı birlikte kullanmaya izin veriyor; güncel koşullarını kontrol edin."
+    a: "Evet, ama numara artık telefonunuzdaki uygulamada çalışmaz: bir numara yalnızca tek yerde kullanılır. Numarayı Messora’ya bağlamak için önce telefonunuzdaki WhatsApp uygulamasında o numaranın hesabını silmeniz gerekir. Bundan sonra numara uygulamada çalışmaz; WhatsApp telefonunuzdaki sohbetleri ve yedeğini de siler. Size gereken sohbetleri önce dışa aktarın. Uygulamayı kullanmaya devam etmek istiyorsanız ikinci bir numara bağlayın: SMS ya da arama alabilen bir sabit hat veya yeni bir SIM yeterlidir. Aynı numarayı uygulamada ve Messora’da birlikte kullanma seçeneğini henüz sunmuyoruz."
   - q: "WhatsApp Business API ile toplu mesaj göndermek yasal mı?"
     a: "Onay vermiş kişilere, onaylı şablonlarla ve ret hakkı tanıyarak gönderim yapılabilir. Türkiye'de 6563 sayılı Kanun, ticari elektronik ileti yönetmeliği, İYS ve KVKK kuralları da geçerlidir. Bir hukuk danışmanıyla süreçlerinizi gözden geçirmenizi öneririz."
 ---

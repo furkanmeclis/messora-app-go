@@ -24,7 +24,6 @@ const templates: Messages['templates'] = {
         description:
             'Der Vorlagen-Builder setzt diese Werte für jede neue Vorlage ein; dort können sie weiterhin geändert werden. Bestehende Vorlagen sind nicht betroffen.',
         language: 'Sprache',
-        languageHint: 'Meta-Sprachcode, z. B. tr oder en_US.',
         category: 'Kategorie',
         categoryHint:
             'Authentifizierungsvorlagen haben im Builder einen eigenen Typ.',
@@ -33,7 +32,6 @@ const templates: Messages['templates'] = {
             'Eine Zeile unter der Nachricht, höchstens 60 Zeichen, keine Variablen. Leer lassen für keine.',
         footerPlaceholder: 'Antworten Sie STOP, um sich abzumelden',
         saved: 'Vorlagen-Standards gespeichert.',
-        invalidLanguage: 'Verwenden Sie einen Sprachcode wie tr oder en_US.',
         openBuilder: 'Vorlage erstellen',
     },
     filters: {
@@ -334,8 +332,10 @@ const templates: Messages['templates'] = {
         sampleUploading: 'Warten Sie, bis die Beispieldatei hochgeladen ist.',
         chooseAccount: 'Wählen Sie ein Konto.',
         name: 'Verwenden Sie Kleinbuchstaben (a–z), Ziffern und Unterstriche.',
-        language: 'Sprachcode, z. B. en_US.',
+        language: 'Wählen Sie eine Sprache.',
         bodyRequired: 'Nachrichtentext ist erforderlich.',
+        bodyEdges:
+            'Der Text darf nicht mit einer Variablen beginnen oder enden: Schreiben Sie davor und danach etwas.',
         max1024: 'Höchstens 1024 Zeichen.',
         max60: 'Höchstens 60 Zeichen.',
         headerOneVariable: 'Eine Kopfzeile kann eine Variable haben.',

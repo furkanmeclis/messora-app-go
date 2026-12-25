@@ -4,27 +4,25 @@ seoTitle: "Getting started with Messora: setup and first steps"
 description: "Create a Messora account, verify your e-mail, go through the setup wizard and sector suggestions, and learn the Overview dashboard, step by step."
 category: "start"
 order: 1
-updated: 2026-11-29
+updated: 2026-12-24
 howto:
   name: "How to set up a Messora workspace"
   steps:
     - "On the sign-up page enter your name, work e-mail, password and company name, then click Create account."
     - "Open the verification link we e-mail you and sign in."
-    - "In the setup wizard enter your organisation's name and logo."
-    - "Pick your sector and tick the suggested templates and automations you want."
-    - "Choose your language, date and time preferences."
-    - "In the WhatsApp step connect with Meta or enter the details of your own Meta app."
-    - "Choose the two-factor rule and invite your team."
+    - "Connect your WhatsApp number with Meta."
+    - "Pick your sector; the message templates you leave ticked go to Meta for approval."
+    - "Invite your team, or finish without inviting anyone."
 faq:
   - q: "What happens if I leave the setup wizard halfway?"
-    a: "Nothing is lost. Every step can be skipped and finished steps are saved. Use Resume setup in the bar at the top of the panel to carry on where you stopped."
+    a: "Nothing is lost. Every step can be skipped and finished steps are saved. The first steps on Overview lead you on, and until a number is connected a bar at the top of the panel opens the setup again."
   - q: "The verification e-mail did not arrive. What should I do?"
     a: "Wait a minute and check your spam folder. If it is still missing, use Send the link again on the Check your e-mail page. Verification links work for 24 hours."
   - q: "Why is there no e-mail step in my wizard?"
     a: "The e-mail step only appears on plans that let you connect your own SMTP server. On other plans Messora sends invitation and password reset e-mails for you."
 ---
 
-Opening your Messora workspace takes a few minutes: you sign up, verify your e-mail, go through a short setup wizard and connect your WhatsApp number. This guide covers every step from the first sign-in to finding your way around the dashboard.
+Opening your Messora workspace takes a few minutes: you sign up, verify your e-mail, connect your WhatsApp number in a short setup and answer your first message. This guide covers every step from the first sign-in to finding your way around the dashboard.
 
 ## 1. Create an account
 
@@ -49,55 +47,33 @@ After signing up you see **Check your e-mail**. When you open the link in your i
 
 > **Note:** You cannot sign in before verifying your e-mail. If the sign-in screen says "Confirm your e-mail address first", open the link we sent when you signed up.
 
-## 3. Go through the setup wizard
+## 3. Go through the setup
 
-At the first sign-in the workspace owner sees **Finish setting up {organisation}** at the top of the panel. **Resume setup** opens the wizard. It starts with **Welcome to Messora**; click **Start**.
-
-{{shot:wizard-welcome|The setup wizard's welcome screen and its setup steps.}}
-
-Every step has **Save and continue**, **Skip for now** and **Back**. **Finish later** leaves the wizard; finished steps are saved and every setting can be changed later in **Settings**.
-
-### Organisation
-
-Enter your company's name and logo. They appear in the panel and on the sign-in page.
-
-### Sector
-
-Pick your sector: E-commerce, Retail, Healthcare and clinics, Education, Travel and hotels, Real estate, Service businesses or Other. A sector guide opens for your choice:
-
-- **Example template messages:** saved as drafts; you review them in the template builder and submit them to Meta for approval.
-- **Recommended automations:** installed switched off, with a starting text for your sector. Check them and turn them on when you are ready.
-- **Quick tips:** practical advice for your sector.
-
-{{shot:wizard-industry|The sector step of the wizard with suggested templates and automations for the chosen sector.}}
-
-Tick what you want and click **Create these**. While WhatsApp is not connected the button is disabled; your selection is saved and you can create the items once your number is connected.
-
-### Language, and Date and time
-
-Choose the panel language (Turkish or English); it also becomes the default for your team. Then set your time zone and the date and time format.
-
-### E-mail
-
-This step only appears when your plan lets you connect your own SMTP server. If you want invitation and password reset e-mails to go out from your own server, enter the SMTP details here.
+At the first sign-in the workspace owner lands in the setup. It has three short steps; each can be skipped, and **Finish later** leaves it. Everything can be changed later in **Settings**.
 
 ### WhatsApp
 
-You can connect your WhatsApp Business account in this step. If your workspace offers **Connect with Meta (recommended)**, you sign in with Facebook and pick or create your WhatsApp Business account; there are no tokens to copy. The other option is **My own Meta app**: you enter the details of an app you set up in Meta yourself. See [Connecting your WhatsApp Business account](/en/help/connect-whatsapp).
+Click **Connect with Meta**, sign in with Facebook, pick or create your WhatsApp Business account and enter the code you receive. A number connected to Messora stops working in the WhatsApp app on the phone, so read the note above the button if you use the number there. After connecting, keep the PIN that is shown and add a payment method in Meta. See [Connecting your WhatsApp Business account](/en/help/connect-whatsapp).
 
-### Security
+### Sector
 
-Choose which roles must protect their sign-in with an authenticator app. Two-factor authentication is recommended for owners and admins. More in [Account security](/en/help/account-security).
+Pick your sector. A few ready-made message templates for it are ticked; **Continue** sends them to Meta for approval. No customer gets one until you send it; a template Meta refuses stays as a draft.
+
+{{shot:wizard-industry|The sector step with suggested message templates for the chosen sector.}}
+
+If WhatsApp is not connected yet, your choice is saved; you find the suggestions again on the templates page.
 
 ### Team
 
-Enter your teammates' e-mail addresses and roles and click **Send invitations**. You can skip this and invite people later. What each role can do is in [Roles and permissions](/en/help/roles-and-permissions).
+Enter your teammates' e-mail addresses and roles and click **Invite and finish**, or finish without adding anyone. What each role can do is in [Roles and permissions](/en/help/roles-and-permissions).
 
-The last screen says **All set** and lists suggested next steps. **Open the panel** takes you to the dashboard.
+If your plan lets you connect your own SMTP server, there is an **E-mail** step as well. Language, time zone and date format follow the country you chose when signing up; change them in **Settings → General**. The two-factor rule for your team is on the same page; more in [Account security](/en/help/account-security).
 
 ## 4. Get to know the Overview dashboard
 
 **Overview** shows, live, what needs your attention right now.
+
+A new workspace shows **First steps** here: connect a number, receive a message, add customers, invite your team, prepare a campaign. Each ticks itself once it is done, and **Hide** puts the list away.
 
 {{shot:overview|The Overview dashboard with campaign, conversation and automation summaries and alerts.}}
 

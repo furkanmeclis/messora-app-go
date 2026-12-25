@@ -8,7 +8,10 @@ const plans: Messages['plans'] = {
         'Il Suo piano, cosa include e quanto ne utilizza lo spazio di lavoro.',
     current: 'Piano attuale',
     defaultPlan: 'Piano predefinito',
-    trialUntil: 'Prova fino al {date}',
+    trialUntil:
+        'La Sua prova termina il {date} (ancora {count} giorno).|La Sua prova termina il {date} (ancora {count} giorni).',
+    trialEnd:
+        'Senza un piano pagato lo spazio di lavoro diventa poi di sola lettura: potrà ancora vedere ed esportare i Suoi dati, ma gli invii si fermano.',
     overridden: 'Limiti personalizzati',
     overriddenHint:
         'Messora ha impostato limiti specifici per questo spazio di lavoro.',
@@ -79,6 +82,8 @@ const plans: Messages['plans'] = {
     },
     included: 'Incluso',
     notIncluded: 'Non incluso',
+    notInstalled: 'Incluso, non ancora installato',
+    notActive: 'Incluso, al momento non attivo',
     features: {
         custom_smtp: {
             name: 'Server SMTP proprio',
@@ -179,7 +184,9 @@ const plans: Messages['plans'] = {
         button: 'Cambia piano',
         title: 'Richiedi un cambio di piano',
         description:
-            'Ci scriva quale piano desidera o di cosa ha bisogno: Le risponderemo. Può anche scegliere e pagare un piano da solo in Fatturazione.',
+            'Scelga il piano desiderato; Messora La contatterà. Per passare senza attendere, acquisti il piano nella pagina Fatturazione.',
+        trial: 'La richiesta non modifica la data di fine della Sua prova.',
+        billing: 'Vai alla fatturazione',
         plan: 'Piano',
         cycle: 'Fatturazione',
         message: 'Messaggio (facoltativo)',
@@ -460,10 +467,6 @@ const plans: Messages['plans'] = {
             resolved: 'Richiesta chiusa.',
         },
     },
-    installable: 'Incluso, non installato',
-    installLink: 'Installi dal Market',
-    apiCallsNotInstalled:
-        'L’API pubblica è inclusa nel Suo piano. La installi dal Market per usarla.',
 };
 
 export default plans;

@@ -1,0 +1,6 @@
+{{define "content"}}
+<p {{ui "p"}}>El saldo de {{credit .D.CreditType}} {{with .C.TenantName}}del espacio de trabajo <strong>{{.}}</strong>{{else}}de su espacio de trabajo{{end}} ha bajado del umbral que fijó.</p>
+{{template "rows" (rows "Saldo restante" (quantity .D.Balance .D.BalanceMoney) "Umbral de aviso" (quantity .D.Threshold .D.ThresholdMoney))}}
+<p {{ui "p"}}>Cuando se agote el saldo, {{if eq .D.CreditType "ai"}}las respuestas y sugerencias de la IA{{else}}las campañas y el envío de mensajes{{end}} se pausarán. Recargue ahora para evitar interrupciones.</p>
+{{template "button" (dict "URL" .D.TopUpURL "Label" "Recargar créditos")}}
+{{end}}

@@ -1,0 +1,9 @@
+{{define "subject"}}Sus {{credit .D.CreditType}} se están agotando{{end}}
+{{define "preheader"}}Quedan {{quantity .D.Balance .D.BalanceMoney}}, por debajo de su umbral de aviso de {{quantity .D.Threshold .D.ThresholdMoney}}.{{end}}
+{{define "title"}}Sus {{credit .D.CreditType}} se están agotando{{end}}
+{{define "reason"}}Recibe este correo porque los avisos de créditos están activados{{with .C.TenantName}} para {{.}}{{end}}. Puede desactivarlos cuando quiera.{{end}}
+{{define "content"}}El saldo de {{credit .D.CreditType}} {{with .C.TenantName}}del espacio de trabajo {{.}}{{else}}de su espacio de trabajo{{end}} ha bajado del umbral que fijó.
+{{template "rows" (rows "Saldo restante" (quantity .D.Balance .D.BalanceMoney) "Umbral de aviso" (quantity .D.Threshold .D.ThresholdMoney))}}
+Cuando se agote el saldo, {{if eq .D.CreditType "ai"}}las respuestas y sugerencias de la IA{{else}}las campañas y el envío de mensajes{{end}} se pausarán. Recargue ahora para evitar interrupciones:
+{{.D.TopUpURL}}
+{{end}}

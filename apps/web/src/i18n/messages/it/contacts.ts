@@ -46,7 +46,8 @@ const contacts: Messages['contacts'] = {
         title: 'Nuovo contatto',
         description:
             'Tag, gruppi e campi personalizzati possono essere aggiunti nella pagina successiva.',
-        phoneHint: 'Formato internazionale con il prefisso del paese.',
+        phoneHint:
+            'Come lo scrive di solito; con il prefisso (+41…) per un altro paese.',
         submit: 'Aggiungi contatto',
     },
     table: {
@@ -129,6 +130,17 @@ const contacts: Messages['contacts'] = {
         collectedAt: 'Raccolto {time}',
         none: 'Ancora nulla di raccolto.',
         aiBadge: 'IA',
+    },
+    write: {
+        button: 'Scrivi un messaggio',
+        title: 'Invia un messaggio WhatsApp',
+        hint: 'Finché questa persona non Le scrive, WhatsApp consente solo un modello approvato da Meta.',
+        noNumber: 'Colleghi un numero WhatsApp per inviare messaggi.',
+        noTemplate:
+            'Il primo messaggio deve essere un modello approvato da Meta e non ne ha ancora. Dopo l’approvazione potrà inviarlo da qui. Se la persona Le scrive per prima, non serve alcun modello.',
+        connect: 'Collega numero',
+        templates: 'Vai ai modelli',
+        sent: 'Il messaggio è in arrivo.',
     },
     detail: {
         metaTitle: 'Contatto',
@@ -419,7 +431,7 @@ const contacts: Messages['contacts'] = {
         empty: 'Il file è vuoto.',
         step1: '1. Carichi un file',
         step1Hint:
-            'La prima riga deve contenere i nomi delle colonne. I numeri di telefono richiedono il prefisso del paese (+90…). Nulla viene importato finché non sceglie le colonne nel passaggio successivo.',
+            'La prima riga deve contenere i nomi delle colonne. Scriva i numeri come fa di solito; quelli di un altro paese richiedono il prefisso (+41…). Nulla viene importato finché non sceglie le colonne nel passaggio successivo.',
         formats: 'CSV o Excel (.xlsx), fino a 50 MB.',
         uploadProgress: 'Avanzamento del caricamento',
         uploading: 'Caricamento… {loaded} di {total}',
@@ -443,6 +455,7 @@ const contacts: Messages['contacts'] = {
             var3: 'Variabile 3',
             var4: 'Variabile 4',
             var5: 'Variabile 5',
+            consent: 'Consenso marketing (sì / no)',
             tags: 'Tag (separati da ; , o |)',
             attr: 'Campo personalizzato',
         },
@@ -489,6 +502,21 @@ const contacts: Messages['contacts'] = {
             failed: 'Non riusciti',
         },
         stopped: 'L’importazione si è interrotta',
+        failures: {
+            title: 'Righe non importate',
+            row: 'Riga {line}: {reason}',
+            more: 'e altre {count}: sono tutte nel file da scaricare.',
+            reasons: {
+                phoneMissing: 'manca il numero di telefono',
+                phoneInvalid: 'il numero di telefono non è valido',
+                emailInvalid: 'l’indirizzo e-mail non è valido',
+                consentInvalid: 'il consenso marketing non è né sì né no',
+                tooLong: 'una cella è troppo lunga',
+                encoding: 'la riga non è leggibile (salvi il file in UTF-8)',
+                limit: 'il limite di contatti del Suo piano è raggiunto',
+                other: 'la riga non è stata importata',
+            },
+        },
         downloadFailed: 'Scarica righe non riuscite',
         cancel: 'Annulla importazione',
         another: 'Importa un altro file',

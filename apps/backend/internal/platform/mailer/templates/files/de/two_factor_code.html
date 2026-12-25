@@ -1,0 +1,6 @@
+{{define "content"}}
+<p {{ui "p"}}>Geben Sie diesen Einmalcode ein, um die Anmeldung abzuschließen:</p>
+{{template "code" .D.Code}}
+<p {{ui "small"}}>Der Code ist <strong>{{dur .D.ExpiresIn}}</strong> gültig und kann nur einmal verwendet werden.</p>
+{{template "notice" (notice "warning" "Geben Sie diesen Code nie weiter." "Das Messora-Team wird Sie nie danach fragen. Falls Sie sich gerade nicht anmelden, ändern Sie Ihr Passwort.")}}
+{{end}}

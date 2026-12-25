@@ -42,8 +42,7 @@ const settings: Messages['settings'] = {
         description:
             'Das Land, in dem Ihr Unternehmen registriert ist. Es bestimmt Währung und Steuer Ihrer Rechnungen; Sprache und Zeitzone Ihres Teams bleiben davon getrennt.',
         country: 'Land',
-        billingTry:
-            'Abrechnung: türkische Lira mit {tax}, per Karte über PayTR oder per Überweisung.',
+        billingTry: 'Abrechnung: türkische Lira, zuzüglich {tax}.',
         billingUsd: 'Abrechnung: US-Dollar.',
         locked: 'Ihr Unternehmen hat bereits Abrechnungsbelege, daher kann die Region hier nicht mehr geändert werden.',
         contactSupport: 'Messora-Support fragen',

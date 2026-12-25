@@ -145,20 +145,35 @@ export function emptyCard(key: number, types: CardButtonType[]): CardDraft {
     };
 }
 
-/** Language codes the builder suggests (any Meta code may be typed). */
-export const TEMPLATE_LANGUAGES = [
-    'tr',
-    'en_US',
-    'en_GB',
-    'de',
-    'fr',
-    'es',
-    'it',
-    'pt_BR',
-    'nl',
-    'ar',
-    'ru',
-];
+const LETTERS: Record<string, string> = {
+    ı: 'i',
+    ß: 'ss',
+    æ: 'ae',
+    œ: 'oe',
+    ø: 'o',
+    ł: 'l',
+};
+
+/** What is typed as a template name in the letters Meta takes:
+ * "Yılbaşı indirimi" → "yilbasi_indirimi". */
+export function templateName(typed: string): string {
+    return typed
+        .replace(/I/g, 'i')
+        .toLowerCase()
+        .replace(/[ıßæœøł]/g, (c) => LETTERS[c]!)
+        .normalize('NFD')
+        .replace(/\p{M}/gu, '')
+        .replace(/[\s-]+/g, '_');
+}
+
+/** Whether a body starts or ends with a variable: Meta refuses it. */
+export function variableAtEdge(body: string): boolean {
+    const text = body.trim();
+    return (
+        /^\{\{\s*[A-Za-z0-9_]+\s*\}\}/.test(text) ||
+        /\{\{\s*[A-Za-z0-9_]+\s*\}\}$/.test(text)
+    );
+}
 
 /**
  * The workspace's defaults for new templates (Settings → Template
@@ -605,6 +620,8 @@ export function validateDraft(t: Translate, d: Draft): Record<string, string> {
     else if (len(d.body) > max) e.body = t('templates.validation.max', { max });
     const bodyProblem = checkVariables(t, variablesOf(d.body), named);
     if (bodyProblem) e.body = bodyProblem;
+    else if (!e.body && variableAtEdge(d.body))
+        e.body = t('templates.validation.bodyEdges');
     for (const v of variablesOf(d.body))
         if (!d.examples[`b:${v}`]?.trim())
             e[`example-b:${v}`] = t('templates.validation.exampleRequired');

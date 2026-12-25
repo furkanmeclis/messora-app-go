@@ -1,0 +1,10 @@
+{{define "content"}}
+{{if .D.Added}}<p {{ui "p"}}>Une nouvelle méthode de connexion vient d’être ajoutée à votre compte Messora. Si c’était vous, vous n’avez rien à faire.</p>
+{{template "rows" (rows "Méthode de connexion" .D.Added "Date et heure" (datetime .D.At) "Adresse IP" .D.IP "Appareil" .D.Device)}}
+{{template "notice" (notice "warning" "Ce n’était pas vous ?" "Sécurisez votre compte dès maintenant : changez votre mot de passe, supprimez la méthode de connexion et fermez les sessions ouvertes.")}}
+{{else}}<p {{ui "p"}}>Une connexion à votre compte Messora vient d’avoir lieu depuis un nouvel appareil ou un nouveau lieu. Si c’était vous, vous n’avez rien à faire.</p>
+{{template "rows" (rows "Date et heure" (datetime .D.At) "Adresse IP" .D.IP "Lieu approximatif" .D.Location "Appareil" .D.Device)}}
+{{template "notice" (notice "warning" "Ce n’était pas vous ?" "Sécurisez votre compte dès maintenant : changez votre mot de passe et fermez les sessions ouvertes.")}}
+{{end}}{{template "button" (dict "URL" .D.SecureURL "Label" "Sécuriser mon compte")}}
+{{if not .D.Added}}<p {{ui "small"}}>Le lieu est estimé à partir de l’adresse IP.</p>
+{{end}}{{end}}

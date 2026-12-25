@@ -133,19 +133,23 @@ export function PasswordField({
         strength && strength.score > 0
             ? strength.tooShort
                 ? t('auth.passwordField.tooShort', { count: missing })
-                : t(
-                      `auth.passwordField.tip${
-                          (
-                              {
-                                  weak: 'Weak',
-                                  fair: 'Fair',
-                                  good: 'Good',
-                                  strong: 'Strong',
-                                  empty: 'Weak',
-                              } as const
-                          )[strength.label]
-                      }`,
-                  )
+                : strength.label === 'weak' && strength.reason === 'personal'
+                  ? t('auth.passwordField.tipPersonal')
+                  : strength.label === 'weak' && strength.reason === 'common'
+                    ? t('auth.passwordField.tipCommon')
+                    : t(
+                          `auth.passwordField.tip${
+                              (
+                                  {
+                                      weak: 'Weak',
+                                      fair: 'Fair',
+                                      good: 'Good',
+                                      strong: 'Strong',
+                                      empty: 'Weak',
+                                  } as const
+                              )[strength.label]
+                          }`,
+                      )
             : null;
 
     return (
@@ -169,6 +173,9 @@ export function PasswordField({
                         hint ? `${inputId}-hint` : null,
                     )}
                     className={cn(authInputClass, 'pr-12')}
+                    // A new password stays after a refused submission, so
+                    // that its strength is still the one shown.
+                    {...(meter && { value })}
                     onKeyDown={keyState}
                     onKeyUp={keyState}
                     onBlur={() => setCaps(false)}

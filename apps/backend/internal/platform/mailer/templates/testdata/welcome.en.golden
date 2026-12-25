@@ -1,5 +1,5 @@
 Subject: Welcome to Messora
-Preheader: Your account is ready. Your first campaign is three steps away.
+Preheader: Your account is ready. Connect your number and your customers' messages arrive in your inbox.
 
 Messora
 ========================================
@@ -11,11 +11,11 @@ Hi Ayşe,
 Your account is ready. Three steps are all it takes to get going:
 
 1. Connect your WhatsApp number
-   It takes a few minutes with your Meta account; your messages are sent from this number.
+   It takes a few minutes with your Meta account. When a customer writes to this number, you read and answer the message in your inbox.
    https://acme.messora.tech/settings/whatsapp
 
 2. Import your contacts
-   Upload a CSV or Excel file and bring their consent status along.
+   Upload a CSV or Excel file; its consent column brings your contacts' consent along.
    https://acme.messora.tech/contacts/import
 
 3. Create your first campaign
@@ -29,4 +29,4 @@ If you get stuck anywhere, our support team is happy to help.
 ----------------------------------------
 You're receiving this because you confirmed your Messora account.
 Questions? See our help center: https://messora.tech/en/help
-This e-mail was sent automatically. © Messora · https://messora.tech
+This e-mail was sent automatically. © Messora · https://messora.tech/en

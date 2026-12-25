@@ -36,6 +36,8 @@ const users = {
         role: 'Role',
         send: 'Send invitation',
         another: 'Invite someone else',
+        openInvitations:
+            'This includes {count} open invitation.|This includes {count} open invitations.',
     },
     invitation: {
         invitedBy: 'Invited by',

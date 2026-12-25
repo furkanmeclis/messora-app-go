@@ -1,0 +1,16 @@
+{{define "subject"}}{{if .D.Added}}È stato aggiunto un nuovo metodo di accesso al Suo account{{else}}Nuovo accesso al Suo account{{end}}{{end}}
+{{define "preheader"}}{{datetime .D.At}} · {{with .D.Added}}{{.}}{{else}}{{with .D.Location}}{{.}}{{else}}{{.D.IP}}{{end}}{{end}}{{with .D.Device}} · {{.}}{{end}}{{end}}
+{{define "title"}}{{if .D.Added}}Nuovo metodo di accesso aggiunto{{else}}Nuovo accesso al Suo account{{end}}{{end}}
+{{define "reason"}}{{if .D.Added}}Riceve questa e-mail perché al Suo account è stato aggiunto un metodo di accesso.{{else}}Riceve questa e-mail perché è stato effettuato l’accesso al Suo account da un nuovo dispositivo o luogo.{{end}} Gli avvisi di sicurezza non si possono disattivare.{{end}}
+{{define "content"}}{{if .D.Added}}Al Suo account Messora è appena stato aggiunto un nuovo metodo di accesso.
+{{template "rows" (rows "Metodo di accesso" .D.Added "Data e ora" (datetime .D.At) "Indirizzo IP" .D.IP "Dispositivo" .D.Device)}}
+Se è stato Lei, non deve fare nulla.
+
+Non è stato Lei? Cambi subito la password, rimuova il metodo di accesso e chiuda le sessioni aperte:
+{{else}}È appena stato effettuato l’accesso al Suo account Messora.
+{{template "rows" (rows "Data e ora" (datetime .D.At) "Indirizzo IP" .D.IP "Posizione approssimativa" .D.Location "Dispositivo" .D.Device)}}
+Se è stato Lei, non deve fare nulla. La posizione è stimata in base all’indirizzo IP.
+
+Non è stato Lei? Cambi subito la password e chiuda le sessioni aperte:
+{{end}}{{.D.SecureURL}}
+{{end}}

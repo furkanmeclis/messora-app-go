@@ -41,7 +41,14 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { useLocale, useT } from '@/i18n/client';
-import { fromMinor, toMinor, withTax } from '@/lib/billing';
+import {
+    fromMinor,
+    hasTax,
+    perThousandMinor,
+    taxLabel,
+    toMinor,
+    withTax,
+} from '@/lib/billing';
 import { countryName } from '@/lib/countries';
 import { formatCredits } from '@/lib/plan';
 import type { Schemas } from '@/lib/types';
@@ -236,14 +243,14 @@ function SubscriptionCard({
                         {s.price && (
                             <span className="ml-2 text-base font-normal text-muted-foreground">
                                 {t(
-                                    Number(o.offer.tax.rate_percent) === 0
+                                    !hasTax(o.offer.tax)
                                         ? 'billing.plan.priceUntaxed'
                                         : o.offer.tax.included
                                           ? 'billing.plan.priceIncluded'
                                           : 'billing.plan.price',
                                     {
                                         price: money(s.price, s.currency),
-                                        tax: o.offer.tax.name,
+                                        tax: taxLabel(o.offer.tax.name, locale),
                                         per: t(
                                             `billing.per.${s.billing_cycle}`,
                                         ),
@@ -487,13 +494,12 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
         });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [cycle, tiers, promo]);
-    const untaxed = Number(tax.rate_percent) === 0;
     const taxed = (price: string) =>
-        tax.included || untaxed
+        tax.included || !hasTax(tax)
             ? money(price, o.offer.currency)
             : t('billing.choose.net', {
                   price: money(price, o.offer.currency),
-                  tax: tax.name,
+                  tax: taxLabel(tax.name, locale),
               });
     const quoteOf = (key: string) =>
         promo?.preview.quotes.find((q) => q.plan_key === key);
@@ -719,18 +725,24 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
                                             {t('codes.checkout.notForPlan')}
                                         </div>
                                     )}
-                                    {gross && !untaxed && (
+                                    {gross && hasTax(tax) && (
                                         <div className="text-xs text-muted-foreground">
                                             {tax.included
                                                 ? t('billing.choose.included', {
-                                                      tax: tax.name,
+                                                      tax: taxLabel(
+                                                          tax.name,
+                                                          locale,
+                                                      ),
                                                   })
                                                 : t('billing.choose.gross', {
                                                       price: money(
                                                           gross.total,
                                                           o.offer.currency,
                                                       ),
-                                                      tax: tax.name,
+                                                      tax: taxLabel(
+                                                          tax.name,
+                                                          locale,
+                                                      ),
                                                   })}
                                         </div>
                                     )}
@@ -794,30 +806,29 @@ function Purchases({ overview: o }: { overview: Overview }) {
                 showOpenProformas();
             }
         });
-    const untaxed = Number(tax.rate_percent) === 0;
-    const taxed = (price: string | number) =>
-        tax.included || untaxed
+    const taxed = (price: string) =>
+        tax.included || !hasTax(tax)
             ? money(price, o.offer.currency)
             : t('billing.choose.net', {
                   price: money(price, o.offer.currency),
-                  tax: tax.name,
+                  tax: taxLabel(tax.name, locale),
               });
     const total = (price: string) =>
         tax.included
-            ? t('billing.choose.included', { tax: tax.name })
+            ? t('billing.choose.included', { tax: taxLabel(tax.name, locale) })
             : t('billing.choose.gross', {
                   price: money(
                       withTax(price, tax)?.total ?? 0,
                       o.offer.currency,
                   ),
-                  tax: tax.name,
+                  tax: taxLabel(tax.name, locale),
               });
     const packs = o.offer.ai_credit_packs;
     if (packs.length === 0) return null;
     // The price of a thousand credits in minor units; the lowest one is the
     // best value.
     const unit = (p: (typeof packs)[number]) =>
-        ((toMinor(p.price) ?? 0) / Number(p.credits)) * 1000;
+        perThousandMinor(p.price, p.credits);
     const best = Math.min(...packs.map(unit));
     const differs = packs.some((p) => unit(p) > best * 1.001);
     return (
@@ -858,7 +869,7 @@ function Purchases({ overview: o }: { overview: Overview }) {
                                 <p className="text-lg font-semibold tabular-nums">
                                     {taxed(p.price)}
                                 </p>
-                                {!untaxed && (
+                                {hasTax(tax) && (
                                     <p className="text-xs text-muted-foreground">
                                         {total(p.price)}
                                     </p>

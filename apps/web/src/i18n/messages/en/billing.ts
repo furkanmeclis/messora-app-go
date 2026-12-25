@@ -68,7 +68,7 @@ const billing = {
     choose: {
         title: 'Plans',
         description:
-            'Prices are in Turkish lira for invoice details in Türkiye (VAT added) and in US dollars elsewhere (no Turkish VAT: a service export). The tax is shown separately on the proforma. A higher plan applies as soon as its prorated proforma is paid, a lower plan or another cycle at the next renewal.',
+            'A higher plan applies as soon as its prorated proforma is paid, a lower plan or another cycle at the next renewal.',
         yearlyHint: 'Yearly: 12 months for the price of 10',
         net: '{price} + {tax}',
         gross: '{price} incl. {tax}',
@@ -103,6 +103,7 @@ const billing = {
         beforeDiscount: 'Price before the discount',
         vat: '{tax} {rate}%',
         total: 'Total incl. tax',
+        totalPlain: 'Total',
         paid: 'Paid',
         remaining: 'Left to pay',
         reference: 'Payment reference',

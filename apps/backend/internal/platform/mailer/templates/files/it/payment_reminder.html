@@ -1,0 +1,8 @@
+{{define "content"}}
+{{if .D.Overdue}}<p {{ui "p"}}>La fattura <strong>{{.D.InvoiceNo}}</strong> è scaduta {{il .D.DueDate}} e non abbiamo ancora ricevuto il pagamento.</p>
+{{template "notice" (notice "warning" "Per ora lo spazio di lavoro funziona normalmente." (printf "Se il pagamento non arriva entro %s, passerà in sola lettura." (il .D.GraceEndsAt)))}}{{else}}<p {{ui "p"}}>Un promemoria: la fattura <strong>{{.D.InvoiceNo}}</strong> scade <strong>{{il .D.DueDate}}</strong>.</p>{{end}}
+{{template "rows" (rows "N. fattura" .D.InvoiceNo "Importo" (money .D.Amount) "Scadenza" (date .D.DueDate) "Fine del periodo di tolleranza" (opt .D.Overdue (date .D.GraceEndsAt)))}}
+{{with .D.Bank}}{{template "bank" (dict "B" . "L" $.L)}}{{end}}
+{{template "button" (dict "URL" .D.PayURL "Label" "Paga ora")}}
+<p {{ui "small"}}>Ha già pagato? Grazie. L’abbinamento di un bonifico può richiedere un giorno lavorativo.</p>
+{{end}}

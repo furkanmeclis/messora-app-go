@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { MailCheck } from 'lucide-react';
 import { getT } from '@/i18n/server';
-import { AuthCard } from '../_components/shell';
+import { signupEmail } from '@/lib/server/auth-context';
 import { VerifyEmail } from '../forms';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,10 +16,5 @@ export default async function VerifyEmailPage({
 }) {
     const token = (await searchParams).token;
     if (!token) redirect('/verify-email/sent');
-    const t = await getT();
-    return (
-        <AuthCard icon={MailCheck} title={t('auth.verifyEmail.metaTitle')}>
-            <VerifyEmail token={token} />
-        </AuthCard>
-    );
+    return <VerifyEmail token={token} email={await signupEmail()} />;
 }

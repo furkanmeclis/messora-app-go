@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}>{{with or .D.Period (span .D.PeriodStart .D.PeriodEnd)}}Ihre Rechnung für <strong>{{.}}</strong>{{else}}Ihre neue Rechnung{{end}} ist da. Bitte bezahlen Sie sie bis zum Fälligkeitsdatum.</p>
+{{template "rows" (rows "Rechnungsnr." .D.InvoiceNo "Zeitraum" (or .D.Period (span .D.PeriodStart .D.PeriodEnd)) "Betrag" (money .D.Amount) "Fällig am" (date .D.DueDate))}}
+{{with .D.Bank}}{{template "bank" (dict "B" . "L" $.L)}}{{end}}
+{{template "button" (dict "URL" .D.InvoiceURL "Label" "Rechnung ansehen")}}
+<p {{ui "small"}}>Wir melden uns, sobald Ihre Zahlung eingegangen ist.</p>
+{{end}}

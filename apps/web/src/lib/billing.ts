@@ -59,6 +59,36 @@ export function withTax(
     return { net: p, tax: t, total: p + t };
 }
 
+/** Whether a tax applies at all (service exports have a 0 % rate). */
+export function hasTax(tax: { rate_percent: string }): boolean {
+    return Number(tax.rate_percent) > 0;
+}
+
+/** The value added tax by the name each panel language gives it. */
+const VAT_NAME: Record<string, string> = {
+    tr: 'KDV',
+    en: 'VAT',
+    de: 'MwSt.',
+    fr: 'TVA',
+    it: 'IVA',
+    es: 'IVA',
+};
+
+/** A tax's name in the reader's language; other taxes keep their own. */
+export function taxLabel(name: string, locale: string): string {
+    const known = /^(kdv|vat|mwst\.?|ust\.?|tva|iva)$/i.test(name.trim());
+    return known ? (VAT_NAME[locale] ?? 'VAT') : name;
+}
+
+/** The price of a thousand credits of a pack, in minor units. */
+export function perThousandMinor(
+    price: string,
+    credits: number | string,
+): number {
+    const n = Number(credits);
+    return n > 0 ? Math.round(((toMinor(price) ?? 0) * 1000) / n) : 0;
+}
+
 /**
  * Minor units (or a decimal string) as money: "$82.80", and "3.588,00 TL"
  * on documents of before the changeover.
@@ -110,6 +140,28 @@ export function daysUntil(iso: string | null | undefined, now = Date.now()) {
     const t = Date.parse(iso);
     if (Number.isNaN(t)) return null;
     return Math.ceil((t - now) / 86_400_000);
+}
+
+/**
+ * The end of a running trial and the days left (0 on the last moments),
+ * from /me tenant.plan or GET /plan; null outside a trial.
+ */
+export function trialInfo(
+    plan:
+        | {
+              subscription_status?: string | null;
+              trial_ends_at?: string | null;
+          }
+        | null
+        | undefined,
+    now = Date.now(),
+): { until: string; days: number } | null {
+    if (plan?.subscription_status !== 'trial' || !plan.trial_ends_at)
+        return null;
+    const days = daysUntil(plan.trial_ends_at, now);
+    return days === null
+        ? null
+        : { until: plan.trial_ends_at, days: Math.max(0, days) };
 }
 
 type BillingMe = {

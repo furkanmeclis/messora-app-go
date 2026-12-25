@@ -83,6 +83,16 @@ test('forgot password offers the form or explains why it cannot', async ({
     await expect(page).toHaveURL(/\/login$/);
 });
 
+test('forgot password takes the typed address along', async ({ page }) => {
+    await page.goto('/login');
+    await page.getByLabel('E-mail').fill('someone@example.com');
+    const link = page.getByRole('link', { name: 'Forgot your password?' });
+    test.skip(!(await link.isVisible()), 'no e-mail on this installation');
+    await link.click();
+    await expect(page).toHaveURL(/\/forgot-password$/);
+    await expect(page.getByLabel('E-mail')).toHaveValue('someone@example.com');
+});
+
 test('an expired reset link says so and offers a new one', async ({ page }) => {
     const noErrors = watchErrors(page);
     await page.goto('/reset-password?token=msr_not-a-real-token');

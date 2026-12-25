@@ -22,6 +22,7 @@ const params: Messages['params'] = {
     searchField: 'Rechercher des champs',
     noField: 'Aucun champ de ce nom',
     textPlaceholder: 'Saisissez le texte que tout le monde reçoit',
+    textPlaceholderOne: 'Saisissez le texte',
     fallback: 'Si vide',
     fallbackPlaceholder: 'Valeur à utiliser (sinon le contact est ignoré)',
     fallbackHint:

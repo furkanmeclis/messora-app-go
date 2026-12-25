@@ -1,0 +1,14 @@
+{{define "subject"}}{{.D.InviterName}} vous invite à rejoindre {{.D.WorkspaceName}} sur Messora{{end}}
+{{define "preheader"}}Votre rôle : {{.D.Role}}. L’invitation est valable {{dur .D.ExpiresIn}}.{{end}}
+{{define "title"}}Invitation à rejoindre {{.D.WorkspaceName}}{{end}}
+{{define "reason"}}Vous recevez cet e-mail parce que {{.D.InviterName}} vous invite dans l’espace de travail {{.D.WorkspaceName}} sur Messora.{{end}}
+{{define "can"}}{{if eq .D.RoleKey "owner"}}Vous gérez tout l’espace de travail, y compris la facturation et les autres propriétaires.{{else if eq .D.RoleKey "admin"}}Vous gérez les utilisateurs, les canaux, les paramètres et toutes les fonctionnalités.{{else if eq .D.RoleKey "manager"}}Vous gérez les contacts, les campagnes, les automatisations et la boîte de réception.{{else if eq .D.RoleKey "agent"}}Vous répondez aux clients dans la boîte de réception.{{else}}Votre équipe y gère ensemble les conversations WhatsApp, les campagnes et les automatisations.{{end}}{{end}}
+{{define "content"}}{{.D.InviterName}} vous invite à rejoindre l’espace de travail {{.D.WorkspaceName}} sur Messora. Votre rôle : {{.D.Role}}. {{template "can" .}}
+
+Ouvrez ce lien pour accepter l’invitation :
+{{.D.AcceptURL}}
+
+L’invitation est valable {{dur .D.ExpiresIn}}.
+
+Vous ne vous y attendiez pas ? Vous pouvez ignorer cet e-mail ; aucun compte n’est créé sans votre accord.
+{{end}}

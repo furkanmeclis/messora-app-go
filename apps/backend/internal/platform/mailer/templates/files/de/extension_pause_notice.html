@@ -1,6 +1,6 @@
 {{define "content"}}
-<p {{ui "p"}}>{{if .D.Plan}}Am {{.D.PauseAt.Format "02.01.2006"}} wechselt {{with .C.TenantName}}der Arbeitsbereich <strong>{{.}}</strong>{{else}}Ihr Arbeitsbereich{{end}} in den Plan <strong>{{.D.Plan}}</strong>, der diese Erweiterungen nicht enthält:{{else}}Der Plan {{with .C.TenantName}}des Arbeitsbereichs <strong>{{.}}</strong>{{else}}Ihres Arbeitsbereichs{{end}} enthält diese Erweiterungen nicht mehr, und die Zeit, in der Sie sie behalten konnten, endet am {{.D.PauseAt.Format "02.01.2006"}}:{{end}}</p>
+<p {{ui "p"}}>{{if .D.Plan}}Am {{.D.PauseAt.Format "02.01.2006"}} wechselt {{with .C.TenantName}}der Workspace <strong>{{.}}</strong>{{else}}Ihr Workspace{{end}} in den Tarif <strong>{{.D.Plan}}</strong>, der diese Erweiterungen nicht enthält:{{else}}Der Tarif {{with .C.TenantName}}des Workspace <strong>{{.}}</strong>{{else}}Ihres Workspace{{end}} enthält diese Erweiterungen nicht mehr, und die Zeit, in der Sie sie behalten konnten, endet am {{.D.PauseAt.Format "02.01.2006"}}:{{end}}</p>
 {{range .D.ExtensionsIn "de"}}<p {{ui "p"}}>• <strong>{{.}}</strong></p>
-{{end}}{{template "notice" (notice "warning" "Sie werden pausiert, nicht entfernt." "Ihre Daten und Einstellungen bleiben erhalten. Kaufen Sie sie oder wählen Sie einen Plan, der sie enthält, und sie funktionieren sofort wieder.")}}
+{{end}}{{template "notice" (notice "warning" "Sie werden pausiert, nicht entfernt." "Ihre Daten und Einstellungen bleiben erhalten. Kaufen Sie sie oder wählen Sie einen Tarif, der sie enthält, und sie funktionieren sofort wieder.")}}
 {{template "button" (dict "URL" .D.ExtensionsURL "Label" "Erweiterungen ansehen")}}
 {{end}}

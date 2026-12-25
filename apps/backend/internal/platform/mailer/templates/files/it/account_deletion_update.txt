@@ -1,0 +1,14 @@
+{{define "subject"}}{{if eq .D.Stage "scheduled"}}Il Suo account sarà eliminato {{il .D.ScheduledFor}}{{else if eq .D.Stage "cancelled"}}L’eliminazione del Suo account è stata annullata{{else}}Il Suo account è stato eliminato{{end}}{{end}}
+{{define "preheader"}}{{if eq .D.Stage "scheduled"}}Per conservarlo, acceda prima di questa data.{{else if eq .D.Stage "cancelled"}}Il Suo account resta com’era.{{else}}Il Suo account Messora e i relativi dati personali sono stati cancellati.{{end}}{{end}}
+{{define "title"}}{{template "subject" .}}{{end}}
+{{define "reason"}}Riceve questa e-mail perché è stata richiesta l’eliminazione del Suo account Messora. Gli avvisi di sicurezza non si possono disattivare.{{end}}
+{{define "content"}}{{if eq .D.Stage "scheduled"}}Abbiamo ricevuto la richiesta di eliminare il Suo account Messora. Tutte le sessioni sono state chiuse. L’account e i suoi dati saranno cancellati al termine del periodo di attesa.
+
+Ha cambiato idea? Acceda di nuovo prima della data indicata sotto e l’eliminazione sarà annullata. Fino ad allora non si perde nulla.
+{{else if eq .D.Stage "cancelled"}}Ha effettuato di nuovo l’accesso, quindi l’eliminazione del Suo account è stata annullata. L’account resta com’era. I trasferimenti di proprietà già effettuati restano validi.
+{{else}}Il Suo account Messora è stato eliminato: profilo, metodi di accesso, sessioni, dispositivi e impostazioni personali non esistono più. Le fatture degli spazi di lavoro sono conservate in forma anonima, come richiede la normativa fiscale; i dati eliminati restano nei backup fino alla loro rotazione (30 giorni). Questa è l’ultima e-mail sull’account che inviamo a questo indirizzo.
+{{end}}
+{{template "rows" (rows "Data della richiesta" (datetime .D.RequestedAt) "Data di eliminazione" (opt (eq .D.Stage "scheduled") (datetime .D.ScheduledFor)) "Spazi di lavoro eliminati con l’account" .D.DeletedWorkspaces)}}
+{{with .D.SignInURL}}{{if eq $.D.Stage "scheduled"}}Acceda per annullare:{{else}}Apra il Suo profilo:{{end}}
+{{.}}
+{{end}}{{end}}

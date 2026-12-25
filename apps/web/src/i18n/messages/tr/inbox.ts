@@ -169,7 +169,7 @@ const inbox: Messages['inbox'] = {
         uploadFailed: 'Dosya yüklenemedi.',
         optedOut: 'Bu kişi abonelikten çıktı; şablon gönderilemez.',
         noTemplates:
-            'Onaylı şablon yok. Şablonları kanal ayarlarından eşitleyin.',
+            'Henüz onaylı şablon yok. Taslakları şablonlar sayfasından onaya gönderebilirsiniz.',
         chooseTemplate: 'Şablon seçin',
         sendTemplate: 'Şablonu gönder',
         fillIn: 'Doldur',

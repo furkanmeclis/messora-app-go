@@ -158,6 +158,8 @@ const offers = {
             url: 'Enter a full web address (https://…).',
             body: 'Write the message.',
             bodyLong: 'At most 600 characters.',
+            bodyEdges:
+                'The text cannot start or end with a variable: write something before and after it.',
             example: 'Give an example: Meta reviews the message with it.',
             button: 'Button text is required (at most 25 characters).',
             image: 'Choose an image, or remove the image header.',

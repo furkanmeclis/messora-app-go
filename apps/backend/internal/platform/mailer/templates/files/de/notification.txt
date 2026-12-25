@@ -1,0 +1,13 @@
+{{define "subject"}}{{.D.Item.Title}}{{end}}
+{{define "preheader"}}{{if .D.Item.Body}}{{.D.Item.Body}}{{else}}Eine neue Benachrichtigung{{with .C.TenantName}} in {{.}}{{end}}.{{end}}{{end}}
+{{define "title"}}{{.D.Item.Title}}{{end}}
+{{define "reason"}}Sie erhalten diese E-Mail, weil E-Mail-Benachrichtigungen für solche Ereignisse{{with .C.TenantName}} in {{.}}{{end}} eingeschaltet sind. Sie können das in Ihren Benachrichtigungseinstellungen ändern.{{end}}
+{{define "content"}}{{with .D.Item.Body}}{{.}}
+{{end}}{{if gt .D.Item.Count 1}}Diese Benachrichtigung fasst {{.D.Item.Count}} Ereignisse zusammen.
+{{end}}{{datetime .D.Item.At}}
+
+In Messora öffnen:
+{{.D.Item.URL}}
+
+Benachrichtigungseinstellungen: {{.D.PreferencesURL}}
+{{end}}

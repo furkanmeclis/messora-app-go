@@ -165,8 +165,8 @@ export const validationMessages: Record<string, string> = {
     'Note is empty.': 'Not boş.',
     'Note is limited to 500 characters.': 'Not en fazla 500 karakter olabilir.',
     'E-mail address is not valid.': 'E-posta adresi geçerli değil.',
-    'Phone number must be in international format, e.g. +905551112233.':
-        'Telefon numarası uluslararası biçimde olmalı, örn. +905551112233.',
+    'This is not a valid phone number. For a number from another country, add its country code (+49…).':
+        'Bu geçerli bir telefon numarası değil. Başka bir ülkenin numarası için ülke kodunu ekleyin (+49…).',
     'At most 50 extra attributes.': 'En fazla 50 özel alan.',
     'Attribute names are 1–60 characters, values up to 1000.':
         'Özel alan adları 1–60, değerleri en fazla 1000 karakter olabilir.',
@@ -335,6 +335,8 @@ export const validationMessages: Record<string, string> = {
         'Alt bilginin metni gerekli (ya da alt bilgiyi kaldırın).',
     'The footer is at most %d characters.':
         'Alt bilgi en fazla {1} karakter olabilir.',
+    'The body cannot start or end with a variable: write some text before and after it.':
+        'Metin bir değişkenle başlayamaz ya da bitemez; önüne ve arkasına metin yazın.',
     'The footer cannot contain variables.':
         'Alt bilgide değişken kullanılamaz.',
     'Add at least one button (or remove the buttons).':

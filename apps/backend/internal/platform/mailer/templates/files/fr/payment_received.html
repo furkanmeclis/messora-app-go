@@ -1,0 +1,5 @@
+{{define "content"}}
+<p {{ui "p"}}>Votre paiement est bien arrivé. Merci.</p>
+{{template "rows" (rows "N° de facture" .D.InvoiceNo "Montant" (money .D.Amount) "Payé le" (date .D.PaidAt) "Moyen de paiement" (method .D.Method))}}
+{{template "button" (dict "URL" .D.InvoiceURL "Label" "Voir la facture")}}
+{{end}}

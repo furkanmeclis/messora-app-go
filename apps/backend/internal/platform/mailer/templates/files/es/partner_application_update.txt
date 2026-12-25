@@ -1,0 +1,16 @@
+{{define "subject"}}{{if eq .D.Stage "received"}}Hemos recibido su solicitud para el programa de proveedores{{else if eq .D.Stage "approved"}}Su solicitud para el programa de proveedores está aprobada{{else}}Acerca de su solicitud para el programa de proveedores{{end}}{{end}}
+{{define "preheader"}}{{if eq .D.Stage "received"}}La revisamos y le respondemos en días laborables.{{else if eq .D.Stage "approved"}}{{if .D.Invited}}La invitación a su espacio de trabajo llega en otro correo.{{else}}La Partner API ya está activada en su espacio de trabajo.{{end}}{{else}}De momento no podemos aprobar su solicitud.{{end}}{{end}}
+{{define "title"}}{{template "subject" .}}{{end}}
+{{define "reason"}}Recibe este correo porque solicitó entrar en el programa de proveedores de Messora para {{.D.Company}}.{{end}}
+{{define "content"}}{{if eq .D.Stage "received"}}Hemos recibido su solicitud para el programa de proveedores. Nuestro equipo la revisa y le responde por correo en días laborables.
+{{else if eq .D.Stage "approved"}}Su solicitud está aprobada: {{.D.Company}} ya es proveedor de Messora. Con la Partner API gestiona sus subclientes, los créditos de estos y su tarifa de créditos por plantilla.
+{{if .D.Invited}}Le hemos enviado la invitación a su espacio de trabajo de proveedor en otro correo. Cuando la acepte y cree su cuenta, obtenga su clave de API en Configuración → Claves de API.
+{{else}}La Partner API ya está activada en su espacio de trabajo actual. Obtenga su clave de API en Configuración → Claves de API.
+{{end}}{{else}}Nuestro equipo ha revisado su solicitud y de momento no puede aprobarla.
+{{end}}
+{{template "rows" (rows "Referencia" .D.Reference "Empresa" .D.Company "Motivo" .D.Reason)}}
+{{if and (eq .D.Stage "approved") .D.WorkspaceURL}}Abra su espacio de trabajo:
+{{.D.WorkspaceURL}}
+{{end}}{{if and (eq .D.Stage "approved") .D.DocsURL}}Documentación de la Partner API:
+{{.D.DocsURL}}
+{{end}}{{end}}

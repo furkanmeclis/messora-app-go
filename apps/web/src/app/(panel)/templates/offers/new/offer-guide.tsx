@@ -34,6 +34,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Combobox } from '@/components/ui/combobox';
 import { DateTimePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { RadioCard, RadioCards } from '@/components/ui/radio-cards';
@@ -46,11 +47,12 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
+import { templateLanguageOptions } from '@/lib/template-languages';
 import { utcToZoned, zonedToUtc } from '@/lib/timezone';
 import type { Offer, Template } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { TEMPLATE_LANGUAGES } from '../../new/draft';
+import { templateName } from '../../new/draft';
 import { createGuidedOfferAction, offerTemplateAction } from '../actions';
 import { ApprovalBadge, countdown, OfferStatusBadge } from '../offers-client';
 import {
@@ -192,6 +194,11 @@ export function OfferGuide({
             body: t('offers.guide.defaultBody'),
             button_text: t('offers.guide.defaultButton'),
         }),
+    );
+    const locale = useLocale();
+    const languages = useMemo(
+        () => templateLanguageOptions(locale, f.language),
+        [locale, f.language],
     );
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [failure, setFailure] = useState<string | null>(null);
@@ -745,12 +752,9 @@ export function OfferGuide({
                                         onChange={(e) =>
                                             set(
                                                 'name',
-                                                e.target.value
-                                                    .toLowerCase()
-                                                    .replace(
-                                                        /[^a-z0-9_]/g,
-                                                        '_',
-                                                    ),
+                                                templateName(
+                                                    e.target.value,
+                                                ).replace(/[^a-z0-9_]/g, '_'),
                                             )
                                         }
                                     />
@@ -760,31 +764,14 @@ export function OfferGuide({
                                     label={t('offers.guide.language')}
                                     error={err('language')}
                                 >
-                                    <Select
+                                    <Combobox
+                                        id="offer-language"
+                                        options={languages}
                                         value={f.language}
                                         onValueChange={(v) =>
                                             set('language', v)
                                         }
-                                    >
-                                        <SelectTrigger
-                                            {...aria('language')}
-                                            className="w-full"
-                                        >
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {[
-                                                ...new Set([
-                                                    f.language,
-                                                    ...TEMPLATE_LANGUAGES,
-                                                ]),
-                                            ].map((l) => (
-                                                <SelectItem key={l} value={l}>
-                                                    {l}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
+                                    />
                                 </Field>
                             </div>
                         )}

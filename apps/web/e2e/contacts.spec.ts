@@ -99,7 +99,7 @@ test('a manager adds a contact', async () => {
     await dialog.getByRole('button', { name: 'Add contact' }).click();
     // The API's field error appears under the field.
     await expect(dialog.getByRole('alert')).toContainText(
-        'international format',
+        'not a valid phone number',
     );
     await dialog.getByLabel('Phone number').fill(PHONE(1));
     await dialog.getByLabel('Name', { exact: true }).fill('Ece Yılmaz');
@@ -111,10 +111,13 @@ test('a manager adds a contact', async () => {
         page.getByRole('heading', { name: 'Ece Yılmaz' }),
     ).toBeVisible();
     contactUrl = page.url();
+    // A manager answers, but does not start conversations.
+    await expect(page.getByTestId('write-to-contact')).toHaveCount(0);
 });
 
 test('the contact is edited, tagged, noted and opted out', async () => {
     await page.goto(contactUrl);
+    await page.getByText('Variables 1–5 fill').click();
     await page.getByLabel('Variable 1').fill('Gold');
     const tags = page.getByLabel('Tags', { exact: true });
     await tags.fill('vip');

@@ -85,6 +85,8 @@ test.beforeAll(() => {
 test('a provider manages a customer and its credits', async ({ page }) => {
     test.skip(!PLATFORM.platformUrl, 'needs the shared app host');
     await signIn(page, OWNER.email);
+    // An owner's first sign-in opens the setup; on to the panel.
+    await page.goto(PLATFORM.platformUrl + '/');
 
     // The sidebar has the section; the list starts empty.
     await page.getByRole('link', { name: 'My customers' }).first().click();

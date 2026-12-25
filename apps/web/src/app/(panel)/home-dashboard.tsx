@@ -772,7 +772,9 @@ export function NumbersCard(q: CardQuery) {
                         {number(total)}
                     </span>
                     <span className="text-xs text-muted-foreground">
-                        {t('overview.home.dashboard.messages')}
+                        {t('overview.home.dashboard.messages', {
+                            count: total,
+                        })}
                     </span>
                 </div>
             </div>
@@ -880,6 +882,7 @@ export function PeopleCard(q: CardQuery) {
         value: p.messages,
         line: t('overview.home.dashboard.peopleLine', {
             conversations: number(p.conversations),
+            count: p.conversations,
         }),
     }));
     return (

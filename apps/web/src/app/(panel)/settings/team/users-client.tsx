@@ -277,7 +277,14 @@ export function UserTable({
     );
 }
 
-export function InviteDialog({ roles }: { roles: RoleOption[] }) {
+export function InviteDialog({
+    roles,
+    openInvitations = 0,
+}: {
+    roles: RoleOption[];
+    /** Invitations not accepted yet: they count towards the plan's users. */
+    openInvitations?: number;
+}) {
     const t = useT();
     const [open, setOpen] = useState(false);
     // Every opening starts with an empty form: a new round remounts it.
@@ -306,6 +313,7 @@ export function InviteDialog({ roles }: { roles: RoleOption[] }) {
                 <InviteForm
                     key={round}
                     roles={roles}
+                    openInvitations={openInvitations}
                     onDone={() => setOpen(false)}
                     onAnother={() => setRound((n) => n + 1)}
                 />
@@ -316,10 +324,12 @@ export function InviteDialog({ roles }: { roles: RoleOption[] }) {
 
 function InviteForm({
     roles,
+    openInvitations,
     onDone,
     onAnother,
 }: {
     roles: RoleOption[];
+    openInvitations: number;
     onDone: () => void;
     onAnother: () => void;
 }) {
@@ -379,10 +389,18 @@ function InviteForm({
     }
     const roleError = fieldError(state, 'role');
     const summary = roles.find((r) => r.key === role)?.summary;
+    const full = state?.ok === false && state.code === 'PLAN_LIMIT_REACHED';
     return (
         <form action={action} className="space-y-4">
             <input type="hidden" name="idempotency_key" value={key} />
             <FormStatus state={state} />
+            {full && openInvitations > 0 && (
+                <p className="text-sm text-muted-foreground">
+                    {t('users.invite.openInvitations', {
+                        count: openInvitations,
+                    })}
+                </p>
+            )}
             <FieldGroup>
                 <TextField
                     label={t('users.invite.email')}
@@ -501,16 +519,23 @@ export function InvitationList({ invitations }: { invitations: Invitation[] }) {
                     header: t('users.invite.email'),
                     hideable: false,
                     sortValue: (i) => i.email,
-                    cell: (i) => <span className="font-medium">{i.email}</span>,
+                    cell: (i) => (
+                        <span className="font-medium max-sm:text-sm max-sm:break-all max-sm:whitespace-normal">
+                            {i.email}
+                        </span>
+                    ),
                 },
                 {
                     id: 'role',
+                    className: 'max-sm:hidden',
                     header: t('users.columns.role'),
                     sortValue: (i) => RANK[i.role.key] ?? 99,
                     cell: (i) => roleLabel(t, i.role),
                 },
                 {
                     id: 'invitedBy',
+                    // On a phone the row ends with its button in sight.
+                    className: 'max-sm:hidden',
                     header: t('users.invitation.invitedBy'),
                     sortValue: (i) => i.invited_by,
                     cell: (i) => (
@@ -521,6 +546,7 @@ export function InvitationList({ invitations }: { invitations: Invitation[] }) {
                 },
                 {
                     id: 'expires',
+                    className: 'max-sm:hidden',
                     header: t('users.invitation.expires'),
                     sortValue: (i) => i.expires_at,
                     cell: (i) => (

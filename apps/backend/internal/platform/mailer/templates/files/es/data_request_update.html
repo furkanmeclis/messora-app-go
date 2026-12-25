@@ -1,0 +1,15 @@
+{{define "content"}}
+{{if eq .D.Stage "received"}}<p {{ui "p"}}>Hemos recibido su solicitud. {{if eq .D.Kind "export"}}En cuanto se apruebe, prepararemos la exportación y le avisaremos.{{else}}Nuestro equipo la revisa. Tras la aprobación empieza un periodo de reflexión durante el que puede cancelarla.{{end}}</p>
+{{else if eq .D.Stage "approved"}}<p {{ui "p"}}>Estamos preparando su exportación. Le enviaremos un correo cuando esté lista.</p>
+{{else if eq .D.Stage "rejected"}}<p {{ui "p"}}>Nuestro equipo no ha aprobado la solicitud.</p>
+{{else if eq .D.Stage "export_ready"}}<p {{ui "p"}}>Su exportación está lista: un archivo ZIP cifrado (AES-256).</p>
+{{template "notice" (notice "info" "¿Dónde está la contraseña?" "Por su seguridad, la contraseña del archivo no se envía por correo. Abra el panel y confirme la contraseña de su cuenta para verla.")}}
+{{else if eq .D.Stage "cooling_off"}}<p {{ui "p"}}>La solicitud se ha aprobado. Se ejecutará cuando termine el periodo de reflexión; hasta entonces puede cancelarla en el panel.</p>
+{{template "notice" (notice "warning" "Esta acción no se puede deshacer." "Cuando termine el periodo de reflexión, la solicitud se ejecutará. Las facturas se conservan anonimizadas, como exige la ley fiscal.")}}
+{{else if eq .D.Stage "cancelled"}}<p {{ui "p"}}>La solicitud se ha cancelado; no se ha cambiado nada.</p>
+{{else if eq .D.Stage "completed"}}<p {{ui "p"}}>{{if eq .D.Kind "export"}}Su exportación se ha preparado.{{else if eq .D.Kind "anonymize"}}Los datos personales de su empresa se han anonimizado. Las facturas se conservan anonimizadas, como exige la ley fiscal.{{else}}Los datos de su empresa se han eliminado. Las facturas se conservan anonimizadas, como exige la ley fiscal; los datos eliminados siguen en las copias de seguridad hasta que se renuevan (30 días).{{end}}</p>
+{{else}}<p {{ui "p"}}>Se ha producido un error al ejecutar la solicitud. Nuestro equipo está avisado y se pondrá en contacto con usted.</p>
+{{end}}
+{{template "rows" (rows "Solicitud" (index (dict "export" "Exportación de datos" "anonymize" "Anonimización" "delete" "Eliminación") .D.Kind) "Solicitado el" (datetime .D.RequestedAt) "Plazo de respuesta" (opt (eq .D.Stage "received") (date .D.DueAt)) "Se puede cancelar hasta" (opt (eq .D.Stage "cooling_off") (datetime .D.RunAfter)) "Enlace de descarga válido hasta" (opt (eq .D.Stage "export_ready") (datetime .D.ExpiresAt)) "Motivo" .D.Reason)}}
+{{with .D.PanelURL}}{{template "button" (dict "URL" . "Label" "Abrir las solicitudes de datos")}}{{end}}
+{{end}}

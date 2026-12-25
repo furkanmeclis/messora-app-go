@@ -6,7 +6,7 @@ import { useFormatDate } from '@/components/display-preferences';
 import { Badge } from '@/components/ui/badge';
 import { useLocale, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
-import { extensionOf } from '@/lib/feature-gates';
+import { featureStanding, lockFor } from '@/lib/feature-gates';
 import {
     formatBytes,
     formatCredits,
@@ -100,15 +100,62 @@ export function UsageBar({
     );
 }
 
+/** What the plan includes and how its Market extensions stand. */
+export type PlanStanding = {
+    /** The current plan's feature switches in the catalogue. */
+    included?: Partial<Record<string, boolean>>;
+    /** The extensions' states (/me tenant.plan.extensions). */
+    states?: Record<string, string> | null;
+    /** The member may open the Market and install there. */
+    market?: boolean;
+};
+
+/** "Included, not installed yet" with the way to the Market. */
+function NotActiveYet({
+    feature,
+    standing: s,
+}: {
+    feature: string;
+    standing: PlanStanding;
+}) {
+    const t = useT();
+    const lock = lockFor(feature, s.states);
+    return (
+        <span className="flex flex-wrap items-center gap-x-2 text-xs">
+            <span className="text-muted-foreground">
+                {t(
+                    lock.text === 'gates.market.not_installed'
+                        ? 'plans.notInstalled'
+                        : 'plans.notActive',
+                )}
+            </span>
+            {s.market && (
+                <Link
+                    href={lock.href}
+                    className="font-medium text-primary underline-offset-4 hover:underline"
+                >
+                    {t(lock.label as MessageKey)}
+                </Link>
+            )}
+        </span>
+    );
+}
+
 /** Every limit of the plan next to its usage, with API calls and credits. */
 export function PlanUsage({
     overview: o,
-    planFeatures,
+    standing = {},
 }: {
     overview: Overview;
-    planFeatures?: Schemas['PlanFeatures'];
+    standing?: PlanStanding;
 }) {
     const t = useT();
+    const api = featureStanding(
+        'public_api',
+        o.features.public_api,
+        standing.included,
+        standing.states,
+    );
     const locale = useLocale();
     const num = (n: number) => new Intl.NumberFormat(locale).format(n);
     const c = o.ai_credits;
@@ -134,7 +181,7 @@ export function PlanUsage({
                         }
                     />
                 ))}
-                {o.features.public_api ? (
+                {api === 'on' ? (
                     <UsageBar
                         testId="usage-api_calls"
                         label={t('plans.apiCalls')}
@@ -147,13 +194,16 @@ export function PlanUsage({
                         <span className="font-medium">
                             {t('plans.apiCalls')}
                         </span>
-                        <span className="text-muted-foreground">
-                            {t(
-                                planFeatures?.public_api
-                                    ? 'plans.apiCallsNotInstalled'
-                                    : 'plans.apiCallsNone',
-                            )}
-                        </span>
+                        {api === 'available' ? (
+                            <NotActiveYet
+                                feature="public_api"
+                                standing={standing}
+                            />
+                        ) : (
+                            <span className="text-muted-foreground">
+                                {t('plans.apiCallsNone')}
+                            </span>
+                        )}
                     </div>
                 )}
             </div>
@@ -223,26 +273,25 @@ export function AICreditCard({
     );
 }
 
-/**
- * Included / not included for each feature. A feature that comes with a
- * Market extension is on only while that extension is installed: with
- * planFeatures (what the plan itself contains) one that is merely not
- * installed says so and links to the Market.
- */
+/** Included, included but not active yet, or not included, per feature. */
 export function PlanFeatureList({
     features,
-    planFeatures,
+    standing = {},
 }: {
     features: Schemas['PlanFeatures'];
-    planFeatures?: Schemas['PlanFeatures'];
+    standing?: PlanStanding;
 }) {
     const t = useT();
     return (
         <ul className="grid gap-3 sm:grid-cols-2" data-testid="plan-features">
             {PLAN_FEATURES.map((f) => {
-                const on = features[f];
-                const extension =
-                    !on && planFeatures?.[f] ? extensionOf(f) : null;
+                const state = featureStanding(
+                    f,
+                    features[f],
+                    standing.included,
+                    standing.states,
+                );
+                const on = state !== 'off';
                 return (
                     <li
                         key={f}
@@ -267,30 +316,22 @@ export function PlanFeatureList({
                         <span className="grid gap-0.5">
                             <span className="flex items-center gap-2 text-sm font-medium">
                                 {t(`plans.features.${f}.name`)}
-                                <Badge
-                                    variant="outline"
-                                    className="text-[10px]"
-                                >
-                                    {on
-                                        ? t('plans.included')
-                                        : extension
-                                          ? t('plans.installable')
-                                          : t('plans.notIncluded')}
-                                </Badge>
+                                {state !== 'available' && (
+                                    <Badge
+                                        variant="outline"
+                                        className="text-[10px]"
+                                    >
+                                        {on
+                                            ? t('plans.included')
+                                            : t('plans.notIncluded')}
+                                    </Badge>
+                                )}
                             </span>
+                            {state === 'available' && (
+                                <NotActiveYet feature={f} standing={standing} />
+                            )}
                             <span className="text-xs text-muted-foreground">
                                 {t(`plans.features.${f}.hint`)}
-                                {extension && (
-                                    <>
-                                        {' '}
-                                        <Link
-                                            href={`/market/${extension}`}
-                                            className="text-primary underline-offset-4 hover:underline"
-                                        >
-                                            {t('plans.installLink')}
-                                        </Link>
-                                    </>
-                                )}
                             </span>
                         </span>
                     </li>

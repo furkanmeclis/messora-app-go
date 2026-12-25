@@ -1,0 +1,13 @@
+{{define "subject"}}Ihr WhatsApp-Konto braucht Ihre Aufmerksamkeit: {{.D.AccountName}}{{end}}
+{{define "preheader"}}Meta akzeptiert die Zugangsdaten dieses Kontos nicht mehr; der Versand kann fehlschlagen.{{end}}
+{{define "title"}}Ihr WhatsApp-Konto braucht Ihre Aufmerksamkeit{{end}}
+{{define "reason"}}Sie erhalten diese E-Mail, weil Sie bei Messora Inhaber oder Admin{{with .C.TenantName}} von {{.}}{{end}} sind.{{end}}
+{{define "content"}}Das WhatsApp-Konto {{.D.AccountName}} {{with .C.TenantName}}des Workspace {{.}}{{else}}Ihres Workspace{{end}} hat ein Problem: Meta akzeptiert seine Zugangsdaten nicht mehr.
+{{template "rows" (rows "Konto" .D.AccountName "WABA-ID" .D.WabaID)}}
+Problem: {{.D.Reason}}
+
+Bis das behoben ist, kann der Versand über dieses Konto fehlschlagen. Öffnen Sie die Meta-Verbindung und erneuern Sie die Zugangsdaten des Kontos:
+{{.D.ManageURL}}
+
+Wir senden diesen Hinweis höchstens einmal am Tag pro Konto.
+{{end}}

@@ -35,9 +35,23 @@ func SettingsToAPI(s Settings) api.ConsentSettings {
 		UnknownMarketing: api.ConsentSettingsUnknownMarketing(s.UnknownMarketing),
 		Keywords:         api.ConsentKeywords{Stop: nn(s.Keywords.Stop), Request: nn(s.Keywords.Request), Resume: nn(s.Keywords.Resume)},
 		Confirm:          s.Confirm,
-		StopMessage:      api.LocalizedText{Tr: s.StopMessage.TR, En: s.StopMessage.EN},
-		ResumeMessage:    api.LocalizedText{Tr: s.ResumeMessage.TR, En: s.ResumeMessage.EN},
+		StopMessage:      messagesToAPI(s.StopMessage),
+		ResumeMessage:    messagesToAPI(s.ResumeMessage),
 	}
+}
+
+func messagesToAPI(m Messages) api.ConsentMessages {
+	return api.ConsentMessages{Tr: m.TR, En: m.EN, De: &m.DE, Fr: &m.FR, It: &m.IT, Es: &m.ES}
+}
+
+func messagesFromAPI(m api.ConsentMessages) Messages {
+	or := func(s *string) string {
+		if s == nil {
+			return ""
+		}
+		return *s
+	}
+	return Messages{TR: m.Tr, EN: m.En, DE: or(m.De), FR: or(m.Fr), IT: or(m.It), ES: or(m.Es)}
 }
 
 func settingsFromAPI(in api.ConsentSettings) Settings {
@@ -45,8 +59,8 @@ func settingsFromAPI(in api.ConsentSettings) Settings {
 		UnknownMarketing: string(in.UnknownMarketing),
 		Keywords:         Keywords{Stop: in.Keywords.Stop, Request: in.Keywords.Request, Resume: in.Keywords.Resume},
 		Confirm:          in.Confirm,
-		StopMessage:      Messages{TR: in.StopMessage.Tr, EN: in.StopMessage.En},
-		ResumeMessage:    Messages{TR: in.ResumeMessage.Tr, EN: in.ResumeMessage.En},
+		StopMessage:      messagesFromAPI(in.StopMessage),
+		ResumeMessage:    messagesFromAPI(in.ResumeMessage),
 	}
 }
 

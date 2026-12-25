@@ -8,7 +8,7 @@ import CtaBand from '../components/CtaBand.astro';
 import type { Lang, IconName } from '../data/types';
 import { meta } from '../data/meta';
 import { pageDates } from '../data/dates';
-import { staticRoutes, legalRoutes } from '../data/routes';
+import { staticRoutes, legalRoutes, solutionPaths } from '../data/routes';
 import { t } from '../i18n/ui';
 import { r } from '../lib/site';
 interface Props { lang: Lang }
@@ -23,7 +23,7 @@ const items: { i: IconName; h: string; p: string }[] = [
   { i: 'key', h: T('Şifreli sırlar', 'Encrypted secrets'), p: T('Meta erişim token’ları, AI sağlayıcı anahtarları ve webhook sırları şifreli saklanır, yalnızca kullanım anında çözülür ve bir daha tamamı gösterilmez: yalnızca son dört haneyi görürsünüz.', 'Meta access tokens, AI provider keys and webhook secrets are stored encrypted, decrypted only when used, and never shown again in full: you see only the last four characters.') },
   { i: 'refresh', h: T('Gece yedekleri', 'Nightly backups'), p: T('Her gece şifreli yedek alınır ve ayrı depolamada saklanır. Geri yükleme adımları belgelenmiş ve prova edilmiştir.', 'An encrypted backup is taken every night and kept in separate storage. The restore steps are documented and have been rehearsed.') },
   { i: 'lock', h: T('Hesap güvenliği', 'Account security'), p: T('Parolalar hiçbir zaman okunabilir biçimde saklanmaz, art arda hatalı denemede hesap geçici olarak kilitlenir. Doğrulama uygulamasıyla iki adımlı giriş ve kurtarma kodları her pakette var; hassas işlemlerde yeniden doğrulama istenir.', 'Passwords are never stored in readable form, and repeated failed attempts lock the account temporarily. Two-factor sign-in with an authenticator app and recovery codes is in every plan, and sensitive actions ask you to confirm again.') },
-  { i: 'users', h: T('Roller ve denetim kaydı', 'Roles and audit log'), p: T('Owner, Admin, Manager ve Agent rolleri neyi kimin görebileceğini belirler. Bir temsilci yalnızca kendisine atanan veya atanmamış konuşmaları görür. Ayar değişiklikleri, dışa aktarımlar ve erişimler denetim kaydına yazılır.', 'Owner, Admin, Manager and Agent roles decide who sees what. An agent sees only conversations assigned to them or unassigned. Setting changes, exports and access are written to the audit log.') },
+  { i: 'users', h: T('Roller ve denetim kaydı', 'Roles and audit log'), p: T('Sahip, Yönetici, Müdür ve Temsilci rolleri neyi kimin görebileceğini belirler. Bir temsilci yalnızca kendisine atanan veya atanmamış konuşmaları görür. Ayar değişiklikleri, dışa aktarımlar ve erişimler denetim kaydına yazılır.', 'Owner, Admin, Manager and Agent roles decide who sees what. An agent sees only conversations assigned to them or unassigned. Setting changes, exports and access are written to the audit log.') },
   { i: 'shield', h: T('Web güvenliği', 'Web security'), p: T('Tüm trafik iletim sırasında şifrelidir. Panel, tarayıcınızda yalnızca kendi kodunu çalıştırır. Giden webhook’lar yalnızca herkese açık adreslere gider ve sisteminiz Messora’dan geldiğini doğrulayabilsin diye imzalanır.', 'All traffic is encrypted in transit. The panel runs only its own code in your browser, and outgoing webhooks go only to public addresses, signed so your system can check that they come from Messora.') },
   { i: 'sparkle', h: T('Yapay zekâ ve veri', 'AI and your data'), p: T('AI özellikleri yalnızca siz açarsanız çalışır. OpenAI’dan yanıtları saklamamasını isteriz; sağlayıcılar ticari koşullarında API verisini model eğitimi için kullanmaz. Meta da WhatsApp verisinin model eğitiminde kullanılmasını yasaklar.', 'AI features run only if you turn them on. We ask OpenAI not to store the answers; under their commercial terms the providers don’t use API data for training. Meta also forbids using WhatsApp data to train models.') },
 ];
@@ -61,6 +61,7 @@ const items: { i: IconName; h: string; p: string }[] = [
           <li><a href={legalRoutes.subprocessors[lang]}>{T('Alt işleyenler listesi', 'Sub-processors')}</a></li>
           <li><a href={legalRoutes.kvkk[lang]}>{T('KVKK Aydınlatma Metni', 'Privacy Notice (KVKK)')}</a></li>
           <li><a href={legalRoutes.privacy[lang]}>{T('Gizlilik Politikası', 'Privacy Policy')}</a></li>
+          <li><a href={solutionPaths.health[lang]}>{T('Klinikler ve sağlık verisi', 'Clinics and health data')}</a></li>
           <li><a href={r(lang, 'dataRequest')}>{T('KVKK başvurusu ve veri silme', 'Data requests and deletion')}</a></li>
         </ul>
         <p class="note">{T('Güvenlik açığı bildirmek için iletişim formunda “Teknik destek” konusunu seçin; bildiriminizi önceliklendiririz.', 'To report a vulnerability, choose “Technical support” in the contact form; we prioritise it.')}</p>

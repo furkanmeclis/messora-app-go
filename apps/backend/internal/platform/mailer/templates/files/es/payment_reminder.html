@@ -1,0 +1,8 @@
+{{define "content"}}
+{{if .D.Overdue}}<p {{ui "p"}}>La factura <strong>{{.D.InvoiceNo}}</strong> venció el {{date .D.DueDate}} y todavía no hemos recibido el pago.</p>
+{{template "notice" (notice "warning" "Por ahora su espacio de trabajo funciona con normalidad." (printf "Si no recibimos el pago hasta el %s, pasará a modo de solo lectura." (date .D.GraceEndsAt)))}}{{else}}<p {{ui "p"}}>Le recordamos que la factura <strong>{{.D.InvoiceNo}}</strong> vence el <strong>{{date .D.DueDate}}</strong>.</p>{{end}}
+{{template "rows" (rows "N.º de factura" .D.InvoiceNo "Importe" (money .D.Amount) "Vencimiento" (date .D.DueDate) "Fin del periodo de gracia" (opt .D.Overdue (date .D.GraceEndsAt)))}}
+{{with .D.Bank}}{{template "bank" (dict "B" . "L" $.L)}}{{end}}
+{{template "button" (dict "URL" .D.PayURL "Label" "Pagar ahora")}}
+<p {{ui "small"}}>¿Ya ha pagado? Gracias. Asociar una transferencia puede tardar un día laborable.</p>
+{{end}}

@@ -249,11 +249,8 @@ export function AuditTable({
                         id: 'details',
                         header: t('audit.columns.details'),
                         cell: (e) => (
-                            <div
-                                className="max-w-md truncate text-xs text-muted-foreground"
-                                title={details(e)}
-                            >
-                                {details(e)}
+                            <div className="line-clamp-4 max-w-md min-w-48 text-xs wrap-anywhere whitespace-normal text-muted-foreground">
+                                {details(e) || '—'}
                             </div>
                         ),
                     },

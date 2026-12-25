@@ -1,7 +1,7 @@
 {{define "content"}}
 <p {{ui "p"}}>Hesabınız hazır. Başlamak için şu üç adım yeterli:</p>
-{{template "step" (dict "N" "1" "Title" "WhatsApp numaranızı bağlayın" "Text" "Meta hesabınızla birkaç dakikada bağlanır; mesajlarınız bu numaradan gider." "URL" .D.ConnectWhatsAppURL "Label" "Numara bağla")}}
-{{template "step" (dict "N" "2" "Title" "Kişilerinizi içe aktarın" "Text" "CSV ya da Excel dosyanızı yükleyin, izin bilgilerini de birlikte taşıyın." "URL" .D.ImportContactsURL "Label" "Kişileri içe aktar")}}
+{{template "step" (dict "N" "1" "Title" "WhatsApp numaranızı bağlayın" "Text" "Meta hesabınızla birkaç dakikada bağlanır. Müşterileriniz bu numaraya yazdığında mesajlar gelen kutunuza düşer; oradan okuyup yanıtlarsınız." "URL" .D.ConnectWhatsAppURL "Label" "Numara bağla")}}
+{{template "step" (dict "N" "2" "Title" "Kişilerinizi içe aktarın" "Text" "CSV ya da Excel dosyanızı yükleyin; izin sütunuyla kişilerinizin izin bilgileri de taşınır." "URL" .D.ImportContactsURL "Label" "Kişileri içe aktar")}}
 {{template "step" (dict "N" "3" "Title" "İlk kampanyanızı oluşturun" "Text" "Onaylı bir şablon seçin, kitlenizi belirleyin; hemen gönderin ya da planlayın." "URL" .D.NewCampaignURL "Label" "Kampanya oluştur")}}
 {{template "button" (dict "URL" .D.DashboardURL "Label" "Panele git")}}
 <p {{ui "small"}}>Takıldığınız bir yer olursa destek ekibimiz yardıma hazır.</p>

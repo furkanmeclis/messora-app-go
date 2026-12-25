@@ -163,6 +163,8 @@ const offers: Messages['offers'] = {
             url: 'Geben Sie eine vollständige Webadresse ein (https://…).',
             body: 'Schreiben Sie die Nachricht.',
             bodyLong: 'Höchstens 600 Zeichen.',
+            bodyEdges:
+                'Der Text darf nicht mit einer Variablen beginnen oder enden: Schreiben Sie davor und danach etwas.',
             example:
                 'Geben Sie ein Beispiel an: Meta prüft die Nachricht damit.',
             button: 'Schaltflächentext erforderlich (höchstens 25 Zeichen).',

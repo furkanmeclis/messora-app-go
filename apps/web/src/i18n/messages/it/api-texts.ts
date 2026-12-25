@@ -165,8 +165,8 @@ const apiTexts: ApiTexts = {
         'Note is limited to 500 characters.':
             'La nota può avere al massimo 500 caratteri.',
         'E-mail address is not valid.': 'L’indirizzo e-mail non è valido.',
-        'Phone number must be in international format, e.g. +905551112233.':
-            'Il numero di telefono deve essere in formato internazionale, ad es. +905551112233.',
+        'This is not a valid phone number. For a number from another country, add its country code (+49…).':
+            'Questo non è un numero di telefono valido. Per un numero di un altro paese aggiunga il prefisso (+41…).',
         'At most 50 extra attributes.': 'Al massimo 50 attributi aggiuntivi.',
         'Attribute names are 1–60 characters, values up to 1000.':
             'I nomi degli attributi hanno da 1 a 60 caratteri, i valori fino a 1000.',
@@ -336,6 +336,8 @@ const apiTexts: ApiTexts = {
             'Un piè di pagina richiede il suo testo (oppure rimuova il piè di pagina).',
         'The footer is at most %d characters.':
             'Il piè di pagina può avere al massimo {1} caratteri.',
+        'The body cannot start or end with a variable: write some text before and after it.':
+            'Il testo non può iniziare o finire con una variabile: scriva qualcosa prima e dopo.',
         'The footer cannot contain variables.':
             'Il piè di pagina non può contenere variabili.',
         'Add at least one button (or remove the buttons).':

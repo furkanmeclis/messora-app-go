@@ -1,20 +1,20 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { notify } from '@/components/notify';
+import { Combobox } from '@/components/ui/combobox';
 import { Input } from '@/components/ui/input';
 import { RadioCard, RadioCards } from '@/components/ui/radio-cards';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { saveTemplateDefaultsAction } from '../actions';
 import { Row, Section } from '../section';
-import { LIMITS, TEMPLATE_LANGUAGES } from '../../templates/new/draft';
+import { templateLanguageOptions } from '@/lib/template-languages';
+import { LIMITS } from '../../templates/new/draft';
 
 type Defaults = Schemas['TemplateDefaults'];
-
-const LANGUAGE = /^[a-z]{2,3}(_[A-Z]{2})?$/;
 
 /** Settings › Template defaults: language, category and footer. */
 export function TemplateDefaultsForm({
@@ -27,19 +27,19 @@ export function TemplateDefaultsForm({
     canCreate: boolean;
 }) {
     const t = useT();
+    const locale = useLocale();
+    const languages = useMemo(
+        () => templateLanguageOptions(locale, defaults.language),
+        [locale, defaults.language],
+    );
     const [saved, setSaved] = useState(defaults);
     const [v, setV] = useState(defaults);
     const [saving, start] = useTransition();
     const dirty = JSON.stringify(v) !== JSON.stringify(saved);
-    const badLanguage = !LANGUAGE.test(v.language.trim());
     const footerLength = [...v.footer].length;
     const save = () => {
-        if (badLanguage) return;
         start(async () => {
-            const r = await saveTemplateDefaultsAction({
-                ...v,
-                language: v.language.trim(),
-            });
+            const r = await saveTemplateDefaultsAction(v);
             if (notify(r)) {
                 setSaved(r.data);
                 setV(r.data);
@@ -59,40 +59,17 @@ export function TemplateDefaultsForm({
             <Row
                 label={t('templates.defaults.language')}
                 htmlFor="template-defaults-language"
-                hint={t('templates.defaults.languageHint')}
             >
-                <Input
+                <Combobox
                     id="template-defaults-language"
-                    className="w-40"
+                    className="sm:w-72"
+                    options={languages}
                     value={v.language}
-                    list="template-defaults-languages"
-                    maxLength={15}
-                    autoComplete="off"
                     disabled={readOnly}
-                    aria-invalid={badLanguage || undefined}
-                    aria-describedby={
-                        badLanguage
-                            ? 'template-defaults-language-error'
-                            : undefined
-                    }
-                    onChange={(e) =>
-                        setV((p) => ({ ...p, language: e.target.value }))
+                    onValueChange={(language) =>
+                        setV((p) => ({ ...p, language }))
                     }
                 />
-                <datalist id="template-defaults-languages">
-                    {TEMPLATE_LANGUAGES.map((l) => (
-                        <option key={l} value={l} />
-                    ))}
-                </datalist>
-                {badLanguage && (
-                    <p
-                        id="template-defaults-language-error"
-                        role="alert"
-                        className="text-sm text-destructive"
-                    >
-                        {t('templates.defaults.invalidLanguage')}
-                    </p>
-                )}
             </Row>
             <Row
                 label={t('templates.defaults.category')}

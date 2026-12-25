@@ -1,0 +1,15 @@
+{{define "content"}}
+{{if eq .D.Stage "received"}}<p {{ui "p"}}>La Sua richiesta ci è arrivata. {{if eq .D.Kind "export"}}Appena viene approvata prepariamo l’esportazione e La avvisiamo.{{else}}Il nostro team la esamina. Dopo l’approvazione inizia un periodo di ripensamento durante il quale può annullarla.{{end}}</p>
+{{else if eq .D.Stage "approved"}}<p {{ui "p"}}>Stiamo preparando la Sua esportazione. Le invieremo un’e-mail quando sarà pronta.</p>
+{{else if eq .D.Stage "rejected"}}<p {{ui "p"}}>Il nostro team non ha approvato la richiesta.</p>
+{{else if eq .D.Stage "export_ready"}}<p {{ui "p"}}>La Sua esportazione è pronta: un file ZIP cifrato (AES-256).</p>
+{{template "notice" (notice "info" "Dove si trova la password?" "Per la Sua sicurezza la password del file non viene inviata per e-mail. Apra il pannello e confermi la password del Suo account per vederla.")}}
+{{else if eq .D.Stage "cooling_off"}}<p {{ui "p"}}>La richiesta è stata approvata. Sarà eseguita al termine del periodo di ripensamento; fino ad allora può annullarla nel pannello.</p>
+{{template "notice" (notice "warning" "L’operazione è irreversibile." "Al termine del periodo di ripensamento la richiesta viene eseguita. Le fatture sono conservate in forma anonima, come richiede la normativa fiscale.")}}
+{{else if eq .D.Stage "cancelled"}}<p {{ui "p"}}>La richiesta è stata annullata; non è stato modificato nulla.</p>
+{{else if eq .D.Stage "completed"}}<p {{ui "p"}}>{{if eq .D.Kind "export"}}La Sua esportazione è stata preparata.{{else if eq .D.Kind "anonymize"}}I dati personali della Sua azienda sono stati resi anonimi. Le fatture sono conservate in forma anonima, come richiede la normativa fiscale.{{else}}I dati della Sua azienda sono stati eliminati. Le fatture sono conservate in forma anonima, come richiede la normativa fiscale; i dati eliminati restano nei backup fino alla loro rotazione (30 giorni).{{end}}</p>
+{{else}}<p {{ui "p"}}>Si è verificato un problema durante l’esecuzione della richiesta. Il nostro team è stato avvisato e La ricontatterà.</p>
+{{end}}
+{{template "rows" (rows "Richiesta" (index (dict "export" "Esportazione dei dati" "anonymize" "Anonimizzazione" "delete" "Eliminazione") .D.Kind) "Data della richiesta" (datetime .D.RequestedAt) "Risposta entro" (opt (eq .D.Stage "received") (date .D.DueAt)) "Annullabile fino a" (opt (eq .D.Stage "cooling_off") (datetime .D.RunAfter)) "Link di download valido fino a" (opt (eq .D.Stage "export_ready") (datetime .D.ExpiresAt)) "Motivo" .D.Reason)}}
+{{with .D.PanelURL}}{{template "button" (dict "URL" . "Label" "Apri le richieste sui dati")}}{{end}}
+{{end}}

@@ -1,0 +1,12 @@
+{{define "subject"}}Confirmez votre nouvelle adresse e-mail{{end}}
+{{define "preheader"}}Plus qu’une confirmation pour associer {{.D.NewEmail}} à votre compte.{{end}}
+{{define "title"}}Confirmez votre nouvelle adresse e-mail{{end}}
+{{define "reason"}}Vous recevez cet e-mail parce que cette adresse a été indiquée comme nouvelle adresse e-mail d’un compte Messora.{{end}}
+{{define "content"}}Vous avez demandé à remplacer l’adresse e-mail de votre compte Messora par {{.D.NewEmail}}. Ouvrez ce lien pour terminer la modification :
+
+{{.D.ConfirmURL}}
+
+Le lien est valable {{dur .D.ExpiresIn}}. Votre adresse actuelle reste active jusqu’à la confirmation.
+
+Si vous n’avez rien demandé, n’ouvrez pas le lien ; rien ne changera. Si vous pensez que votre compte est en danger, changez votre mot de passe.
+{{end}}

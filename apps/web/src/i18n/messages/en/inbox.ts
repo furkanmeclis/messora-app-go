@@ -167,7 +167,7 @@ const inbox = {
         uploadFailed: 'The file could not be uploaded.',
         optedOut: 'This contact opted out; templates cannot be sent.',
         noTemplates:
-            'No approved templates. Sync templates in the channel settings.',
+            'No approved template yet. Drafts are sent for approval on the templates page.',
         chooseTemplate: 'Choose a template',
         sendTemplate: 'Send template',
         fillIn: 'Fill in',

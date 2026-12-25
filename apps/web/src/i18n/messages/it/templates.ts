@@ -24,7 +24,6 @@ const templates: Messages['templates'] = {
         description:
             'Il generatore di modelli compila questi valori per ogni nuovo modello; lì possono ancora essere modificati. I modelli esistenti non vengono toccati.',
         language: 'Lingua',
-        languageHint: 'Codice lingua Meta, es. tr o en_US.',
         category: 'Categoria',
         categoryHint:
             'I modelli di autenticazione hanno un proprio tipo nel generatore.',
@@ -33,7 +32,6 @@ const templates: Messages['templates'] = {
             'Una riga sotto il messaggio, al massimo 60 caratteri, senza variabili. Lasci vuoto per non averlo.',
         footerPlaceholder: 'Rispondi STOP per annullare l’iscrizione',
         saved: 'Valori predefiniti dei modelli salvati.',
-        invalidLanguage: 'Usi un codice lingua come tr o en_US.',
         openBuilder: 'Crea un modello',
     },
     filters: {
@@ -335,8 +333,10 @@ const templates: Messages['templates'] = {
         sampleUploading: 'Attendi che il file di esempio finisca di caricarsi.',
         chooseAccount: 'Scelga un account.',
         name: 'Usi lettere minuscole (a–z), cifre e trattini bassi.',
-        language: 'Codice lingua, es. en_US.',
+        language: 'Scelga una lingua.',
         bodyRequired: 'Il testo del corpo è obbligatorio.',
+        bodyEdges:
+            'Il testo non può iniziare o finire con una variabile: scriva qualcosa prima e dopo.',
         max1024: 'Al massimo 1024 caratteri.',
         max60: 'Al massimo 60 caratteri.',
         headerOneVariable: 'Un’intestazione può avere una sola variabile.',

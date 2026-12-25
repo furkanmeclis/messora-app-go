@@ -47,6 +47,41 @@ const overview: Messages['overview'] = {
             waiting: '{greeting}, {count} iş sizi bekliyor',
             calm: '{greeting}, her şey yolunda',
         },
+        start: {
+            title: 'İlk adımlar',
+            progress: '{total} adımdan {done} tamam',
+            hide: 'Gizle',
+            done: 'tamamlandı',
+            trial: 'Deneme süreniz {date} tarihine kadar sürüyor.',
+            trialLink: 'Planınız',
+            steps: {
+                number: {
+                    title: 'WhatsApp numaranızı bağlayın',
+                    hint: 'Mesajlar bağladığınız numaraya gelir ve oradan gider.',
+                    action: 'Numara bağla',
+                },
+                message: {
+                    title: 'İlk mesajınızı alın',
+                    hint: 'Telefonunuzdan {phone} numarasına WhatsApp’tan yazın; mesaj gelen kutusunda görünür, oradan yanıtlayın.',
+                    action: 'Gelen kutusunu aç',
+                },
+                contacts: {
+                    title: 'Müşterilerinizi ekleyin',
+                    hint: 'Excel ya da CSV listenizi yükleyin.',
+                    action: 'Liste yükle',
+                },
+                team: {
+                    title: 'Ekibinizi davet edin',
+                    hint: 'Aynı gelen kutusunu birlikte kullanın.',
+                    action: 'Davet et',
+                },
+                campaign: {
+                    title: 'İlk kampanyanızı hazırlayın',
+                    hint: 'Bir mesaj şablonu seçin; Meta onaylayınca gönderebilirsiniz.',
+                    action: 'Kampanya oluştur',
+                },
+            },
+        },
         list: {
             title: 'Sizi bekleyenler',
             emptyTitle: 'Şu an sizi bekleyen bir şey yok',
@@ -135,7 +170,7 @@ const overview: Messages['overview'] = {
         },
         actions: {
             inbox: 'Gelen kutusunu aç',
-            assign: 'Ata',
+            assign: 'Yanıtla',
             channels: 'Kanalları aç',
             templates: 'Şablonları aç',
             aiUsage: 'AI kullanımı',

@@ -256,17 +256,72 @@ func (s *Service) endReconnected(ctx context.Context, tx pgx.Tx, q *db.Queries, 
 	if err != nil {
 		return err
 	}
-	words := map[string]string{"reason.tr": "Teklifin süresi doldu.", "reason.en": "Its offer has ended."}
+	words := wordsOfferEnded
 	if reason == EndReasonDisconnected {
-		words = map[string]string{"reason.tr": "Bağlantı kesikken teklifin süresi doldu.", "reason.en": "Its offer ended while WhatsApp was disconnected."}
+		words = wordsOfferEndedDisconnected
 	}
-	if left > 0 {
-		n := strconv.FormatInt(left, 10)
-		words["reason.tr"] += " " + n + " kişiye gönderilmedi."
-		words["reason.en"] += " " + n + " people did not get it."
+	params := map[string]string{}
+	for lang, w := range words {
+		if left > 0 {
+			w += " " + fmt.Sprintf(wordsNotReached[lang], left)
+		}
+		params["reason."+lang] = w
 	}
-	return tellReconnected(ctx, tx, c, notify.CampaignNotResumed, words)
+	return tellReconnected(ctx, tx, c, notify.CampaignNotResumed, params)
 }
+
+// Why a campaign did not go on after the reconnect ({reason} of
+// campaign.not_resumed).
+var (
+	wordsOfferEnded = map[string]string{
+		"tr": "Teklifin süresi doldu.",
+		"en": "Its offer has ended.",
+		"de": "Das Angebot ist abgelaufen.",
+		"es": "Su oferta ha terminado.",
+		"fr": "Son offre a expiré.",
+		"it": "La sua offerta è scaduta.",
+	}
+	wordsOfferEndedDisconnected = map[string]string{
+		"tr": "Bağlantı kesikken teklifin süresi doldu.",
+		"en": "Its offer ended while WhatsApp was disconnected.",
+		"de": "Das Angebot ist abgelaufen, während WhatsApp getrennt war.",
+		"es": "Su oferta terminó mientras WhatsApp estaba desconectado.",
+		"fr": "Son offre a expiré pendant que WhatsApp était déconnecté.",
+		"it": "La sua offerta è scaduta mentre WhatsApp era scollegato.",
+	}
+	wordsNotReached = map[string]string{
+		"tr": "%d kişiye gönderilmedi.",
+		"en": "%d people did not get it.",
+		"de": "Nicht erreichte Personen: %d.",
+		"es": "Personas que no la recibieron: %d.",
+		"fr": "Personnes non atteintes : %d.",
+		"it": "Persone non raggiunte: %d.",
+	}
+	wordsPlan = map[string]string{
+		"tr": "Çalışma alanının aboneliği mesaj göndermeye izin vermiyor.",
+		"en": "The workspace's subscription does not allow sending.",
+		"de": "Das Abonnement des Workspace erlaubt keinen Versand.",
+		"es": "La suscripción del espacio de trabajo no permite enviar.",
+		"fr": "L’abonnement de l’espace de travail ne permet pas l’envoi.",
+		"it": "L’abbonamento dello spazio di lavoro non consente l’invio.",
+	}
+	wordsSpam = map[string]string{
+		"tr": "Meta bu WhatsApp hesabını kısıtladı; kampanya koruması kampanyayı durdurdu.",
+		"en": "Meta restricted this WhatsApp account, so campaign protection stopped it.",
+		"de": "Meta hat dieses WhatsApp-Konto eingeschränkt, daher hat der Kampagnenschutz sie gestoppt.",
+		"es": "Meta ha restringido esta cuenta de WhatsApp y la protección de campañas la ha detenido.",
+		"fr": "Meta a restreint ce compte WhatsApp, la protection des campagnes l’a donc arrêtée.",
+		"it": "Meta ha limitato questo account WhatsApp, quindi la protezione delle campagne l’ha interrotta.", //nolint:misspell // Italian "limitato"
+	}
+	wordsTemplate = map[string]string{
+		"tr": "Şablonu bu WhatsApp hesabında yok ya da onaylı değil.",
+		"en": "Its template is missing on this WhatsApp account or not approved.",
+		"de": "Ihre Vorlage fehlt in diesem WhatsApp-Konto oder ist nicht genehmigt.",
+		"es": "Su plantilla no existe en esta cuenta de WhatsApp o no está aprobada.",
+		"fr": "Son modèle est absent de ce compte WhatsApp ou n’est pas approuvé.",
+		"it": "Il suo modello manca in questo account WhatsApp o non è approvato.",
+	}
+)
 
 // repauseReconnected keeps a campaign paused, now for what stops it after
 // the reconnect.
@@ -280,14 +335,14 @@ func (s *Service) repauseReconnected(ctx context.Context, tx pgx.Tx, q *db.Queri
 	if err != nil {
 		return err
 	}
-	words := map[string]string{"reason.tr": "Çalışma alanının aboneliği mesaj göndermeye izin vermiyor.", "reason.en": "The workspace's subscription does not allow sending."}
+	words := wordsPlan
 	switch reason {
 	case PauseReasonSpam:
-		words = map[string]string{"reason.tr": "Meta bu WhatsApp hesabını kısıtladı; kampanya koruması kampanyayı durdurdu.", "reason.en": "Meta restricted this WhatsApp account, so campaign protection stopped it."}
+		words = wordsSpam
 	case PauseReasonTemplateUnavailable:
-		words = map[string]string{"reason.tr": "Şablonu bu WhatsApp hesabında yok ya da onaylı değil.", "reason.en": "Its template is missing on this WhatsApp account or not approved."}
+		words = wordsTemplate
 	}
-	return tellReconnected(ctx, tx, c, notify.CampaignNotResumed, words)
+	return tellReconnected(ctx, tx, c, notify.CampaignNotResumed, notify.InLanguages(map[string]string{}, "reason", words))
 }
 
 // tellReconnected tells the people who manage campaigns what became of c

@@ -154,17 +154,20 @@ func (s *Service) replyTo(ctx context.Context) string {
 
 // roleLabel is the role's name in the recipient's language.
 func roleLabel(key, locale string) string {
-	tr := map[string]string{"owner": "Sahip", "admin": "Yönetici", "manager": "Müdür", "agent": "Temsilci"}
-	en := map[string]string{"owner": "Owner", "admin": "Admin", "manager": "Manager", "agent": "Agent"}
-	if templates.Locale(locale) == "tr" {
-		if v, ok := tr[key]; ok {
-			return v
-		}
-	}
-	if v, ok := en[key]; ok {
+	if v, ok := roleLabels[templates.Locale(locale)][key]; ok {
 		return v
 	}
 	return key
+}
+
+// roleLabels name the built-in roles as the panel does.
+var roleLabels = map[string]map[string]string{
+	"tr": {"owner": "Sahip", "admin": "Yönetici", "manager": "Müdür", "agent": "Temsilci"},
+	"en": {"owner": "Owner", "admin": "Admin", "manager": "Manager", "agent": "Agent"},
+	"de": {"owner": "Inhaber", "admin": "Admin", "manager": "Manager", "agent": "Agent"},
+	"fr": {"owner": "Propriétaire", "admin": "Admin", "manager": "Manager", "agent": "Agent"},
+	"it": {"owner": "Proprietario", "admin": "Admin", "manager": "Manager", "agent": "Agente"},
+	"es": {"owner": "Propietario", "admin": "Administrador", "manager": "Responsable", "agent": "Agente"}, //nolint:misspell // Spanish "Responsable"
 }
 
 // deviceOf turns a user agent into "Chrome, macOS" (best effort).

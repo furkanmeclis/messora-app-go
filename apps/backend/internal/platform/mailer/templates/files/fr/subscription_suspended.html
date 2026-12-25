@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}>En raison d’une facture impayée, {{with .C.TenantName}}l’espace de travail <strong>{{.}}</strong>{{else}}votre espace de travail{{end}} est passé en lecture seule le {{datetime .D.SuspendedAt}}.</p>
+{{template "rows" (rows "N° de facture" .D.InvoiceNo "Solde dû" (opt (gt .D.Amount.Minor 0) (money .D.Amount)))}}
+{{template "notice" (notice "danger" "Les envois sont suspendus." "Les messages, les campagnes et les automatisations sont arrêtés. Vos données sont en sécurité et rien n’a été supprimé ; vous pouvez toujours consulter le panneau.")}}
+<p {{ui "p"}}>Une fois le solde réglé, l’accès complet revient en général en quelques minutes. Le rapprochement d’un virement peut prendre un jour ouvré.</p>
+{{template "button" (dict "URL" .D.BillingURL "Label" "Effectuer le paiement")}}
+{{end}}

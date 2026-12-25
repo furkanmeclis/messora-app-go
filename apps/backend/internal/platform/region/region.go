@@ -91,3 +91,38 @@ func DefaultsFor(country string) Defaults {
 	}
 	return Defaults{Locale: "en", Timezone: "UTC"}
 }
+
+// TimezoneIn returns tz, the zone a person's browser is in, when it belongs
+// to the region; else the region's default.
+func TimezoneIn(country, tz string) string {
+	if tz = strings.TrimSpace(tz); tz != "" && FromTimezone(tz) == country {
+		return tz
+	}
+	return DefaultsFor(country).Timezone
+}
+
+var (
+	slashDates = map[string]bool{"AR": true, "AU": true, "BE": true, "BR": true, "CL": true, "CO": true, "EG": true, "ES": true,
+		"FR": true, "GB": true, "GR": true, "IE": true, "IN": true, "IT": true, "MX": true, "MY": true, "NZ": true, "PT": true,
+		"SG": true, "ZA": true}
+	isoDates    = map[string]bool{"CA": true, "CN": true, "JP": true, "KR": true, "LT": true, "SE": true}
+	twelveHours = map[string]bool{"AU": true, "CA": true, "EG": true, "IN": true, "NZ": true, "US": true}
+)
+
+// Formats returns how dates and times are usually written in the region, as
+// the settings' date_format and time_format.
+func Formats(country string) (date, clock string) {
+	date, clock = "dd.MM.yyyy", "24h"
+	switch {
+	case country == "US":
+		date = "MM/dd/yyyy"
+	case slashDates[country]:
+		date = "dd/MM/yyyy"
+	case isoDates[country]:
+		date = "yyyy-MM-dd"
+	}
+	if twelveHours[country] {
+		clock = "12h"
+	}
+	return date, clock
+}

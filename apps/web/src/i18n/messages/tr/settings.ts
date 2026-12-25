@@ -42,8 +42,7 @@ const settings: Messages['settings'] = {
         description:
             'Firmanızın kayıtlı olduğu ülke. Faturalarınızın para birimini ve vergisini belirler; ekibinizin dili ve saat dilimi ayrıdır.',
         country: 'Ülke',
-        billingTry:
-            'Faturalandırma: Türk lirası ve {tax}; PayTR üzerinden kartla ya da havaleyle.',
+        billingTry: 'Faturalandırma: Türk lirası, {tax} ayrıca eklenir.',
         billingUsd: 'Faturalandırma: ABD doları.',
         locked: 'Firmanızın fatura belgeleri olduğu için bölge artık buradan değiştirilemez.',
         contactSupport: 'Messora desteğine yazın',

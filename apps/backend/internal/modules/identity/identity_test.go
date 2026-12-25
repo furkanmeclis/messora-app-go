@@ -55,7 +55,7 @@ func TestDeviceAndRoleLabels(t *testing.T) {
 			t.Errorf("deviceOf(%q) = %q, want %q", ua, got, want)
 		}
 	}
-	if roleLabel("admin", "tr") != "Yönetici" || roleLabel("admin", "en") != "Admin" || roleLabel("custom", "tr") != "custom" {
+	if roleLabel("admin", "tr") != "Yönetici" || roleLabel("admin", "en") != "Admin" || roleLabel("owner", "de-AT") != "Inhaber" || roleLabel("agent", "ja") != "Agent" || roleLabel("custom", "tr") != "custom" {
 		t.Fatal("role labels")
 	}
 }

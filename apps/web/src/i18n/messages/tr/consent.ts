@@ -215,11 +215,9 @@ const consent: Messages['consent'] = {
             'Mesaj tam olarak bunlardan biriyse kişi pazarlama mesajlarına yeniden abone olur.',
         confirm: 'Onay yanıtı gönder',
         confirmHint:
-            'Durdurma ya da yeniden abonelik kelimesinden sonra kişiye kendi dilinde bu yanıt gönderilir.',
+            'Durdurma ya da yeniden abonelik kelimesinden sonra kişiye bu yanıt, şirketinizin dilinde gönderilir.',
         stopMessage: 'Durdurma kelimesinden sonra',
         resumeMessage: 'Yeniden abonelik kelimesinden sonra',
-        tr: 'Türkçe',
-        en: 'İngilizce',
         saved: 'İzin ayarları kaydedildi.',
     },
     notification: {

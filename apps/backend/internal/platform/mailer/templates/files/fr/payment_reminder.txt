@@ -1,0 +1,17 @@
+{{define "subject"}}{{if .D.Overdue}}Facture en retard : {{.D.InvoiceNo}}{{else}}Paiement à venir : {{.D.InvoiceNo}}, échéance le {{date .D.DueDate}}{{end}}{{end}}
+{{define "preheader"}}{{if .D.Overdue}}Pour éviter toute interruption, payez au plus tard le {{date .D.GraceEndsAt}}.{{else}}{{money .D.Amount}} · échéance le {{date .D.DueDate}}{{end}}{{end}}
+{{define "title"}}{{if .D.Overdue}}Une facture est en retard{{else}}Rappel de paiement à venir{{end}}{{end}}
+{{define "reason"}}Vous recevez cet e-mail parce que les avis de facturation de votre abonnement Messora sont envoyés à cette adresse.{{end}}
+{{define "content"}}{{if .D.Overdue -}}
+La facture {{.D.InvoiceNo}} est arrivée à échéance le {{date .D.DueDate}} et nous n’avons pas encore reçu le paiement. Votre compte fonctionne normalement pour l’instant ; si le paiement n’arrive pas d’ici au {{date .D.GraceEndsAt}}, votre espace de travail passera en lecture seule.
+{{- else -}}
+Petit rappel : la facture {{.D.InvoiceNo}} arrive à échéance le {{date .D.DueDate}}.
+{{- end}}
+{{template "rows" (rows "N° de facture" .D.InvoiceNo "Montant" (money .D.Amount) "Échéance" (date .D.DueDate) "Fin du délai de grâce" (opt .D.Overdue (date .D.GraceEndsAt)))}}
+{{- with .D.Bank}}
+{{template "bank" (dict "B" . "L" $.L)}}{{end}}
+Payer ici :
+{{.D.PayURL}}
+
+Déjà payé ? Merci. Le rapprochement d’un virement peut prendre un jour ouvré ; vous pouvez ignorer cet e-mail.
+{{end}}

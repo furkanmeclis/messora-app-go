@@ -155,7 +155,9 @@ func ValidateComponents(category, parameterFormat string, raw json.RawMessage) e
 			if lto {
 				limit = maxLTOBodyText
 			}
-			err = ck.body(f, c, limit, true)
+			if err = ck.body(f, c, limit, true); err == nil {
+				err = bodyEdges(f, c.text())
+			}
 		case "FOOTER":
 			err = ck.footer(f, c, lto, carousel)
 		case "BUTTONS":
@@ -340,6 +342,18 @@ func (ck templateCheck) body(f string, c tplComponent, limit int, required bool)
 		return err
 	}
 	return ck.examples(f, vars, c.Example, "body_text")
+}
+
+// bodyEdges refuses a message body that starts or ends with a variable, as
+// Meta does when it reviews the template.
+func bodyEdges(f, text string) error {
+	t := strings.TrimSpace(text)
+	for _, m := range componentVar.FindAllStringIndex(t, -1) {
+		if m[0] == 0 || m[1] == len(t) {
+			return apperr.Validation(f+".text", "The body cannot start or end with a variable: write some text before and after it.")
+		}
+	}
+	return nil
 }
 
 func (ck templateCheck) footer(f string, c tplComponent, lto, carousel bool) error {

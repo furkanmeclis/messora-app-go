@@ -24,7 +24,6 @@ const templates: Messages['templates'] = {
         description:
             'Şablon oluşturucu her yeni şablonda bunları doldurur; orada yine değiştirilebilir. Mevcut şablonlar değişmez.',
         language: 'Dil',
-        languageHint: 'Meta dil kodu, örneğin tr ya da en_US.',
         category: 'Kategori',
         categoryHint:
             'Kimlik doğrulama şablonlarının oluşturucuda kendi türü vardır.',
@@ -33,7 +32,6 @@ const templates: Messages['templates'] = {
             'Mesajın altında tek satır, en çok 60 karakter, değişkensiz. Boş bırakılırsa alt bilgi eklenmez.',
         footerPlaceholder: 'Abonelikten çıkmak için DUR yazın',
         saved: 'Şablon varsayılanları kaydedildi.',
-        invalidLanguage: 'tr ya da en_US gibi bir dil kodu girin.',
         openBuilder: 'Şablon oluştur',
     },
     filters: {
@@ -148,7 +146,7 @@ const templates: Messages['templates'] = {
         account: 'Hesap',
         chooseAccount: 'Bir hesap seçin',
         name: 'Ad',
-        nameHint: 'Küçük harf (a–z, Türkçe harf olmadan), rakam ve alt çizgi.',
+        nameHint: 'Küçük harf (a–z), rakam ve alt çizgi.',
         namePlaceholder: 'siparis_durumu',
         language: 'Dil',
         category: 'Kategori',
@@ -325,8 +323,10 @@ const templates: Messages['templates'] = {
         sampleUploading: 'Örnek dosyanın yüklenmesi bitene kadar bekleyin.',
         chooseAccount: 'Bir hesap seçin.',
         name: 'Küçük harf (a–z, Türkçe harf olmadan), rakam ve alt çizgi kullanın.',
-        language: 'Dil kodu, ör. tr veya en_US.',
+        language: 'Bir dil seçin.',
         bodyRequired: 'Gövde metni zorunludur.',
+        bodyEdges:
+            'Metin bir değişkenle başlayamaz ya da bitemez; önüne ve arkasına metin yazın.',
         max1024: 'En fazla 1024 karakter.',
         max60: 'En fazla 60 karakter.',
         headerOneVariable: 'Başlıkta yalnızca bir değişken olabilir.',

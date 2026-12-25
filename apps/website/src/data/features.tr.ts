@@ -55,7 +55,7 @@ export const features: Feature[] = [
       { title: "Konuşmaları dağıtın", body: "Gelen konuşmaları kendinize alın ya da atayın; otomasyonlarla belirli konuşmaları doğrudan ilgili kişiye yönlendirin." },
       { title: "Takip edin ve kapatın", body: "İş bitince konuşmayı kapatın. Müşteri tekrar yazdığında konuşma geçmişiyle birlikte yeniden açılır." },
     ],
-    plans: "Gelen kutusu her planda var. Kullanıcı sınırı Başlangıç'ta 2, Büyüme'de 5, Pro'da 12; Kurumsal'da ihtiyaca göre belirlenir. Pro planda 3 WhatsApp numarasının konuşmalarını aynı gelen kutusunda yönetirsiniz.",
+    plans: "Gelen kutusu her planda var. Kullanıcı sınırı Başlangıç'ta 2, Büyüme'de 5, Pro'da 12; Kurumsal'da sınırsızdır. Pro planda 3 WhatsApp numarasının konuşmalarını aynı gelen kutusunda yönetirsiniz.",
     faq: [
       {
         q: "Aynı WhatsApp numarasını birden fazla kişi kullanabilir mi?",
@@ -542,7 +542,7 @@ export const features: Feature[] = [
       { title: "Webhook ekleyin", body: "HTTPS adresinizi kaydedin, olayları seçin, test olayıyla alıcınızı sınayın." },
       { title: "İmzayı doğrulayın", body: "Gelen her isteğin imzasını ve zaman damgasını kontrol edin, olay kimliğiyle tekrarları ayıklayın." },
     ],
-    plans: "Başlangıç'ta yalnızca webhook; Büyüme 100 bin, Pro 1 milyon çağrı/ay. Kurumsal'da ihtiyaca göre belirlenir. Her planda anahtar başına dakikada 300 istek sınırı geçerlidir.",
+    plans: "Başlangıç'ta yalnızca webhook; Büyüme 100 bin, Pro 1 milyon çağrı/ay. Kurumsal'da sınırsızdır. Her planda anahtar başına dakikada 300 istek sınırı geçerlidir.",
     faq: [
       {
         q: "API ile gönderilen mesajlarda izin kuralları geçerli mi?",

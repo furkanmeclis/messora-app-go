@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -20,6 +21,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
@@ -264,7 +266,7 @@ type ImportOptions struct {
 }
 
 var mappable = map[string]bool{"phone": true, "name": true, "email": true, "var1": true, "var2": true, "var3": true,
-	"var4": true, "var5": true, "tags": true}
+	"var4": true, "var5": true, "tags": true, "consent": true}
 
 // Start validates the mapping and queues the import.
 func (s *Service) Start(ctx context.Context, id uuid.UUID, o ImportOptions) (db.ContactImport, error) {
@@ -389,6 +391,7 @@ func (s *Service) Run(ctx context.Context, id uuid.UUID) error {
 		idx[field] = col[h]
 	}
 
+	country := s.country(ctx)
 	c := counters{processed: imp.ProcessedRows, created: imp.CreatedCount, updated: imp.UpdatedCount,
 		skipped: imp.SkippedCount, failed: imp.FailedCount}
 	resumeFrom := imp.ProcessedRows
@@ -422,7 +425,7 @@ func (s *Service) Run(ctx context.Context, id uuid.UUID) error {
 		if dataRow <= resumeFrom {
 			continue // processed by an earlier, interrupted run
 		}
-		row, perr := parseRow(rec, idx)
+		row, perr := parseRow(rec, idx, country)
 		if perr != "" {
 			c.processed++
 			c.failed++
@@ -473,8 +476,10 @@ type importRow struct {
 	vars  [5]string
 	tags  []string
 	attrs map[string]string
-	line  int64
-	rec   []string
+	// consent is the marketing consent of the consent column ("" = no word).
+	consent consent.Status
+	line    int64
+	rec     []string
 }
 
 func cell(rec []string, i int, ok bool) string {
@@ -484,7 +489,7 @@ func cell(rec []string, i int, ok bool) string {
 	return strings.TrimSpace(rec[i])
 }
 
-func parseRow(rec []string, idx map[string]int) (importRow, string) {
+func parseRow(rec []string, idx map[string]int, country string) (importRow, string) {
 	get := func(f string) string { i, ok := idx[f]; return cell(rec, i, ok) }
 	var r importRow
 	for _, v := range rec {
@@ -499,9 +504,9 @@ func parseRow(rec []string, idx map[string]int) (importRow, string) {
 	if raw == "" {
 		return r, "phone number is missing"
 	}
-	phone, ok := NormalizePhone(raw)
+	phone, ok := PhoneIn(raw, country)
 	if !ok {
-		return r, "phone number is not in international format"
+		return r, "phone number is not valid"
 	}
 	r.phone = phone
 	r.name = get("name")
@@ -530,6 +535,11 @@ func parseRow(rec []string, idx map[string]int) (importRow, string) {
 			}
 		}
 	}
+	if v := get("consent"); v != "" {
+		if r.consent, ok = consentWord(v); !ok {
+			return r, "marketing consent is neither yes nor no"
+		}
+	}
 	for f := range idx {
 		if name, ok := strings.CutPrefix(f, "attr:"); ok {
 			if v := get(f); v != "" {
@@ -541,6 +551,45 @@ func parseRow(rec []string, idx map[string]int) (importRow, string) {
 		}
 	}
 	return r, ""
+}
+
+// consentWords are the answers of a consent column in the panel's languages.
+var consentWords = map[string]consent.Status{}
+
+func init() {
+	for _, w := range strings.Fields("evet var izinli onaylı e yes y true 1 x ja j wahr oui o vrai sì si sí s vero verdadero opted_in subscribed") {
+		consentWords[w] = consent.OptedIn
+	}
+	for _, w := range strings.Fields("hayır hayir yok izinsiz h no n false 0 - nein falsch non faux falso opted_out unsubscribed") {
+		consentWords[w] = consent.OptedOut
+	}
+}
+
+func consentWord(v string) (consent.Status, bool) {
+	v = strings.TrimSpace(v)
+	if st, ok := consentWords[strings.ToLower(v)]; ok {
+		return st, true
+	}
+	st, ok := consentWords[strings.ToLowerSpecial(unicode.TurkishCase, v)]
+	return st, ok
+}
+
+// importConsent records a row's marketing consent. A refusal always counts;
+// a yes in a file never overrules a refusal the person made themself.
+func importConsent(ctx context.Context, tx pgx.Tx, q *db.Queries, id uuid.UUID, st consent.Status, imp db.ContactImport) error {
+	if st == consent.OptedIn {
+		c, err := q.LockContact(ctx, id)
+		if err != nil {
+			return err
+		}
+		now := consent.StateOf(c).Marketing.Status
+		if (now == consent.OptedOut || now == consent.OptOutRequested) && !consent.OnlyImported(c, consent.CatMarketing) {
+			return nil
+		}
+	}
+	_, err := consent.Apply(ctx, tx, q, consent.Change{ContactID: id, Categories: []string{consent.CatMarketing}, Status: st,
+		Source: consent.SourceImport, Reason: imp.Filename, ActorID: imp.CreatedBy})
+	return err
 }
 
 const upsertSQL = `
@@ -620,6 +669,11 @@ func (s *Service) applyBatch(ctx context.Context, imp db.ContactImport, rows []i
 					return err
 				}
 				if err := q.AddContactTag(ctx, db.AddContactTagParams{ContactID: ids[i], TagID: tid}); err != nil {
+					return err
+				}
+			}
+			if r.consent != "" {
+				if err := importConsent(ctx, tx, q, ids[i], r.consent, imp); err != nil {
 					return err
 				}
 			}

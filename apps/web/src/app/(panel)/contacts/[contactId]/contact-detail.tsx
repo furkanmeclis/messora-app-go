@@ -176,9 +176,6 @@ export function ContactForm({
             <Card>
                 <CardHeader>
                     <CardTitle>{t('contacts.detail.details')}</CardTitle>
-                    <CardDescription>
-                        {t('contacts.detail.detailsHint')}
-                    </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-8">
                     <FieldGroup className="grid gap-4 sm:grid-cols-2">
@@ -225,27 +222,40 @@ export function ContactForm({
                             error={errors.contact_type}
                             hint={t('contacts.fields.contactTypeHint')}
                         />
-                        {VARS.map((k, i) => (
-                            <TextField
-                                key={k}
-                                label={t('contacts.detail.variable', {
-                                    n: i + 1,
-                                })}
-                                name={k}
-                                value={vars[i]}
-                                maxLength={500}
-                                readOnly={ro}
-                                onChange={(e) =>
-                                    setVars((v) =>
-                                        v.map((x, j) =>
-                                            j === i ? e.target.value : x,
-                                        ),
-                                    )
-                                }
-                                error={errors[k]}
-                            />
-                        ))}
                     </FieldGroup>
+                    {/* Only campaigns read these: folded until one is filled. */}
+                    <details
+                        open={
+                            VARS.some((k) => contact[k] || errors[k]) ||
+                            undefined
+                        }
+                    >
+                        <summary className="cursor-pointer text-sm text-muted-foreground">
+                            {t('contacts.detail.detailsHint')}
+                        </summary>
+                        <FieldGroup className="mt-4 grid gap-4 sm:grid-cols-2">
+                            {VARS.map((k, i) => (
+                                <TextField
+                                    key={k}
+                                    label={t('contacts.detail.variable', {
+                                        n: i + 1,
+                                    })}
+                                    name={k}
+                                    value={vars[i]}
+                                    maxLength={500}
+                                    readOnly={ro}
+                                    onChange={(e) =>
+                                        setVars((v) =>
+                                            v.map((x, j) =>
+                                                j === i ? e.target.value : x,
+                                            ),
+                                        )
+                                    }
+                                    error={errors[k]}
+                                />
+                            ))}
+                        </FieldGroup>
+                    </details>
 
                     <Field data-invalid={errors.tags ? true : undefined}>
                         <FieldLabel htmlFor="contact-tags">

@@ -1,5 +1,6 @@
+{{define "can"}}{{if eq .D.RoleKey "owner"}}Faturalandırma ve diğer sahipler dahil tüm çalışma alanını yönetirsiniz.{{else if eq .D.RoleKey "admin"}}Kullanıcıları, kanalları, ayarları ve tüm özellikleri yönetirsiniz.{{else if eq .D.RoleKey "manager"}}Kişileri, kampanyaları, otomasyonları ve gelen kutusunu yönetirsiniz.{{else if eq .D.RoleKey "agent"}}Gelen kutusunda müşterilere yanıt verirsiniz.{{else}}Ekibiniz WhatsApp konuşmalarını, kampanyaları ve otomasyonları burada birlikte yönetiyor.{{end}}{{end}}
 {{define "content"}}
-<p {{ui "p"}}><strong>{{.D.InviterName}}</strong>, sizi Messora'da <strong>{{.D.WorkspaceName}}</strong> çalışma alanına <strong>{{.D.Role}}</strong> rolüyle davet etti. Ekibiniz WhatsApp konuşmalarını, kampanyaları ve otomasyonları burada birlikte yönetiyor.</p>
+<p {{ui "p"}}><strong>{{.D.InviterName}}</strong>, sizi Messora'da <strong>{{.D.WorkspaceName}}</strong> çalışma alanına <strong>{{.D.Role}}</strong> rolüyle davet etti. {{template "can" .}}</p>
 {{template "button" (dict "URL" .D.AcceptURL "Label" "Daveti kabul et")}}
 {{template "fallback" (dict "URL" .D.AcceptURL "L" .L)}}
 <p {{ui "small"}}>Davet <strong>{{dur .D.ExpiresIn}}</strong> boyunca geçerlidir.</p>

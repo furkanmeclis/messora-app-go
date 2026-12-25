@@ -57,7 +57,7 @@ func requester(t db.SupportTicket) *api.SupportRequester {
 	if t.RequesterEmail == nil {
 		return nil
 	}
-	loc := templates.SupportLocale(cmp.Or(deref(t.RequesterLocale), "tr"))
+	loc := templates.Locale(cmp.Or(deref(t.RequesterLocale), "tr"))
 	return &api.SupportRequester{Email: *t.RequesterEmail, Name: deref(t.RequesterName), Locale: api.SupportLocale(loc), UserId: t.LinkedUserID}
 }
 

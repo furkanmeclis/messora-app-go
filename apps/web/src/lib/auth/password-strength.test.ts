@@ -56,3 +56,23 @@ test('the score never goes down as a good password grows', () => {
         last = s;
     }
 });
+
+test('a personal word in a long password only loses its own length', () => {
+    const pw = 'Yildiz-mavi-7k-tramvay!';
+    const s = passwordStrength(pw, ['Yıldız Muhasebe']);
+    assert.ok(s.score >= 3, String(s.score));
+});
+
+test('a low score says which kind of word is to blame', () => {
+    assert.equal(
+        passwordStrength('Olivia-Owner-2026!x', ['Olivia Owner']).reason,
+        'personal',
+    );
+    assert.equal(passwordStrength('Messora2026!').reason, 'common');
+    assert.equal(passwordStrength('Tq7!vRw2#nLp').reason, undefined);
+});
+
+test('an accepted password with three kinds of characters is not weak', () => {
+    assert.ok(passwordStrength('Tq7vRw2nLpXs').score >= 2);
+    assert.ok(passwordStrength('Abcd7vRw2nnn').score >= 2);
+});

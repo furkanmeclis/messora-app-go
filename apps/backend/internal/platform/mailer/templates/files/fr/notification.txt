@@ -1,0 +1,13 @@
+{{define "subject"}}{{.D.Item.Title}}{{end}}
+{{define "preheader"}}{{if .D.Item.Body}}{{.D.Item.Body}}{{else}}Une nouvelle notification{{with .C.TenantName}} dans {{.}}{{end}}.{{end}}{{end}}
+{{define "title"}}{{.D.Item.Title}}{{end}}
+{{define "reason"}}Vous recevez cet e-mail parce que les notifications par e-mail sont activées pour ce type d’événement{{with .C.TenantName}} dans {{.}}{{end}}. Vous pouvez les modifier dans vos paramètres de notification.{{end}}
+{{define "content"}}{{with .D.Item.Body}}{{.}}
+{{end}}{{if gt .D.Item.Count 1}}Cette notification regroupe {{.D.Item.Count}} événements.
+{{end}}{{datetime .D.Item.At}}
+
+Ouvrir dans Messora :
+{{.D.Item.URL}}
+
+Paramètres de notification : {{.D.PreferencesURL}}
+{{end}}

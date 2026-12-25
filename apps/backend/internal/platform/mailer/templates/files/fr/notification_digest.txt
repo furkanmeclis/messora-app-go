@@ -1,0 +1,14 @@
+{{define "subject"}}{{if .D.Daily}}Votre résumé du jour{{else}}Vos notifications de la dernière heure{{end}}{{with .C.TenantName}} : {{.}}{{end}}{{end}}
+{{define "preheader"}}{{len .D.Items}}{{if .D.More}}+{{end}} {{if or (gt (len .D.Items) 1) .D.More}}nouvelles notifications{{else}}nouvelle notification{{end}} pendant votre absence.{{end}}
+{{define "title"}}{{if .D.Daily}}Votre résumé du jour{{else}}Ce qui s’est passé dans la dernière heure{{end}}{{end}}
+{{define "reason"}}Vous recevez cet e-mail parce que vous avez choisi un résumé {{if .D.Daily}}quotidien{{else}}toutes les heures{{end}} de vos notifications{{with .C.TenantName}} dans {{.}}{{end}}. Vous pouvez le modifier dans vos paramètres de notification.{{end}}
+{{define "content"}}Voici ce qui s’est passé{{with .C.TenantName}} dans {{.}}{{end}} depuis le dernier résumé :
+{{range .D.Items}}
+- {{.Title}}{{if gt .Count 1}} ({{.Count}}){{end}}{{with .Body}} : {{.}}{{end}}
+  {{.URL}}
+{{end}}{{if .D.More}}
+… et {{.D.More}} de plus.
+{{end}}
+Toutes les notifications : {{.D.InboxURL}}
+Paramètres de notification : {{.D.PreferencesURL}}
+{{end}}

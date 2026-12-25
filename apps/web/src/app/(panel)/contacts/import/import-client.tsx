@@ -55,6 +55,13 @@ import { FileDrop } from '@/components/ui/file-drop';
 import { RadioCard, RadioCards } from '@/components/ui/radio-cards';
 import { useLocale, useNumbers, useT } from '@/i18n/client';
 import type { MessageKey, Translate } from '@/i18n/translate';
+import {
+    failedRows,
+    guessTarget,
+    IMPORT_TARGETS,
+    type FailedRow,
+    type ImportTarget,
+} from '@/lib/contact-import';
 import type { ContactImport } from '@/lib/types';
 import {
     cancelImportAction,
@@ -451,45 +458,8 @@ export function ImportWizard({
 
 // ── Step 2: mapping ────────────────────────────────────────────────────────
 
-const TARGETS = [
-    'skip',
-    'phone',
-    'name',
-    'email',
-    'var1',
-    'var2',
-    'var3',
-    'var4',
-    'var5',
-    'tags',
-    'attr',
-] as const;
-type Target = (typeof TARGETS)[number];
-
-const targetLabel = (t: Translate, target: Target) =>
+const targetLabel = (t: Translate, target: ImportTarget) =>
     t(`contacts.imports.targets.${target}` as MessageKey);
-
-function guess(header: string): Target {
-    const h = fold(header.trim()).replace(/[\s_-]+/g, '');
-    if (
-        /^(phone|phonenumber|mobile|mobilephone|msisdn|gsm|telefon|tel|cep|ceptel|ceptelefonu|number|numara|whatsapp)(no|numarasi|numarası)?$/.test(
-            h,
-        )
-    )
-        return 'phone';
-    if (
-        /^(name|fullname|ad|adi|adı|adsoyad|adisoyadi|adısoyadı|isim|isimsoyisim|contact|contactname)$/.test(
-            h,
-        )
-    )
-        return 'name';
-    if (/^(email|mail|emailaddress|eposta|epostaadresi)$/.test(h))
-        return 'email';
-    const v = /^var([1-5])$/.exec(h);
-    if (v) return `var${v[1]}` as Target;
-    if (/^(tags?|etiket(ler)?|labels?)$/.test(h)) return 'tags';
-    return 'skip';
-}
 
 function attrName(header: string): string {
     return fold(header.trim())
@@ -499,7 +469,7 @@ function attrName(header: string): string {
         .slice(0, 60);
 }
 
-type ColumnChoice = { target: Target; attr: string };
+type ColumnChoice = { target: ImportTarget; attr: string };
 
 function MappingStep({
     imp,
@@ -515,12 +485,12 @@ function MappingStep({
     const t = useT();
     const { number } = useNumbers();
     const [choices, setChoices] = useState<ColumnChoice[]>(() => {
-        const used = new Set<Target>();
+        const used = new Set<ImportTarget>();
         return imp.headers.map((h) => {
             if (h.toLowerCase().startsWith('attr:')) {
-                return { target: 'attr' as Target, attr: attrName(h) };
+                return { target: 'attr' as ImportTarget, attr: attrName(h) };
             }
-            let g = guess(h);
+            let g = guessTarget(h);
             if (g !== 'skip' && used.has(g)) g = 'skip';
             used.add(g);
             return { target: g, attr: attrName(h) };
@@ -647,7 +617,7 @@ function MappingStep({
                                                     value={c.target}
                                                     onValueChange={(v) =>
                                                         set(i, {
-                                                            target: v as Target,
+                                                            target: v as ImportTarget,
                                                         })
                                                     }
                                                 >
@@ -664,17 +634,19 @@ function MappingStep({
                                                         <SelectValue />
                                                     </SelectTrigger>
                                                     <SelectContent>
-                                                        {TARGETS.map((v) => (
-                                                            <SelectItem
-                                                                key={v}
-                                                                value={v}
-                                                            >
-                                                                {targetLabel(
-                                                                    t,
-                                                                    v,
-                                                                )}
-                                                            </SelectItem>
-                                                        ))}
+                                                        {IMPORT_TARGETS.map(
+                                                            (v) => (
+                                                                <SelectItem
+                                                                    key={v}
+                                                                    value={v}
+                                                                >
+                                                                    {targetLabel(
+                                                                        t,
+                                                                        v,
+                                                                    )}
+                                                                </SelectItem>
+                                                            ),
+                                                        )}
                                                     </SelectContent>
                                                 </Select>
                                                 {c.target === 'attr' && (
@@ -905,6 +877,9 @@ function ProgressView({
                         </div>
                     ))}
                 </dl>
+                {imp.has_error_report && (
+                    <FailedRows id={imp.id} total={imp.failed_count} />
+                )}
                 {imp.last_error && (
                     <Alert variant="destructive">
                         <AlertCircle />
@@ -955,5 +930,54 @@ function ProgressView({
                 )}
             </CardFooter>
         </Card>
+    );
+}
+
+const SHOWN_FAILURES = 5;
+
+/** Why rows were left out: the first of them, the rest is in the file. */
+function FailedRows({ id, total }: { id: string; total: number }) {
+    const t = useT();
+    const { number } = useNumbers();
+    const [rows, setRows] = useState<FailedRow[]>([]);
+    useEffect(() => {
+        const stop = new AbortController();
+        fetch(`/bff/contact-imports/${id}/errors`, { signal: stop.signal })
+            .then((r) => (r.ok ? r.text() : ''))
+            .then((csv) => setRows(failedRows(csv, SHOWN_FAILURES)))
+            .catch(() => undefined);
+        return () => stop.abort();
+    }, [id]);
+    if (rows.length === 0) return null;
+    return (
+        <section className="space-y-2" data-testid="import-failures">
+            <h3 className="text-sm font-medium">
+                {t('contacts.imports.failures.title')}
+            </h3>
+            <ul className="divide-y rounded-lg border text-sm">
+                {rows.map((r) => (
+                    <li key={r.line} className="space-y-0.5 px-3 py-2">
+                        <p>
+                            {t('contacts.imports.failures.row', {
+                                line: r.line,
+                                reason: t(
+                                    `contacts.imports.failures.reasons.${r.reason}`,
+                                ),
+                            })}
+                        </p>
+                        <p className="text-xs break-words text-muted-foreground">
+                            {r.row}
+                        </p>
+                    </li>
+                ))}
+            </ul>
+            {total > rows.length && (
+                <p className="text-xs text-muted-foreground">
+                    {t('contacts.imports.failures.more', {
+                        count: number(total - rows.length),
+                    })}
+                </p>
+            )}
+        </section>
     );
 }

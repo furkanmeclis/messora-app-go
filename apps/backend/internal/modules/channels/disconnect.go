@@ -87,11 +87,39 @@ var disconnectTexts = map[string]string{
 }
 
 // noticeReasons are the same for the owners' notification.
-var noticeReasons = map[string][2]string{ // Turkish, English
-	ReasonPartnerRemoved: {"Bağlantı WhatsApp Business uygulamasından ya da Business Manager’dan kaldırılmış.", "The connection was removed in the WhatsApp Business app or in Business Manager."},
-	ReasonAppUninstalled: {"Messora uygulaması WhatsApp Business hesabından kaldırılmış.", "Messora's app was removed from the WhatsApp Business account."},
-	ReasonOffboarded:     {"WhatsApp bu numaranın bağlantısını sonlandırmış.", "WhatsApp ended this number's connection."},
-	ReasonTokenLost:      {"Meta, hesabın erişim iznini artık kabul etmiyor.", "Meta no longer accepts the account's access."},
+var noticeReasons = map[string]map[string]string{
+	ReasonPartnerRemoved: {
+		"tr": "Bağlantı WhatsApp Business uygulamasından ya da Business Manager’dan kaldırılmış.",
+		"en": "The connection was removed in the WhatsApp Business app or in Business Manager.",
+		"de": "Die Verbindung wurde in der WhatsApp Business App oder im Business Manager entfernt.",
+		"es": "La conexión se eliminó en la aplicación WhatsApp Business o en Business Manager.",
+		"fr": "La connexion a été supprimée dans l’application WhatsApp Business ou dans Business Manager.",
+		"it": "Il collegamento è stato rimosso nell’app WhatsApp Business o in Business Manager.",
+	},
+	ReasonAppUninstalled: {
+		"tr": "Messora uygulaması WhatsApp Business hesabından kaldırılmış.",
+		"en": "Messora's app was removed from the WhatsApp Business account.",
+		"de": "Die Messora-App wurde aus dem WhatsApp-Business-Konto entfernt.",
+		"es": "La aplicación de Messora se quitó de la cuenta de WhatsApp Business.",
+		"fr": "L’application Messora a été retirée du compte WhatsApp Business.",
+		"it": "L’app di Messora è stata rimossa dall’account WhatsApp Business.",
+	},
+	ReasonOffboarded: {
+		"tr": "WhatsApp bu numaranın bağlantısını sonlandırmış.",
+		"en": "WhatsApp ended this number's connection.",
+		"de": "WhatsApp hat die Verbindung dieser Nummer beendet.",
+		"es": "WhatsApp finalizó la conexión de este número.",
+		"fr": "WhatsApp a mis fin à la connexion de ce numéro.",
+		"it": "WhatsApp ha interrotto il collegamento di questo numero.",
+	},
+	ReasonTokenLost: {
+		"tr": "Meta, hesabın erişim iznini artık kabul etmiyor.",
+		"en": "Meta no longer accepts the account's access.",
+		"de": "Meta akzeptiert den Zugriff des Kontos nicht mehr.",
+		"es": "Meta ya no acepta el acceso de la cuenta.",
+		"fr": "Meta n’accepte plus l’accès du compte.",
+		"it": "Meta non accetta più l’accesso dell’account.",
+	},
 }
 
 // DisconnectHooks are told, inside the transaction that changes the state
@@ -172,11 +200,10 @@ func (s *Service) MarkDisconnectedAt(ctx context.Context, tx pgx.Tx, accountID u
 			return err
 		}
 	}
-	words := noticeReasons[reason]
 	return notify.Send(ctx, tx, notify.Event{Kind: notify.ChannelDisconnected, Permission: "channels.manage", Link: "/settings/phone-numbers",
 		// The state changes once per disconnect, so this is written once.
 		Key:    "channel.disconnected:" + accountID.String() + ":" + strconv.FormatInt(time.Now().UnixNano(), 36),
-		Params: map[string]string{"account": acc.Name, "reason.tr": words[0], "reason.en": words[1]},
+		Params: notify.InLanguages(map[string]string{"account": acc.Name}, "reason", noticeReasons[reason]),
 		Data:   map[string]string{"account_id": accountID.String()}})
 }
 

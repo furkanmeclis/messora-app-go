@@ -2,7 +2,7 @@
 title: "Was ist die WhatsApp Business API?"
 seoTitle: "Was ist die WhatsApp Business API? Der Leitfaden"
 description: "Was die WhatsApp Business API ist, für wen sie sich eignet, was sie kann und was sie kostet: Cloud API, Voraussetzungen, Messaging-Regeln und häufige Fragen."
-updated: 2026-12-04
+updated: 2026-12-24
 faq:
   - q: "Ist die WhatsApp Business API kostenlos?"
     a: "Nein. Meta berechnet zugestellte Nachrichten nach Kategorie und Land des Empfängers. Jede Nummer erhält 1.000 kostenlose Servicenachrichten pro Monat. Hinzu kommt das Abonnement der Plattform, die Sie nutzen."
@@ -11,7 +11,7 @@ faq:
   - q: "Wie viele Personen kann ich anschreiben?"
     a: "Ein neues Business-Portfolio kann innerhalb eines gleitenden 24-Stunden-Zeitraums Unterhaltungen mit 250 verschiedenen Personen beginnen. Unternehmensverifizierung und Versand in hoher Qualität erhöhen das schrittweise auf 2.000, 10.000, 100.000 und unbegrenzt. Antworten an Kunden, die Ihnen geschrieben haben, zählen nicht."
   - q: "Kann ich meine aktuelle WhatsApp-Nummer behalten?"
-    a: "Ja, aber das Konto in der WhatsApp-App muss gelöscht werden; eine Nummer kann nicht gleichzeitig in der App und in der API sein. Die Coexistence-Option von Meta erlaubt bei manchen Setups beides; prüfen Sie die aktuellen Bedingungen."
+    a: "Ja, aber eine Nummer funktioniert immer nur an einem Ort. Um sie mit Messora zu verbinden, löschen Sie zuerst das Konto dieser Nummer in der WhatsApp-App auf Ihrem Telefon. Danach funktioniert die Nummer in der App nicht mehr, und WhatsApp löscht die Chats samt Sicherung; exportieren Sie wichtige Chats vorher. Möchten Sie die App weiter nutzen, nehmen Sie eine zweite Nummer: Ein Festnetzanschluss oder eine neue SIM-Karte genügt, sie muss nur eine SMS oder einen Anruf empfangen können. Dieselbe Nummer gleichzeitig in der App und in Messora zu nutzen, bieten wir noch nicht an."
   - q: "Ist Massenversand über die WhatsApp Business API legal?"
     a: "Sie dürfen Personen anschreiben, die eingewilligt haben – mit genehmigten Templates und einer einfachen Möglichkeit zur Abmeldung. Zusätzlich gelten die Datenschutz- und Werberegeln im Land des Empfängers, in der EU also die DSGVO und die nationalen Vorschriften. Lassen Sie Ihre Prozesse rechtlich prüfen."
 ---

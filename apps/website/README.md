@@ -28,7 +28,7 @@ src/
   pages/og/[slug].png.ts OpenGraph images (satori + resvg, at build)
   components/            header, footer, icons (icons.ts), product mock-ups, hero visual, forms
   styles/global.css      design tokens (colour, type scale, motion), components, page styles
-  scripts/ui.ts          header states, mega menu, mobile sheet, reveals, spotlight, count-ups,
+  scripts/ui.ts          header states, mega menu, mobile sheet, reveals, spotlight,
                          FAQ animation, sticky feature story, hero animation, reading progress
   scripts/site.ts        consent + Google tag, attribution cookie + signup links, forms
   scripts/consent.ts     what may load and receive events for a consent choice (pure; consent.test.ts)
@@ -182,8 +182,8 @@ Plans, prices and limits come from the app: `GET https://app.messora.tech/api/v1
   (marked with `data-ps` / `data-plans-ld`) and caches the result with gzip/brotli. Requests
   never wait for the API; if it is down or returns an unexpected shape, the snapshot is served.
 - **Rules:** labels and limit formatting are the site's own (TR/EN) in `plans-core.mjs`;
-  unknown limit or feature keys are ignored. A `null` limit means unlimited, or "custom" on
-  plans with `custom_pricing`. The "Recommended" badge goes to `growth`; support levels per
+  unknown limit or feature keys are ignored. A `null` limit means unlimited; storage is
+  counted in units of 1024, as in the panel. The "Recommended" badge goes to `growth`; support levels per
   plan are in `SUPPORT`. Plan structure changes (a new plan) appear live too, since the
   whole card list and table are re-rendered.
 - **Local:** `PLANS_API_URL=file:src/data/plans-fallback.json npm run build` builds from the

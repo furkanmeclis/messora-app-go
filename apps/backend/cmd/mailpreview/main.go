@@ -101,7 +101,7 @@ var gallery = template.Must(template.New("index").Parse(`<!DOCTYPE html>
 </head>
 <body>
 <h1>Messora e-mail preview</h1>
-<p class="lead">{{len .}} renders (every kind in Turkish and English) with sample data. Each card links the HTML and plain-text parts.</p>
+<p class="lead">{{len .}} renders (every kind in its languages) with sample data. Each card links the HTML and plain-text parts.</p>
 <div class="grid">
 {{range .}}<section class="card">
   <div class="meta">

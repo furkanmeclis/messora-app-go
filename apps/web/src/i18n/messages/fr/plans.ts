@@ -8,7 +8,10 @@ const plans: Messages['plans'] = {
         'Votre forfait, ce qu’il comprend et la part utilisée par l’espace de travail.',
     current: 'Forfait actuel',
     defaultPlan: 'Forfait par défaut',
-    trialUntil: 'Essai jusqu’au {date}',
+    trialUntil:
+        'Votre essai se termine le {date} ({count} jour restant).|Votre essai se termine le {date} ({count} jours restants).',
+    trialEnd:
+        'Sans forfait payé, l’espace de travail passe ensuite en lecture seule : vous pouvez toujours consulter et exporter vos données, mais les envois s’arrêtent.',
     overridden: 'Limites personnalisées',
     overriddenHint:
         'Messora a défini des limites spécifiques pour cet espace de travail.',
@@ -79,6 +82,8 @@ const plans: Messages['plans'] = {
     },
     included: 'Inclus',
     notIncluded: 'Non inclus',
+    notInstalled: 'Inclus, pas encore installé',
+    notActive: 'Inclus, inactif pour le moment',
     features: {
         custom_smtp: {
             name: 'Serveur SMTP propre',
@@ -179,7 +184,9 @@ const plans: Messages['plans'] = {
         button: 'Changer de forfait',
         title: 'Demander un changement de forfait',
         description:
-            'Dites-nous quel forfait vous souhaitez ou ce dont vous avez besoin ; nous vous répondrons. Vous pouvez aussi choisir et payer un forfait vous-même dans Facturation.',
+            'Choisissez le forfait souhaité ; Messora vous contactera. Pour changer sans attendre, achetez le forfait sur la page Facturation.',
+        trial: 'La demande ne modifie pas la date de fin de votre essai.',
+        billing: 'Aller à la facturation',
         plan: 'Forfait',
         cycle: 'Facturation',
         message: 'Message (facultatif)',
@@ -457,10 +464,6 @@ const plans: Messages['plans'] = {
             resolved: 'Demande clôturée.',
         },
     },
-    installable: 'Inclus, non installé',
-    installLink: 'Installer depuis le Market',
-    apiCallsNotInstalled:
-        'L’API publique est incluse dans votre forfait. Installez-la depuis le Market pour l’utiliser.',
 };
 
 export default plans;

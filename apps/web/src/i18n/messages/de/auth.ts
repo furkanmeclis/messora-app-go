@@ -38,11 +38,17 @@ const auth: Messages['auth'] = {
         tooShort: 'Noch {count} Zeichen|Noch {count} Zeichen',
         tipWeak:
             'Mehr Länge: Ein kurzer Satz ist leicht zu merken und schwer zu erraten.',
+        tipPersonal:
+            'Es enthält Ihren Namen, Ihre E-Mail oder Ihre Firma und ist damit leicht zu erraten. Fügen Sie andere Wörter hinzu.',
+        tipCommon:
+            'Es enthält ein sehr häufiges Wort. Fügen Sie andere Wörter hinzu.',
         tipFair:
             'Fast: Ein paar weitere Wörter oder Symbole machen es viel schwerer zu erraten.',
         tipGood: 'Gut. Länger ist noch besser.',
         tipStrong: 'Sehr gutes Passwort.',
     },
+    offline:
+        'Keine Verbindung, es wurde nichts gesendet. Prüfen Sie Ihr Internet und versuchen Sie es erneut.',
     validation: {
         required: 'Füllen Sie dieses Feld aus.',
         email: 'Geben Sie eine gültige E-Mail-Adresse ein, z. B. name@company.com.',
@@ -119,13 +125,13 @@ const auth: Messages['auth'] = {
         company: 'Unternehmensname',
         companyPlaceholder: 'z. B. Easy Trade',
         terms: 'Ich akzeptiere die {terms} und den {privacy}.',
+        termsField: 'Nutzungsbedingungen',
         termsLink: 'Nutzungsbedingungen',
         privacyLink: 'Datenschutzhinweis',
         country: 'Land des Unternehmens',
         countryPlaceholder: 'Land wählen',
         countryHint: 'Bestimmt Währung und Steuer Ihrer Rechnungen.',
-        countryBillingTry:
-            'Abrechnung in türkischen Lira mit KDV, per Karte über PayTR oder per Überweisung.',
+        countryBillingTry: 'Abrechnung in türkischen Lira, zuzüglich MwSt.',
         countryBillingUsd: 'Abrechnung in US-Dollar.',
         kvkkLink: 'KVKK-Hinweis (personenbezogene Daten in der Türkei)',
         submit: 'Konto erstellen',
@@ -198,7 +204,7 @@ const auth: Messages['auth'] = {
         sent: 'Falls für diese Adresse ein Konto existiert, haben wir einen Link zum Zurücksetzen des Passworts gesendet. Prüfen Sie Ihren Posteingang.',
         sentTitle: 'Prüfen Sie Ihren Posteingang',
         sentBody:
-            'Falls für {email} ein Konto existiert, ist ein Link zum Zurücksetzen unterwegs. Er gilt eine Stunde.',
+            'Falls für {email} ein Konto existiert, ist ein Link zum Zurücksetzen unterwegs. Er gilt 30 Minuten.',
         tryAgain: 'Andere Adresse verwenden',
     },
     reset: {

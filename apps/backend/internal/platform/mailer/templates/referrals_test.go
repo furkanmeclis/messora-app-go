@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// Every stage and reward of the referral e-mail renders in both languages,
+// Every stage and reward of the referral e-mail renders in every language,
 // names the invited company only as given (masked) and links the panel.
 func TestReferralUpdate(t *testing.T) {
 	r := renderer(t)
@@ -40,10 +40,11 @@ func TestReferralUpdate(t *testing.T) {
 			if d.Stage == ReferralJoined && !strings.Contains(e.Text, d.Company) {
 				t.Errorf("%s: no company", loc)
 			}
-			if w, ok := want[d.RewardKind]; ok && !strings.Contains(e.Text, w[i]) {
+			if w, ok := want[d.RewardKind]; ok && i < len(w) && !strings.Contains(e.Text, w[i]) {
 				t.Errorf("%s %s: %q not in\n%s", d.RewardKind, loc, w[i], e.Text)
 			}
-			if d.RewardKind == RewardPeriodExtension && d.Months == 1 && !strings.Contains(e.Text, map[string]string{"tr": "1 ay ücretsiz", "en": "1 month free"}[loc]) {
+			if d.RewardKind == RewardPeriodExtension && d.Months == 1 && !strings.Contains(e.Text, map[string]string{"tr": "1 ay ücretsiz", "en": "1 month free", "de": "1 Monat kostenlos",
+				"fr": "1 mois offert", "it": "1 mese gratis", "es": "1 mes gratis"}[loc]) {
 				t.Errorf("period extension %s: %s", loc, e.Text)
 			}
 		}

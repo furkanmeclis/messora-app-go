@@ -1,0 +1,13 @@
+{{define "subject"}}Votre facture est prête : {{.D.InvoiceNo}}{{end}}
+{{define "preheader"}}{{money .D.Amount}} · échéance le {{date .D.DueDate}}{{end}}
+{{define "title"}}Votre facture est prête{{end}}
+{{define "reason"}}Vous recevez cet e-mail parce que les avis de facturation de votre abonnement Messora sont envoyés à cette adresse.{{end}}
+{{define "content"}}{{with or .D.Period (span .D.PeriodStart .D.PeriodEnd)}}Votre facture pour la période {{.}}{{else}}Votre nouvelle facture{{end}} est prête.
+{{template "rows" (rows "N° de facture" .D.InvoiceNo "Période" (or .D.Period (span .D.PeriodStart .D.PeriodEnd)) "Montant" (money .D.Amount) "Échéance" (date .D.DueDate))}}
+{{- with .D.Bank}}
+{{template "bank" (dict "B" . "L" $.L)}}{{end}}
+Voir et télécharger la facture :
+{{.D.InvoiceURL}}
+
+Nous vous préviendrons dès réception de votre paiement.
+{{end}}

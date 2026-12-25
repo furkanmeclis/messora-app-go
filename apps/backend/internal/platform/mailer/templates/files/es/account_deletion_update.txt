@@ -1,0 +1,14 @@
+{{define "subject"}}{{if eq .D.Stage "scheduled"}}Su cuenta se eliminará el {{date .D.ScheduledFor}}{{else if eq .D.Stage "cancelled"}}Se ha cancelado la eliminación de su cuenta{{else}}Su cuenta se ha eliminado{{end}}{{end}}
+{{define "preheader"}}{{if eq .D.Stage "scheduled"}}Inicie sesión antes del {{date .D.ScheduledFor}} para conservarla.{{else if eq .D.Stage "cancelled"}}Su cuenta sigue como estaba.{{else}}Su cuenta de Messora y sus datos personales se han borrado.{{end}}{{end}}
+{{define "title"}}{{template "subject" .}}{{end}}
+{{define "reason"}}Recibe este correo porque se solicitó la eliminación de su cuenta de Messora. Los avisos de seguridad no se pueden desactivar.{{end}}
+{{define "content"}}{{if eq .D.Stage "scheduled"}}Hemos recibido la solicitud de eliminar su cuenta de Messora. Se han cerrado todas las sesiones. La cuenta y sus datos se borrarán cuando termine el plazo.
+
+¿Ha cambiado de opinión? Vuelva a iniciar sesión antes de la fecha indicada abajo y la eliminación se cancelará. Hasta entonces no se pierde nada.
+{{else if eq .D.Stage "cancelled"}}Ha vuelto a iniciar sesión, por lo que se ha cancelado la eliminación de su cuenta. La cuenta sigue como estaba. Los traspasos de propiedad que hizo se mantienen.
+{{else}}Su cuenta de Messora se ha eliminado: el perfil, los métodos de inicio de sesión, las sesiones, los dispositivos y la configuración personal ya no existen. Las facturas de los espacios de trabajo se conservan anonimizadas, como exige la ley fiscal; los datos eliminados siguen en las copias de seguridad hasta que se renuevan (30 días). Este es el último correo que enviamos a esta dirección sobre la cuenta.
+{{end}}
+{{template "rows" (rows "Solicitado el" (datetime .D.RequestedAt) "Fecha de eliminación" (opt (eq .D.Stage "scheduled") (datetime .D.ScheduledFor)) "Espacios de trabajo eliminados con ella" .D.DeletedWorkspaces)}}
+{{with .D.SignInURL}}{{if eq $.D.Stage "scheduled"}}Inicie sesión para cancelar:{{else}}Abra su perfil:{{end}}
+{{.}}
+{{end}}{{end}}

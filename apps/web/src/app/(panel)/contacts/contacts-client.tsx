@@ -335,7 +335,6 @@ export function NewContactDialog() {
                             autoFocus
                             placeholder="+905551112233"
                             hint={t('contacts.create.phoneHint')}
-                            minLength={7}
                             maxLength={24}
                             error={fieldError(state, 'phone')}
                         />

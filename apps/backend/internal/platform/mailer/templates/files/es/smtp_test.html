@@ -1,0 +1,6 @@
+{{define "content"}}
+<p {{ui "p"}}>Este es un correo de prueba. Si lo ha recibido, la configuración de correo {{with .C.TenantName}}del espacio de trabajo <strong>{{.}}</strong>{{else}}de la plataforma Messora{{end}} funciona.</p>
+{{template "rows" (rows "Servidor" (mono .D.Server) "Enviado el" (datetime .D.SentAt))}}
+{{template "notice" (notice "success" "Todo correcto." "No tiene que hacer nada más; los correos se enviarán con esta configuración.")}}
+{{with .D.SettingsURL}}{{template "button" (dict "URL" . "Label" "Abrir la configuración de correo")}}{{end}}
+{{end}}

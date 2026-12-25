@@ -221,11 +221,9 @@ const consent: Messages['consent'] = {
             'Un mensaje que coincida exactamente con una de ellas vuelve a suscribir al contacto al marketing.',
         confirm: 'Responder con una confirmación',
         confirmHint:
-            'Tras una palabra de baja o de nueva suscripción, el contacto recibe esta respuesta en su idioma.',
+            'Tras una palabra de baja o de nueva suscripción, el contacto recibe esta respuesta en el idioma de su empresa.',
         stopMessage: 'Tras una palabra de baja',
         resumeMessage: 'Tras una palabra de nueva suscripción',
-        tr: 'Turco',
-        en: 'Inglés',
         saved: 'Configuración de consentimiento guardada.',
     },
     notification: {

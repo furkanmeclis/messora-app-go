@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { AlertCircle, PencilLine, Send, X } from 'lucide-react';
 import {
     ParamIssues,
@@ -77,7 +78,10 @@ export function TemplateComposer({
     if (templates.length === 0) {
         return (
             <p className="text-sm text-muted-foreground">
-                {t('inbox.reply.noTemplates')}
+                {t('inbox.reply.noTemplates')}{' '}
+                <Link href="/templates" className="text-primary underline">
+                    {t('nav.templates')}
+                </Link>
             </p>
         );
     }
@@ -155,6 +159,7 @@ export function TemplateComposer({
                                     onChange={setValues}
                                     attributeKeys={attributeKeys}
                                     phoneNumberId={phoneNumberId}
+                                    single
                                 />
                                 {tried && (
                                     <ParamIssues shape={shape} value={values} />

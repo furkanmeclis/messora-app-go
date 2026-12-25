@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// Every stage of a data request renders in both languages, and none of
+// Every stage of a data request renders in every language, and none of
 // them can carry an export's password.
 func TestDataRequestStages(t *testing.T) {
 	r := renderer(t)

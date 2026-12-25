@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}>Sie möchten die E-Mail-Adresse Ihres Messora-Kontos in <strong>{{.D.NewEmail}}</strong> ändern. Bestätigen Sie die Adresse, um die Änderung abzuschließen.</p>
+{{template "button" (dict "URL" .D.ConfirmURL "Label" "Adresse bestätigen")}}
+{{template "fallback" (dict "URL" .D.ConfirmURL "L" .L)}}
+<p {{ui "small"}}>Der Link ist <strong>{{dur .D.ExpiresIn}}</strong> gültig. Ihre bisherige Adresse gilt weiter, bis Sie bestätigen.</p>
+{{template "notice" (notice "info" "Das waren nicht Sie?" "Klicken Sie nicht auf die Schaltfläche; Ihre Adresse bleibt unverändert. Falls Ihr Konto gefährdet sein könnte, ändern Sie Ihr Passwort.")}}
+{{end}}

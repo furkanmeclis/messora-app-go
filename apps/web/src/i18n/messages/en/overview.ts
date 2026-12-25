@@ -47,6 +47,41 @@ const overview = {
                 '{greeting}. {count} thing is waiting for you|{greeting}. {count} things are waiting for you',
             calm: '{greeting}. Nothing is waiting for you',
         },
+        start: {
+            title: 'First steps',
+            progress: '{done} of {total} done',
+            hide: 'Hide',
+            done: 'done',
+            trial: 'Your trial runs until {date}.',
+            trialLink: 'Your plan',
+            steps: {
+                number: {
+                    title: 'Connect your WhatsApp number',
+                    hint: 'Messages arrive at and go out from the number you connect.',
+                    action: 'Connect number',
+                },
+                message: {
+                    title: 'Receive your first message',
+                    hint: 'Write to {phone} on WhatsApp from your phone; the message appears in the inbox, where you answer it.',
+                    action: 'Open inbox',
+                },
+                contacts: {
+                    title: 'Add your customers',
+                    hint: 'Upload your Excel or CSV list.',
+                    action: 'Upload list',
+                },
+                team: {
+                    title: 'Invite your team',
+                    hint: 'Work in the same inbox together.',
+                    action: 'Invite',
+                },
+                campaign: {
+                    title: 'Prepare your first campaign',
+                    hint: 'Pick a message template; you can send it once Meta approves it.',
+                    action: 'Create campaign',
+                },
+            },
+        },
         list: {
             title: 'Waiting for you',
             emptyTitle: 'Nothing is waiting for you right now',
@@ -87,12 +122,13 @@ const overview = {
             current: 'This period',
             previous: 'Period before',
             channels: 'By number',
-            messages: 'messages',
+            messages: 'message|messages',
             others: 'Other',
             campaigns: 'Largest campaigns',
             campaignLine: '{rate} read',
             people: 'Most replies',
-            peopleLine: '{conversations} conversations',
+            peopleLine:
+                '{conversations} conversation|{conversations} conversations',
             empty: 'Nothing in this period',
             emptyHint: 'Choose another period.',
             failed: 'Could not be loaded',
@@ -134,7 +170,7 @@ const overview = {
         },
         actions: {
             inbox: 'Open inbox',
-            assign: 'Assign',
+            assign: 'Answer',
             channels: 'Open channels',
             templates: 'Open templates',
             aiUsage: 'AI usage',

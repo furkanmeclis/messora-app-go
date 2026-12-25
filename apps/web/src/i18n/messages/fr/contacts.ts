@@ -46,7 +46,8 @@ const contacts: Messages['contacts'] = {
         title: 'Nouveau contact',
         description:
             'Les étiquettes, groupes et champs personnalisés peuvent être ajoutés à la page suivante.',
-        phoneHint: 'Format international avec l’indicatif du pays.',
+        phoneHint:
+            'Comme d’habitude ; avec l’indicatif (+32…) pour un autre pays.',
         submit: 'Ajouter le contact',
     },
     table: {
@@ -130,6 +131,17 @@ const contacts: Messages['contacts'] = {
         collectedAt: 'Collecté {time}',
         none: 'Rien n’a encore été collecté.',
         aiBadge: 'IA',
+    },
+    write: {
+        button: 'Écrire un message',
+        title: 'Envoyer un message WhatsApp',
+        hint: 'Tant que cette personne ne vous a pas écrit, WhatsApp n’autorise qu’un modèle approuvé par Meta.',
+        noNumber: 'Connectez un numéro WhatsApp pour envoyer des messages.',
+        noTemplate:
+            'Le premier message doit être un modèle approuvé par Meta et vous n’en avez pas encore. Une fois approuvé, vous pourrez l’envoyer d’ici. Si la personne vous écrit en premier, aucun modèle n’est nécessaire.',
+        connect: 'Connecter un numéro',
+        templates: 'Voir les modèles',
+        sent: 'Le message est en route.',
     },
     detail: {
         metaTitle: 'Contact',
@@ -420,7 +432,7 @@ const contacts: Messages['contacts'] = {
         empty: 'Le fichier est vide.',
         step1: '1. Importer un fichier',
         step1Hint:
-            'La première ligne doit contenir les noms de colonnes. Les numéros de téléphone doivent comporter l’indicatif du pays (+90…). Rien n’est importé tant que vous n’avez pas choisi les colonnes à l’étape suivante.',
+            'La première ligne doit contenir les noms de colonnes. Écrivez les numéros comme d’habitude ; ceux d’un autre pays nécessitent leur indicatif (+32…). Rien n’est importé tant que vous n’avez pas choisi les colonnes à l’étape suivante.',
         formats: 'CSV ou Excel (.xlsx), jusqu’à 50 Mo.',
         uploadProgress: 'Progression de l’envoi',
         uploading: 'Envoi… {loaded} sur {total}',
@@ -444,6 +456,7 @@ const contacts: Messages['contacts'] = {
             var3: 'Variable 3',
             var4: 'Variable 4',
             var5: 'Variable 5',
+            consent: 'Consentement marketing (oui / non)',
             tags: 'Étiquettes (séparées par ; , ou |)',
             attr: 'Champ personnalisé',
         },
@@ -492,6 +505,22 @@ const contacts: Messages['contacts'] = {
             failed: 'En échec',
         },
         stopped: 'L’import s’est arrêté',
+        failures: {
+            title: 'Lignes non importées',
+            row: 'Ligne {line} : {reason}',
+            more: 'et {count} de plus : toutes figurent dans le fichier à télécharger.',
+            reasons: {
+                phoneMissing: 'aucun numéro de téléphone',
+                phoneInvalid: 'le numéro de téléphone n’est pas valide',
+                emailInvalid: 'l’adresse e-mail n’est pas valide',
+                consentInvalid: 'le consentement marketing n’est ni oui ni non',
+                tooLong: 'une cellule est trop longue',
+                encoding:
+                    'la ligne est illisible (enregistrez le fichier en UTF-8)',
+                limit: 'la limite de contacts de votre forfait est atteinte',
+                other: 'la ligne n’a pas pu être importée',
+            },
+        },
         downloadFailed: 'Télécharger les lignes en échec',
         cancel: 'Annuler l’import',
         another: 'Importer un autre fichier',

@@ -222,11 +222,9 @@ const consent: Messages['consent'] = {
             'Un messaggio che corrisponde esattamente a una di queste iscrive di nuovo il contatto al marketing.',
         confirm: 'Rispondi con una conferma',
         confirmHint:
-            'Dopo una parola di stop o di reiscrizione, il contatto riceve questa risposta nella sua lingua.',
+            'Dopo una parola di stop o di reiscrizione, il contatto riceve questa risposta nella lingua dell’azienda.',
         stopMessage: 'Dopo una parola di stop',
         resumeMessage: 'Dopo una parola di reiscrizione',
-        tr: 'Turco',
-        en: 'Inglese',
         saved: 'Impostazioni del consenso salvate.',
     },
     notification: {

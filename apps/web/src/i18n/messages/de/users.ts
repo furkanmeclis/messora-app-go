@@ -38,6 +38,8 @@ const users: Messages['users'] = {
         role: 'Rolle',
         send: 'Einladung senden',
         another: 'Weitere Person einladen',
+        openInvitations:
+            'Darin ist {count} offene Einladung enthalten.|Darin sind {count} offene Einladungen enthalten.',
     },
     invitation: {
         invitedBy: 'Eingeladen von',

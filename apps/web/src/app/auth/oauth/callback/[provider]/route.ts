@@ -2,6 +2,7 @@ import { headers } from 'next/headers';
 import { NextResponse, type NextRequest } from 'next/server';
 import { api, ApiError } from '@/lib/server/api';
 import { requestOrigin } from '@/lib/server/tenant-host';
+import { landingPath } from '@/lib/server/landing';
 import { safeNext } from '@/lib/server/actions';
 import {
     clearMfaToken,
@@ -105,7 +106,7 @@ async function finish(
                 r.session.expires_at,
             );
             await clearMfaToken();
-            return `${origin}${next}`;
+            return `${origin}${await landingPath(r.session.session_token, next)}`;
         case 'mfa_required':
             if (!r.mfa_token) return fail('generic');
             if (r.redirect_url) {

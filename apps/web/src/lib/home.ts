@@ -84,8 +84,9 @@ export function ageText(t: Translate, from: string, now: number): string {
     return t('overview.home.age.days', { count: Math.floor(hours / 24) });
 }
 
-function longDate(iso: string, locale: string): string {
-    return new Intl.DateTimeFormat(locale, {
+/** "7 January 2027": day first in English too, clear in every country. */
+export function longDate(iso: string, locale: string): string {
+    return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
         day: 'numeric',
         month: 'long',
         year: 'numeric',
@@ -544,18 +545,25 @@ export function summaryClause(
     o: OpsOverview,
     t: Translate,
     now: number,
-): string | null {
+): { text: string; href: string } | null {
     for (const x of o.campaigns?.active ?? []) {
         if (x.status !== 'running') continue;
         const { percent } = summarize(x.counts, x.total_recipients);
         if (percent > 0)
-            return t('overview.home.summary.campaign', {
-                name: x.name,
-                percent,
-            });
+            return {
+                text: t('overview.home.summary.campaign', {
+                    name: x.name,
+                    percent,
+                }),
+                href: `/campaigns/${x.id}`,
+            };
     }
     const ai = o.pulse?.ai_only?.value ?? 0;
-    if (ai > 0) return t('overview.home.summary.aiOnly', { count: ai });
+    if (ai > 0)
+        return {
+            text: t('overview.home.summary.aiOnly', { count: ai }),
+            href: '/inbox',
+        };
     const c = o.conversations;
     if (c) {
         const waiting = [
@@ -564,14 +572,17 @@ export function summaryClause(
             ...c.waiting_reply.map((x) => ({ ...x, since: x.waiting_since })),
         ].sort((x, y) => Date.parse(x.since) - Date.parse(y.since))[0];
         if (waiting)
-            return t('overview.home.summary.waiting', {
-                name: contactLabel(t, {
-                    name: waiting.contact_name,
-                    phone: waiting.phone_e164,
-                    wa_username: waiting.wa_username,
+            return {
+                text: t('overview.home.summary.waiting', {
+                    name: contactLabel(t, {
+                        name: waiting.contact_name,
+                        phone: waiting.phone_e164,
+                        wa_username: waiting.wa_username,
+                    }),
+                    age: ageText(t, waiting.since, now),
                 }),
-                age: ageText(t, waiting.since, now),
-            });
+                href: `/inbox?status=all&c=${waiting.conversation_id}`,
+            };
     }
     return null;
 }

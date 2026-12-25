@@ -24,7 +24,6 @@ const templates: Messages['templates'] = {
         description:
             'L’éditeur de modèles pré-remplit ces valeurs pour chaque nouveau modèle ; elles restent modifiables dans l’éditeur. Les modèles existants ne sont pas concernés.',
         language: 'Langue',
-        languageHint: 'Code de langue Meta, par ex. tr ou en_US.',
         category: 'Catégorie',
         categoryHint:
             'Les modèles d’authentification ont leur propre type dans l’éditeur.',
@@ -33,7 +32,6 @@ const templates: Messages['templates'] = {
             'Une ligne sous le message, 60 caractères au maximum, sans variables. Laissez vide pour ne pas en avoir.',
         footerPlaceholder: 'Répondez STOP pour vous désabonner',
         saved: 'Valeurs par défaut des modèles enregistrées.',
-        invalidLanguage: 'Utilisez un code de langue comme tr ou en_US.',
         openBuilder: 'Créer un modèle',
     },
     filters: {
@@ -333,8 +331,10 @@ const templates: Messages['templates'] = {
         sampleUploading: 'Attendez la fin de l’envoi du fichier d’exemple.',
         chooseAccount: 'Choisissez un compte.',
         name: 'Utilisez des lettres minuscules (a–z), des chiffres et des tirets bas.',
-        language: 'Code de langue, par ex. en_US.',
+        language: 'Choisissez une langue.',
         bodyRequired: 'Le corps du texte est obligatoire.',
+        bodyEdges:
+            'Le texte ne peut ni commencer ni se terminer par une variable : écrivez quelque chose avant et après.',
         max1024: '1024 caractères au maximum.',
         max60: '60 caractères au maximum.',
         headerOneVariable: 'Un en-tête peut contenir une variable.',

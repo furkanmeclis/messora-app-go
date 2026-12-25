@@ -10,7 +10,7 @@ import (
 type Kind string
 
 // The catalogue (docs/NOTIFICATIONS.md). Adding a kind: a Def below with
-// its words in both languages; producers call Send with it.
+// its words in all six languages; producers call Send with it.
 const (
 	ConversationAssigned Kind = "conversation.assigned"
 	ConversationMessage  Kind = "conversation.message"
@@ -65,12 +65,18 @@ const (
 	IYSConnectionFailed Kind = "iys.connection_failed"
 )
 
-// SixLanguageKinds are the kinds whose words exist in all six languages
-// of the panel and the app (tr, en, de, es, fr, it). Every kind added
-// from the departments release on is listed here; the older kinds speak
-// Turkish and English, other languages read English.
-var SixLanguageKinds = []Kind{ApprovalRequested, ApprovalDecided, AIAccessLost, ClassifierUnavailable, ConversationTransferredIn,
-	NoteDepartmentMention, TicketAssigned, TicketCustomerReplied, SLAWarning, SLABreached, ConversationWindowClosing}
+// Languages are the languages of the panel and the app. Every kind has its
+// words in all of them.
+var Languages = []string{"tr", "en", "de", "es", "fr", "it"}
+
+// InLanguages adds words (by language code) to params as the placeholder
+// {name}: each reader gets the one in their language. It returns params.
+func InLanguages(params map[string]string, name string, words map[string]string) map[string]string {
+	for lang, w := range words {
+		params[name+"."+lang] = w
+	}
+	return params
+}
 
 // Channel is a way a notification reaches a person.
 type Channel string
@@ -144,12 +150,9 @@ type Def struct {
 	Coalesce time.Duration
 	// Urgency of the push message (RFC 8030).
 	Urgency string
-	TR, EN  Words
-	// DE, ES, FR and IT are empty for the older kinds: English is used.
-	DE, ES, FR, IT Words
-	// More are the words in further languages (de, fr, it, es) of kinds
-	// that keep them by language code; English stands in for a language a
-	// kind lacks.
+	// DE, ES, FR and IT may be in More instead.
+	TR, EN, DE, ES, FR, IT Words
+	// More are the words by language code (de, fr, it, es).
 	More map[string]Words
 }
 
@@ -159,13 +162,25 @@ var Categories = []string{"inbox", "campaigns", "contacts", "automations", "chan
 var defs = []Def{
 	{Kind: ConversationAssigned, Category: "inbox", Defaults: Channels{true, true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
 		TR: Words{Title: "{actor} size bir konuşma atadı", Body: "{contact}"},
-		EN: Words{Title: "{actor} assigned you a conversation", Body: "{contact}"}},
+		EN: Words{Title: "{actor} assigned you a conversation", Body: "{contact}"},
+		DE: Words{Title: "{actor} hat Ihnen eine Unterhaltung zugewiesen", Body: "{contact}"},
+		ES: Words{Title: "{actor} le ha asignado una conversación", Body: "{contact}"},
+		FR: Words{Title: "{actor} vous a attribué une conversation", Body: "{contact}"},
+		IT: Words{Title: "{actor} Le ha assegnato una conversazione", Body: "{contact}"}},
 	{Kind: ConversationMessage, Category: "inbox", Defaults: Channels{true, true, true, false}, Coalesce: 15 * time.Minute, Urgency: "high",
 		TR: Words{Title: "{contact} kişisinden yeni mesaj", TitleMany: "{contact} kişisinden {count} yeni mesaj", Body: "{preview}"},
-		EN: Words{Title: "New message from {contact}", TitleMany: "{count} new messages from {contact}", Body: "{preview}"}},
+		EN: Words{Title: "New message from {contact}", TitleMany: "{count} new messages from {contact}", Body: "{preview}"},
+		DE: Words{Title: "Neue Nachricht von {contact}", TitleMany: "{count} neue Nachrichten von {contact}", Body: "{preview}"},
+		ES: Words{Title: "Mensaje nuevo de {contact}", TitleMany: "{count} mensajes nuevos de {contact}", Body: "{preview}"},
+		FR: Words{Title: "Nouveau message de {contact}", TitleMany: "{count} nouveaux messages de {contact}", Body: "{preview}"},
+		IT: Words{Title: "Nuovo messaggio da {contact}", TitleMany: "{count} nuovi messaggi da {contact}", Body: "{preview}"}},
 	{Kind: NoteMention, Category: "inbox", Defaults: Channels{true, true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
 		TR: Words{Title: "{actor} bir notta sizden bahsetti", TitleMany: "{actor} notlarda sizden {count} kez bahsetti", Body: "{preview}"},
-		EN: Words{Title: "{actor} mentioned you in a note", TitleMany: "{actor} mentioned you in {count} notes", Body: "{preview}"}},
+		EN: Words{Title: "{actor} mentioned you in a note", TitleMany: "{actor} mentioned you in {count} notes", Body: "{preview}"},
+		DE: Words{Title: "{actor} hat Sie in einer Notiz erwähnt", TitleMany: "{actor} hat Sie in {count} Notizen erwähnt", Body: "{preview}"},
+		ES: Words{Title: "{actor} le ha mencionado en una nota", TitleMany: "{actor} le ha mencionado en {count} notas", Body: "{preview}"},
+		FR: Words{Title: "{actor} vous a mentionné dans une note", TitleMany: "{actor} vous a mentionné dans {count} notes", Body: "{preview}"},
+		IT: Words{Title: "{actor} L’ha menzionata in una nota", TitleMany: "{actor} L’ha menzionata in {count} note", Body: "{preview}"}},
 	// A note mentions the person's department (@code).
 	{Kind: NoteDepartmentMention, Category: "inbox", Defaults: Channels{true, true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
 		TR: Words{Title: "{actor} bir notta {department} departmanından bahsetti", TitleMany: "{actor} notlarda {department} departmanından {count} kez bahsetti", Body: "{preview}"},
@@ -176,59 +191,123 @@ var defs = []Def{
 		IT: Words{Title: "{actor} ha menzionato {department} in una nota", TitleMany: "{actor} ha menzionato {department} in {count} note", Body: "{preview}"}},
 	{Kind: HandoffToMe, Category: "inbox", Defaults: Channels{true, true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
 		TR: Words{Title: "Bir konuşma size devredildi", Body: "{contact}"},
-		EN: Words{Title: "A conversation was handed over to you", Body: "{contact}"}},
+		EN: Words{Title: "A conversation was handed over to you", Body: "{contact}"},
+		DE: Words{Title: "Eine Unterhaltung wurde an Sie übergeben", Body: "{contact}"},
+		ES: Words{Title: "Se le ha pasado una conversación", Body: "{contact}"},
+		FR: Words{Title: "Une conversation vous a été transmise", Body: "{contact}"},
+		IT: Words{Title: "Le è stata passata una conversazione", Body: "{contact}"}},
 	{Kind: CampaignFinished, Category: "campaigns", Defaults: Channels{true, false, false, true},
 		TR: Words{Title: "Kampanya tamamlandı: {campaign}", Body: "{recipients} alıcı"},
-		EN: Words{Title: "Campaign finished: {campaign}", Body: "{recipients} recipients"}},
+		EN: Words{Title: "Campaign finished: {campaign}", Body: "{recipients} recipients"},
+		DE: Words{Title: "Kampagne abgeschlossen: {campaign}", Body: "{recipients} Empfänger"},
+		ES: Words{Title: "Campaña terminada: {campaign}", Body: "{recipients} destinatarios"},
+		FR: Words{Title: "Campagne terminée : {campaign}", Body: "{recipients} destinataires"},
+		IT: Words{Title: "Campagna completata: {campaign}", Body: "{recipients} destinatari"}},
 	{Kind: CampaignFailed, Category: "campaigns", Defaults: Channels{true, true, true, true}, Urgency: "high",
 		TR: Words{Title: "Kampanya durdu: {campaign}", Body: "{reason}"},
-		EN: Words{Title: "Campaign stopped: {campaign}", Body: "{reason}"}},
+		EN: Words{Title: "Campaign stopped: {campaign}", Body: "{reason}"},
+		DE: Words{Title: "Kampagne gestoppt: {campaign}", Body: "{reason}"},
+		ES: Words{Title: "Campaña detenida: {campaign}", Body: "{reason}"},
+		FR: Words{Title: "Campagne arrêtée : {campaign}", Body: "{reason}"},
+		IT: Words{Title: "Campagna interrotta: {campaign}", Body: "{reason}"}},
 	// After a disconnected WhatsApp account was connected again.
 	{Kind: CampaignResumed, Category: "campaigns", Defaults: Channels{true, true, true, false},
 		TR: Words{Title: "Kampanya devam ediyor: {campaign}", Body: "WhatsApp yeniden bağlandı. Kalan {remaining} kişiye gönderiliyor."},
-		EN: Words{Title: "Campaign resumed: {campaign}", Body: "WhatsApp is connected again. Sending to the remaining {remaining} people."}},
+		EN: Words{Title: "Campaign resumed: {campaign}", Body: "WhatsApp is connected again. Sending to the remaining {remaining} people."},
+		DE: Words{Title: "Kampagne läuft weiter: {campaign}", Body: "WhatsApp ist wieder verbunden. Der Versand an die übrigen {remaining} Personen läuft."},
+		ES: Words{Title: "La campaña continúa: {campaign}", Body: "WhatsApp vuelve a estar conectado. Se está enviando a las {remaining} personas restantes."},
+		FR: Words{Title: "La campagne reprend : {campaign}", Body: "WhatsApp est de nouveau connecté. Envoi en cours aux {remaining} personnes restantes."},
+		IT: Words{Title: "La campagna riprende: {campaign}", Body: "WhatsApp è di nuovo collegato. Invio in corso alle {remaining} persone rimanenti."}},
 	{Kind: CampaignNotResumed, Category: "campaigns", Defaults: Channels{true, true, true, true}, Urgency: "high",
 		TR: Words{Title: "Kampanya devam etmedi: {campaign}", Body: "WhatsApp yeniden bağlandı, ama kampanya kaldığı yerden sürmüyor. {reason}"},
-		EN: Words{Title: "Campaign did not continue: {campaign}", Body: "WhatsApp is connected again, but the campaign did not go on. {reason}"}},
+		EN: Words{Title: "Campaign did not continue: {campaign}", Body: "WhatsApp is connected again, but the campaign did not go on. {reason}"},
+		DE: Words{Title: "Kampagne nicht fortgesetzt: {campaign}", Body: "WhatsApp ist wieder verbunden, aber die Kampagne läuft nicht weiter. {reason}"},
+		ES: Words{Title: "La campaña no ha continuado: {campaign}", Body: "WhatsApp vuelve a estar conectado, pero la campaña no ha seguido. {reason}"},
+		FR: Words{Title: "La campagne n’a pas repris : {campaign}", Body: "WhatsApp est de nouveau connecté, mais la campagne n’a pas repris. {reason}"},
+		IT: Words{Title: "La campagna non è ripresa: {campaign}", Body: "WhatsApp è di nuovo collegato, ma la campagna non è ripresa. {reason}"}},
 	{Kind: ImportFinished, Category: "contacts", Defaults: Channels{true, false, false, false},
 		TR: Words{Title: "Kişi içe aktarma bitti: {file}", Body: "{created} yeni, {updated} güncellendi, {failed} hatalı"},
-		EN: Words{Title: "Contact import finished: {file}", Body: "{created} new, {updated} updated, {failed} failed"}},
+		EN: Words{Title: "Contact import finished: {file}", Body: "{created} new, {updated} updated, {failed} failed"},
+		DE: Words{Title: "Kontaktimport abgeschlossen: {file}", Body: "{created} neu, {updated} aktualisiert, {failed} fehlgeschlagen"},
+		ES: Words{Title: "Importación de contactos terminada: {file}", Body: "{created} nuevos, {updated} actualizados, {failed} con error"}, //nolint:misspell // Spanish "contactos"
+		FR: Words{Title: "Import de contacts terminé : {file}", Body: "{created} nouveaux, {updated} mis à jour, {failed} en échec"},
+		IT: Words{Title: "Importazione dei contatti completata: {file}", Body: "{created} nuovi, {updated} aggiornati, {failed} non riusciti"}},
 	{Kind: AutomationFailed, Category: "automations", Defaults: Channels{true, false, false, true}, Coalesce: time.Hour,
 		TR: Words{Title: "Otomasyon hata verdi: {automation}", TitleMany: "Otomasyon {count} kez hata verdi: {automation}", Body: "{reason}"},
-		EN: Words{Title: "Automation failed: {automation}", TitleMany: "Automation failed {count} times: {automation}", Body: "{reason}"}},
+		EN: Words{Title: "Automation failed: {automation}", TitleMany: "Automation failed {count} times: {automation}", Body: "{reason}"},
+		DE: Words{Title: "Automatisierung fehlgeschlagen: {automation}", TitleMany: "Automatisierung {count}-mal fehlgeschlagen: {automation}", Body: "{reason}"},
+		ES: Words{Title: "La automatización ha fallado: {automation}", TitleMany: "La automatización ha fallado {count} veces: {automation}", Body: "{reason}"},
+		FR: Words{Title: "Échec de l’automatisation : {automation}", TitleMany: "{count} échecs de l’automatisation : {automation}", Body: "{reason}"},
+		IT: Words{Title: "Automazione non riuscita: {automation}", TitleMany: "Automazione non riuscita {count} volte: {automation}", Body: "{reason}"}},
 	// Nothing can be sent until someone connects the account again.
 	{Kind: ChannelDisconnected, Category: "channels", Defaults: Channels{true, true, true, true}, Locked: []Channel{InApp}, Urgency: "high",
 		TR: Words{Title: "WhatsApp bağlantısı kesildi: {account}", Body: "{reason} Yeniden bağlanana kadar mesaj gönderilmez; gelen kutusundan yazılanlar bekler, kampanyalar duraklatılır."},
-		EN: Words{Title: "WhatsApp is disconnected: {account}", Body: "{reason} Nothing is sent until it is connected again; inbox replies wait and campaigns are paused."}},
+		EN: Words{Title: "WhatsApp is disconnected: {account}", Body: "{reason} Nothing is sent until it is connected again; inbox replies wait and campaigns are paused."},
+		DE: Words{Title: "WhatsApp ist getrennt: {account}", Body: "{reason} Bis zur erneuten Verbindung wird nichts gesendet; Antworten aus dem Posteingang warten, Kampagnen sind pausiert."},
+		ES: Words{Title: "WhatsApp está desconectado: {account}", Body: "{reason} No se envía nada hasta que vuelva a conectarse; las respuestas de la bandeja de entrada esperan y las campañas quedan en pausa."},
+		FR: Words{Title: "WhatsApp est déconnecté : {account}", Body: "{reason} Rien n’est envoyé avant la reconnexion ; les réponses de la boîte de réception attendent et les campagnes sont suspendues."}, //nolint:misspell // French "attendent"
+		IT: Words{Title: "WhatsApp è scollegato: {account}", Body: "{reason} Non viene inviato nulla finché non viene ricollegato; le risposte dalla posta in arrivo restano in attesa e le campagne sono in pausa."}},
 	// A coexistence number works, but its app's data did not come.
 	{Kind: ChannelSyncFailed, Category: "channels", Defaults: Channels{true, true, true, true}, Urgency: "normal",
 		TR: Words{Title: "WhatsApp verileri aktarılamadı: {account}", Body: "{what} WhatsApp Business uygulamasından alınamadı ve süre doldu. {state} Yeniden denemek için telefondaki uygulamada bağlantıyı kesin, sonra numarayı yeniden bağlayın."},
-		EN: Words{Title: "WhatsApp data was not transferred: {account}", Body: "{what} could not be taken from the WhatsApp Business app and the time for it is over. {state} To try again, disconnect in the app on your phone, then connect the number again."}},
+		EN: Words{Title: "WhatsApp data was not transferred: {account}", Body: "{what} could not be taken from the WhatsApp Business app and the time for it is over. {state} To try again, disconnect in the app on your phone, then connect the number again."},
+		DE: Words{Title: "WhatsApp-Daten wurden nicht übertragen: {account}", Body: "{what} konnten nicht aus der WhatsApp Business App übernommen werden, und die Frist ist abgelaufen. {state} Für einen neuen Versuch trennen Sie die Verbindung in der App auf dem Telefon und verbinden die Nummer dann erneut."},
+		ES: Words{Title: "No se transfirieron los datos de WhatsApp: {account}", Body: "No se han podido obtener {what} de la aplicación WhatsApp Business y el plazo ha terminado. {state} Para volver a intentarlo, desconecte en la aplicación del teléfono y conecte el número de nuevo."},
+		FR: Words{Title: "Les données WhatsApp n’ont pas été transférées : {account}", Body: "Impossible de récupérer {what} depuis l’application WhatsApp Business, et le délai est écoulé. {state} Pour réessayer, déconnectez dans l’application du téléphone, puis reconnectez le numéro."},
+		IT: Words{Title: "I dati di WhatsApp non sono stati trasferiti: {account}", Body: "Non è stato possibile acquisire {what} dall’app WhatsApp Business e il tempo a disposizione è scaduto. {state} Per riprovare, scolleghi nell’app sul telefono e poi colleghi di nuovo il numero."}}, //nolint:misspell // Italian "possibile"
 	{Kind: PlanLimitApproaching, Category: "billing", Defaults: Channels{true, false, false, true}, Coalesce: 24 * time.Hour,
 		TR: Words{Title: "Plan limitine yaklaştınız: {resource}", Body: "{used} / {limit}"},
-		EN: Words{Title: "You are close to your plan's limit: {resource}", Body: "{used} / {limit}"}},
+		EN: Words{Title: "You are close to your plan's limit: {resource}", Body: "{used} / {limit}"},
+		DE: Words{Title: "Sie nähern sich dem Limit Ihres Tarifs: {resource}", Body: "{used} / {limit}"},
+		ES: Words{Title: "Se acerca al límite de su plan: {resource}", Body: "{used} / {limit}"},
+		FR: Words{Title: "Vous approchez de la limite de votre forfait : {resource}", Body: "{used} / {limit}"},
+		IT: Words{Title: "Si sta avvicinando al limite del Suo piano: {resource}", Body: "{used} / {limit}"}},
 	{Kind: PlanLimitReached, Category: "billing", Defaults: Channels{true, true, true, true}, Coalesce: 24 * time.Hour, Urgency: "high",
 		TR: Words{Title: "Plan limitine ulaştınız: {resource}", Body: "{used} / {limit}"},
-		EN: Words{Title: "You reached your plan's limit: {resource}", Body: "{used} / {limit}"}},
+		EN: Words{Title: "You reached your plan's limit: {resource}", Body: "{used} / {limit}"},
+		DE: Words{Title: "Limit Ihres Tarifs erreicht: {resource}", Body: "{used} / {limit}"},
+		ES: Words{Title: "Ha alcanzado el límite de su plan: {resource}", Body: "{used} / {limit}"},
+		FR: Words{Title: "Limite de votre forfait atteinte : {resource}", Body: "{used} / {limit}"},
+		IT: Words{Title: "Ha raggiunto il limite del Suo piano: {resource}", Body: "{used} / {limit}"}},
 	// Billing e-mails go out from the billing module already.
 	{Kind: PaymentDue, Category: "billing", Defaults: Channels{true, false, false, false}, Coalesce: 24 * time.Hour,
 		TR: Words{Title: "Ödeme günü yaklaşıyor", Body: "{summary}"},
-		EN: Words{Title: "A payment is due soon", Body: "{summary}"}},
+		EN: Words{Title: "A payment is due soon", Body: "{summary}"},
+		DE: Words{Title: "Eine Zahlung ist bald fällig", Body: "{summary}"},
+		ES: Words{Title: "Se acerca la fecha de un pago", Body: "{summary}"},
+		FR: Words{Title: "Un paiement arrive à échéance", Body: "{summary}"},
+		IT: Words{Title: "Un pagamento è in scadenza", Body: "{summary}"}},
 	{Kind: PaymentFailed, Category: "billing", Defaults: Channels{true, true, true, false}, Coalesce: 24 * time.Hour, Urgency: "high",
 		TR: Words{Title: "Ödeme alınamadı", Body: "{summary}"},
-		EN: Words{Title: "A payment failed", Body: "{summary}"}},
+		EN: Words{Title: "A payment failed", Body: "{summary}"},
+		DE: Words{Title: "Eine Zahlung ist fehlgeschlagen", Body: "{summary}"},
+		ES: Words{Title: "Ha fallado un pago", Body: "{summary}"},
+		FR: Words{Title: "Un paiement a échoué", Body: "{summary}"},
+		IT: Words{Title: "Un pagamento non è riuscito", Body: "{summary}"}},
 	// The extension_pause_notice e-mail goes out from the billing module.
 	{Kind: ExtensionPause, Category: "billing", Defaults: Channels{true, false, false, false}, Coalesce: 24 * time.Hour,
 		TR: Words{Title: "Bazı eklentiler duraklatılacak", Body: "{summary}"},
-		EN: Words{Title: "Some extensions will be paused", Body: "{summary}"}},
+		EN: Words{Title: "Some extensions will be paused", Body: "{summary}"},
+		DE: Words{Title: "Einige Erweiterungen werden pausiert", Body: "{summary}"},
+		ES: Words{Title: "Algunas extensiones se pausarán", Body: "{summary}"}, //nolint:misspell // Spanish "extensiones"
+		FR: Words{Title: "Certaines extensions seront suspendues", Body: "{summary}"},
+		IT: Words{Title: "Alcune estensioni saranno sospese", Body: "{summary}"}},
 	// The branded support_reply e-mail goes out from the support module.
 	{Kind: SupportReply, Category: "support", Defaults: Channels{true, true, true, false}, Coalesce: 10 * time.Minute,
 		TR: Words{Title: "Destek talebinize yanıt geldi", Body: "{subject}"},
-		EN: Words{Title: "Support replied to your request", Body: "{subject}"}},
+		EN: Words{Title: "Support replied to your request", Body: "{subject}"},
+		DE: Words{Title: "Der Support hat auf Ihre Anfrage geantwortet", Body: "{subject}"},
+		ES: Words{Title: "Soporte ha respondido a su solicitud", Body: "{subject}"},
+		FR: Words{Title: "Le support a répondu à votre demande", Body: "{subject}"},
+		IT: Words{Title: "Il supporto ha risposto alla Sua richiesta", Body: "{subject}"}},
 	// The sign-in alert is e-mailed by identity; in-app it cannot be off.
 	{Kind: SecurityNewLogin, Category: "security", Defaults: Channels{true, false, false, false}, Locked: []Channel{InApp},
 		TR: Words{Title: "Yeni bir cihazdan giriş yapıldı", Body: "{device} · {ip}"},
-		EN: Words{Title: "New sign-in from another device", Body: "{device} · {ip}"}},
+		EN: Words{Title: "New sign-in from another device", Body: "{device} · {ip}"},
+		DE: Words{Title: "Neue Anmeldung von einem anderen Gerät", Body: "{device} · {ip}"},
+		ES: Words{Title: "Nuevo inicio de sesión desde otro dispositivo", Body: "{device} · {ip}"},
+		FR: Words{Title: "Nouvelle connexion depuis un autre appareil", Body: "{device} · {ip}"}, //nolint:misspell // French "appareil"
+		IT: Words{Title: "Nuovo accesso da un altro dispositivo", Body: "{device} · {ip}"}},
 	// The company's approval mechanism: a request waits for owners and
 	// admins; its requester hears the decision.
 	{Kind: ApprovalRequested, Category: "approvals", Defaults: Channels{true, false, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
@@ -376,8 +455,8 @@ func (d Def) IsLocked(ch Channel) bool {
 	return false
 }
 
-// Render returns the title and body of d in locale ("tr" or English) for
-// params and count. Unknown placeholders become empty; text is cut to
+// Render returns the title and body of d in locale (English for a language
+// without words) for params and count. Unknown placeholders become empty; text is cut to
 // what the table holds.
 func (d Def) Render(locale string, params map[string]string, count int) (title, body string) {
 	w, lang := d.words(locale)
@@ -393,13 +472,19 @@ func (d Def) Render(locale string, params map[string]string, count int) (title, 
 	return title, strings.Trim(body, " ·")
 }
 
-// words picks the words of locale's language by its prefix; a language
-// the kind has no words in reads English.
-func (d Def) words(locale string) (Words, string) {
+// langOf is the language code of a locale ("de-AT" → "de").
+func langOf(locale string) string {
 	l := strings.ToLower(locale)
 	if len(l) > 2 {
 		l = l[:2]
 	}
+	return l
+}
+
+// words picks the words of locale's language by its prefix; a language
+// the kind has no words in reads English.
+func (d Def) words(locale string) (Words, string) {
+	l := langOf(locale)
 	byLang := map[string]Words{"tr": d.TR, "de": d.DE, "es": d.ES, "fr": d.FR, "it": d.IT}
 	if w, ok := byLang[l]; ok && w.Title != "" {
 		return w, l
@@ -411,7 +496,8 @@ func (d Def) words(locale string) (Words, string) {
 }
 
 // fill replaces the placeholders of tpl; a parameter "name.<lang>" (e.g.
-// "summary.tr") wins over "name" in that language.
+// "summary.tr") wins over "name" in that language, and "name.en" stands in
+// for a language that has neither.
 func fill(tpl string, params map[string]string, lang string, count int) string {
 	var b strings.Builder
 	for {
@@ -431,8 +517,10 @@ func fill(tpl string, params map[string]string, lang string, count int) string {
 			b.WriteString(strconv.Itoa(count))
 		} else if v, ok := params[name+"."+lang]; ok {
 			b.WriteString(oneLine(v))
+		} else if v, ok := params[name]; ok {
+			b.WriteString(oneLine(v))
 		} else {
-			b.WriteString(oneLine(params[name]))
+			b.WriteString(oneLine(params[name+".en"]))
 		}
 		tpl = tpl[i+j+1:]
 	}

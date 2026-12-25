@@ -49,6 +49,41 @@ const overview: Messages['overview'] = {
                 '{greeting}. {count} Sache wartet auf Sie|{greeting}. {count} Dinge warten auf Sie',
             calm: '{greeting}. Nichts wartet auf Sie',
         },
+        start: {
+            title: 'Erste Schritte',
+            progress: '{done} von {total} erledigt',
+            hide: 'Ausblenden',
+            done: 'erledigt',
+            trial: 'Ihre Testphase läuft bis {date}.',
+            trialLink: 'Ihr Tarif',
+            steps: {
+                number: {
+                    title: 'Verbinden Sie Ihre WhatsApp-Nummer',
+                    hint: 'Nachrichten kommen an der verbundenen Nummer an und werden von ihr gesendet.',
+                    action: 'Nummer verbinden',
+                },
+                message: {
+                    title: 'Empfangen Sie Ihre erste Nachricht',
+                    hint: 'Schreiben Sie von Ihrem Telefon per WhatsApp an {phone}; die Nachricht erscheint im Posteingang, dort antworten Sie.',
+                    action: 'Posteingang öffnen',
+                },
+                contacts: {
+                    title: 'Fügen Sie Ihre Kunden hinzu',
+                    hint: 'Laden Sie Ihre Excel- oder CSV-Liste hoch.',
+                    action: 'Liste hochladen',
+                },
+                team: {
+                    title: 'Laden Sie Ihr Team ein',
+                    hint: 'Arbeiten Sie gemeinsam im selben Posteingang.',
+                    action: 'Einladen',
+                },
+                campaign: {
+                    title: 'Bereiten Sie Ihre erste Kampagne vor',
+                    hint: 'Wählen Sie eine Nachrichtenvorlage; nach der Freigabe durch Meta können Sie sie senden.',
+                    action: 'Kampagne erstellen',
+                },
+            },
+        },
         list: {
             title: 'Wartet auf Sie',
             emptyTitle: 'Gerade wartet nichts auf Sie',
@@ -89,12 +124,13 @@ const overview: Messages['overview'] = {
             current: 'Dieser Zeitraum',
             previous: 'Zeitraum davor',
             channels: 'Nach Nummer',
-            messages: 'Nachrichten',
+            messages: 'Nachricht|Nachrichten',
             others: 'Andere',
             campaigns: 'Größte Kampagnen',
             campaignLine: '{rate} gelesen',
             people: 'Meiste Antworten',
-            peopleLine: '{conversations} Unterhaltungen',
+            peopleLine:
+                '{conversations} Unterhaltung|{conversations} Unterhaltungen',
             empty: 'Keine Daten in diesem Zeitraum',
             emptyHint: 'Wählen Sie einen anderen Zeitraum.',
             failed: 'Konnte nicht geladen werden',
@@ -137,7 +173,7 @@ const overview: Messages['overview'] = {
         },
         actions: {
             inbox: 'Posteingang öffnen',
-            assign: 'Zuweisen',
+            assign: 'Antworten',
             channels: 'Kanäle öffnen',
             templates: 'Vorlagen öffnen',
             aiUsage: 'KI-Nutzung',

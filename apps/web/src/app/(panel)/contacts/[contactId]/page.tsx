@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { cache } from 'react';
 import Link from 'next/link';
 import { MessageSquare, UserX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -21,8 +22,10 @@ import type {
     Note,
     Schemas,
     Tag,
+    Template,
 } from '@/lib/types';
 import { PageHeading } from '../../panel-header';
+import { WriteToContact } from './write-to-contact';
 import { AIProfileCard } from './ai-profile-card';
 import { contactName, UUID_RE as UUID } from '../shared';
 import {
@@ -34,12 +37,23 @@ import {
     NotesCard,
 } from './contact-detail';
 
-export async function generateMetadata(): Promise<Metadata> {
-    const t = await getT();
-    return { title: t('contacts.detail.metaTitle') };
+export async function generateMetadata({
+    params,
+}: {
+    params: Promise<{ contactId: string }>;
+}): Promise<Metadata> {
+    const [t, contact] = await Promise.all([
+        getT(),
+        params.then((p) => loadContact(p.contactId)).catch(() => null),
+    ]);
+    return {
+        title: contact
+            ? contactName(t, contact)
+            : t('contacts.detail.metaTitle'),
+    };
 }
 
-async function loadContact(id: string): Promise<Contact | null> {
+const loadContact = cache(async (id: string): Promise<Contact | null> => {
     if (!UUID.test(id)) return null;
     try {
         return (await api<Contact>(`/contacts/${id}`)).data;
@@ -47,7 +61,7 @@ async function loadContact(id: string): Promise<Contact | null> {
         if (err instanceof ApiError && err.status === 404) return null;
         throw err;
     }
-}
+});
 
 /** The contact's inbox conversation, when the user may see one. */
 async function findConversation(
@@ -60,6 +74,26 @@ async function findConversation(
     return api<Conversation[]>(`/conversations?${q}`)
         .then((r) => r.data.find((c) => c.contact.id === contact.id))
         .catch(() => undefined);
+}
+
+/** What a first message needs: the default number and its approved templates. */
+async function firstMessage(): Promise<{
+    phoneNumberId: string | null;
+    templates: Template[];
+}> {
+    const phones = await api<Schemas['PhoneNumber'][]>(
+        '/channels/phone-numbers',
+    )
+        .then((r) => r.data)
+        .catch(() => []);
+    const phone = phones.find((p) => p.is_default) ?? phones[0];
+    if (!phone) return { phoneNumberId: null, templates: [] };
+    const templates = await api<Template[]>(
+        `/templates?status=APPROVED&account_id=${phone.account_id}`,
+    )
+        .then((r) => r.data)
+        .catch(() => []);
+    return { phoneNumberId: phone.id, templates };
 }
 
 export default async function ContactPage({
@@ -108,6 +142,11 @@ export default async function ContactPage({
                 .catch(() => null),
         ]);
     const canUpdate = can(me, 'contacts.update');
+    // Nobody wrote yet: the first message can start here.
+    const write =
+        !conversation && canInbox && can(me, 'messages.send') && contact.phone
+            ? await firstMessage()
+            : null;
 
     return (
         <>
@@ -116,6 +155,14 @@ export default async function ContactPage({
                 description={contactAddress(contact)}
                 actions={
                     <div className="flex flex-wrap gap-2">
+                        {write && (
+                            <WriteToContact
+                                contactId={contact.id}
+                                contact={contact}
+                                optedOut={contact.opted_out}
+                                {...write}
+                            />
+                        )}
                         {conversation && (
                             <Button variant="outline" asChild>
                                 <Link

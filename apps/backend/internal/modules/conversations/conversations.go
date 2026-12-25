@@ -14,6 +14,7 @@ package conversations
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -750,6 +751,23 @@ func sameUser(a, b *uuid.UUID) bool {
 // windowExpiry is exported for the handler and tests.
 func windowExpiry(lastInbound *time.Time, now time.Time) (open bool, expires *time.Time) {
 	return messaging.WindowOpen(lastInbound, now), messaging.WindowExpiresAt(lastInbound)
+}
+
+// FillTemplate is the messaging service's TemplateFiller: the first message
+// to a contact is filled as a reply in their conversation would be.
+func (s *Service) FillTemplate(ctx context.Context, in *messaging.SendInput, raw json.RawMessage) error {
+	params := &campaigns.Params{}
+	if err := json.Unmarshal(raw, params); err != nil {
+		return apperr.Validation("template.params", "The template parameters are malformed.")
+	}
+	ct, err := s.q.GetContact(ctx, *in.ContactID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return apperr.NotFound("Contact not found")
+	}
+	if err != nil {
+		return err
+	}
+	return s.renderParams(ctx, ct, *in.PhoneNumberID, in, params)
 }
 
 // renderParams checks a template's params (POST …/messages with

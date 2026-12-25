@@ -285,6 +285,8 @@ test('after a workspace switch at the shared host the connection follows the new
     // Start in B, then switch to A from the sidebar (a Server Action: the
     // panel layout stays mounted).
     await signIn(page, NIA, `${APP}/login?workspace=${idB}`);
+    // An owner's first sign-in opens the setup; on to the panel.
+    await page.goto(APP + '/');
     await expect(page.getByTestId('notification-bell')).toBeVisible();
     await page.getByTestId('workspace-switcher').click();
     await page.getByRole('menuitem', { name: /Notify A E2E/ }).click();

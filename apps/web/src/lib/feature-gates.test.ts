@@ -9,6 +9,7 @@ import {
     marketHref,
     marketHrefFor,
     plansWith,
+    featureStanding,
 } from './feature-gates.ts';
 
 test('EXTENSION_OF mirrors the backend mapping of moved features', () => {
@@ -133,4 +134,21 @@ test('an extension page shows while installed; a step works while active', () =>
         extensionActive('ai-agents', { 'ai-agents': 'paused' }),
         false,
     );
+});
+
+test('a feature the plan includes is not "off" before its extension is installed', () => {
+    const plan = { public_api: true, webhooks: false, custom_smtp: true };
+    const st = { 'public-api': 'not_installed' };
+    assert.equal(featureStanding('public_api', true, plan, st), 'on');
+    assert.equal(featureStanding('public_api', false, plan, st), 'available');
+    assert.equal(featureStanding('webhooks', false, plan, st), 'off');
+    assert.equal(
+        featureStanding('public_api', false, plan, {
+            'public-api': 'not_entitled',
+        }),
+        'off',
+    );
+    // Not a Market extension: the switch is the whole answer.
+    assert.equal(featureStanding('custom_smtp', false, plan, st), 'off');
+    assert.equal(featureStanding('public_api', false), 'off');
 });

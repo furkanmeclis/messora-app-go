@@ -42,7 +42,7 @@ export default async function UsersPage() {
         .map((r) => ({
             key: r.key,
             name: roleLabel(t, r),
-            summary: roleSummary(t, r.key),
+            summary: roleSummary(t, r.key) ?? undefined,
         }));
 
     return (
@@ -50,7 +50,15 @@ export default async function UsersPage() {
             <PageHeading
                 title={t('settingsNav.items.team')}
                 description={t('users.description')}
-                actions={<InviteDialog roles={assignable} />}
+                actions={
+                    <InviteDialog
+                        roles={assignable}
+                        openInvitations={
+                            invitations.filter((i) => i.status === 'pending')
+                                .length
+                        }
+                    />
+                }
             />
             <div className="space-y-6">
                 <UserTable

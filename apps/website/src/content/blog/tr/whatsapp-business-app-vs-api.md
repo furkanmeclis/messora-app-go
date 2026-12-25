@@ -3,12 +3,12 @@ title: "WhatsApp Business uygulaması ile API arasındaki fark"
 seoTitle: "WhatsApp Business uygulaması mı, API mı?"
 description: "WhatsApp Business uygulaması ile API karşılaştırması: ekip kullanımı, otomasyon, toplu mesaj, entegrasyon, maliyet, numara taşıma ve resmi olmayan araçlar."
 date: 2026-11-16
-updated: 2026-12-04
+updated: 2026-12-24
 translationKey: "app-vs-api"
 tags: ["WhatsApp Business API", "WhatsApp Business uygulaması", "Karşılaştırma"]
 faq:
   - q: "Aynı numarayı hem WhatsApp Business uygulamasında hem API'de kullanabilir miyim?"
-    a: "Normalde hayır: WhatsApp'ta kayıtlı bir numara, oradaki hesap silinmeden API'ye kaydedilemez. Meta'nın coexistence seçeneği bazı kurulumlarda numarayı iki tarafta birlikte kullanmaya izin veriyor; bu seçenek çözüm ortakları üzerinden sunuluyor, güncel koşullarını kontrol edin."
+    a: "Messora'da henüz hayır. WhatsApp'ta kayıtlı bir numara, uygulamadaki hesap silinmeden API'ye kaydedilemez; sonrasında uygulamada çalışmaz; WhatsApp sohbetleri ve yedeğini de siler. Meta'nın ikisini birlikte kullandıran bir seçeneği (coexistence) var, ancak Messora bunu henüz sunmuyor. Uygulamayı bırakmak istemiyorsanız ikinci bir numara kullanın."
   - q: "WhatsApp Business uygulaması ücretli mi?"
     a: "Uygulamanın temel kullanımı ücretsiz. API'de ise Meta teslim edilen mesajları kategoriye göre ücretlendirir ve genellikle bir platform aboneliği de gerekir."
   - q: "Ne zaman API'ye geçmeliyim?"
@@ -126,9 +126,11 @@ Seçenekleriniz:
 |---|---|---|
 | Yeni bir numarayla başlamak | Mevcut numara ve geçmiş olduğu gibi kalır; risk yok | Müşterilerin yeni numarayı öğrenmesi gerekir |
 | Mevcut numarayı taşımak (uygulamadaki hesabı silerek) | Müşteriler aynı numaraya yazmaya devam eder | Uygulamadaki sohbet geçmişi API'ye gelmez; taşıma sırasında kısa bir kesinti olur |
-| Coexistence | Numara hem uygulamada hem API'de çalışır; geçmiş eşitlenebilir | Yalnızca bazı sağlayıcılarla ve belirli koşullarda; bazı özellikler kısıtlı |
+| Coexistence | Numara hem uygulamada hem API'de çalışır; geçmiş eşitlenebilir | Messora henüz sunmuyor; yalnızca bazı sağlayıcılarla ve belirli koşullarda; bazı özellikler kısıtlı |
 
 ### Coexistence nedir?
+
+**Messora bu seçeneği henüz sunmuyor;** aşağıdakiler Meta'nın genel kurallarıdır.
 
 Meta'nın coexistence seçeneği, WhatsApp Business uygulamasında kullandığınız numarayı Cloud API'ye bağlarken uygulamayı da kullanmaya devam etmenizi sağlıyor. Meta'nın belgelerine göre:
 

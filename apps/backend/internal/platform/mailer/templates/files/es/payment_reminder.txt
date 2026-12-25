@@ -1,0 +1,17 @@
+{{define "subject"}}{{if .D.Overdue}}Factura vencida: {{.D.InvoiceNo}}{{else}}Próximo pago: {{.D.InvoiceNo}}, vence el {{date .D.DueDate}}{{end}}{{end}}
+{{define "preheader"}}{{if .D.Overdue}}Para evitar interrupciones, pague a más tardar el {{date .D.GraceEndsAt}}.{{else}}{{money .D.Amount}} · vence el {{date .D.DueDate}}{{end}}{{end}}
+{{define "title"}}{{if .D.Overdue}}Hay una factura vencida{{else}}Recordatorio de próximo pago{{end}}{{end}}
+{{define "reason"}}Recibe este correo porque los avisos de facturación de su suscripción a Messora se envían a esta dirección.{{end}}
+{{define "content"}}{{if .D.Overdue -}}
+La factura {{.D.InvoiceNo}} venció el {{date .D.DueDate}} y todavía no hemos recibido el pago. Por ahora su cuenta funciona con normalidad; si no recibimos el pago hasta el {{date .D.GraceEndsAt}}, su espacio de trabajo pasará a modo de solo lectura.
+{{- else -}}
+Le recordamos que la factura {{.D.InvoiceNo}} vence el {{date .D.DueDate}}.
+{{- end}}
+{{template "rows" (rows "N.º de factura" .D.InvoiceNo "Importe" (money .D.Amount) "Vencimiento" (date .D.DueDate) "Fin del periodo de gracia" (opt .D.Overdue (date .D.GraceEndsAt)))}}
+{{- with .D.Bank}}
+{{template "bank" (dict "B" . "L" $.L)}}{{end}}
+Pague aquí:
+{{.D.PayURL}}
+
+¿Ya ha pagado? Gracias. Asociar una transferencia puede tardar un día laborable; puede ignorar este correo.
+{{end}}

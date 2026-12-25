@@ -38,13 +38,15 @@ const users: Messages['users'] = {
         role: 'Rol',
         send: 'Davet gönder',
         another: 'Başka birini davet et',
+        openInvitations:
+            '{count} açık davet de bu sayıya dahildir.|{count} açık davet de bu sayıya dahildir.',
     },
     invitation: {
         invitedBy: 'Davet eden',
         expires: 'Son geçerlilik',
         unknown: 'bilinmiyor',
         expired: 'Süresi doldu',
-        revoke: 'İptal et',
+        revoke: 'Daveti iptal et',
         revokedMany: '{count} davet iptal edildi.',
         revokeTitle: 'Davet geri çekilsin mi?',
         revokeText:

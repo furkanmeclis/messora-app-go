@@ -49,6 +49,41 @@ const overview: Messages['overview'] = {
                 '{greeting}. Tiene {count} asunto pendiente|{greeting}. Tiene {count} asuntos pendientes',
             calm: '{greeting}. No tiene nada pendiente',
         },
+        start: {
+            title: 'Primeros pasos',
+            progress: '{done} de {total} completados',
+            hide: 'Ocultar',
+            done: 'completado',
+            trial: 'Su prueba dura hasta el {date}.',
+            trialLink: 'Su plan',
+            steps: {
+                number: {
+                    title: 'Conecte su número de WhatsApp',
+                    hint: 'Los mensajes llegan al número conectado y salen desde él.',
+                    action: 'Conectar número',
+                },
+                message: {
+                    title: 'Reciba su primer mensaje',
+                    hint: 'Escriba a {phone} por WhatsApp desde su teléfono; el mensaje aparece en la bandeja de entrada, donde lo responde.',
+                    action: 'Abrir bandeja',
+                },
+                contacts: {
+                    title: 'Añada a sus clientes',
+                    hint: 'Suba su lista de Excel o CSV.',
+                    action: 'Subir lista',
+                },
+                team: {
+                    title: 'Invite a su equipo',
+                    hint: 'Trabajen juntos en la misma bandeja de entrada.',
+                    action: 'Invitar',
+                },
+                campaign: {
+                    title: 'Prepare su primera campaña',
+                    hint: 'Elija una plantilla de mensaje; podrá enviarla cuando Meta la apruebe.',
+                    action: 'Crear campaña',
+                },
+            },
+        },
         list: {
             title: 'Pendiente para usted',
             emptyTitle: 'No tiene nada pendiente ahora mismo',
@@ -90,12 +125,13 @@ const overview: Messages['overview'] = {
             current: 'Este período',
             previous: 'Período anterior',
             channels: 'Por número',
-            messages: 'mensajes',
+            messages: 'mensaje|mensajes',
             others: 'Otros',
             campaigns: 'Campañas más grandes',
             campaignLine: '{rate} leídos',
             people: 'Más respuestas',
-            peopleLine: '{conversations} conversaciones',
+            peopleLine:
+                '{conversations} conversación|{conversations} conversaciones',
             empty: 'Sin datos en este período',
             emptyHint: 'Elija otro período.',
             failed: 'No se pudo cargar',
@@ -139,7 +175,7 @@ const overview: Messages['overview'] = {
         },
         actions: {
             inbox: 'Abrir bandeja',
-            assign: 'Asignar',
+            assign: 'Responder',
             channels: 'Abrir canales',
             templates: 'Abrir plantillas',
             aiUsage: 'Uso de IA',

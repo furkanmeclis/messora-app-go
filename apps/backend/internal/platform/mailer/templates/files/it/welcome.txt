@@ -1,0 +1,22 @@
+{{define "subject"}}Le diamo il benvenuto in Messora{{end}}
+{{define "preheader"}}Il Suo account è pronto. Colleghi il Suo numero e i messaggi dei clienti arrivano nella posta in arrivo.{{end}}
+{{define "title"}}Le diamo il benvenuto in Messora{{end}}
+{{define "reason"}}Riceve questa e-mail perché ha confermato il Suo account Messora.{{end}}
+{{define "content"}}Il Suo account è pronto. Per iniziare bastano tre passaggi:
+
+1. Colleghi il Suo numero WhatsApp
+   Bastano pochi minuti con il Suo account Meta. Quando un cliente scrive a questo numero, legge il messaggio e risponde dalla posta in arrivo.
+   {{.D.ConnectWhatsAppURL}}
+
+2. Importi i Suoi contatti
+   Carichi un file CSV o Excel; la colonna del consenso riporta anche il consenso dei contatti.
+   {{.D.ImportContactsURL}}
+
+3. Crei la Sua prima campagna
+   Scelga un modello approvato e il pubblico, poi invii subito o pianifichi l’invio.
+   {{.D.NewCampaignURL}}
+
+Vada al Suo pannello: {{.D.DashboardURL}}
+
+In caso di difficoltà, il nostro team di assistenza è a disposizione.
+{{end}}

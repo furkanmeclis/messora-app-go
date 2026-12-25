@@ -259,6 +259,11 @@ test('Embedded Signup with the switch on connects the channel', async ({
     await page.getByTestId('method-tech-provider').click();
     const card = page.getByTestId('tech-provider-card');
     await expect(card).toBeVisible();
+    // What happens to a number in the WhatsApp app is said beforehand; the
+    // permissions and an own PIN are folded away.
+    await expect(card.getByTestId('tp-number-note')).toBeVisible();
+    await expect(card.getByTestId('tp-pin-own')).toBeHidden();
+    await card.getByTestId('tp-more').locator('summary').click();
     await expect(card).toContainText('whatsapp_business_messaging');
     await card.getByTestId('tp-pin-own').click();
     await card.getByLabel('6-digit PIN').fill('246810');
@@ -270,6 +275,11 @@ test('Embedded Signup with the switch on connects the channel', async ({
     await expect(page.getByTestId('tp-success')).toContainText(
         'E2E İşletme is connected.',
     );
+    // Connected: nothing asks to connect any more, the payment does.
+    await expect(card.getByTestId('tp-connect')).toHaveCount(0);
+    await expect(
+        page.getByTestId('tp-payment-method').getByRole('link'),
+    ).toHaveAttribute('href', 'https://business.facebook.com/wa/manage/home/');
     // The SDK got Messora's app and the Embedded Signup options.
     const init = await page.evaluate(
         () =>

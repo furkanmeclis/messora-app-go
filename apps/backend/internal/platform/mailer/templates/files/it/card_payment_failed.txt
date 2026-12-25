@@ -1,0 +1,12 @@
+{{define "subject"}}Pagamento automatico con carta non riuscito: {{.D.InvoiceNo}}{{end}}
+{{define "preheader"}}Non siamo riusciti ad addebitare {{money .D.Amount}} sulla Sua carta per il rinnovo.{{end}}
+{{define "title"}}Pagamento automatico non riuscito{{end}}
+{{define "reason"}}Riceve questa e-mail perché gli avvisi di fatturazione del Suo abbonamento Messora sono inviati a questo indirizzo.{{end}}
+{{define "content"}}Il pagamento automatico della fattura {{.D.InvoiceNo}} con la carta salvata ({{.D.Card}}) non è andato a buon fine.
+{{if not .D.NextAttempt.IsZero}}Riproveremo l’addebito sulla carta {{il .D.NextAttempt}}.{{else}}Non ci saranno altri tentativi automatici: paghi la fattura con un’altra carta o con bonifico.{{end}}
+{{template "rows" (rows "N. fattura" .D.InvoiceNo "Importo" (money .D.Amount) "Carta" .D.Card "Motivo" .D.Reason "Scadenza" (date .D.DueDate))}}
+{{- with .D.Bank}}
+{{template "bank" (dict "B" . "L" $.L)}}{{end}}
+Paghi qui:
+{{.D.PayURL}}
+{{end}}

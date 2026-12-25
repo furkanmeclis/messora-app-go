@@ -96,7 +96,7 @@ export function AttentionList({
                         {rows.map((r) => (
                             <li
                                 key={r.key}
-                                className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"
+                                className="relative flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 has-[a:hover]:bg-muted/40"
                                 data-testid="attention-row"
                                 data-tone={r.tone}
                                 data-key={r.key}
@@ -138,7 +138,11 @@ export function AttentionList({
                                                     : 'outline'
                                             }
                                         >
-                                            <Link href={r.href}>
+                                            {/* The whole row is the link. */}
+                                            <Link
+                                                href={r.href}
+                                                className="after:absolute after:inset-0"
+                                            >
                                                 {r.action}
                                             </Link>
                                         </Button>
@@ -147,6 +151,7 @@ export function AttentionList({
                                         <Button
                                             size="icon-sm"
                                             variant="ghost"
+                                            className="relative z-10"
                                             aria-label={dismiss.label}
                                             title={dismiss.label}
                                             onClick={() =>

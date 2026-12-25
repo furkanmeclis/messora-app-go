@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}>Por una factura pendiente de pago, {{with .C.TenantName}}el espacio de trabajo <strong>{{.}}</strong>{{else}}su espacio de trabajo{{end}} pasó a modo de solo lectura el {{datetime .D.SuspendedAt}}.</p>
+{{template "rows" (rows "N.º de factura" .D.InvoiceNo "Importe pendiente" (opt (gt .D.Amount.Minor 0) (money .D.Amount)))}}
+{{template "notice" (notice "danger" "Los envíos están en pausa." "Los mensajes, las campañas y las automatizaciones se han detenido. Sus datos están a salvo y no se ha eliminado nada; puede seguir consultando el panel.")}}
+<p {{ui "p"}}>Tras pagar el importe pendiente, el acceso completo suele volver en pocos minutos. Asociar una transferencia puede tardar un día laborable.</p>
+{{template "button" (dict "URL" .D.BillingURL "Label" "Completar el pago")}}
+{{end}}

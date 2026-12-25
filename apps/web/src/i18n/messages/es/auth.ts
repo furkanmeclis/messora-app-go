@@ -37,11 +37,16 @@ const auth: Messages['auth'] = {
         tooShort: 'Falta {count} carácter|Faltan {count} caracteres',
         tipWeak:
             'Hágala más larga: una frase corta es fácil de recordar y difícil de adivinar.',
+        tipPersonal:
+            'Contiene su nombre, correo o empresa, fáciles de adivinar. Añada otras palabras.',
+        tipCommon: 'Contiene una palabra muy común. Añada otras palabras.',
         tipFair:
             'Casi: unas cuantas palabras o símbolos más la hacen mucho más difícil de adivinar.',
         tipGood: 'Bien. Más larga es aún mejor.',
         tipStrong: 'Contraseña excelente.',
     },
+    offline:
+        'Sin conexión, no se envió nada. Compruebe su internet e inténtelo de nuevo.',
     validation: {
         required: 'Rellene este campo.',
         email: 'Introduzca una dirección de correo electrónico válida, como nombre@empresa.com.',
@@ -116,13 +121,13 @@ const auth: Messages['auth'] = {
         company: 'Nombre de la empresa',
         companyPlaceholder: 'p. ej. Easy Trade',
         terms: 'Acepto las {terms} y el {privacy}.',
+        termsField: 'Condiciones del servicio',
         termsLink: 'condiciones del servicio',
         privacyLink: 'aviso de privacidad',
         country: 'País de la empresa',
         countryPlaceholder: 'Elija un país',
         countryHint: 'Determina la moneda y el impuesto de sus facturas.',
-        countryBillingTry:
-            'Facturación en liras turcas con KDV, con tarjeta a través de PayTR o por transferencia.',
+        countryBillingTry: 'Facturación en liras turcas, más IVA.',
         countryBillingUsd: 'Facturación en dólares estadounidenses.',
         kvkkLink: 'Aviso KVKK (datos personales en Turquía)',
         submit: 'Crear cuenta',
@@ -194,7 +199,7 @@ const auth: Messages['auth'] = {
         sent: 'Si existe una cuenta con esta dirección, le hemos enviado un enlace para restablecer la contraseña. Revise su bandeja de entrada.',
         sentTitle: 'Revise su bandeja de entrada',
         sentBody:
-            'Si existe una cuenta para {email}, le llegará un enlace para restablecer la contraseña. Funciona durante una hora.',
+            'Si existe una cuenta para {email}, le llegará un enlace para restablecer la contraseña. Funciona durante 30 minutos.',
         tryAgain: 'Usar otra dirección',
     },
     reset: {

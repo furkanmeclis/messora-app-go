@@ -84,16 +84,16 @@ test('Turkish pages show TL + KDV and never dollars; other languages show dollar
   assert.equal(P.lira(1233, 'tr'), '1.233 TL');
   assert.equal(P.lira(1232.5, 'tr'), '1.232,50 TL');
   const tr = P.pricingCards(plans, 'tr', '/iletisim') + P.teaser(plans, 'tr') + P.taxNote(plans, 'tr');
-  assert.match(tr, /1\.479<\/span> TL/);
+  assert.match(tr, /1\.479 TL/);
   assert.match(tr, /\+ KDV \/ ay/);
-  assert.doesNotMatch(tr, /\$|USD|29<\/span>/);
+  assert.doesNotMatch(tr, /\$|USD/);
   assert.match(P.taxNote(plans, 'tr'), /%20 KDV dahil aylık: Başlangıç 1\.774,80 TL/);
   assert.equal(P.phrases(plans, 'tr').lead, 'Fiyatlar TL + KDV, aylık.');
   assert.equal(P.phrases(plans, 'tr').tax, 'Hayır. Fiyatlar TL’dir ve KDV hariçtir.');
   assert.equal(P.phrases(plans, 'tr').from, 'aylık 1.479 TL + KDV ile başlar');
   // Abroad: dollars, no Turkish VAT, and no TL amount.
   const en = P.pricingCards(plans, 'en', '/en/contact') + P.taxNote(plans, 'en');
-  assert.match(en, /\$<span data-count="29">29<\/span>/);
+  assert.match(en, /<p class="price">\$29<\/p>/);
   assert.doesNotMatch(en, / TL\b|1,479/);
   assert.match(P.taxNote(plans, 'en'), /businesses abroad pay in US dollars, without Turkish VAT/);
   assert.equal(P.phrases(plans, 'en').lead, 'Prices in US dollars per month.');
@@ -117,6 +117,13 @@ test('the tax is added to the price or contained in it', () => {
   assert.match(P.pricingCards(incl, 'en', '/contact'), /\/ month, VAT included/);
 });
 
+test('limits read as in the panel: storage in units of 1024, no limit is unlimited', () => {
+  const plans = P.normalize(fallback).map((p: any, i: number) => ({ ...p, limits: { ...p.limits, storage_bytes: [5, 20, 100][i] ? [5, 20, 100][i] * 1024 ** 3 : null } }));
+  const html = P.compareTable(plans, 'tr');
+  assert.match(html, /<td>5 GB<\/td><td>20 GB<\/td><td>100 GB<\/td><td>Sınırsız<\/td>/);
+  assert.match(html, /<th scope="row">Kullanıcı<\/th><td>2<\/td><td>5<\/td><td>12<\/td><td>Sınırsız<\/td>/);
+});
+
 test('the extensions block: included, available to buy or not offered, never a price', () => {
   const plans = P.normalize(fallback);
   const html = P.extensionsTable(plans, 'tr');
@@ -127,7 +134,11 @@ test('the extensions block: included, available to buy or not offered, never a p
   // The MCP packs follow MCP, indented.
   const keys = [...html.matchAll(/market\/([a-z-]+)(?:#([a-z-]+))?"/g)].map((m) => m[2] ?? m[1]);
   assert.equal(keys.indexOf('mcp') + 1, keys.indexOf('ai-assistant'));
-  assert.match(P.extensionsTable(plans, 'de'), /<tr class="sub"><th scope="row"><a [^>]+>MCP: Kontakte<\/a>/);
+  // The "MCP: …" packs share one row, which names those a plan sells separately.
+  const de = P.extensionsTable(plans, 'de');
+  assert.equal(de.match(/MCP-Pakete/g)?.length, 1);
+  assert.doesNotMatch(de, /MCP: |Kaufbar/);
+  assert.match(de, /Teilweise enthalten<span class="hint">Zubuchbar: Automatisierungen, Kampagnen und Webhooks<\/span>/);
   // Which plans include it, in the page's language.
   assert.equal(P.includedIn(plans, 'mcp', 'tr'), 'Büyüme, Pro ve Kurumsal paketlerine dahil.');
   assert.equal(P.includedIn(plans, 'mcp', 'en'), 'Included in Growth, Pro and Enterprise.');
@@ -135,7 +146,7 @@ test('the extensions block: included, available to buy or not offered, never a p
   assert.equal(P.includedIn(plans, 'unknown', 'en'), '');
   // Hidden on every plan: no row; no extensions at all (an older API): no block.
   const hidden = plans.map((p: any) => ({ ...p, extensions: p.extensions.map((e: any) => (e.key === 'mcp-webhooks' ? { ...e, state: 'hidden' } : e)) }));
-  assert.doesNotMatch(P.extensionsTable(hidden, 'en'), /mcp-webhooks/);
+  assert.doesNotMatch(P.extensionsTable(hidden, 'en'), /(, | and )webhooks/);
   assert.equal(P.extensionsTable(plans.map((p: any) => ({ ...p, extensions: [] })), 'en'), '');
   // Malformed entries are dropped; a missing translation is the English name.
   const [plan] = fallback.plans as any[];

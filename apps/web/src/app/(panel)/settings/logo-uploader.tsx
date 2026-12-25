@@ -77,7 +77,6 @@ export function LogoUploader({
                         accept="image/png,image/jpeg,image/webp,image/svg+xml"
                         onFile={upload}
                         disabled={busy}
-                        hint={t('settings.logo.hint')}
                     />
                     {current && (
                         <Button

@@ -46,7 +46,8 @@ const contacts: Messages['contacts'] = {
         title: 'Neuer Kontakt',
         description:
             'Tags, Gruppen und benutzerdefinierte Felder können auf der nächsten Seite hinzugefügt werden.',
-        phoneHint: 'Internationales Format mit Ländervorwahl.',
+        phoneHint:
+            'Wie gewohnt; für ein anderes Land mit Ländervorwahl (+43…).',
         submit: 'Kontakt hinzufügen',
     },
     table: {
@@ -129,6 +130,18 @@ const contacts: Messages['contacts'] = {
         collectedAt: 'Erfasst {time}',
         none: 'Noch nichts erfasst.',
         aiBadge: 'KI',
+    },
+    write: {
+        button: 'Nachricht schreiben',
+        title: 'WhatsApp-Nachricht senden',
+        hint: 'Solange diese Person Ihnen nicht geschrieben hat, erlaubt WhatsApp nur eine von Meta freigegebene Vorlage.',
+        noNumber:
+            'Verbinden Sie eine WhatsApp-Nummer, um Nachrichten zu senden.',
+        noTemplate:
+            'Die erste Nachricht muss eine von Meta freigegebene Vorlage sein, und Sie haben noch keine. Nach der Freigabe können Sie sie hier senden. Schreibt die Person Ihnen zuerst, ist keine Vorlage nötig.',
+        connect: 'Nummer verbinden',
+        templates: 'Zu den Vorlagen',
+        sent: 'Die Nachricht ist unterwegs.',
     },
     detail: {
         metaTitle: 'Kontakt',
@@ -423,7 +436,7 @@ const contacts: Messages['contacts'] = {
         empty: 'Die Datei ist leer.',
         step1: '1. Datei hochladen',
         step1Hint:
-            'Die erste Zeile muss Spaltennamen enthalten. Telefonnummern benötigen die Ländervorwahl (+90…). Es wird nichts importiert, bis Sie im nächsten Schritt die Spalten wählen.',
+            'Die erste Zeile muss Spaltennamen enthalten. Schreiben Sie Telefonnummern wie gewohnt; Nummern aus einem anderen Land brauchen die Ländervorwahl (+43…). Es wird nichts importiert, bis Sie im nächsten Schritt die Spalten wählen.',
         formats: 'CSV oder Excel (.xlsx), bis zu 50 MB.',
         uploadProgress: 'Upload-Fortschritt',
         uploading: 'Wird hochgeladen… {loaded} von {total}',
@@ -447,6 +460,7 @@ const contacts: Messages['contacts'] = {
             var3: 'Variable 3',
             var4: 'Variable 4',
             var5: 'Variable 5',
+            consent: 'Werbeeinwilligung (ja / nein)',
             tags: 'Tags (getrennt durch ; , oder |)',
             attr: 'Benutzerdefiniertes Feld',
         },
@@ -494,6 +508,22 @@ const contacts: Messages['contacts'] = {
             failed: 'Fehlgeschlagen',
         },
         stopped: 'Der Import wurde gestoppt',
+        failures: {
+            title: 'Nicht übernommene Zeilen',
+            row: 'Zeile {line}: {reason}',
+            more: 'und {count} weitere: Alle stehen in der Datei zum Herunterladen.',
+            reasons: {
+                phoneMissing: 'keine Telefonnummer',
+                phoneInvalid: 'die Telefonnummer ist ungültig',
+                emailInvalid: 'die E-Mail-Adresse ist ungültig',
+                consentInvalid: 'die Werbeeinwilligung ist weder ja noch nein',
+                tooLong: 'eine Zelle ist zu lang',
+                encoding:
+                    'die Zeile ist nicht lesbar (Datei als UTF-8 speichern)',
+                limit: 'die Kontaktgrenze Ihres Tarifs ist erreicht',
+                other: 'die Zeile konnte nicht importiert werden',
+            },
+        },
         downloadFailed: 'Fehlgeschlagene Zeilen herunterladen',
         cancel: 'Import abbrechen',
         another: 'Weitere Datei importieren',

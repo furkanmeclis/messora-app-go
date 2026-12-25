@@ -1,0 +1,16 @@
+{{define "subject"}}Il Suo spazio di lavoro è ora in sola lettura{{end}}
+{{define "preheader"}}A pagamento completato tutto riprende da dove si era fermato.{{end}}
+{{define "title"}}Il Suo spazio di lavoro è ora in sola lettura{{end}}
+{{define "reason"}}Riceve questa e-mail perché gli avvisi di fatturazione del Suo abbonamento Messora sono inviati a questo indirizzo.{{end}}
+{{define "content"}}A causa di una fattura non pagata, {{with .C.TenantName}}lo spazio di lavoro {{.}}{{else}}il Suo spazio di lavoro{{end}} è passato in sola lettura: {{datetime .D.SuspendedAt}}.
+{{template "rows" (rows "N. fattura" .D.InvoiceNo "Importo da pagare" (opt (gt .D.Amount.Minor 0) (money .D.Amount)))}}
+Cosa è cambiato?
+- I Suoi dati sono al sicuro; non è stato eliminato nulla.
+- Può ancora consultare il pannello, ma l’invio di messaggi, le campagne e le automazioni sono in pausa.
+
+Come risolvere
+Dopo il pagamento, l’accesso completo torna di solito in pochi minuti. L’abbinamento di un bonifico può richiedere un giorno lavorativo.
+
+Completi il pagamento:
+{{.D.BillingURL}}
+{{end}}

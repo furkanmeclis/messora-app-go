@@ -38,11 +38,17 @@ const auth: Messages['auth'] = {
         tooShort: '{count} karakter daha|{count} karakter daha',
         tipWeak:
             'Uzatın: kısa bir cümle hem akılda kalır hem tahmin edilmesi zordur.',
+        tipPersonal:
+            'Adınızı, e-postanızı ya da şirketinizin adını içeriyor; bunlar kolay tahmin edilir. Başka kelimeler ekleyin.',
+        tipCommon:
+            'Çok kullanılan bir kelime içeriyor. Başka kelimeler ekleyin.',
         tipFair:
             'Az kaldı: birkaç kelime ya da sembol daha tahmini çok zorlaştırır.',
         tipGood: 'İyi. Daha uzunu daha da iyi.',
         tipStrong: 'Harika bir şifre.',
     },
+    offline:
+        'Bağlantı kurulamadı, bir şey gönderilmedi. İnternetinizi kontrol edip yeniden deneyin.',
     validation: {
         required: 'Bu alanı doldurun.',
         email: 'Geçerli bir e-posta adresi girin; örneğin ad@firma.com.',
@@ -112,13 +118,14 @@ const auth: Messages['auth'] = {
         company: 'Firma adı',
         companyPlaceholder: 'Örn. Easy Trade',
         terms: '{terms} ve {privacy} kabul ediyorum.',
+        termsField: 'Kullanım koşulları',
         termsLink: 'Kullanım koşullarını',
         privacyLink: 'aydınlatma metnini',
         country: 'Firmanın ülkesi',
         countryPlaceholder: 'Ülke seçin',
         countryHint: 'Faturalarınızın para birimini ve vergisini belirler.',
         countryBillingTry:
-            'Faturalandırma Türk lirası ve KDV ile; PayTR üzerinden kartla ya da havaleyle.',
+            'Faturalandırma Türk lirası ile, KDV ayrıca eklenir.',
         countryBillingUsd: 'Faturalandırma ABD doları ile.',
         kvkkLink: 'KVKK aydınlatma metni',
         submit: 'Hesap oluştur',
@@ -189,7 +196,7 @@ const auth: Messages['auth'] = {
         sent: 'Bu adrese ait bir hesap varsa şifre sıfırlama bağlantısı gönderdik. Gelen kutunuzu kontrol edin.',
         sentTitle: 'Gelen kutunuzu kontrol edin',
         sentBody:
-            '{email} adresine ait bir hesap varsa sıfırlama bağlantısı yolda. Bağlantı bir saat geçerlidir.',
+            '{email} adresine ait bir hesap varsa sıfırlama bağlantısı yolda. Bağlantı 30 dakika geçerlidir.',
         tryAgain: 'Başka bir adres kullan',
     },
     reset: {

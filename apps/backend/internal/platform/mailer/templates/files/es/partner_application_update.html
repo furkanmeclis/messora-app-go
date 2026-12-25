@@ -1,0 +1,12 @@
+{{define "content"}}
+{{if eq .D.Stage "received"}}<p {{ui "p"}}>Hemos recibido su solicitud para el programa de proveedores. Nuestro equipo la revisa y le responde por correo en días laborables.</p>
+{{else if eq .D.Stage "approved"}}<p {{ui "p"}}>Su solicitud está aprobada: <strong>{{.D.Company}}</strong> ya es proveedor de Messora. Con la Partner API gestiona sus subclientes, los créditos de estos y su tarifa de créditos por plantilla.</p>
+{{if .D.Invited}}<p {{ui "p"}}>Le hemos enviado la invitación a su espacio de trabajo de proveedor en otro correo. Cuando la acepte y cree su cuenta, obtenga su clave de API en Configuración → Claves de API.</p>
+{{else}}<p {{ui "p"}}>La Partner API ya está activada en su espacio de trabajo actual. Obtenga su clave de API en Configuración → Claves de API.</p>
+{{end}}{{else}}<p {{ui "p"}}>Nuestro equipo ha revisado su solicitud y de momento no puede aprobarla.</p>
+{{end}}
+{{template "rows" (rows "Referencia" .D.Reference "Empresa" .D.Company "Motivo" .D.Reason)}}
+{{if and (eq .D.Stage "approved") .D.WorkspaceURL}}{{template "button" (dict "URL" .D.WorkspaceURL "Label" "Abrir el espacio de trabajo")}}
+{{else if and (eq .D.Stage "approved") .D.DocsURL}}{{template "button" (dict "URL" .D.DocsURL "Label" "Documentación de la Partner API")}}
+{{end}}
+{{end}}

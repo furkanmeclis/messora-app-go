@@ -69,7 +69,7 @@ const billing: Messages['billing'] = {
     choose: {
         title: 'Planlar',
         description:
-            'Fatura bilgilerindeki ülke Türkiye ise fiyatlar TL + KDV’dir; yurt dışındaki alıcılar ABD doları öder ve KDV alınmaz (hizmet ihracatı). Vergi proformada ayrı gösterilir. Üst plan, kalan süreye göre hesaplanan proforması ödenince hemen geçerli olur; alt plan ya da dönem değişikliği bir sonraki yenilemede uygulanır.',
+            'Üst plan, kalan süreye göre hesaplanan proforması ödenince hemen geçerli olur; alt plan ya da dönem değişikliği bir sonraki yenilemede uygulanır.',
         yearlyHint: 'Yıllık ödemede 12 ay, 10 ay fiyatına',
         net: '{price} + {tax}',
         gross: '{tax} dahil {price}',
@@ -104,6 +104,7 @@ const billing: Messages['billing'] = {
         beforeDiscount: 'İndirim öncesi tutar',
         vat: '{tax} %{rate}',
         total: 'Vergi dahil toplam',
+        totalPlain: 'Toplam',
         paid: 'Ödenen',
         remaining: 'Kalan',
         reference: 'Ödeme referansı',

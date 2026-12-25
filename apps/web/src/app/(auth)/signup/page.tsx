@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { getT } from '@/i18n/server';
 import { attributionFromRequest } from '@/lib/attribution';
-import { getCapabilities } from '@/lib/server/auth-context';
+import { getCapabilities, signupDraft } from '@/lib/server/auth-context';
 import { AuthCard, AuthLink } from '../_components/shell';
 import { SignupForm } from '../forms';
 import { FormAlert } from '../_components/fields';
@@ -34,12 +34,13 @@ export default async function SignupPage({
 }: {
     searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-    const [t, caps, query, h, oauth] = await Promise.all([
+    const [t, caps, query, h, oauth, draft] = await Promise.all([
         getT(),
         getCapabilities(),
         searchParams,
         headers(),
         getOAuthSignup(),
+        signupDraft(),
     ]);
     const providers = caps.oauth_signup
         ? (caps.oauth_providers ?? []).filter(isProvider)
@@ -131,6 +132,7 @@ export default async function SignupPage({
                     attribution={attribution}
                     turnstileSitekey={serverConfig().turnstileSitekey}
                     invite={invitation?.valid ? invite : undefined}
+                    draft={draft ?? undefined}
                     oauth={
                         oauth
                             ? { email: oauth.email, name: oauth.name }

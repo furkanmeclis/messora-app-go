@@ -370,9 +370,10 @@ test('an agent opens a conversation, replies and sees the delivery update', asyn
     await page.getByRole('option', { name: /e2e_inbox_offer/ }).click();
     await page.getByRole('radio', { name: 'Link' }).click();
     await page.getByLabel('Link').fill('https://cdn.example.com/siparis.jpg');
+    // One person: typing comes first, a contact field is the other way.
+    await page.getByRole('radio', { name: 'Contact field' }).first().click();
     await page.getByRole('combobox', { name: 'Body {{1}}' }).click();
     await page.getByRole('option', { name: 'Full name' }).click();
-    await page.getByRole('radio', { name: 'Fixed text' }).nth(1).click();
     await page.getByRole('textbox', { name: 'Body {{2}}' }).fill('siparişiniz');
     await expect(page.getByTestId('template-preview')).toContainText(
         'Merhaba Deniz Müşteri, siparişiniz hazır.',

@@ -1,0 +1,13 @@
+{{define "subject"}}La Sua fattura è pronta: {{.D.InvoiceNo}}{{end}}
+{{define "preheader"}}{{money .D.Amount}} · scadenza: {{date .D.DueDate}}{{end}}
+{{define "title"}}La Sua fattura è pronta{{end}}
+{{define "reason"}}Riceve questa e-mail perché gli avvisi di fatturazione del Suo abbonamento Messora sono inviati a questo indirizzo.{{end}}
+{{define "content"}}{{with or .D.Period (span .D.PeriodStart .D.PeriodEnd)}}La Sua fattura per il periodo {{.}}{{else}}La Sua nuova fattura{{end}} è pronta.
+{{template "rows" (rows "N. fattura" .D.InvoiceNo "Periodo" (or .D.Period (span .D.PeriodStart .D.PeriodEnd)) "Importo" (money .D.Amount) "Scadenza" (date .D.DueDate))}}
+{{- with .D.Bank}}
+{{template "bank" (dict "B" . "L" $.L)}}{{end}}
+Veda e scarichi la fattura:
+{{.D.InvoiceURL}}
+
+La avviseremo appena riceveremo il pagamento.
+{{end}}

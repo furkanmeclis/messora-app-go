@@ -1,0 +1,14 @@
+{{define "subject"}}{{.D.InviterName}} La invita in {{.D.WorkspaceName}} su Messora{{end}}
+{{define "preheader"}}Il Suo ruolo: {{.D.Role}}. L’invito è valido per {{dur .D.ExpiresIn}}.{{end}}
+{{define "title"}}Invito in {{.D.WorkspaceName}}{{end}}
+{{define "reason"}}Riceve questa e-mail perché {{.D.InviterName}} La invita nello spazio di lavoro {{.D.WorkspaceName}} su Messora.{{end}}
+{{define "can"}}{{if eq .D.RoleKey "owner"}}Gestisce l’intero spazio di lavoro, compresi fatturazione e altri proprietari.{{else if eq .D.RoleKey "admin"}}Gestisce utenti, canali, impostazioni e tutte le funzioni.{{else if eq .D.RoleKey "manager"}}Gestisce contatti, campagne, automazioni e posta in arrivo.{{else if eq .D.RoleKey "agent"}}Risponde ai clienti nella posta in arrivo.{{else}}Lì il Suo team gestisce insieme conversazioni WhatsApp, campagne e automazioni.{{end}}{{end}}
+{{define "content"}}{{.D.InviterName}} La invita nello spazio di lavoro {{.D.WorkspaceName}} su Messora. Il Suo ruolo: {{.D.Role}}. {{template "can" .}}
+
+Apra questo link per accettare l’invito:
+{{.D.AcceptURL}}
+
+L’invito è valido per {{dur .D.ExpiresIn}}.
+
+Non se l’aspettava? Può ignorare questa e-mail; senza la Sua accettazione non viene creato alcun account.
+{{end}}

@@ -2,11 +2,13 @@
 
 import { useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
+import { RadioGroup as RadioGroupPrimitive } from 'radix-ui';
 import {
     ArrowUpRight,
     Check,
     FileText,
     GraduationCap,
+    Handshake,
     House,
     Lightbulb,
     Loader2,
@@ -17,17 +19,19 @@ import {
     Stethoscope,
     Store,
     Workflow,
-    Wrench,
     type LucideIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { RadioCards } from '@/components/ui/radio-cards';
 import { useLocale, useT } from '@/i18n/client';
 import {
     defaultSelection,
+    exampleText,
     INDUSTRIES,
+    isIndustry,
     sectorGuide,
     solutionPath,
     type Industry,
@@ -48,11 +52,14 @@ export const SECTOR_ICONS: Record<Industry, LucideIcon> = {
     education: GraduationCap,
     travel: Plane,
     realestate: House,
-    services: Wrench,
+    services: Handshake,
     other: Shapes,
 };
 
-/** The sector cards of the wizard and the guide page. */
+/**
+ * The sector cards of the wizard and the guide page: one radio group, so
+ * one Tab stop, and the arrow keys move the choice.
+ */
 export function SectorPicker({
     value,
     onChange,
@@ -64,42 +71,40 @@ export function SectorPicker({
 }) {
     const t = useT();
     return (
-        <div
-            role="radiogroup"
+        <RadioCards
             aria-label={t('guide.choose')}
-            className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+            value={value ?? ''}
+            onValueChange={(v) => {
+                if (isIndustry(v)) onChange(v);
+            }}
+            disabled={disabled}
+            className="grid-cols-2 sm:grid-cols-4"
         >
             {INDUSTRIES.map((i) => {
                 const Icon = SECTOR_ICONS[i];
-                const on = value === i;
                 return (
-                    <button
+                    <RadioGroupPrimitive.Item
                         key={i}
-                        type="button"
-                        role="radio"
-                        aria-checked={on}
-                        disabled={disabled}
-                        onClick={() => onChange(i)}
+                        value={i}
                         data-testid={`sector-${i}`}
-                        className={cn(
-                            'flex flex-col items-start gap-2 rounded-xl border bg-card p-3 text-left text-sm font-medium transition-all outline-none hover:border-primary/40 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50',
-                            on &&
-                                'border-primary bg-accent/60 shadow-[0_0_0_1px_var(--primary)]',
-                        )}
+                        className="group/card flex min-w-0 flex-col items-start gap-2 rounded-xl border bg-card p-3 text-left text-sm font-medium transition-all outline-none hover:border-primary/40 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 data-[state=checked]:border-primary data-[state=checked]:bg-accent/60 data-[state=checked]:shadow-[0_0_0_1px_var(--primary)]"
                     >
-                        <span
-                            className={cn(
-                                'flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors',
-                                on && 'bg-primary text-primary-foreground',
-                            )}
-                        >
+                        <span className="flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors group-data-[state=checked]/card:bg-primary group-data-[state=checked]/card:text-primary-foreground">
                             <Icon className="size-4" />
                         </span>
-                        {t(`guide.sectors.${i}`)}
-                    </button>
+                        {/* Long names (German) hyphenate or wrap inside the tile. */}
+                        <span className="w-full min-w-0 wrap-anywhere hyphens-auto">
+                            {t(`guide.sectors.${i}`)}
+                            {i === 'services' && (
+                                <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
+                                    {t('guide.sectorHints.services')}
+                                </span>
+                            )}
+                        </span>
+                    </RadioGroupPrimitive.Item>
                 );
             })}
-        </div>
+        </RadioCards>
     );
 }
 
@@ -107,6 +112,8 @@ export function SectorPicker({
  * The sector guide: example templates (selectable; "Create these" makes
  * template drafts, queued without WhatsApp), the recommended ready
  * automations (Market packs, opened in the Market to install) and tips.
+ * `compact` (the setup wizard) shows only the templates to tick, each with
+ * a readable title and an example line: the wizard has its own buttons.
  */
 export function SectorGuidePanel({
     industry,
@@ -181,6 +188,34 @@ export function SectorGuidePanel({
             else toast.error(r.message);
         });
 
+    if (compact) {
+        return (
+            <div
+                role="group"
+                aria-label={t('guide.templates')}
+                className="space-y-2"
+                data-testid="sector-guide"
+            >
+                {guide.templates.length === 0 && (
+                    <p className="text-sm text-muted-foreground">
+                        {t('guide.none')}
+                    </p>
+                )}
+                {guide.templates.map((tpl) => (
+                    <Choice
+                        key={tpl.key}
+                        id={`tpl-${tpl.key}`}
+                        checked={sel.templates.includes(tpl.key)}
+                        onChange={() => toggle('templates', tpl.key)}
+                        title={tpl.title}
+                    >
+                        <span className="block">{exampleText(tpl)}</span>
+                    </Choice>
+                ))}
+            </div>
+        );
+    }
+
     return (
         <div className="space-y-5" data-testid="sector-guide">
             {guide.summary && (
@@ -199,7 +234,7 @@ export function SectorGuidePanel({
                     )}
                 </p>
             )}
-            <div className={cn('grid gap-4', !compact && 'xl:grid-cols-2')}>
+            <div className="grid gap-4 xl:grid-cols-2">
                 {guide.templates.length > 0 && (
                     <GuideSection
                         icon={FileText}
@@ -212,15 +247,12 @@ export function SectorGuidePanel({
                                 id={`tpl-${tpl.key}`}
                                 checked={sel.templates.includes(tpl.key)}
                                 onChange={() => toggle('templates', tpl.key)}
-                                title={
-                                    <span className="font-mono text-xs">
-                                        {tpl.name}
-                                    </span>
-                                }
+                                title={tpl.title}
+                                name={tpl.name}
                                 badge={t(`guide.categories.${tpl.category}`)}
                             >
                                 <span className="line-clamp-3 whitespace-pre-line">
-                                    {tpl.body}
+                                    {exampleText(tpl)}
                                 </span>
                                 {tpl.buttons.length > 0 && (
                                     <span className="mt-1.5 flex flex-wrap gap-1">
@@ -363,9 +395,9 @@ function GuideSection({
     return (
         <section className="space-y-2">
             <div>
-                <h3 className="flex items-center gap-2 text-sm font-semibold">
+                <h2 className="flex items-center gap-2 text-sm font-semibold">
                     <Icon className="size-4 text-primary" /> {title}
-                </h3>
+                </h2>
                 {hint && (
                     <p className="mt-0.5 text-xs text-muted-foreground">
                         {hint}
@@ -382,13 +414,16 @@ function Choice({
     checked,
     onChange,
     title,
+    name,
     badge,
     children,
 }: {
     id: string;
     checked: boolean;
     onChange: () => void;
-    title: React.ReactNode;
+    title: string;
+    /** The template name, shown small next to the title. */
+    name?: string;
     badge?: string;
     children: React.ReactNode;
 }) {
@@ -404,11 +439,18 @@ function Choice({
                 id={id}
                 checked={checked}
                 onCheckedChange={onChange}
+                aria-labelledby={`${id}-title`}
+                aria-describedby={`${id}-text`}
                 className="mt-0.5"
             />
             <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-2 font-medium">
-                    {title}
+                    <span id={`${id}-title`}>{title}</span>
+                    {name && (
+                        <span className="font-mono text-xs font-normal text-muted-foreground">
+                            {name}
+                        </span>
+                    )}
                     {badge && (
                         <Badge variant="secondary" className="font-normal">
                             {badge}
@@ -416,7 +458,10 @@ function Choice({
                     )}
                     {checked && <Check className="sr-only" />}
                 </span>
-                <span className="mt-1 block text-xs text-muted-foreground">
+                <span
+                    id={`${id}-text`}
+                    className="mt-1 block text-xs text-muted-foreground"
+                >
                     {children}
                 </span>
             </span>

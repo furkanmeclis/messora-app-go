@@ -1,0 +1,14 @@
+{{define "subject"}}{{.D.InviterName}} hat Sie bei Messora zu {{.D.WorkspaceName}} eingeladen{{end}}
+{{define "preheader"}}Ihre Rolle: {{.D.Role}}. Die Einladung ist {{dur .D.ExpiresIn}} gültig.{{end}}
+{{define "title"}}Einladung zu {{.D.WorkspaceName}}{{end}}
+{{define "reason"}}Sie erhalten diese E-Mail, weil {{.D.InviterName}} Sie bei Messora in den Workspace {{.D.WorkspaceName}} eingeladen hat.{{end}}
+{{define "can"}}{{if eq .D.RoleKey "owner"}}Sie verwalten den gesamten Workspace, einschließlich Abrechnung und weiterer Inhaber.{{else if eq .D.RoleKey "admin"}}Sie verwalten Benutzer, Kanäle, Einstellungen und alle Funktionen.{{else if eq .D.RoleKey "manager"}}Sie verwalten Kontakte, Kampagnen, Automatisierungen und den Posteingang.{{else if eq .D.RoleKey "agent"}}Sie beantworten Kundenanfragen im Posteingang.{{else}}Ihr Team bearbeitet dort gemeinsam WhatsApp-Unterhaltungen, Kampagnen und Automatisierungen.{{end}}{{end}}
+{{define "content"}}{{.D.InviterName}} hat Sie bei Messora in den Workspace {{.D.WorkspaceName}} eingeladen. Ihre Rolle: {{.D.Role}}. {{template "can" .}}
+
+Öffnen Sie diesen Link, um die Einladung anzunehmen:
+{{.D.AcceptURL}}
+
+Die Einladung ist {{dur .D.ExpiresIn}} gültig.
+
+Sie haben das nicht erwartet? Sie können diese E-Mail ignorieren; ohne Ihre Zustimmung wird kein Konto für Sie angelegt.
+{{end}}

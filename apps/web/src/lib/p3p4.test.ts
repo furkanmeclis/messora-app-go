@@ -173,32 +173,19 @@ test('old addresses redirect under /settings', () => {
 });
 
 test('wizard steps follow the plan and the platform', () => {
-    assert.deepEqual(wizardSteps({ customSmtp: false }), [
-        'organization',
-        'industry',
-        'language',
-        'region',
+    const steps = wizardSteps({ customSmtp: false });
+    assert.deepEqual(steps, ['whatsapp', 'industry', 'team']);
+    assert.deepEqual(wizardSteps({ customSmtp: true }), [
         'whatsapp',
-        'security',
+        'industry',
+        'email',
         'team',
     ]);
-    assert.equal(wizardSteps({ customSmtp: true }).length, 8);
-    assert.equal(wizardSteps({ customSmtp: true })[4], 'email');
-    const steps = wizardSteps({ customSmtp: false });
-    assert.equal(startIndex(steps, []), -1);
-    assert.equal(startIndex(steps, ['organization']), 1);
-    // A step of another plan (e-mail) done earlier does not block the rest.
-    assert.equal(
-        startIndex(steps, [
-            'organization',
-            'industry',
-            'language',
-            'region',
-            'email',
-        ]),
-        4,
-    );
-    assert.equal(startIndex(steps, [...steps]), steps.length);
+    assert.equal(startIndex(steps, []), 0);
+    assert.equal(startIndex(steps, ['whatsapp']), 1);
+    // Steps of another plan or an earlier wizard do not count.
+    assert.equal(startIndex(steps, ['organization', 'email', 'whatsapp']), 1);
+    assert.equal(startIndex(steps, [...steps]), steps.length - 1);
     assert.deepEqual(whatsappMethods(true, true), ['tech_provider', 'own_app']);
     assert.deepEqual(whatsappMethods(true, false), ['tech_provider']);
     assert.deepEqual(whatsappMethods(false, true), ['own_app']);
