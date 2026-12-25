@@ -23,5 +23,7 @@ const sla: Messages['sla'] = {
     window: 'La finestra si chiude {when}',
     windowClosed: 'Finestra chiusa',
     open: 'Obiettivi SLA',
+    whoIsTold:
+        'Prima della scadenza viene avvisata la persona incaricata, cinque minuti dopo i responsabili del reparto. Se l’obiettivo è mancato, vengono avvisati tutti.',
 };
 export default sla;

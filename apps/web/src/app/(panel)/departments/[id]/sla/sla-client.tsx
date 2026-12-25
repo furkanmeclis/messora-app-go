@@ -122,6 +122,9 @@ export function SLAClient({
                 onSave={save}
                 onReset={() => setRows(server)}
             >
+                <p className="text-sm text-muted-foreground">
+                    {t('sla.whoIsTold')}
+                </p>
                 <ul className="-my-3 divide-y">
                     {rows.map((r, i) => {
                         const name = r.ticket_priority

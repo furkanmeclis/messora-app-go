@@ -23,5 +23,7 @@ const sla: Messages['sla'] = {
     window: 'Fenster schließt {when}',
     windowClosed: 'Fenster geschlossen',
     open: 'SLA-Ziele',
+    whoIsTold:
+        'Vor Ablauf eines Ziels wird die zuständige Person benachrichtigt, fünf Minuten später die Leitung der Abteilung. Wird ein Ziel verfehlt, erfahren es beide.',
 };
 export default sla;

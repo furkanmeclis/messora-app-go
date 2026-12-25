@@ -23,5 +23,7 @@ const sla: Messages['sla'] = {
     window: 'La fenêtre se ferme {when}',
     windowClosed: 'Fenêtre fermée',
     open: 'Objectifs SLA',
+    whoIsTold:
+        'La personne responsable est prévenue avant l’échéance, les responsables du service cinq minutes plus tard. En cas de dépassement, tous sont prévenus.',
 };
 export default sla;

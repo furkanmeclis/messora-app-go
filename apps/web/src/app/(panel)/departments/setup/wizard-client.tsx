@@ -611,9 +611,7 @@ export function SetupWizard({
                                         <Button
                                             variant="ghost"
                                             size="icon"
-                                            aria-label={t(
-                                                'departments.routing.up',
-                                            )}
+                                            aria-label={`${t('departments.routing.up')}: ${t(`departments.routing.methods.${m.method as Method}`)}`}
                                             disabled={i === 0}
                                             onClick={() =>
                                                 setMethods((ms) =>
@@ -626,9 +624,7 @@ export function SetupWizard({
                                         <Button
                                             variant="ghost"
                                             size="icon"
-                                            aria-label={t(
-                                                'departments.routing.down',
-                                            )}
+                                            aria-label={`${t('departments.routing.down')}: ${t(`departments.routing.methods.${m.method as Method}`)}`}
                                             disabled={i === methods.length - 1}
                                             onClick={() =>
                                                 setMethods((ms) =>
@@ -678,6 +674,35 @@ export function SetupWizard({
                                     </li>
                                 ))}
                             </ul>
+                            <dl className="space-y-2 border-t pt-3 text-sm">
+                                <div>
+                                    <dt className="text-muted-foreground">
+                                        {t('departments.wizard.aiTitle')}
+                                    </dt>
+                                    <dd>
+                                        {t(
+                                            aiReply === 'on'
+                                                ? 'departments.wizard.aiOn'
+                                                : 'departments.wizard.aiOff',
+                                        )}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-muted-foreground">
+                                        {t('departments.wizard.routingTitle')}
+                                    </dt>
+                                    <dd>
+                                        {methods
+                                            .filter((m) => m.enabled)
+                                            .map((m) =>
+                                                t(
+                                                    `departments.routing.methods.${m.method as Method}`,
+                                                ),
+                                            )
+                                            .join(' → ') || '—'}
+                                    </dd>
+                                </div>
+                            </dl>
                         </>
                     )}
                 </CardContent>
