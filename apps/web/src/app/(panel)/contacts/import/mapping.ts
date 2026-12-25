@@ -32,7 +32,7 @@ const NAMES: [Target, RegExp][] = [
     ['email', /mail|eposta|correo|courriel/],
     [
         'phone',
-        /phone|telefon|mobil|handy|msisdn|gsm|whatsapp|movil|celular|cellulare|portable|^(cep|tel|number|numara|nummer|numero|rufnummer)(no|numarasi)?$/,
+        /phone|telefon|mobil|handy|msisdn|gsm|whatsapp|movil|celular|cellulare|portable|^(cep|tel|ceptel|number|numara|nummer|numero|rufnummer)(no|numarasi)?$/,
     ],
     [
         'tags',

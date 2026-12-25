@@ -349,8 +349,8 @@ func TestEveryKindInSixLanguages(t *testing.T) {
 
 func TestImportFinishedInGerman(t *testing.T) {
 	d, _ := Lookup(ImportFinished)
-	title, body := d.Render("de", map[string]string{"file": "customers.csv", "created": "4", "updated": "0", "failed": "1"}, 1)
-	if title != "Kontaktimport abgeschlossen: customers.csv" || body != "4 neu, 0 aktualisiert, 1 fehlgeschlagen" {
+	title, body := d.Render("de", map[string]string{"file": "customers.csv", "created": "4", "updated": "0", "skipped": "2", "failed": "1"}, 1)
+	if title != "Kontaktimport abgeschlossen: customers.csv" || body != "4 neu, 0 aktualisiert, 2 bereits vorhanden, 1 fehlerhaft" {
 		t.Fatalf("%q %q", title, body)
 	}
 }

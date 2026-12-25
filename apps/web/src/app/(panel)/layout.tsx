@@ -14,7 +14,6 @@ import { getCapabilities } from '@/lib/server/auth-context';
 import { HelpCenterProvider } from '@/components/help-link';
 import { RealtimeProvider } from '@/components/realtime';
 import { ReauthProvider } from '@/components/reauth';
-import { getT } from '@/i18n/server';
 import { TabIdentity } from '@/components/tab-identity';
 import { UnsavedGuard } from '@/components/unsaved-guard';
 import { AppSidebar } from './app-sidebar';
@@ -57,7 +56,6 @@ export default async function PanelLayout({
     ]);
     const helpCenter =
         caps.links.help !== caps.links.support ? caps.links.help : '';
-    const t = await getT();
     const isOwner = me.user.role.key === 'owner';
     // Without a number nothing works: only then the setup asks on every
     // page. The rest waits on the home's first steps.

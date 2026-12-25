@@ -1,7 +1,7 @@
 'use client';
 
 import { rejectionReason } from '@/i18n/meta-terms';
-import { fold, inSentence } from '@/i18n/text';
+import { fold } from '@/i18n/text';
 import { useEffect, useState, useTransition } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useOpenRecordFromQuery } from '@/hooks/use-open-from-query';
