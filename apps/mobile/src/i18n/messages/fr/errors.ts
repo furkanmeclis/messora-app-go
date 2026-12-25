@@ -64,7 +64,8 @@ const errors: Messages['errors'] = {
     ASSISTANT_NOT_PENDING: 'Une décision a déjà été prise pour cette action.',
     CAMPAIGN_ACTIVE: 'La campagne est en cours. Mettez-la d’abord en pause.',
     CAMPAIGN_FINISHED: 'Une campagne terminée ne peut pas être modifiée.',
-    CAMPAIGN_CHANGED: 'Quelqu’un d’autre a modifié cette campagne pendant que vous la consultiez. Rechargez la page et vérifiez-la ; rien n’a été envoyé.',
+    CAMPAIGN_CHANGED:
+        'Quelqu’un d’autre a modifié cette campagne pendant que vous la consultiez. Rechargez la page et vérifiez-la ; rien n’a été envoyé.',
     CAMPAIGN_STARTED: 'La campagne a déjà démarré.',
     EXPORTS_UNAVAILABLE: 'Les exports ne sont pas disponibles.',
     EXPORT_NOT_READY: 'L’export n’est pas prêt ou son lien a expiré.',

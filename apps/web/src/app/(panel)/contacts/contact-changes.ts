@@ -70,13 +70,13 @@ export function contactPatch(
 ): Partial<ContactValues> {
     const out = changedFields(from, to);
     if (out.attributes) {
-        const attributes = { ...now.attributes };
-        for (const k of Object.keys(from.attributes))
-            if (!(k in to.attributes)) delete attributes[k];
-        out.attributes = Object.assign(
-            attributes,
-            changedFields(from.attributes, to.attributes),
-        );
+        // Without the ones taken away here, with the ones changed here.
+        out.attributes = Object.fromEntries([
+            ...Object.entries(now.attributes).filter(
+                ([k]) => !(k in from.attributes) || k in to.attributes,
+            ),
+            ...Object.entries(changedFields(from.attributes, to.attributes)),
+        ]) as ContactValues['attributes'];
     }
     for (const k of ['tags', 'group_ids'] as const)
         if (out[k])

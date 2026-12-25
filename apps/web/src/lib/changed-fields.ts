@@ -10,11 +10,12 @@ export function changedFields<T extends object>(
     together: (keyof T)[] = [],
 ): Partial<T> {
     if (!base) return next;
-    const out: Partial<T> = {};
     const differs = (k: keyof T) =>
         JSON.stringify(base[k]) !== JSON.stringify(next[k]);
     const set = together.some(differs);
-    for (const k of Object.keys(next) as (keyof T)[])
-        if (together.includes(k) ? set : differs(k)) out[k] = next[k];
-    return out;
+    return Object.fromEntries(
+        Object.entries(next).filter(([k]) =>
+            together.includes(k as keyof T) ? set : differs(k as keyof T),
+        ),
+    ) as Partial<T>;
 }

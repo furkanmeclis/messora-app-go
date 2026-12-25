@@ -4,20 +4,31 @@ import { useEffect, useRef } from 'react';
 
 /** A small picture of a chosen photo, so that the wrong one is not sent. */
 export function FileThumb({ file }: { file: File }) {
-    const img = useRef<HTMLImageElement>(null);
+    const canvas = useRef<HTMLCanvasElement>(null);
     const photo = file.type.startsWith('image/');
     useEffect(() => {
-        if (!photo || !img.current) return;
-        const url = URL.createObjectURL(file);
-        img.current.src = url;
-        return () => URL.revokeObjectURL(url);
+        const el = canvas.current;
+        if (!photo || !el) return;
+        let stale = false;
+        createImageBitmap(file, { resizeHeight: 96 })
+            .then((picture) => {
+                if (stale) return;
+                el.width = picture.width;
+                el.height = picture.height;
+                el.getContext('2d')?.drawImage(picture, 0, 0);
+                picture.close();
+            })
+            // A format the browser cannot show: the name is there.
+            .catch(() => {});
+        return () => {
+            stale = true;
+        };
     }, [file, photo]);
     if (!photo) return null;
     return (
-        // eslint-disable-next-line @next/next/no-img-element -- a local file
-        <img
-            ref={img}
-            alt=""
+        <canvas
+            ref={canvas}
+            aria-hidden
             className="size-12 shrink-0 rounded-md border object-cover"
         />
     );
