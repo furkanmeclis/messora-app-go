@@ -357,8 +357,11 @@ export function DataTable<T>({
                     role="status"
                 >
                     {t(
+                        // Still reading the first page is not "no records".
                         total === 0
-                            ? 'table.noRows'
+                            ? busy
+                                ? 'table.loading'
+                                : 'table.noRows'
                             : more
                               ? 'table.rowsMore'
                               : 'table.rows',
@@ -442,7 +445,10 @@ export function DataTable<T>({
             {/* Floats at the bottom of the window, but follows the toolbar
                 in the document: one Tab away instead of behind every row. */}
             {selectable && count > 0 && bulkActions && (
-                <div className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4">
+                <div
+                    data-bottom-bar
+                    className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4"
+                >
                     <div className="pointer-events-auto flex max-w-full animate-in flex-wrap items-center gap-2 rounded-2xl border bg-popover/95 p-2 pl-4 text-popover-foreground shadow-2xl shadow-black/15 backdrop-blur-xl fade-in-0 slide-in-from-bottom-4">
                         <span
                             className="text-sm font-medium tabular-nums"

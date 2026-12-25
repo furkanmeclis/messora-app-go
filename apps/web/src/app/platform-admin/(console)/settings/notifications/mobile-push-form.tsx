@@ -39,7 +39,7 @@ export function MobilePushForm({
     return (
         <Card
             id="mobile-push"
-            className="scroll-mt-20"
+
             data-testid="mobile-push"
         >
             <CardHeader>

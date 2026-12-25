@@ -63,6 +63,7 @@ import { Kbd } from '@/components/ui/kbd';
 import { useT } from '@/i18n/client';
 import { leaveLayer, useBackCloses } from '@/hooks/use-back-closes';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useModKey } from '@/hooks/use-mod-key';
 import type { MessageKey, Translate } from '@/i18n/translate';
 import { visibleNav } from '@/lib/navigation';
 import {
@@ -325,6 +326,7 @@ export function CommandPalette({
     userId?: string;
 }) {
     const t = useT();
+    const mod = useModKey();
     const router = useRouter();
     const isMobile = useIsMobile();
     useBackCloses(isMobile && open, () => onOpenChange(false));
@@ -981,7 +983,7 @@ export function CommandPalette({
                         <Kbd>↵</Kbd> {t('search.footer.open')}
                     </span>
                     <span className="flex items-center gap-1">
-                        <Kbd>⌘↵</Kbd> {t('search.footer.newTab')}
+                        <Kbd>{mod('↵')}</Kbd> {t('search.footer.newTab')}
                     </span>
                     <span className="flex items-center gap-1">
                         <Kbd>Tab</Kbd> {t('search.footer.groups')}

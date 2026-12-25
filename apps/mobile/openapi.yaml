@@ -10134,6 +10134,11 @@ components:
           type:
             - string
             - "null"
+        author:
+          $ref: '#/components/schemas/UserRef'
+          description: The person of the workspace who wrote an outbound message,
+            in the conversation's history; absent when a campaign, an automation,
+            the AI, an API key or the phone sent it.
         body:
           type: string
         created_at:

@@ -12,6 +12,7 @@ const notifications = {
         unread: 'Unread',
     },
     markAllRead: 'Mark all as read',
+    allRead: 'All notifications are marked as read',
     markRead: 'Mark as read',
     open: 'Open',
     seeAll: 'See all notifications',

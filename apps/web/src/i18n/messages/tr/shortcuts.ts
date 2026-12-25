@@ -12,6 +12,9 @@ const shortcuts: Messages['shortcuts'] = {
     then: 'sonra',
     skip: 'İçeriğe geç',
     none: 'Bu sayfanın kendine ait kısayolu yok.',
+    singleKeys: 'Tek tuşlu kısayollar',
+    singleKeysHint:
+        'Kapalıyken yalnızca ? ile Ctrl veya ⌘ içeren kısayollar çalışır. Sesle kontrol kullanırken işe yarar. Bu tarayıcı için geçerlidir.',
     hint: 'Klavye kısayolları için ? tuşuna basın',
 };
 export default shortcuts;

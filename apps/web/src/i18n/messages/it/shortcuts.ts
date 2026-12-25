@@ -12,6 +12,9 @@ const shortcuts: Messages['shortcuts'] = {
     then: 'poi',
     skip: 'Vai al contenuto',
     none: 'Questa pagina non ha scorciatoie proprie.',
+    singleKeys: 'Scorciatoie a tasto singolo',
+    singleKeysHint:
+        'Se disattivate, funzionano solo ? e le scorciatoie con Ctrl o ⌘. Utile con il controllo vocale. Vale per questo browser.',
     hint: 'Prema ? per le scorciatoie da tastiera',
 };
 export default shortcuts;

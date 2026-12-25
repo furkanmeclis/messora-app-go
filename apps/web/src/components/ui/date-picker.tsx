@@ -37,6 +37,18 @@ function nextStep(min: string, step: number): string {
 const same = (a: Ymd | null, b: Ymd | null) =>
     !!a && !!b && a.y === b.y && a.m === b.m && a.d === b.d;
 const cmp = (a: Ymd, b: Ymd) => fmt(a).localeCompare(fmt(b));
+/** The day within the ones that can be chosen. */
+const clamp = (d: Ymd, min?: Ymd | null, max?: Ymd | null) =>
+    min && cmp(d, min) < 0 ? min : max && cmp(d, max) > 0 ? max : d;
+/** A calendar opens on its day, not on "previous month". */
+function openOnDay(e: Event) {
+    const day = (e.target as HTMLElement).querySelector<HTMLElement>(
+        '[data-day][tabindex="0"]',
+    );
+    if (!day) return;
+    e.preventDefault();
+    day.focus({ preventScroll: true });
+}
 
 function Calendar({
     selected,
@@ -56,10 +68,12 @@ function Calendar({
     const locale = intlLocale(useLocale());
     const today = useToday();
     const [view, setView] = React.useState(() => {
-        const s = end ?? selected ?? today;
+        const s = clamp(end ?? selected ?? today, min, max);
         return { y: s.y, m: s.m };
     });
-    const [focus, setFocus] = React.useState<Ymd>(selected ?? today);
+    const [focus, setFocus] = React.useState<Ymd>(() =>
+        clamp(selected ?? today, min, max),
+    );
     const grid = React.useRef<HTMLDivElement>(null);
 
     // Monday-first weeks (en-GB and tr-TR).
@@ -87,6 +101,19 @@ function Calendar({
     }).format(first);
     const disabled = (d: Ymd) =>
         (!!min && cmp(d, min) < 0) || (!!max && cmp(d, max) > 0);
+    // One day is the Tab stop, also after turning to another month.
+    const stop =
+        focus.y === view.y && focus.m === view.m
+            ? focus
+            : cells.find((c) => c && !disabled(c));
+    const dayName = new Intl.DateTimeFormat(locale, {
+        dateStyle: 'full',
+        timeZone: 'UTC',
+    });
+    const noPrevious =
+        !!min && (view.y < min.y || (view.y === min.y && view.m <= min.m));
+    const noNext =
+        !!max && (view.y > max.y || (view.y === max.y && view.m >= max.m));
     const between = (d: Ymd) =>
         !!selected && !!end && cmp(d, selected) > 0 && cmp(d, end) < 0;
     const shift = (months: number) =>
@@ -96,12 +123,17 @@ function Calendar({
         });
 
     const move = (days: number) => {
-        const dt = new Date(Date.UTC(focus.y, focus.m, focus.d + days));
-        const next = {
-            y: dt.getUTCFullYear(),
-            m: dt.getUTCMonth(),
-            d: dt.getUTCDate(),
-        };
+        const from = stop ?? focus;
+        const dt = new Date(Date.UTC(from.y, from.m, from.d + days));
+        const next = clamp(
+            {
+                y: dt.getUTCFullYear(),
+                m: dt.getUTCMonth(),
+                d: dt.getUTCDate(),
+            },
+            min,
+            max,
+        );
         setFocus(next);
         setView({ y: next.y, m: next.m });
         requestAnimationFrame(() =>
@@ -117,22 +149,33 @@ function Calendar({
                 <button
                     type="button"
                     aria-label={t('common.previousMonth')}
-                    onClick={() => shift(-1)}
-                    className="flex size-7 items-center justify-center rounded-md hover:bg-accent"
+                    // Not `disabled`: it would lose the focus.
+                    aria-disabled={noPrevious}
+                    onClick={() => !noPrevious && shift(-1)}
+                    className={arrowClass}
                 >
                     <ChevronLeft className="size-4" />
                 </button>
-                <span className="text-sm font-medium capitalize">{title}</span>
+                <span
+                    aria-live="polite"
+                    className="text-sm font-medium capitalize"
+                >
+                    {title}
+                </span>
                 <button
                     type="button"
                     aria-label={t('common.nextMonth')}
-                    onClick={() => shift(1)}
-                    className="flex size-7 items-center justify-center rounded-md hover:bg-accent"
+                    aria-disabled={noNext}
+                    onClick={() => !noNext && shift(1)}
+                    className={arrowClass}
                 >
                     <ChevronRight className="size-4" />
                 </button>
             </div>
-            <div className="grid grid-cols-7 gap-0.5 text-center text-[11px] text-muted-foreground">
+            <div
+                aria-hidden
+                className="grid grid-cols-7 gap-0.5 text-center text-[11px] text-muted-foreground"
+            >
                 {weekdays.map((w) => (
                     <span key={w} className="py-1 capitalize">
                         {w}
@@ -141,7 +184,8 @@ function Calendar({
             </div>
             <div
                 ref={grid}
-                role="grid"
+                role="group"
+                aria-label={title}
                 className="grid grid-cols-7 gap-0.5"
                 onKeyDown={(e) => {
                     const k = {
@@ -162,7 +206,9 @@ function Calendar({
                             key={fmt(c)}
                             type="button"
                             data-day={fmt(c)}
-                            tabIndex={same(c, focus) ? 0 : -1}
+                            tabIndex={same(c, stop ?? null) ? 0 : -1}
+                            aria-label={dayName.format(Date.UTC(c.y, c.m, c.d))}
+                            aria-current={same(c, today) ? 'date' : undefined}
                             disabled={disabled(c)}
                             aria-pressed={
                                 same(c, selected) ||
@@ -189,6 +235,9 @@ function Calendar({
         </div>
     );
 }
+
+const arrowClass =
+    'flex size-7 items-center justify-center rounded-md outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-disabled:cursor-default aria-disabled:opacity-30 aria-disabled:hover:bg-transparent';
 
 /**
  * A range of days on one calendar: the first press starts a range, the
@@ -288,7 +337,11 @@ function DatePicker({
                     </span>
                 </button>
             </PopoverTrigger>
-            <PopoverContent className="w-auto">
+            <PopoverContent
+                className="w-auto"
+                aria-label={t('common.selectDate')}
+                onOpenAutoFocus={openOnDay}
+            >
                 <Calendar
                     selected={sel}
                     min={parse(min)}
@@ -323,6 +376,86 @@ function DatePicker({
             </PopoverContent>
             {name && <input type="hidden" name={name} value={current} />}
         </Popover>
+    );
+}
+
+/**
+ * The hours or the minutes: a list with one Tab stop, in which the arrow
+ * keys, Home and End choose.
+ */
+function TimeColumn({
+    label,
+    values,
+    now,
+    onPick,
+    off,
+    text = pad,
+}: {
+    label: string;
+    values: number[];
+    now: number;
+    onPick: (n: number) => void;
+    off: (n: number) => boolean;
+    text?: (n: number) => string;
+}) {
+    const box = React.useRef<HTMLDivElement>(null);
+    // Only the column moves; scrollIntoView would move the page with it.
+    React.useLayoutEffect(() => {
+        const list = box.current;
+        const el = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+        if (list && el)
+            list.scrollTop =
+                el.offsetTop -
+                list.offsetTop -
+                (list.clientHeight - el.offsetHeight) / 2;
+    }, [now]);
+    const open = values.filter((n) => !off(n));
+    const stop = open.includes(now) ? now : open[0];
+    const onKeyDown = (e: React.KeyboardEvent) => {
+        const at = open.indexOf(stop!);
+        const to = {
+            ArrowUp: at - 1,
+            ArrowDown: at + 1,
+            Home: 0,
+            End: open.length - 1,
+        }[e.key];
+        if (to === undefined) return;
+        e.preventDefault();
+        const next = open[Math.min(open.length - 1, Math.max(0, to))];
+        if (next === undefined) return;
+        onPick(next);
+        box.current
+            ?.querySelector<HTMLElement>(`[data-value="${next}"]`)
+            ?.focus({ preventScroll: true });
+    };
+    return (
+        <div
+            ref={box}
+            role="listbox"
+            aria-label={label}
+            onKeyDown={onKeyDown}
+            className="flex h-64 min-w-12 flex-col overflow-y-auto rounded-md border p-0.5"
+        >
+            {values.map((n) => (
+                <button
+                    key={n}
+                    type="button"
+                    role="option"
+                    data-value={n}
+                    disabled={off(n)}
+                    aria-selected={n === now}
+                    tabIndex={n === stop ? 0 : -1}
+                    onClick={() => onPick(n)}
+                    className={cn(
+                        'shrink-0 rounded px-1.5 py-1 text-sm whitespace-nowrap tabular-nums outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-30',
+                        n === now &&
+                            'bg-primary text-primary-foreground hover:bg-primary focus-visible:ring-primary-foreground',
+                    )}
+                >
+                    {text(n)}
+                </button>
+            ))}
+        </div>
     );
 }
 
@@ -403,47 +536,6 @@ function DateTimePicker({
                   timeZone: 'UTC',
               }).format(Date.UTC(2024, 0, 1, h))
             : pad(h);
-    const column = (
-        label: string,
-        values: number[],
-        now: number,
-        pick: (n: number) => void,
-        off: (n: number) => boolean,
-        text: (n: number) => string = pad,
-    ) => (
-        <div
-            role="group"
-            aria-label={label}
-            className="flex h-64 min-w-12 flex-col overflow-y-auto rounded-md border p-0.5"
-        >
-            {values.map((n) => (
-                <button
-                    key={n}
-                    type="button"
-                    disabled={off(n)}
-                    aria-pressed={n === now}
-                    onClick={() => pick(n)}
-                    ref={(el) => {
-                        // Only the column moves; scrollIntoView would
-                        // move the page with it.
-                        const box = el?.parentElement;
-                        if (el && box && n === now)
-                            box.scrollTop =
-                                el.offsetTop -
-                                box.offsetTop -
-                                (box.clientHeight - el.offsetHeight) / 2;
-                    }}
-                    className={cn(
-                        'shrink-0 rounded px-1.5 py-1 text-sm whitespace-nowrap tabular-nums hover:bg-accent disabled:pointer-events-none disabled:opacity-30',
-                        n === now &&
-                            'bg-primary text-primary-foreground hover:bg-primary',
-                    )}
-                >
-                    {text(n)}
-                </button>
-            ))}
-        </div>
-    );
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
@@ -464,7 +556,11 @@ function DateTimePicker({
                     </span>
                 </button>
             </PopoverTrigger>
-            <PopoverContent className="w-auto">
+            <PopoverContent
+                className="w-auto"
+                aria-label={t('common.selectDateTime')}
+                onOpenAutoFocus={openOnDay}
+            >
                 <div className="flex gap-3">
                     <Calendar
                         selected={sel}
@@ -472,21 +568,21 @@ function DateTimePicker({
                         onSelect={(d) => set(d, hh, mm)}
                     />
                     <div className="flex gap-1">
-                        {column(
-                            t('common.hour'),
-                            hours,
-                            hh,
-                            (h) => set(null, h, mm),
-                            (h) => tooEarly(h, 59),
-                            hourLabel,
-                        )}
-                        {column(
-                            t('common.minute'),
-                            minutes,
-                            mm,
-                            (m) => set(null, hh, m),
-                            (m) => tooEarly(hh, m),
-                        )}
+                        <TimeColumn
+                            label={t('common.hour')}
+                            values={hours}
+                            now={hh}
+                            onPick={(h) => set(null, h, mm)}
+                            off={(h) => tooEarly(h, 59)}
+                            text={hourLabel}
+                        />
+                        <TimeColumn
+                            label={t('common.minute')}
+                            values={minutes}
+                            now={mm}
+                            onPick={(m) => set(null, hh, m)}
+                            off={(m) => tooEarly(hh, m)}
+                        />
                     </div>
                 </div>
                 <p

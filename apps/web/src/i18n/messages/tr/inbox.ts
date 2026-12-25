@@ -118,6 +118,14 @@ const inbox: Messages['inbox'] = {
         listLabel: 'Şablon: {name}',
     },
     thread: {
+        /** Who wrote an outbound message, when it was not a named person. */
+        senders: {
+            phone: 'Telefon',
+            campaign: 'Kampanya',
+            automation: 'Otomatik',
+            api: 'API',
+            team: 'Ekipten biri',
+        },
         notFound: 'Konuşma bulunamadı',
         select: 'Bir konuşma seçin',
         notFoundHint: 'Konuşma yok ya da başka birine atanmış.',
@@ -177,6 +185,8 @@ const inbox: Messages['inbox'] = {
         },
     },
     reply: {
+        templateSent: 'Şablon gönderildi',
+        removeTemplate: 'Şablonu kaldır',
         message: 'Mesaj',
         template: 'Şablon',
         outsideTitle: '24 saatlik pencerenin dışında',
@@ -215,7 +225,7 @@ const inbox: Messages['inbox'] = {
         newNote: 'Yeni not',
         notePlaceholder: 'Dahili not',
         addNote: 'Not ekle',
-        noNotes: 'Not yok.',
+        noNotes: 'Bu müşteri hakkında not yok.',
         history: 'Geçmiş',
         noHistory: 'Henüz değişiklik yok.',
         events: {

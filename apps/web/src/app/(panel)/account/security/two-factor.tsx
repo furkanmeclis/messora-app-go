@@ -115,7 +115,7 @@ export function TwoFactorCard({
     };
 
     return (
-        <Card id="two-factor" className="scroll-mt-20 overflow-hidden">
+        <Card id="two-factor" className="overflow-hidden">
             <CardHeader className="flex flex-row items-start gap-4">
                 <span
                     className={cn(

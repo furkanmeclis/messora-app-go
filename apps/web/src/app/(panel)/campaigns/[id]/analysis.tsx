@@ -571,6 +571,8 @@ function Reactions({ value }: { value: (key: string) => number }) {
                         <ChartContainer
                             config={config}
                             className="aspect-square size-32"
+                            role="img"
+                            aria-label={t('analytics.reactions.title')}
                         >
                             <PieChart accessibilityLayer={false}>
                                 <ChartTooltip
@@ -583,6 +585,7 @@ function Reactions({ value }: { value: (key: string) => number }) {
                                 />
                                 <Pie
                                     data={data.filter((d) => d.value > 0)}
+                                    rootTabIndex={-1}
                                     dataKey="value"
                                     nameKey="key"
                                     innerRadius={42}

@@ -118,6 +118,14 @@ const inbox: Messages['inbox'] = {
         listLabel: 'Vorlage: {name}',
     },
     thread: {
+        /** Who wrote an outbound message, when it was not a named person. */
+        senders: {
+            phone: 'Telefon',
+            campaign: 'Kampagne',
+            automation: 'Automatisch',
+            api: 'API',
+            team: 'Ein Teammitglied',
+        },
         notFound: 'Unterhaltung nicht gefunden',
         select: 'Unterhaltung auswählen',
         notFoundHint: 'Sie existiert nicht oder ist jemand anderem zugewiesen.',
@@ -179,6 +187,8 @@ const inbox: Messages['inbox'] = {
         },
     },
     reply: {
+        templateSent: 'Vorlage gesendet',
+        removeTemplate: 'Vorlage entfernen',
         message: 'Nachricht',
         template: 'Vorlage',
         outsideTitle: 'Außerhalb des 24-Stunden-Fensters',
@@ -218,7 +228,7 @@ const inbox: Messages['inbox'] = {
         newNote: 'Neue Notiz',
         notePlaceholder: 'Interne Notiz',
         addNote: 'Notiz hinzufügen',
-        noNotes: 'Keine Notizen.',
+        noNotes: 'Keine Notizen zu diesem Kunden.',
         history: 'Verlauf',
         noHistory: 'Noch keine Änderungen.',
         events: {

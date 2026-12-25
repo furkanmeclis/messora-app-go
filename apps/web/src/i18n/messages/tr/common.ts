@@ -80,6 +80,7 @@ const common: Messages['common'] = {
     hour: 'Saat',
     minute: 'Dakika',
     selectDate: 'Tarih seçin',
+    selectDateTime: 'Tarih ve saat seçin',
     selectTime: 'Saat seçin',
     managedByEnv: 'Ortam değişkeniyle yönetiliyor',
     managedByEnvHint:

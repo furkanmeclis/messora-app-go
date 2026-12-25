@@ -246,6 +246,8 @@ const analytics = {
         reaction: 'Reaction',
         setReaction: 'Label',
         clearReaction: 'Clear label',
+        noReaction: 'not set',
+        reactionOf: 'Reaction: {value}, {name}',
         manual: 'manual',
         system: 'system',
         empty: 'No recipient matches.',

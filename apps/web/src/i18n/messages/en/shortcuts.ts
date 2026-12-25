@@ -10,6 +10,9 @@ const shortcuts = {
     then: 'then',
     skip: 'Skip to content',
     none: 'This page has no shortcuts of its own.',
+    singleKeys: 'Single-key shortcuts',
+    singleKeysHint:
+        'Off: only ? and shortcuts with Ctrl or ⌘ work. Useful with voice control. Applies to this browser.',
     hint: 'Press ? for keyboard shortcuts',
 };
 export default shortcuts;

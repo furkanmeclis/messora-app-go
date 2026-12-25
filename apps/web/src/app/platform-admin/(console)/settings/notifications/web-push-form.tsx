@@ -44,7 +44,7 @@ export function WebPushForm({
             setRegenerate(false);
         });
     return (
-        <Card id="web-push" className="scroll-mt-20" data-testid="web-push">
+        <Card id="web-push" data-testid="web-push">
             <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                     {t('notifications.admin.title')}

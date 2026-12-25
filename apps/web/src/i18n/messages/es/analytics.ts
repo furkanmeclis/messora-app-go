@@ -250,6 +250,8 @@ const analytics: Messages['analytics'] = {
         reaction: 'Reacción',
         setReaction: 'Etiquetar',
         clearReaction: 'Quitar etiqueta',
+        noReaction: 'sin definir',
+        reactionOf: 'Reacción: {value}, {name}',
         manual: 'manual',
         system: 'sistema',
         empty: 'Ningún destinatario coincide.',

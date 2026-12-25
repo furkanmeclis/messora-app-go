@@ -46,7 +46,8 @@ function Segmented<T extends string>({
             onValueChange={(v) => onValueChange?.(v as T)}
             disabled={disabled}
             aria-label={ariaLabel}
-            orientation="horizontal"
+            // No orientation: narrow places stack the options, so arrow up
+            // and down move too.
             className={cn(
                 'inline-flex flex-wrap gap-1 rounded-xl bg-muted p-1',
                 fill && 'flex w-full flex-nowrap',

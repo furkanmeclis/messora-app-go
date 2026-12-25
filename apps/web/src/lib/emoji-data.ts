@@ -1,7 +1,7 @@
 /**
  * The emoji picker's data: Emojibase's English dataset (bundled with the
- * panel, nothing is fetched from a CDN) shaped for frimousse, with Turkish
- * search words added (Emojibase has no Turkish locale).
+ * panel, nothing is fetched from a CDN) shaped for frimousse, with search
+ * words in Turkish and in the panel's language added.
  */
 
 /** The fields of an Emojibase emoji the picker uses. */
@@ -229,6 +229,81 @@ export const TR_KEYWORDS: Record<string, string[]> = {
     sale: ['indirim'],
 };
 
+/**
+ * The most used search words in the panel's other languages, by the same
+ * English words: [de, fr, it, es].
+ */
+const KEYWORDS: Record<string, [string, string, string, string]> = {
+    smile: ['lächeln', 'sourire', 'sorriso', 'sonrisa'],
+    smiling: ['lächeln', 'sourire', 'sorriso', 'sonriente'],
+    laughing: ['lachen', 'rire', 'risata', 'risa'],
+    joy: ['freude', 'joie', 'gioia', 'alegría'],
+    happy: ['glücklich', 'heureux', 'felice', 'feliz'],
+    sad: ['traurig', 'triste', 'triste', 'triste'],
+    crying: ['weinen', 'pleurer', 'piangere', 'llorar'],
+    angry: ['wütend', 'en colère', 'arrabbiato', 'enfadado'],
+    love: ['liebe', 'amour', 'amore', 'amor'],
+    heart: ['herz', 'cœur', 'cuore', 'corazón'],
+    kiss: ['kuss', 'bisou', 'bacio', 'beso'],
+    wink: ['zwinkern', 'clin d’œil', 'occhiolino', 'guiño'],
+    thinking: ['nachdenken', 'réfléchir', 'pensare', 'pensar'],
+    surprised: ['überrascht', 'surpris', 'sorpreso', 'sorprendido'],
+    tired: ['müde', 'fatigué', 'stanco', 'cansado'],
+    sick: ['krank', 'malade', 'malato', 'enfermo'],
+    party: ['feier', 'fête', 'festa', 'fiesta'],
+    celebration: ['feier', 'fête', 'festa', 'celebración'],
+    birthday: ['geburtstag', 'anniversaire', 'compleanno', 'cumpleaños'],
+    cake: ['kuchen', 'gâteau', 'torta', 'pastel'],
+    gift: ['geschenk', 'cadeau', 'regalo', 'regalo'],
+    thumbs: ['daumen', 'pouce', 'pollice', 'pulgar'],
+    like: ['gefällt mir', 'j’aime', 'mi piace', 'me gusta'],
+    good: ['gut', 'bien', 'bene', 'bien'],
+    yes: ['ja', 'oui', 'sì', 'sí'],
+    no: ['nein', 'non', 'no', 'no'],
+    hand: ['hand', 'main', 'mano', 'mano'],
+    clap: ['klatschen', 'applaudir', 'applauso', 'aplauso'],
+    wave: ['winken', 'saluer', 'salutare', 'saludar'],
+    hello: ['hallo', 'bonjour', 'ciao', 'hola'],
+    please: ['bitte', 's’il vous plaît', 'per favore', 'por favor'],
+    thanks: ['danke', 'merci', 'grazie', 'gracias'],
+    strong: ['stark', 'fort', 'forte', 'fuerte'],
+    fire: ['feuer', 'feu', 'fuoco', 'fuego'],
+    star: ['stern', 'étoile', 'stella', 'estrella'],
+    sun: ['sonne', 'soleil', 'sole', 'sol'],
+    rain: ['regen', 'pluie', 'pioggia', 'lluvia'],
+    snow: ['schnee', 'neige', 'neve', 'nieve'],
+    flower: ['blume', 'fleur', 'fiore', 'flor'],
+    dog: ['hund', 'chien', 'cane', 'perro'],
+    cat: ['katze', 'chat', 'gatto', 'gato'],
+    food: ['essen', 'nourriture', 'cibo', 'comida'],
+    coffee: ['kaffee', 'café', 'caffè', 'café'],
+    money: ['geld', 'argent', 'soldi', 'dinero'],
+    shopping: ['einkaufen', 'achats', 'acquisti', 'compras'],
+    cart: ['einkaufswagen', 'panier', 'carrello', 'carrito'],
+    package: ['paket', 'colis', 'pacco', 'paquete'],
+    truck: ['lieferwagen', 'camion', 'camion', 'camión'],
+    delivery: ['lieferung', 'livraison', 'consegna', 'entrega'],
+    car: ['auto', 'voiture', 'auto', 'coche'],
+    airplane: ['flugzeug', 'avion', 'aereo', 'avión'],
+    house: ['haus', 'maison', 'casa', 'casa'],
+    phone: ['telefon', 'téléphone', 'telefono', 'teléfono'],
+    envelope: ['brief', 'enveloppe', 'busta', 'sobre'],
+    time: ['zeit', 'temps', 'tempo', 'tiempo'],
+    calendar: ['kalender', 'calendrier', 'calendario', 'calendario'],
+    check: ['haken', 'coche', 'spunta', 'marca'],
+    cross: ['kreuz', 'croix', 'croce', 'cruz'],
+    warning: ['warnung', 'attention', 'attenzione', 'advertencia'],
+    question: ['frage', 'question', 'domanda', 'pregunta'],
+    eyes: ['augen', 'yeux', 'occhi', 'ojos'],
+    music: ['musik', 'musique', 'musica', 'música'],
+    trophy: ['pokal', 'trophée', 'trofeo', 'trofeo'],
+    key: ['schlüssel', 'clé', 'chiave', 'llave'],
+    idea: ['idee', 'idée', 'idea', 'idea'],
+    rocket: ['rakete', 'fusée', 'razzo', 'cohete'],
+    sale: ['rabatt', 'soldes', 'sconto', 'rebajas'],
+};
+const KEYWORD_LOCALES = ['de', 'fr', 'it', 'es'];
+
 /** Lower case words of a label or tag ("thumbs up" → thumbs, up). */
 function words(s: string): string[] {
     return s
@@ -237,16 +312,35 @@ function words(s: string): string[] {
         .filter(Boolean);
 }
 
+/** The words that find an emoji, by its English label and tags. */
+function lookUp(
+    label: string,
+    tags: readonly string[],
+    of: (english: string) => readonly string[],
+): string[] {
+    const out = new Set<string>();
+    for (const phrase of [label, ...tags].map((t) => t.toLowerCase()))
+        for (const word of [phrase, ...words(phrase)])
+            for (const w of of(word)) out.add(w);
+    return [...out];
+}
+
 /** The Turkish search words for an emoji's label and tags. */
 export function turkishTags(label: string, tags: readonly string[]): string[] {
-    const out = new Set<string>();
-    const all = [label.toLowerCase(), ...tags.map((t) => t.toLowerCase())];
-    for (const phrase of all) {
-        for (const w of TR_KEYWORDS[phrase] ?? []) out.add(w);
-        for (const word of words(phrase))
-            for (const w of TR_KEYWORDS[word] ?? []) out.add(w);
-    }
-    return [...out];
+    return lookUp(label, tags, (w) => TR_KEYWORDS[w] ?? []);
+}
+
+/** The search words in German, French, Italian or Spanish. */
+export function localTags(
+    label: string,
+    tags: readonly string[],
+    locale: string,
+): string[] {
+    const at = KEYWORD_LOCALES.indexOf(locale);
+    return lookUp(label, tags, (w) => {
+        const word = KEYWORDS[w]?.[at];
+        return word ? [word] : [];
+    });
 }
 
 function skinsOf(e: RawEmoji): Record<SkinKey, string> | undefined {
@@ -265,7 +359,8 @@ function skinsOf(e: RawEmoji): Record<SkinKey, string> | undefined {
 /**
  * Emojibase's data as the picker's: the shown groups (no skin tone
  * components), emojis up to maxVersion, labels from categoryLabels (by
- * group key, the panel's own translations) and Turkish search words.
+ * group key, the panel's own translations) and search words in
+ * Turkish and in the locale.
  */
 export function toPickerData(
     raw: readonly RawEmoji[],
@@ -290,7 +385,11 @@ export function toPickerData(
             category: e.group,
             label: e.label.charAt(0).toUpperCase() + e.label.slice(1),
             version: e.version,
-            tags: [...tags, ...turkishTags(e.label, tags)],
+            tags: [
+                ...tags,
+                ...turkishTags(e.label, tags),
+                ...localTags(e.label, tags, locale),
+            ],
             ...(e.subgroup !== undefined && flags.has(e.subgroup)
                 ? { countryFlag: true as const }
                 : {}),

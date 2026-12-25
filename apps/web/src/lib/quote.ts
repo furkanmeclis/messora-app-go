@@ -1,4 +1,5 @@
 import { canReact } from './reactions.ts';
+import { senderOf, type Sender } from './sender.ts';
 import type { InboxMessage } from './types.ts';
 
 /**
@@ -16,6 +17,8 @@ export type Quote = {
     id: string;
     wamid: string;
     direction: InboxMessage['direction'];
+    /** Who wrote it, for our own messages. */
+    sender?: Sender;
     /** The message type (text, image, template …). */
     type: string;
     /** The text, collapsed to one line and shortened; '' when it has none. */
@@ -58,8 +61,8 @@ export function snippetOf(text: string, max = SNIPPET_MAX): string {
     );
 }
 
-/** The quote of m: who wrote it and what it says. */
-export function quoteOf(m: InboxMessage): Quote | null {
+/** The quote of m: who wrote it (me: the signed-in member) and what it says. */
+export function quoteOf(m: InboxMessage, me = ''): Quote | null {
     if (!m.wamid) return null;
     // A template's body is a placeholder ([template] name); quote its text.
     const text =
@@ -70,6 +73,7 @@ export function quoteOf(m: InboxMessage): Quote | null {
         id: m.id,
         wamid: m.wamid,
         direction: m.direction,
+        ...(m.direction === 'outbound' ? { sender: senderOf(m, me) } : {}),
         type: m.type,
         snippet: snippetOf(text),
         ...(m.media?.filename ? { filename: m.media.filename } : {}),

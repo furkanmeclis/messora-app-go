@@ -249,6 +249,8 @@ const analytics: Messages['analytics'] = {
         reaction: 'Reaktion',
         setReaction: 'Kennzeichnen',
         clearReaction: 'Kennzeichnung entfernen',
+        noReaction: 'nicht gesetzt',
+        reactionOf: 'Reaktion: {value}, {name}',
         manual: 'manuell',
         system: 'System',
         empty: 'Kein Empfänger passt.',

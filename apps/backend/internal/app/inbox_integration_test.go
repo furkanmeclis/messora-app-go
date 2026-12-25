@@ -323,6 +323,13 @@ func TestInboxReplyRules(t *testing.T) {
 	if newest["id"] != msgID || newest["status"] != "delivered" || newest["delivered_at"] == nil {
 		t.Fatalf("history %s", r.raw)
 	}
+	// It names who wrote it; the customer's message has no author.
+	if a, _ := newest["author"].(map[string]any); a["id"] != agentID || a["name"] != "User agent" {
+		t.Fatalf("author %v", newest["author"])
+	}
+	if a := r.list()[1].(map[string]any)["author"]; a != nil {
+		t.Fatalf("author of an inbound message: %v", a)
+	}
 	// The delivery tick reaches the conversation channel.
 	found := false
 	for _, e := range h.rtEvents() {
@@ -372,6 +379,21 @@ func TestInboxReplyRules(t *testing.T) {
 	h.expect(r, 201, "")
 	key := r.data()["secret"].(string)
 	h.expect(h.do(call{method: "POST", path: "/api/v1/conversations/" + id + "/messages", token: key, noBFF: true, body: text}), 403, "FORBIDDEN")
+	// What an API key or an automation sent has no author, whoever set it up.
+	r = h.do(call{method: "POST", path: "/api/v1/api-keys", token: owner, body: map[string]any{"name": "bot", "scopes": []string{"conversations.read", "conversations.reply"}}})
+	h.expect(r, 201, "")
+	h.expect(h.do(call{method: "POST", path: "/api/v1/conversations/" + id + "/messages", token: r.data()["secret"].(string), noBFF: true, body: text}), 202, "")
+	if _, err := h.pool.Exec(h.ctx(), "UPDATE messages SET source = 'automation', sent_by = NULL WHERE id = $1", msgID); err != nil {
+		t.Fatal(err)
+	}
+	r = h.do(call{method: "GET", path: "/api/v1/conversations/" + id + "/messages", token: agent})
+	h.expect(r, 200, "")
+	for _, x := range r.list() {
+		m := x.(map[string]any)
+		if (m["sent_by"] == "api_key" || m["source"] == "automation") && m["author"] != nil {
+			t.Fatalf("author of %v", m)
+		}
+	}
 	// An API key with conversations.read sees unassigned conversations.
 	h.expect(h.do(call{method: "GET", path: "/api/v1/conversations/" + id, token: key, noBFF: true}), 200, "")
 }

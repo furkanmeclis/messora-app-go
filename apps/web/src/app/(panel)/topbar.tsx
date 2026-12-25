@@ -26,6 +26,7 @@ import {
     useRealtimeState,
     type RealtimeEvent,
 } from '@/components/realtime';
+import { useModKey } from '@/hooks/use-mod-key';
 import { useT } from '@/i18n/client';
 import type { Translate } from '@/i18n/translate';
 import { activeNav } from '@/lib/navigation';
@@ -137,6 +138,7 @@ export function Topbar({
     const state = useRealtimeState();
     const { resolvedTheme, setTheme } = useTheme();
     const [palette, setPalette] = useState(false);
+    const mod = useModKey();
     const [feed, setFeed] = useState<FeedItem[]>([]);
     const [now, setNow] = useState(() => Date.now());
     const section = activeNav(pathname);
@@ -279,7 +281,7 @@ export function Topbar({
                     <Search className="size-4" />
                     <span className="truncate">{t('topbar.search')}</span>
                     <kbd className="ml-auto rounded-md border bg-background px-1.5 text-[10px] font-medium">
-                        ⌘K
+                        {mod('K')}
                     </kbd>
                 </button>
 
@@ -307,7 +309,7 @@ export function Topbar({
                                 </button>
                             </TooltipTrigger>
                             <TooltipContent>
-                                {t('assistant.open')} · ⌘J
+                                {t('assistant.open')} · {mod('J')}
                             </TooltipContent>
                         </Tooltip>
                     )}

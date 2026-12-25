@@ -1658,6 +1658,8 @@ type Querier interface {
 	ListMembershipsOfUser(ctx context.Context, userID uuid.UUID) ([]ListMembershipsOfUserRow, error)
 	// Active members who can read conversations, for @mentions in notes.
 	ListMentionCandidates(ctx context.Context) ([]ListMentionCandidatesRow, error)
+	// The people among those who created messages (an API key's id is none).
+	ListMessageAuthors(ctx context.Context, ids []uuid.UUID) ([]ListMessageAuthorsRow, error)
 	ListMessagesByContact(ctx context.Context, arg ListMessagesByContactParams) ([]Message, error)
 	// The unfinished onboardings and the most recent finished ones.
 	ListMetaOnboardings(ctx context.Context) ([]MetaOnboarding, error)
