@@ -390,6 +390,24 @@ const inbox: Messages['inbox'] = {
                 'Der Wert der KI für {field} war ungültig und wurde nicht gespeichert.',
             field_kept:
                 'Die KI hat den bestehenden Wert von {field} beibehalten.',
+            lookup: {
+                found: 'Die KI hat nachgeschlagen: {what} ({count} gefunden).',
+                not_found:
+                    'Die KI hat nachgeschlagen und nichts gefunden: {what}.',
+                refused:
+                    'Die KI hat nichts weitergegeben ({what}): Das Gefragte gehört nicht zur Nummer dieses Kunden.',
+                failed: 'Die KI konnte nicht nachschlagen: {what}.',
+                invalid: 'Die KI hat fehlerhaft nachgeschlagen: {what}.',
+                unavailable:
+                    'Die Informationen, die die KI brauchte, konnten nicht gelesen werden.',
+                tools: {
+                    find_orders: 'Bestellungen des Kunden',
+                    get_order: 'Bestellung',
+                    search_products: 'Produkte',
+                    get_product: 'Preis und Bestand eines Produkts',
+                    other: 'Informationen',
+                },
+            },
             by: '{name}',
             messages_sent: '1 Nachricht gesendet|{count} Nachrichten gesendet',
         },

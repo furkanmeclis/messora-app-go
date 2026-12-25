@@ -382,6 +382,23 @@ const inbox: Messages['inbox'] = {
             field_invalid:
                 'Il valore dell’IA per {field} non era valido e non è stato salvato.',
             field_kept: 'L’IA ha mantenuto il valore esistente di {field}.',
+            lookup: {
+                found: 'L’IA ha consultato: {what} ({count} risultati).',
+                not_found: 'L’IA ha consultato: {what}, senza risultati.',
+                refused:
+                    'L’IA non ha condiviso nulla ({what}): la richiesta non corrisponde al numero di questo cliente.',
+                failed: 'L’IA non ha potuto consultare: {what}.',
+                invalid: 'L’IA ha eseguito una ricerca errata: {what}.',
+                unavailable:
+                    'Non è stato possibile leggere le informazioni necessarie all’IA.',
+                tools: {
+                    find_orders: 'gli ordini del cliente',
+                    get_order: 'un ordine',
+                    search_products: 'i prodotti',
+                    get_product: 'prezzo e disponibilità di un prodotto',
+                    other: 'informazioni',
+                },
+            },
             by: '{name}',
             messages_sent: '1 messaggio inviato|{count} messaggi inviati',
         },

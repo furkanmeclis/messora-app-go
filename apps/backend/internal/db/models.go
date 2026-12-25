@@ -104,6 +104,7 @@ type AiProfile struct {
 	UpdatedAt          time.Time
 	TenantID           uuid.UUID
 	PlatformProviderID *uuid.UUID
+	Lookups            []byte
 }
 
 type AiProvider struct {
@@ -154,6 +155,7 @@ type AiUsage struct {
 	Credits            *int64
 	DepartmentID       *uuid.UUID
 	RouteOutcome       *string
+	Round              int16
 }
 
 type AlertEvent struct {
@@ -2849,6 +2851,113 @@ type StatusSample struct {
 	Level     string
 	LatencyMs *int64
 	Value     *float64
+}
+
+type Store struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	ConnectionID uuid.UUID
+	ExtensionKey string
+	Name         string
+	Url          string
+	Currency     string
+	AiLookups    bool
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
+type StoreCustomer struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	StoreID    uuid.UUID
+	ExternalID string
+	PhoneE164  *string
+	ContactID  *uuid.UUID
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
+type StoreOrder struct {
+	ID              uuid.UUID
+	TenantID        uuid.UUID
+	StoreID         uuid.UUID
+	ExternalID      string
+	Number          string
+	Status          string
+	OriginalStatus  string
+	PaymentStatus   string
+	PaymentMethod   string
+	PaymentLabel    string
+	Currency        string
+	Total           pgtype.Numeric
+	ShippingTotal   pgtype.Numeric
+	DiscountTotal   pgtype.Numeric
+	PhoneE164       *string
+	CustomerID      *uuid.UUID
+	PlacedAt        time.Time
+	RemoteUpdatedAt *time.Time
+	SyncedAt        time.Time
+	ErasedAt        *time.Time
+}
+
+type StoreOrderLine struct {
+	OrderID           uuid.UUID
+	Position          int32
+	TenantID          uuid.UUID
+	ProductExternalID string
+	VariantExternalID string
+	Name              string
+	Options           string
+	Sku               string
+	Quantity          pgtype.Numeric
+	UnitPrice         pgtype.Numeric
+	Total             pgtype.Numeric
+}
+
+type StoreProduct struct {
+	ID              uuid.UUID
+	TenantID        uuid.UUID
+	StoreID         uuid.UUID
+	ExternalID      string
+	Name            string
+	Sku             string
+	Active          bool
+	Price           pgtype.Numeric
+	RegularPrice    pgtype.Numeric
+	Currency        string
+	StockStatus     string
+	StockQuantity   *int64
+	Url             string
+	ImageUrl        string
+	Search          string
+	RemoteUpdatedAt *time.Time
+	SyncedAt        time.Time
+}
+
+type StoreShipment struct {
+	OrderID        uuid.UUID
+	ExternalID     string
+	TenantID       uuid.UUID
+	Carrier        string
+	TrackingNumber string
+	TrackingUrl    string
+	Status         string
+	OriginalStatus string
+	ShippedAt      *time.Time
+	DeliveredAt    *time.Time
+}
+
+type StoreVariant struct {
+	ProductID     uuid.UUID
+	ExternalID    string
+	TenantID      uuid.UUID
+	Position      int32
+	Options       string
+	Sku           string
+	Price         pgtype.Numeric
+	RegularPrice  pgtype.Numeric
+	StockStatus   string
+	StockQuantity *int64
 }
 
 type Subscription struct {

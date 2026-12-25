@@ -376,6 +376,22 @@ const inbox: Messages['inbox'] = {
             field_invalid:
                 'AI’ın {field} için bulduğu değer uygun değildi, kaydedilmedi.',
             field_kept: 'AI, {field} alanındaki mevcut değeri korudu.',
+            lookup: {
+                found: 'AI {what} için arama yaptı: {count} sonuç.',
+                not_found: 'AI {what} için arama yaptı, sonuç bulamadı.',
+                refused:
+                    'AI {what} bilgisini paylaşmadı: sorulan kayıt bu müşterinin numarasına ait değil.',
+                failed: 'AI {what} bilgisine ulaşamadı.',
+                invalid: 'AI {what} için hatalı bir arama yaptı.',
+                unavailable: 'AI’ın ihtiyaç duyduğu bilgiye ulaşılamadı.',
+                tools: {
+                    find_orders: 'müşterinin siparişleri',
+                    get_order: 'sipariş',
+                    search_products: 'ürünler',
+                    get_product: 'ürün fiyatı ve stoku',
+                    other: 'bilgi',
+                },
+            },
             by: '{name}',
             messages_sent: '1 mesaj gönderildi|{count} mesaj gönderildi',
         },

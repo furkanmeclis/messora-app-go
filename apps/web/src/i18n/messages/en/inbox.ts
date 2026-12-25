@@ -375,6 +375,22 @@ const inbox = {
             field_invalid:
                 'The AI’s value for {field} did not fit and was not stored.',
             field_kept: 'The AI kept the existing value of {field}.',
+            lookup: {
+                found: 'The AI looked up {what}: {count} found.',
+                not_found: 'The AI looked up {what} and found nothing.',
+                refused:
+                    'The AI did not share {what}: nothing asked for belongs to this customer’s number.',
+                failed: 'The AI could not look up {what}.',
+                invalid: 'The AI tried to look up {what} and asked wrongly.',
+                unavailable: 'The information the AI needed could not be read.',
+                tools: {
+                    find_orders: 'the customer’s orders',
+                    get_order: 'an order',
+                    search_products: 'products',
+                    get_product: 'a product’s price and stock',
+                    other: 'information',
+                },
+            },
             by: '{name}',
             messages_sent: '1 message sent|{count} messages sent',
         },

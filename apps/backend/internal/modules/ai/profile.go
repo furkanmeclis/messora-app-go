@@ -98,8 +98,11 @@ type Profile struct {
 	AllowedActions []string
 	DisclosureMode string
 	Status         string
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
+	// Lookups are the groups of lookup tools the AI may use (lookup.go);
+	// nil in an update keeps the stored ones.
+	Lookups   []string
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 // Warnings lists configuration the panel should point out.
@@ -206,6 +209,15 @@ func (p *Profile) normalize() error {
 		actions = append(actions, a)
 	}
 	p.AllowedActions = actions
+	if p.Lookups != nil {
+		groups := []string{}
+		for _, g := range p.Lookups {
+			if !slices.Contains(groups, g) {
+				groups = append(groups, g)
+			}
+		}
+		p.Lookups = groups
+	}
 	return nil
 }
 

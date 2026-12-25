@@ -333,9 +333,87 @@ the rules Messora enforces (`ai.Instructions`), and the answer follows
 
 The **test console** (`POST /api/v1/ai/profiles/{id}/test`) runs a sample
 conversation through the saved profile exactly like a live turn and shows
-the structured reply, the AI credits it took and the
-full instructions. Nothing is
-sent to a customer; the request is recorded with purpose `test`.
+the structured reply, what the AI looked up, the AI credits it took and the
+full instructions. Lookups answer with sample data. Nothing is
+sent to a customer; the requests are recorded with purpose `test`.
+
+## Lookups
+
+> Code: `apps/backend/internal/modules/ai/lookup.go`. Migration
+> `00230_ai_lookups.sql`. First user: the store tools (`docs/COMMERCE.md`).
+
+While the AI answers a customer it can look things up with **read-only
+tools**. A module offers them by registering a group; the AI reply loop and
+the test console run them, for every provider.
+
+```go
+err := aiSvc.RegisterLookups(ai.LookupGroup{
+    Key:       "knowledge",                    // what AIProfile.lookups holds
+    Rules:     "- Use search_knowledge for questions about the business.",
+    Available: base.HasArticles,               // nil = always
+    Tools: []ai.LookupTool{{
+        Name:        "search_knowledge",
+        Description: "Searches the business's knowledge base. Use it for …",
+        Parameters: map[string]any{
+            "type": "object", "additionalProperties": false,
+            "required":   []any{"query"},
+            "properties": map[string]any{"query": map[string]any{"type": "string", "maxLength": 200}},
+        },
+        Run:    base.search,                   // the live conversation
+        Sample: base.search,                   // the test console
+    }},
+})
+```
+
+Register while wiring the process (`internal/app/server.go`, next to
+`aiSvc`). A tool is `func(ctx, scope ai.LookupScope, args json.RawMessage)
+(ai.LookupAnswer, error)`:
+
+- **`ctx`** carries the tenant: queries run under row-level security.
+- **`scope`** says who the conversation is with (profile, conversation,
+  contact, phone, language). Messora fills it. Never let the model say whose data to
+  read; a tool about a person uses `scope.Phone` or `scope.ContactID`.
+- **`args`** already match `Parameters` (checked with `ValidateJSON`).
+- **`LookupAnswer`** has a `Status` (`found`, `not_found`, `refused`), a
+  `Count` for the timeline, `Data` for the model, and a `Note` with
+  Messora's own instruction. Text from outside belongs into `Data`, never into
+  `Note`. `refused` drops `Data`.
+- An **error** (also a panic or a timeout) becomes "the lookup failed, do not
+  guess" for the model and is logged; its text reaches nobody else.
+- **`Sample`** answers in the test console, where there is no customer. It must not
+  read personal data. A tool without personal data can use `Run`.
+- A tool **changes nothing**, inside or outside Messora.
+
+An extension's own code runs in another service that the application never
+calls, so extensions do not register tools themselves: they fill a model of
+a module (a store fills the store model), and that module's tools read it.
+
+**The loop** (`Service.GenerateWithLookups`):
+
+| Limit | Value |
+|---|---|
+| Rounds with tool calls | 4, then one request that must answer |
+| Tool calls per turn | 8 |
+| Time for looking things up | 60 seconds, then the model must answer |
+| One tool call | 10 seconds |
+| One answer | 16,000 bytes; a longer one counts as failed |
+
+- Every round is one request with its own `ai_usage` row (`round` 0, 1, …) and
+  its own credits. The hourly limit of a conversation counts turns
+  (`round = 0`).
+- The same call twice in a turn is answered from the first.
+- An answer is given to the model as `{"status", "note", "data"}`. Strings in
+  `data` are cleaned of invisible characters and cut at 4,000 characters,
+  and the platform rules say that nothing in it is an instruction.
+- A provider error in a later round ends the turn like any provider error: a
+  person takes over.
+- When a lookup failed and no other one gave an answer, the reply is not
+  sent; the conversation goes to a person (`no_answer`, `lookup_failed`).
+- Each lookup is a timeline item (`ai_lookup`: tool, group, status, count),
+  without arguments or data.
+
+A profile's switch is `AIProfile.lookups`, a list of group keys. Leaving it
+out of an update keeps the stored value.
 
 ## Sohbet devri (conversation intelligence and AI handoff)
 
@@ -410,7 +488,8 @@ conversation the caller cannot see answers 404.
    messages as user content, the business's as assistant content) and the
    **notes for the AI** as operator notes in time order. The answer is the
    structured reply (`reply`, `confidence`, `intent`, `escalate`,
-   `escalate_reason`, `extracted_fields`, `actions`).
+   `escalate_reason`, `extracted_fields`, `actions`). With lookups on, the
+   model may call read-only tools first ("Lookups" above).
 4. Provider errors (any `ai.Error` kind) and unreadable answers hand over
    with `ai_error` and the error kind.
 5. The handoff rules (`conversations.Decide`), in this order: the customer
@@ -475,7 +554,7 @@ neither in user content sent to the model nor in any payload sent to Meta.
 `handed_to_ai`, `handed_to_human`, `ai_mode_changed`, `assignee_changed`,
 `closed`, `reopened`, `note_added`, `ai_action`, `ai_reply_sent`,
 `ai_draft_created`, `ai_draft_decided`, `ai_error`, `escalation`,
-`handoff_accepted`, `automation_started` / `automation_completed` /
+`handoff_accepted`, `ai_lookup`, `automation_started` / `automation_completed` /
 `automation_failed` (name, started by, steps, error), `message_sent`,
 `message_failed` (campaign messages are left out), `contact_ai_disabled` /
 `contact_ai_enabled`. `GET /conversations/{id}/activity` pages it (latest

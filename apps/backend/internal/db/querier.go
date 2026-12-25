@@ -360,7 +360,8 @@ type Querier interface {
 	CountContactQuota(ctx context.Context, periodStart time.Time) (int64, error)
 	CountContactsForPlan(ctx context.Context) (int64, error)
 	// AI reply and suggestion requests of a conversation in the last hour (the
-	// per-conversation rate and cost guard), failures included.
+	// per-conversation rate and cost guard), failures included. A turn that
+	// looks things up makes several requests and counts once.
 	CountConversationAIRequests(ctx context.Context, conversationID *uuid.UUID) (int64, error)
 	// Classification requests of a conversation in the last hour.
 	CountConversationClassifications(ctx context.Context, conversationID *uuid.UUID) (int64, error)
@@ -518,6 +519,8 @@ type Querier interface {
 	// Only a department that never held anything goes for good: no
 	// conversation, transfer or message names it (D19).
 	DeleteDepartmentIfUnused(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteErasedOrderLines(ctx context.Context, orderIds []uuid.UUID) error
+	DeleteErasedShipments(ctx context.Context, orderIds []uuid.UUID) error
 	// Authorizations nobody finished within their time.
 	DeleteExpiredExtensionConnects(ctx context.Context) (int64, error)
 	DeleteExpiredOAuthCodes(ctx context.Context, grantID uuid.UUID) error
@@ -582,6 +585,12 @@ type Querier interface {
 	DeleteStaleMobileDevices(ctx context.Context) (int64, error)
 	DeleteStalePlatformAIModels(ctx context.Context, arg DeleteStalePlatformAIModelsParams) (int64, error)
 	DeleteStaleRemovingExtensionConnections(ctx context.Context) (int64, error)
+	DeleteStoreCustomersOfContacts(ctx context.Context, contactIds []uuid.UUID) error
+	DeleteStoreOrder(ctx context.Context, arg DeleteStoreOrderParams) (int64, error)
+	DeleteStoreOrderLines(ctx context.Context, orderID uuid.UUID) error
+	DeleteStoreProduct(ctx context.Context, arg DeleteStoreProductParams) (int64, error)
+	DeleteStoreShipments(ctx context.Context, orderID uuid.UUID) error
+	DeleteStoreVariants(ctx context.Context, productID uuid.UUID) error
 	DeleteSupportAttachment(ctx context.Context, id uuid.UUID) error
 	DeleteSupportCannedResponse(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteTag(ctx context.Context, id uuid.UUID) (int64, error)
@@ -672,6 +681,9 @@ type Querier interface {
 	EnsureGoogleSyncState(ctx context.Context, arg EnsureGoogleSyncStateParams) error
 	// ── AI credits (tenant context; amounts in millicredits) ───────────────────
 	EnsurePlanCreditLot(ctx context.Context, arg EnsurePlanCreditLotParams) error
+	// First step of erasing contacts: their orders are emptied (by their
+	// numbers and by the store customers linked to them).
+	EraseStoreOrdersOfContacts(ctx context.Context, contactIds []uuid.UUID) ([]uuid.UUID, error)
 	// Phones that have a contact; counted_only: one that counts towards the
 	// plan's contacts already.
 	ExistingContactPhones(ctx context.Context, arg ExistingContactPhonesParams) ([]string, error)
@@ -1051,6 +1063,8 @@ type Querier interface {
 	HasCardRefundSince(ctx context.Context, arg HasCardRefundSinceParams) (bool, error)
 	HasContactQuotaPeriod(ctx context.Context, periodStart time.Time) (bool, error)
 	HasLiveAccessGrant(ctx context.Context, arg HasLiveAccessGrantParams) (bool, error)
+	// The workspace has a store the AI may read.
+	HasLookupStores(ctx context.Context) (bool, error)
 	// Whether the company ever paid a plan period (first-purchase codes).
 	HasPaidSubscription(ctx context.Context) (bool, error)
 	HasTurkishContacts(ctx context.Context) (bool, error)
@@ -1303,6 +1317,9 @@ type Querier interface {
 	InsertSLAPolicy(ctx context.Context, arg InsertSLAPolicyParams) (SlaPolicy, error)
 	InsertSegment(ctx context.Context, arg InsertSegmentParams) (Segment, error)
 	InsertSettingIfAbsent(ctx context.Context, arg InsertSettingIfAbsentParams) (int64, error)
+	InsertStoreOrderLine(ctx context.Context, arg InsertStoreOrderLineParams) error
+	InsertStoreShipment(ctx context.Context, arg InsertStoreShipmentParams) error
+	InsertStoreVariant(ctx context.Context, arg InsertStoreVariantParams) error
 	// A taken code (or an existing row) inserts nothing; the caller retries
 	// with another code.
 	InsertSubscription(ctx context.Context, code string) (Subscription, error)
@@ -1814,6 +1831,9 @@ type Querier interface {
 	// Prorated proformas (an upgrade, an extension bought mid-period, a
 	// one-time extension) not paid by their due date: they lapse.
 	ListStaleUpgrades(ctx context.Context, now time.Time) ([]Proforma, error)
+	ListStoreOrderLines(ctx context.Context, arg ListStoreOrderLinesParams) ([]ListStoreOrderLinesRow, error)
+	ListStoreShipments(ctx context.Context, orderID uuid.UUID) ([]StoreShipment, error)
+	ListStoreVariants(ctx context.Context, arg ListStoreVariantsParams) ([]ListStoreVariantsRow, error)
 	// A ticket's files (internal ones only for the platform role).
 	ListSupportAttachments(ctx context.Context, ticketID *uuid.UUID) ([]SupportAttachment, error)
 	ListSupportCannedResponses(ctx context.Context) ([]SupportCannedResponse, error)
@@ -1970,6 +1990,10 @@ type Querier interface {
 	LockTenantPlanCounter(ctx context.Context, resource string) error
 	// Taken first by every change between connected and disconnected.
 	LockWhatsAppAccount(ctx context.Context, id uuid.UUID) (WhatsappAccount, error)
+	// Missing amounts are ''. The AI's orders of a phone number: this comparison decides whose orders
+	// are given (docs/COMMERCE.md §4). number narrows to one order.
+	LookupOrdersByPhone(ctx context.Context, arg LookupOrdersByPhoneParams) ([]LookupOrdersByPhoneRow, error)
+	LookupStoreProduct(ctx context.Context, id uuid.UUID) (LookupStoreProductRow, error)
 	MakeWorkspaceOwner(ctx context.Context, arg MakeWorkspaceOwnerParams) (int64, error)
 	MarkAllNotificationsRead(ctx context.Context, userID uuid.UUID) (int64, error)
 	MarkCardPaymentFailed(ctx context.Context, arg MarkCardPaymentFailedParams) (CardPayment, error)
@@ -2513,6 +2537,8 @@ type Querier interface {
 	// once, while the campaign is still running or paused and the recipient has
 	// resends left.
 	ScheduleRecipientResend(ctx context.Context, arg ScheduleRecipientResendParams) (ScheduleRecipientResendRow, error)
+	// Products whose folded text has every word (unused ones are empty).
+	SearchStoreProducts(ctx context.Context, arg SearchStoreProductsParams) ([]SearchStoreProductsRow, error)
 	// ── Accounts ────────────────────────────────────────────────────────────────
 	SearchUsers(ctx context.Context, arg SearchUsersParams) ([]SearchUsersRow, error)
 	// A new period starts with the contacts that exist now (one without a
@@ -2651,6 +2677,7 @@ type Querier interface {
 	SetRecipientReplyPayload(ctx context.Context, arg SetRecipientReplyPayloadParams) error
 	SetReferralCodeActive(ctx context.Context, arg SetReferralCodeActiveParams) (ReferralCode, error)
 	SetSegmentDefinition(ctx context.Context, arg SetSegmentDefinitionParams) error
+	SetStoreOrderCustomer(ctx context.Context, arg SetStoreOrderCustomerParams) error
 	SetSubscriptionAutoRenew(ctx context.Context, autoRenew bool) (Subscription, error)
 	SetSubscriptionUToken(ctx context.Context, paytrUtokenEnc []byte) error
 	SetSupportMessageEmailID(ctx context.Context, arg SetSupportMessageEmailIDParams) error
@@ -2705,6 +2732,9 @@ type Querier interface {
 	// The figures of a range of days, both ends included. The platform's own
 	// workspace (@excluded) is not a customer and never counts.
 	SignupsByDay(ctx context.Context, arg SignupsByDayParams) ([]SignupsByDayRow, error)
+	// The products closest to a query no product has every word of (another
+	// word ending, a typing mistake).
+	SimilarStoreProducts(ctx context.Context, arg SimilarStoreProductsParams) ([]SimilarStoreProductsRow, error)
 	// Answers of the AI, and of automations a customer message started, that
 	// are still waiting to be sent (or for the account to be connected again)
 	// in a thread a person just answered.
@@ -2972,6 +3002,16 @@ type Querier interface {
 	// card becomes the default.
 	UpsertSavedCard(ctx context.Context, arg UpsertSavedCardParams) (SavedCard, error)
 	UpsertSetting(ctx context.Context, arg UpsertSettingParams) error
+	// The common store model (migration 00231, docs/COMMERCE.md). The lookups
+	// read stores whose extension is installed, active and allows the AI.
+	UpsertStore(ctx context.Context, arg UpsertStoreParams) (Store, error)
+	// The customer stays the person of their first phone number: an order sent
+	// to somebody else's number does not hand their other orders to them.
+	UpsertStoreCustomer(ctx context.Context, arg UpsertStoreCustomerParams) (uuid.UUID, error)
+	// No row when the stored version is newer or its person was erased.
+	UpsertStoreOrder(ctx context.Context, arg UpsertStoreOrderParams) (uuid.UUID, error)
+	// No row when the stored version is newer (webhooks arrive in any order).
+	UpsertStoreProduct(ctx context.Context, arg UpsertStoreProductParams) (uuid.UUID, error)
 	// Tags are matched without regard to case and accents (fold_text); the
 	// first spelling wins, one that differs in case only before the others.
 	UpsertTag(ctx context.Context, arg UpsertTagParams) (Tag, error)

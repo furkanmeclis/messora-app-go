@@ -823,7 +823,7 @@ export interface paths {
         put?: never;
         /**
          * The recipients table (filters, sorting, pages, total)
-         * @description Statuses are combined with OR (sent, delivered, read, failed, pending, unknown, blocked, cancelled, rejected, replied, positive, negative, neutral, opted_out and every unreached class); the other filters with AND. Offset paging (`offset`, `limit` up to 200, default 50) with the matching total in meta.total; `sort` is created (default, newest first), name, phone, sent_at, delivered_at, read_at, replied_at or cost, a leading - sorting descending. An unknown status or sort key answers 422.
+         * @description Statuses are combined with OR (sent, delivered, read, failed, pending, unknown, blocked, cancelled, rejected, replied, read_no_reply (read, but no answer and no opt-out), positive, negative, neutral, opted_out and every unreached class); the other filters with AND. Offset paging (`offset`, `limit` up to 200, default 50) with the matching total in meta.total; `sort` is created (default, newest first), name, phone, sent_at, delivered_at, read_at, replied_at or cost, a leading - sorting descending. An unknown status or sort key answers 422.
          */
         post: operations["searchCampaignRecipients"];
         delete?: never;
@@ -1613,7 +1613,7 @@ export interface paths {
         };
         /**
          * Conversations visible to the caller, most recent activity first
-         * @description Conversations the caller may see, most recent activity first. Filter by status, assignee (`me`, `unassigned` or a user ID), unread, phone number, contact, service window or a contact search. Paged with `cursor`.
+         * @description Conversations the caller may see, most recent activity first. Filter by status, assignee (`me`, `unassigned` or a user ID), unread, phone number, contact, service window or a contact search. A thread that only holds campaign messages is listed once the customer answers; `q`, `contact_id` and `window: closed` find it before that. Paged with `cursor`.
          */
         get: operations["listConversations"];
         put?: never;
@@ -5086,6 +5086,23 @@ export interface components {
             on_request: boolean;
             on_unauthorized_action: boolean;
         };
+        /** @description One lookup of an AI turn, without its arguments and answer. */
+        AILookupUse: {
+            /**
+             * Format: int64
+             * @description How many things were found.
+             */
+            count: number;
+            /** @description The group it belongs to, e.g. store. */
+            group: string;
+            /**
+             * @description refused: the customer may not have the data; invalid: the AI called the tool wrongly.
+             * @enum {string}
+             */
+            status: "found" | "not_found" | "refused" | "failed" | "invalid";
+            /** @description The tool, e.g. find_orders. */
+            tool: string;
+        };
         AIProfile: {
             /** @description Action kinds (create_contact, update_contact_fields, add_tag, assign_conversation, add_internal_note) and automations as automation:<id>. */
             allowed_actions: string[];
@@ -5097,6 +5114,8 @@ export interface components {
             handoff: components["schemas"]["AIHandoff"];
             /** Format: uuid */
             id: string;
+            /** @description What the AI may look up while it answers: store (orders and products of the connected stores). */
+            lookups: string[];
             /**
              * @deprecated
              * @description Always null (kept for the released mobile app).
@@ -5127,6 +5146,8 @@ export interface components {
             data_collection?: components["schemas"]["AIDataCollection"];
             disclosure_mode?: components["schemas"]["AIDisclosureMode"];
             handoff?: components["schemas"]["AIHandoff"];
+            /** @description What the AI may look up while it answers, e.g. store. An update without it keeps the stored value. */
+            lookups?: string[];
             /**
              * @deprecated
              * @description Only null: a workspace does not choose an AI model (422).
@@ -5201,6 +5222,8 @@ export interface components {
             instructions: string;
             /** Format: int64 */
             latency_ms: number;
+            /** @description What the AI looked up. The test console answers with sample data. */
+            lookups: components["schemas"]["AILookupUse"][];
             reply: components["schemas"]["AIReply"] | null;
             /** @description The raw answer. */
             text: string;
@@ -8335,6 +8358,7 @@ export interface components {
          *       },
          *       "status": "open",
          *       "unread_count": 2,
+         *       "waiting_since": "2026-11-25T08:41:00Z",
          *       "window_expires_at": "2026-11-26T08:41:00Z",
          *       "window_open": true
          *     }
@@ -8394,6 +8418,11 @@ export interface components {
             status: "open" | "closed";
             /** Format: int32 */
             unread_count: number;
+            /**
+             * Format: date-time
+             * @description When the customer's first unanswered message came in; null when the last message is ours or the conversation is closed.
+             */
+            waiting_since?: string | null;
             /** Format: date-time */
             window_expires_at: string | null;
             /** @description Free-form messages can be sent now. */
@@ -8436,7 +8465,7 @@ export interface components {
             kind: components["schemas"]["ConversationActivityKind"];
         };
         /** @enum {string} */
-        ConversationActivityKind: "handed_to_ai" | "handed_to_human" | "ai_mode_changed" | "assignee_changed" | "closed" | "reopened" | "note_added" | "ai_action" | "ai_reply_sent" | "ai_draft_created" | "ai_draft_decided" | "ai_error" | "escalation" | "handoff_accepted" | "automation_started" | "automation_completed" | "automation_failed" | "message_sent" | "message_failed" | "contact_ai_disabled" | "contact_ai_enabled" | "profile_completed" | "transferred" | "ai_profile_changed" | "automation_refused";
+        ConversationActivityKind: "handed_to_ai" | "handed_to_human" | "ai_mode_changed" | "assignee_changed" | "closed" | "reopened" | "note_added" | "ai_action" | "ai_reply_sent" | "ai_draft_created" | "ai_draft_decided" | "ai_error" | "escalation" | "handoff_accepted" | "automation_started" | "automation_completed" | "automation_failed" | "message_sent" | "message_failed" | "contact_ai_disabled" | "contact_ai_enabled" | "profile_completed" | "transferred" | "ai_profile_changed" | "automation_refused" | "ai_lookup";
         ConversationActivityListResponse: {
             data: components["schemas"]["ConversationActivity"][];
             meta: components["schemas"]["Meta"];
@@ -11756,9 +11785,9 @@ export interface components {
         OpsPulse: {
             /** @description Conversations the AI answered in the period with no reply by a person and no handoff raised in it. Only when the workspace has AI switched on; with conversations.read_all. */
             ai_only?: components["schemas"]["OpsMetric"];
-            /** @description Share of campaign messages sent in the period that were read, in basis points (0–10000). Left out, with campaign_sent, when no campaign message was sent in either period. With campaigns.read. */
+            /** @description Share of the delivered campaign messages of the period that were read, in basis points (0–10000). Left out, with campaign_sent, when no campaign message was sent in either period. With campaigns.read. */
             campaign_read_rate?: components["schemas"]["OpsMetric"];
-            /** @description Campaign messages sent in the period (the base of the read rate). With campaigns.read. */
+            /** @description Campaign messages sent in the period . With campaigns.read. */
             campaign_sent?: components["schemas"]["OpsMetric"];
             /** @description Conversations closed in the period. With conversations.read_all. */
             closed?: components["schemas"]["OpsMetric"];
@@ -17545,6 +17574,8 @@ export interface operations {
                 assignee?: string;
                 /** @description Only conversations with unread customer messages. */
                 unread?: boolean;
+                /** @description Only open conversations waiting for an answer (the last message is the customer's), the longest wait first instead of the most recent activity. */
+                waiting?: boolean;
                 phone_number_id?: string;
                 /** @description Only the conversations with this contact. */
                 contact_id?: string;
