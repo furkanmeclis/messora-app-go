@@ -37,7 +37,11 @@ WHERE id = @id
 RETURNING *;
 
 -- name: RunningSLAClocks :many
-SELECT * FROM sla_clocks WHERE state = 'running' ORDER BY due_at NULLS LAST LIMIT 1000;
+-- Not of a conversation or ticket that was deleted, or is in the trash.
+SELECT k.* FROM sla_clocks k WHERE k.state = 'running'
+  AND (EXISTS (SELECT 1 FROM conversations c WHERE k.subject_kind = 'conversation' AND c.id = k.subject_id)
+    OR EXISTS (SELECT 1 FROM tickets t WHERE k.subject_kind = 'ticket' AND t.id = k.subject_id))
+ORDER BY k.due_at NULLS LAST LIMIT 1000;
 
 -- name: ConversationClocksToPause :many
 -- Running clocks of conversations that are closed now, with when they

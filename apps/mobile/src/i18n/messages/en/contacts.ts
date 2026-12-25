@@ -68,7 +68,7 @@ const contacts = {
     deleteConfirm: 'Delete {name}?',
     addressBook: 'In the phone’s address book: {name}',
     deleteBody:
-        'The contact, its notes and custom fields are removed. Conversations stay.',
+        'The contact moves to the trash with its conversations, messages and notes. You can restore it in the web panel for 30 days.',
     deleted: '{name} deleted',
     created_toast: '{name} added',
     saved: 'Contact saved',

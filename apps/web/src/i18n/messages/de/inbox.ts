@@ -1,6 +1,41 @@
 import type { Messages } from '../en';
 
 const inbox: Messages['inbox'] = {
+    noReply: {
+        set: 'Keine Antwort nötig',
+        setHint: 'Verlässt die Warteliste, bis der Kunde wieder schreibt',
+        setFor: '{name}: keine Antwort nötig',
+        undo: 'Doch Antwort nötig',
+        done: 'Die Unterhaltung ist nicht mehr in der Warteliste.',
+        undone: 'Die Unterhaltung wartet wieder auf eine Antwort.',
+    },
+    team: {
+        button: 'Auslastung des Teams',
+        title: 'Auslastung des Teams',
+        hint: 'Sehen Sie, wie viel jede Person offen hat. Übergeben Sie bei Urlaub oder Krankheit alle offenen Unterhaltungen einer Person auf einmal.',
+        open: '{count} offene Unterhaltung|{count} offene Unterhaltungen',
+        overdue: '{count} überfällig',
+        tickets: '{count} offenes Ticket|{count} offene Tickets',
+        inactive: 'Nicht mehr aktiv',
+        empty: 'Niemand vorhanden.',
+        show: '{name}: Unterhaltungen anzeigen',
+        handOver: 'Übergeben',
+        handOverOf: '{name}: offene Unterhaltungen übergeben',
+        dialogTitle: 'Offene Unterhaltungen von {name} übergeben',
+        dialogBody:
+            '{count} offene Unterhaltung wird übergeben. Geschlossene und Tickets bleiben, wie sie sind. Der Vorgang steht im Audit-Protokoll.|{count} offene Unterhaltungen werden übergeben. Geschlossene und Tickets bleiben, wie sie sind. Der Vorgang steht im Audit-Protokoll.',
+        to: 'Übergeben an',
+        toUser: 'Eine Person',
+        toDepartment: 'Eine Abteilung',
+        toPool: 'Zurück in den Pool',
+        toPoolHint: 'Niemand ist zuständig; jeder im Team kann sie übernehmen.',
+        person: 'Person',
+        department: 'Abteilung',
+        choose: 'Auswählen',
+        confirm:
+            '{count} Unterhaltung übergeben|{count} Unterhaltungen übergeben',
+        done: '{count} Unterhaltung übergeben.|{count} Unterhaltungen übergeben.',
+    },
     title: 'Posteingang',
     descriptionAll: 'Alle Unterhaltungen mit Ihren Kunden.',
     descriptionOwn: 'Unterhaltungen, die Ihnen oder niemandem zugewiesen sind.',
@@ -27,6 +62,9 @@ const inbox: Messages['inbox'] = {
             'Vorlagen mit Einmalcodes können nur an eine Telefonnummer gesendet werden, und diese Person verbirgt ihre. Verwenden Sie eine andere Art von Vorlage.',
     },
     filters: {
+        overdue: 'Überfällig',
+        overdueHint:
+            'Offene Unterhaltungen, in denen der Kunde länger als vorgesehen wartet',
         searchLabel: 'Unterhaltungen suchen',
         searchPlaceholder: 'Name oder Telefonnummer',
         status: 'Status',
@@ -55,6 +93,8 @@ const inbox: Messages['inbox'] = {
         anyDepartment: 'Alle Abteilungen',
     },
     list: {
+        nothingOverdue: 'Nichts ist überfällig',
+        overdue: 'Überfällig',
         empty: 'Keine Unterhaltungen',
         emptyHint: 'Nachrichten Ihrer Kunden erscheinen hier.',
         unread: '{count} ungelesen',
@@ -349,6 +389,8 @@ const inbox: Messages['inbox'] = {
                 'Wenn aus, antwortet die KI diesem Kontakt nie und erstellt keine Entwürfe.',
         },
         activity: {
+            no_reply_needed: 'Als „keine Antwort nötig“ markiert.',
+            reply_needed: 'Wieder als wartend auf Antwort markiert.',
             handed_to_ai:
                 'Die Unterhaltung wurde an den KI-Assistenten übergeben.',
             handed_to_ai_profile:

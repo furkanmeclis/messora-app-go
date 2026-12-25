@@ -51,6 +51,10 @@ func (s *Service) ApplyUserPreference(ctx context.Context, e UserPreferenceEvent
 		return nil
 	}
 	return s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+		// Somebody in the trash keeps their choice, too (and stays there).
+		if err := q.ShowTrash(ctx, true); err != nil {
+			return err
+		}
 		var latest db.MetaUserPreference
 		var err error
 		if e.PhoneE164 != "" {

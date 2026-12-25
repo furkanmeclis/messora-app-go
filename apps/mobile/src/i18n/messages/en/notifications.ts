@@ -95,6 +95,10 @@ const notifications = {
         approval_decided: 'My approval request is decided',
         ai_access_lost: 'The company loses AI access',
         classifier_unavailable: 'The external classifier stops answering',
+        conversation_waiting: 'My customer has waited too long',
+        conversation_unassigned: 'Nobody has taken a conversation',
+        conversation_bulk_handover:
+            'A colleague’s conversations are handed over to me',
         conversation_transferred_in:
             'A conversation is transferred to my department or to me',
         ticket_assigned: 'A ticket is assigned to me',

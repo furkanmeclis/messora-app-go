@@ -93,34 +93,51 @@ func tableEntity(name, table string) entity {
 	return entity{name: name, query: "SELECT to_jsonb(t) FROM " + table + " t ORDER BY 1"}
 }
 
+// contactEntity exports the rows of table that are not about a contact in the
+// trash. Contacts, conversations and tickets in the trash hide themselves
+// (row-level security); tables that name one have to be asked.
+func contactEntity(name, table string) entity {
+	return entity{name: name, query: "SELECT to_jsonb(t) FROM " + table +
+		" t WHERE t.contact_id IS NULL OR t.contact_id NOT IN (SELECT trashed_contacts()) ORDER BY 1"}
+}
+
+// childEntity exports the rows of table whose parent is exported.
+func childEntity(table, column, parent string) entity {
+	return entity{name: table, query: "SELECT to_jsonb(t) FROM " + table + " t WHERE t." + column + " IN (SELECT id FROM " + parent + ") ORDER BY 1"}
+}
+
+// liveMedia: a file of a message t that no contact in the trash wrote or got.
+const liveMedia = `(t.message_id IS NULL OR t.message_id NOT IN (
+	SELECT m.id FROM messages m WHERE m.contact_id IN (SELECT trashed_contacts())))`
+
 // entities are the exported data sets. Secrets (password hashes, tokens,
 // sealed keys) are removed from every row by sanitize.
 var entities = []entity{
 	tableEntity("contacts", "contacts"),
 	tableEntity("tags", "tags"),
-	tableEntity("contact_tags", "contact_tags"),
+	contactEntity("contact_tags", "contact_tags"),
 	tableEntity("contact_groups", "contact_groups"),
-	tableEntity("contact_group_members", "contact_group_members"),
-	tableEntity("contact_notes", "contact_notes"),
-	tableEntity("contact_identities", "contact_identities"),
-	tableEntity("contact_referrals", "contact_referrals"),
-	tableEntity("consent_events", "consent_events"),
+	contactEntity("contact_group_members", "contact_group_members"),
+	contactEntity("contact_notes", "contact_notes"),
+	contactEntity("contact_identities", "contact_identities"),
+	contactEntity("contact_referrals", "contact_referrals"),
+	contactEntity("consent_events", "consent_events"),
 	tableEntity("segments", "segments"),
 	tableEntity("conversations", "conversations"),
-	tableEntity("conversation_notes", "conversation_notes"),
-	tableEntity("conversation_events", "conversation_events"),
-	tableEntity("conversation_handoffs", "conversation_handoffs"),
-	tableEntity("messages", "messages"),
-	tableEntity("media_files", "media_files"),
+	childEntity("conversation_notes", "conversation_id", "conversations"),
+	childEntity("conversation_events", "conversation_id", "conversations"),
+	childEntity("conversation_handoffs", "conversation_id", "conversations"),
+	contactEntity("messages", "messages"),
+	{name: "media_files", query: "SELECT to_jsonb(t) FROM media_files t WHERE " + liveMedia + " ORDER BY 1"},
 	tableEntity("library_assets", "media_assets"),
 	tableEntity("campaigns", "campaigns"),
-	tableEntity("campaign_recipients", "campaign_recipients"),
+	contactEntity("campaign_recipients", "campaign_recipients"),
 	tableEntity("campaign_events", "campaign_events"),
 	tableEntity("templates", "message_templates"),
 	tableEntity("template_drafts", "template_drafts"),
 	tableEntity("quick_replies", "quick_replies"),
 	tableEntity("automations", "automations"),
-	tableEntity("automation_runs", "automation_runs").hiding(hideRunError),
+	contactEntity("automation_runs", "automation_runs").hiding(hideRunError),
 	tableEntity("offers", "offers"),
 	tableEntity("stores", "stores"),
 	tableEntity("store_customers", "store_customers"),
@@ -333,8 +350,23 @@ var utf8BOM = []byte{0xef, 0xbb, 0xbf}
 // out of the next export).
 const exportPrefix = "dataexports"
 
-// copyFiles adds every stored object of the company under dir.
-func copyFiles(ctx context.Context, w *zipWriter, st storage.Store, dir string, tenantID string) (int, error) {
+// trashedFiles are the stored files of messages with contacts in the trash.
+func trashedFiles(ctx context.Context, tx pgx.Tx) (map[string]bool, error) {
+	rows, err := tx.Query(ctx, "SELECT t.storage_key FROM media_files t WHERE t.storage_key IS NOT NULL AND NOT "+liveMedia)
+	if err != nil {
+		return nil, err
+	}
+	keys, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	out := make(map[string]bool, len(keys))
+	for _, k := range keys {
+		out[k] = true
+	}
+	return out, err
+}
+
+// copyFiles adds every stored object of the company under dir, except
+// hidden ones.
+func copyFiles(ctx context.Context, w *zipWriter, st storage.Store, dir string, tenantID string, hidden map[string]bool) (int, error) {
 	if st == nil {
 		return 0, nil
 	}
@@ -342,7 +374,7 @@ func copyFiles(ctx context.Context, w *zipWriter, st storage.Store, dir string, 
 	skip := prefix + exportPrefix + "/"
 	n := 0
 	err := storage.List(ctx, st, prefix, func(in storage.Info) error {
-		if strings.HasPrefix(in.Key, skip) {
+		if strings.HasPrefix(in.Key, skip) || hidden[in.Key] {
 			return nil
 		}
 		body, _, err := st.Get(ctx, in.Key)
@@ -417,13 +449,17 @@ func (s *Service) buildExport(ctx context.Context, r db.DataRequest, password st
 		}
 		counts[e.name] = n
 	}
+	hidden, err := trashedFiles(ctx, tx)
 	_ = tx.Rollback(ctx)
+	if err != nil {
+		return "", 0, err
+	}
 	tid := r.TenantID.String()
-	private, err := copyFiles(ctx, w, s.o.Private, "files/private", tid)
+	private, err := copyFiles(ctx, w, s.o.Private, "files/private", tid, hidden)
 	if err != nil {
 		return "", 0, fmt.Errorf("files: %w", err)
 	}
-	public, err := copyFiles(ctx, w, s.o.Public, "files/public", tid)
+	public, err := copyFiles(ctx, w, s.o.Public, "files/public", tid, nil)
 	if err != nil {
 		return "", 0, fmt.Errorf("public files: %w", err)
 	}

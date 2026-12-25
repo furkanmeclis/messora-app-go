@@ -183,6 +183,28 @@ export async function saveTemplateDefaultsAction(
 }
 
 /** Replaces the workspace quiet hours (campaign and automation sends wait). */
+/** After how long the team hears of a customer who waits. */
+export async function saveWaitingAlertsAction(
+    input: Schemas['WaitingAlerts'],
+): Promise<ActionResult<Schemas['WaitingAlerts']>> {
+    const t = await getT();
+    const res = await runAction(
+        async () =>
+            (
+                await api<Schemas['WaitingAlerts']>(
+                    '/settings/waiting-alerts',
+                    {
+                        method: 'PUT',
+                        body: input,
+                    },
+                )
+            ).data,
+        t('common.saved'),
+    );
+    if (res.ok) revalidatePath('/settings/notifications');
+    return res;
+}
+
 export async function saveQuietHoursAction(
     input: Schemas['QuietHoursSettings'],
 ): Promise<ActionResult<Schemas['QuietHours']>> {

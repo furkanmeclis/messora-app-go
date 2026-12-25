@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-150 operations.
+154 operations.
 
 ## Messaging
 
@@ -65,6 +65,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | GET | `/conversations/{conversationId}/media/{mediaId}` | Download a stored media file of a message in the conversation | `conversations.read`, `conversations.read_all` | 300/min per key |
 | GET | `/conversations/{conversationId}/messages` | Message history, newest first | `conversations.read`, `conversations.read_all` | 300/min per key |
 | POST | `/conversations/{conversationId}/messages` | Send a message in the conversation | `conversations.reply` | 300/min per key |
+| PUT | `/conversations/{conversationId}/no-reply-needed` | Mark that the customer needs no answer, or take it back | `conversations.reply` | 300/min per key |
 | GET | `/conversations/{conversationId}/notes` | Internal notes, newest first (last 100) | `conversations.read`, `conversations.read_all` | 300/min per key |
 | POST | `/conversations/{conversationId}/notes` | Add an internal note | `conversations.reply` | 300/min per key |
 | POST | `/conversations/{conversationId}/reopen` | Reopen a closed conversation | `conversations.assign` | 300/min per key |
@@ -81,9 +82,12 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | POST | `/contacts` | Add a contact | `contacts.create` | 300/min per key |
 | GET | `/contacts/attribute-keys` | Custom attribute keys in use (for {{attr:key}} placeholders) | `contacts.read` | 300/min per key |
 | POST | `/contacts/bulk` | Apply one action to many contacts | `contacts.update` | 300/min per key |
+| GET | `/contacts/trash` | Deleted contacts that can be restored | `contacts.delete` | 300/min per key |
+| POST | `/contacts/trash/erase` | Delete contacts in the trash for good | `contacts.delete` | 300/min per key |
+| POST | `/contacts/trash/restore` | Restore deleted contacts | `contacts.delete` | 300/min per key |
 | GET | `/contacts/{contactId}` | A contact with tags and groups | `contacts.read` | 300/min per key |
 | PATCH | `/contacts/{contactId}` | Edit a contact; an empty string clears an optional field | `contacts.update` | 300/min per key |
-| DELETE | `/contacts/{contactId}` | Delete a contact and its message history | `contacts.delete` | 300/min per key |
+| DELETE | `/contacts/{contactId}` | Delete a contact | `contacts.delete` | 300/min per key |
 | PUT | `/contacts/{contactId}/ai` | Allow or disable the AI for a contact | `contacts.update` | 300/min per key |
 | POST | `/contacts/{contactId}/consent` | Change a contact's consent | `contacts.update` | 300/min per key |
 | GET | `/contacts/{contactId}/consent-events` | The contact's consent history, newest first (at most 100) | `contacts.read` | 300/min per key |

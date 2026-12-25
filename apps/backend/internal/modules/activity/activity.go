@@ -55,6 +55,10 @@ const (
 	// AILookup: the AI looked something up for its answer (tool, status
 	// and count, never the data).
 	AILookup = "ai_lookup"
+	// NoReplyNeeded: the customer's last message needs no answer;
+	// ReplyNeeded: that was taken back.
+	NoReplyNeeded = "no_reply_needed"
+	ReplyNeeded   = "reply_needed"
 )
 
 // Actor types.

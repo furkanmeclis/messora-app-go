@@ -9,6 +9,8 @@ import type { Schemas } from './types';
 export type ConsentStatus = Schemas['ConsentStatus'];
 export type ConsentCategory = 'marketing' | 'service';
 export type PreflightReason = Schemas['PreflightReason']['reason'];
+/** Also a contact deleted while the message waited. */
+export type SkipReason = PreflightReason | 'contact_deleted';
 
 export const CONSENT_STATUSES: ConsentStatus[] = [
     'opted_in',
@@ -21,7 +23,8 @@ export const CONSENT_STATUSES: ConsentStatus[] = [
 export const CONSENT_CATEGORIES: ConsentCategory[] = ['marketing', 'service'];
 
 /** Why consent keeps a message from a contact (campaign skip reasons too). */
-export const CONSENT_REASONS: PreflightReason[] = [
+export const CONSENT_REASONS: SkipReason[] = [
+    'contact_deleted',
     'opted_out',
     'meta_marketing_stopped',
     'undeliverable',
@@ -41,8 +44,8 @@ export function isConsentStatus(v: unknown): v is ConsentStatus {
     return CONSENT_STATUSES.includes(v as ConsentStatus);
 }
 
-export function isConsentReason(v: unknown): v is PreflightReason {
-    return CONSENT_REASONS.includes(v as PreflightReason);
+export function isConsentReason(v: unknown): v is SkipReason {
+    return CONSENT_REASONS.includes(v as SkipReason);
 }
 
 /**

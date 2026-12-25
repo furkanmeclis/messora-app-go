@@ -380,7 +380,7 @@ func TestInboxReplyRules(t *testing.T) {
 	key := r.data()["secret"].(string)
 	h.expect(h.do(call{method: "POST", path: "/api/v1/conversations/" + id + "/messages", token: key, noBFF: true, body: text}), 403, "FORBIDDEN")
 	// What an API key or an automation sent has no author, whoever set it up.
-	r = h.do(call{method: "POST", path: "/api/v1/api-keys", token: owner, body: map[string]any{"name": "bot", "scopes": []string{"conversations.read", "conversations.reply"}}})
+	r = h.do(call{method: "POST", path: "/api/v1/api-keys", token: owner, body: map[string]any{"name": "bot", "scopes": []string{"conversations.read_all", "conversations.reply"}}})
 	h.expect(r, 201, "")
 	h.expect(h.do(call{method: "POST", path: "/api/v1/conversations/" + id + "/messages", token: r.data()["secret"].(string), noBFF: true, body: text}), 202, "")
 	if _, err := h.pool.Exec(h.ctx(), "UPDATE messages SET source = 'automation', sent_by = NULL WHERE id = $1", msgID); err != nil {
@@ -394,7 +394,10 @@ func TestInboxReplyRules(t *testing.T) {
 			t.Fatalf("author of %v", m)
 		}
 	}
-	// An API key with conversations.read sees unassigned conversations.
+	// An API key with conversations.read sees unassigned conversations; this
+	// one is the agent's since they replied.
+	h.expect(h.do(call{method: "GET", path: "/api/v1/conversations/" + id, token: key, noBFF: true}), 404, "NOT_FOUND")
+	h.expect(h.do(call{method: "PUT", path: "/api/v1/conversations/" + id + "/assignment", token: owner, body: map[string]any{"assignee_id": nil}}), 200, "")
 	h.expect(h.do(call{method: "GET", path: "/api/v1/conversations/" + id, token: key, noBFF: true}), 200, "")
 }
 
@@ -446,7 +449,7 @@ func TestInboxCloseAndReopen(t *testing.T) {
 		m := e.(map[string]any)
 		kinds = append(kinds, m["kind"].(string)+"/"+m["actor_type"].(string))
 	}
-	want := []string{"reopened/user", "closed/user", "reopened/system", "closed/user"}
+	want := []string{"reopened/user", "assigned/user", "closed/user", "reopened/system", "closed/user"}
 	if !slices.Equal(kinds, want) {
 		t.Fatalf("history %v, want %v", kinds, want)
 	}

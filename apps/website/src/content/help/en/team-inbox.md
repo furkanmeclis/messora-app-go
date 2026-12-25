@@ -4,10 +4,12 @@ seoTitle: "Using the team inbox"
 description: "Assign and close conversations in the Messora inbox, mention teammates with @ in internal notes, and send templates outside the 24-hour window."
 category: "inbox"
 order: 1
-updated: 2026-12-24
+updated: 2026-12-25
 faq:
   - q: "Which conversations do agents see?"
     a: "Users with the agent role see only conversations assigned to them or to nobody. Owners, admins and managers see every conversation."
+  - q: "Who is responsible for a conversation nobody has taken?"
+    a: "Whoever replies first. The conversation is assigned to them automatically; one that already has somebody stays with that person. Replies by the AI, automations and API keys assign nobody."
   - q: "What happens when a customer writes to a closed conversation?"
     a: "The customer's new message reopens the conversation automatically and the change is written to its history. Messages you send never reopen a closed conversation."
   - q: "How do I write to a customer after 24 hours?"
@@ -27,6 +29,7 @@ The list on the left shows the most recently active conversations first. Search 
 | **Status** | **Open**, **Closed**, **All** |
 | **Assignee** | **Everyone**, **Mine**, **Unassigned**; also one colleague if you see every conversation |
 | **Waiting for a reply** | Open conversations where the customer wrote last, longest wait first |
+| **Overdue** | Open conversations where the customer has waited longer than your workspace allows |
 | **Unread** | Only conversations with unread messages |
 | **AI** | Conversations **With AI** or **Waiting for a person** (if you use AI agents) |
 
@@ -36,13 +39,33 @@ If [departments](/en/help/departments) are on in your workspace, your department
 
 ## Assignment and status
 
-**Take it** gives you a conversation nobody has yet. The list at the top of a conversation hands it to a teammate and shows how many open conversations each has; **Unassigned** removes the assignment. The assignee is notified.
+Whoever replies in a conversation nobody has becomes responsible for it. A conversation that already has somebody stays with them, even when a colleague helps out with a reply. **Take it** gives you a conversation before you reply. The list at the top of a conversation hands it to a teammate and shows how many open conversations each has; **Unassigned** removes the assignment. The assignee is notified.
 
 - **Close:** close the conversation when it is done. Closed conversations appear under the **Closed** filter.
 - **Reopen:** reopens a closed conversation by hand.
 - When a customer writes to a closed conversation, it reopens by itself.
 
 Every assignment, close and reopen is written to the conversation's **History** and to the audit log. When an agent hands a conversation over, it leaves their own list.
+
+### No reply needed
+
+Not every message needs an answer, a "thank you" for example. **No reply needed** takes the conversation out of the waiting list until the customer writes again; it stays open. The button is at the top of the conversation and beside waiting conversations in the list; the key is `W`. **Reply needed after all** takes it back.
+
+### Overdue conversations
+
+A conversation is marked **Overdue** when the customer has waited longer than the time under **Settings → Notification defaults → Waiting customers** (30 minutes to begin with). Where a department has response targets (SLA), its target counts instead. The team can also be notified: see [Notifications](/en/help/notifications).
+
+### Team workload and handing over everything
+
+The people button above the list opens the **Team workload**: how many open conversations and tickets each person has, and how many are overdue. Click a name to see that person's conversations.
+
+When somebody is on holiday or ill, hand over all their open conversations at once:
+
+1. Click **Hand over** beside the person.
+2. Choose where they go: to a person, to a department (if you use departments) or back to the pool, where nobody is responsible.
+3. Check the number and confirm.
+
+Closed conversations and tickets stay as they are. The new owner gets one notification, and the step is written to the audit log. You can always hand over your own conversations; handing over somebody else's needs the permission to see every conversation.
 
 ## Replying
 

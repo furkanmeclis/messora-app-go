@@ -1,6 +1,41 @@
 import type { Messages } from '../en';
 
 const inbox: Messages['inbox'] = {
+    noReply: {
+        set: 'Yanıt gerekmiyor',
+        setHint:
+            'Müşteri yeniden yazana kadar yanıt bekleyenler listesinden çıkar',
+        setFor: '{name}: yanıt gerekmiyor',
+        undo: 'Yanıt gerekiyor',
+        done: 'Konuşma yanıt bekleyenler listesinden çıkarıldı.',
+        undone: 'Konuşma yeniden yanıt bekliyor.',
+    },
+    team: {
+        button: 'Ekibin iş yükü',
+        title: 'Ekibin iş yükü',
+        hint: 'Kimde kaç açık iş olduğunu görün. İzin veya hastalık durumunda bir kişinin açık konuşmalarını tek seferde devredin.',
+        open: '{count} açık konuşma',
+        overdue: '{count} geciken',
+        tickets: '{count} açık talep',
+        inactive: 'Artık etkin değil',
+        empty: 'Listelenecek kimse yok.',
+        show: '{name}: konuşmaları göster',
+        handOver: 'Devret',
+        handOverOf: '{name}: açık konuşmaları devret',
+        dialogTitle: '{name}: açık konuşmaları devret',
+        dialogBody:
+            '{count} açık konuşma devredilir. Kapalı konuşmalar ve talepler olduğu gibi kalır. İşlem denetim kaydına yazılır.',
+        to: 'Kime devredilsin?',
+        toUser: 'Bir kişiye',
+        toDepartment: 'Bir departmana',
+        toPool: 'Havuza geri',
+        toPoolHint: 'Kimseye atanmaz; ekipten isteyen üstlenir.',
+        person: 'Kişi',
+        department: 'Departman',
+        choose: 'Seçin',
+        confirm: '{count} konuşmayı devret',
+        done: '{count} konuşma devredildi.',
+    },
     title: 'Gelen kutusu',
     descriptionAll: 'Müşterilerinizle tüm konuşmalar.',
     descriptionOwn: 'Size atanmış ya da kimseye atanmamış konuşmalar.',
@@ -27,6 +62,9 @@ const inbox: Messages['inbox'] = {
             'Tek kullanımlık kod şablonları yalnızca telefon numarasına gönderilebilir; bu kişi numarasını gizliyor. Başka türde bir şablon kullanın.',
     },
     filters: {
+        overdue: 'Geciken',
+        overdueHint:
+            'Müşterinin belirlenen süreden uzun beklediği açık konuşmalar',
         searchLabel: 'Konuşmalarda ara',
         searchPlaceholder: 'Ad veya telefon',
         status: 'Durum',
@@ -55,6 +93,8 @@ const inbox: Messages['inbox'] = {
         anyDepartment: 'Tüm departmanlar',
     },
     list: {
+        nothingOverdue: 'Geciken konuşma yok',
+        overdue: 'Gecikti',
         empty: 'Konuşma yok',
         emptyHint: 'Müşterilerinizden gelen mesajlar burada görünür.',
         unread: '{count} okunmamış',
@@ -346,6 +386,8 @@ const inbox: Messages['inbox'] = {
                 'Kapalıyken AI bu kişiye hiç yanıt vermez ve öneri yazmaz.',
         },
         activity: {
+            no_reply_needed: 'Yanıt gerekmiyor olarak işaretlendi.',
+            reply_needed: 'Yeniden yanıt bekliyor olarak işaretlendi.',
             handed_to_ai: 'Konuşma AI asistanına devredildi.',
             handed_to_ai_profile:
                 'Konuşma AI asistanına devredildi ({name} profili).',

@@ -6,17 +6,6 @@ import { useId, useState, useTransition } from 'react';
 import { Hand, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { TextField } from '@/components/forms';
 import { notify } from '@/components/notify';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -77,6 +66,7 @@ import {
     updateContactAction,
     type NumberOwner,
 } from '../actions';
+import { DeleteContactsDialog } from '../delete-contacts-dialog';
 import {
     contactChanged,
     contactValues,
@@ -1163,38 +1153,30 @@ export function DeleteContactButton({
     const t = useT();
     const router = useRouter();
     const [pending, startTransition] = useTransition();
+    const [open, setOpen] = useState(false);
     return (
-        <AlertDialog>
-            <AlertDialogTrigger asChild>
-                <Button variant="destructive" disabled={pending}>
-                    <Trash2 /> {t('common.delete')}
-                </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>
-                        {t('contacts.detail.deleteTitle', { name })}
-                    </AlertDialogTitle>
-                    <AlertDialogDescription>
-                        {t('contacts.detail.deleteBody')}
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-                    <AlertDialogAction
-                        variant="destructive"
-                        onClick={() =>
-                            startTransition(async () => {
-                                if (notify(await deleteContactAction(id))) {
-                                    router.push('/contacts');
-                                }
-                            })
-                        }
-                    >
-                        {t('contacts.detail.deleteConfirm')}
-                    </AlertDialogAction>
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
+        <>
+            <Button
+                variant="destructive"
+                disabled={pending}
+                onClick={() => setOpen(true)}
+            >
+                <Trash2 /> {t('common.delete')}
+            </Button>
+            {open && (
+                <DeleteContactsDialog
+                    title={t('contacts.detail.deleteTitle', { name })}
+                    description={t('contacts.detail.deleteBody')}
+                    confirm={t('contacts.detail.deleteConfirm')}
+                    onClose={() => setOpen(false)}
+                    onConfirm={(erase) =>
+                        startTransition(async () => {
+                            if (notify(await deleteContactAction(id, erase)))
+                                router.push('/contacts');
+                        })
+                    }
+                />
+            )}
+        </>
     );
 }

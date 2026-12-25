@@ -858,7 +858,7 @@ func (q *Queries) LockAIDraft(ctx context.Context, arg LockAIDraftParams) (Conve
 
 const lockConversation = `-- name: LockConversation :one
 
-SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since FROM conversations WHERE id = $1 FOR UPDATE
+SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for FROM conversations WHERE id = $1 FOR UPDATE
 `
 
 // ── Conversation ownership, AI loop, notes, handoffs, activity ─────────────
@@ -897,12 +897,17 @@ func (q *Queries) LockConversation(ctx context.Context, id uuid.UUID) (Conversat
 		&i.RoutingResumedAt,
 		&i.WindowWarnedAt,
 		&i.WaitingSince,
+		&i.TrashedAt,
+		&i.NoReplyAt,
+		&i.NoReplyFrom,
+		&i.WaitAlertedFor,
+		&i.PoolAlertedFor,
 	)
 	return i, err
 }
 
 const lockConversationsOfContact = `-- name: LockConversationsOfContact :many
-SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since FROM conversations WHERE contact_id = $1 ORDER BY id FOR UPDATE
+SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for FROM conversations WHERE contact_id = $1 ORDER BY id FOR UPDATE
 `
 
 func (q *Queries) LockConversationsOfContact(ctx context.Context, contactID uuid.UUID) ([]Conversation, error) {
@@ -946,6 +951,11 @@ func (q *Queries) LockConversationsOfContact(ctx context.Context, contactID uuid
 			&i.RoutingResumedAt,
 			&i.WindowWarnedAt,
 			&i.WaitingSince,
+			&i.TrashedAt,
+			&i.NoReplyAt,
+			&i.NoReplyFrom,
+			&i.WaitAlertedFor,
+			&i.PoolAlertedFor,
 		); err != nil {
 			return nil, err
 		}
@@ -967,7 +977,7 @@ func (q *Queries) MarkConversationAIDisclosed(ctx context.Context, id uuid.UUID)
 }
 
 const setContactAIDisabled = `-- name: SetContactAIDisabled :one
-UPDATE contacts SET ai_disabled = $1, updated_at = now() WHERE id = $2 RETURNING id, phone_e164, wa_id, name, profile_name, last_inbound_at, created_at, updated_at, email, var1, var2, var3, var4, var5, attributes, opted_out_at, opt_out_reason, source, automations_muted_until, marketing_consent, marketing_consent_at, marketing_consent_source, marketing_consent_reason, service_consent, service_consent_at, service_consent_source, service_consent_reason, meta_marketing_stopped_at, undeliverable_at, undeliverable_code, ai_disabled, contact_type, created_by_inbound_at, profile_status, profile_progress, tenant_id, address_book_name, address_book_at, counted, import_id
+UPDATE contacts SET ai_disabled = $1, updated_at = now() WHERE id = $2 RETURNING id, phone_e164, wa_id, name, profile_name, last_inbound_at, created_at, updated_at, email, var1, var2, var3, var4, var5, attributes, opted_out_at, opt_out_reason, source, automations_muted_until, marketing_consent, marketing_consent_at, marketing_consent_source, marketing_consent_reason, service_consent, service_consent_at, service_consent_source, service_consent_reason, meta_marketing_stopped_at, undeliverable_at, undeliverable_code, ai_disabled, contact_type, created_by_inbound_at, profile_status, profile_progress, tenant_id, address_book_name, address_book_at, counted, import_id, deleted_at, deleted_by
 `
 
 type SetContactAIDisabledParams struct {
@@ -1019,6 +1029,8 @@ func (q *Queries) SetContactAIDisabled(ctx context.Context, arg SetContactAIDisa
 		&i.AddressBookAt,
 		&i.Counted,
 		&i.ImportID,
+		&i.DeletedAt,
+		&i.DeletedBy,
 	)
 	return i, err
 }
@@ -1056,7 +1068,7 @@ func (q *Queries) SetConversationAIHandled(ctx context.Context, arg SetConversat
 const setConversationAIStatus = `-- name: SetConversationAIStatus :one
 UPDATE conversations SET ai_status = $1, ai_status_detail = $2, updated_at = now()
 WHERE id = $3
-RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since
+RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for
 `
 
 type SetConversationAIStatusParams struct {
@@ -1100,6 +1112,11 @@ func (q *Queries) SetConversationAIStatus(ctx context.Context, arg SetConversati
 		&i.RoutingResumedAt,
 		&i.WindowWarnedAt,
 		&i.WaitingSince,
+		&i.TrashedAt,
+		&i.NoReplyAt,
+		&i.NoReplyFrom,
+		&i.WaitAlertedFor,
+		&i.PoolAlertedFor,
 	)
 	return i, err
 }
@@ -1109,7 +1126,7 @@ UPDATE conversations SET owner_type = $1, ai_mode = $2,
     ai_profile_id = $3, ai_paused_reason = $4,
     pending_handoff_id = $5, ai_mode_set_at = now(), updated_at = now()
 WHERE id = $6
-RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since
+RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for
 `
 
 type SetConversationOwnershipParams struct {
@@ -1165,6 +1182,11 @@ func (q *Queries) SetConversationOwnership(ctx context.Context, arg SetConversat
 		&i.RoutingResumedAt,
 		&i.WindowWarnedAt,
 		&i.WaitingSince,
+		&i.TrashedAt,
+		&i.NoReplyAt,
+		&i.NoReplyFrom,
+		&i.WaitAlertedFor,
+		&i.PoolAlertedFor,
 	)
 	return i, err
 }

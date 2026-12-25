@@ -4,7 +4,7 @@ seoTitle: "WhatsApp customer tickets and follow-up | Messora"
 description: "Open a ticket from a customer conversation in Messora, set its priority and assignee, follow its status and write to the customer on WhatsApp from it."
 category: "inbox"
 order: 4
-updated: 2026-12-23
+updated: 2026-12-25
 howto:
   name: "How to open a customer ticket in Messora"
   steps:
@@ -53,6 +53,8 @@ Send a WhatsApp message under **Write to the customer** in the ticket: text whil
 ## Who sees a ticket?
 
 The same people as in the inbox: members see the tickets of their departments and those assigned to them, and roles that may read every conversation see them all. The **Mine** view lists only your own work.
+
+A ticket past its resolution target is marked **Overdue**; the **Overdue** button above the list shows only those. The number of open tickets for each person is in the inbox under **Team workload**.
 
 ## Related articles
 

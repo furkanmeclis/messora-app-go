@@ -128,6 +128,10 @@ func (s *Service) MarkRead(ctx context.Context, p *principal.Principal, id *uuid
 // reading it reads them (ReadConversation).
 var ConversationKinds = []Kind{ConversationMessage, ConversationAssigned, HandoffToMe, NoteMention, NoteDepartmentMention}
 
+// gatheringKinds tell of many conversations at once (GroupKey names the kind
+// of wait); one that is still about a single conversation is read with it.
+var gatheringKinds = map[Kind]string{ConversationWaiting: "waiting", ConversationUnassigned: "unassigned"}
+
 // ReadConversation marks user's unread in-app notifications about
 // conversation read, in tx (the transaction that reads the conversation),
 // and tells the person's tabs and devices: one notification.read event per
@@ -139,8 +143,12 @@ func ReadConversation(ctx context.Context, tx pgx.Tx, user, conversation uuid.UU
 	for i, k := range ConversationKinds {
 		kinds[i] = string(k)
 	}
+	var gathering, groups []string
+	for k, g := range gatheringKinds {
+		gathering, groups = append(gathering, string(k)), append(groups, g)
+	}
 	ids, err := q.MarkGroupNotificationsRead(ctx, db.MarkGroupNotificationsReadParams{UserID: user, Kinds: kinds,
-		GroupKey: conversation.String()})
+		GroupKey: conversation.String(), Gathering: gathering, GatheringGroups: groups})
 	if err != nil || len(ids) == 0 {
 		return 0, err
 	}

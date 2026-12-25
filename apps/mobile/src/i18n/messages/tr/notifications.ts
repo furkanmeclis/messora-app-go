@@ -97,6 +97,10 @@ const notifications: Messages['notifications'] = {
         approval_decided: 'Onay isteğim sonuçlandı',
         ai_access_lost: 'Şirketin yapay zekâ erişimi kesilir',
         classifier_unavailable: 'Harici sınıflandırıcı yanıt vermez',
+        conversation_waiting: 'Müşterim uzun süredir yanıt beklediğinde',
+        conversation_unassigned: 'Bir konuşmayı kimse üstlenmediğinde',
+        conversation_bulk_handover:
+            'Bir ekip arkadaşımın konuşmaları bana devredildiğinde',
         conversation_transferred_in:
             'Departmanıma ya da bana bir konuşma aktarılır',
         ticket_assigned: 'Bana bir talep atanır',

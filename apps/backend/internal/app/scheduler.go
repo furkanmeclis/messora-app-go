@@ -14,6 +14,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/departments"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/iys"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/knowledge"
@@ -60,6 +61,10 @@ func PeriodicJobs() []scheduler.Job {
 		{Name: "meta_cost_reconcile", Every: 24 * time.Hour, TaskType: channels.TypeCostReconcile},
 		{Name: "ai_attribution_reconcile", Every: time.Hour, TaskType: ai.TypeAttributionReconcile},
 		{Name: "contact_import_retention", Every: 6 * time.Hour, TaskType: contacts.TypeImportRetention},
+		// Deleted contacts leave the trash for good after 30 days.
+		{Name: "contact_trash_purge", Every: 6 * time.Hour, TaskType: contacts.TypeTrashPurge},
+		// Customers who wait too long, conversations nobody has taken.
+		{Name: "conversations_waiting", Every: time.Minute, TaskType: conversations.TypeWaitingTick},
 		// Search: per tenant, rebuild old documents and expire old
 		// messages; once, index settings and deleted workspaces' purge.
 		{Name: "search_reconcile", Every: time.Hour, TaskType: search.TypeReconcile},

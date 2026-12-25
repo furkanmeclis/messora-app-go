@@ -98,6 +98,10 @@ const notifications: Messages['notifications'] = {
         approval_decided: 'Ma demande d’approbation est décidée',
         ai_access_lost: 'L’entreprise perd l’accès à l’IA',
         classifier_unavailable: 'Le classificateur externe ne répond plus',
+        conversation_waiting: 'Mon client attend depuis trop longtemps',
+        conversation_unassigned: 'Personne n’a pris une conversation',
+        conversation_bulk_handover:
+            'Les conversations d’un collègue me sont transférées',
         conversation_transferred_in:
             'Une conversation est transférée à mon département ou à moi',
         ticket_assigned: 'Un ticket m’est attribué',

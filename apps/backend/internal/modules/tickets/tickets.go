@@ -88,8 +88,10 @@ type Filter struct {
 	DepartmentID        *uuid.UUID
 	AssigneeID          *uuid.UUID
 	Unassigned          bool
-	ContactID           *uuid.UUID
-	ConversationID      *uuid.UUID
+	// Overdue lists only open tickets past their resolution target.
+	Overdue        bool
+	ContactID      *uuid.UUID
+	ConversationID *uuid.UUID
 }
 
 // Viewer is who reads tickets.
@@ -423,7 +425,7 @@ func (s *Service) List(ctx context.Context, p *principal.Principal, f Filter, cu
 		deps = []uuid.UUID{}
 	}
 	return s.q.ListTickets(ctx, db.ListTicketsParams{Cursor: cursor, SeesAll: v.SeesAll, Viewer: &v.UserID, Departments: deps,
-		Status: f.Status, Priority: f.Priority, DepartmentID: f.DepartmentID, AssigneeID: f.AssigneeID, Unassigned: f.Unassigned,
+		Status: f.Status, Priority: f.Priority, DepartmentID: f.DepartmentID, AssigneeID: f.AssigneeID, Unassigned: f.Unassigned, OnlyOverdue: f.Overdue,
 		ContactID: f.ContactID, ConversationID: f.ConversationID, Q: f.Q, Phone: phone, Lim: int32(min(max(limit, 1), 100))})
 }
 

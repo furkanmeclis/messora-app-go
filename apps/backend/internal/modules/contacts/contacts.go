@@ -215,6 +215,15 @@ func (s *Service) Create(ctx context.Context, phone string, f Fields, source str
 			return err
 		}
 
+		// A number in the trash is that contact again, with its history.
+		back, err := RestoreByPhone(ctx, q, e)
+		if err != nil {
+			return err
+		}
+		if len(back) > 0 {
+			c, err = restoreAs(ctx, tx, q, back[0], f)
+			return err
+		}
 		c, err = q.InsertContact(ctx, db.InsertContactParams{PhoneE164: e, Name: name, Email: nullIfEmpty(f.Email),
 			Var1: nullIfEmpty(f.Vars[0]), Var2: nullIfEmpty(f.Vars[1]), Var3: nullIfEmpty(f.Vars[2]), Var4: nullIfEmpty(f.Vars[3]),
 			Var5: nullIfEmpty(f.Vars[4]), Attributes: attrs, Source: source})
@@ -237,11 +246,7 @@ func (s *Service) Create(ctx context.Context, phone string, f Fields, source str
 	return c, err
 }
 
-// Update edits a contact.
-func (s *Service) Update(ctx context.Context, id uuid.UUID, f Fields) (db.Contact, error) {
-	if err := validateFields(&f); err != nil {
-		return db.Contact{}, err
-	}
+func editParams(id uuid.UUID, f Fields) db.UpdateContactParams {
 	p := db.UpdateContactParams{ID: id, Name: f.Name,
 		SetEmail: f.Email != nil, Email: nullIfEmpty(f.Email),
 		SetVar1: f.Vars[0] != nil, Var1: nullIfEmpty(f.Vars[0]),
@@ -251,6 +256,14 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, f Fields) (db.Contac
 		SetVar5: f.Vars[4] != nil, Var5: nullIfEmpty(f.Vars[4])}
 	if f.Attributes != nil {
 		p.Attributes, _ = json.Marshal(f.Attributes)
+	}
+	return p
+}
+
+// Update edits a contact.
+func (s *Service) Update(ctx context.Context, id uuid.UUID, f Fields) (db.Contact, error) {
+	if err := validateFields(&f); err != nil {
+		return db.Contact{}, err
 	}
 	var phone string
 	if f.Phone != nil {
@@ -274,7 +287,7 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, f Fields) (db.Contac
 		if err != nil {
 			return err
 		}
-		c, err = q.UpdateContact(ctx, p)
+		c, err = q.UpdateContact(ctx, editParams(id, f))
 		if err != nil {
 			return err
 		}
@@ -379,14 +392,23 @@ func setTagsAndGroups(ctx context.Context, tx pgx.Tx, q *db.Queries, id uuid.UUI
 	return nil
 }
 
-// Delete removes a contact and its history, also what is still to be
-// imported from a phone.
-func (s *Service) Delete(ctx context.Context, id uuid.UUID) error {
+// restoreAs gives a contact that came back from the trash the fields it was
+// added with again.
+func restoreAs(ctx context.Context, tx pgx.Tx, q *db.Queries, id uuid.UUID, f Fields) (db.Contact, error) {
+	c, err := q.UpdateContact(ctx, editParams(id, f))
+	if err != nil {
+		return c, err
+	}
+	if err := setTagsAndGroups(ctx, tx, q, id, f); err != nil {
+		return c, err
+	}
+	return c, webhooks.ContactChanged(ctx, tx, webhooks.TypeContactCreated, id)
+}
+
+// Delete puts a contact into the trash (Erase deletes one for good).
+func (s *Service) Delete(ctx context.Context, id uuid.UUID, actor *uuid.UUID) error {
 	return s.tx(ctx, func(q *db.Queries) error {
-		if err := s.erasePeople(ctx, q, []uuid.UUID{id}); err != nil {
-			return err
-		}
-		n, err := q.DeleteContact(ctx, id)
+		n, err := trash(ctx, q, []uuid.UUID{id}, actor)
 		if err != nil {
 			return err
 		}
@@ -459,12 +481,27 @@ func (s *Service) SetConsent(ctx context.Context, id uuid.UUID, in ConsentInput)
 
 // ConsentEvents returns the contact's consent history, newest first.
 func (s *Service) ConsentEvents(ctx context.Context, id uuid.UUID) ([]db.ListConsentEventsRow, error) {
-	if _, err := s.q.GetContact(ctx, id); errors.Is(err, pgx.ErrNoRows) {
-		return nil, apperr.NotFound("Contact not found.")
-	} else if err != nil {
+	if err := s.exists(ctx, id); err != nil {
 		return nil, err
 	}
 	return s.q.ListConsentEvents(ctx, id)
+}
+
+// Notes returns a contact's internal notes, newest first.
+func (s *Service) Notes(ctx context.Context, id uuid.UUID) ([]db.ListContactNotesRow, error) {
+	if err := s.exists(ctx, id); err != nil {
+		return nil, err
+	}
+	return s.q.ListContactNotes(ctx, id)
+}
+
+// exists answers 404 for a contact that is not there, or in the trash.
+func (s *Service) exists(ctx context.Context, id uuid.UUID) error {
+	_, err := s.q.GetContact(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return apperr.NotFound("Contact not found.")
+	}
+	return err
 }
 
 func (s *Service) tx(ctx context.Context, fn func(*db.Queries) error) error {

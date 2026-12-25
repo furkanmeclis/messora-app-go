@@ -17,6 +17,7 @@ import type {
     InboxMessage,
     Note,
     Tag,
+    Schemas,
 } from '@/lib/types';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -150,6 +151,58 @@ export async function assignAction(
                   : 'inbox.toast.unassigned',
             { name: String(name ?? '').slice(0, 100) },
         ),
+    );
+    revalidatePath('/inbox');
+    return res;
+}
+
+/** The customer's last message needs no answer, or does after all. */
+export async function noReplyAction(
+    conversationId: string,
+    needed: boolean,
+): Promise<ActionResult> {
+    check(conversationId);
+    const res = await runAction(
+        () =>
+            api<Conversation>(
+                `/conversations/${conversationId}/no-reply-needed`,
+                { method: 'PUT', body: { no_reply_needed: !needed } },
+            ).then(() => undefined),
+        (await getT())(needed ? 'inbox.noReply.undone' : 'inbox.noReply.done'),
+    );
+    revalidatePath('/inbox');
+    return res;
+}
+
+/** Who has how much open; also former members who still have something. */
+export async function teamWorkloadAction(): Promise<
+    ActionResult<Schemas['ConversationAssignee'][]>
+> {
+    return runAction(
+        async () =>
+            (
+                await api<Schemas['ConversationAssignee'][]>(
+                    '/conversations/assignees?include_inactive=true',
+                )
+            ).data,
+    );
+}
+
+/** Moves every open conversation of a member. */
+export async function handOverAllAction(
+    input: Schemas['HandOverConversationsRequest'],
+): Promise<ActionResult<number>> {
+    check(input.from_user_id);
+    if (input.assignee_id) check(input.assignee_id);
+    if (input.department_id) check(input.department_id);
+    const res = await runAction(
+        async () =>
+            (
+                await api<{ moved: number }>('/conversations/handover', {
+                    method: 'POST',
+                    body: input,
+                })
+            ).data.moved,
     );
     revalidatePath('/inbox');
     return res;

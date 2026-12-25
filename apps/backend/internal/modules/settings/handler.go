@@ -237,15 +237,37 @@ func (h *Handler) GetTemplateDefaults(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, r, http.StatusOK, templateDefaultsToAPI(s.TemplateDefaults))
 }
 
-// UpdateTemplateDefaults implements api.ServerInterface.
-func (h *Handler) UpdateTemplateDefaults(w http.ResponseWriter, r *http.Request) {
-	var req api.TemplateDefaults
+func waitingAlertsToAPI(a WaitingAlerts) api.WaitingAlerts {
+	return api.WaitingAlerts{WaitingEnabled: a.WaitingEnabled, WaitingMinutes: a.WaitingMinutes,
+		UnassignedEnabled: a.UnassignedEnabled, UnassignedMinutes: a.UnassignedMinutes}
+}
+
+// GetWaitingAlerts implements api.ServerInterface.
+func (h *Handler) GetWaitingAlerts(w http.ResponseWriter, r *http.Request) {
+	s, err := h.store.Get(r.Context())
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, waitingAlertsToAPI(s.WaitingAlerts))
+}
+
+// UpdateWaitingAlerts implements api.ServerInterface.
+func (h *Handler) UpdateWaitingAlerts(w http.ResponseWriter, r *http.Request) {
+	var req api.WaitingAlerts
 	if err := httpx.Decode(r, &req); err != nil {
 		httpx.WriteError(w, r, err, h.log)
 		return
 	}
+	if s, ok := h.patch(w, r, Patch{WaitingAlerts: &WaitingAlerts{WaitingEnabled: req.WaitingEnabled, WaitingMinutes: req.WaitingMinutes,
+		UnassignedEnabled: req.UnassignedEnabled, UnassignedMinutes: req.UnassignedMinutes}}); ok {
+		httpx.JSON(w, r, http.StatusOK, waitingAlertsToAPI(s.WaitingAlerts))
+	}
+}
+
+// patch applies p with its audit entry; false: the error was answered.
+func (h *Handler) patch(w http.ResponseWriter, r *http.Request, p Patch) (Settings, bool) {
 	actor := principal.From(r.Context())
-	p := Patch{TemplateDefaults: &TemplateDefaults{Language: req.Language, Category: string(req.Category), Footer: req.Footer}}
 	var updated Settings
 	err := inTx(r.Context(), h.pool, func(q *db.Queries) error {
 		old, upd, err := h.store.Update(r.Context(), q, p, &actor.ID)
@@ -258,9 +280,21 @@ func (h *Handler) UpdateTemplateDefaults(w http.ResponseWriter, r *http.Request)
 	h.store.Invalidate()
 	if err != nil {
 		httpx.WriteError(w, r, settingsError(err), h.log)
+		return updated, false
+	}
+	return updated, true
+}
+
+// UpdateTemplateDefaults implements api.ServerInterface.
+func (h *Handler) UpdateTemplateDefaults(w http.ResponseWriter, r *http.Request) {
+	var req api.TemplateDefaults
+	if err := httpx.Decode(r, &req); err != nil {
+		httpx.WriteError(w, r, err, h.log)
 		return
 	}
-	httpx.JSON(w, r, http.StatusOK, templateDefaultsToAPI(updated.TemplateDefaults))
+	if s, ok := h.patch(w, r, Patch{TemplateDefaults: &TemplateDefaults{Language: req.Language, Category: string(req.Category), Footer: req.Footer}}); ok {
+		httpx.JSON(w, r, http.StatusOK, templateDefaultsToAPI(s.TemplateDefaults))
+	}
 }
 
 func settingsError(err error) error {
@@ -313,6 +347,9 @@ func changes(a, b Settings) map[string]any {
 	str("template_defaults.language", a.TemplateDefaults.Language, b.TemplateDefaults.Language)
 	str("template_defaults.category", a.TemplateDefaults.Category, b.TemplateDefaults.Category)
 	str("template_defaults.footer", a.TemplateDefaults.Footer, b.TemplateDefaults.Footer)
+	if a.WaitingAlerts != b.WaitingAlerts {
+		out["waiting_alerts"] = []WaitingAlerts{a.WaitingAlerts, b.WaitingAlerts}
+	}
 	if !slices.Equal(a.Setup.Steps, b.Setup.Steps) {
 		out["setup_steps"] = []any{a.Setup.Steps, b.Setup.Steps}
 	}
