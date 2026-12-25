@@ -229,7 +229,7 @@ test('the customer’s orders stand beside the conversation', async () => {
 
     // On a phone the panel is a sheet over the conversation.
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByRole('button', { name: 'Customer' }).click();
+    await page.getByRole('button', { name: 'Show or hide details' }).click();
     const sheet = page.getByRole('dialog');
     await expect(sheet.getByTestId('order-card')).toHaveCount(2);
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -273,6 +273,12 @@ test('the test console looks things up in sample data', async () => {
     await expect(reply).toContainText('Sample Mug');
     // The workspace's own catalogue ("Mug 1") stays out of the console.
     await expect(reply).not.toContainText(SHOP);
+    // A long word without a break (a link) does not widen a phone's page.
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(390);
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.getByTestId('ai-test-lookups').scrollIntoViewIfNeeded();
     await shot('console');
 });

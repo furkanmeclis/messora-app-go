@@ -80,7 +80,7 @@ Devirde görüşme ekibin havuzuna (ya da atanan kişiye) geçer; gelen kutusund
 
 ### Aramalar
 
-**Aramalar** bölümünde AI'ın yanıt verirken nelere bakabileceğini seçersiniz. **İnternet mağazası** açıkken AI, bağlı mağazanızdaki ürünlere, fiyatlara, stoklara ve müşterinin kendi siparişlerine bakar ([WooCommerce](/help/woocommerce)). Yalnızca okur; bir siparişi yalnızca siparişin verildiği telefon numarasıyla paylaşır. Yaptığı aramalar konuşmanın **Etkinlik** sekmesinde görünür. AI'ın mağazaya baktığı bir yanıt, birden çok AI isteği yaptığı için daha fazla kredi harcar.
+**Aramalar** bölümünde AI'ın yanıt verirken nelere bakabileceğini seçersiniz. **İnternet mağazası** açıkken AI, bağlı mağazanızdaki ürünlere, fiyatlara, stoklara ve müşterinin kendi siparişlerine bakar ([WooCommerce](/help/woocommerce)). Yalnızca okur; bir siparişi yalnızca siparişin verildiği telefon numarasıyla paylaşır. Yaptığı aramalar konuşmanın **Aktivite** sekmesinde görünür. AI'ın mağazaya baktığı bir yanıt, birden çok AI isteği yaptığı için daha fazla kredi harcar.
 
 ### Yapay zekâ olduğunu söyleme
 
