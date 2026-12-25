@@ -183,7 +183,7 @@ function Combobox({
                             />
                             <span className="truncate">{o.label}</span>
                             {o.hint && (
-                                <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                                <span className="ml-auto max-w-[60%] shrink-0 truncate text-xs text-muted-foreground">
                                     {o.hint}
                                 </span>
                             )}

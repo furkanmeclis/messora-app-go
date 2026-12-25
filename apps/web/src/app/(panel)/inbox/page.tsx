@@ -268,6 +268,13 @@ export default async function InboxPage({
                                 filters.waiting ||
                                 activeFilters(filters).length > 0
                             }
+                            search={filters.q}
+                            narrowed={
+                                !!filters.assignee ||
+                                filters.unread ||
+                                filters.waiting ||
+                                activeFilters({ ...filters, q: '' }).length > 0
+                            }
                             selected={selected}
                             waiting={filters.waiting}
                             me={me.user.id}

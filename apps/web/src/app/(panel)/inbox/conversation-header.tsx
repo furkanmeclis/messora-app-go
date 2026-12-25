@@ -87,10 +87,17 @@ export function ConversationHeader({
     const departments = useInboxDepartments();
     const assign = (to: string | null) =>
         start(async () => {
-            const r = await assignAction(c.id, to);
+            const r = await assignAction(
+                c.id,
+                to,
+                to && to !== me
+                    ? users.find((u) => u.id === to)?.name
+                    : undefined,
+            );
             // It is out of sight now: back to the list instead of an empty
             // "not found".
-            if (notify(r) && to && to !== me && !readAll) router.push(backHref);
+            if (notify(r) && to && to !== me && !readAll)
+                router.replace(backHref);
         });
     const mine = c.assignee?.id === me;
     return (

@@ -354,7 +354,7 @@ func (q *Queries) LatestInboundForReceipt(ctx context.Context, arg LatestInbound
 const listAssignees = `-- name: ListAssignees :many
 SELECT u.id, u.name, coalesce(ms.status, 'offline')::text AS status,
     count(c.id)::bigint AS open_count,
-    count(c.id) FILTER (WHERE c.last_inbound_at >= c.last_message_at)::bigint AS waiting_count
+    count(c.id) FILTER (WHERE c.waiting_since IS NOT NULL)::bigint AS waiting_count
 FROM users u
 LEFT JOIN member_status ms ON ms.user_id = u.id
 LEFT JOIN conversations c ON c.assignee_id = u.id AND c.status = 'open'
@@ -1043,10 +1043,10 @@ WHERE ($1::bool OR c.assignee_id = $2::uuid
   -- A thread with nothing but campaign messages is not a conversation yet;
   -- a search, a contact's own list and the closed window still find it.
   AND ($21::bool OR c.last_inbound_at IS NOT NULL OR m.campaign_id IS NULL)
-  AND c.status = 'open' AND c.last_inbound_at >= c.last_message_at
+  AND c.status = 'open' AND c.waiting_since IS NOT NULL
   AND ($22::timestamptz IS NULL
-       OR (coalesce(c.waiting_since, c.last_inbound_at), c.id) > ($22::timestamptz, $23::uuid))
-ORDER BY coalesce(c.waiting_since, c.last_inbound_at), c.id
+       OR (c.waiting_since, c.id) > ($22::timestamptz, $23::uuid))
+ORDER BY c.waiting_since, c.id
 LIMIT $24
 `
 
@@ -1129,8 +1129,8 @@ type ListWaitingConversationsRow struct {
 	DepartmentCode     *string
 }
 
-// ListConversations, only those waiting for an answer (open, the last message
-// is the customer's), longest wait first. Same columns, same filters.
+// ListConversations, only those waiting for an answer (waiting_since),
+// longest wait first. Same columns, same filters.
 func (q *Queries) ListWaitingConversations(ctx context.Context, arg ListWaitingConversationsParams) ([]ListWaitingConversationsRow, error) {
 	rows, err := q.db.Query(ctx, listWaitingConversations,
 		arg.SeeAll,
@@ -1349,6 +1349,32 @@ func (q *Queries) RecordCampaignMessage(ctx context.Context, arg RecordCampaignM
 		arg.At,
 	)
 	return err
+}
+
+const restoreWaiting = `-- name: RestoreWaiting :execrows
+UPDATE conversations c SET waiting_since = c.last_inbound_at, updated_at = now()
+WHERE c.contact_id = $1 AND c.phone_number_id = $2
+  AND c.waiting_since IS NULL AND c.last_inbound_at IS NOT NULL
+  AND NOT EXISTS (
+      SELECT 1 FROM messages m
+      WHERE m.contact_id = c.contact_id AND m.phone_number_id = c.phone_number_id
+        AND m.direction = 'outbound' AND m.status <> 'failed' AND m.campaign_id IS NULL
+        AND m.created_at >= c.last_inbound_at)
+`
+
+type RestoreWaitingParams struct {
+	ContactID     uuid.UUID
+	PhoneNumberID uuid.UUID
+}
+
+// An answer that did not reach the customer is none: they wait again, since
+// their last message, unless another message of ours after it went through.
+func (q *Queries) RestoreWaiting(ctx context.Context, arg RestoreWaitingParams) (int64, error) {
+	result, err := q.db.Exec(ctx, restoreWaiting, arg.ContactID, arg.PhoneNumberID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const setConversationAssignee = `-- name: SetConversationAssignee :one

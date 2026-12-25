@@ -1886,8 +1886,8 @@ type Querier interface {
 	// connected with the tenant's own app. A Tech Provider WABA is accepted
 	// only at the platform address (a WABA never receives events in two places).
 	ListWABAIDs(ctx context.Context) ([]string, error)
-	// ListConversations, only those waiting for an answer (open, the last message
-	// is the customer's), longest wait first. Same columns, same filters.
+	// ListConversations, only those waiting for an answer (waiting_since),
+	// longest wait first. Same columns, same filters.
 	ListWaitingConversations(ctx context.Context, arg ListWaitingConversationsParams) ([]ListWaitingConversationsRow, error)
 	// The next settled webhooks received until @until, oldest first.
 	ListWebhookBodies(ctx context.Context, arg ListWebhookBodiesParams) ([]ListWebhookBodiesRow, error)
@@ -2442,6 +2442,9 @@ type Querier interface {
 	ResolveContactIdentityConflict(ctx context.Context, arg ResolveContactIdentityConflictParams) error
 	ResolvePlanChangeRequest(ctx context.Context, arg ResolvePlanChangeRequestParams) (PlanChangeRequest, error)
 	RestoreDepartment(ctx context.Context, id uuid.UUID) (Department, error)
+	// An answer that did not reach the customer is none: they wait again, since
+	// their last message, unless another message of ours after it went through.
+	RestoreWaiting(ctx context.Context, arg RestoreWaitingParams) (int64, error)
 	// A disconnected account whose last number was connected again under
 	// another account: it is switched off and its token forgotten. With a
 	// number left it stays as it is, since that number still needs the token.

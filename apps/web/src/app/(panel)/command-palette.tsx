@@ -61,6 +61,8 @@ import {
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Kbd } from '@/components/ui/kbd';
 import { useT } from '@/i18n/client';
+import { leaveLayer, useBackCloses } from '@/hooks/use-back-closes';
+import { useIsMobile } from '@/hooks/use-mobile';
 import type { MessageKey, Translate } from '@/i18n/translate';
 import { visibleNav } from '@/lib/navigation';
 import {
@@ -323,6 +325,8 @@ export function CommandPalette({
 }) {
     const t = useT();
     const router = useRouter();
+    const isMobile = useIsMobile();
+    useBackCloses(isMobile && open, () => onOpenChange(false));
     const { resolvedTheme, setTheme } = useTheme();
     const [s, dispatch] = useReducer(reducer, initialState);
     const [recent, setRecent] = useState<string[]>([]);
@@ -388,7 +392,7 @@ export function CommandPalette({
                 return;
             }
             onOpenChange(false);
-            if (mayLeave(href)) router.push(href);
+            if (mayLeave(href)) leaveLayer(router, href);
         },
         [onOpenChange, router],
     );

@@ -60,6 +60,8 @@ const inbox = {
         assignedTo: 'Assigned to {name}',
         loadMore: 'Load more',
         noMatch: 'No conversation matches.',
+        searchAll: 'Search all conversations for “{q}”',
+        filteredOut: 'No match for “{q}” with these filters',
         nobodyWaits: 'Nobody is waiting for a reply',
         draft: 'Draft:',
         next: 'Next conversation',
@@ -229,6 +231,7 @@ const inbox = {
     },
     toast: {
         assigned: 'Conversation assigned.',
+        handedOver: 'The conversation now belongs to {name}.',
         unassigned: 'Conversation unassigned.',
         closed: 'Conversation closed.',
         reopened: 'Conversation reopened.',

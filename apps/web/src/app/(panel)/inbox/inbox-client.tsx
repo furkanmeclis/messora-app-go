@@ -125,6 +125,7 @@ import type {
 } from '@/lib/types';
 import type { Assignee, ThreadData } from './page';
 import { useRealtimeEvents } from '@/components/realtime';
+import { FileThumb } from '@/components/file-thumb';
 import { useBackCloses } from '@/hooks/use-back-closes';
 import { shouldDropRow, type DropEvent } from '@/lib/inbox-departments';
 import { useInboxDepartments } from './departments-context';
@@ -210,6 +211,8 @@ export function ConversationList({
     initialCursor,
     query,
     filtered,
+    search,
+    narrowed,
     selected,
     waiting,
     me,
@@ -220,6 +223,10 @@ export function ConversationList({
     query: string;
     /** Whether a filter or a search narrows the list. */
     filtered: boolean;
+    /** What is searched for ('' = no search). */
+    search: string;
+    /** Filters besides the search are on: they may hide the result. */
+    narrowed: boolean;
     selected?: string;
     /** The list shows who waits for an answer, longest first. */
     waiting: boolean;
@@ -290,13 +297,17 @@ export function ConversationList({
                         <InboxIcon />
                     </EmptyMedia>
                     <EmptyTitle>
-                        {t(
-                            waiting
-                                ? 'inbox.list.nobodyWaits'
-                                : filtered
-                                  ? 'inbox.list.noMatch'
-                                  : 'inbox.list.empty',
-                        )}
+                        {search && narrowed
+                            ? t('inbox.list.filteredOut', { q: search })
+                            : t(
+                                  search
+                                      ? 'inbox.list.noMatch'
+                                      : waiting
+                                        ? 'inbox.list.nobodyWaits'
+                                        : filtered
+                                          ? 'inbox.list.noMatch'
+                                          : 'inbox.list.empty',
+                              )}
                     </EmptyTitle>
                     {!filtered && (
                         <EmptyDescription>
@@ -306,7 +317,18 @@ export function ConversationList({
                 </EmptyHeader>
                 {filtered && (
                     <Button asChild size="sm" variant="outline">
-                        <Link href="/inbox">{t('inbox.filters.clear')}</Link>
+                        {search && narrowed ? (
+                            <Link
+                                href={`/inbox?q=${encodeURIComponent(search)}`}
+                                className="h-auto max-w-full py-1.5 whitespace-normal"
+                            >
+                                {t('inbox.list.searchAll', { q: search })}
+                            </Link>
+                        ) : (
+                            <Link href="/inbox">
+                                {t('inbox.filters.clear')}
+                            </Link>
+                        )}
                     </Button>
                 )}
             </Empty>
@@ -413,17 +435,22 @@ export function ConversationList({
                                                 )
                                             )}
                                             <span className="truncate">
-                                                {last
-                                                    ? (last.direction ===
-                                                      'outbound'
-                                                          ? t('inbox.list.you')
-                                                          : '') +
-                                                      previewText(
-                                                          t,
-                                                          last.type,
-                                                          last.body,
-                                                      )
-                                                    : '—'}
+                                                {drafts.includes(c.id) &&
+                                                c.id !== selected
+                                                    ? readDraft(me, c.id)
+                                                    : last
+                                                      ? (last.direction ===
+                                                        'outbound'
+                                                            ? t(
+                                                                  'inbox.list.you',
+                                                              )
+                                                            : '') +
+                                                        previewText(
+                                                            t,
+                                                            last.type,
+                                                            last.body,
+                                                        )
+                                                      : '—'}
                                             </span>
                                         </span>
                                         <span className="flex shrink-0 items-center gap-1">
@@ -1295,6 +1322,13 @@ export function Thread({
                             : t('inbox.thread.selectHint')}
                     </EmptyDescription>
                 </EmptyHeader>
+                {selected && (
+                    <Button asChild size="sm" variant="outline">
+                        <Link href={backHref} replace>
+                            {t('inbox.thread.back')}
+                        </Link>
+                    </Button>
+                )}
             </Empty>
         );
     }
@@ -1562,8 +1596,17 @@ function ThreadMain({
         const reduce = window.matchMedia(
             '(prefers-reduced-motion: reduce)',
         ).matches;
-        el.scrollIntoView({
-            block: 'center',
+        // Only the thread moves: scrollIntoView would also shift the page
+        // around it.
+        const box = scroller.current as HTMLElement;
+        const from = box.getBoundingClientRect();
+        const to = el.getBoundingClientRect();
+        nearBottom.current = false;
+        box.scrollTo({
+            top:
+                box.scrollTop +
+                (to.top - from.top) -
+                Math.max(0, (from.height - to.height) / 2),
             behavior: reduce ? 'auto' : 'smooth',
         });
         setHighlight(id);
@@ -1612,7 +1655,6 @@ function ThreadMain({
     // A search result leads to its message, not to the end of the chat.
     useEffect(() => {
         if (!focus) return;
-        nearBottom.current = false;
         if (messages.some((m) => m.id === focus)) reveal(focus);
         else void seek(focus, (m) => m.id === focus);
         // eslint-disable-next-line react-hooks/exhaustive-deps -- once per link
@@ -2093,6 +2135,8 @@ function ReplyBox({
     const key = useRef(newIdempotencyKey());
     const [attachOpen, setAttachOpen] = useState(false);
     const [file, setFile] = useState<File | null>(null);
+    // After an attachment is chosen: write the caption, or Enter sends.
+    const toBox = () => setTimeout(() => textarea.current?.focus(), 50);
     const [asset, setAsset] = useState<MediaAsset | null>(null);
     const [uploading, setUploading] = useState(false);
 
@@ -2253,7 +2297,19 @@ function ReplyBox({
                 <TabsTrigger value="template">
                     <LayoutTemplate /> {t('inbox.reply.template')}
                 </TabsTrigger>
-                <TabsTrigger value="note" data-testid="composer-note">
+                <TabsTrigger
+                    value="note"
+                    data-testid="composer-note"
+                    // The tab takes the focus with the press; the box gets it
+                    // with the click.
+                    onClick={() =>
+                        requestAnimationFrame(() =>
+                            document
+                                .getElementById('conversation-note')
+                                ?.focus(),
+                        )
+                    }
+                >
                     <StickyNote /> {t('inbox.ai.composer.note')}
                 </TabsTrigger>
             </TabsList>
@@ -2331,11 +2387,13 @@ function ReplyBox({
                                         setFile(f);
                                         setAsset(null);
                                         setAttachOpen(false);
+                                        toBox();
                                     }}
                                     onAsset={(a) => {
                                         setAsset(a);
                                         setFile(null);
                                         setAttachOpen(false);
+                                        toBox();
                                     }}
                                 />
                             </PopoverContent>
@@ -2425,6 +2483,7 @@ function ReplyBox({
                             )}
                             {(file || asset) && (
                                 <div className="flex items-center gap-2 text-sm">
+                                    {file && <FileThumb file={file} />}
                                     <Badge
                                         variant="secondary"
                                         className="max-w-full truncate"

@@ -35,6 +35,8 @@ import {
     shouldToast,
     type NotificationItem,
 } from '@/lib/notifications';
+import { useBackCloses } from '@/hooks/use-back-closes';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 
 const ICONS: Record<string, LucideIcon> = {
@@ -187,6 +189,8 @@ export function NotificationCenter({
     const router = useRouter();
     const ago = useAgo();
     const [open, setOpen] = useState(false);
+    const isMobile = useIsMobile();
+    useBackCloses(isMobile && open, () => setOpen(false));
     const [tab, setTab] = useState('notifications');
     const [list, setList] = useState<List | null>(null);
     const [failed, setFailed] = useState(false);

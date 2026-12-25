@@ -33,6 +33,12 @@ import {
 } from '@/lib/templates';
 import type { CampaignParams, Template } from '@/lib/types';
 
+/** The template's own text, to tell the names apart. */
+const bodyOf = (x: Template): string =>
+    (x.components as { type?: string; text?: string }[]).find(
+        (c) => c.type?.toUpperCase() === 'BODY',
+    )?.text ?? '';
+
 /** Pick a template, then fill its values for this customer in a side panel
  * that shows the finished message. Used by the inbox and by tickets. */
 export function TemplateComposer({
@@ -108,7 +114,8 @@ export function TemplateComposer({
                     options={templates.map((x) => ({
                         value: templateKey(x),
                         label: `${x.name} (${x.language})`,
-                        keywords: `${x.name} ${x.language} ${x.category}`,
+                        hint: bodyOf(x),
+                        keywords: `${x.name} ${x.language} ${x.category} ${bodyOf(x)}`,
                     }))}
                 />
                 {template && (
@@ -136,7 +143,11 @@ export function TemplateComposer({
             </div>
             {template && shape && (
                 <Sheet open={open} onOpenChange={setOpen}>
-                    <SheetContent className="data-[side=right]:w-full data-[side=right]:sm:max-w-3xl">
+                    <SheetContent
+                        // The list, the thread and the customer.
+                        minPage={960}
+                        className="data-[side=right]:w-full data-[side=right]:sm:max-w-3xl"
+                    >
                         <SheetHeader className="border-b pr-12">
                             <SheetTitle className="break-all">
                                 {template.name}

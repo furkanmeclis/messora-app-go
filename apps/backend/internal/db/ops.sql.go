@@ -1213,7 +1213,7 @@ func (q *Queries) OpsRecentMessages(ctx context.Context, arg OpsRecentMessagesPa
 }
 
 const opsUnassignedWaiting = `-- name: OpsUnassignedWaiting :many
-SELECT c.id, c.contact_id, coalesce(c.waiting_since, c.last_inbound_at)::timestamptz AS waiting_since, c.unread_count, c.owner_type,
+SELECT c.id, c.contact_id, c.waiting_since::timestamptz AS waiting_since, c.unread_count, c.owner_type,
     coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_username(ct.id)::text AS wa_username, coalesce(nullif(ct.name, ''), ct.profile_name, '')::text AS contact_name,
     count(*) OVER ()::bigint AS total
 FROM conversations c
@@ -1225,8 +1225,8 @@ WHERE c.status = 'open' AND c.assignee_id IS NULL AND c.owner_type <> 'ai' AND c
            OR (cardinality($4::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
            OR conversation_granted(c.id, $2::uuid, $4::uuid[]))))
   AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
-  AND c.last_inbound_at IS NOT NULL AND c.last_inbound_at >= c.last_message_at
-ORDER BY coalesce(c.waiting_since, c.last_inbound_at), c.id
+  AND c.waiting_since IS NOT NULL
+ORDER BY c.waiting_since, c.id
 LIMIT $5
 `
 
@@ -1289,21 +1289,21 @@ func (q *Queries) OpsUnassignedWaiting(ctx context.Context, arg OpsUnassignedWai
 }
 
 const opsWaitingReply = `-- name: OpsWaitingReply :many
-SELECT c.id, c.contact_id, c.assignee_id, coalesce(c.waiting_since, c.last_inbound_at)::timestamptz AS waiting_since, c.unread_count, c.owner_type,
+SELECT c.id, c.contact_id, c.assignee_id, c.waiting_since::timestamptz AS waiting_since, c.unread_count, c.owner_type,
     coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_username(ct.id)::text AS wa_username, coalesce(nullif(ct.name, ''), ct.profile_name, '')::text AS contact_name,
     u.name AS assignee_name,
     count(*) OVER ()::bigint AS total
 FROM conversations c
 JOIN contacts ct ON ct.id = c.contact_id
 LEFT JOIN users u ON u.id = c.assignee_id
-WHERE c.status = 'open' AND c.last_inbound_at IS NOT NULL AND c.last_inbound_at >= c.last_message_at
+WHERE c.status = 'open' AND c.waiting_since IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
   AND ($1::bool OR c.assignee_id = $2::uuid
        OR (NOT $3::bool AND c.assignee_id IS NULL)
        OR ($3::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY ($4::uuid[])
            OR (cardinality($4::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
            OR conversation_granted(c.id, $2::uuid, $4::uuid[]))))
-ORDER BY coalesce(c.waiting_since, c.last_inbound_at), c.id
+ORDER BY c.waiting_since, c.id
 LIMIT $5
 `
 

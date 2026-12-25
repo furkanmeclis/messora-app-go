@@ -246,6 +246,9 @@ func recordFailure(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message) 
 	if err != nil {
 		return err
 	}
+	if _, err := q.RestoreWaiting(ctx, db.RestoreWaitingParams{ContactID: m.ContactID, PhoneNumberID: m.PhoneNumberID}); err != nil {
+		return err
+	}
 	d := activity.Data{"message_id": m.ID, "source": m.Source}
 	if m.ErrorCode != nil {
 		d["error_code"] = *m.ErrorCode

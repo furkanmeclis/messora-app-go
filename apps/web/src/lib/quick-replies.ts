@@ -30,12 +30,21 @@ export function matchQuickReplies(
     query: string,
 ): QuickReply[] {
     const q = fold(query);
-    return list.filter(
-        (r) =>
-            fold(r.shortcut).startsWith(q) ||
-            (q.length >= 2 &&
-                (fold(r.title).includes(q) || fold(r.body).includes(q))),
-    );
+    // Enter takes the first one: the shortcut itself, then what starts with
+    // it, then titles, then texts.
+    const rank = (r: QuickReply) => {
+        const shortcut = fold(r.shortcut);
+        if (shortcut === q) return 0;
+        if (shortcut.startsWith(q)) return 1;
+        if (q.length < 2) return -1;
+        if (fold(r.title).includes(q)) return 2;
+        return fold(r.body).includes(q) ? 3 : -1;
+    };
+    return list
+        .map((r) => ({ r, rank: rank(r) }))
+        .filter((x) => x.rank >= 0)
+        .sort((a, b) => a.rank - b.rank)
+        .map((x) => x.r);
 }
 
 const VARIABLE = /\{\{\s*(contact|agent)\.name\s*\}\}/g;

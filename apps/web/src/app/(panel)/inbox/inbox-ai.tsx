@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 import {
     Bot,
     Check,
@@ -350,7 +350,6 @@ export function NoteComposer({
     const [forAI, setForAI] = useState(false);
     const [pending, start] = useTransition();
     const box = useRef<HTMLTextAreaElement>(null);
-    useEffect(() => box.current?.focus(), []);
     // "@ay" offers the colleagues whose name starts with it.
     const [mention, setMention] = useState<{
         query: string;

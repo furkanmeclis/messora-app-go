@@ -62,6 +62,8 @@ const inbox: Messages['inbox'] = {
         assignedTo: 'Assegnata a {name}',
         loadMore: 'Carica altre',
         noMatch: 'Nessuna conversazione corrisponde.',
+        searchAll: 'Cerca “{q}” in tutte le conversazioni',
+        filteredOut: 'Nessun risultato per “{q}” con questi filtri',
         nobodyWaits: 'Nessuno attende una risposta',
         draft: 'Bozza:',
         next: 'Conversazione successiva',
@@ -234,6 +236,7 @@ const inbox: Messages['inbox'] = {
     },
     toast: {
         assigned: 'Conversazione assegnata.',
+        handedOver: 'La conversazione è ora assegnata a {name}.',
         unassigned: 'Assegnazione della conversazione rimossa.',
         closed: 'Conversazione chiusa.',
         reopened: 'Conversazione riaperta.',

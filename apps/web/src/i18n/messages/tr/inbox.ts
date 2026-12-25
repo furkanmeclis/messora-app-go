@@ -62,6 +62,8 @@ const inbox: Messages['inbox'] = {
         assignedTo: 'Atanan: {name}',
         loadMore: 'Daha fazla yükle',
         noMatch: 'Eşleşen konuşma yok.',
+        searchAll: '“{q}” için bütün konuşmalarda ara',
+        filteredOut: 'Seçili filtrelerde “{q}” bulunamadı',
         nobodyWaits: 'Yanıt bekleyen kimse yok',
         draft: 'Taslak:',
         next: 'Sonraki konuşma',
@@ -232,6 +234,7 @@ const inbox: Messages['inbox'] = {
     },
     toast: {
         assigned: 'Konuşma atandı.',
+        handedOver: 'Konuşma {name} kişisine devredildi.',
         unassigned: 'Konuşmanın ataması kaldırıldı.',
         closed: 'Konuşma kapatıldı.',
         reopened: 'Konuşma yeniden açıldı.',

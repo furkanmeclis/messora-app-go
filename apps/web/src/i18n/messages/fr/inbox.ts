@@ -63,6 +63,8 @@ const inbox: Messages['inbox'] = {
         assignedTo: 'Attribuée à {name}',
         loadMore: 'Charger plus',
         noMatch: 'Aucune conversation ne correspond.',
+        searchAll: 'Chercher « {q} » dans toutes les conversations',
+        filteredOut: 'Aucun résultat pour « {q} » avec ces filtres',
         nobodyWaits: 'Personne n’attend de réponse',
         draft: 'Brouillon :',
         next: 'Conversation suivante',
@@ -235,6 +237,7 @@ const inbox: Messages['inbox'] = {
     },
     toast: {
         assigned: 'Conversation attribuée.',
+        handedOver: 'La conversation revient maintenant à {name}.',
         unassigned: 'Conversation désattribuée.',
         closed: 'Conversation fermée.',
         reopened: 'Conversation rouverte.',

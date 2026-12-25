@@ -51,6 +51,18 @@ test('a query matches shortcut prefixes and, from two letters, text', () => {
     assert.equal(matchQuickReplies(list, 'x').length, 0);
 });
 
+test('the shortcut itself comes before texts that contain it', () => {
+    const list = [
+        reply('iban', 'Hesap bilgileri ödeme sayfasında'),
+        reply('ödeme-plan', 'Taksit'),
+        reply('ödeme', 'Kartla ya da havaleyle'),
+    ];
+    assert.deepEqual(
+        matchQuickReplies(list, 'ödeme').map((r) => r.shortcut),
+        ['ödeme', 'ödeme-plan', 'iban'],
+    );
+});
+
 test('variables are filled like the server does', () => {
     assert.equal(
         renderQuickReply('Merhaba {{contact.name}}', 'Ayşe', 'Ali'),

@@ -264,15 +264,12 @@ func (s *Service) Assignees(ctx context.Context) ([]db.ListAssigneesRow, error) 
 }
 
 // waitingSince is since when the customer waits for an answer: nil when the
-// last message is ours or the conversation is closed.
+// customer has their answer or the conversation is closed.
 func waitingSince(c db.ListConversationsRow) *time.Time {
-	if c.Status != "open" || c.LastInboundAt == nil || c.LastInboundAt.Before(c.LastMessageAt) {
+	if c.Status != "open" {
 		return nil
 	}
-	if c.WaitingSince != nil {
-		return c.WaitingSince
-	}
-	return c.LastInboundAt
+	return c.WaitingSince
 }
 
 // Get returns a conversation with its contact and number, and p's access

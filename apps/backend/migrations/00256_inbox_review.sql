@@ -4,10 +4,10 @@ SET LOCAL statement_timeout = '1min';
 
 -- The inbox shows who has waited longest for an answer. waiting_since is
 -- when the customer's first unanswered message came in; a further message
--- does not reset it, an answer clears it. Whether a conversation waits stays
--- "the last message is the customer's" (last_inbound_at >= last_message_at):
--- rows without waiting_since fall back to last_inbound_at.
+-- does not reset it, an answer clears it, an answer that failed brings it
+-- back.
 ALTER TABLE conversations ADD COLUMN waiting_since timestamptz;
+UPDATE conversations SET waiting_since = last_inbound_at WHERE last_inbound_at >= last_message_at;
 
 -- The people who answer customers can also take a conversation, hand it to a
 -- colleague and close it. They still see only what is theirs or nobody's

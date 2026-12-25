@@ -37,6 +37,18 @@ ON CONFLICT (contact_id, phone_number_id) DO UPDATE SET
     updated_at      = now()
 RETURNING *;
 
+-- name: RestoreWaiting :execrows
+-- An answer that did not reach the customer is none: they wait again, since
+-- their last message, unless another message of ours after it went through.
+UPDATE conversations c SET waiting_since = c.last_inbound_at, updated_at = now()
+WHERE c.contact_id = @contact_id AND c.phone_number_id = @phone_number_id
+  AND c.waiting_since IS NULL AND c.last_inbound_at IS NOT NULL
+  AND NOT EXISTS (
+      SELECT 1 FROM messages m
+      WHERE m.contact_id = c.contact_id AND m.phone_number_id = c.phone_number_id
+        AND m.direction = 'outbound' AND m.status <> 'failed' AND m.campaign_id IS NULL
+        AND m.created_at >= c.last_inbound_at);
+
 -- name: RecordCampaignMessage :exec
 -- A campaign message in its thread. It never moves an existing conversation:
 -- a customer waiting for an answer would lose their place (and their
@@ -118,8 +130,8 @@ ORDER BY c.last_message_at DESC, c.id DESC
 LIMIT @lim;
 
 -- name: ListWaitingConversations :many
--- ListConversations, only those waiting for an answer (open, the last message
--- is the customer's), longest wait first. Same columns, same filters.
+-- ListConversations, only those waiting for an answer (waiting_since),
+-- longest wait first. Same columns, same filters.
 SELECT c.*, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
        pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
        m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status,
@@ -164,10 +176,10 @@ WHERE (@see_all::bool OR c.assignee_id = @viewer_id::uuid
   -- A thread with nothing but campaign messages is not a conversation yet;
   -- a search, a contact's own list and the closed window still find it.
   AND (@with_campaign_only::bool OR c.last_inbound_at IS NOT NULL OR m.campaign_id IS NULL)
-  AND c.status = 'open' AND c.last_inbound_at >= c.last_message_at
+  AND c.status = 'open' AND c.waiting_since IS NOT NULL
   AND (sqlc.narg(before_at)::timestamptz IS NULL
-       OR (coalesce(c.waiting_since, c.last_inbound_at), c.id) > (sqlc.narg(before_at)::timestamptz, sqlc.narg(before_id)::uuid))
-ORDER BY coalesce(c.waiting_since, c.last_inbound_at), c.id
+       OR (c.waiting_since, c.id) > (sqlc.narg(before_at)::timestamptz, sqlc.narg(before_id)::uuid))
+ORDER BY c.waiting_since, c.id
 LIMIT @lim;
 
 -- name: SetConversationAssignee :one
@@ -237,7 +249,7 @@ WHERE u.id = @id AND u.status = 'active' AND EXISTS (
 -- those wait for an answer).
 SELECT u.id, u.name, coalesce(ms.status, 'offline')::text AS status,
     count(c.id)::bigint AS open_count,
-    count(c.id) FILTER (WHERE c.last_inbound_at >= c.last_message_at)::bigint AS waiting_count
+    count(c.id) FILTER (WHERE c.waiting_since IS NOT NULL)::bigint AS waiting_count
 FROM users u
 LEFT JOIN member_status ms ON ms.user_id = u.id
 LEFT JOIN conversations c ON c.assignee_id = u.id AND c.status = 'open'

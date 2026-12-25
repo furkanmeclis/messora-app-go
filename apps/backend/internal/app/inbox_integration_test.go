@@ -746,6 +746,21 @@ func TestInboxWaitingAndCampaigns(t *testing.T) {
 		t.Fatalf("still waiting: %v", got)
 	}
 
+	// An answer that does not reach the customer ends nothing: they wait since
+	// their last message.
+	h.meta.Script(whatsapptest.Behavior{ErrorCode: 131062})
+	failed := h.do(call{method: "POST", path: "/api/v1/conversations/" + c1 + "/messages", token: owner, body: textBody("Hello?")})
+	h.expect(failed, 202, "")
+	if got := waiting(); !slices.Equal(got, []string{c2}) {
+		t.Fatalf("while it is sent: %v", got)
+	}
+	if err := h.deliver(failed.data()["id"].(string)); err != nil {
+		t.Fatal(err)
+	}
+	if got := waiting(); !slices.Equal(got, []string{c2, c1}) {
+		t.Fatalf("after the failed answer: %v", got)
+	}
+
 	// Our answer ends the wait.
 	h.expect(h.do(call{method: "POST", path: "/api/v1/conversations/" + c1 + "/messages", token: owner, body: textBody("Yes!")}), 202, "")
 	if got := waiting(); !slices.Equal(got, []string{c2}) {

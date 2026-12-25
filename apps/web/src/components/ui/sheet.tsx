@@ -82,16 +82,19 @@ function SheetContent({
     showCloseButton = true,
     onInteractOutside,
     onEscapeKeyDown,
+    minPage,
     ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
     side?: 'top' | 'right' | 'bottom' | 'left';
     showCloseButton?: boolean;
+    /** The width the page needs beside a pinned drawer (px). */
+    minPage?: number;
 }) {
     const t = useT();
     const beside = React.useContext(BesideContext);
     const [pinned, setPinned] = useStoredFlag('messora:sheet-pinned', true);
     const [el, setEl] = React.useState<HTMLDivElement | null>(null);
-    useDock('sheet', el, beside && pinned);
+    useDock('sheet', el, beside && pinned, minPage);
     return (
         <SheetPortal>
             {!beside && <SheetOverlay />}
