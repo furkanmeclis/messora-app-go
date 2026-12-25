@@ -169,8 +169,12 @@ export const validationMessages: Record<string, string> = {
     'Note is empty.': 'Not boş.',
     'Note is limited to 500 characters.': 'Not en fazla 500 karakter olabilir.',
     'E-mail address is not valid.': 'E-posta adresi geçerli değil.',
-    'Phone number must be in international format, e.g. +905551112233.':
-        'Telefon numarası uluslararası biçimde olmalı, örn. +905551112233.',
+    'Enter a valid phone number: as it is dialled in your country, or with the country code, e.g. +905551112233.':
+        'Geçerli bir telefon numarası girin: 0532… ya da ülke koduyla, örn. +905551112233.',
+    'A tag cannot be merged with itself.':
+        'Bir etiket kendisiyle birleştirilemez.',
+    'A contact cannot be merged with itself.':
+        'Bir kişi kendisiyle birleştirilemez.',
     'At most 50 extra attributes.': 'En fazla 50 özel alan.',
     'Attribute names are 1–60 characters, values up to 1000.':
         'Özel alan adları 1–60, değerleri en fazla 1000 karakter olabilir.',

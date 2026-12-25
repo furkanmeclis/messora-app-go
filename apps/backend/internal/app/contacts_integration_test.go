@@ -270,7 +270,7 @@ func TestContactImportMappingDuplicatesAndErrors(t *testing.T) {
 		t.Fatal("00-prefixed number not normalised")
 	}
 	status, body, _ := h.raw("GET", "/api/v1/contact-imports/"+id+"/errors", token, "", nil)
-	if status != 200 || !strings.Contains(string(body), "not in international format") || !strings.Contains(string(body), "phone number is missing") {
+	if status != 200 || !strings.Contains(string(body), "phone number is not valid") || !strings.Contains(string(body), "phone number is missing") {
 		t.Fatalf("error report: %d %s", status, body)
 	}
 

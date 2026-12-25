@@ -44,5 +44,7 @@ const table: Messages['table'] = {
     bulkNothing:
         'Niente da modificare: gli elementi selezionati sono già conformi.',
     keyboard: 'Maiusc+clic per selezionare un intervallo · Esc annulla',
+    selectNamed: 'Seleziona {name}',
+    actionsFor: 'Azioni per {name}',
 };
 export default table;

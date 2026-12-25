@@ -2730,7 +2730,7 @@ export interface paths {
         put?: never;
         /**
          * Add a contact
-         * @description Adds a contact by phone number (international format; it is normalised to E.164). Tags given by name are created when they do not exist. A phone number that already exists answers 409.
+         * @description Adds a contact by phone number. The number is normalised to E.164: write it in international format, or as it is dialled in the workspace's country. Tags given by name are created when they do not exist. A phone number that already exists answers 409.
          */
         post: operations['createContact'];
         delete?: never;
@@ -2770,7 +2770,7 @@ export interface paths {
         put?: never;
         /**
          * Apply one action to many contacts
-         * @description Targets either the given ids or every contact matching a filter (optionally minus exclude_ids), up to 200,000 contacts. Tag, group and consent actions need contacts.update; delete needs contacts.delete.
+         * @description Targets either the given ids or every contact matching a filter (optionally minus exclude_ids), up to 200,000 contacts. Tag, group and consent actions need contacts.update; delete needs contacts.delete. `opt_in` never overrides a refusal: contacts that opted out (or asked to) of a category, or stopped marketing in WhatsApp, are left as they are and counted in `skipped_opted_out`.
          */
         post: operations['bulkContacts'];
         delete?: never;
@@ -2842,7 +2842,7 @@ export interface paths {
         head?: never;
         /**
          * Edit a contact; an empty string clears an optional field
-         * @description Changes the given fields only. An empty string clears an optional field; `tags` and `group_ids`, when given, replace the current lists.
+         * @description Changes the given fields only. An empty string clears an optional field; `tags` and `group_ids`, when given, replace the current lists. A new `phone` corrects the number and keeps consent and history; a number another contact has answers 409 `CONTACT_EXISTS`.
          */
         patch: operations['updateContact'];
         trace?: never;
@@ -2936,6 +2936,26 @@ export interface paths {
         get: operations['listContactIdentityConflicts'];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/contacts/{contactId}/merge': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge another contact into this one
+         * @description Folds `contact_id` into the contact of the path, which is kept: messages, conversations, tags, groups, notes and consent history move to it, empty fields are filled, and the most restrictive consent wins. The other contact is deleted; this cannot be undone. Needs contacts.update and contacts.delete. Audited (`contact.merged`) with ids and field names.
+         */
+        post: operations['mergeContact'];
         delete?: never;
         options?: never;
         head?: never;
@@ -3057,6 +3077,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/contact-imports/{importId}/check': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try a column mapping without importing anything
+         * @description Reads the whole file with the given mapping and says how many rows would add a contact, meet an existing one, repeat a number of the file or fail, with up to five faulty rows. Nothing is changed.
+         */
+        post: operations['checkContactImport'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/contact-imports/{importId}/cancel': {
         parameters: {
             query?: never;
@@ -3081,7 +3121,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Rows that could not be imported, with the reason, as CSV */
+        /**
+         * Rows that could not be imported, with the reason, as CSV
+         * @description The faulty rows with the file's own columns and values, a first column with the line and a last column with the reason, in the language of whoever started the import. The file can be corrected and imported again; the two extra columns are not mapped by default.
+         */
         get: operations['getContactImportErrors'];
         put?: never;
         post?: never;
@@ -3104,8 +3147,31 @@ export interface paths {
          */
         get: operations['listTags'];
         put?: never;
-        /** Create a tag (returns the existing one for a duplicate name) */
+        /**
+         * Create a tag (returns the existing one for a duplicate name)
+         * @description A name that differs from an existing tag's only in upper and lower case or accents returns that tag.
+         */
         post: operations['createTag'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/tags/{tagId}/merge': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge a tag into another one
+         * @description Moves the tag's contacts to `into_tag_id` and deletes the tag. Segments, automations, campaign audiences and department rules that name it use the other tag from then on. This cannot be undone. Audited.
+         */
+        post: operations['mergeTag'];
         delete?: never;
         options?: never;
         head?: never;
@@ -14311,6 +14377,11 @@ export interface components {
             reachability?: components['schemas']['Reachability'];
             /** @description true: contacts whose profile the AI built from an unknown number. */
             ai_profile?: boolean;
+            /**
+             * Format: uuid
+             * @description Only the contacts this import added.
+             */
+            import_id?: string;
         };
         /**
          * @example {
@@ -14341,6 +14412,8 @@ export interface components {
             tag_name?: string;
             /** Format: uuid */
             group_id?: string;
+            /** @description For opt_in and opt_out: the reason, kept in each contact's consent history. */
+            note?: string;
         };
         /**
          * @example {
@@ -14359,6 +14432,11 @@ export interface components {
              * @description Contacts actually changed.
              */
             affected: number;
+            /**
+             * Format: int64
+             * @description opt_in only: contacts left as they are because they refused messages.
+             */
+            skipped_opted_out?: number;
         };
         ContactBulkResponse: {
             data: components['schemas']['ContactBulkResult'];
@@ -18840,7 +18918,22 @@ export interface components {
          *       }
          *     }
          */
-        UpdateContactRequest: components['schemas']['ContactFields'];
+        UpdateContactRequest: components['schemas']['ContactFields'] & {
+            /** @description The corrected phone number. */
+            phone?: string;
+        };
+        /**
+         * @example {
+         *       "contact_id": "019a8c2e-4f1b-7a18-9c3d-5e7a10000018"
+         *     }
+         */
+        MergeContactRequest: {
+            /**
+             * Format: uuid
+             * @description The contact that is merged and deleted.
+             */
+            contact_id: string;
+        };
         /**
          * @description Give kind (legacy, both categories) or status.
          * @example {
@@ -19106,6 +19199,18 @@ export interface components {
         };
         /**
          * @example {
+         *       "into_tag_id": "019a8c2e-4f1b-7a18-9c3d-5e7a10000018"
+         *     }
+         */
+        MergeTagRequest: {
+            /**
+             * Format: uuid
+             * @description The tag that is kept.
+             */
+            into_tag_id: string;
+        };
+        /**
+         * @example {
          *       "id": "019a8c2e-4f1b-7a0d-9c3d-5e7a1000000d",
          *       "name": "Newsletter",
          *       "description": "Subscribed on the website",
@@ -19149,7 +19254,7 @@ export interface components {
             /** Format: int64 */
             count: number;
         };
-        /** @description A group {"op":"and"|"or","not"?:bool,"rules":[...]} or a rule {"field":..., "operator":..., "value":...}. Fields: name, profile_name, phone, email, var1–var5, created_at, last_inbound_at, opted_out, came_from_ad (from a click-to-WhatsApp ad), ad_source_id (any ad the contact ever came from), tag, group. Operators: text fields eq, neq, contains, not_contains, starts_with, in, not_in, is_set, is_not_set; dates before, after, within_days, older_than_days, is_set, is_not_set; opted_out and came_from_ad is_true, is_false; ad_source_id eq, neq, in, not_in; tag has, not_has, has_any, has_none (tag names); group in_group, not_in_group (a group id). "in", "not_in", "has_any" and "has_none" take a list; is_set, is_not_set, is_true and is_false take no value. */
+        /** @description A group {"op":"and"|"or","not"?:bool,"rules":[...]} or a rule {"field":..., "operator":..., "value":...}. Fields: name, profile_name, phone, email, var1–var5, created_at, last_inbound_at, opted_out, came_from_ad (from a click-to-WhatsApp ad), ad_source_id (any ad the contact ever came from), tag, group, marketing_consent, service_consent (a contact opted out of everything counts as opted_out in both) and attr:<key> (a custom attribute, a text field; key up to 60 characters). Operators: text fields eq, neq, contains, not_contains, starts_with, in, not_in, is_set, is_not_set; dates before, after, within_days, older_than_days, is_set, is_not_set; opted_out and came_from_ad is_true, is_false; ad_source_id eq, neq, in, not_in; tag has, not_has, has_any, has_none (tag names), is_set, is_not_set (any tag at all); group in_group, not_in_group (a group id); marketing_consent and service_consent allowed, not_allowed (whether the person may get such messages; for marketing a stop in WhatsApp counts too), eq, neq, in, not_in (consent statuses). "in", "not_in", "has_any" and "has_none" take a list; is_set, is_not_set, is_true, is_false, allowed and not_allowed take no value. Text and tag names match without regard to upper and lower case or accents. */
         SegmentDefinition: {
             [key: string]: unknown;
         };
@@ -19248,6 +19353,55 @@ export interface components {
             started_at?: string | null;
             /** Format: date-time */
             finished_at?: string | null;
+        };
+        /**
+         * @example {
+         *       "new": 118,
+         *       "existing": 7,
+         *       "duplicates": 2,
+         *       "faulty": 3,
+         *       "examples": [
+         *         {
+         *           "line": 14,
+         *           "reason": "phone number is missing"
+         *         }
+         *       ]
+         *     }
+         */
+        ContactImportCheck: {
+            /**
+             * Format: int64
+             * @description Rows that would add a contact.
+             */
+            new: number;
+            /**
+             * Format: int64
+             * @description Rows whose contact exists already (left unchanged or updated, by duplicate_policy).
+             */
+            existing: number;
+            /**
+             * Format: int64
+             * @description Rows repeating a phone number of an earlier row.
+             */
+            duplicates: number;
+            /**
+             * Format: int64
+             * @description Rows that cannot be imported.
+             */
+            faulty: number;
+            /** @description The first faulty rows, at most five. */
+            examples: {
+                /**
+                 * Format: int64
+                 * @description Line in the file, the header being 1.
+                 */
+                line: number;
+                reason: string;
+            }[];
+        };
+        ContactImportCheckResponse: {
+            data: components['schemas']['ContactImportCheck'];
+            meta: components['schemas']['Meta'];
         };
         StartContactImportRequest: {
             /** @description Contact field → column header. "phone" is required; other keys are name, email, var1–var5, tags, or "attr:<name>". */
@@ -23166,6 +23320,16 @@ export interface components {
                 reachable: number;
                 /** Format: int64 */
                 opted_out: number;
+                /**
+                 * Format: int64
+                 * @description Contacts that may get marketing messages.
+                 */
+                marketing_reachable?: number;
+                /**
+                 * Format: int64
+                 * @description Contacts that refused marketing, stopped it in WhatsApp or opted out.
+                 */
+                marketing_refused?: number;
                 /**
                  * Format: int64
                  * @description Wrote in the last 7 days.
@@ -34859,7 +35023,7 @@ export interface operations {
     listContacts: {
         parameters: {
             query?: {
-                /** @description Name, phone, e-mail or WhatsApp username (with or without "@") contains */
+                /** @description Name, phone, e-mail or WhatsApp username (with or without "@") contains; upper and lower case and accents do not matter, and a phone number may be written with spaces or the national 0 */
                 q?: string;
                 tag_id?: string;
                 group_id?: string;
@@ -34872,6 +35036,8 @@ export interface operations {
                 reachability?: components['schemas']['Reachability'];
                 /** @description true: contacts whose profile the AI built from an unknown number (profile_status collecting or complete). */
                 ai_profile?: boolean;
+                /** @description Only the contacts this import added. */
+                import_id?: string;
                 sort?: components['schemas']['ContactSort'];
                 /** @description 1-based page number. With it the list is paged by offset (cursor is ignored) and meta.total is set. */
                 page?: number;
@@ -35159,6 +35325,7 @@ export interface operations {
             401: components['responses']['Unauthorized'];
             403: components['responses']['Forbidden'];
             404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
             422: components['responses']['ValidationFailed'];
             429: components['responses']['RateLimited'];
             default: components['responses']['Error'];
@@ -35322,6 +35489,38 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    mergeContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contactId: components['parameters']['ContactId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MergeContactRequest'];
+            };
+        };
+        responses: {
+            /** @description The kept contact */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ContactResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
     mergeContactIdentityConflict: {
         parameters: {
             query?: never;
@@ -35382,6 +35581,10 @@ export interface operations {
                 reachability?: components['schemas']['Reachability'];
                 /** @description true: contacts whose profile the AI built from an unknown number. */
                 ai_profile?: boolean;
+                /** @description Only the contacts this import added. */
+                import_id?: string;
+                /** @description A file to read in a spreadsheet: column headers in this language and, for CSV, a byte order mark. Without it the headers are the technical field names. The import recognises either. */
+                lang?: 'tr' | 'en' | 'de' | 'fr' | 'it' | 'es';
                 q?: string;
                 tag_id?: string;
                 group_id?: string;
@@ -35509,6 +35712,38 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    checkContactImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importId: components['parameters']['ImportId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['StartContactImportRequest'];
+            };
+        };
+        responses: {
+            /** @description What the import would do */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ContactImportCheckResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
     cancelContactImport: {
         parameters: {
             query?: never;
@@ -35601,6 +35836,38 @@ export interface operations {
                     'application/json': components['schemas']['TagResponse'];
                 };
             };
+            default: components['responses']['Error'];
+        };
+    };
+    mergeTag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tagId: components['parameters']['TagId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MergeTagRequest'];
+            };
+        };
+        responses: {
+            /** @description The tag that is left */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TagResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
             default: components['responses']['Error'];
         };
     };

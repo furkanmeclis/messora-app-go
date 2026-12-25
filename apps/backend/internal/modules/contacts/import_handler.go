@@ -76,12 +76,10 @@ func (h *Handler) GetContactImport(w http.ResponseWriter, r *http.Request, id ap
 	}
 }
 
-// StartContactImport implements api.ServerInterface.
-func (h *Handler) StartContactImport(w http.ResponseWriter, r *http.Request, id api.ImportId) {
+func importOptions(r *http.Request) (ImportOptions, error) {
 	var req api.StartContactImportRequest
 	if err := httpx.Decode(r, &req); err != nil {
-		h.fail(w, r, err)
-		return
+		return ImportOptions{}, err
 	}
 	o := ImportOptions{Mapping: req.Mapping, GroupID: req.GroupId}
 	if req.DuplicatePolicy != nil {
@@ -89,6 +87,39 @@ func (h *Handler) StartContactImport(w http.ResponseWriter, r *http.Request, id 
 	}
 	if req.AddTags != nil {
 		o.AddTags = *req.AddTags
+	}
+	return o, nil
+}
+
+// CheckContactImport implements api.ServerInterface.
+func (h *Handler) CheckContactImport(w http.ResponseWriter, r *http.Request, id api.ImportId) {
+	o, err := importOptions(r)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	c, err := h.svc.Check(r.Context(), id, o, &principal.From(r.Context()).ID)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	out := api.ContactImportCheck{New: c.New, Existing: c.Existing, Duplicates: c.Duplicates, Faulty: c.Faulty}
+	out.Examples = make([]struct {
+		Line   int64  `json:"line"`
+		Reason string `json:"reason"`
+	}, len(c.Examples))
+	for i, e := range c.Examples {
+		out.Examples[i].Line, out.Examples[i].Reason = e.Line, e.Reason
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// StartContactImport implements api.ServerInterface.
+func (h *Handler) StartContactImport(w http.ResponseWriter, r *http.Request, id api.ImportId) {
+	o, err := importOptions(r)
+	if err != nil {
+		h.fail(w, r, err)
+		return
 	}
 	imp, err := h.svc.Start(r.Context(), id, o)
 	if err != nil {

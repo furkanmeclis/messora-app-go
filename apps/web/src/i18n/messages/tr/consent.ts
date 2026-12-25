@@ -119,6 +119,8 @@ const consent: Messages['consent'] = {
     history: {
         title: 'İzin geçmişi',
         empty: 'Henüz izin değişikliği yok.',
+        emptyRecorded:
+            'Güncel durum için geçmiş kaydı yok; örneğin kişi telefondan aktarılmış olabilir.',
         loadFailed: 'İzin geçmişi yüklenemedi.',
         by: '{name} tarafından',
         automatic: 'otomatik olarak',
@@ -225,6 +227,11 @@ const consent: Messages['consent'] = {
     notification: {
         optOutRequested: 'Bir müşteri mesajları durdurmak istedi.',
         open: 'Konuşmayı aç',
+    },
+    statusHints: {
+        opt_out_requested:
+            'Mesajları durdurmak istedi, henüz onaylanmadı. Bu sırada pazarlama mesajı gönderilmez.',
+        opted_out: 'Çıkış kesinleşti: bu kategoride hiç mesaj gönderilmez.',
     },
 };
 

@@ -713,6 +713,7 @@ type Contact struct {
 	AddressBookName        string
 	AddressBookAt          pgtype.Timestamptz
 	Counted                bool
+	ImportID               pgtype.UUID
 }
 
 type ContactFieldSource struct {

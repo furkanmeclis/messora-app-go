@@ -124,6 +124,8 @@ const consent: Messages['consent'] = {
     history: {
         title: 'Einwilligungsverlauf',
         empty: 'Noch keine Einwilligungsänderungen.',
+        emptyRecorded:
+            'Zum aktuellen Status gibt es keinen Verlaufseintrag; der Kontakt wurde zum Beispiel möglicherweise von einem Telefon übernommen.',
         loadFailed: 'Der Einwilligungsverlauf konnte nicht geladen werden.',
         by: 'von {name}',
         automatic: 'automatisch',
@@ -232,6 +234,12 @@ const consent: Messages['consent'] = {
     notification: {
         optOutRequested: 'Ein Kunde möchte keine Nachrichten mehr erhalten.',
         open: 'Unterhaltung öffnen',
+    },
+    statusHints: {
+        opt_out_requested:
+            'Hat um Abmeldung gebeten, noch nicht bestätigt. Bis dahin wird kein Marketing gesendet.',
+        opted_out:
+            'Endgültig: Nachrichten dieser Kategorie werden nicht gesendet.',
     },
 };
 

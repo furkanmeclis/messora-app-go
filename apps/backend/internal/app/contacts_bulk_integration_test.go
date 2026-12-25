@@ -53,13 +53,13 @@ func TestContactPagesAndBulkActions(t *testing.T) {
 
 	// By filter, minus one: everyone tagged VIP except Can opts out.
 	r = h.do(call{method: "POST", path: "/api/v1/contacts/bulk", token: owner, body: map[string]any{
-		"action": "opt_out", "filter": map[string]any{"tag_id": tagID}, "exclude_ids": []string{ids["Can"]}}})
+		"action": "opt_out", "note": "asked at the counter", "filter": map[string]any{"tag_id": tagID}, "exclude_ids": []string{ids["Can"]}}})
 	h.expect(r, 200, "")
 	if r.data()["matched"] != float64(2) || r.data()["affected"] != float64(2) {
 		t.Fatalf("opt_out: %s", r.raw)
 	}
 	var events int
-	_ = h.pool.QueryRow(h.ctx(), "SELECT count(*) FROM consent_events WHERE kind='opt_out' AND note='bulk action'").Scan(&events)
+	_ = h.pool.QueryRow(h.ctx(), "SELECT count(*) FROM consent_events WHERE kind='opt_out' AND note='asked at the counter'").Scan(&events)
 	if events != 2 {
 		t.Fatalf("consent events: %d", events)
 	}

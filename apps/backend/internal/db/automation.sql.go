@@ -119,7 +119,7 @@ func (q *Queries) CancelRunsOfAutomation(ctx context.Context, automationID uuid.
 
 const contactHasTag = `-- name: ContactHasTag :one
 SELECT EXISTS (SELECT 1 FROM contact_tags ct JOIN tags t ON t.id = ct.tag_id
-               WHERE ct.contact_id = $1 AND lower(t.name) = lower($2::text))
+               WHERE ct.contact_id = $1 AND fold_text(t.name) = fold_text($2::text))
 `
 
 type ContactHasTagParams struct {
@@ -945,7 +945,7 @@ func (q *Queries) RecentRunForContact(ctx context.Context, arg RecentRunForConta
 
 const removeContactTagByName = `-- name: RemoveContactTagByName :execrows
 DELETE FROM contact_tags ct USING tags t
-WHERE ct.tag_id = t.id AND ct.contact_id = $1 AND lower(t.name) = lower($2::text)
+WHERE ct.tag_id = t.id AND ct.contact_id = $1 AND fold_text(t.name) = fold_text($2::text)
 `
 
 type RemoveContactTagByNameParams struct {

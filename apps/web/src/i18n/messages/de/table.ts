@@ -43,5 +43,7 @@ const table: Messages['table'] = {
     bulkNothing:
         'Nichts zu ändern: Die ausgewählten Einträge entsprechen bereits der Auswahl.',
     keyboard: 'Umschalt-Klick wählt einen Bereich · Esc hebt auf',
+    selectNamed: '{name} auswählen',
+    actionsFor: 'Aktionen für {name}',
 };
 export default table;

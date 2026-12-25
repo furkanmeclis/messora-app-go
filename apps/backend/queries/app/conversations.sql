@@ -108,7 +108,7 @@ WHERE (@see_all::bool OR c.assignee_id = @viewer_id::uuid
   AND (NOT @only_unread::bool OR c.unread_count > 0)
   AND (sqlc.narg(owner_type)::text IS NULL OR c.owner_type = sqlc.narg(owner_type)::text)
   AND (NOT @only_pending_handoff::bool OR c.pending_handoff_id IS NOT NULL)
-  AND (sqlc.narg(q)::text IS NULL OR ct.name ILIKE sqlc.narg(q)::text OR ct.profile_name ILIKE sqlc.narg(q)::text
+  AND (sqlc.narg(q)::text IS NULL OR fold_text(ct.name) LIKE fold_text(sqlc.narg(q)::text) OR fold_text(ct.profile_name) LIKE fold_text(sqlc.narg(q)::text)
        OR ct.phone_e164 LIKE sqlc.narg(phone_q)::text
        -- username_q is the search without "@" ('' matches nobody).
        OR EXISTS (SELECT 1 FROM contact_identities i WHERE i.contact_id = ct.id AND i.kind = 'username' AND i.value ILIKE @username_q::text))
@@ -160,7 +160,7 @@ WHERE (@see_all::bool OR c.assignee_id = @viewer_id::uuid
   AND (NOT @only_unread::bool OR c.unread_count > 0)
   AND (sqlc.narg(owner_type)::text IS NULL OR c.owner_type = sqlc.narg(owner_type)::text)
   AND (NOT @only_pending_handoff::bool OR c.pending_handoff_id IS NOT NULL)
-  AND (sqlc.narg(q)::text IS NULL OR ct.name ILIKE sqlc.narg(q)::text OR ct.profile_name ILIKE sqlc.narg(q)::text
+  AND (sqlc.narg(q)::text IS NULL OR fold_text(ct.name) LIKE fold_text(sqlc.narg(q)::text) OR fold_text(ct.profile_name) LIKE fold_text(sqlc.narg(q)::text)
        OR ct.phone_e164 LIKE sqlc.narg(phone_q)::text
        -- username_q is the search without "@" ('' matches nobody).
        OR EXISTS (SELECT 1 FROM contact_identities i WHERE i.contact_id = ct.id AND i.kind = 'username' AND i.value ILIKE @username_q::text))

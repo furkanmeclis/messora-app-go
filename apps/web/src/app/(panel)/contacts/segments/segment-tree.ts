@@ -11,10 +11,18 @@ export const MAX_RULES = 50;
 export const MAX_TEXT = 200;
 export const MAX_VALUES = 500;
 
-export type FieldKind = 'text' | 'time' | 'bool' | 'tag' | 'group' | 'ad';
+export type FieldKind =
+    'text' | 'time' | 'bool' | 'tag' | 'group' | 'ad' | 'consent';
+
+/** A custom attribute's field: attr:<key>. */
+export const ATTR = 'attr:';
 
 // Labels live in the contacts.segments.fields and .ops dictionaries.
 export const FIELDS: { key: string; kind: FieldKind }[] = [
+    { key: 'marketing_consent', kind: 'consent' },
+    { key: 'service_consent', kind: 'consent' },
+    { key: 'tag', kind: 'tag' },
+    { key: 'group', kind: 'group' },
     { key: 'name', kind: 'text' },
     { key: 'profile_name', kind: 'text' },
     { key: 'phone', kind: 'text' },
@@ -26,11 +34,9 @@ export const FIELDS: { key: string; kind: FieldKind }[] = [
     { key: 'var5', kind: 'text' },
     { key: 'created_at', kind: 'time' },
     { key: 'last_inbound_at', kind: 'time' },
-    { key: 'opted_out', kind: 'bool' },
     { key: 'came_from_ad', kind: 'bool' },
     { key: 'ad_source_id', kind: 'ad' },
-    { key: 'tag', kind: 'tag' },
-    { key: 'group', kind: 'group' },
+    { key: 'opted_out', kind: 'bool' },
 ];
 
 /** The field keys in menu order; labels come from contacts.segments.fields. */
@@ -62,10 +68,21 @@ export const OPERATORS: Record<FieldKind, { key: string }[]> = {
         { key: 'not_has' },
         { key: 'has_any' },
         { key: 'has_none' },
+        { key: 'is_set' },
+        { key: 'is_not_set' },
     ],
     group: [{ key: 'in_group' }, { key: 'not_in_group' }],
     // Any ad the contact ever came from; "is not" means never.
     ad: [{ key: 'eq' }, { key: 'neq' }, { key: 'in' }, { key: 'not_in' }],
+    // Whether they may get such messages, or one exact status.
+    consent: [
+        { key: 'allowed' },
+        { key: 'not_allowed' },
+        { key: 'eq' },
+        { key: 'neq' },
+        { key: 'in' },
+        { key: 'not_in' },
+    ],
 };
 
 export type ValueShape = 'none' | 'text' | 'list' | 'days' | 'date' | 'group';
@@ -76,6 +93,8 @@ export function valueShape(operator: string): ValueShape {
         case 'is_not_set':
         case 'is_true':
         case 'is_false':
+        case 'allowed':
+        case 'not_allowed':
             return 'none';
         case 'in':
         case 'not_in':
@@ -200,7 +219,7 @@ export function fromDefinition(def: unknown): GroupNode {
     return { type: 'group', id: id(), op: 'and', not: false, rules: [node] };
 }
 
-function splitList(v: string): string[] {
+export function splitList(v: string): string[] {
     return v
         .split(',')
         .map((s) => s.trim())

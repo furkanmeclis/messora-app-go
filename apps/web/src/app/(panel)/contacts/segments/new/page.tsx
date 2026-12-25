@@ -15,12 +15,13 @@ export default async function NewSegmentPage() {
     const me = await requirePermission('segments.manage');
     const canContacts = can(me, 'contacts.read');
     const t = await getT();
-    const [tags, groups] = canContacts
+    const [tags, groups, attributes] = canContacts
         ? await Promise.all([
               api<Tag[]>('/tags').then((r) => r.data),
               api<ContactGroup[]>('/groups').then((r) => r.data),
+              api<string[]>('/contacts/attribute-keys').then((r) => r.data),
           ])
-        : [[], []];
+        : [[], [], []];
     return (
         <>
             <PageHeading
@@ -28,7 +29,8 @@ export default async function NewSegmentPage() {
                 description={t('contacts.segments.newHint')}
             />
             <SegmentBuilder
-                tags={tags.map((tag) => tag.name)}
+                tags={tags}
+                attributes={attributes}
                 groups={groups.map((g) => ({ id: g.id, name: g.name }))}
                 canManage
                 canViewContacts={canContacts}

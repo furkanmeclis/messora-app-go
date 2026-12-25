@@ -98,6 +98,7 @@ type Querier interface {
 	// after a delay step since it was written. No row: it is no such answer.
 	AutoReplyToSend(ctx context.Context, id uuid.UUID) (AutoReplyToSendRow, error)
 	AutomationExists(ctx context.Context, id uuid.UUID) (bool, error)
+	AutomationsForTagMerge(ctx context.Context) ([]AutomationsForTagMergeRow, error)
 	// Messages of the conversation since a time take its department (those
 	// that arrived while it was being routed).
 	BackfillMessageDepartments(ctx context.Context, arg BackfillMessageDepartmentsParams) (int64, error)
@@ -1960,6 +1961,8 @@ type Querier interface {
 	// Redeeming takes the code's lock first: concurrent redemptions of one
 	// code count one after the other.
 	LockPromoCode(ctx context.Context, id uuid.UUID) (PromoCode, error)
+	// Both tags of a merge, locked in id order.
+	LockTags(ctx context.Context, ids []uuid.UUID) ([]Tag, error)
 	// Serializes changes of the rates (their overlaps are checked in Go).
 	LockTaxRates(ctx context.Context) error
 	// Serialises the creating transactions of one counted resource of the
@@ -2056,10 +2059,15 @@ type Querier interface {
 	// The start dates of the imported rate cards and when each was imported
 	// (the price check compares them with the cards Meta publishes).
 	MetaRateDates(ctx context.Context) ([]MetaRateDatesRow, error)
+	// Also sent campaigns: their audience still names the tag it was.
+	MoveCampaignTagAudiences(ctx context.Context, arg MoveCampaignTagAudiencesParams) error
+	MoveContactTags(ctx context.Context, arg MoveContactTagsParams) (int64, error)
 	MoveConversationToContact(ctx context.Context, arg MoveConversationToContactParams) error
 	MoveConversationToDepartment(ctx context.Context, arg MoveConversationToDepartmentParams) (Conversation, error)
 	// The number and tag rules of an archived department name its successor.
 	MoveDepartmentRules(ctx context.Context, arg MoveDepartmentRulesParams) error
+	// The kept tag's own rule wins.
+	MoveDepartmentTagRules(ctx context.Context, arg MoveDepartmentTagRulesParams) error
 	// A feedback item turned into a ticket brings its files along.
 	MoveFeedbackAttachments(ctx context.Context, arg MoveFeedbackAttachmentsParams) error
 	// Files of a folder and its subfolders go to another one.
@@ -2511,6 +2519,7 @@ type Querier interface {
 	// phone by its id, as contact_quota_track counts it), but not with those
 	// only imported from a phone.
 	SeedContactQuota(ctx context.Context, periodStart time.Time) error
+	SegmentsForTagMerge(ctx context.Context) ([]SegmentsForTagMergeRow, error)
 	// ── The shared app host ────────────────────────────────────────────────────
 	// The tenant of a workspace session, for the shared app host (platform
 	// role, migration 00031's policy). Authentication follows in that tenant.
@@ -2527,6 +2536,8 @@ type Querier interface {
 	SetAddressBookName(ctx context.Context, arg SetAddressBookNameParams) error
 	// The outcome of an approved request's action (status failed on an error).
 	SetApprovalRequestResult(ctx context.Context, arg SetApprovalRequestResultParams) (ApprovalRequest, error)
+	// Only a tag's name changed: the version stays, so waiting runs go on.
+	SetAutomationTags(ctx context.Context, arg SetAutomationTagsParams) error
 	// The company cancels (or keeps) the renewal of a bought subscription
 	// valid at @at.
 	SetBoughtRightCancel(ctx context.Context, arg SetBoughtRightCancelParams) (int64, error)
@@ -2639,6 +2650,7 @@ type Querier interface {
 	SetRecipientReplied(ctx context.Context, arg SetRecipientRepliedParams) (int64, error)
 	SetRecipientReplyPayload(ctx context.Context, arg SetRecipientReplyPayloadParams) error
 	SetReferralCodeActive(ctx context.Context, arg SetReferralCodeActiveParams) (ReferralCode, error)
+	SetSegmentDefinition(ctx context.Context, arg SetSegmentDefinitionParams) error
 	SetSubscriptionAutoRenew(ctx context.Context, autoRenew bool) (Subscription, error)
 	SetSubscriptionUToken(ctx context.Context, paytrUtokenEnc []byte) error
 	SetSupportMessageEmailID(ctx context.Context, arg SetSupportMessageEmailIDParams) error
@@ -2960,7 +2972,8 @@ type Querier interface {
 	// card becomes the default.
 	UpsertSavedCard(ctx context.Context, arg UpsertSavedCardParams) (SavedCard, error)
 	UpsertSetting(ctx context.Context, arg UpsertSettingParams) error
-	// Tags are matched case-insensitively; the first spelling wins.
+	// Tags are matched without regard to case and accents (fold_text); the
+	// first spelling wins, one that differs in case only before the others.
 	UpsertTag(ctx context.Context, arg UpsertTagParams) (Tag, error)
 	// ── Templates ───────────────────────────────────────────────────────────────
 	UpsertTemplate(ctx context.Context, arg UpsertTemplateParams) (MessageTemplate, error)

@@ -20,6 +20,39 @@ export function toCsv(header: string[], rows: CsvValue[][]): string {
     );
 }
 
+/**
+ * The rows of a CSV text (quoted cells may hold delimiters and line breaks).
+ * The delimiter is the first one the header line has; an unfinished last
+ * row is left out, so the start of a long file can be read.
+ */
+export function parseCsv(text: string): string[][] {
+    const src = text.replace(/^\uFEFF/, '');
+    const comma = /[;,\t|]/.exec(src)?.[0] ?? ',';
+    const rows: string[][] = [];
+    let row: string[] = [];
+    let cell = '';
+    let quoted = false;
+    for (let i = 0; i < src.length; i++) {
+        const c = src[i]!;
+        if (quoted) {
+            if (c !== '"') cell += c;
+            else if (src[i + 1] === '"') {
+                cell += c;
+                i++;
+            } else quoted = false;
+        } else if (c === '"') quoted = true;
+        else if (c === comma) {
+            row.push(cell);
+            cell = '';
+        } else if (c === '\n') {
+            rows.push([...row, cell.replace(/\r$/, '')]);
+            row = [];
+            cell = '';
+        } else cell += c;
+    }
+    return rows;
+}
+
 /** A file name like "companies-2026-11-29.csv". */
 export function csvName(base: string, now = new Date()): string {
     return `${base}-${now.toISOString().slice(0, 10)}.csv`;

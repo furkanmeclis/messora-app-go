@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { csvCell, csvName, toCsv } from './csv.ts';
+import { csvCell, csvName, parseCsv, toCsv } from './csv.ts';
 
 test('cells are quoted only when needed', () => {
     assert.equal(csvCell('plain'), 'plain');
@@ -31,5 +31,15 @@ test('file names carry the date', () => {
     assert.equal(
         csvName('companies', new Date('2026-11-29T10:00:00Z')),
         'companies-2026-11-29.csv',
+    );
+});
+
+test('parseCsv reads quoted cells and leaves out an unfinished row', () => {
+    assert.deepEqual(
+        parseCsv('\uFEFFSatır;Ad;Hata\r\n6;"Ay;şe\n""K""";numara yok\n7;x;yar'),
+        [
+            ['Satır', 'Ad', 'Hata'],
+            ['6', 'Ay;şe\n"K"', 'numara yok'],
+        ],
     );
 });

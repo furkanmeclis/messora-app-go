@@ -43,5 +43,7 @@ const table: Messages['table'] = {
     bulkNothing:
         'Rien à modifier : les éléments sélectionnés correspondent déjà.',
     keyboard: 'Maj-clic pour sélectionner une plage · Échap pour effacer',
+    selectNamed: 'Sélectionner {name}',
+    actionsFor: 'Actions pour {name}',
 };
 export default table;

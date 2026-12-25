@@ -40,5 +40,7 @@ const table = {
     bulkDone: '{count} updated|{count} updated',
     bulkNothing: 'Nothing to change: the selected items already match.',
     keyboard: 'Shift-click to select a range · Esc clears',
+    selectNamed: 'Select {name}',
+    actionsFor: 'Actions for {name}',
 };
 export default table;

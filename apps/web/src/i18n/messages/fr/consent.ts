@@ -121,6 +121,8 @@ const consent: Messages['consent'] = {
     history: {
         title: 'Historique du consentement',
         empty: 'Aucune modification du consentement pour le moment.',
+        emptyRecorded:
+            'Le statut actuel n’a pas d’entrée dans l’historique ; le contact a peut-être été importé d’un téléphone, par exemple.',
         loadFailed: 'L’historique du consentement n’a pas pu être chargé.',
         by: 'par {name}',
         automatic: 'automatiquement',
@@ -229,6 +231,11 @@ const consent: Messages['consent'] = {
     notification: {
         optOutRequested: 'Un client a demandé à ne plus recevoir de messages.',
         open: 'Ouvrir la conversation',
+    },
+    statusHints: {
+        opt_out_requested:
+            'La personne a demandé l’arrêt, pas encore confirmé. Aucun message marketing n’est envoyé d’ici là.',
+        opted_out: 'Définitif : aucun message de cette catégorie n’est envoyé.',
     },
 };
 

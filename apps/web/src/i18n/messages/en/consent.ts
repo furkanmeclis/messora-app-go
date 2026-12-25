@@ -118,6 +118,8 @@ const consent = {
     history: {
         title: 'Consent history',
         empty: 'No consent changes yet.',
+        emptyRecorded:
+            'There is no history entry for the current status; the contact may have been imported from a phone, for example.',
         loadFailed: 'The consent history could not be loaded.',
         by: 'by {name}',
         automatic: 'automatically',
@@ -224,6 +226,11 @@ const consent = {
     notification: {
         optOutRequested: 'A customer asked to stop receiving messages.',
         open: 'Open conversation',
+    },
+    statusHints: {
+        opt_out_requested:
+            'They asked to stop and nobody has confirmed it yet. No marketing is sent meanwhile.',
+        opted_out: 'Final: no messages of this category are sent.',
     },
 };
 

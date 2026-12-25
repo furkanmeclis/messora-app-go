@@ -39,12 +39,14 @@ const contacts = {
         clear: 'Clear filters',
         origin: 'Origin',
         aiProfile: 'Created by the AI',
+        import: 'Added by an import',
     },
     create: {
         title: 'New contact',
         description:
             'Tags, groups and custom fields can be added on the next page.',
-        phoneHint: 'International format with the country code.',
+        phoneHint:
+            'As dialled in your country (0532…) or with the country code (+90…).',
         submit: 'Add contact',
     },
     table: {
@@ -71,7 +73,6 @@ const contacts = {
         addTag: 'Add tag',
         removeTag: 'Remove tag',
         tag: 'Tag',
-        tagPlaceholder: 'Choose or type a new tag',
         createTag: 'Create “{name}”',
         addToGroup: 'Add to group',
         removeFromGroup: 'Remove from group',
@@ -84,7 +85,8 @@ const contacts = {
         deleteTitle: 'Delete {count} contact?|Delete {count} contacts?',
         deleteBody:
             'Their conversations, messages and notes are deleted too. This cannot be undone.',
-        optOutTitle: 'Opt out {count} contact?|Opt out {count} contacts?',
+        optOutTitle:
+            'Opt out {formatted} contact?|Opt out {formatted} contacts?',
         optOutBody:
             'They will not receive campaigns or automated messages. Each change is recorded as a consent event.',
         tagged: 'Tagged {count} contact with {tag}.|Tagged {count} contacts with {tag}.',
@@ -99,12 +101,27 @@ const contacts = {
         lastMessage: 'Last message',
         email: 'E-mail',
         source: 'Source',
+        newTag: 'New tag',
+        newGroup: 'New group',
+        alreadyTagged:
+            '{count} contact already had it.|{count} contacts already had it.',
+        keptRefusal:
+            '{count} contact had refused messages and was left unchanged.|{count} contacts had refused messages and were left unchanged.',
+        optInTitle:
+            'Subscribe {formatted} contact?|Subscribe {formatted} contacts?',
+        optInBody:
+            'Only subscribe people who gave you permission. Anyone who has refused messages stays unsubscribed.',
+        optInReason: 'How did they give permission?',
+        optInPlaceholder: 'e.g. Ticked the box on the order form',
+        optInReasonMissing: 'Write how these people gave permission.',
     },
     tagsInput: {
         chosen: 'Chosen tags',
         remove: 'Remove tag {name}',
         max: 'At most {max} tags',
-        placeholder: 'Type a tag and press Enter',
+        placeholder: 'Type or choose a tag',
+        unknown:
+            'No contact has the tag {names} yet: it does not exist.|These tags do not exist yet: {names}',
     },
     aiProfile: {
         title: 'Collected by the AI',
@@ -135,7 +152,6 @@ const contacts = {
         openConversation: 'Open conversation',
         formLabel: 'Contact details',
         details: 'Details',
-        detailsHint: 'Variables 1–5 fill template placeholders in campaigns.',
         profile: 'WhatsApp profile: {name}',
         addressBook: 'In the phone’s address book: {name}',
         variable: 'Variable {n}',
@@ -189,6 +205,11 @@ const contacts = {
         deleteBody:
             'The contact, its notes and its whole message history are removed for good. This cannot be undone.',
         deleteConfirm: 'Delete contact',
+        phoneTaken:
+            'Another contact has this number. If it is the same person, use “Merge with another contact”.',
+        variables: 'Variables',
+        variablesHint:
+            'Your own details about the person, such as an appointment date. In a campaign they fill the placeholders of a template, such as {{1}}.',
     },
     groups: {
         metaTitle: 'Contact groups',
@@ -196,7 +217,6 @@ const contacts = {
             'Hand-picked lists of contacts, for campaigns and filters.',
         new: 'New group',
         edit: 'Edit group',
-        editLabel: 'Edit group {name}',
         dialogHint: 'Add contacts from the contact list or a contact’s page.',
         save: 'Save group',
         create: 'Create group',
@@ -208,7 +228,6 @@ const contacts = {
         created: 'Created',
         showMembers:
             '1 member of {name}; show them|{count} members of {name}; show them',
-        deleteLabel: 'Delete group {name}',
         deleteTitle: 'Delete {name}?',
         deleteBody:
             'The group is removed. Its contacts stay, and campaigns already sent are not affected.',
@@ -219,7 +238,6 @@ const contacts = {
             'Labels on contacts. Automations and segments can use them too.',
         new: 'New tag',
         edit: 'Edit tag',
-        editLabel: 'Edit tag {name}',
         renameHint: 'Renaming changes the tag on every contact that has it.',
         createHint:
             'Tags can also be created by typing a new name on a contact.',
@@ -245,11 +263,13 @@ const contacts = {
             'Tags appear here once you add them to contacts, import a file with tags or create one.',
         showContacts:
             '1 contact tagged {name}; show them|{count} contacts tagged {name}; show them',
-        deleteLabel: 'Delete tag {name}',
         deleteTitle: 'Delete the tag {name}?',
         deleteBody:
             'It is removed from {formatted} contact. The contacts themselves stay.|It is removed from {formatted} contacts. The contacts themselves stay.',
         deleteConfirm: 'Delete tag',
+        mergeOffer:
+            'The tag {into} already exists. You can move the {formatted} contact of {name} to it; {name} is then deleted, and segments and automations use {into}. This cannot be undone.|The tag {into} already exists. You can move the {formatted} contacts of {name} to it; {name} is then deleted, and segments and automations use {into}. This cannot be undone.',
+        merge: 'Merge with {name}',
     },
     segments: {
         metaTitle: 'Segment',
@@ -263,7 +283,6 @@ const contacts = {
         rules: 'Rules',
         updated: 'Updated',
         show: 'Show contacts',
-        showIn: 'Show contacts in {name}',
         notFound: 'Segment not found',
         back: 'Back to segments',
         invalid: 'The saved rules are no longer valid; fix them below.',
@@ -302,7 +321,7 @@ const contacts = {
         errRules: 'Fix the rules marked in red.',
         errRule: 'Fix the rule marked in red.',
         rulesHint:
-            'Up to {rules} rules, nested up to {depth} levels. Text comparisons ignore upper and lower case.',
+            'Up to {rules} rules, nested up to {depth} levels. Text comparisons ignore case and accents.',
         noRules: 'No rules yet.',
         maxRules: 'This segment has the maximum of {max} rules.',
         deleteLabel: 'Delete segment {name}',
@@ -328,6 +347,8 @@ const contacts = {
             ad_source_id: 'Ad ID',
             tag: 'Tag',
             group: 'Group',
+            marketing_consent: 'Marketing consent',
+            service_consent: 'Service consent',
         },
         ops: {
             text: {
@@ -358,6 +379,8 @@ const contacts = {
                 not_has: 'does not have',
                 has_any: 'has any of',
                 has_none: 'has none of',
+                is_set: 'has any tag',
+                is_not_set: 'has no tag at all',
             },
             ad: {
                 eq: 'is',
@@ -368,6 +391,14 @@ const contacts = {
             group: {
                 in_group: 'is in',
                 not_in_group: 'is not in',
+            },
+            consent: {
+                allowed: 'may get messages',
+                not_allowed: 'must not get messages',
+                eq: 'status is',
+                neq: 'status is not',
+                in: 'status is one of',
+                not_in: 'status is none of',
             },
         },
         problems: {
@@ -399,6 +430,8 @@ const contacts = {
             completed: 'Completed',
             failed: 'Failed',
             cancelled: 'Cancelled',
+            partial: 'Some rows failed',
+            nothing: 'Nothing imported',
         },
         uploadNetwork: 'The upload failed. Check your connection.',
         uploadCancelled: 'Upload cancelled.',
@@ -408,7 +441,7 @@ const contacts = {
         empty: 'The file is empty.',
         step1: '1. Upload a file',
         step1Hint:
-            'The first row must hold column names. Phone numbers need the country code (+90…). Nothing is imported until you choose the columns in the next step.',
+            'The first row must hold column names. Phone numbers can be written as dialled in your country (0532…) or with the country code (+90…). Nothing is imported until you choose the columns in the next step.',
         formats: 'CSV or Excel (.xlsx), up to 50 MB.',
         uploadProgress: 'Upload progress',
         uploading: 'Uploading… {loaded} of {total}',
@@ -480,7 +513,21 @@ const contacts = {
         downloadFailed: 'Download failed rows',
         cancel: 'Cancel import',
         another: 'Import another file',
-        viewContacts: 'View contacts',
+        finishedPartial: 'Import finished; some rows failed',
+        finishedNothing: 'No contact was imported',
+        added: 'Contacts added by this import',
+        skippedHint:
+            'Skipped rows: these contacts already existed and were left unchanged.',
+        whyFailed: 'Why rows failed',
+        check: {
+            running: 'Checking the file…',
+            new: '{formatted} new contact|{formatted} new contacts',
+            existing: '{formatted} already saved',
+            duplicates: '{formatted} twice in the file',
+            faulty: '{formatted} faulty row|{formatted} faulty rows',
+            line: 'Line {line}: {reason}',
+            more: 'and {formatted} more row|and {formatted} more rows',
+        },
     },
     conflicts: {
         title: 'May be the same person',
@@ -517,6 +564,17 @@ const contacts = {
         segmentDeleted: 'Segment deleted.',
         importStarted: 'Import started.',
         importCancelled: 'Import cancelled. Rows already imported stay.',
+        tagsMerged: 'Tags merged.',
+    },
+    exportCount:
+        '{formatted} contact will be exported|{formatted} contacts will be exported',
+    merge: {
+        with: 'Merge with another contact',
+        pickHint: 'Find the contact that is the same person as {name}.',
+        search: 'Contact to merge',
+        keepHint: 'Choose the contact that stays.',
+        consequences:
+            '{keep} stays, with its name and number. Messages, tags, groups and notes of {drop} move there; empty fields are filled in and the stricter consent applies. {drop} is deleted. This cannot be undone.',
     },
 };
 export default contacts;
