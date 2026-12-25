@@ -17,7 +17,7 @@
     "stills": "node scripts/stills.mjs"
   },
   "dependencies": {
-    "@remotion/cli": "4.0.549",
+    "@remotion/cli": "4.0.551",
     "@remotion/media": "4.0.549",
     "lucide-react": "1.96.0",
     "react": "19.3.1",
