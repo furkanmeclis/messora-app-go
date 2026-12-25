@@ -689,6 +689,8 @@ export function activityText(t: Translate, a: ConversationActivity): string {
             return t('inbox.ai.activity.message_failed', {
                 code: d.error_code ? ` (${str(d.error_code)})` : '',
             });
+        case 'no_reply_needed':
+        case 'reply_needed':
         case 'contact_ai_disabled':
         case 'contact_ai_enabled':
         case 'profile_completed':

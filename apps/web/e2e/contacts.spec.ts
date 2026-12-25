@@ -111,8 +111,8 @@ test('a manager adds a contact', async () => {
         page.getByRole('heading', { name: 'Ece Yılmaz' }),
     ).toBeVisible();
     contactUrl = page.url();
-    // A manager answers, but does not start conversations.
-    await expect(page.getByTestId('write-to-contact')).toHaveCount(0);
+    // A manager may write first; agents may not.
+    await expect(page.getByTestId('write-to-contact')).toBeVisible();
 });
 
 test('the contact is edited, tagged, noted and opted out', async () => {

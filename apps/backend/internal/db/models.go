@@ -727,6 +727,8 @@ type Contact struct {
 	AddressBookAt          *time.Time
 	Counted                bool
 	ImportID               *uuid.UUID
+	DeletedAt              *time.Time
+	DeletedBy              *uuid.UUID
 }
 
 type ContactFieldSource struct {
@@ -912,6 +914,11 @@ type Conversation struct {
 	RoutingResumedAt   *time.Time
 	WindowWarnedAt     *time.Time
 	WaitingSince       *time.Time
+	TrashedAt          *time.Time
+	NoReplyAt          *time.Time
+	NoReplyFrom        *time.Time
+	WaitAlertedFor     *time.Time
+	PoolAlertedFor     *time.Time
 }
 
 type ConversationAccessGrant struct {
@@ -3397,6 +3404,7 @@ type Ticket struct {
 	UpdatedAt      time.Time
 	ResolvedAt     *time.Time
 	ClosedAt       *time.Time
+	TrashedAt      *time.Time
 }
 
 type TicketCounter struct {

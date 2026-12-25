@@ -81,6 +81,19 @@ func (q *Queries) AutomationsForTagMerge(ctx context.Context) ([]AutomationsForT
 	return items, nil
 }
 
+const cancelRunsOfContacts = `-- name: CancelRunsOfContacts :execrows
+UPDATE automation_runs SET status = 'cancelled', finished_at = now(), updated_at = now(), resume_at = NULL
+WHERE contact_id = ANY ($1::uuid[]) AND status IN ('queued', 'running', 'waiting')
+`
+
+func (q *Queries) CancelRunsOfContacts(ctx context.Context, contactIds []uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, cancelRunsOfContacts, contactIds)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const clearContactTags = `-- name: ClearContactTags :exec
 DELETE FROM contact_tags WHERE contact_id = $1
 `
@@ -189,6 +202,25 @@ func (q *Queries) ContactTags(ctx context.Context, contactID uuid.UUID) ([]Tag, 
 	return items, nil
 }
 
+const countTrashedContacts = `-- name: CountTrashedContacts :one
+SELECT count(*) FROM contacts c
+WHERE c.deleted_at IS NOT NULL
+  AND ($1::text IS NULL OR fold_text(c.name) LIKE fold_text($1::text) OR fold_text(c.profile_name) LIKE fold_text($1::text)
+       OR c.phone_e164 LIKE $2::text)
+`
+
+type CountTrashedContactsParams struct {
+	Q      *string
+	PhoneQ *string
+}
+
+func (q *Queries) CountTrashedContacts(ctx context.Context, arg CountTrashedContactsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countTrashedContacts, arg.Q, arg.PhoneQ)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const deleteContact = `-- name: DeleteContact :execrows
 DELETE FROM contacts WHERE id = $1
 `
@@ -233,6 +265,18 @@ type DeleteContactNoteParams struct {
 
 func (q *Queries) DeleteContactNote(ctx context.Context, arg DeleteContactNoteParams) (int64, error) {
 	result, err := q.db.Exec(ctx, deleteContactNote, arg.ID, arg.ContactID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteContacts = `-- name: DeleteContacts :execrows
+DELETE FROM contacts WHERE id = ANY ($1::uuid[])
+`
+
+func (q *Queries) DeleteContacts(ctx context.Context, ids []uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteContacts, ids)
 	if err != nil {
 		return 0, err
 	}
@@ -311,6 +355,37 @@ func (q *Queries) ExpiredContactImports(ctx context.Context, arg ExpiredContactI
 	return items, nil
 }
 
+const expiredTrash = `-- name: ExpiredTrash :many
+SELECT id FROM contacts WHERE deleted_at IS NOT NULL AND deleted_at < $1::timestamptz
+ORDER BY deleted_at, id LIMIT $2 FOR UPDATE SKIP LOCKED
+`
+
+type ExpiredTrashParams struct {
+	Before time.Time
+	Lim    int32
+}
+
+// Contacts whose time in the trash is over, oldest first.
+func (q *Queries) ExpiredTrash(ctx context.Context, arg ExpiredTrashParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, expiredTrash, arg.Before, arg.Lim)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const finishContactImport = `-- name: FinishContactImport :exec
 UPDATE contact_imports SET status = $1, error_report_key = $2,
     skipped_report_key = $3,
@@ -338,7 +413,7 @@ func (q *Queries) FinishContactImport(ctx context.Context, arg FinishContactImpo
 }
 
 const getContactByPhone = `-- name: GetContactByPhone :one
-SELECT id, phone_e164, wa_id, name, profile_name, last_inbound_at, created_at, updated_at, email, var1, var2, var3, var4, var5, attributes, opted_out_at, opt_out_reason, source, automations_muted_until, marketing_consent, marketing_consent_at, marketing_consent_source, marketing_consent_reason, service_consent, service_consent_at, service_consent_source, service_consent_reason, meta_marketing_stopped_at, undeliverable_at, undeliverable_code, ai_disabled, contact_type, created_by_inbound_at, profile_status, profile_progress, tenant_id, address_book_name, address_book_at, counted, import_id FROM contacts WHERE phone_e164 = $1::text
+SELECT id, phone_e164, wa_id, name, profile_name, last_inbound_at, created_at, updated_at, email, var1, var2, var3, var4, var5, attributes, opted_out_at, opt_out_reason, source, automations_muted_until, marketing_consent, marketing_consent_at, marketing_consent_source, marketing_consent_reason, service_consent, service_consent_at, service_consent_source, service_consent_reason, meta_marketing_stopped_at, undeliverable_at, undeliverable_code, ai_disabled, contact_type, created_by_inbound_at, profile_status, profile_progress, tenant_id, address_book_name, address_book_at, counted, import_id, deleted_at, deleted_by FROM contacts WHERE phone_e164 = $1::text
 `
 
 func (q *Queries) GetContactByPhone(ctx context.Context, phoneE164 string) (Contact, error) {
@@ -385,6 +460,8 @@ func (q *Queries) GetContactByPhone(ctx context.Context, phoneE164 string) (Cont
 		&i.AddressBookAt,
 		&i.Counted,
 		&i.ImportID,
+		&i.DeletedAt,
+		&i.DeletedBy,
 	)
 	return i, err
 }
@@ -563,7 +640,7 @@ const insertContact = `-- name: InsertContact :one
 INSERT INTO contacts (phone_e164, name, email, var1, var2, var3, var4, var5, attributes, source)
 VALUES ($1::text, $2, $3, $4, $5, $6, $7,
         $8, $9, $10)
-RETURNING id, phone_e164, wa_id, name, profile_name, last_inbound_at, created_at, updated_at, email, var1, var2, var3, var4, var5, attributes, opted_out_at, opt_out_reason, source, automations_muted_until, marketing_consent, marketing_consent_at, marketing_consent_source, marketing_consent_reason, service_consent, service_consent_at, service_consent_source, service_consent_reason, meta_marketing_stopped_at, undeliverable_at, undeliverable_code, ai_disabled, contact_type, created_by_inbound_at, profile_status, profile_progress, tenant_id, address_book_name, address_book_at, counted, import_id
+RETURNING id, phone_e164, wa_id, name, profile_name, last_inbound_at, created_at, updated_at, email, var1, var2, var3, var4, var5, attributes, opted_out_at, opt_out_reason, source, automations_muted_until, marketing_consent, marketing_consent_at, marketing_consent_source, marketing_consent_reason, service_consent, service_consent_at, service_consent_source, service_consent_reason, meta_marketing_stopped_at, undeliverable_at, undeliverable_code, ai_disabled, contact_type, created_by_inbound_at, profile_status, profile_progress, tenant_id, address_book_name, address_book_at, counted, import_id, deleted_at, deleted_by
 `
 
 type InsertContactParams struct {
@@ -636,6 +713,8 @@ func (q *Queries) InsertContact(ctx context.Context, arg InsertContactParams) (C
 		&i.AddressBookAt,
 		&i.Counted,
 		&i.ImportID,
+		&i.DeletedAt,
+		&i.DeletedBy,
 	)
 	return i, err
 }
@@ -873,7 +952,8 @@ func (q *Queries) ListContactAttributeKeys(ctx context.Context) ([]string, error
 
 const listContactGroups = `-- name: ListContactGroups :many
 
-SELECT g.id, g.name, g.description, g.created_by, g.created_at, g.updated_at, g.tenant_id, (SELECT count(*) FROM contact_group_members m WHERE m.group_id = g.id) AS member_count
+SELECT g.id, g.name, g.description, g.created_by, g.created_at, g.updated_at, g.tenant_id, (SELECT count(*) FROM contact_group_members m WHERE m.group_id = g.id
+    AND m.contact_id NOT IN (SELECT trashed_contacts())) AS member_count
 FROM contact_groups g ORDER BY lower(g.name)
 `
 
@@ -889,6 +969,7 @@ type ListContactGroupsRow struct {
 }
 
 // ── Groups ──────────────────────────────────────────────────────────────────
+// Without those in the trash.
 func (q *Queries) ListContactGroups(ctx context.Context) ([]ListContactGroupsRow, error) {
 	rows, err := q.db.Query(ctx, listContactGroups)
 	if err != nil {
@@ -1051,7 +1132,8 @@ func (q *Queries) ListSegments(ctx context.Context) ([]Segment, error) {
 
 const listTags = `-- name: ListTags :many
 
-SELECT t.id, t.name, t.color, t.created_at, t.tenant_id, (SELECT count(*) FROM contact_tags ct WHERE ct.tag_id = t.id) AS contact_count
+SELECT t.id, t.name, t.color, t.created_at, t.tenant_id, (SELECT count(*) FROM contact_tags ct WHERE ct.tag_id = t.id
+    AND ct.contact_id NOT IN (SELECT trashed_contacts())) AS contact_count
 FROM tags t ORDER BY lower(t.name)
 `
 
@@ -1065,6 +1147,7 @@ type ListTagsRow struct {
 }
 
 // ── Tags ────────────────────────────────────────────────────────────────────
+// Without those in the trash.
 func (q *Queries) ListTags(ctx context.Context) ([]ListTagsRow, error) {
 	rows, err := q.db.Query(ctx, listTags)
 	if err != nil {
@@ -1092,8 +1175,71 @@ func (q *Queries) ListTags(ctx context.Context) ([]ListTagsRow, error) {
 	return items, nil
 }
 
+const listTrashedContacts = `-- name: ListTrashedContacts :many
+SELECT c.id, coalesce(c.phone_e164, '')::text AS phone_e164, contact_wa_username(c.id)::text AS wa_username, c.name, c.profile_name,
+    c.deleted_at::timestamptz AS deleted_at, c.deleted_by, u.name AS deleted_by_name
+FROM contacts c LEFT JOIN users u ON u.id = c.deleted_by
+WHERE c.deleted_at IS NOT NULL
+  AND ($1::text IS NULL OR fold_text(c.name) LIKE fold_text($1::text) OR fold_text(c.profile_name) LIKE fold_text($1::text)
+       OR c.phone_e164 LIKE $2::text)
+ORDER BY c.deleted_at DESC, c.id DESC
+LIMIT $4 OFFSET $3
+`
+
+type ListTrashedContactsParams struct {
+	Q      *string
+	PhoneQ *string
+	Off    int32
+	Lim    int32
+}
+
+type ListTrashedContactsRow struct {
+	ID            uuid.UUID
+	PhoneE164     string
+	WaUsername    string
+	Name          string
+	ProfileName   string
+	DeletedAt     time.Time
+	DeletedBy     *uuid.UUID
+	DeletedByName *string
+}
+
+func (q *Queries) ListTrashedContacts(ctx context.Context, arg ListTrashedContactsParams) ([]ListTrashedContactsRow, error) {
+	rows, err := q.db.Query(ctx, listTrashedContacts,
+		arg.Q,
+		arg.PhoneQ,
+		arg.Off,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTrashedContactsRow{}
+	for rows.Next() {
+		var i ListTrashedContactsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PhoneE164,
+			&i.WaUsername,
+			&i.Name,
+			&i.ProfileName,
+			&i.DeletedAt,
+			&i.DeletedBy,
+			&i.DeletedByName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockContact = `-- name: LockContact :one
-SELECT id, phone_e164, wa_id, name, profile_name, last_inbound_at, created_at, updated_at, email, var1, var2, var3, var4, var5, attributes, opted_out_at, opt_out_reason, source, automations_muted_until, marketing_consent, marketing_consent_at, marketing_consent_source, marketing_consent_reason, service_consent, service_consent_at, service_consent_source, service_consent_reason, meta_marketing_stopped_at, undeliverable_at, undeliverable_code, ai_disabled, contact_type, created_by_inbound_at, profile_status, profile_progress, tenant_id, address_book_name, address_book_at, counted, import_id FROM contacts WHERE id = $1 FOR UPDATE
+SELECT id, phone_e164, wa_id, name, profile_name, last_inbound_at, created_at, updated_at, email, var1, var2, var3, var4, var5, attributes, opted_out_at, opt_out_reason, source, automations_muted_until, marketing_consent, marketing_consent_at, marketing_consent_source, marketing_consent_reason, service_consent, service_consent_at, service_consent_source, service_consent_reason, meta_marketing_stopped_at, undeliverable_at, undeliverable_code, ai_disabled, contact_type, created_by_inbound_at, profile_status, profile_progress, tenant_id, address_book_name, address_book_at, counted, import_id, deleted_at, deleted_by FROM contacts WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockContact(ctx context.Context, id uuid.UUID) (Contact, error) {
@@ -1140,6 +1286,8 @@ func (q *Queries) LockContact(ctx context.Context, id uuid.UUID) (Contact, error
 		&i.AddressBookAt,
 		&i.Counted,
 		&i.ImportID,
+		&i.DeletedAt,
+		&i.DeletedBy,
 	)
 	return i, err
 }
@@ -1164,6 +1312,73 @@ func (q *Queries) LockTags(ctx context.Context, ids []uuid.UUID) ([]Tag, error) 
 			&i.Color,
 			&i.CreatedAt,
 			&i.TenantID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockTrashedContacts = `-- name: LockTrashedContacts :many
+SELECT id, phone_e164, wa_id, name, profile_name, last_inbound_at, created_at, updated_at, email, var1, var2, var3, var4, var5, attributes, opted_out_at, opt_out_reason, source, automations_muted_until, marketing_consent, marketing_consent_at, marketing_consent_source, marketing_consent_reason, service_consent, service_consent_at, service_consent_source, service_consent_reason, meta_marketing_stopped_at, undeliverable_at, undeliverable_code, ai_disabled, contact_type, created_by_inbound_at, profile_status, profile_progress, tenant_id, address_book_name, address_book_at, counted, import_id, deleted_at, deleted_by FROM contacts WHERE id = ANY ($1::uuid[]) AND deleted_at IS NOT NULL ORDER BY id FOR UPDATE
+`
+
+func (q *Queries) LockTrashedContacts(ctx context.Context, ids []uuid.UUID) ([]Contact, error) {
+	rows, err := q.db.Query(ctx, lockTrashedContacts, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Contact{}
+	for rows.Next() {
+		var i Contact
+		if err := rows.Scan(
+			&i.ID,
+			&i.PhoneE164,
+			&i.WaID,
+			&i.Name,
+			&i.ProfileName,
+			&i.LastInboundAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Email,
+			&i.Var1,
+			&i.Var2,
+			&i.Var3,
+			&i.Var4,
+			&i.Var5,
+			&i.Attributes,
+			&i.OptedOutAt,
+			&i.OptOutReason,
+			&i.Source,
+			&i.AutomationsMutedUntil,
+			&i.MarketingConsent,
+			&i.MarketingConsentAt,
+			&i.MarketingConsentSource,
+			&i.MarketingConsentReason,
+			&i.ServiceConsent,
+			&i.ServiceConsentAt,
+			&i.ServiceConsentSource,
+			&i.ServiceConsentReason,
+			&i.MetaMarketingStoppedAt,
+			&i.UndeliverableAt,
+			&i.UndeliverableCode,
+			&i.AiDisabled,
+			&i.ContactType,
+			&i.CreatedByInboundAt,
+			&i.ProfileStatus,
+			&i.ProfileProgress,
+			&i.TenantID,
+			&i.AddressBookName,
+			&i.AddressBookAt,
+			&i.Counted,
+			&i.ImportID,
+			&i.DeletedAt,
+			&i.DeletedBy,
 		); err != nil {
 			return nil, err
 		}
@@ -1376,6 +1591,50 @@ func (q *Queries) RequestImportCancel(ctx context.Context, id uuid.UUID) (Contac
 	return i, err
 }
 
+const restoreContacts = `-- name: RestoreContacts :many
+UPDATE contacts SET deleted_at = NULL, deleted_by = NULL, updated_at = now()
+WHERE id = ANY ($1::uuid[]) AND deleted_at IS NOT NULL
+RETURNING id
+`
+
+func (q *Queries) RestoreContacts(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, restoreContacts, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const restoreConversationsOf = `-- name: RestoreConversationsOf :exec
+UPDATE conversations SET trashed_at = NULL, updated_at = now() WHERE contact_id = ANY ($1::uuid[]) AND trashed_at IS NOT NULL
+`
+
+func (q *Queries) RestoreConversationsOf(ctx context.Context, contactIds []uuid.UUID) error {
+	_, err := q.db.Exec(ctx, restoreConversationsOf, contactIds)
+	return err
+}
+
+const restoreTicketsOf = `-- name: RestoreTicketsOf :exec
+UPDATE tickets SET trashed_at = NULL, updated_at = now() WHERE contact_id = ANY ($1::uuid[]) AND trashed_at IS NOT NULL
+`
+
+func (q *Queries) RestoreTicketsOf(ctx context.Context, contactIds []uuid.UUID) error {
+	_, err := q.db.Exec(ctx, restoreTicketsOf, contactIds)
+	return err
+}
+
 const segmentsForTagMerge = `-- name: SegmentsForTagMerge :many
 SELECT id, definition FROM segments ORDER BY id FOR UPDATE
 `
@@ -1445,7 +1704,7 @@ UPDATE contacts SET
                                     THEN coalesce($5::text, opt_out_reason) ELSE NULL END,
     updated_at               = now()
 WHERE id = $7
-RETURNING id, phone_e164, wa_id, name, profile_name, last_inbound_at, created_at, updated_at, email, var1, var2, var3, var4, var5, attributes, opted_out_at, opt_out_reason, source, automations_muted_until, marketing_consent, marketing_consent_at, marketing_consent_source, marketing_consent_reason, service_consent, service_consent_at, service_consent_source, service_consent_reason, meta_marketing_stopped_at, undeliverable_at, undeliverable_code, ai_disabled, contact_type, created_by_inbound_at, profile_status, profile_progress, tenant_id, address_book_name, address_book_at, counted, import_id
+RETURNING id, phone_e164, wa_id, name, profile_name, last_inbound_at, created_at, updated_at, email, var1, var2, var3, var4, var5, attributes, opted_out_at, opt_out_reason, source, automations_muted_until, marketing_consent, marketing_consent_at, marketing_consent_source, marketing_consent_reason, service_consent, service_consent_at, service_consent_source, service_consent_reason, meta_marketing_stopped_at, undeliverable_at, undeliverable_code, ai_disabled, contact_type, created_by_inbound_at, profile_status, profile_progress, tenant_id, address_book_name, address_book_at, counted, import_id, deleted_at, deleted_by
 `
 
 type SetContactConsentParams struct {
@@ -1513,6 +1772,8 @@ func (q *Queries) SetContactConsent(ctx context.Context, arg SetContactConsentPa
 		&i.AddressBookAt,
 		&i.Counted,
 		&i.ImportID,
+		&i.DeletedAt,
+		&i.DeletedBy,
 	)
 	return i, err
 }
@@ -1571,6 +1832,19 @@ func (q *Queries) SetSegmentDefinition(ctx context.Context, arg SetSegmentDefini
 	return err
 }
 
+const showTrash = `-- name: ShowTrash :exec
+
+SELECT set_config('app.trash', CASE WHEN $1::bool THEN 'on' ELSE 'off' END, true)
+`
+
+// ── Trash ───────────────────────────────────────────────────────────────────
+// Contacts in the trash are hidden from every query (policy trash, migration
+// 00265) but those of a transaction that called ShowTrash.
+func (q *Queries) ShowTrash(ctx context.Context, visible bool) error {
+	_, err := q.db.Exec(ctx, showTrash, visible)
+	return err
+}
+
 const startContactImport = `-- name: StartContactImport :one
 UPDATE contact_imports SET status = 'running', started_at = coalesce(started_at, now()), updated_at = now()
 WHERE id = $1 AND status IN ('queued', 'running') AND NOT cancel_requested
@@ -1612,6 +1886,17 @@ func (q *Queries) StartContactImport(ctx context.Context, id uuid.UUID) (Contact
 	return i, err
 }
 
+const stopSLAClocksOf = `-- name: StopSLAClocksOf :exec
+UPDATE sla_clocks SET state = 'stopped', running_since = NULL, due_at = NULL
+WHERE state IN ('running', 'paused') AND subject_id = ANY ($1::uuid[]) AND subject_kind IN ('conversation', 'ticket')
+`
+
+// Nobody is late for what is in the trash.
+func (q *Queries) StopSLAClocksOf(ctx context.Context, subjectIds []uuid.UUID) error {
+	_, err := q.db.Exec(ctx, stopSLAClocksOf, subjectIds)
+	return err
+}
+
 const tagsForContacts = `-- name: TagsForContacts :many
 SELECT ct.contact_id, t.id, t.name, t.color
 FROM contact_tags ct JOIN tags t ON t.id = ct.tag_id
@@ -1651,6 +1936,111 @@ func (q *Queries) TagsForContacts(ctx context.Context, contactIds []uuid.UUID) (
 	return items, nil
 }
 
+const trashContacts = `-- name: TrashContacts :many
+UPDATE contacts SET deleted_at = now(), deleted_by = $1, updated_at = now()
+WHERE id = ANY ($2::uuid[]) AND deleted_at IS NULL
+RETURNING id
+`
+
+type TrashContactsParams struct {
+	DeletedBy *uuid.UUID
+	Ids       []uuid.UUID
+}
+
+func (q *Queries) TrashContacts(ctx context.Context, arg TrashContactsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, trashContacts, arg.DeletedBy, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const trashConversationsOf = `-- name: TrashConversationsOf :many
+UPDATE conversations SET trashed_at = now() WHERE contact_id = ANY ($1::uuid[]) AND trashed_at IS NULL
+RETURNING id
+`
+
+func (q *Queries) TrashConversationsOf(ctx context.Context, contactIds []uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, trashConversationsOf, contactIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const trashTicketsOf = `-- name: TrashTicketsOf :many
+UPDATE tickets SET trashed_at = now() WHERE contact_id = ANY ($1::uuid[]) AND trashed_at IS NULL
+RETURNING id
+`
+
+func (q *Queries) TrashTicketsOf(ctx context.Context, contactIds []uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, trashTicketsOf, contactIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const trashedContactIDsByPhone = `-- name: TrashedContactIDsByPhone :many
+SELECT id FROM contacts WHERE phone_e164 = ANY ($1::text[]) AND deleted_at IS NOT NULL ORDER BY id FOR UPDATE
+`
+
+func (q *Queries) TrashedContactIDsByPhone(ctx context.Context, phones []string) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, trashedContactIDsByPhone, phones)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const updateContact = `-- name: UpdateContact :one
 UPDATE contacts SET
     name       = coalesce($1, name),
@@ -1663,7 +2053,7 @@ UPDATE contacts SET
     attributes = coalesce($14, attributes),
     updated_at = now()
 WHERE id = $15
-RETURNING id, phone_e164, wa_id, name, profile_name, last_inbound_at, created_at, updated_at, email, var1, var2, var3, var4, var5, attributes, opted_out_at, opt_out_reason, source, automations_muted_until, marketing_consent, marketing_consent_at, marketing_consent_source, marketing_consent_reason, service_consent, service_consent_at, service_consent_source, service_consent_reason, meta_marketing_stopped_at, undeliverable_at, undeliverable_code, ai_disabled, contact_type, created_by_inbound_at, profile_status, profile_progress, tenant_id, address_book_name, address_book_at, counted, import_id
+RETURNING id, phone_e164, wa_id, name, profile_name, last_inbound_at, created_at, updated_at, email, var1, var2, var3, var4, var5, attributes, opted_out_at, opt_out_reason, source, automations_muted_until, marketing_consent, marketing_consent_at, marketing_consent_source, marketing_consent_reason, service_consent, service_consent_at, service_consent_source, service_consent_reason, meta_marketing_stopped_at, undeliverable_at, undeliverable_code, ai_disabled, contact_type, created_by_inbound_at, profile_status, profile_progress, tenant_id, address_book_name, address_book_at, counted, import_id, deleted_at, deleted_by
 `
 
 type UpdateContactParams struct {
@@ -1744,6 +2134,8 @@ func (q *Queries) UpdateContact(ctx context.Context, arg UpdateContactParams) (C
 		&i.AddressBookAt,
 		&i.Counted,
 		&i.ImportID,
+		&i.DeletedAt,
+		&i.DeletedBy,
 	)
 	return i, err
 }

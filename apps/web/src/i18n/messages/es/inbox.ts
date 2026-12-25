@@ -1,6 +1,43 @@
 import type { Messages } from '../en';
 
 const inbox: Messages['inbox'] = {
+    noReply: {
+        set: 'No requiere respuesta',
+        setHint:
+            'Sale de la lista de espera hasta que el cliente vuelva a escribir',
+        setFor: '{name}: no requiere respuesta',
+        undo: 'Sí requiere respuesta',
+        done: 'La conversación ha salido de la lista de espera.',
+        undone: 'La conversación vuelve a esperar respuesta.',
+    },
+    team: {
+        button: 'Carga del equipo',
+        title: 'Carga del equipo',
+        hint: 'Vea cuántos elementos abiertos tiene cada persona. En vacaciones o por enfermedad, traspase de una vez todas sus conversaciones abiertas.',
+        open: '{count} conversación abierta|{count} conversaciones abiertas',
+        overdue: '{count} con retraso',
+        tickets: '{count} ticket abierto|{count} tickets abiertos',
+        inactive: 'Ya no está activo',
+        empty: 'No hay nadie que mostrar.',
+        show: '{name}: mostrar las conversaciones',
+        handOver: 'Traspasar',
+        handOverOf: '{name}: traspasar las conversaciones abiertas',
+        dialogTitle: 'Traspasar las conversaciones abiertas de {name}',
+        dialogBody:
+            'Se traspasa {count} conversación abierta. Las cerradas y los tickets se quedan como están. La operación queda en el registro de auditoría.|Se traspasan {count} conversaciones abiertas. Las cerradas y los tickets se quedan como están. La operación queda en el registro de auditoría.',
+        to: 'Traspasar a',
+        toUser: 'Una persona',
+        toDepartment: 'Un departamento',
+        toPool: 'De vuelta al equipo',
+        toPoolHint:
+            'Nadie es responsable; cualquiera del equipo puede tomarlas.',
+        person: 'Persona',
+        department: 'Departamento',
+        choose: 'Elija',
+        confirm:
+            'Traspasar {count} conversación|Traspasar {count} conversaciones',
+        done: '{count} conversación traspasada.|{count} conversaciones traspasadas.',
+    },
     title: 'Bandeja de entrada',
     descriptionAll: 'Todas las conversaciones con sus clientes.',
     descriptionOwn: 'Conversaciones asignadas a usted o a nadie.',
@@ -27,6 +64,9 @@ const inbox: Messages['inbox'] = {
             'Las plantillas con códigos de un solo uso solo se pueden enviar a un número de teléfono, y esta persona oculta el suyo. Use otro tipo de plantilla.',
     },
     filters: {
+        overdue: 'Con retraso',
+        overdueHint:
+            'Conversaciones abiertas en las que el cliente espera más de lo previsto',
         searchLabel: 'Buscar conversaciones',
         searchPlaceholder: 'Nombre o teléfono',
         status: 'Estado',
@@ -55,6 +95,8 @@ const inbox: Messages['inbox'] = {
         anyDepartment: 'Todos los departamentos',
     },
     list: {
+        nothingOverdue: 'No hay conversaciones con retraso',
+        overdue: 'Con retraso',
         empty: 'No hay conversaciones',
         emptyHint: 'Aquí aparecen los mensajes de sus clientes.',
         unread: '{count} sin leer',
@@ -349,6 +391,8 @@ const inbox: Messages['inbox'] = {
                 'Si está desactivada, la IA nunca responde ni redacta borradores para este contacto.',
         },
         activity: {
+            no_reply_needed: 'Marcada como que no requiere respuesta.',
+            reply_needed: 'Marcada de nuevo como a la espera de respuesta.',
             handed_to_ai: 'La conversación se ha pasado al asistente de IA.',
             handed_to_ai_profile:
                 'La conversación se ha pasado al asistente de IA (perfil {name}).',

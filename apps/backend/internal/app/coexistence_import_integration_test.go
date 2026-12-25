@@ -801,7 +801,7 @@ func TestDeleteContactCleansRawEvents(t *testing.T) {
 	byID := obj{"context": obj{"user_id": "US.gone"}, "messages": []any{obj{"from_user_id": "US.gone", "id": "wamid.k3", "timestamp": fmt.Sprint(old.Unix()), "type": "text", "text": obj{"body": "gizli"}}}}
 	h.postApp("history", chunk(0, 1, 100, thread(gone, textMsg(gone, "wamid.k1", "gizli", old)), byID, thread(stays, textMsg(stays, "wamid.k2", "açık", old))))
 	h.postApp("smb_app_state_sync", obj{"state_sync": []any{person(gone, "Giden", "add"), person("+"+stays, "Kalan", "add")}})
-	h.expect(h.do(call{method: "DELETE", path: "/api/v1/contacts/" + h.messageContact("wamid.1"), token: token}), 204, "")
+	h.expect(h.do(call{method: "DELETE", path: "/api/v1/contacts/" + h.messageContact("wamid.1") + "?erase=true", token: token}), 204, "")
 	h.want(0, rawRows+` WHERE value::text LIKE '%`+gone+`%' OR value::text LIKE '%US.gone%' OR value::text LIKE '%gizli%'`)
 	h.want(2, rawRows)
 	h.drain()

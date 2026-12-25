@@ -40,6 +40,7 @@ import {
 import { ContactAvatar } from './contact-avatar';
 import { useInboxDepartments } from './departments-context';
 import { aiDetail } from './inbox-ai';
+import { NoReplyButton } from './no-reply-button';
 import type { Assignee } from './page';
 import { SLABadge } from './sla-badge';
 import { TransferButton } from './transfer-sheet';
@@ -236,6 +237,7 @@ export function ConversationHeader({
                         })}
                     />
                 )}
+                {canReply && <NoReplyButton c={c} />}
                 <TransferButton c={c} />
                 {openTickets !== null && (
                     <Button
@@ -263,6 +265,14 @@ export function ConversationHeader({
                     </Button>
                 )}
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground sm:ml-auto">
+                    {c.overdue && (
+                        <Badge
+                            variant="destructive"
+                            data-testid="conversation-overdue"
+                        >
+                            {t('inbox.list.overdue')}
+                        </Badge>
+                    )}
                     <SLABadge sla={sla} />
                     {c.window_open && c.window_expires_at ? (
                         <span

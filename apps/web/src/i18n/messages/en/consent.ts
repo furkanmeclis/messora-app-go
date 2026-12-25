@@ -27,6 +27,7 @@ const consent = {
         undeliverableCode: 'Meta error {code}',
     },
     reasons: {
+        contact_deleted: 'Contact deleted',
         iys_required: 'No consent; İYS required',
         iys_ret: 'Refused in İYS',
         iys_unknown: 'No record in İYS',

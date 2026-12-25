@@ -21,7 +21,7 @@ import (
 func (h *harness) deleteContact(token, phone string) {
 	h.t.Helper()
 	id := h.str(`SELECT id::text FROM contacts WHERE phone_e164 = $1`, "+"+phone)
-	h.expect(h.do(call{method: "DELETE", path: "/api/v1/contacts/" + id, token: token}), 204, "")
+	h.expect(h.do(call{method: "DELETE", path: "/api/v1/contacts/" + id + "?erase=true", token: token}), 204, "")
 }
 
 func (h *harness) bulkDelete(token string, phones ...string) {
@@ -30,7 +30,7 @@ func (h *harness) bulkDelete(token string, phones ...string) {
 	for _, p := range phones {
 		ids = append(ids, h.str(`SELECT id::text FROM contacts WHERE phone_e164 = $1`, "+"+p))
 	}
-	h.expect(h.do(call{method: "POST", path: "/api/v1/contacts/bulk", token: token, body: obj{"action": "delete", "ids": ids}}), 200, "")
+	h.expect(h.do(call{method: "POST", path: "/api/v1/contacts/bulk", token: token, body: obj{"action": "delete", "ids": ids, "erase": true}}), 200, "")
 }
 
 func (h *harness) cleanWebhooks() {
@@ -338,7 +338,7 @@ func TestDeletedPersonIsKnownByTheirOtherIdentity(t *testing.T) {
 					if when == "before" {
 						say(h)
 					}
-					h.expect(h.do(call{method: "DELETE", path: "/api/v1/contacts/" + id, token: token}), 204, "")
+					h.expect(h.do(call{method: "DELETE", path: "/api/v1/contacts/" + id + "?erase=true", token: token}), 204, "")
 					before := h.str(`SELECT min(forgotten_at)::text FROM coexistence_forgotten`)
 					if when == "after" {
 						say(h)

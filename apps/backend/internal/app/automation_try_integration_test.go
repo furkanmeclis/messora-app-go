@@ -118,6 +118,10 @@ func TestAutomationTryLeavesNothingBehind(t *testing.T) {
 	flow["sample"] = map[string]any{"phone": "+" + testCustomer}
 	h.expect(h.do(call{method: "POST", path: "/api/v1/automations/try", token: token, body: flow}), 422, "VALIDATION_ERROR")
 
+	// Nor that of a contact in the trash, whom the lists do not show.
+	h.expect(h.do(call{method: "DELETE", path: "/api/v1/contacts/" + h.contactID("+"+testCustomer), token: token}), 204, "")
+	h.expect(h.do(call{method: "POST", path: "/api/v1/automations/try", token: token, body: flow}), 409, "CONTACT_IN_TRASH")
+
 	// Agents do not manage automations.
 	agent, _ := h.invite(token, "agent@example.com", "agent")
 	h.expect(h.do(call{method: "POST", path: "/api/v1/automations/try", token: agent, body: flow}), 403, "")

@@ -1,6 +1,42 @@
 import type { Messages } from '../en';
 
 const inbox: Messages['inbox'] = {
+    noReply: {
+        set: 'Nessuna risposta necessaria',
+        setHint:
+            'Esce dalla lista d’attesa finché il cliente non scrive di nuovo',
+        setFor: '{name}: nessuna risposta necessaria',
+        undo: 'Risposta necessaria',
+        done: 'La conversazione è uscita dalla lista d’attesa.',
+        undone: 'La conversazione attende di nuovo una risposta.',
+    },
+    team: {
+        button: 'Carico del team',
+        title: 'Carico del team',
+        hint: 'Veda quanti elementi aperti ha ogni persona. In caso di ferie o malattia, passi in una volta tutte le sue conversazioni aperte.',
+        open: '{count} conversazione aperta|{count} conversazioni aperte',
+        overdue: '{count} in ritardo',
+        tickets: '{count} ticket aperto|{count} ticket aperti',
+        inactive: 'Non più attivo',
+        empty: 'Nessuno da elencare.',
+        show: '{name}: mostra le conversazioni',
+        handOver: 'Passa',
+        handOverOf: '{name}: passa le conversazioni aperte',
+        dialogTitle: 'Passa le conversazioni aperte di {name}',
+        dialogBody:
+            '{count} conversazione aperta viene passata. Quelle chiuse e i ticket restano come sono. L’operazione viene registrata nel registro di controllo.|{count} conversazioni aperte vengono passate. Quelle chiuse e i ticket restano come sono. L’operazione viene registrata nel registro di controllo.',
+        to: 'Passa a',
+        toUser: 'Una persona',
+        toDepartment: 'Un reparto',
+        toPool: 'Di nuovo al team',
+        toPoolHint:
+            'Nessuno ne è responsabile; chiunque nel team può prenderle.',
+        person: 'Persona',
+        department: 'Reparto',
+        choose: 'Scelga',
+        confirm: 'Passa {count} conversazione|Passa {count} conversazioni',
+        done: '{count} conversazione passata.|{count} conversazioni passate.',
+    },
     title: 'Posta in arrivo',
     descriptionAll: 'Tutte le conversazioni con i Suoi clienti.',
     descriptionOwn: 'Conversazioni assegnate a Lei o a nessuno.',
@@ -27,6 +63,9 @@ const inbox: Messages['inbox'] = {
             'I modelli con codici monouso si possono inviare solo a un numero di telefono, e questa persona nasconde il proprio. Usi un altro tipo di modello.',
     },
     filters: {
+        overdue: 'In ritardo',
+        overdueHint:
+            'Conversazioni aperte in cui il cliente attende più del tempo previsto',
         searchLabel: 'Cerca conversazioni',
         searchPlaceholder: 'Nome o telefono',
         status: 'Stato',
@@ -55,6 +94,8 @@ const inbox: Messages['inbox'] = {
         anyDepartment: 'Tutti i reparti',
     },
     list: {
+        nothingOverdue: 'Nessuna conversazione in ritardo',
+        overdue: 'In ritardo',
         empty: 'Nessuna conversazione',
         emptyHint: 'Qui compaiono i messaggi dei Suoi clienti.',
         unread: '{count} non letti',
@@ -349,6 +390,8 @@ const inbox: Messages['inbox'] = {
                 'Se disattivata, l’IA non risponde né prepara bozze per questo contatto.',
         },
         activity: {
+            no_reply_needed: 'Segnata come senza risposta necessaria.',
+            reply_needed: 'Segnata di nuovo come in attesa di risposta.',
             handed_to_ai: 'La conversazione è stata passata all’assistente IA.',
             handed_to_ai_profile:
                 'La conversazione è stata passata all’assistente IA (profilo {name}).',

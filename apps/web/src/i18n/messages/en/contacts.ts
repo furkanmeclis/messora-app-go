@@ -1,4 +1,29 @@
 const contacts = {
+    trash: {
+        title: 'Deleted contacts',
+        description:
+            'Deleted contacts can be restored with their conversations and notes for 30 days. After that they are gone for good.',
+        name: 'Contact',
+        phone: 'Phone number',
+        deleted: 'Deleted',
+        by: 'Deleted by',
+        erased: 'Gone for good on',
+        search: 'Name or phone',
+        empty: 'The trash is empty',
+        emptyHint: 'Contacts you delete stay here for 30 days.',
+        restore: 'Restore',
+        restored: '{count} contact restored.|{count} contacts restored.',
+        erase: 'Delete for good',
+        eraseTitle:
+            'Delete {count} contact for good?|Delete {count} contacts for good?',
+        eraseBody:
+            'They are removed at once with their conversations, messages and notes. This cannot be undone.',
+        erasedDone:
+            '{count} contact deleted for good.|{count} contacts deleted for good.',
+        eraseNow: 'Delete for good right away',
+        eraseNowHint:
+            'Choose this when the person asked for their data to be erased. It skips the trash and cannot be restored.',
+    },
     title: 'Contacts',
     description:
         'Everyone you can message, with their tags, groups and consent.',
@@ -8,6 +33,7 @@ const contacts = {
     unnamed: 'Unnamed',
     whatsappUser: 'WhatsApp user',
     nav: {
+        trash: 'Trash',
         label: 'Contacts sections',
         contacts: 'Contacts',
         groups: 'Groups',
@@ -86,7 +112,7 @@ const contacts = {
         apply: 'Apply',
         deleteTitle: 'Delete {count} contact?|Delete {count} contacts?',
         deleteBody:
-            'Their conversations, messages and notes are deleted too. This cannot be undone.',
+            'They move to the trash with their conversations, messages and notes. You can restore them for 30 days.',
         optOutTitle:
             'Opt {formatted} contact out of all messages?|Opt {formatted} contacts out of all messages?',
         optOutBody:
@@ -223,7 +249,7 @@ const contacts = {
         deleteNote: 'Delete note',
         deleteTitle: 'Delete {name}?',
         deleteBody:
-            'The contact, its notes and its whole message history are removed for good. This cannot be undone.',
+            'The contact moves to the trash with its notes and message history. You can restore it for 30 days.',
         deleteConfirm: 'Delete contact',
         phoneTaken:
             'Another contact has this number. If it is the same person, use “Merge with another contact”.',
@@ -590,9 +616,10 @@ const contacts = {
         dismissed: 'The contacts stay separate.',
     },
     toast: {
+        contactErased: 'Contact deleted for good.',
         contactAdded: 'Contact added.',
         contactSaved: 'Contact saved.',
-        contactDeleted: 'Contact deleted.',
+        contactDeleted: 'Contact moved to the trash.',
         optIn: 'Opt-in recorded.',
         optOut: 'Opt-out recorded.',
         noteAdded: 'Note added.',

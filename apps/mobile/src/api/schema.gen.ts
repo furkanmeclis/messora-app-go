@@ -1412,7 +1412,7 @@ export interface paths {
         put?: never;
         /**
          * Add a contact
-         * @description Adds a contact by phone number. The number is normalised to E.164: write it in international format, or as it is dialled in the workspace's country. Tags given by name are created when they do not exist. A phone number that already exists answers 409.
+         * @description Adds a contact by phone number. The number is normalised to E.164: write it in international format, or as it is dialled in the workspace's country. Tags given by name are created when they do not exist. A phone number that already exists answers 409; the number of a deleted contact that is still in the trash brings that contact back with its history.
          */
         post: operations["createContact"];
         delete?: never;
@@ -1436,8 +1436,8 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Delete a contact and its message history
-         * @description Deletes the contact and its message history. This cannot be undone.
+         * Delete a contact
+         * @description Moves the contact with its conversations and tickets to the trash, where it can be restored for 30 days (`POST /contacts/trash/restore`); then it is deleted for good. A contact in the trash is in no list, search, segment, campaign or export and does not count towards the plan. It comes back when the person writes or the number is added again. With `erase` the contact and its history are deleted at once and for good, for a person who asks for their data to be erased.
          */
         delete: operations["deleteContact"];
         options?: never;
@@ -1595,7 +1595,7 @@ export interface paths {
         put?: never;
         /**
          * Apply one action to many contacts
-         * @description Targets either the given ids or every contact matching a filter (optionally minus exclude_ids), up to 200,000 contacts. Tag, group and consent actions need contacts.update; delete needs contacts.delete. `opt_in` never overrides a refusal: contacts that opted out (or asked to) of a category, or stopped marketing in WhatsApp, are left as they are and counted in `skipped_opted_out`.
+         * @description Targets either the given ids or every contact matching a filter (optionally minus exclude_ids), up to 200,000 contacts. Tag, group and consent actions need contacts.update; delete needs contacts.delete and moves the contacts to the trash for 30 days (with `erase`: deletes them for good at once). `opt_in` never overrides a refusal: contacts that opted out (or asked to) of a category, or stopped marketing in WhatsApp, are left as they are and counted in `skipped_opted_out`.
          */
         post: operations["bulkContacts"];
         delete?: never;
@@ -1902,6 +1902,26 @@ export interface paths {
          * @description Queued like POST /messages, from the conversation's number. Free-form messages need an open 24-hour window (422 OUTSIDE_SERVICE_WINDOW otherwise; send an approved template instead); templates are refused to opted-out contacts (422 CONTACT_OPTED_OUT). While the number's WhatsApp account is disconnected a reply from the panel or the app waits and is sent after the reconnect, if the customer's window is still open then; one with an API key is refused (409 channel_disconnected).
          */
         post: operations["replyToConversation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{conversationId}/no-reply-needed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark that the customer needs no answer, or take it back
+         * @description With `true` a conversation that waits for an answer (a "thank you" at the end) leaves the waiting list until the customer writes again; the response target of its department stops. With `false` the customer waits again, since when they did. 409 `NOT_WAITING` when nobody waits there.
+         */
+        put: operations["setNoReplyNeeded"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8143,6 +8163,8 @@ export interface components {
              * @enum {string}
              */
             category?: "marketing" | "service" | "all";
+            /** @description For delete: for good at once instead of moving to the trash. */
+            erase?: boolean;
             exclude_ids?: string[];
             filter?: components["schemas"]["ContactFilter"];
             /** Format: uuid */
@@ -8453,6 +8475,10 @@ export interface components {
             last_message: components["schemas"]["ConversationLastMessage"] | null;
             /** Format: date-time */
             last_message_at: string;
+            /** @description A member marked that the customer's last message needs no answer; their next message ends it. */
+            no_reply_needed?: boolean;
+            /** @description The customer has waited too long (see the `overdue` filter). */
+            overdue?: boolean;
             owner_type: components["schemas"]["ConversationOwnerType"];
             /**
              * Format: uuid
@@ -8476,7 +8502,7 @@ export interface components {
             unread_count: number;
             /**
              * Format: date-time
-             * @description When the customer's first unanswered message came in; null when the last message is ours or the conversation is closed.
+             * @description When the customer's first unanswered message came in; null when the last message is ours or the conversation is closed, or a member marked that no answer is needed.
              */
             waiting_since?: string | null;
             /** Format: date-time */
@@ -8521,7 +8547,7 @@ export interface components {
             kind: components["schemas"]["ConversationActivityKind"];
         };
         /** @enum {string} */
-        ConversationActivityKind: "handed_to_ai" | "handed_to_human" | "ai_mode_changed" | "assignee_changed" | "closed" | "reopened" | "note_added" | "ai_action" | "ai_reply_sent" | "ai_draft_created" | "ai_draft_decided" | "ai_error" | "escalation" | "handoff_accepted" | "automation_started" | "automation_completed" | "automation_failed" | "message_sent" | "message_failed" | "contact_ai_disabled" | "contact_ai_enabled" | "profile_completed" | "transferred" | "ai_profile_changed" | "automation_refused" | "ai_lookup";
+        ConversationActivityKind: "handed_to_ai" | "handed_to_human" | "ai_mode_changed" | "assignee_changed" | "closed" | "reopened" | "note_added" | "ai_action" | "ai_reply_sent" | "ai_draft_created" | "ai_draft_decided" | "ai_error" | "escalation" | "handoff_accepted" | "automation_started" | "automation_completed" | "automation_failed" | "message_sent" | "message_failed" | "contact_ai_disabled" | "contact_ai_enabled" | "profile_completed" | "transferred" | "ai_profile_changed" | "automation_refused" | "ai_lookup" | "no_reply_needed" | "reply_needed";
         ConversationActivityListResponse: {
             data: components["schemas"]["ConversationActivity"][];
             meta: components["schemas"]["Meta"];
@@ -11275,6 +11301,14 @@ export interface components {
             slug: string;
             /** @description Where the workspace is used: its own address on the Kurumsal plan, else the shared app host. */
             url: string;
+        };
+        /**
+         * @example {
+         *       "no_reply_needed": true
+         *     }
+         */
+        NoReplyNeededRequest: {
+            no_reply_needed: boolean;
         };
         Note: {
             author_name: string;
@@ -14075,6 +14109,8 @@ export interface components {
              * @description The company's ticket number, from 1001.
              */
             number: number;
+            /** @description Open and past its resolution target (departments-sla). */
+            overdue?: boolean;
             priority: components["schemas"]["TicketPriority"];
             /** Format: date-time */
             resolved_at: string | null;
@@ -17314,7 +17350,10 @@ export interface operations {
     };
     deleteContact: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Delete for good at once instead of moving to the trash. */
+                erase?: boolean;
+            };
             header?: never;
             path: {
                 contactId: components["parameters"]["ContactId"];
@@ -17660,6 +17699,8 @@ export interface operations {
                 unread?: boolean;
                 /** @description Only open conversations waiting for an answer (the last message is the customer's), the longest wait first instead of the most recent activity. */
                 waiting?: boolean;
+                /** @description Only open conversations whose customer has waited too long: past the department's response target where one applies, otherwise longer than the company's waiting time (`GET /settings/waiting-alerts`). */
+                overdue?: boolean;
                 phone_number_id?: string;
                 /** @description Only the conversations with this contact. */
                 contact_id?: string;
@@ -18189,6 +18230,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InboxMessageResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    setNoReplyNeeded: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components["parameters"]["ConversationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoReplyNeededRequest"];
+            };
+        };
+        responses: {
+            /** @description Conversation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationResponse"];
                 };
             };
             401: components["responses"]["Unauthorized"];
@@ -23138,6 +23212,8 @@ export interface operations {
                 department_id?: string;
                 /** @description `me`, `unassigned` or a user ID. */
                 assignee?: string;
+                /** @description Only open tickets past their resolution target (departments-sla). */
+                overdue?: boolean;
                 contact_id?: string;
                 conversation_id?: string;
                 q?: string;

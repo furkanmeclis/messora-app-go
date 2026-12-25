@@ -43,8 +43,11 @@ export function InboxFilters({
     title,
     people,
     filters,
+    team,
 }: {
     title: string;
+    /** The button beside the title (the team's workload). */
+    team?: React.ReactNode;
     /** Whose conversations can be looked at (who sees everyone's). */
     people: { id: string; name: string }[];
     filters: InboxFilterState;
@@ -96,7 +99,10 @@ export function InboxFilters({
     };
     return (
         <div className="space-y-3 border-b p-3">
-            <h1 className="text-lg leading-8 font-semibold">{title}</h1>
+            <div className="flex items-center justify-between gap-2">
+                <h1 className="text-lg leading-8 font-semibold">{title}</h1>
+                {team}
+            </div>
             <Segmented
                 fill
                 className="[&_button]:px-1.5 [&_button]:text-xs"
@@ -177,12 +183,30 @@ export function InboxFilters({
                 <QuickFilter
                     on={filters.waiting}
                     onClick={() =>
-                        go({ waiting: !filters.waiting, status: 'open' })
+                        go({
+                            waiting: !filters.waiting,
+                            overdue: false,
+                            status: 'open',
+                        })
                     }
                     title={t('inbox.filters.waitingHint')}
                     testId="filter-waiting"
                 >
                     {t('inbox.filters.waiting')}
+                </QuickFilter>
+                <QuickFilter
+                    on={filters.overdue}
+                    onClick={() =>
+                        go({
+                            overdue: !filters.overdue,
+                            waiting: false,
+                            status: 'open',
+                        })
+                    }
+                    title={t('inbox.filters.overdueHint')}
+                    testId="filter-overdue"
+                >
+                    {t('inbox.filters.overdue')}
                 </QuickFilter>
                 <QuickFilter
                     on={filters.unread}
@@ -327,6 +351,7 @@ function FilterFields({
                         go({
                             status,
                             waiting: filters.waiting && status === 'open',
+                            overdue: filters.overdue && status === 'open',
                         })
                     }
                     options={[

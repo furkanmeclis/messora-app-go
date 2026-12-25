@@ -1,6 +1,43 @@
 import type { Messages } from '../en';
 
 const inbox: Messages['inbox'] = {
+    noReply: {
+        set: 'Pas de réponse nécessaire',
+        setHint:
+            'Quitte la liste d’attente jusqu’au prochain message du client',
+        setFor: '{name} : pas de réponse nécessaire',
+        undo: 'Réponse nécessaire finalement',
+        done: 'La conversation a quitté la liste d’attente.',
+        undone: 'La conversation attend de nouveau une réponse.',
+    },
+    team: {
+        button: 'Charge de l’équipe',
+        title: 'Charge de l’équipe',
+        hint: 'Voyez combien d’éléments ouverts a chaque personne. En cas de congé ou de maladie, transférez d’un coup toutes ses conversations ouvertes.',
+        open: '{count} conversation ouverte|{count} conversations ouvertes',
+        overdue: '{count} en retard',
+        tickets: '{count} ticket ouvert|{count} tickets ouverts',
+        inactive: 'N’est plus actif',
+        empty: 'Personne à afficher.',
+        show: '{name} : afficher les conversations',
+        handOver: 'Transférer',
+        handOverOf: '{name} : transférer les conversations ouvertes',
+        dialogTitle: 'Transférer les conversations ouvertes de {name}',
+        dialogBody:
+            '{count} conversation ouverte est transférée. Les conversations fermées et les tickets ne changent pas. L’opération figure dans le journal d’audit.|{count} conversations ouvertes sont transférées. Les conversations fermées et les tickets ne changent pas. L’opération figure dans le journal d’audit.',
+        to: 'Transférer à',
+        toUser: 'Une personne',
+        toDepartment: 'Un département',
+        toPool: 'Retour à l’équipe',
+        toPoolHint:
+            'Personne n’en est responsable ; chacun dans l’équipe peut les prendre.',
+        person: 'Personne',
+        department: 'Département',
+        choose: 'Choisir',
+        confirm:
+            'Transférer {count} conversation|Transférer {count} conversations',
+        done: '{count} conversation transférée.|{count} conversations transférées.',
+    },
     title: 'Boîte de réception',
     descriptionAll: 'Toutes les conversations avec vos clients.',
     descriptionOwn:
@@ -28,6 +65,9 @@ const inbox: Messages['inbox'] = {
             'Les modèles de code à usage unique ne peuvent être envoyés qu’à un numéro de téléphone, et cette personne masque le sien. Utilisez un autre type de modèle.',
     },
     filters: {
+        overdue: 'En retard',
+        overdueHint:
+            'Conversations ouvertes où le client attend depuis plus longtemps que prévu',
         searchLabel: 'Rechercher des conversations',
         searchPlaceholder: 'Nom ou numéro',
         status: 'Statut',
@@ -56,6 +96,8 @@ const inbox: Messages['inbox'] = {
         anyDepartment: 'Tous les départements',
     },
     list: {
+        nothingOverdue: 'Aucune conversation en retard',
+        overdue: 'En retard',
         empty: 'Aucune conversation',
         emptyHint: 'Les messages de vos clients apparaissent ici.',
         unread: '{count} non lus',
@@ -353,6 +395,8 @@ const inbox: Messages['inbox'] = {
                 'Désactivée, l’IA ne répond jamais et ne rédige jamais de brouillon pour ce contact.',
         },
         activity: {
+            no_reply_needed: 'Marquée comme ne nécessitant pas de réponse.',
+            reply_needed: 'Marquée de nouveau comme en attente de réponse.',
             handed_to_ai: 'La conversation a été confiée à l’assistant IA.',
             handed_to_ai_profile:
                 'La conversation a été confiée à l’assistant IA (profil {name}).',

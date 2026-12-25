@@ -28,6 +28,9 @@ const errors: Messages['errors'] = {
     CONFLICT:
         'Esto entra en conflicto con el estado actual. Recargue e inténtelo de nuevo.',
     CONTACT_EXISTS: 'Ya existe un contacto con este número de teléfono.',
+    CONTACT_IN_TRASH:
+        'Este número pertenece a un contacto eliminado. Restáurelo antes desde la papelera o bórrelo definitivamente.',
+    NOT_WAITING: 'Nadie espera una respuesta en esta conversación.',
     CONTACT_NOT_REACHABLE:
         'Esta persona oculta su número de teléfono y todavía no se le puede escribir desde este número de WhatsApp. Espere a que escriba a este número o envíe desde el número al que escribió.',
     CREDIT_EXPIRY_REQUIRED:

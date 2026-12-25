@@ -4,7 +4,7 @@ seoTitle: "WhatsApp müşteri talepleri ve takip | Messora"
 description: "Messora'da müşteri konuşmasından talep açın, öncelik ve sorumlu atayın, durumunu izleyin ve talebin içinden müşteriye WhatsApp'tan yazın."
 category: "inbox"
 order: 4
-updated: 2026-12-23
+updated: 2026-12-25
 howto:
   name: "Messora'da müşteri talebi nasıl açılır"
   steps:
@@ -53,6 +53,8 @@ Talebin içindeki **Müşteriye yaz** bölümünden WhatsApp mesajı gönderebil
 ## Kim görür?
 
 Görünürlük gelen kutusuyla aynıdır: üyeler kendi departmanlarının ve kendilerine atanan taleplerini görür, bütün görüşmeleri okuyabilen roller hepsini görür. **Bana atanan** görünümü yalnızca sizin işlerinizi listeler.
+
+Çözüm hedefi aşılan talep **Geciken** olarak işaretlenir; listenin üstündeki **Geciken** düğmesi yalnızca bunları gösterir. Kimde kaç açık talep olduğunu gelen kutusundaki **Ekibin iş yükü** panelinde görürsünüz.
 
 ## İlgili yazılar
 

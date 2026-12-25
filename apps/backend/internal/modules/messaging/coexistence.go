@@ -305,7 +305,9 @@ func (s *Service) applyEchoes(ctx context.Context, tx pgx.Tx, q *db.Queries, pn 
 	var why error
 	for _, raw := range v.MessageEchoes {
 		refused, err := tried(ctx, tx, func(tx pgx.Tx, q *db.Queries) error {
-			return s.applyEcho(ctx, tx, q, pn, portfolio, v.Contacts, raw, time.Now())
+			return contacts.ShowTrash(ctx, q, func() error {
+				return s.applyEcho(ctx, tx, q, pn, portfolio, v.Contacts, raw, time.Now())
+			})
 		})
 		if err != nil {
 			return err
@@ -337,7 +339,7 @@ func (s *Service) applyEchoes(ctx context.Context, tx pgx.Tx, q *db.Queries, pn 
 // the business's answer, but opens no service window and starts no
 // automation; what the AI and automations were about to answer is dropped.
 // received is when Meta's webhook came.
-func (s *Service) applyEcho(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.PhoneNumber, portfolio string, contacts []whatsapp.Contact,
+func (s *Service) applyEcho(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.PhoneNumber, portfolio string, people []whatsapp.Contact,
 	raw json.RawMessage, received time.Time) error {
 	var m whatsapp.EchoMessage
 	if err := json.Unmarshal(raw, &m); err != nil {
@@ -373,8 +375,8 @@ func (s *Service) applyEcho(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
-	for _, c := range contacts {
-		if (m.To != "" && c.WaID == m.To) || (m.ToUserID != "" && c.UserID == m.ToUserID) || len(contacts) == 1 {
+	for _, c := range people {
+		if (m.To != "" && c.WaID == m.To) || (m.ToUserID != "" && c.UserID == m.ToUserID) || len(people) == 1 {
 			who.phone, who.userID = cmp.Or(who.phone, c.WaID), cmp.Or(who.userID, c.UserID)
 			who.parentID, who.username = cmp.Or(who.parentID, c.ParentUserID), c.Profile.Username
 			break
@@ -390,6 +392,15 @@ func (s *Service) applyEcho(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db
 	}
 	if contact == uuid.Nil {
 		return badData("the message does not say who it was sent to")
+	}
+	// Written to after they were deleted here: they are back. What is older
+	// stays in the trash with them.
+	if c, err := q.GetContact(ctx, contact); err != nil {
+		return err
+	} else if c.InTrash() && at.After(*c.DeletedAt) {
+		if err := contacts.RestoreWriter(ctx, q, contact); err != nil {
+			return err
+		}
 	}
 	body := m.Body()
 	if fromHistory {

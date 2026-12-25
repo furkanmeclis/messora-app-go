@@ -53,6 +53,16 @@ type TransferInput struct {
 	DepartmentID uuid.UUID
 	AssigneeID   *uuid.UUID
 	Note         string
+	// bulk: one of many handed over at once (HandOver): nobody is notified
+	// of it, and the department's assignment mode passes over who had it.
+	bulk bool
+}
+
+// HandOver transfers c, locked in the caller's transaction, as part of a
+// bulk hand-over: the inbox tells the receivers once.
+func (s *Service) HandOver(ctx context.Context, tx pgx.Tx, q *db.Queries, p *principal.Principal, c db.Conversation, to uuid.UUID) (db.Conversation, error) {
+	res, err := s.transfer(ctx, tx, q, p, c, TransferInput{DepartmentID: to, bulk: true}, ActorOf(p))
+	return res.Conversation, err
 }
 
 // TransferResult is a done transfer.
@@ -226,12 +236,20 @@ func (s *Service) transfer(ctx context.Context, tx pgx.Tx, q *db.Queries, p *pri
 	}
 	if in.AssigneeID == nil {
 		// Nobody named: the target department's assignment mode decides.
-		who, err := s.AutoAssign(ctx, tx, q, updated, to, nil)
+		var not []uuid.UUID
+		assign := s.assignTo
+		if in.bulk {
+			assign = s.assignQuietly
+			if c.AssigneeID != nil {
+				not = []uuid.UUID{*c.AssigneeID}
+			}
+		}
+		who, err := s.AutoAssign(ctx, tx, q, updated, to, nil, not...)
 		if err != nil {
 			return TransferResult{}, err
 		}
 		if who != nil {
-			if updated, err = s.assignTo(ctx, tx, q, updated, *who, Actor{Type: "system"}); err != nil {
+			if updated, err = assign(ctx, tx, q, updated, *who, Actor{Type: "system"}); err != nil {
 				return TransferResult{}, err
 			}
 		}
@@ -326,8 +344,10 @@ func (s *Service) transfer(ctx context.Context, tx pgx.Tx, q *db.Queries, p *pri
 			return TransferResult{}, err
 		}
 	}
-	if err := s.notifyTransferredIn(ctx, tx, q, p, updated, to, in.Note); err != nil {
-		return TransferResult{}, err
+	if !in.bulk {
+		if err := s.notifyTransferredIn(ctx, tx, q, p, updated, to, in.Note); err != nil {
+			return TransferResult{}, err
+		}
 	}
 	return TransferResult{Transfer: t, Conversation: updated}, nil
 }

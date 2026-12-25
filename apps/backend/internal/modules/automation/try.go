@@ -332,6 +332,9 @@ func (s *Service) sampleContact(ctx context.Context, q *db.Queries, x TrySample)
 		} else if !errors.Is(err, pgx.ErrNoRows) {
 			return db.Contact{}, err
 		}
+		if err := contacts.CheckTrash(ctx, q, phone); err != nil {
+			return db.Contact{}, err
+		}
 	} else if phone, err = freeSampleNumber(ctx, q, country); err != nil {
 		return db.Contact{}, err
 	}
@@ -358,11 +361,16 @@ func freeSampleNumber(ctx context.Context, q *db.Queries, country string) (strin
 	}
 	for i := range 100 {
 		phone := fmt.Sprintf(format, i)
-		if _, err := q.GetContactByPhone(ctx, phone); errors.Is(err, pgx.ErrNoRows) {
-			return phone, nil
-		} else if err != nil {
+		if _, err := q.GetContactByPhone(ctx, phone); err == nil {
+			continue
+		} else if !errors.Is(err, pgx.ErrNoRows) {
 			return "", err
 		}
+		err := contacts.CheckTrash(ctx, q, phone)
+		if _, taken := apperr.As(err); taken {
+			continue
+		}
+		return phone, err
 	}
 	return "", apperr.Validation("sample.phone", "Enter a phone number for the sample contact.")
 }

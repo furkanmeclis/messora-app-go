@@ -26,6 +26,9 @@ const errors: Messages['errors'] = {
     CONFLICT:
         'Questa operazione è in conflitto con lo stato attuale. Ricarichi e riprovi.',
     CONTACT_EXISTS: 'Esiste già un contatto con questo numero di telefono.',
+    CONTACT_IN_TRASH:
+        'Questo numero appartiene a un contatto eliminato. Prima lo ripristini dal cestino o lo elimini definitivamente.',
+    NOT_WAITING: 'In questa conversazione nessuno attende una risposta.',
     CONTACT_NOT_REACHABLE:
         'Questa persona nasconde il numero di telefono e non è ancora raggiungibile da questo numero WhatsApp. Attenda che scriva a questo numero, oppure invii dal numero a cui ha scritto.',
     CREDIT_EXPIRY_REQUIRED: 'I crediti richiedono una data di scadenza futura.',

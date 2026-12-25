@@ -400,9 +400,13 @@ func (q *Queries) PausedSLAClocks(ctx context.Context) ([]SlaClock, error) {
 }
 
 const runningSLAClocks = `-- name: RunningSLAClocks :many
-SELECT id, tenant_id, subject_kind, subject_id, kind, department_id, target_minutes, warn_before_minutes, started_at, business_elapsed_seconds, running_since, due_at, warned_assignee_at, warned_lead_at, met_at, breached_at, state, created_at FROM sla_clocks WHERE state = 'running' ORDER BY due_at NULLS LAST LIMIT 1000
+SELECT k.id, k.tenant_id, k.subject_kind, k.subject_id, k.kind, k.department_id, k.target_minutes, k.warn_before_minutes, k.started_at, k.business_elapsed_seconds, k.running_since, k.due_at, k.warned_assignee_at, k.warned_lead_at, k.met_at, k.breached_at, k.state, k.created_at FROM sla_clocks k WHERE k.state = 'running'
+  AND (EXISTS (SELECT 1 FROM conversations c WHERE k.subject_kind = 'conversation' AND c.id = k.subject_id)
+    OR EXISTS (SELECT 1 FROM tickets t WHERE k.subject_kind = 'ticket' AND t.id = k.subject_id))
+ORDER BY k.due_at NULLS LAST LIMIT 1000
 `
 
+// Not of a conversation or ticket that was deleted, or is in the trash.
 func (q *Queries) RunningSLAClocks(ctx context.Context) ([]SlaClock, error) {
 	rows, err := q.db.Query(ctx, runningSLAClocks)
 	if err != nil {
@@ -596,7 +600,7 @@ func (q *Queries) SetWindowWarned(ctx context.Context, arg SetWindowWarnedParams
 }
 
 const windowsClosing = `-- name: WindowsClosing :many
-SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since FROM conversations
+SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for FROM conversations
 WHERE status = 'open' AND assignee_id IS NOT NULL AND last_inbound_at IS NOT NULL
   AND last_inbound_at <= $1 AND last_inbound_at > $2
   AND (window_warned_at IS NULL OR window_warned_at < last_inbound_at)
@@ -652,6 +656,11 @@ func (q *Queries) WindowsClosing(ctx context.Context, arg WindowsClosingParams) 
 			&i.RoutingResumedAt,
 			&i.WindowWarnedAt,
 			&i.WaitingSince,
+			&i.TrashedAt,
+			&i.NoReplyAt,
+			&i.NoReplyFrom,
+			&i.WaitAlertedFor,
+			&i.PoolAlertedFor,
 		); err != nil {
 			return nil, err
 		}

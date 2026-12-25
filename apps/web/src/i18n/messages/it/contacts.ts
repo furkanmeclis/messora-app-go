@@ -1,6 +1,32 @@
 import type { Messages } from '../en';
 
 const contacts: Messages['contacts'] = {
+    trash: {
+        title: 'Contatti eliminati',
+        description:
+            'I contatti eliminati si possono ripristinare con conversazioni e note per 30 giorni. Poi vengono cancellati definitivamente.',
+        name: 'Contatto',
+        phone: 'Telefono',
+        deleted: 'Eliminato',
+        by: 'Eliminato da',
+        erased: 'Cancellato definitivamente il',
+        search: 'Nome o telefono',
+        empty: 'Il cestino è vuoto',
+        emptyHint: 'I contatti che elimina restano qui per 30 giorni.',
+        restore: 'Ripristina',
+        restored:
+            '{count} contatto ripristinato.|{count} contatti ripristinati.',
+        erase: 'Elimina definitivamente',
+        eraseTitle:
+            'Eliminare definitivamente {count} contatto?|Eliminare definitivamente {count} contatti?',
+        eraseBody:
+            'Vengono rimossi subito con conversazioni, messaggi e note. L’operazione non può essere annullata.',
+        erasedDone:
+            '{count} contatto eliminato definitivamente.|{count} contatti eliminati definitivamente.',
+        eraseNow: 'Elimina subito definitivamente',
+        eraseNowHint:
+            'Da scegliere se la persona ha chiesto la cancellazione dei suoi dati. Salta il cestino e non si può ripristinare.',
+    },
     title: 'Contatti',
     description:
         'Tutte le persone a cui può scrivere, con i loro tag, gruppi e consensi.',
@@ -10,6 +36,7 @@ const contacts: Messages['contacts'] = {
     unnamed: 'Senza nome',
     whatsappUser: 'Utente WhatsApp',
     nav: {
+        trash: 'Cestino',
         label: 'Sezioni dei contatti',
         contacts: 'Contatti',
         groups: 'Gruppi',
@@ -88,7 +115,7 @@ const contacts: Messages['contacts'] = {
         apply: 'Applica',
         deleteTitle: 'Eliminare {count} contatto?|Eliminare {count} contatti?',
         deleteBody:
-            'Vengono eliminati anche conversazioni, messaggi e note. L’operazione non può essere annullata.',
+            'Vengono spostati nel cestino con conversazioni, messaggi e note. Può ripristinarli per 30 giorni.',
         optOutTitle:
             'Disiscrivere {formatted} contatto da tutti i messaggi?|Disiscrivere {formatted} contatti da tutti i messaggi?',
         optOutBody:
@@ -230,7 +257,7 @@ const contacts: Messages['contacts'] = {
         deleteNote: 'Elimina nota',
         deleteTitle: 'Eliminare {name}?',
         deleteBody:
-            'Il contatto, le sue note e l’intero storico dei messaggi vengono rimossi definitivamente. L’operazione non può essere annullata.',
+            'Il contatto viene spostato nel cestino con note e storico dei messaggi. Può ripristinarlo per 30 giorni.',
         deleteConfirm: 'Elimina contatto',
         phoneTaken:
             'Un altro contatto ha questo numero. Se è la stessa persona, usi “Unisci a un altro contatto”.',
@@ -604,9 +631,10 @@ const contacts: Messages['contacts'] = {
         dismissed: 'I contatti restano separati.',
     },
     toast: {
+        contactErased: 'Contatto eliminato definitivamente.',
         contactAdded: 'Contatto aggiunto.',
         contactSaved: 'Contatto salvato.',
-        contactDeleted: 'Contatto eliminato.',
+        contactDeleted: 'Contatto spostato nel cestino.',
         optIn: 'Iscrizione registrata.',
         optOut: 'Disiscrizione registrata.',
         noteAdded: 'Nota aggiunta.',

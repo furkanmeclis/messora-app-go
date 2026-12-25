@@ -615,9 +615,12 @@ func (s *Service) resolveNumber(ctx context.Context, id *uuid.UUID) (db.PhoneNum
 	return pn, err
 }
 
-// Get returns a message.
+// Get returns a message; one with a deleted contact is gone, too.
 func (s *Service) Get(ctx context.Context, id uuid.UUID) (db.Message, error) {
 	m, err := s.q.GetMessage(ctx, id)
+	if err == nil {
+		_, err = s.q.GetContact(ctx, m.ContactID)
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return m, apperr.NotFound("Message not found.")
 	}
@@ -719,12 +722,18 @@ func (s *Service) Send(ctx context.Context, id uuid.UUID) error {
 	// Consent is checked again right before Meta is called: it may have
 	// changed since the message was queued. A blocked message is skipped,
 	// with the reason.
-	if d, err := s.recheckConsent(ctx, m); err != nil {
+	if d, err := s.recheckConsent(ctx, m); errors.Is(err, pgx.ErrNoRows) {
+		return s.settle(ctx, id, func(q *db.Queries) error {
+			return q.MarkMessageSkipped(ctx, db.MarkMessageSkippedParams{ID: id, FailureClass: ptr(whatsapp.FailureCancelled), ErrorCode: ptr(ReasonContactDeleted),
+				ErrorTitle: ptr("The contact was deleted before the message was sent.")})
+		})
+	} else if err != nil {
 		_ = s.q.ReleaseMessageForRetry(ctx, db.ReleaseMessageForRetryParams{ID: id})
 		return err
 	} else if d.Verdict == consent.Block {
 		return s.settle(ctx, id, func(q *db.Queries) error {
-			return q.MarkMessageSkipped(ctx, db.MarkMessageSkippedParams{ID: id, ErrorCode: &d.Reason, ErrorTitle: ptr(consent.Explain(d.Reason))})
+			return q.MarkMessageSkipped(ctx, db.MarkMessageSkippedParams{ID: id, FailureClass: ptr(whatsapp.FailureBlockedByConsent),
+				ErrorCode: &d.Reason, ErrorTitle: ptr(consent.Explain(d.Reason))})
 		})
 	}
 

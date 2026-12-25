@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Ticket as TicketIcon, X } from 'lucide-react';
+import { Check, Ticket as TicketIcon, X } from 'lucide-react';
 import {
     ClientDataTable,
     type ClientColumn,
 } from '@/components/client-data-table';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { notify } from '@/components/notify';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Empty,
@@ -123,7 +124,19 @@ export function TicketsClient({
             id: 'status',
             header: t('tickets.fields.status'),
             sortValue: (x) => STATUSES.indexOf(x.status),
-            cell: (x) => <TicketStatusLabel status={x.status} />,
+            cell: (x) => (
+                <span className="flex items-center gap-2">
+                    <TicketStatusLabel status={x.status} />
+                    {x.overdue && (
+                        <Badge
+                            variant="destructive"
+                            data-testid="ticket-overdue"
+                        >
+                            {t('tickets.overdue')}
+                        </Badge>
+                    )}
+                </span>
+            ),
         },
         {
             id: 'priority',
@@ -215,6 +228,19 @@ export function TicketsClient({
                             'department',
                             departments.map((d) => [d.id, d.name]),
                         )}
+                    <Button
+                        variant={filters.overdue ? 'secondary' : 'outline'}
+                        size="sm"
+                        aria-pressed={!!filters.overdue}
+                        title={t('tickets.overdueHint')}
+                        onClick={() =>
+                            go({ overdue: filters.overdue ? '' : '1' })
+                        }
+                        data-testid="tickets-overdue"
+                    >
+                        {filters.overdue && <Check />}
+                        {t('tickets.overdue')}
+                    </Button>
                     {filtered && (
                         <Button variant="ghost" size="sm" asChild>
                             <Link href="/tickets">

@@ -50,6 +50,9 @@ push or e-mail) but the notification center does not list it.
 | --- | --- | --- | --- | --- |
 | `conversation.assigned` | inbox | on / on / on | 10 min per conversation | assignment (not to oneself) |
 | `conversation.message` | inbox | on / on / off | 15 min per conversation | customer message of an assigned conversation, to the assignee |
+| `conversation.waiting` | inbox | on / on / off | 1 h | a customer has waited longer than the company's limit (`settings.waiting_alerts`, 30 minutes to begin with): to the assignee, once per wait ([INBOX.md](INBOX.md#waiting-customers)). Six languages |
+| `conversation.unassigned` | inbox | on / on / off | 1 h | nobody has taken a waiting conversation (10 minutes to begin with): to the members of its department, else to everyone who can reply, once per wait. Six languages |
+| `conversation.bulk_handover` | inbox | on / on / on | — | all open conversations of a member were handed over to the person: one notification with the count. Six languages |
 | `note.mention` | inbox | on / on / on | 10 min | `@name` in an internal note (e-mail local part, first name, full name without spaces; only members who may open the conversation; not the author) |
 | `conversation.handoff` | inbox | on / on / on | 10 min | AI escalation or a person's handover to someone |
 | `campaign.finished` | campaigns | on / off / on | — | completed campaign, to its creator (else `campaigns.start`) |

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -47,6 +48,9 @@ func New(pool *pgxpool.Pool, active func(ctx context.Context) (bool, error), zon
 
 // SetClock replaces the clock (tests).
 func (s *Service) SetClock(now func() time.Time) { s.now = now }
+
+// Active reports whether response and resolution targets apply.
+func (s *Service) Active(ctx context.Context) (bool, error) { return s.on(ctx) }
 
 func (s *Service) on(ctx context.Context) (bool, error) {
 	if s.active == nil {
@@ -273,6 +277,65 @@ func (s *Service) OnOutbound(ctx context.Context, _ pgx.Tx, q *db.Queries, c db.
 		}
 	}
 	return nil
+}
+
+// OnNoReply is the inbox's hook for "no reply needed": the conversation's
+// response clocks end (a target that was missed stays missed). Taken back,
+// the customer waits since when they did: a missed clock goes on, otherwise
+// a new one starts from then.
+func (s *Service) OnNoReply(ctx context.Context, q *db.Queries, c db.Conversation, needed bool) error {
+	if on, err := s.on(ctx); err != nil || !on {
+		return err
+	}
+	clocks, err := q.ClocksOf(ctx, db.ClocksOfParams{SubjectKind: "conversation", SubjectID: c.ID})
+	if err != nil {
+		return err
+	}
+	at := s.now()
+	if !needed {
+		for _, k := range clocks {
+			state := Stopped
+			if k.State == Breached {
+				state = Met
+			}
+			if isResponse(k) {
+				if err := finish(ctx, q, k, state, at); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	}
+	if c.DepartmentID == nil || c.WaitingSince == nil {
+		return nil
+	}
+	kind := NextResponse
+	for _, k := range slices.Backward(clocks) {
+		if !isResponse(k) {
+			continue
+		}
+		if k.State == Breached && k.MetAt != nil && !k.StartedAt.Before(*c.WaitingSince) {
+			k.MetAt = nil
+			_, err := save(ctx, q, k)
+			return err
+		}
+		if k.State == Stopped {
+			kind = k.Kind
+		}
+		break
+	}
+	p, err := q.SLAPolicyFor(ctx, db.SLAPolicyForParams{DepartmentID: *c.DepartmentID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	target := p.NextResponseMinutes
+	if kind == FirstResponse {
+		target = p.FirstResponseMinutes
+	}
+	return s.start(ctx, q, "conversation", c.ID, kind, *c.DepartmentID, target, p.WarnBeforeMinutes, *c.WaitingSince)
 }
 
 // OnTransfer is the departments transfer hook: the first-response clock

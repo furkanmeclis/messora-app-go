@@ -19,7 +19,6 @@ import {
     Trash2,
     UserX,
 } from 'lucide-react';
-import { useConfirm } from '@/components/confirm';
 import {
     DataTable,
     selectionCount,
@@ -46,6 +45,7 @@ import {
 } from '@/components/ui/popover';
 import { useT } from '@/i18n/client';
 import type { Contact, Schemas } from '@/lib/types';
+import { DeleteContactsDialog } from './delete-contacts-dialog';
 import type { MenuGroup } from '@/components/context-menu';
 import { bulkContactsAction, saveGroupAction, type BulkBody } from './actions';
 import { CONSENT_CATEGORIES } from '@/lib/consent';
@@ -391,12 +391,12 @@ function BulkBar({
 }) {
     const t = useT();
     const router = useRouter();
-    const ask = useConfirm();
     const [busy, start] = useTransition();
     const count = selectionCount(selection);
     const pair = selection.mode === 'ids' && count === 2;
     const [consent, setConsent] = useState<'opt_in' | 'opt_out' | null>(null);
     const [merging, setMerging] = useState(false);
+    const [deleting, setDeleting] = useState(false);
 
     type Action = Omit<BulkBody, 'ids' | 'filter' | 'exclude_ids'>;
     /** rest says what became of the others, when there are any. */
@@ -591,28 +591,7 @@ function BulkBar({
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
                                 variant="destructive"
-                                onSelect={async () => {
-                                    if (
-                                        await ask({
-                                            destructive: true,
-                                            title: t(
-                                                'contacts.bulk.deleteTitle',
-                                                { count },
-                                            ),
-                                            description: t(
-                                                'contacts.bulk.deleteBody',
-                                            ),
-                                            confirmLabel: t(
-                                                'contacts.bulk.delete',
-                                            ),
-                                        })
-                                    )
-                                        run({ action: 'delete' }, (n) =>
-                                            t('contacts.bulk.deleted', {
-                                                count: n,
-                                            }),
-                                        );
-                                }}
+                                onSelect={() => setDeleting(true)}
                             >
                                 <Trash2 />
                                 {t('contacts.bulk.delete')}
@@ -621,6 +600,24 @@ function BulkBar({
                     )}
                 </DropdownMenuContent>
             </DropdownMenu>
+            {deleting && (
+                <DeleteContactsDialog
+                    title={t('contacts.bulk.deleteTitle', { count })}
+                    description={t('contacts.bulk.deleteBody')}
+                    confirm={t('contacts.bulk.delete')}
+                    onClose={() => setDeleting(false)}
+                    onConfirm={(erase) =>
+                        run({ action: 'delete', erase }, (n) =>
+                            t(
+                                erase
+                                    ? 'contacts.trash.erasedDone'
+                                    : 'contacts.bulk.deleted',
+                                { count: n },
+                            ),
+                        )
+                    }
+                />
+            )}
             {consent && (
                 <BulkConsentDialog
                     action={consent}

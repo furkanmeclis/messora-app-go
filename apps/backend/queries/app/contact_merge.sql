@@ -86,6 +86,8 @@ UPDATE conversations k SET
     last_message_at = greatest(k.last_message_at, d.last_message_at),
     last_inbound_at = greatest(k.last_inbound_at, d.last_inbound_at),
     waiting_since = CASE WHEN d.last_message_at > k.last_message_at THEN d.waiting_since ELSE k.waiting_since END,
+    no_reply_at = CASE WHEN d.last_message_at > k.last_message_at THEN d.no_reply_at ELSE k.no_reply_at END,
+    no_reply_from = CASE WHEN d.last_message_at > k.last_message_at THEN d.no_reply_from ELSE k.no_reply_from END,
     unread_count = k.unread_count + d.unread_count,
     pending_handoff_id = CASE WHEN d.last_message_at > k.last_message_at THEN d.pending_handoff_id ELSE k.pending_handoff_id END,
     created_at = least(k.created_at, d.created_at),

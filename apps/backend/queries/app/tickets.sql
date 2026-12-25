@@ -30,7 +30,9 @@ RETURNING *;
 -- with sees_all; else assigned to them, in one of their departments, or
 -- (without a department) created by them.
 SELECT t.*, coalesce(nullif(c.name, ''), c.profile_name, '')::text AS contact_name, c.phone_e164 AS contact_phone, d.code AS department_code, d.name AS department_name,
-    u.name AS assignee_name
+    u.name AS assignee_name,
+    (t.status NOT IN ('resolved', 'closed') AND EXISTS (SELECT 1 FROM sla_clocks k WHERE k.subject_kind = 'ticket' AND k.subject_id = t.id
+        AND k.state = 'breached' AND k.met_at IS NULL))::bool AS overdue
 FROM tickets t
 JOIN contacts c ON c.id = t.contact_id
 LEFT JOIN departments d ON d.id = t.department_id
@@ -44,6 +46,8 @@ WHERE (sqlc.narg(cursor)::uuid IS NULL OR t.id < sqlc.narg(cursor))
   AND (sqlc.narg(department_id)::uuid IS NULL OR t.department_id = sqlc.narg(department_id))
   AND (sqlc.narg(assignee_id)::uuid IS NULL OR t.assignee_id = sqlc.narg(assignee_id))
   AND (NOT @unassigned::boolean OR t.assignee_id IS NULL)
+  AND (NOT @only_overdue::boolean OR (t.status NOT IN ('resolved', 'closed') AND EXISTS (SELECT 1 FROM sla_clocks k
+       WHERE k.subject_kind = 'ticket' AND k.subject_id = t.id AND k.state = 'breached' AND k.met_at IS NULL)))
   AND (sqlc.narg(contact_id)::uuid IS NULL OR t.contact_id = sqlc.narg(contact_id))
   AND (sqlc.narg(conversation_id)::uuid IS NULL OR t.conversation_id = sqlc.narg(conversation_id))
   AND (sqlc.narg(q)::text IS NULL OR t.subject ILIKE '%' || sqlc.narg(q) || '%' OR t.number::text = sqlc.narg(q)
@@ -54,7 +58,9 @@ LIMIT @lim;
 
 -- name: GetTicketRow :one
 SELECT t.*, coalesce(nullif(c.name, ''), c.profile_name, '')::text AS contact_name, c.phone_e164 AS contact_phone, d.code AS department_code, d.name AS department_name,
-    u.name AS assignee_name
+    u.name AS assignee_name,
+    (t.status NOT IN ('resolved', 'closed') AND EXISTS (SELECT 1 FROM sla_clocks k WHERE k.subject_kind = 'ticket' AND k.subject_id = t.id
+        AND k.state = 'breached' AND k.met_at IS NULL))::bool AS overdue
 FROM tickets t
 JOIN contacts c ON c.id = t.contact_id
 LEFT JOIN departments d ON d.id = t.department_id

@@ -698,7 +698,7 @@ func TestDataRequestAnonymizeMergedRecipients(t *testing.T) {
 		SELECT $1, id, phone_e164, 'cancelled' FROM contacts WHERE id::text IN ($2, $3, $4)`, campaign, contactA, contactB, gone); err != nil {
 		t.Fatal(err)
 	}
-	h.expect(h.do(call{method: "DELETE", path: "/api/v1/contacts/" + gone, token: owner}), 204, "")
+	h.expect(h.do(call{method: "DELETE", path: "/api/v1/contacts/" + gone + "?erase=true", token: owner}), 204, "")
 	one(&item, `INSERT INTO contact_identity_conflicts (contact_a, contact_b, reason) VALUES ($1, $2, 'number_change') RETURNING id::text`, contactA, contactB)
 	h.expect(h.do(call{method: "POST", path: "/api/v1/contact-identity-conflicts/" + item + "/merge", token: owner}), 200, "")
 	if n := h.countRows(`SELECT count(*) FROM campaign_recipients WHERE campaign_id = $1 AND contact_id IS NOT NULL`, campaign); n != 2 {

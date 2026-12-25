@@ -1,6 +1,29 @@
 import type { Messages } from '../en';
 
 const contacts: Messages['contacts'] = {
+    trash: {
+        title: 'Silinen kişiler',
+        description:
+            'Silinen kişiler 30 gün boyunca konuşmaları ve notlarıyla geri yüklenebilir. Sonra kalıcı olarak silinir.',
+        name: 'Kişi',
+        phone: 'Telefon',
+        deleted: 'Silinme',
+        by: 'Silen',
+        erased: 'Kalıcı silinme',
+        search: 'Ad veya telefon',
+        empty: 'Çöp kutusu boş',
+        emptyHint: 'Sildiğiniz kişiler 30 gün boyunca burada durur.',
+        restore: 'Geri yükle',
+        restored: '{count} kişi geri yüklendi.',
+        erase: 'Kalıcı olarak sil',
+        eraseTitle: '{count} kişi kalıcı olarak silinsin mi?',
+        eraseBody:
+            'Konuşmaları, mesajları ve notlarıyla birlikte hemen silinir. Bu işlem geri alınamaz.',
+        erasedDone: '{count} kişi kalıcı olarak silindi.',
+        eraseNow: 'Hemen kalıcı olarak sil',
+        eraseNowHint:
+            'Kişi verilerinin silinmesini istediyse seçin. Çöp kutusuna gitmez ve geri yüklenemez.',
+    },
     title: 'Kişiler',
     description:
         'Mesaj gönderebileceğiniz herkes; etiketleri, grupları ve izin durumlarıyla.',
@@ -10,6 +33,7 @@ const contacts: Messages['contacts'] = {
     unnamed: 'Adsız',
     whatsappUser: 'WhatsApp kullanıcısı',
     nav: {
+        trash: 'Çöp kutusu',
         label: 'Kişiler bölümleri',
         contacts: 'Kişiler',
         groups: 'Gruplar',
@@ -86,7 +110,7 @@ const contacts: Messages['contacts'] = {
         apply: 'Uygula',
         deleteTitle: '{count} kişi silinsin mi?',
         deleteBody:
-            'Konuşmaları, mesajları ve notları da silinir. Bu işlem geri alınamaz.',
+            'Konuşmaları, mesajları ve notlarıyla çöp kutusuna taşınır. 30 gün içinde geri yükleyebilirsiniz.',
         optOutTitle: '{formatted} kişi tüm mesajlardan çıkarılsın mı?',
         optOutBody:
             'Hem pazarlama hem hizmet mesajları durur: kampanya ve otomatik mesaj almazlar. Her değişiklik izin geçmişinde saklanır.',
@@ -215,7 +239,7 @@ const contacts: Messages['contacts'] = {
         deleteNote: 'Notu sil',
         deleteTitle: '{name} silinsin mi?',
         deleteBody:
-            'Kişi, notları ve tüm mesaj geçmişi kalıcı olarak silinir. Bu işlem geri alınamaz.',
+            'Kişi, notları ve mesaj geçmişiyle çöp kutusuna taşınır. 30 gün içinde geri yükleyebilirsiniz.',
         deleteConfirm: 'Kişiyi sil',
         phoneTaken:
             'Bu numara başka bir kişide kayıtlı. Aynı kişiyse “Başka bir kişiyle birleştir”i kullanın.',
@@ -581,9 +605,10 @@ const contacts: Messages['contacts'] = {
         dismissed: 'Kişiler ayrı kalıyor.',
     },
     toast: {
+        contactErased: 'Kişi kalıcı olarak silindi.',
         contactAdded: 'Kişi eklendi.',
         contactSaved: 'Kişi kaydedildi.',
-        contactDeleted: 'Kişi silindi.',
+        contactDeleted: 'Kişi çöp kutusuna taşındı.',
         optIn: 'Abonelik izni kaydedildi.',
         optOut: 'Abonelikten çıkış kaydedildi.',
         noteAdded: 'Not eklendi.',

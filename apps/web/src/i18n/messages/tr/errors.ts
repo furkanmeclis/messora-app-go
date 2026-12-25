@@ -23,6 +23,9 @@ const errors: Messages['errors'] = {
     CONFLICT:
         'Bu işlem mevcut durumla çakışıyor. Sayfayı yenileyip tekrar deneyin.',
     CONTACT_EXISTS: 'Bu telefon numarasına sahip bir kişi zaten var.',
+    CONTACT_IN_TRASH:
+        'Bu telefon numarası silinmiş bir kişiye ait. Önce o kişiyi çöp kutusundan geri yükleyin ya da kalıcı olarak silin.',
+    NOT_WAITING: 'Bu konuşmada yanıt bekleyen kimse yok.',
     CONTACT_NOT_REACHABLE:
         'Bu kişi telefon numarasını gizliyor ve bu WhatsApp numarasından ona henüz ulaşılamıyor. Bu numaraya yazmasını bekleyin ya da yazdığı numaradan gönderin.',
     CREDIT_EXPIRY_REQUIRED:

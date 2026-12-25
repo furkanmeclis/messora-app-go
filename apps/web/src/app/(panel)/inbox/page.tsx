@@ -28,6 +28,7 @@ import { ConversationList, Thread } from './inbox-client';
 import { InboxFilters } from './inbox-filters';
 import { DisconnectedBanner } from './disconnected-banner';
 import { InboxRealtime } from './inbox-realtime';
+import { TeamWorkload } from './team-workload';
 import {
     InboxDepartmentsProvider,
     type InboxDepartments,
@@ -280,6 +281,17 @@ export default async function InboxPage({
                     >
                         <InboxFilters
                             title={t('inbox.title')}
+                            team={
+                                can(me, 'conversations.assign') && (
+                                    <TeamWorkload
+                                        me={me.user.id}
+                                        readAll={can(
+                                            me,
+                                            'conversations.read_all',
+                                        )}
+                                    />
+                                )
+                            }
                             people={
                                 can(me, 'conversations.read_all') ? users : []
                             }
@@ -295,6 +307,7 @@ export default async function InboxPage({
                                 !!filters.assignee ||
                                 filters.unread ||
                                 filters.waiting ||
+                                filters.overdue ||
                                 activeFilters(filters).length > 0
                             }
                             search={filters.q}
@@ -302,10 +315,13 @@ export default async function InboxPage({
                                 !!filters.assignee ||
                                 filters.unread ||
                                 filters.waiting ||
+                                filters.overdue ||
                                 activeFilters({ ...filters, q: '' }).length > 0
                             }
                             selected={selected}
                             waiting={filters.waiting}
+                            overdue={filters.overdue}
+                            canReply={can(me, 'conversations.reply')}
                             me={me.user.id}
                             now={now}
                         />

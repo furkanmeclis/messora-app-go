@@ -1,6 +1,19 @@
 import type { Messages } from '../en';
 
 const notifications: Messages['notifications'] = {
+    waiting: {
+        title: 'Wartende Kunden',
+        description:
+            'Ihr Team erfährt, wenn eine Antwort zu lange dauert: einmal je Wartezeit. Jede Person kann diese Benachrichtigungen für sich abschalten.',
+        late: 'Ein Kunde wartet zu lange',
+        lateHint:
+            'Geht an die zuständige Person. Diese Zeit bestimmt auch, was der Posteingang als überfällig markiert.',
+        untaken: 'Niemand hat die Unterhaltung übernommen',
+        untakenHint:
+            'Geht an die Mitglieder der Abteilung, ohne Abteilung an alle, die antworten können.',
+        after: 'Nach wie vielen Minuten',
+        minutes: 'Minuten',
+    },
     title: 'Benachrichtigungen',
     description: 'Alles, was in diesem Workspace für Sie passiert ist.',
     bell: 'Benachrichtigungen',
@@ -49,6 +62,10 @@ const notifications: Messages['notifications'] = {
         'iys.report_failed': 'Eine İYS-Meldung konnte nicht gesendet werden',
         'iys.connection_failed': 'Die İYS-Verbindung funktioniert nicht mehr',
         'conversation.assigned': 'Mir wird eine Unterhaltung zugewiesen',
+        'conversation.waiting': 'Mein Kunde wartet zu lange',
+        'conversation.unassigned': 'Niemand hat eine Unterhaltung übernommen',
+        'conversation.bulk_handover':
+            'Unterhaltungen eines Teammitglieds werden mir übergeben',
         'conversation.message': 'Neue Nachricht in meiner Unterhaltung',
         'note.mention': 'Jemand erwähnt mich in einer Notiz',
         'conversation.handoff': 'Eine Unterhaltung wird an mich übergeben',

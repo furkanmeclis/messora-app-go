@@ -167,6 +167,10 @@ read-only access is the workspace's transfer visibility: `nobody`,
 members of the department it left). Read-only access answers
 `access: read_only`; replies and changes are refused.
 
+`POST /conversations/handover` moves **all open conversations** of a member
+at once, to a person, a department (Departments mode, with
+`conversations.transfer`) or the pool; see [INBOX.md](INBOX.md#handing-over-everything).
+
 ## Archive and delete
 
 Archiving a department with a target moves its open conversations and

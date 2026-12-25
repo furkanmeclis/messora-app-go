@@ -4,7 +4,7 @@ seoTitle: "Ekip, roller ve yetkiler | Messora"
 description: "Messora'da ekip üyelerini davet etme, Sahip, Yönetici, Müdür ve Temsilci rollerinin yetkileri, zorunlu iki adımlı doğrulama ve sahipliği devretme."
 category: "workspace"
 order: 2
-updated: 2026-12-24
+updated: 2026-12-25
 howto:
   name: "Messora çalışma alanına ekip üyesi davet etme"
   steps:
@@ -62,12 +62,13 @@ Aşağıdaki tablo, rollerin sahip olduğu yetkileri gösterir. Parantez içinde
 | Alan | Yetki | Sahip, Yönetici | Müdür | Temsilci |
 |---|---|---|---|---|
 | Kişiler | Görüntüleme (`contacts.read`), düzenleme (`contacts.update`) | Evet | Evet | Evet |
-| Kişiler | Ekleme, silme, içe aktarma, dışa aktarma (`contacts.create`, `contacts.delete`, `contacts.import`, `contacts.export`) | Evet | Evet | – |
+| Kişiler | Ekleme, silme ve geri yükleme, içe aktarma, dışa aktarma (`contacts.create`, `contacts.delete`, `contacts.import`, `contacts.export`) | Evet | Evet | – |
 | Segmentler | Görüntüleme ve yönetme (`segments.read`, `segments.manage`) | Evet | Evet | – |
 | Kampanyalar | Görüntüleme, oluşturma, başlatma, duraklatma ve iptal, silme (`campaigns.*`) | Evet | Evet | – |
 | Gelen kutusu | Kendine atanan ve atanmamış konuşmaları görme (`conversations.read`), yanıt verme (`conversations.reply`) | Evet | Evet | Evet |
+| Gelen kutusu | Bir kişiye ilk mesajı şablonla gönderme (`messages.send`; API anahtarlarında mesaj gönderme) | Evet | Evet | – |
 | Gelen kutusu | Gördüğü konuşmaları atama, kapatma ve yeniden açma (`conversations.assign`) | Evet | Evet | Evet |
-| Gelen kutusu | Bütün konuşmaları görme (`conversations.read_all`) | Evet | Evet | – |
+| Gelen kutusu | Bütün konuşmaları görme, bir ekip arkadaşının açık konuşmalarını devretme (`conversations.read_all`) | Evet | Evet | – |
 | Şablonlar | Görüntüleme (`templates.read`) | Evet | Evet | Evet |
 | Şablonlar | Şablon hazırlayıp onaya sunma (`templates.create`) | Evet | Evet | – |
 | Şablonlar | Oluşturma, silme ve Meta ile eşitleme (`templates.manage`) | Evet | – | – |
@@ -87,7 +88,7 @@ Aşağıdaki tablo, rollerin sahip olduğu yetkileri gösterir. Parantez içinde
 | Ayarlar | Görüntüleme (`settings.read`) | Evet | Evet | – |
 | Ayarlar | Değiştirme (`settings.update`) | Evet | – | – |
 | Denetim kaydı | Görüntüleme (`audit.read`) | Evet | Evet | – |
-| Geliştirici | API anahtarları (`api_keys.manage`), webhook'lar (`webhooks.manage`), API ile mesaj gönderme (`messages.send`) | Evet | – | – |
+| Geliştirici | API anahtarları (`api_keys.manage`), webhook'lar (`webhooks.manage`) | Evet | – | – |
 | Kullanıcılar | Davet, rol değiştirme, devre dışı bırakma (`users.manage`) | Evet | – | – |
 | Destek | Çalışma alanının bütün destek taleplerini yanıtlama ve kapatma (`support.manage`) | Evet | – | – |
 

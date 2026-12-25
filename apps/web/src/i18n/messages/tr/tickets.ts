@@ -1,6 +1,8 @@
 import type { Messages } from '../en';
 
 const tickets: Messages['tickets'] = {
+    overdue: 'Geciken',
+    overdueHint: 'Çözüm hedefi aşılmış açık talepler',
     title: 'Talepler',
     description: 'Konuşmalı ya da konuşmasız, takip gerektiren talepler.',
     notInstalled:

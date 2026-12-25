@@ -36,6 +36,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/settings"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -47,6 +48,7 @@ const (
 	PermRead    = "conversations.read"
 	PermReadAll = "conversations.read_all"
 	PermAssign  = "conversations.assign"
+	PermReply   = "conversations.reply"
 )
 
 // Service implements the inbox.
@@ -70,6 +72,13 @@ type Service struct {
 	// offered).
 	transfer TransferFunc
 	take     TakeFunc
+	// handOver moves a conversation to a department in a bulk hand-over.
+	handOver HandOverFunc
+	// waitingAlerts are the company's waiting times, slaActive whether
+	// response targets go before them (SetWaiting).
+	waitingAlerts func(ctx context.Context) (settings.WaitingAlerts, error)
+	slaActive     func(ctx context.Context) (bool, error)
+	noReplyHook   NoReplyHook
 	// autoDepts is Departments mode for automation steps (nil: none).
 	autoDepts AutomationDepartments
 	// deptNotes is departments-notes (nil: none).
@@ -124,7 +133,10 @@ type Filter struct {
 	UnreadOnly bool
 	// Waiting lists only open conversations waiting for an answer, the
 	// longest wait first.
-	Waiting       bool
+	Waiting bool
+	// Overdue lists only open conversations whose customer has waited too
+	// long.
+	Overdue       bool
 	PhoneNumberID *uuid.UUID
 	ContactID     *uuid.UUID
 	Query         string
@@ -139,7 +151,7 @@ type Filter struct {
 // params turns f into query parameters for p.
 func (f Filter) params(p *principal.Principal, v Viewer) (db.ListConversationsParams, error) {
 	out := db.ListConversationsParams{SeeAll: v.SeesAll, ViewerID: p.ID, DeptMode: v.DeptMode, MyDepartments: v.SQLDepartments(),
-		Status: f.Status, PhoneNumberID: f.PhoneNumberID, ContactID: f.ContactID, OnlyUnread: f.UnreadOnly, DepartmentID: f.DepartmentID,
+		Status: f.Status, PhoneNumberID: f.PhoneNumberID, ContactID: f.ContactID, OnlyUnread: f.UnreadOnly, OnlyOverdue: f.Overdue, DepartmentID: f.DepartmentID,
 		OnlyRouting: f.Routing && v.SeesAll,
 		// Threads with only campaign messages show where someone looks for them.
 		WithCampaignOnly: strings.TrimSpace(f.Query) != "" || f.ContactID != nil || f.Window == "closed"}
@@ -247,6 +259,9 @@ func (s *Service) list(ctx context.Context, p *principal.Principal, v Viewer, f 
 		}
 	}
 	params.Lim = int32(min(limit, 201)) //nolint:gosec // bounded above
+	if params.LateBefore, params.Sla, err = s.late(ctx); err != nil {
+		return nil, err
+	}
 	if f.Waiting {
 		rows, err := s.q.ListWaitingConversations(ctx, db.ListWaitingConversationsParams(params))
 		if err != nil {
@@ -261,9 +276,14 @@ func (s *Service) list(ctx context.Context, p *principal.Principal, v Viewer, f 
 	return s.q.ListConversations(ctx, params)
 }
 
-// Assignees lists who a conversation can be given to, and their load.
-func (s *Service) Assignees(ctx context.Context) ([]db.ListAssigneesRow, error) {
-	return s.q.ListAssignees(ctx)
+// Assignees lists who a conversation can be given to, and their load; with
+// inactive also those who can no longer, but still have open conversations.
+func (s *Service) Assignees(ctx context.Context, inactive bool) ([]db.ListAssigneesRow, error) {
+	before, sla, err := s.late(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.q.ListAssignees(ctx, db.ListAssigneesParams{LateBefore: before, Sla: sla, IncludeInactive: inactive})
 }
 
 // waitingSince is since when the customer waits for an answer: nil when the
@@ -288,7 +308,11 @@ func (s *Service) Get(ctx context.Context, p *principal.Principal, id uuid.UUID)
 
 // row reads the conversation without asking who may see it.
 func (s *Service) row(ctx context.Context, id uuid.UUID) (db.ListConversationsRow, error) {
-	r, err := s.q.GetConversationRow(ctx, id)
+	before, sla, err := s.late(ctx)
+	if err != nil {
+		return db.ListConversationsRow{}, err
+	}
+	r, err := s.q.GetConversationRow(ctx, db.GetConversationRowParams{ID: id, LateBefore: before, Sla: sla})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return db.ListConversationsRow{}, errNotFound
 	}
@@ -522,17 +546,12 @@ func (s *Service) Reply(ctx context.Context, p *principal.Principal, id uuid.UUI
 	if err != nil {
 		return m, err
 	}
-	// A person answering a conversation the AI owns (or one waiting for a
-	// person) takes it over; their reply replaces the AI's drafts. A
-	// reaction is not an answer.
+	// A person who answers is responsible from now on, unless somebody is.
+	// A reaction is not an answer. The message is on its way whatever
+	// happens here.
 	if p.Kind == principal.KindUser && in.Type != "reaction" {
-		if c.OwnerType == string(OwnerAI) || c.PendingHandoffID != nil {
-			if err := s.TakeOver(ctx, p, id); err != nil {
-				s.log.ErrorContext(ctx, "take over after reply", "conversation_id", id, "err", err)
-			}
-		}
-		if err := s.q.SupersedeAIDrafts(ctx, id); err != nil {
-			s.log.ErrorContext(ctx, "supersede ai drafts", "conversation_id", id, "err", err)
+		if err := s.answered(ctx, p, id); err != nil {
+			s.log.ErrorContext(ctx, "assign after reply", "conversation_id", id, "err", err)
 		}
 	}
 	return m, nil

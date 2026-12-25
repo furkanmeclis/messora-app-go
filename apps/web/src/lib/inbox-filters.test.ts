@@ -75,3 +75,10 @@ test("a colleague's conversations are a filter that can be taken off", () => {
     assert.equal(withoutFilter(theirs, 'person').assignee, '');
     assert.equal(withoutFilter(theirs).assignee, '');
 });
+
+test('overdue shows open conversations only and goes to the API', () => {
+    const f = parseInboxFilters({ overdue: '1', status: 'closed' });
+    assert.equal(f.status, 'open');
+    assert.equal(inboxFiltersHref(f), '/inbox?overdue=1');
+    assert.equal(inboxApiQuery(f).get('overdue'), 'true');
+});

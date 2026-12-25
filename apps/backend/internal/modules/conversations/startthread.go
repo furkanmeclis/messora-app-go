@@ -70,8 +70,8 @@ func (s *Service) SendToContact(ctx context.Context, p *principal.Principal, con
 			return m, c.ID, err
 		}
 	}
-	if p.Kind == principal.KindUser && c.AssigneeID == nil {
-		if _, err := s.q.SetConversationAssignee(ctx, db.SetConversationAssigneeParams{ID: c.ID, AssigneeID: &p.ID}); err != nil {
+	if p.Kind == principal.KindUser {
+		if err := s.answered(ctx, p, c.ID); err != nil {
 			return m, c.ID, err
 		}
 	}

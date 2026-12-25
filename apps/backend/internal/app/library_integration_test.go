@@ -402,6 +402,8 @@ func TestMediaLibrary(t *testing.T) {
 
 	t.Run("template headers from the library show in the conversation", func(t *testing.T) {
 		conv := h.conversationOf(testCustomer)
+		// The owner took it with their reply: the agent may answer in the pool.
+		h.expect(h.do(call{method: "PUT", path: "/api/v1/conversations/" + conv + "/assignment", token: owner, body: map[string]any{"assignee_id": nil}}), 200, "")
 		// The agent's private image: only the agent sees it in the library.
 		r := h.libUpload(agent, "kampanya.png", "image/png", testPNG(t, 64, 64, 9), "visibility=private")
 		h.expect(r, 201, "")
@@ -446,6 +448,7 @@ func TestMediaLibrary(t *testing.T) {
 		// Another agent reads it while the conversation is theirs to see,
 		// not once it is assigned to someone else.
 		agent2, _ := h.invite(owner, "agent2@example.com", "agent")
+		h.expect(h.do(call{method: "PUT", path: "/api/v1/conversations/" + conv + "/assignment", token: owner, body: map[string]any{"assignee_id": nil}}), 200, "")
 		if code, _, _ := h.libGet(h.host, agent2, content+"?conversation_id="+conv); code != 200 {
 			t.Fatalf("unassigned conversation: %d", code)
 		}

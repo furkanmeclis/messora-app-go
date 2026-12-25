@@ -725,6 +725,8 @@ type Contact struct {
 	AddressBookAt          pgtype.Timestamptz
 	Counted                bool
 	ImportID               pgtype.UUID
+	DeletedAt              pgtype.Timestamptz
+	DeletedBy              pgtype.UUID
 }
 
 type ContactFieldSource struct {
@@ -910,6 +912,11 @@ type Conversation struct {
 	RoutingResumedAt   pgtype.Timestamptz
 	WindowWarnedAt     pgtype.Timestamptz
 	WaitingSince       pgtype.Timestamptz
+	TrashedAt          pgtype.Timestamptz
+	NoReplyAt          pgtype.Timestamptz
+	NoReplyFrom        pgtype.Timestamptz
+	WaitAlertedFor     pgtype.Timestamptz
+	PoolAlertedFor     pgtype.Timestamptz
 }
 
 type ConversationAccessGrant struct {
@@ -3395,6 +3402,7 @@ type Ticket struct {
 	UpdatedAt      pgtype.Timestamptz
 	ResolvedAt     pgtype.Timestamptz
 	ClosedAt       pgtype.Timestamptz
+	TrashedAt      pgtype.Timestamptz
 }
 
 type TicketCounter struct {

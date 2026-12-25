@@ -1,6 +1,19 @@
 import type { Messages } from '../en';
 
 const notifications: Messages['notifications'] = {
+    waiting: {
+        title: 'Clients en attente',
+        description:
+            'Votre équipe est prévenue quand une réponse tarde : une fois par attente. Chacun peut désactiver ces notifications pour soi.',
+        late: 'Un client attend depuis trop longtemps',
+        lateHint:
+            'Prévient la personne responsable de la conversation. Ce délai détermine aussi ce que la boîte de réception marque en retard.',
+        untaken: 'Personne n’a pris la conversation',
+        untakenHint:
+            'Prévient les membres du département ou, sans département, tous ceux qui peuvent répondre.',
+        after: 'Après combien de minutes',
+        minutes: 'minutes',
+    },
     title: 'Notifications',
     description: 'Tout ce qui vous concerne dans cet espace de travail.',
     bell: 'Notifications',
@@ -49,6 +62,10 @@ const notifications: Messages['notifications'] = {
         'iys.report_failed': 'Une déclaration İYS n’a pas pu être envoyée',
         'iys.connection_failed': 'La connexion İYS ne fonctionne plus',
         'conversation.assigned': 'Une conversation m’est attribuée',
+        'conversation.waiting': 'Mon client attend depuis trop longtemps',
+        'conversation.unassigned': 'Personne n’a pris une conversation',
+        'conversation.bulk_handover':
+            'Les conversations d’un collègue me sont transférées',
         'conversation.message': 'Un nouveau message dans ma conversation',
         'note.mention': 'Quelqu’un me mentionne dans une note',
         'conversation.handoff': 'Une conversation m’est transférée',

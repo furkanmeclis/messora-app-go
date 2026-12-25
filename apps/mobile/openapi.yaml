@@ -6244,6 +6244,9 @@ components:
             - service
             - all
           type: string
+        erase:
+          description: 'For delete: for good at once instead of moving to the trash.'
+          type: boolean
         exclude_ids:
           items:
             format: uuid
@@ -6874,6 +6877,13 @@ components:
         last_message_at:
           format: date-time
           type: string
+        no_reply_needed:
+          description: A member marked that the customer's last message needs no answer;
+            their next message ends it.
+          type: boolean
+        overdue:
+          description: The customer has waited too long (see the `overdue` filter).
+          type: boolean
         owner_type:
           $ref: '#/components/schemas/ConversationOwnerType'
         pending_handoff_id:
@@ -6919,7 +6929,8 @@ components:
           type: integer
         waiting_since:
           description: When the customer's first unanswered message came in; null
-            when the last message is ours or the conversation is closed.
+            when the last message is ours or the conversation is closed, or a member
+            marked that no answer is needed.
           format: date-time
           type:
             - string
@@ -7039,6 +7050,8 @@ components:
         - ai_profile_changed
         - automation_refused
         - ai_lookup
+        - no_reply_needed
+        - reply_needed
       type: string
     ConversationActivityListResponse:
       properties:
@@ -13013,6 +13026,16 @@ components:
         - url
         - logo_url
       type: object
+    NoReplyNeededRequest:
+      additionalProperties: false
+      example:
+        no_reply_needed: true
+      properties:
+        no_reply_needed:
+          type: boolean
+      required:
+        - no_reply_needed
+      type: object
     Note:
       properties:
         author_name:
@@ -18731,6 +18754,9 @@ components:
           description: The company's ticket number, from 1001.
           format: int64
           type: integer
+        overdue:
+          description: Open and past its resolution target (departments-sla).
+          type: boolean
         priority:
           $ref: '#/components/schemas/TicketPriority'
         resolved_at:
@@ -22887,7 +22913,8 @@ paths:
       description: 'Adds a contact by phone number. The number is normalised to E.164:
         write it in international format, or as it is dialled in the workspace''s
         country. Tags given by name are created when they do not exist. A phone number
-        that already exists answers 409.'
+        that already exists answers 409; the number of a deleted contact that is still
+        in the trash brings that contact back with its history.'
       operationId: createContact
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -22927,10 +22954,21 @@ paths:
       x-mobile: true
   /contacts/{contactId}:
     delete:
-      description: Deletes the contact and its message history. This cannot be undone.
+      description: Moves the contact with its conversations and tickets to the trash,
+        where it can be restored for 30 days (`POST /contacts/trash/restore`); then
+        it is deleted for good. A contact in the trash is in no list, search, segment,
+        campaign or export and does not count towards the plan. It comes back when
+        the person writes or the number is added again. With `erase` the contact and
+        its history are deleted at once and for good, for a person who asks for their
+        data to be erased.
       operationId: deleteContact
       parameters:
         - $ref: '#/components/parameters/ContactId'
+        - description: Delete for good at once instead of moving to the trash.
+          in: query
+          name: erase
+          schema:
+            type: boolean
       responses:
         "204":
           description: Deleted
@@ -22951,7 +22989,7 @@ paths:
             - contacts.delete
         - apiKey:
             - contacts.delete
-      summary: Delete a contact and its message history
+      summary: Delete a contact
       tags:
         - contacts
       x-mobile: true
@@ -23317,8 +23355,9 @@ paths:
     post:
       description: 'Targets either the given ids or every contact matching a filter
         (optionally minus exclude_ids), up to 200,000 contacts. Tag, group and consent
-        actions need contacts.update; delete needs contacts.delete. `opt_in` never
-        overrides a refusal: contacts that opted out (or asked to) of a category,
+        actions need contacts.update; delete needs contacts.delete and moves the contacts
+        to the trash for 30 days (with `erase`: deletes them for good at once). `opt_in`
+        never overrides a refusal: contacts that opted out (or asked to) of a category,
         or stopped marketing in WhatsApp, are left as they are and counted in `skipped_opted_out`.'
       operationId: bulkContacts
       requestBody:
@@ -23389,6 +23428,13 @@ paths:
             activity.
           in: query
           name: waiting
+          schema:
+            type: boolean
+        - description: 'Only open conversations whose customer has waited too long:
+            past the department''s response target where one applies, otherwise longer
+            than the company''s waiting time (`GET /settings/waiting-alerts`).'
+          in: query
+          name: overdue
           schema:
             type: boolean
         - in: query
@@ -24150,6 +24196,52 @@ paths:
       summary: Send a message in the conversation
       tags:
         - conversations
+      x-mobile: true
+  /conversations/{conversationId}/no-reply-needed:
+    put:
+      description: With `true` a conversation that waits for an answer (a "thank you"
+        at the end) leaves the waiting list until the customer writes again; the response
+        target of its department stops. With `false` the customer waits again, since
+        when they did. 409 `NOT_WAITING` when nobody waits there.
+      operationId: setNoReplyNeeded
+      parameters:
+        - $ref: '#/components/parameters/ConversationId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoReplyNeededRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationResponse'
+          description: Conversation
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - conversations.reply
+        - apiKey:
+            - conversations.reply
+      summary: Mark that the customer needs no answer, or take it back
+      tags:
+        - conversations
+      x-messora-read-only: allow
       x-mobile: true
   /conversations/{conversationId}/notes:
     get:
@@ -29978,6 +30070,11 @@ paths:
           schema:
             maxLength: 36
             type: string
+        - description: Only open tickets past their resolution target (departments-sla).
+          in: query
+          name: overdue
+          schema:
+            type: boolean
         - in: query
           name: contact_id
           schema:

@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -865,7 +866,7 @@ ON CONFLICT (tenant_id, phone_e164) WHERE phone_e164 IS NOT NULL DO UPDATE SET
     attributes = contacts.attributes || excluded.attributes,
     counted    = true,
     updated_at = now()
-WHERE $10::boolean
+WHERE $10::boolean OR contacts.id = ANY ($12::uuid[])
 RETURNING id, (xmax = 0) AS inserted`
 
 // applyBatch upserts one batch in a single transaction.
@@ -881,10 +882,20 @@ func (s *Service) applyBatch(ctx context.Context, imp db.ContactImport, rows []i
 		if rows, err = s.withinContactLimit(ctx, tx, q, rows, update, c, rep); err != nil || len(rows) == 0 {
 			return err
 		}
+		// A number in the trash is that contact again: for the import it is a
+		// new one, whatever it does with contacts that exist.
+		phones := make([]string, len(rows))
+		for i, r := range rows {
+			phones[i] = r.phone
+		}
+		restored, err := RestoreByPhone(ctx, q, phones...)
+		if err != nil {
+			return err
+		}
 		b := &pgx.Batch{}
 		for _, r := range rows {
 			attrs, _ := json.Marshal(nonNil(r.attrs))
-			b.Queue(upsertSQL, r.phone, r.name, r.email, r.vars[0], r.vars[1], r.vars[2], r.vars[3], r.vars[4], attrs, update, imp.ID)
+			b.Queue(upsertSQL, r.phone, r.name, r.email, r.vars[0], r.vars[1], r.vars[2], r.vars[3], r.vars[4], attrs, update, imp.ID, restored)
 		}
 		res := tx.SendBatch(ctx, b)
 		ids := make([]uuid.UUID, len(rows))
@@ -897,7 +908,7 @@ func (s *Service) applyBatch(ctx context.Context, imp db.ContactImport, rows []i
 			case err != nil:
 				_ = res.Close()
 				return err
-			case inserted:
+			case inserted, slices.Contains(restored, ids[i]):
 				c.created++
 			default:
 				c.updated++

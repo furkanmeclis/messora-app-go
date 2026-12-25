@@ -29,6 +29,7 @@ const consent: Messages['consent'] = {
         undeliverableCode: 'Meta hatası {code}',
     },
     reasons: {
+        contact_deleted: 'Kişi silindi',
         iys_required: 'İzin yok; İYS gerekli',
         iys_ret: 'İYS’de ret',
         iys_unknown: 'İYS’de kayıt yok',

@@ -15,7 +15,6 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
-	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
@@ -242,55 +241,40 @@ func (s *Service) reassign(ctx context.Context, tx pgx.Tx, q *db.Queries, p *pri
 	if err != nil {
 		return c, err
 	}
-	kind := "assigned"
-	if assignee == nil {
-		kind = "unassigned"
-	}
-	if _, err := q.InsertConversationEvent(ctx, db.InsertConversationEventParams{ConversationID: c.ID, Kind: kind, ActorType: string(p.Kind),
-		ActorID: &p.ID, AssigneeID: assignee}); err != nil {
-		return updated, err
-	}
-	data := activity.Data{"assignee_id": assignee}
-	if assignee != nil {
-		if u, err := q.GetAssignableUser(ctx, *assignee); err == nil {
-			data["assignee_name"] = u.Name
-		}
-	}
-	if _, err := activity.Record(ctx, tx, q, c.ID, activity.AssigneeChanged, activity.Of(p), data); err != nil {
-		return updated, err
-	}
-	if err := audit.Record(ctx, q, audit.Entry{Action: "conversation." + kind, EntityType: "conversation", EntityID: &c.ID,
-		Changes: map[string]any{"assignee_id": []any{c.AssigneeID, assignee}}}); err != nil {
-		return updated, err
-	}
-	return updated, realtime.PublishConversationChange(ctx, tx, c, updated)
+	return updated, s.recordAssignment(ctx, tx, q, p, c, updated, true)
 }
 
 // TakeOver makes the caller the conversation's owner and assignee and
 // accepts a pending escalation.
 func (s *Service) TakeOver(ctx context.Context, p *principal.Principal, id uuid.UUID) error {
 	return s.ownershipChange(ctx, p, id, func(tx pgx.Tx, q *db.Queries, c db.Conversation, contact db.Contact) error {
-		prof, ok, _ := s.availability(ctx, c, contact)
-		cur := stateOf(c)
-		next, err := Next(cur, Event{Action: Takeover, TakeoverMode: takeoverMode(prof), AIAvailable: ok})
-		if err != nil {
-			return transitionError(err, "")
-		}
-		self := p.Kind == principal.KindUser
-		if self && (c.AssigneeID == nil || *c.AssigneeID != p.ID) {
-			if c, err = s.reassign(ctx, tx, q, p, c, &p.ID); err != nil {
-				return err
-			}
-		}
-		if next == cur {
-			return nil
-		}
-		var assignee *uuid.UUID
-		if self {
-			assignee = &p.ID
-		}
-		return s.applyManual(ctx, tx, q, p, c, cur, next, prof, assignee, false, "")
+		return s.takeOver(ctx, tx, q, p, c, contact, false)
 	})
+}
+
+// takeOver is TakeOver inside a transaction; keep leaves a conversation that
+// has an assignee with them.
+func (s *Service) takeOver(ctx context.Context, tx pgx.Tx, q *db.Queries, p *principal.Principal, c db.Conversation, contact db.Contact, keep bool) error {
+	prof, ok, _ := s.availability(ctx, c, contact)
+	cur := stateOf(c)
+	next, err := Next(cur, Event{Action: Takeover, TakeoverMode: takeoverMode(prof), AIAvailable: ok})
+	if err != nil {
+		return transitionError(err, "")
+	}
+	self := p.Kind == principal.KindUser
+	if self && (c.AssigneeID == nil || (*c.AssigneeID != p.ID && !keep)) {
+		if c, err = s.reassign(ctx, tx, q, p, c, &p.ID); err != nil {
+			return err
+		}
+	}
+	if next == cur {
+		return nil
+	}
+	var assignee *uuid.UUID
+	if self {
+		assignee = c.AssigneeID
+	}
+	return s.applyManual(ctx, tx, q, p, c, cur, next, prof, assignee, false, "")
 }
 
 // OnPhoneReply is messaging's phone reply hook: a person answered in the
@@ -609,7 +593,12 @@ func (s *Service) AcceptDraft(ctx context.Context, p *principal.Principal, id, d
 		}
 		_, err = activity.Record(ctx, tx, q, c.ID, activity.AIDraftDecided, activity.Of(p), activity.Data{"draft_id": d.ID, "kind": d.Kind,
 			"status": status, "message_id": m.ID})
-		return err
+		if err != nil || p.Kind != principal.KindUser || d.Kind == "approval" {
+			return err
+		}
+		// Sending a suggestion is answering; approving what the AI answers
+		// leaves the conversation with the AI.
+		return s.takeUnowned(ctx, tx, q, p, c.ID)
 	})
 	return out, err
 }

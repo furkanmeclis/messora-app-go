@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
 
@@ -155,14 +156,14 @@ func (x *Indexer) Sync(ctx context.Context, items []Item, wait bool) error {
 		}
 	}
 	if ids := byKind[KindContacts]; len(ids) > 0 {
-		convs, err := x.ids(ctx, `SELECT id FROM conversations WHERE contact_id = ANY($1)`, ids)
+		convs, err := x.idsWithTrash(ctx, `SELECT id FROM conversations WHERE contact_id = ANY($1)`, ids)
 		if err != nil {
 			return err
 		}
 		byKind[KindConversations] = append(byKind[KindConversations], convs...)
 	}
 	if len(acl) > 0 {
-		msgs, err := x.ids(ctx, `SELECT m.id FROM messages m JOIN conversations cv ON cv.contact_id = m.contact_id AND cv.phone_number_id = m.phone_number_id
+		msgs, err := x.idsWithTrash(ctx, `SELECT m.id FROM messages m JOIN conversations cv ON cv.contact_id = m.contact_id AND cv.phone_number_id = m.phone_number_id
 			WHERE cv.id = ANY($1) AND m.campaign_id IS NULL AND m.occurred_at >= $2`, acl, o.messagesSince)
 		if err != nil {
 			return err
@@ -205,8 +206,18 @@ func (x *Indexer) syncKind(ctx context.Context, o loadOptions, k Kind, ids []uui
 	return x.engine.Delete(ctx, k, gone, wait)
 }
 
-func (x *Indexer) ids(ctx context.Context, sql string, args ...any) ([]uuid.UUID, error) {
-	rows, err := x.pool.Query(ctx, sql, args...)
+// idsWithTrash runs a query for ids that also finds what belongs to a deleted
+// contact in the trash: its documents have to go.
+func (x *Indexer) idsWithTrash(ctx context.Context, sql string, args ...any) ([]uuid.UUID, error) {
+	tx, err := x.pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := db.New(tx).ShowTrash(ctx, true); err != nil {
+		return nil, err
+	}
+	rows, err := tx.Query(ctx, sql, args...)
 	if err != nil {
 		return nil, err
 	}

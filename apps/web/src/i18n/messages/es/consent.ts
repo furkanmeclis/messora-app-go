@@ -29,6 +29,7 @@ const consent: Messages['consent'] = {
         undeliverableCode: 'Error de Meta {code}',
     },
     reasons: {
+        contact_deleted: 'Contacto eliminado',
         iys_required: 'Sin consentimiento; İYS requerido',
         iys_ret: 'Rechazado en İYS',
         iys_unknown: 'Sin registro en İYS',
