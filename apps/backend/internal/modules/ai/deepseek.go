@@ -72,6 +72,9 @@ func deepseekParams(req Request) openai.ChatCompletionNewParams {
 		}
 		p.Tools = append(p.Tools, openai.ChatCompletionFunctionTool(fd))
 	}
+	if req.NoToolCalls && len(req.Tools) > 0 {
+		p.ToolChoice = openai.ChatCompletionToolChoiceOptionUnionParam{OfAuto: openai.String("none")}
+	}
 	return p
 }
 

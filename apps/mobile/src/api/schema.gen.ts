@@ -5080,6 +5080,23 @@ export interface components {
             on_request: boolean;
             on_unauthorized_action: boolean;
         };
+        /** @description One lookup of an AI turn, without its arguments and answer. */
+        AILookupUse: {
+            /**
+             * Format: int64
+             * @description How many things were found.
+             */
+            count: number;
+            /** @description The group it belongs to, e.g. store. */
+            group: string;
+            /**
+             * @description refused: the customer may not have the data; invalid: the AI called the tool wrongly.
+             * @enum {string}
+             */
+            status: "found" | "not_found" | "refused" | "failed" | "invalid";
+            /** @description The tool, e.g. find_orders. */
+            tool: string;
+        };
         AIProfile: {
             /** @description Action kinds (create_contact, update_contact_fields, add_tag, assign_conversation, add_internal_note) and automations as automation:<id>. */
             allowed_actions: string[];
@@ -5091,6 +5108,8 @@ export interface components {
             handoff: components["schemas"]["AIHandoff"];
             /** Format: uuid */
             id: string;
+            /** @description What the AI may look up while it answers: store (orders and products of the connected stores). */
+            lookups: string[];
             /**
              * @deprecated
              * @description Always null (kept for the released mobile app).
@@ -5121,6 +5140,8 @@ export interface components {
             data_collection?: components["schemas"]["AIDataCollection"];
             disclosure_mode?: components["schemas"]["AIDisclosureMode"];
             handoff?: components["schemas"]["AIHandoff"];
+            /** @description What the AI may look up while it answers, e.g. store. An update without it keeps the stored value. */
+            lookups?: string[];
             /**
              * @deprecated
              * @description Only null: a workspace does not choose an AI model (422).
@@ -5195,6 +5216,8 @@ export interface components {
             instructions: string;
             /** Format: int64 */
             latency_ms: number;
+            /** @description What the AI looked up. The test console answers with sample data. */
+            lookups: components["schemas"]["AILookupUse"][];
             reply: components["schemas"]["AIReply"] | null;
             /** @description The raw answer. */
             text: string;
@@ -8410,7 +8433,7 @@ export interface components {
             kind: components["schemas"]["ConversationActivityKind"];
         };
         /** @enum {string} */
-        ConversationActivityKind: "handed_to_ai" | "handed_to_human" | "ai_mode_changed" | "assignee_changed" | "closed" | "reopened" | "note_added" | "ai_action" | "ai_reply_sent" | "ai_draft_created" | "ai_draft_decided" | "ai_error" | "escalation" | "handoff_accepted" | "automation_started" | "automation_completed" | "automation_failed" | "message_sent" | "message_failed" | "contact_ai_disabled" | "contact_ai_enabled" | "profile_completed" | "transferred" | "ai_profile_changed" | "automation_refused";
+        ConversationActivityKind: "handed_to_ai" | "handed_to_human" | "ai_mode_changed" | "assignee_changed" | "closed" | "reopened" | "note_added" | "ai_action" | "ai_reply_sent" | "ai_draft_created" | "ai_draft_decided" | "ai_error" | "escalation" | "handoff_accepted" | "automation_started" | "automation_completed" | "automation_failed" | "message_sent" | "message_failed" | "contact_ai_disabled" | "contact_ai_enabled" | "profile_completed" | "transferred" | "ai_profile_changed" | "automation_refused" | "ai_lookup";
         ConversationActivityListResponse: {
             data: components["schemas"]["ConversationActivity"][];
             meta: components["schemas"]["Meta"];

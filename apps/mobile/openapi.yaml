@@ -692,6 +692,35 @@ components:
         - on_critical_intents
         - on_unauthorized_action
       type: object
+    AILookupUse:
+      description: One lookup of an AI turn, without its arguments and answer.
+      properties:
+        count:
+          description: How many things were found.
+          format: int64
+          type: integer
+        group:
+          description: The group it belongs to, e.g. store.
+          type: string
+        status:
+          description: 'refused: the customer may not have the data; invalid: the
+            AI called the tool wrongly.'
+          enum:
+            - found
+            - not_found
+            - refused
+            - failed
+            - invalid
+          type: string
+        tool:
+          description: The tool, e.g. find_orders.
+          type: string
+      required:
+        - tool
+        - group
+        - status
+        - count
+      type: object
     AIProfile:
       properties:
         allowed_actions:
@@ -714,6 +743,12 @@ components:
         id:
           format: uuid
           type: string
+        lookups:
+          description: 'What the AI may look up while it answers: store (orders and
+            products of the connected stores).'
+          items:
+            type: string
+          type: array
         model:
           deprecated: true
           description: Always null (kept for the released mobile app).
@@ -772,6 +807,7 @@ components:
         - allowed_actions
         - disclosure_mode
         - status
+        - lookups
         - warnings
         - created_at
         - updated_at
@@ -793,6 +829,14 @@ components:
           $ref: '#/components/schemas/AIDisclosureMode'
         handoff:
           $ref: '#/components/schemas/AIHandoff'
+        lookups:
+          description: What the AI may look up while it answers, e.g. store. An update
+            without it keeps the stored value.
+          items:
+            maxLength: 40
+            type: string
+          maxItems: 10
+          type: array
         model:
           deprecated: true
           description: 'Only null: a workspace does not choose an AI model (422).'
@@ -955,6 +999,12 @@ components:
         latency_ms:
           format: int64
           type: integer
+        lookups:
+          description: What the AI looked up. The test console answers with sample
+            data.
+          items:
+            $ref: '#/components/schemas/AILookupUse'
+          type: array
         reply:
           oneOf:
             - $ref: '#/components/schemas/AIReply'
@@ -968,6 +1018,7 @@ components:
         - credits
         - latency_ms
         - instructions
+        - lookups
       type: object
     AITestResultResponse:
       properties:
@@ -6837,6 +6888,7 @@ components:
         - transferred
         - ai_profile_changed
         - automation_refused
+        - ai_lookup
       type: string
     ConversationActivityListResponse:
       properties:

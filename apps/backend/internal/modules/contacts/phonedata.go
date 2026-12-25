@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/commerce"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/crypto"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
@@ -135,7 +136,8 @@ func (b Business) in(value map[string]any) Business {
 }
 
 // erasePeople is the first step of deleting contacts for good, in the
-// deleting transaction: it takes them out of the raw data WhatsApp sent. A
+// deleting transaction: it takes them out of the raw data WhatsApp sent and
+// empties their orders in the workspace's stores. A
 // merge is no deletion and does not come here.
 //
 // It waits for a running batch of the workspace's imports and keeps the
@@ -144,6 +146,9 @@ func (b Business) in(value map[string]any) Business {
 func (s *Service) erasePeople(ctx context.Context, q *db.Queries, ids []uuid.UUID) error {
 	if len(ids) == 0 {
 		return nil
+	}
+	if err := commerce.EraseContacts(ctx, q, ids); err != nil {
+		return err
 	}
 	importing, err := q.NumbersBeingImported(ctx)
 	if err != nil {

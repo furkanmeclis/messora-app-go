@@ -60,6 +60,9 @@ type Service struct {
 	// campaign's recipient row (SetClassificationSink).
 	onClassified ClassificationSink
 
+	// lookups are the registered read-only tools (RegisterLookups).
+	lookups []LookupGroup
+
 	// plans gives the feature ai_agents (SetPlans); meter books the AI
 	// credits of the calls (SetMeter).
 	plans entitlements.Provider
@@ -403,6 +406,9 @@ type Call struct {
 	// DepartmentID is the department a routing call is about (purpose
 	// route; set when the answer names one).
 	DepartmentID *uuid.UUID
+	// Round numbers the requests of one turn that looks things up (0 = the
+	// first, or the only one).
+	Round int
 	// Timeout bounds the provider call (0 = the default).
 	Timeout time.Duration
 	Request Request
@@ -485,6 +491,7 @@ func (s *Service) record(ctx context.Context, c Call, model string, at time.Time
 	params := db.InsertAIUsageParams{ProviderKind: string(res.ProviderKind), Model: model,
 		Purpose: c.Purpose, ProfileID: c.ProfileID, ConversationID: c.ConversationID, ContactID: c.ContactID,
 		CampaignID: c.CampaignID, AutomationRunID: c.AutomationRunID, DepartmentID: c.DepartmentID,
+		Round:       int16(min(c.Round, 100)), //nolint:gosec // bounded
 		InputTokens: res.Usage.InputTokens, CachedTokens: res.Usage.CachedInputTokens, CacheWriteTokens: res.Usage.CacheWriteTokens,
 		CacheWrite1hTokens: res.Usage.CacheWrite1hTokens, OutputTokens: res.Usage.OutputTokens, ReasoningTokens: res.Usage.ReasoningTokens,
 		LatencyMs: res.Latency.Milliseconds(), Status: "ok", PlatformProviderID: res.PlatformProviderID}

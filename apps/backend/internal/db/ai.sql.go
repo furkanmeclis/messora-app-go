@@ -131,7 +131,7 @@ func (q *Queries) GetAIPrice(ctx context.Context, id uuid.UUID) (GetAIPriceRow, 
 }
 
 const getAIProfile = `-- name: GetAIProfile :one
-SELECT id, name, phone_number_id, system_prompt, provider_id, model, auto_reply, handoff, data_collection, allowed_actions, disclosure_mode, status, created_by, created_at, updated_at, tenant_id, platform_provider_id FROM ai_profiles WHERE id = $1
+SELECT id, name, phone_number_id, system_prompt, provider_id, model, auto_reply, handoff, data_collection, allowed_actions, disclosure_mode, status, created_by, created_at, updated_at, tenant_id, platform_provider_id, lookups FROM ai_profiles WHERE id = $1
 `
 
 func (q *Queries) GetAIProfile(ctx context.Context, id uuid.UUID) (AiProfile, error) {
@@ -155,12 +155,13 @@ func (q *Queries) GetAIProfile(ctx context.Context, id uuid.UUID) (AiProfile, er
 		&i.UpdatedAt,
 		&i.TenantID,
 		&i.PlatformProviderID,
+		&i.Lookups,
 	)
 	return i, err
 }
 
 const getAIProfileForDepartment = `-- name: GetAIProfileForDepartment :one
-SELECT pr.id, pr.name, pr.phone_number_id, pr.system_prompt, pr.provider_id, pr.model, pr.auto_reply, pr.handoff, pr.data_collection, pr.allowed_actions, pr.disclosure_mode, pr.status, pr.created_by, pr.created_at, pr.updated_at, pr.tenant_id, pr.platform_provider_id FROM ai_profiles pr JOIN departments d ON d.ai_profile_id = pr.id WHERE d.id = $1
+SELECT pr.id, pr.name, pr.phone_number_id, pr.system_prompt, pr.provider_id, pr.model, pr.auto_reply, pr.handoff, pr.data_collection, pr.allowed_actions, pr.disclosure_mode, pr.status, pr.created_by, pr.created_at, pr.updated_at, pr.tenant_id, pr.platform_provider_id, pr.lookups FROM ai_profiles pr JOIN departments d ON d.ai_profile_id = pr.id WHERE d.id = $1
 `
 
 // The AI profile of a department (Departments mode).
@@ -185,12 +186,13 @@ func (q *Queries) GetAIProfileForDepartment(ctx context.Context, departmentID uu
 		&i.UpdatedAt,
 		&i.TenantID,
 		&i.PlatformProviderID,
+		&i.Lookups,
 	)
 	return i, err
 }
 
 const getAIProfileForNumber = `-- name: GetAIProfileForNumber :one
-SELECT id, name, phone_number_id, system_prompt, provider_id, model, auto_reply, handoff, data_collection, allowed_actions, disclosure_mode, status, created_by, created_at, updated_at, tenant_id, platform_provider_id FROM ai_profiles WHERE phone_number_id = $1
+SELECT id, name, phone_number_id, system_prompt, provider_id, model, auto_reply, handoff, data_collection, allowed_actions, disclosure_mode, status, created_by, created_at, updated_at, tenant_id, platform_provider_id, lookups FROM ai_profiles WHERE phone_number_id = $1
 `
 
 func (q *Queries) GetAIProfileForNumber(ctx context.Context, phoneNumberID *uuid.UUID) (AiProfile, error) {
@@ -214,6 +216,7 @@ func (q *Queries) GetAIProfileForNumber(ctx context.Context, phoneNumberID *uuid
 		&i.UpdatedAt,
 		&i.TenantID,
 		&i.PlatformProviderID,
+		&i.Lookups,
 	)
 	return i, err
 }
@@ -357,10 +360,10 @@ func (q *Queries) InsertAIPriceIfAbsent(ctx context.Context, arg InsertAIPriceIf
 
 const insertAIProfile = `-- name: InsertAIProfile :one
 INSERT INTO ai_profiles (name, phone_number_id, system_prompt, auto_reply, handoff, data_collection,
-                         allowed_actions, disclosure_mode, status, created_by)
+                         allowed_actions, disclosure_mode, status, lookups, created_by)
 VALUES ($1, $2, $3, $4, $5,
-        $6, $7, $8, $9, $10)
-RETURNING id, name, phone_number_id, system_prompt, provider_id, model, auto_reply, handoff, data_collection, allowed_actions, disclosure_mode, status, created_by, created_at, updated_at, tenant_id, platform_provider_id
+        $6, $7, $8, $9, $10, $11)
+RETURNING id, name, phone_number_id, system_prompt, provider_id, model, auto_reply, handoff, data_collection, allowed_actions, disclosure_mode, status, created_by, created_at, updated_at, tenant_id, platform_provider_id, lookups
 `
 
 type InsertAIProfileParams struct {
@@ -373,6 +376,7 @@ type InsertAIProfileParams struct {
 	AllowedActions []byte
 	DisclosureMode string
 	Status         string
+	Lookups        []byte
 	CreatedBy      *uuid.UUID
 }
 
@@ -387,6 +391,7 @@ func (q *Queries) InsertAIProfile(ctx context.Context, arg InsertAIProfileParams
 		arg.AllowedActions,
 		arg.DisclosureMode,
 		arg.Status,
+		arg.Lookups,
 		arg.CreatedBy,
 	)
 	var i AiProfile
@@ -408,6 +413,7 @@ func (q *Queries) InsertAIProfile(ctx context.Context, arg InsertAIProfileParams
 		&i.UpdatedAt,
 		&i.TenantID,
 		&i.PlatformProviderID,
+		&i.Lookups,
 	)
 	return i, err
 }
@@ -415,11 +421,11 @@ func (q *Queries) InsertAIProfile(ctx context.Context, arg InsertAIProfileParams
 const insertAIUsage = `-- name: InsertAIUsage :one
 INSERT INTO ai_usage (provider_kind, model, purpose, profile_id, conversation_id, contact_id, campaign_id, automation_run_id,
                       input_tokens, cached_tokens, cache_write_tokens, cache_write_1h_tokens, output_tokens, reasoning_tokens,
-                      cost, currency, price_id, latency_ms, status, error_kind, key_source, platform_provider_id, credits, department_id)
+                      cost, currency, price_id, latency_ms, status, error_kind, key_source, platform_provider_id, credits, department_id, round)
 VALUES ($1, $2, $3, $4, $5, $6,
         $7, $8, $9, $10, $11, $12,
         $13, $14, ($15::text)::numeric(12, 6), $16, $17, $18, $19, $20,
-        $21, $22, $23, $24)
+        $21, $22, $23, $24, $25)
 RETURNING id
 `
 
@@ -448,6 +454,7 @@ type InsertAIUsageParams struct {
 	PlatformProviderID *uuid.UUID
 	Credits            *int64
 	DepartmentID       *uuid.UUID
+	Round              int16
 }
 
 func (q *Queries) InsertAIUsage(ctx context.Context, arg InsertAIUsageParams) (uuid.UUID, error) {
@@ -476,6 +483,7 @@ func (q *Queries) InsertAIUsage(ctx context.Context, arg InsertAIUsageParams) (u
 		arg.PlatformProviderID,
 		arg.Credits,
 		arg.DepartmentID,
+		arg.Round,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -633,7 +641,7 @@ func (q *Queries) ListAIPricesForKind(ctx context.Context, providerKind string) 
 }
 
 const listAIProfiles = `-- name: ListAIProfiles :many
-SELECT pr.id, pr.name, pr.phone_number_id, pr.system_prompt, pr.provider_id, pr.model, pr.auto_reply, pr.handoff, pr.data_collection, pr.allowed_actions, pr.disclosure_mode, pr.status, pr.created_by, pr.created_at, pr.updated_at, pr.tenant_id, pr.platform_provider_id, pn.display_phone_number AS phone_display
+SELECT pr.id, pr.name, pr.phone_number_id, pr.system_prompt, pr.provider_id, pr.model, pr.auto_reply, pr.handoff, pr.data_collection, pr.allowed_actions, pr.disclosure_mode, pr.status, pr.created_by, pr.created_at, pr.updated_at, pr.tenant_id, pr.platform_provider_id, pr.lookups, pn.display_phone_number AS phone_display
 FROM ai_profiles pr LEFT JOIN phone_numbers pn ON pn.id = pr.phone_number_id
 ORDER BY pr.created_at
 `
@@ -656,6 +664,7 @@ type ListAIProfilesRow struct {
 	UpdatedAt          time.Time
 	TenantID           uuid.UUID
 	PlatformProviderID *uuid.UUID
+	Lookups            []byte
 	PhoneDisplay       *string
 }
 
@@ -686,6 +695,7 @@ func (q *Queries) ListAIProfiles(ctx context.Context) ([]ListAIProfilesRow, erro
 			&i.UpdatedAt,
 			&i.TenantID,
 			&i.PlatformProviderID,
+			&i.Lookups,
 			&i.PhoneDisplay,
 		); err != nil {
 			return nil, err
@@ -742,7 +752,7 @@ func (q *Queries) ListAISettingsReaders(ctx context.Context) ([]ListAISettingsRe
 }
 
 const listAIUsage = `-- name: ListAIUsage :many
-SELECT id, provider_id, provider_kind, model, purpose, profile_id, conversation_id, contact_id, campaign_id, automation_run_id, input_tokens, cached_tokens, cache_write_tokens, cache_write_1h_tokens, output_tokens, reasoning_tokens, cost, currency, price_id, latency_ms, status, error_kind, created_at, tenant_id, key_source, platform_provider_id, credits, department_id, route_outcome FROM ai_usage ORDER BY created_at DESC, id DESC LIMIT $1
+SELECT id, provider_id, provider_kind, model, purpose, profile_id, conversation_id, contact_id, campaign_id, automation_run_id, input_tokens, cached_tokens, cache_write_tokens, cache_write_1h_tokens, output_tokens, reasoning_tokens, cost, currency, price_id, latency_ms, status, error_kind, created_at, tenant_id, key_source, platform_provider_id, credits, department_id, route_outcome, round FROM ai_usage ORDER BY created_at DESC, id DESC LIMIT $1
 `
 
 func (q *Queries) ListAIUsage(ctx context.Context, lim int32) ([]AiUsage, error) {
@@ -784,6 +794,7 @@ func (q *Queries) ListAIUsage(ctx context.Context, lim int32) ([]AiUsage, error)
 			&i.Credits,
 			&i.DepartmentID,
 			&i.RouteOutcome,
+			&i.Round,
 		); err != nil {
 			return nil, err
 		}
@@ -919,9 +930,9 @@ const updateAIProfile = `-- name: UpdateAIProfile :one
 UPDATE ai_profiles SET
     name = $1, phone_number_id = $2, system_prompt = $3,
     auto_reply = $4, handoff = $5, data_collection = $6,
-    allowed_actions = $7, disclosure_mode = $8, status = $9, updated_at = now()
-WHERE id = $10
-RETURNING id, name, phone_number_id, system_prompt, provider_id, model, auto_reply, handoff, data_collection, allowed_actions, disclosure_mode, status, created_by, created_at, updated_at, tenant_id, platform_provider_id
+    allowed_actions = $7, disclosure_mode = $8, status = $9, lookups = $10, updated_at = now()
+WHERE id = $11
+RETURNING id, name, phone_number_id, system_prompt, provider_id, model, auto_reply, handoff, data_collection, allowed_actions, disclosure_mode, status, created_by, created_at, updated_at, tenant_id, platform_provider_id, lookups
 `
 
 type UpdateAIProfileParams struct {
@@ -934,6 +945,7 @@ type UpdateAIProfileParams struct {
 	AllowedActions []byte
 	DisclosureMode string
 	Status         string
+	Lookups        []byte
 	ID             uuid.UUID
 }
 
@@ -948,6 +960,7 @@ func (q *Queries) UpdateAIProfile(ctx context.Context, arg UpdateAIProfileParams
 		arg.AllowedActions,
 		arg.DisclosureMode,
 		arg.Status,
+		arg.Lookups,
 		arg.ID,
 	)
 	var i AiProfile
@@ -969,6 +982,7 @@ func (q *Queries) UpdateAIProfile(ctx context.Context, arg UpdateAIProfileParams
 		&i.UpdatedAt,
 		&i.TenantID,
 		&i.PlatformProviderID,
+		&i.Lookups,
 	)
 	return i, err
 }

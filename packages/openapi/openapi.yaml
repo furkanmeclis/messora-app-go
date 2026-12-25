@@ -22812,7 +22812,7 @@ components:
     AIProfile:
       type: object
       required: [id, name, phone_number_id, phone_display, system_prompt, provider_id, model, system_ai, auto_reply, handoff, data_collection,
-        allowed_actions, disclosure_mode, status, warnings, created_at, updated_at]
+        allowed_actions, disclosure_mode, status, lookups, warnings, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
@@ -22831,6 +22831,10 @@ components:
           description: "Action kinds (create_contact, update_contact_fields, add_tag, assign_conversation, add_internal_note) and automations as automation:<id>."
         disclosure_mode: { $ref: "#/components/schemas/AIDisclosureMode" }
         status: { type: string, enum: [active, paused] }
+        lookups:
+          type: array
+          items: { type: string }
+          description: "What the AI may look up while it answers: store (orders and products of the connected stores)."
         warnings:
           type: array
           items: { type: string, enum: [disclosure_off, no_number] }
@@ -22853,6 +22857,11 @@ components:
         allowed_actions: { type: array, maxItems: 100, items: { type: string, maxLength: 60 } }
         disclosure_mode: { $ref: "#/components/schemas/AIDisclosureMode" }
         status: { type: string, enum: [active, paused] }
+        lookups:
+          type: array
+          maxItems: 10
+          items: { type: string, maxLength: 40 }
+          description: "What the AI may look up while it answers, e.g. store. An update without it keeps the stored value."
 
     AIProfileResponse:
       type: object
@@ -22894,9 +22903,22 @@ components:
           type: object
           additionalProperties: { type: [string, "null"] }
 
+    AILookupUse:
+      type: object
+      description: One lookup of an AI turn, without its arguments and answer.
+      required: [tool, group, status, count]
+      properties:
+        tool: { type: string, description: "The tool, e.g. find_orders." }
+        group: { type: string, description: "The group it belongs to, e.g. store." }
+        status:
+          type: string
+          enum: [found, not_found, refused, failed, invalid]
+          description: "refused: the customer may not have the data; invalid: the AI called the tool wrongly."
+        count: { type: integer, format: int64, description: How many things were found. }
+
     AITestResult:
       type: object
-      required: [reply, text, credits, latency_ms, instructions]
+      required: [reply, text, credits, latency_ms, instructions, lookups]
       properties:
         reply:
           oneOf:
@@ -22906,6 +22928,10 @@ components:
         credits: { type: number, format: double, description: AI credits charged. }
         latency_ms: { type: integer, format: int64 }
         instructions: { type: string, description: The full instructions sent to the AI (company prompt plus platform rules). }
+        lookups:
+          type: array
+          items: { $ref: "#/components/schemas/AILookupUse" }
+          description: What the AI looked up. The test console answers with sample data.
 
     AITestResultResponse:
       type: object
@@ -24666,7 +24692,7 @@ components:
       enum: [handed_to_ai, handed_to_human, ai_mode_changed, assignee_changed, closed, reopened, note_added, ai_action, ai_reply_sent,
              ai_draft_created, ai_draft_decided, ai_error, escalation, handoff_accepted, automation_started, automation_completed,
              automation_failed, message_sent, message_failed, contact_ai_disabled, contact_ai_enabled, profile_completed, transferred,
-             ai_profile_changed, automation_refused]
+             ai_profile_changed, automation_refused, ai_lookup]
     ConversationActivity:
       type: object
       required: [id, kind, actor_type, actor_name, data, created_at]

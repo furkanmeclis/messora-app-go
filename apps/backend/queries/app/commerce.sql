@@ -1,0 +1,178 @@
+-- The common store model (migration 00231, docs/COMMERCE.md). The lookups
+-- read stores whose extension is installed, active and allows the AI.
+
+-- name: UpsertStore :one
+INSERT INTO stores (connection_id, extension_key, name, url, currency, ai_lookups)
+VALUES (@connection_id, @extension_key, @name, @url, @currency, @ai_lookups)
+ON CONFLICT (connection_id) DO UPDATE SET name = excluded.name, url = excluded.url,
+    currency = CASE WHEN excluded.currency = '' THEN stores.currency ELSE excluded.currency END,
+    ai_lookups = excluded.ai_lookups, updated_at = now()
+RETURNING *;
+
+-- name: HasLookupStores :one
+-- The workspace has a store the AI may read.
+SELECT EXISTS (SELECT 1 FROM stores s JOIN extension_connections c ON c.id = s.connection_id
+    JOIN extension_installations i ON i.id = c.installation_id
+    WHERE s.ai_lookups AND i.status = 'active' AND c.status IN ('active', 'failing')) AS found;
+
+-- name: UpsertStoreProduct :one
+-- No row when the stored version is newer (webhooks arrive in any order).
+INSERT INTO store_products (store_id, external_id, name, sku, active, price, regular_price, currency, stock_status, stock_quantity,
+                            url, image_url, search, remote_updated_at)
+VALUES (@store_id, @external_id, @name, @sku, @active, (sqlc.narg(price)::text)::numeric, (sqlc.narg(regular_price)::text)::numeric, @currency,
+        @stock_status, sqlc.narg(stock_quantity), @url, @image_url, @search, sqlc.narg(remote_updated_at))
+ON CONFLICT (store_id, external_id) DO UPDATE SET name = excluded.name, sku = excluded.sku, active = excluded.active, price = excluded.price,
+    regular_price = excluded.regular_price, currency = excluded.currency, stock_status = excluded.stock_status,
+    stock_quantity = excluded.stock_quantity, url = excluded.url, image_url = excluded.image_url, search = excluded.search,
+    remote_updated_at = excluded.remote_updated_at, synced_at = now()
+WHERE store_products.remote_updated_at IS NULL OR excluded.remote_updated_at IS NULL
+   OR excluded.remote_updated_at >= store_products.remote_updated_at
+RETURNING id;
+
+-- name: DeleteStoreVariants :exec
+DELETE FROM store_variants WHERE product_id = @product_id;
+
+-- name: InsertStoreVariant :exec
+INSERT INTO store_variants (product_id, external_id, position, options, sku, price, regular_price, stock_status, stock_quantity)
+VALUES (@product_id, @external_id, @position, @options, @sku, (sqlc.narg(price)::text)::numeric, (sqlc.narg(regular_price)::text)::numeric,
+        @stock_status, sqlc.narg(stock_quantity));
+
+-- name: DeleteStoreProduct :execrows
+DELETE FROM store_products WHERE store_id = @store_id AND external_id = @external_id;
+
+-- name: UpsertStoreCustomer :one
+-- The customer stays the person of their first phone number: an order sent
+-- to somebody else's number does not hand their other orders to them.
+INSERT INTO store_customers (store_id, external_id, phone_e164, contact_id)
+VALUES (@store_id, @external_id, sqlc.narg(phone_e164), (SELECT c.id FROM contacts c WHERE c.phone_e164 = sqlc.narg(phone_e164)::text))
+ON CONFLICT (store_id, external_id) DO UPDATE SET phone_e164 = COALESCE(store_customers.phone_e164, excluded.phone_e164),
+    contact_id = COALESCE(store_customers.contact_id,
+        (SELECT c.id FROM contacts c WHERE c.phone_e164 = COALESCE(store_customers.phone_e164, excluded.phone_e164))),
+    updated_at = now()
+RETURNING id;
+
+-- name: UpsertStoreOrder :one
+-- No row when the stored version is newer or its person was erased.
+INSERT INTO store_orders (store_id, external_id, number, status, original_status, payment_status, payment_method, payment_label, currency,
+                          total, shipping_total, discount_total, phone_e164, placed_at, remote_updated_at)
+VALUES (@store_id, @external_id, @number, @status, @original_status, @payment_status, @payment_method, @payment_label, @currency,
+        (sqlc.narg(total)::text)::numeric, (sqlc.narg(shipping_total)::text)::numeric, (sqlc.narg(discount_total)::text)::numeric,
+        sqlc.narg(phone_e164), @placed_at, sqlc.narg(remote_updated_at))
+ON CONFLICT (store_id, external_id) DO UPDATE SET number = excluded.number, status = excluded.status, original_status = excluded.original_status,
+    payment_status = excluded.payment_status, payment_method = excluded.payment_method, payment_label = excluded.payment_label,
+    currency = excluded.currency, total = excluded.total, shipping_total = excluded.shipping_total, discount_total = excluded.discount_total,
+    phone_e164 = excluded.phone_e164, placed_at = excluded.placed_at, remote_updated_at = excluded.remote_updated_at, synced_at = now()
+WHERE store_orders.erased_at IS NULL
+  AND (store_orders.remote_updated_at IS NULL OR excluded.remote_updated_at IS NULL
+       OR excluded.remote_updated_at >= store_orders.remote_updated_at)
+RETURNING id;
+
+-- name: SetStoreOrderCustomer :exec
+UPDATE store_orders SET customer_id = sqlc.narg(customer_id) WHERE id = @id;
+
+-- name: DeleteStoreOrderLines :exec
+DELETE FROM store_order_lines WHERE order_id = @order_id;
+
+-- name: InsertStoreOrderLine :exec
+INSERT INTO store_order_lines (order_id, position, product_external_id, variant_external_id, name, options, sku, quantity, unit_price, total)
+VALUES (@order_id, @position, @product_external_id, @variant_external_id, @name, @options, @sku, (@quantity::text)::numeric,
+        (sqlc.narg(unit_price)::text)::numeric, (sqlc.narg(total)::text)::numeric);
+
+-- name: DeleteStoreShipments :exec
+DELETE FROM store_shipments WHERE order_id = @order_id;
+
+-- name: InsertStoreShipment :exec
+INSERT INTO store_shipments (order_id, external_id, carrier, tracking_number, tracking_url, status, original_status, shipped_at, delivered_at)
+VALUES (@order_id, @external_id, @carrier, @tracking_number, @tracking_url, @status, @original_status, sqlc.narg(shipped_at), sqlc.narg(delivered_at));
+
+-- name: DeleteStoreOrder :execrows
+DELETE FROM store_orders WHERE store_id = @store_id AND external_id = @external_id AND erased_at IS NULL;
+
+-- name: LookupOrdersByPhone :many
+-- Missing amounts are ''. The AI's orders of a phone number: this comparison decides whose orders
+-- are given (docs/COMMERCE.md §4). number narrows to one order.
+SELECT o.id, o.number, o.status, o.original_status, o.payment_status, o.payment_method, o.payment_label, o.currency,
+       COALESCE(trim_scale(o.total)::text, '')::text AS total, COALESCE(trim_scale(o.shipping_total)::text, '')::text AS shipping_total, COALESCE(trim_scale(o.discount_total)::text, '')::text AS discount_total,
+       o.placed_at, o.synced_at, s.name AS store_name,
+       (SELECT count(*) FROM store_order_lines l WHERE l.order_id = o.id)::bigint AS line_count
+FROM store_orders o
+JOIN stores s ON s.id = o.store_id
+JOIN extension_connections c ON c.id = s.connection_id
+JOIN extension_installations i ON i.id = c.installation_id
+WHERE o.tenant_id = app_tenant_id() AND o.phone_e164 = @phone::text AND o.erased_at IS NULL
+  AND s.ai_lookups AND i.status = 'active' AND c.status IN ('active', 'failing')
+  AND (sqlc.narg(number)::text IS NULL OR lower(o.number) = lower(sqlc.narg(number)::text))
+ORDER BY o.placed_at DESC, o.id DESC
+LIMIT @max_rows;
+
+-- name: ListStoreOrderLines :many
+SELECT name, options, sku, trim_scale(quantity)::text AS quantity, COALESCE(trim_scale(unit_price)::text, '')::text AS unit_price, COALESCE(trim_scale(total)::text, '')::text AS total
+FROM store_order_lines WHERE order_id = @order_id ORDER BY position LIMIT @max_rows;
+
+-- name: ListStoreShipments :many
+SELECT * FROM store_shipments WHERE order_id = @order_id ORDER BY shipped_at NULLS LAST, external_id LIMIT 20;
+
+-- name: SearchStoreProducts :many
+-- Products whose folded text has every word (unused ones are empty).
+SELECT p.id, p.name, p.sku, COALESCE(trim_scale(p.price)::text, '')::text AS price, COALESCE(trim_scale(p.regular_price)::text, '')::text AS regular_price, p.currency, p.stock_status,
+       p.stock_quantity, p.url, p.synced_at, s.name AS store_name,
+       (SELECT count(*) FROM store_variants v WHERE v.product_id = p.id)::bigint AS variant_count
+FROM store_products p
+JOIN stores s ON s.id = p.store_id
+JOIN extension_connections c ON c.id = s.connection_id
+JOIN extension_installations i ON i.id = c.installation_id
+WHERE p.active AND s.ai_lookups AND i.status = 'active' AND c.status IN ('active', 'failing')
+  AND strpos(p.search, @w1::text) > 0 AND strpos(p.search, @w2::text) > 0 AND strpos(p.search, @w3::text) > 0
+  AND strpos(p.search, @w4::text) > 0 AND strpos(p.search, @w5::text) > 0
+ORDER BY (p.stock_status = 'out_of_stock'), length(p.name), p.id
+LIMIT @max_rows;
+
+-- name: SimilarStoreProducts :many
+-- The products closest to a query no product has every word of (another
+-- word ending, a typing mistake).
+SELECT p.id, p.name, p.sku, COALESCE(trim_scale(p.price)::text, '')::text AS price, COALESCE(trim_scale(p.regular_price)::text, '')::text AS regular_price, p.currency, p.stock_status,
+       p.stock_quantity, p.url, p.synced_at, s.name AS store_name,
+       (SELECT count(*) FROM store_variants v WHERE v.product_id = p.id)::bigint AS variant_count
+FROM store_products p
+JOIN stores s ON s.id = p.store_id
+JOIN extension_connections c ON c.id = s.connection_id
+JOIN extension_installations i ON i.id = c.installation_id
+WHERE p.active AND s.ai_lookups AND i.status = 'active' AND c.status IN ('active', 'failing')
+  AND word_similarity(@query::text, p.search) >= 0.45
+ORDER BY word_similarity(@query::text, p.search) DESC, (p.stock_status = 'out_of_stock'), p.id
+LIMIT @max_rows;
+
+-- name: LookupStoreProduct :one
+SELECT p.id, p.name, p.sku, COALESCE(trim_scale(p.price)::text, '')::text AS price, COALESCE(trim_scale(p.regular_price)::text, '')::text AS regular_price, p.currency, p.stock_status,
+       p.stock_quantity, p.url, p.synced_at, s.name AS store_name
+FROM store_products p
+JOIN stores s ON s.id = p.store_id
+JOIN extension_connections c ON c.id = s.connection_id
+JOIN extension_installations i ON i.id = c.installation_id
+WHERE p.id = @id AND p.active AND s.ai_lookups AND i.status = 'active' AND c.status IN ('active', 'failing');
+
+-- name: ListStoreVariants :many
+SELECT external_id, options, sku, COALESCE(trim_scale(price)::text, '')::text AS price, COALESCE(trim_scale(regular_price)::text, '')::text AS regular_price, stock_status, stock_quantity
+FROM store_variants WHERE product_id = @product_id ORDER BY position, external_id LIMIT @max_rows;
+
+-- name: EraseStoreOrdersOfContacts :many
+-- First step of erasing contacts: their orders are emptied (by their
+-- numbers and by the store customers linked to them).
+UPDATE store_orders o SET number = '', status = 'other', original_status = '', payment_status = 'unknown', payment_method = 'unknown',
+    payment_label = '', currency = '', total = NULL, shipping_total = NULL, discount_total = NULL, phone_e164 = NULL, customer_id = NULL,
+    erased_at = now()
+WHERE o.erased_at IS NULL
+  AND (o.phone_e164 IN (SELECT c.phone_e164 FROM contacts c WHERE c.id = ANY(@contact_ids::uuid[]) AND c.phone_e164 IS NOT NULL)
+    OR o.customer_id IN (SELECT k.id FROM store_customers k WHERE k.contact_id = ANY(@contact_ids::uuid[])))
+RETURNING o.id;
+
+-- name: DeleteErasedOrderLines :exec
+DELETE FROM store_order_lines WHERE order_id = ANY(@order_ids::uuid[]);
+
+-- name: DeleteErasedShipments :exec
+DELETE FROM store_shipments WHERE order_id = ANY(@order_ids::uuid[]);
+
+-- name: DeleteStoreCustomersOfContacts :exec
+DELETE FROM store_customers k
+WHERE k.contact_id = ANY(@contact_ids::uuid[])
+   OR k.phone_e164 IN (SELECT c.phone_e164 FROM contacts c WHERE c.id = ANY(@contact_ids::uuid[]) AND c.phone_e164 IS NOT NULL);

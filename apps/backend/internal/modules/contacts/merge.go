@@ -83,6 +83,8 @@ var mergeRepoints = []struct{ table, sql string }{
 	{"conversation_transfers", `UPDATE conversation_transfers SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
 	// Tickets (departments-tickets) belong to the kept contact.
 	{"tickets", `UPDATE tickets SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
+	// Customers of the workspace's stores (docs/COMMERCE.md).
+	{"store_customers", `UPDATE store_customers SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
 }
 
 // mergeOwnHandling are the tables that refer to contacts and are merged by

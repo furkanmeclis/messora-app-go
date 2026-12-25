@@ -14,6 +14,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useLocale, useNumbers, useT } from '@/i18n/client';
+import { lookupText } from '@/lib/ai-lookup';
 import { formatCredits } from '@/lib/plan';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -308,6 +309,21 @@ function TestResult({
                                     </li>
                                 ))}
                             </ul>
+                        </div>
+                    )}
+                    {result.lookups.length > 0 && (
+                        <div className="text-xs" data-testid="ai-test-lookups">
+                            <span className="font-medium text-muted-foreground">
+                                {t('ai.test.lookups')}
+                            </span>
+                            <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                                {result.lookups.map((l, i) => (
+                                    <li key={i}>{lookupText(t, l)}</li>
+                                ))}
+                            </ul>
+                            <p className="mt-1 text-muted-foreground">
+                                {t('ai.test.lookupsNote')}
+                            </p>
                         </div>
                     )}
                     {r.reply && (

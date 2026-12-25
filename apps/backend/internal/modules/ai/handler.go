@@ -419,7 +419,7 @@ func profileToAPI(p Profile) api.AIProfile {
 			MayCreateContact: p.DataCollection.MayCreateContact, MayUpdateFields: p.DataCollection.MayUpdateFields,
 			HandoffWhenComplete: ptr(p.DataCollection.HandoffWhenComplete)},
 		AllowedActions: p.AllowedActions, DisclosureMode: api.AIDisclosureMode(p.DisclosureMode), Status: api.AIProfileStatus(p.Status),
-		Warnings: warnings, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt}
+		Lookups: p.Lookups, Warnings: warnings, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt}
 }
 
 func profileFromAPI(in api.AIProfileInput) (Profile, error) {
@@ -466,6 +466,9 @@ func profileFromAPI(in api.AIProfileInput) (Profile, error) {
 	}
 	if in.AllowedActions != nil {
 		p.AllowedActions = *in.AllowedActions
+	}
+	if in.Lookups != nil {
+		p.Lookups = *in.Lookups
 	}
 	if in.DisclosureMode != nil {
 		p.DisclosureMode = string(*in.DisclosureMode)
@@ -569,7 +572,10 @@ func (h *Handler) TestAIProfile(w http.ResponseWriter, r *http.Request, id api.P
 		h.fail(w, r, err)
 		return
 	}
-	out := api.AITestResult{Text: res.Text, Credits: CreditsToAPI(res.Credits), LatencyMs: res.Latency.Milliseconds(), Instructions: res.Instructions}
+	out := api.AITestResult{Text: res.Text, Credits: CreditsToAPI(res.Credits), LatencyMs: res.Latency.Milliseconds(), Instructions: res.Instructions, Lookups: []api.AILookupUse{}}
+	for _, u := range res.Lookups {
+		out.Lookups = append(out.Lookups, api.AILookupUse{Tool: u.Tool, Group: u.Group, Status: api.AILookupUseStatus(u.Status), Count: int64(u.Count)})
+	}
 	if rp := res.Reply; rp != nil {
 		fields := rp.ExtractedFields
 		if fields == nil {

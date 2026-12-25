@@ -17,6 +17,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai/aitest"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/commerce"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/departments"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/plans"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
@@ -39,6 +40,9 @@ func (h *harness) useAIEmulator() *aitest.Server {
 		bases[ai.Kind(k)] = v
 	}
 	h.svc.ai = ai.New(h.pool, h.sealer(), ai.Options{AllowFake: true, HTTP: emu.Client(), BaseURLs: bases}, testutil.DiscardLogger())
+	if err := registerLookups(h.svc.ai, commerce.New(h.pool, testutil.DiscardLogger())); err != nil {
+		h.t.Fatal(err)
+	}
 	h.svc.ai.SetPlans(h.svc.planOf())
 	h.svc.ai.SetMeter(h.svc.credits)
 	h.svc.plansSvc = plans.New(h.pool, plans.Options{Plans: func() entitlements.Provider { return h.svc.plans },

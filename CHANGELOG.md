@@ -21,6 +21,15 @@ All notable changes to this project are documented here. The format follows
   also in German, French, Italian and Spanish (docs/EMAIL.md,
   docs/NOTIFICATIONS.md). The welcome e-mail says where customers' messages
   arrive, and the invitation says what the role may do.
+- **AI lookups** (docs/AI.md "Lookups"): while the AI answers a customer it can
+  call read-only tools that modules register. At most four rounds and eight
+  calls a turn; every round has its own usage row and credits; the timeline
+  shows each lookup without its data. A failed lookup never becomes a guess:
+  the conversation goes to a person.
+- **Common store model** (docs/COMMERCE.md): stores, products, orders and
+  shipments of any store extension, with the first AI tools on it. An order is
+  given only to the phone number it was placed with. Nothing fills the model
+  yet.
 - **Departments › Your own system** (before: "External classifier") leads a
   company's developer through connecting its own routing service: examples
   built from the form and the company's department codes, sample services in
