@@ -61,6 +61,14 @@ test('summarize counts people cumulatively and keeps the bar exclusive', () => {
     assert.deepEqual([old.sent, old.delivered, old.read], [6, 5, 3]);
 });
 
+test('people Meta withheld wait for another try, they did not fail', () => {
+    const s = summarize(
+        { recipients: 50, failed: 31, a_failed: 18, recipients_retry: 13 },
+        50,
+    );
+    assert.deepEqual([s.failed, s.bar.failed, s.deferred], [18, 18, 13]);
+});
+
 test('a slow rate is told per minute or per hour', () => {
     const r = (v: number) => {
         const p = rateParts(v);

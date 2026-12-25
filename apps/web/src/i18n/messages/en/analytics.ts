@@ -270,6 +270,7 @@ const analytics = {
             sent: 'Sent',
             delivered: 'Delivered',
             read: 'Read',
+            read_no_reply: 'Read, no reply',
             failed: 'Failed',
             pending: 'Pending',
             unknown: 'Unknown',

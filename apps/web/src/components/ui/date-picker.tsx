@@ -424,8 +424,14 @@ function DateTimePicker({
                     aria-pressed={n === now}
                     onClick={() => pick(n)}
                     ref={(el) => {
-                        if (el && n === now)
-                            el.scrollIntoView({ block: 'center' });
+                        // Only the column moves; scrollIntoView would
+                        // move the page with it.
+                        const box = el?.parentElement;
+                        if (el && box && n === now)
+                            box.scrollTop =
+                                el.offsetTop -
+                                box.offsetTop -
+                                (box.clientHeight - el.offsetHeight) / 2;
                     }}
                     className={cn(
                         'shrink-0 rounded px-1.5 py-1 text-sm whitespace-nowrap tabular-nums hover:bg-accent disabled:pointer-events-none disabled:opacity-30',

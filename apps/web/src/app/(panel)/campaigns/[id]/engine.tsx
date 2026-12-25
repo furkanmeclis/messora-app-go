@@ -278,6 +278,16 @@ export function EngineSummary({
                               value: formatDuration(t, c.eta_seconds),
                           })
                         : t('campaigns.engine.unknown')}
+                    {(c.counts?.recipients_retry ?? 0) > 0 && (
+                        <span
+                            className="ml-1 text-muted-foreground"
+                            data-testid="campaign-retry"
+                        >
+                            {t('campaigns.engine.retryLater', {
+                                count: c.counts?.recipients_retry ?? 0,
+                            })}
+                        </span>
+                    )}
                 </dd>
             </div>
         </dl>

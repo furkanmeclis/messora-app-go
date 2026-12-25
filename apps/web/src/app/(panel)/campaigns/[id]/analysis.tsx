@@ -1682,7 +1682,8 @@ export function ForecastVsActualView({
                             <TableCell
                                 className={cn(
                                     'text-right font-medium tabular-nums',
-                                    deltaClass(m.metric, m.delta),
+                                    // Half a campaign is not worse yet.
+                                    f.final && deltaClass(m.metric, m.delta),
                                 )}
                             >
                                 {m.delta == null

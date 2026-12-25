@@ -264,6 +264,7 @@ const analytics: Messages['analytics'] = {
             sent: 'Gönderildi',
             delivered: 'Teslim edildi',
             read: 'Okundu',
+            read_no_reply: 'Okudu, cevap vermedi',
             failed: 'Başarısız',
             pending: 'Bekleyen',
             unknown: 'Sonucu belli değil',

@@ -273,6 +273,7 @@ const analytics: Messages['analytics'] = {
             sent: 'Gesendet',
             delivered: 'Zugestellt',
             read: 'Gelesen',
+            read_no_reply: 'Gelesen, keine Antwort',
             failed: 'Fehlgeschlagen',
             pending: 'Ausstehend',
             unknown: 'Unbekannt',

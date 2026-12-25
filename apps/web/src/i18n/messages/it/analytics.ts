@@ -275,6 +275,7 @@ const analytics: Messages['analytics'] = {
             sent: 'Inviato',
             delivered: 'Consegnato',
             read: 'Letto',
+            read_no_reply: 'Letto, nessuna risposta',
             failed: 'Non riuscito',
             pending: 'In attesa',
             unknown: 'Sconosciuto',

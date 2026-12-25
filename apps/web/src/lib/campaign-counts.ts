@@ -22,7 +22,8 @@ export function summarize(counts: Counts, total: number) {
         delivered: n('delivered'),
         sent: n('sent'),
         unknown: n('unknown'),
-        failed: n('failed'),
+        // A withheld message counts as failed, its person waits (deferred).
+        failed: Math.min(n('failed'), counts.a_failed ?? n('failed')),
         skipped: n('recipients_skipped') + n('skipped'),
     };
     const cancelled = n('recipients_cancelled') + n('cancelled');
@@ -38,7 +39,7 @@ export function summarize(counts: Counts, total: number) {
         failed: counts.a_failed ?? bar.failed,
         unknown: bar.unknown,
         held: n('held'),
-        deferred: n('deferred'),
+        deferred: n('deferred') + n('recipients_retry'),
         inFlight: n('pending') + n('sending'),
         waiting: n('recipients_pending'),
         bar,

@@ -116,6 +116,7 @@ const campaigns = {
             'Meta did not deliver these for now because the person received many marketing messages. They are tried again by themselves after about a day.',
         window: 'At most {size} messages are sent at once',
         recipients: 'Recipients',
+        noReply: 'Show who read but did not reply',
         recipientsHint:
             'Each contact once. People who refused messages and duplicate numbers are skipped; the list says why for everyone who was skipped.',
         eventLog: 'Event log',
@@ -202,6 +203,8 @@ const campaigns = {
         ratePerSecond: '{rate}/s',
         eta: 'Time left',
         etaValue: '≈ {value}',
+        retryLater:
+            '(+{count} people put off by Meta, tried again in about a day)',
         unknown: '—',
         priorityChanged: 'Priority changed.',
         changePriority: 'Change priority',
@@ -418,6 +421,7 @@ const campaigns = {
         schedule: 'Schedule',
         dateTime: 'Date and time ({zone})',
         profileZone: 'Your profile’s time zone.',
+        night: 'This is at night. Marketing messages are better sent between 8:00 and 21:00.',
         startsHere: ' Starts {date} for you here.',
         cannotStart:
             'You can save the draft; someone allowed to start campaigns sends it.',

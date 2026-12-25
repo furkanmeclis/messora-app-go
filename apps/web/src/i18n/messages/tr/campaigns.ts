@@ -119,6 +119,7 @@ const campaigns: Messages['campaigns'] = {
             'Meta, kişi kısa sürede çok fazla pazarlama mesajı aldığı için bu mesajları şimdilik iletmedi. Yaklaşık bir gün sonra kendiliğinden yeniden denenir.',
         window: 'Aynı anda en fazla {size} mesaj gönderilir',
         recipients: 'Alıcılar',
+        noReply: 'Okuyup cevap vermeyenleri göster',
         recipientsHint:
             'Her kişiye bir kez gönderilir. Mesaj almak istemediğini belirtenler ve yinelenen numaralar atlanır; atlanan herkesin sebebi listede yazar.',
         eventLog: 'Olay günlüğü',
@@ -206,6 +207,8 @@ const campaigns: Messages['campaigns'] = {
         ratePerSecond: '{rate}/sn',
         eta: 'Kalan süre',
         etaValue: '≈ {value}',
+        retryLater:
+            '(+{count} kişi: Meta erteledi, yaklaşık bir gün sonra yeniden denenir)',
         unknown: '—',
         priorityChanged: 'Öncelik değişti.',
         changePriority: 'Önceliği değiştir',
@@ -422,6 +425,7 @@ const campaigns: Messages['campaigns'] = {
         schedule: 'Zamanla',
         dateTime: 'Tarih ve saat ({zone})',
         profileZone: 'Profilinizdeki saat dilimi.',
+        night: 'Bu saat geceye denk geliyor. Reklam mesajı için 08.00–21.00 arası daha uygundur.',
         startsHere: ' Bulunduğunuz yerde {date} tarihinde başlar.',
         cannotStart:
             'Taslağı kaydedebilirsiniz; kampanya başlatma yetkisi olan biri gönderir.',

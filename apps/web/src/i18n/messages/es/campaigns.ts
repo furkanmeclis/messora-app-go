@@ -120,6 +120,7 @@ const campaigns: Messages['campaigns'] = {
             'Meta no los ha entregado por ahora porque la persona ha recibido muchos mensajes de marketing. Se reintentan solos al cabo de un día aproximadamente.',
         window: 'Se envían como máximo {size} mensajes a la vez',
         recipients: 'Destinatarios',
+        noReply: 'Ver quién leyó sin responder',
         recipientsHint:
             'Cada contacto una sola vez. Se omiten quienes rechazaron los mensajes y los números duplicados; la lista indica el motivo de cada omisión.',
         eventLog: 'Registro de eventos',
@@ -207,6 +208,8 @@ const campaigns: Messages['campaigns'] = {
         ratePerSecond: '{rate}/s',
         eta: 'Tiempo restante',
         etaValue: '≈ {value}',
+        retryLater:
+            '(+{count} personas aplazadas por Meta, nuevo intento en un día aproximadamente)',
         unknown: '—',
         priorityChanged: 'Prioridad cambiada.',
         changePriority: 'Cambiar prioridad',
@@ -427,6 +430,7 @@ const campaigns: Messages['campaigns'] = {
         schedule: 'Programar',
         dateTime: 'Fecha y hora ({zone})',
         profileZone: 'La zona horaria de su perfil.',
+        night: 'Es de noche. Es mejor enviar mensajes de marketing entre las 8:00 y las 21:00.',
         startsHere: ' Para usted aquí empieza {date}.',
         cannotStart:
             'Puede guardar el borrador; lo enviará alguien con permiso para iniciar campañas.',

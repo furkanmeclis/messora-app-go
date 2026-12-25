@@ -12,6 +12,7 @@ export const STATUS_FILTERS = [
     'failed',
     'pending',
     'replied',
+    'read_no_reply',
     'positive',
     'negative',
     'neutral',

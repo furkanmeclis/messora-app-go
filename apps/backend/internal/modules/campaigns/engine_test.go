@@ -53,7 +53,7 @@ func TestETAAndRemaining(t *testing.T) {
 	rate := 4.0
 	c := db.Campaign{Status: "running", SendRate: &rate}
 	counts := map[string]int64{"recipients_pending": 30, "recipients_retry": 2, "pending": 5, "sending": 1, "held": 2, "sent": 100}
-	if remaining(counts) != 40 {
+	if remaining(counts) != 38 {
 		t.Fatalf("remaining %d", remaining(counts))
 	}
 	if e := eta(c, counts); e == nil || *e != 10 {

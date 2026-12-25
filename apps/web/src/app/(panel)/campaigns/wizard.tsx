@@ -110,6 +110,12 @@ import { ReactionMapEditor } from './[id]/analysis';
 import type { PresetAudience } from '@/lib/campaign-audience';
 import type { WizardData } from './wizard-data';
 
+/** "2026-12-26T03:15" is a time when people sleep (21:00 to 08:00). */
+const isNight = (local: string) => {
+    const h = Number(/T(\d{2})/.exec(local)?.[1] ?? 12);
+    return h >= 21 || h < 8;
+};
+
 type Failure = Extract<ActionResult<unknown>, { ok: false }>;
 type AudienceKind =
     'segment' | 'group' | 'tag' | 'all' | 'previous' | 'contacts';
@@ -690,6 +696,11 @@ function Wizard({
                   'template_params',
               ])
             : input;
+        // Only the start time changed: the start call carries it.
+        if (savedId && Object.keys(changes).length === 0) {
+            setClean(JSON.stringify(s));
+            return savedId;
+        }
         const r = await guard(() =>
             saveCampaignAction(savedId, changes as CampaignInput, idem),
         );
@@ -726,7 +737,11 @@ function Wizard({
         startTransition(async () => {
             setFailure(null);
             const id = await save();
-            if (!id) return;
+            if (!id) {
+                // The reason is on the page behind the dialog.
+                setConfirmOpen(false);
+                return;
+            }
             const at =
                 s.when === 'schedule'
                     ? zonedToUtc(s.scheduledAt, data.timezone)
@@ -1219,6 +1234,7 @@ function Wizard({
                                     </p>
                                     <WhatsAppPreview
                                         components={template.components}
+                                        coupon={offer?.coupon_code || undefined}
                                         mediaSrc={shape?.exampleMedia}
                                     />
                                 </div>
@@ -1680,6 +1696,17 @@ function Wizard({
                                                     set('scheduledAt', v)
                                                 }
                                             />
+                                            {isNight(s.scheduledAt) && (
+                                                <p
+                                                    role="status"
+                                                    className="text-warning-foreground text-sm"
+                                                    data-testid="night-hint"
+                                                >
+                                                    {t(
+                                                        'campaigns.wizard.night',
+                                                    )}
+                                                </p>
+                                            )}
                                             {err('scheduled_at') ?? (
                                                 <FieldDescription>
                                                     {t(

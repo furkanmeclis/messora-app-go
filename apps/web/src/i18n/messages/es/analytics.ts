@@ -274,6 +274,7 @@ const analytics: Messages['analytics'] = {
             sent: 'Enviado',
             delivered: 'Entregado',
             read: 'Leído',
+            read_no_reply: 'Leído, sin respuesta',
             failed: 'Fallido',
             pending: 'Pendiente',
             unknown: 'Desconocido',

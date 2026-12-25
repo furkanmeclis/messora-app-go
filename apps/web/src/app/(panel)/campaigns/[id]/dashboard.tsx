@@ -125,6 +125,14 @@ export function CampaignDashboard({
     const c = { ...campaign, ...(live ?? {}) };
     // Counts the requests to list the people who did not get it.
     const [notSent, setNotSent] = useState(0);
+    const [show, setShow] = useState('never_sent');
+    const showRecipients = (status: string) => {
+        setShow(status);
+        setNotSent((n) => n + 1);
+        document
+            .getElementById('campaign-recipients')
+            ?.scrollIntoView({ behavior: 'smooth' });
+    };
     const refreshTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
         undefined,
     );
@@ -208,12 +216,7 @@ export function CampaignDashboard({
             <PauseNotice campaign={c} pauses={pauses} />
             <EndNotice
                 campaign={c}
-                onShow={() => {
-                    setNotSent((n) => n + 1);
-                    document
-                        .getElementById('campaign-recipients')
-                        ?.scrollIntoView({ behavior: 'smooth' });
-                }}
+                onShow={() => showRecipients('never_sent')}
             />
 
             {c.last_error && (
@@ -340,22 +343,33 @@ export function CampaignDashboard({
                     className="min-w-0 space-y-3"
                     aria-labelledby="campaign-recipients"
                 >
-                    <div>
-                        <h2
-                            id="campaign-recipients"
-                            className="text-lg font-semibold tracking-tight"
-                        >
-                            {t('campaigns.dashboard.recipients')}
-                        </h2>
-                        <p className="text-sm text-muted-foreground">
-                            {t('campaigns.dashboard.recipientsHint')}
-                        </p>
+                    <div className="flex flex-wrap items-end justify-between gap-2">
+                        <div>
+                            <h2
+                                id="campaign-recipients"
+                                className="text-lg font-semibold tracking-tight"
+                            >
+                                {t('campaigns.dashboard.recipients')}
+                            </h2>
+                            <p className="text-sm text-muted-foreground">
+                                {t('campaigns.dashboard.recipientsHint')}
+                            </p>
+                        </div>
+                        {perms.edit && c.finished_at && s.read > s.replied && (
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => showRecipients('read_no_reply')}
+                            >
+                                {t('campaigns.dashboard.noReply')}
+                            </Button>
+                        )}
                     </div>
                     <RecipientsPanel
                         key={notSent}
                         campaign={c}
                         canEdit={perms.edit}
-                        initialStatuses={notSent ? ['never_sent'] : undefined}
+                        initialStatuses={notSent ? [show] : undefined}
                     />
                 </section>
             )}
@@ -561,7 +575,8 @@ function Controls({
             )}
             {editable && perms.start && (
                 <ConfirmButton
-                    variant="default"
+                    // A planned campaign starts by itself.
+                    variant={c.status === 'scheduled' ? 'outline' : 'default'}
                     label={t('campaigns.dashboard.startNow')}
                     icon={<Play />}
                     title={t('campaigns.dashboard.startTitle')}

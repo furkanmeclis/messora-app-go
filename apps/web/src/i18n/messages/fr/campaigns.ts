@@ -122,6 +122,7 @@ const campaigns: Messages['campaigns'] = {
             'Meta ne les a pas distribués pour l’instant, car la personne a reçu de nombreux messages marketing. Un nouvel essai a lieu automatiquement après environ un jour.',
         window: 'Au plus {size} messages sont envoyés en même temps',
         recipients: 'Destinataires',
+        noReply: 'Voir qui a lu sans répondre',
         recipientsHint:
             'Chaque contact une seule fois. Les personnes qui ont refusé les messages et les numéros en double sont ignorés ; la liste en indique la raison pour chacun.',
         eventLog: 'Journal des événements',
@@ -209,6 +210,8 @@ const campaigns: Messages['campaigns'] = {
         ratePerSecond: '{rate}/s',
         eta: 'Temps restant',
         etaValue: '≈ {value}',
+        retryLater:
+            '(+{count} personnes reportées par Meta, nouvel essai dans un jour environ)',
         unknown: '—',
         priorityChanged: 'Priorité modifiée.',
         changePriority: 'Modifier la priorité',
@@ -429,6 +432,7 @@ const campaigns: Messages['campaigns'] = {
         schedule: 'Programmer',
         dateTime: 'Date et heure ({zone})',
         profileZone: 'Le fuseau horaire de votre profil.',
+        night: 'C’est la nuit. Envoyez plutôt vos messages marketing entre 8 h et 21 h.',
         startsHere: ' Début {date} pour vous ici.',
         cannotStart:
             'Vous pouvez enregistrer le brouillon ; une personne autorisée à lancer des campagnes l’enverra.',
