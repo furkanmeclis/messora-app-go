@@ -317,6 +317,8 @@ func (s *Service) LookupInvitation(ctx context.Context, token string) (api.Invit
 	return out, nil
 }
 
+var errAlreadyMember = apperr.Conflict("USER_EXISTS", "You are already a member of this workspace")
+
 // AcceptInvitation adds the invited person to the workspace and signs them
 // in: a new account with name and password, or, when the address already
 // has an account, after checking that account's password.
@@ -347,6 +349,16 @@ func (s *Service) AcceptInvitation(ctx context.Context, req api.AcceptInvitation
 			code := ""
 			if req.Code != nil {
 				code = strings.TrimSpace(*req.Code)
+			}
+			// What would refuse the invitation anyway comes first: a recovery
+			// code works once.
+			if _, err := s.q.GetUserRole(ctx, u.ID); err == nil {
+				return api.SessionCreated{}, errAlreadyMember
+			} else if !isNoRows(err) {
+				return api.SessionCreated{}, err
+			}
+			if err := entitlements.Check(ctx, s.q, s.plans, entitlements.Users, func() (int64, error) { return s.q.CountActiveMembersForPlan(ctx) }); err != nil {
+				return api.SessionCreated{}, err
 			}
 			if err := s.checkInviteCode(ctx, u, code); err != nil {
 				return api.SessionCreated{}, err
@@ -404,6 +416,8 @@ func (s *Service) AcceptInvitation(ctx context.Context, req api.AcceptInvitation
 				}
 				return err
 			}
+		} else if u, err = q.GetUserForUpdate(ctx, u.ID); err != nil { // locked before the membership refers to it
+			return err
 		} else if u.EmailVerifiedAt == nil {
 			if _, err := q.MarkEmailVerified(ctx, u.ID); err != nil {
 				return err
@@ -411,7 +425,7 @@ func (s *Service) AcceptInvitation(ctx context.Context, req api.AcceptInvitation
 		}
 		if err := q.CreateMembership(ctx, db.CreateMembershipParams{UserID: u.ID, RoleKey: inv.RoleKey, InvitedBy: inv.InvitedBy}); err != nil {
 			if strings.Contains(err.Error(), "tenant_memberships_pkey") {
-				return apperr.Conflict("USER_EXISTS", "You are already a member of this workspace")
+				return errAlreadyMember
 			}
 			return err
 		}

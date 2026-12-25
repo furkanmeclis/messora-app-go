@@ -561,8 +561,8 @@ func (s *Service) fulfil(ctx context.Context, q *db.Queries, sub *db.Subscriptio
 			// A first purchase, or a lapsed company coming back: the period
 			// starts now (a trial's remaining days are kept).
 			start = now
-			// Paying in the grace days of a cancelled subscription continues it.
-			if sub.CancelRequestedAt != nil && sub.PeriodEnd != nil && sub.PeriodEnd.Before(now) &&
+			// Paid in the grace days, it continues the period that ended.
+			if sub.PeriodEnd != nil && sub.PeriodEnd.Before(now) &&
 				(t.SubscriptionStatus == StatusActive || t.SubscriptionStatus == StatusPastDue) {
 				start = *sub.PeriodEnd
 			}
@@ -792,7 +792,13 @@ func (s *Service) Tick(ctx context.Context) (TickResult, error) {
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		if !hasRenewal && !now.Before(end.AddDate(0, 0, -pricing.API.RenewalLeadDays)) {
+		// A plan chosen in the grace days is the open plan proforma then.
+		chosen, err := q.GetOpenPlanProforma(ctx)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		planOpen := err == nil && chosen.Kind == KindSubscription
+		if !hasRenewal && !planOpen && !now.Before(end.AddDate(0, 0, -pricing.API.RenewalLeadDays)) {
 			_, profileErr := q.GetBillingProfile(ctx)
 			if profileErr != nil && !errors.Is(profileErr, pgx.ErrNoRows) {
 				return profileErr

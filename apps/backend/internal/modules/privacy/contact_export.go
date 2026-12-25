@@ -186,6 +186,7 @@ func (s *Service) RunContactExport(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return err
 	}
+	key = deref(e.FileKey) // a run that starts again keeps its key
 	if err := s.buildContactExport(ctx, e, key); err != nil {
 		bg := context.WithoutCancel(ctx)
 		if s.o.Private != nil {

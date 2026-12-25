@@ -198,6 +198,16 @@ func (s *Service) ResumeSubscription(ctx context.Context, actor *principal.Princ
 			return &apperr.Error{Status: http.StatusConflict, Code: CodeSubscriptionNotEnding,
 				Message: "There is no cancellation to take back. If the subscription is over, choose a plan to start again."}
 		}
+		// A plan chosen in the grace days gives way to the renewal.
+		if f, err := q.GetOpenPlanProforma(ctx); err == nil {
+			if t.SubscriptionStatus != StatusTrial && f.Kind == KindSubscription && !f.Renewal && f.PaidKurus == 0 {
+				if _, err := s.voidProforma(ctx, q, f.ID, "the cancellation was taken back"); err != nil {
+					return err
+				}
+			}
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
 		sub.CancelRequestedAt, sub.CancelRequestedBy = nil, nil
 		if t.SubscriptionStatus == StatusActive {
 			sub.GraceEndsAt, sub.StatusReason = nil, "" // the job sets them again while the renewal is unpaid

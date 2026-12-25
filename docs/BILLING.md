@@ -113,7 +113,8 @@ any ──(proforma paid)──▶ active
   latest stage. They stop once the proforma is paid.
 - **Paying the renewal** continues the periods (the next period starts
   where the last ended) while the company is active or past due. A
-  read-only company that pays starts a new period on the payment day.
+  read-only company that pays starts a new period on the payment day. A plan
+  chosen and paid in the grace days continues them the same way.
 - **First purchase** (trial or a company without a period): the period
   starts on payment; paid during the trial, it ends one cycle after the
   trial's end (the remaining trial days are kept).

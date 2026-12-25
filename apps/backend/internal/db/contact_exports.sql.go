@@ -13,7 +13,7 @@ import (
 )
 
 const claimContactExport = `-- name: ClaimContactExport :one
-UPDATE contact_exports SET status = 'running', started_at = now(), file_key = $1::text WHERE id = $2 AND status = 'queued' RETURNING id, tenant_id, contact_id, status, locale, requested_by, file_key, file_size, download_count, created_at, started_at, finished_at, expires_at
+UPDATE contact_exports SET status = 'running', started_at = now(), file_key = coalesce(file_key, $1::text) WHERE id = $2 AND status = 'queued' RETURNING id, tenant_id, contact_id, status, locale, requested_by, file_key, file_size, download_count, created_at, started_at, finished_at, expires_at
 `
 
 type ClaimContactExportParams struct {

@@ -87,6 +87,11 @@ var mergeRepoints = []struct{ table, sql string }{
 	{"tickets", `UPDATE tickets SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
 	// Customers of the workspace's stores (docs/COMMERCE.md).
 	{"store_customers", `UPDATE store_customers SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
+	// Exports of one person's data. An open one stays behind (and fails)
+	// when the kept contact has its own: one at a time per person.
+	{"contact_exports", `UPDATE contact_exports d SET contact_id = $1 WHERE d.contact_id = $2
+		AND (d.status NOT IN ('queued', 'running') OR NOT EXISTS (SELECT 1 FROM contact_exports k
+			WHERE k.contact_id = $1 AND k.status IN ('queued', 'running'))) RETURNING d.id`},
 }
 
 // mergeOwnHandling are the tables that refer to contacts and are merged by

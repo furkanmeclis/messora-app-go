@@ -19,7 +19,7 @@ SELECT count(*) FROM contact_exports WHERE status IN ('queued', 'running');
 -- name: ClaimContactExport :one
 -- The key is kept from the start, so that the file of a run that stops
 -- half-way is found and removed.
-UPDATE contact_exports SET status = 'running', started_at = now(), file_key = @file_key::text WHERE id = @id AND status = 'queued' RETURNING *;
+UPDATE contact_exports SET status = 'running', started_at = now(), file_key = coalesce(file_key, @file_key::text) WHERE id = @id AND status = 'queued' RETURNING *;
 
 -- name: RequeueContactExport :exec
 UPDATE contact_exports SET status = 'queued', started_at = NULL WHERE id = @id AND status = 'running';

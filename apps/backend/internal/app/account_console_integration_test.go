@@ -195,6 +195,24 @@ func TestCancelledSubscriptionGoesOn(t *testing.T) {
 		}
 	})
 
+	t.Run("a plan chosen in the grace days, then taken back", func(t *testing.T) {
+		hb, owner, end := paid("cancelchoice")
+		hb.expect(hb.do(call{method: "POST", path: cancelPath, token: owner}), 200, "")
+		clk.set(end.Add(2 * 24 * time.Hour))
+		hb.billingTick()
+		hb.expect(hb.do(call{method: "POST", path: "/api/v1/billing/plan-change", token: owner, body: map[string]any{"plan_key": "growth", "billing_cycle": "monthly"}}), 200, "")
+		hb.expect(hb.do(call{method: "DELETE", path: cancelPath, token: owner}), 200, "")
+		hb.billingTick()
+		if hb.subStatus() != "past_due" {
+			t.Fatalf("status %s", hb.subStatus())
+		}
+		clk.set(end.Add(60 * 24 * time.Hour))
+		hb.billingTick()
+		if hb.subStatus() != "read_only" {
+			t.Fatalf("unpaid after the grace days: %s", hb.subStatus())
+		}
+	})
+
 	t.Run("taken back while past due", func(t *testing.T) {
 		hb, owner, end := paid("cancelpastdue")
 		clk.set(end.Add(-24 * time.Hour))

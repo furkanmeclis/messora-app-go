@@ -827,6 +827,9 @@ func (s *Service) mobileOAuthAccount(ctx context.Context, ident externalIdentity
 		if u, err = s.q.GetUserByID(ctx, row.UserID); err != nil {
 			return db.User{}, err
 		}
+		if u.MfaSetupRequiredAt != nil {
+			return db.User{}, errPasswordFirst
+		}
 	case !isNoRows(err):
 		return db.User{}, err
 	default:
@@ -839,6 +842,9 @@ func (s *Service) mobileOAuthAccount(ctx context.Context, ident externalIdentity
 		}
 		if u.EmailVerifiedAt == nil {
 			return db.User{}, errOAuthAccountNew
+		}
+		if u.MfaSetupRequiredAt != nil {
+			return db.User{}, errPasswordFirst
 		}
 		if row, err = s.q.CreateIdentity(ctx, db.CreateIdentityParams{UserID: u.ID, Provider: ident.Provider, Subject: ident.Subject, Email: ident.Email, PrivateEmail: ident.PrivateEmail}); err != nil {
 			if strings.Contains(err.Error(), "user_identities_user_id_provider_key") {
