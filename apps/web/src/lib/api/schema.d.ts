@@ -655,7 +655,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Accept an invitation and create the account */
+        /**
+         * Accept an invitation and create the account
+         * @description The link in the e-mail also proves the address. With the link shown to the inviter (accept_url) an address that is not confirmed yet is confirmed first: the person joins, receives the verification e-mail and the answer is 403 EMAIL_NOT_VERIFIED; they sign in after it.
+         */
         post: operations['acceptInvitation'];
         delete?: never;
         options?: never;

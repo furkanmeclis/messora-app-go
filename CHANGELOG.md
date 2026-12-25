@@ -253,6 +253,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Keyboard shortcuts no longer fail when a browser's autofill sends a key press
+  without a key.
+- **Account links and connections** (docs/SECURITY.md): links about a person's
+  own account always lead to Messora's address, an invitation's address is
+  confirmed by e-mail, a new password also disconnects connected apps (the
+  notice says so), and the DNS record of a custom domain is checked daily.
 - A request of the panel no longer answers 502 now and then: Node keeps idle
   connections longer than the proxy does. A tab of a deleted workspace is
   signed out instead of showing an error page.

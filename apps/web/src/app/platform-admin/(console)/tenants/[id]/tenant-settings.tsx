@@ -340,7 +340,7 @@ function Address({ domain: d }: { domain: Domain }) {
                             </Badge>
                         )}
                     </span>
-                    {!d.verified_at && d.last_check_error && (
+                    {d.last_check_error && (
                         <span className="text-xs text-destructive">
                             {t('platform.tenant.dns.lastCheck', {
                                 time: d.last_checked_at

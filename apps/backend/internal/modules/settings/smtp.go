@@ -280,6 +280,12 @@ func (m *Mail) Enabled(ctx context.Context) bool {
 	return m.custom(ctx) != nil || m.Platform(ctx).Enabled(ctx)
 }
 
+// CompanyServer reports whether ctx's company sends through its own server
+// although a platform sender exists.
+func (m *Mail) CompanyServer(ctx context.Context) bool {
+	return m.custom(ctx) != nil && m.Platform(ctx).Enabled(ctx)
+}
+
 // decorate gives mail about a company sent through the platform sender
 // the company's name (display name) and reply-to address.
 func (m *Mail) decorate(ctx context.Context, msg mailer.Message) mailer.Message {

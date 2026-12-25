@@ -84,8 +84,7 @@ func (h *harness) sharedOwner(email string) string {
 	if !strings.HasPrefix(inv.AcceptUrl, "https://"+sharedHost+"/invite?") || !strings.Contains(inv.AcceptUrl, "workspace="+h.tenantID.String()) {
 		h.t.Fatalf("owner invitation link %s", inv.AcceptUrl)
 	}
-	tok := linkToken(inv.AcceptUrl)
-	tok, _, _ = strings.Cut(tok, "&")
+	_, tok := h.mailTo(email)
 	// The token lives in the company named by the link: without the
 	// workspace the shared host finds no workspace at all.
 	h.expect(h.do(call{method: "POST", path: "/api/v1/invitations/accept", body: map[string]any{"token": tok, "name": "Owner", "password": ownerPassword}}), 404, "TENANT_NOT_FOUND")

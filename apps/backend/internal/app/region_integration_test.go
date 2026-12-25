@@ -123,7 +123,8 @@ func TestInvitedNewUserTakesCompanyRegion(t *testing.T) {
 	// A new account takes the company's region.
 	r := h.do(call{method: "POST", path: "/api/v1/invitations", token: owner, body: map[string]any{"email": "agent@example.com", "role": "agent"}})
 	h.expect(r, 201, "")
-	r = h.do(call{method: "POST", path: "/api/v1/invitations/accept", body: map[string]any{"token": linkToken(r.data()["accept_url"].(string)),
+	_, tok := h.mailTo("agent@example.com")
+	r = h.do(call{method: "POST", path: "/api/v1/invitations/accept", body: map[string]any{"token": tok,
 		"name": "Ali Agent", "password": ownerPassword}})
 	h.expect(r, 201, "")
 	if got := h.userRegion("agent@example.com"); got != "FR" {
@@ -137,7 +138,8 @@ func TestInvitedNewUserTakesCompanyRegion(t *testing.T) {
 	_ = other
 	r = h.do(call{method: "POST", path: "/api/v1/invitations", token: owner, body: map[string]any{"email": "tr@example.com", "role": "agent"}})
 	h.expect(r, 201, "")
-	r = h.do(call{method: "POST", path: "/api/v1/invitations/accept", body: map[string]any{"token": linkToken(r.data()["accept_url"].(string)),
+	_, tokTR := h.mailTo("tr@example.com")
+	r = h.do(call{method: "POST", path: "/api/v1/invitations/accept", body: map[string]any{"token": tokTR,
 		"password": ownerPassword}})
 	h.expect(r, 201, "")
 	if got := h.userRegion("tr@example.com"); got != "TR" {

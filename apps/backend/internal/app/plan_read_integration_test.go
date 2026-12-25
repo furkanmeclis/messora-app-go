@@ -47,7 +47,8 @@ func TestOwnerInvitationWhilePlanReadIsSlow(t *testing.T) {
 	if origin(inv.AcceptUrl) != origin(want.AcceptUrl) {
 		t.Fatalf("link while the plan is slow: %s, want the plan's %s", inv.AcceptUrl, want.AcceptUrl)
 	}
-	r := h.do(call{method: "POST", path: "/api/v1/invitations/accept", body: map[string]any{"token": linkToken(inv.AcceptUrl), "name": "Ayşe Owner", "password": ownerPassword}})
+	_, tok := h.mailTo("owner@example.com")
+	r := h.do(call{method: "POST", path: "/api/v1/invitations/accept", body: map[string]any{"token": tok, "name": "Ayşe Owner", "password": ownerPassword}})
 	h.expect(r, 201, "")
 	<-released
 	h.expect(h.do(call{method: "GET", path: "/api/v1/me", token: r.data()["session_token"].(string)}), 200, "")
@@ -76,7 +77,7 @@ func TestInvitationAcceptWhilePlanUnavailable(t *testing.T) {
 	owner, _ := h.setupOwner()
 	r := h.do(call{method: "POST", path: "/api/v1/invitations", token: owner, body: map[string]any{"email": "agent@example.com", "role": "agent"}})
 	h.expect(r, 201, "")
-	tok := linkToken(r.data()["accept_url"].(string))
+	_, tok := h.mailTo("agent@example.com")
 	accept := call{method: "POST", path: "/api/v1/invitations/accept", body: map[string]any{"token": tok, "name": "Ali Agent", "password": "Correct-horse-staple-9"}} // gitleaks:allow (test fixture)
 
 	h.svc.identity.SetPlans(unavailablePlans{})

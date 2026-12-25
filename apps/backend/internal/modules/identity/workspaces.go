@@ -292,14 +292,14 @@ func (s *Service) RequestEmailChange(ctx context.Context, p *principal.Principal
 		return err
 	}
 	s.sendTo(ctx, w, email, u.Locale, templates.EmailChangeConfirm, templates.EmailChangeConfirmData{Common: w.common(u.Name),
-		NewEmail: email, ConfirmURL: w.link("/confirm-email", "token", token), ExpiresIn: emailChangeTTL})
+		NewEmail: email, ConfirmURL: w.accountLink("/confirm-email", "token", token), ExpiresIn: emailChangeTTL})
 	return nil
 }
 
 var errEmailChangeInvalid = apperr.Forbidden("EMAIL_CHANGE_INVALID", "This confirmation link is invalid or has expired.")
 
 // ConfirmEmailChange applies a confirmed address change and ends every
-// other session of the account.
+// session and connected app of the account.
 func (s *Service) ConfirmEmailChange(ctx context.Context, token string) error {
 	if !strings.HasPrefix(token, emailTokenPrefix) {
 		return errEmailChangeInvalid
@@ -338,5 +338,6 @@ func (s *Service) ConfirmEmailChange(ctx context.Context, token string) error {
 	}
 	// The former address learns of it.
 	s.notifyToSupport(ctx, c.TenantID, before, templates.SecurityEmailChanged)
-	return s.revokeEverywhere(ctx, c.UserID, nil)
+	_, err = s.revokeEverywhere(ctx, c.UserID, nil, "user")
+	return err
 }

@@ -324,7 +324,7 @@ func (s *Service) RegisterPasskey(ctx context.Context, p *principal.Principal, r
 func (s *Service) notifySignInMethodAdded(ctx context.Context, u db.User, method string) {
 	ip, ua := requestOrigin(ctx)
 	build := func(w workspace) templates.Data {
-		d := templates.LoginAlertData{Common: w.common(u.Name), At: s.now(), Added: method, IP: "-", SecureURL: w.link("/forgot-password")}
+		d := templates.LoginAlertData{Common: w.common(u.Name), At: s.now(), Added: method, IP: "-", SecureURL: w.accountLink("/forgot-password")}
 		if ip != nil {
 			d.IP = ip.String()
 		}

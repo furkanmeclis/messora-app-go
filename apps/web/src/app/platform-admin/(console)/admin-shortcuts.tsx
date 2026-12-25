@@ -13,6 +13,7 @@ import {
 import { Kbd } from '@/components/ui/kbd';
 import { useT } from '@/i18n/client';
 import { goTargets, type NavContext } from './nav';
+import { pressedKey } from '@/lib/pressed-key';
 
 function typing(e: KeyboardEvent) {
     const el = e.target as HTMLElement | null;
@@ -41,7 +42,8 @@ export function AdminShortcuts({ nav }: { nav: NavContext }) {
             if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented)
                 return;
             if (typing(e)) return;
-            const key = e.key.toLowerCase();
+            const key = pressedKey(e);
+            if (!key) return;
             if (e.key === '?') {
                 e.preventDefault();
                 setHelp(true);

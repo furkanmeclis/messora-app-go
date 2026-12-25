@@ -417,7 +417,8 @@ characters.
   how to connect each client, the plan's packs with the member's tool
   counts, and the member's connections (access, last use, calls) with
   **Disconnect**. Members with `api_keys.manage` also see and disconnect
-  every member's ("All members").
+  every member's ("All members"). A new password, a changed e-mail address
+  and a disabled account disconnect every app of the person.
 - **Platform admin → MCP connections** (`/mcp-connections`; `/mcp` itself is the MCP endpoint on every host): every workspace's connections
   (filters, search, CSV), live connections, companies, tool calls; disconnect.
 - API: `GET /mcp/info`, `GET /mcp/connections?scope=mine|workspace`,

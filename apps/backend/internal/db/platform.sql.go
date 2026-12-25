@@ -297,7 +297,7 @@ const createTenantDomain = `-- name: CreateTenantDomain :one
 
 INSERT INTO tenant_domains (tenant_id, hostname, kind, verified_at, is_primary, verification_token)
 VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, tenant_id, hostname, kind, verified_at, is_primary, created_at, verification_token, last_checked_at, last_check_error
+RETURNING id, tenant_id, hostname, kind, verified_at, is_primary, created_at, verification_token, last_checked_at, last_check_error, check_failing_since
 `
 
 type CreateTenantDomainParams struct {
@@ -331,6 +331,7 @@ func (q *Queries) CreateTenantDomain(ctx context.Context, arg CreateTenantDomain
 		&i.VerificationToken,
 		&i.LastCheckedAt,
 		&i.LastCheckError,
+		&i.CheckFailingSince,
 	)
 	return i, err
 }
@@ -646,7 +647,7 @@ func (q *Queries) GetTenantCountry(ctx context.Context) (string, error) {
 }
 
 const getTenantDomain = `-- name: GetTenantDomain :one
-SELECT id, tenant_id, hostname, kind, verified_at, is_primary, created_at, verification_token, last_checked_at, last_check_error FROM tenant_domains WHERE id = $1
+SELECT id, tenant_id, hostname, kind, verified_at, is_primary, created_at, verification_token, last_checked_at, last_check_error, check_failing_since FROM tenant_domains WHERE id = $1
 `
 
 func (q *Queries) GetTenantDomain(ctx context.Context, id uuid.UUID) (TenantDomain, error) {
@@ -663,6 +664,7 @@ func (q *Queries) GetTenantDomain(ctx context.Context, id uuid.UUID) (TenantDoma
 		&i.VerificationToken,
 		&i.LastCheckedAt,
 		&i.LastCheckError,
+		&i.CheckFailingSince,
 	)
 	return i, err
 }
@@ -764,14 +766,15 @@ func (q *Queries) LatestVerificationTenant(ctx context.Context, userID uuid.UUID
 const listDomainsToRecheck = `-- name: ListDomainsToRecheck :many
 SELECT id FROM tenant_domains
 WHERE kind = 'custom' AND verified_at IS NULL AND verification_token IS NOT NULL
-  AND created_at > now() - interval '7 days'
+  AND (created_at > now() - interval '7 days' OR check_failing_since > now() - interval '30 days')
   AND (last_checked_at IS NULL OR last_checked_at < now() - interval '5 minutes')
 ORDER BY last_checked_at NULLS FIRST LIMIT 50
 `
 
 // Custom domains added in the last week and still unverified, not checked
 // in the last few minutes: the periodic check verifies them once their
-// TXT record is in place, without the admin pressing "Verify".
+// TXT record is in place, without the admin pressing "Verify". So does one
+// that lost its verification lately.
 func (q *Queries) ListDomainsToRecheck(ctx context.Context) ([]uuid.UUID, error) {
 	rows, err := q.db.Query(ctx, listDomainsToRecheck)
 	if err != nil {
@@ -1079,7 +1082,7 @@ func (q *Queries) ListSupportGrants(ctx context.Context, arg ListSupportGrantsPa
 }
 
 const listTenantDomains = `-- name: ListTenantDomains :many
-SELECT id, tenant_id, hostname, kind, verified_at, is_primary, created_at, verification_token, last_checked_at, last_check_error FROM tenant_domains WHERE tenant_id = $1 ORDER BY is_primary DESC, created_at
+SELECT id, tenant_id, hostname, kind, verified_at, is_primary, created_at, verification_token, last_checked_at, last_check_error, check_failing_since FROM tenant_domains WHERE tenant_id = $1 ORDER BY is_primary DESC, created_at
 `
 
 func (q *Queries) ListTenantDomains(ctx context.Context, tenantID uuid.UUID) ([]TenantDomain, error) {
@@ -1102,6 +1105,7 @@ func (q *Queries) ListTenantDomains(ctx context.Context, tenantID uuid.UUID) ([]
 			&i.VerificationToken,
 			&i.LastCheckedAt,
 			&i.LastCheckError,
+			&i.CheckFailingSince,
 		); err != nil {
 			return nil, err
 		}
@@ -1204,6 +1208,34 @@ func (q *Queries) ListTenants(ctx context.Context, arg ListTenantsParams) ([]Lis
 	return items, nil
 }
 
+const listVerifiedDomainsToRecheck = `-- name: ListVerifiedDomainsToRecheck :many
+SELECT id FROM tenant_domains
+WHERE kind = 'custom' AND verified_at IS NOT NULL AND verification_token IS NOT NULL
+  AND (last_checked_at IS NULL OR last_checked_at < now() - interval '20 hours')
+ORDER BY last_checked_at NULLS FIRST LIMIT 20
+`
+
+// Verified custom domains whose TXT record was not looked up in the last day.
+func (q *Queries) ListVerifiedDomainsToRecheck(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listVerifiedDomainsToRecheck)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockActivePlatformAdmins = `-- name: LockActivePlatformAdmins :many
 SELECT id FROM users WHERE is_platform_admin AND status = 'active' ORDER BY id FOR UPDATE
 `
@@ -1298,9 +1330,10 @@ const recordDomainCheck = `-- name: RecordDomainCheck :one
 UPDATE tenant_domains SET
     last_checked_at = now(),
     last_check_error = $1,
+    check_failing_since = CASE WHEN $2::bool THEN NULL ELSE check_failing_since END,
     verified_at = CASE WHEN $2::bool THEN coalesce(verified_at, now()) ELSE verified_at END
 WHERE id = $3
-RETURNING id, tenant_id, hostname, kind, verified_at, is_primary, created_at, verification_token, last_checked_at, last_check_error
+RETURNING id, tenant_id, hostname, kind, verified_at, is_primary, created_at, verification_token, last_checked_at, last_check_error, check_failing_since
 `
 
 type RecordDomainCheckParams struct {
@@ -1323,13 +1356,56 @@ func (q *Queries) RecordDomainCheck(ctx context.Context, arg RecordDomainCheckPa
 		&i.VerificationToken,
 		&i.LastCheckedAt,
 		&i.LastCheckError,
+		&i.CheckFailingSince,
+	)
+	return i, err
+}
+
+const recordVerifiedDomainCheck = `-- name: RecordVerifiedDomainCheck :one
+UPDATE tenant_domains SET
+    last_checked_at = now(),
+    last_check_error = CASE WHEN $1::bool THEN NULL WHEN $2::bool THEN $3 ELSE last_check_error END,
+    check_failing_since = CASE WHEN $1::bool THEN NULL WHEN $2::bool THEN coalesce(check_failing_since, now()) ELSE check_failing_since END
+WHERE id = $4
+RETURNING id, tenant_id, hostname, kind, verified_at, is_primary, created_at, verification_token, last_checked_at, last_check_error, check_failing_since
+`
+
+type RecordVerifiedDomainCheckParams struct {
+	Found   bool
+	Missing bool
+	Error   *string
+	ID      uuid.UUID
+}
+
+// The daily check of a verified domain. missing: the record is definitely
+// not there; found: it is; neither: the lookup failed and says nothing.
+func (q *Queries) RecordVerifiedDomainCheck(ctx context.Context, arg RecordVerifiedDomainCheckParams) (TenantDomain, error) {
+	row := q.db.QueryRow(ctx, recordVerifiedDomainCheck,
+		arg.Found,
+		arg.Missing,
+		arg.Error,
+		arg.ID,
+	)
+	var i TenantDomain
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Hostname,
+		&i.Kind,
+		&i.VerifiedAt,
+		&i.IsPrimary,
+		&i.CreatedAt,
+		&i.VerificationToken,
+		&i.LastCheckedAt,
+		&i.LastCheckError,
+		&i.CheckFailingSince,
 	)
 	return i, err
 }
 
 const renameTenantDomain = `-- name: RenameTenantDomain :one
 UPDATE tenant_domains SET hostname = $1, verified_at = coalesce(verified_at, now())
-WHERE id = $2 RETURNING id, tenant_id, hostname, kind, verified_at, is_primary, created_at, verification_token, last_checked_at, last_check_error
+WHERE id = $2 RETURNING id, tenant_id, hostname, kind, verified_at, is_primary, created_at, verification_token, last_checked_at, last_check_error, check_failing_since
 `
 
 type RenameTenantDomainParams struct {
@@ -1351,6 +1427,7 @@ func (q *Queries) RenameTenantDomain(ctx context.Context, arg RenameTenantDomain
 		&i.VerificationToken,
 		&i.LastCheckedAt,
 		&i.LastCheckError,
+		&i.CheckFailingSince,
 	)
 	return i, err
 }
@@ -1383,13 +1460,18 @@ func (q *Queries) ResetSecondFactor(ctx context.Context, arg ResetSecondFactorPa
 }
 
 const revokeOAuthGrantsOfUser = `-- name: RevokeOAuthGrantsOfUser :execrows
-UPDATE oauth_grants SET revoked_at = now(), revoked_by = 'platform', updated_at = now()
-WHERE user_id = $1 AND revoked_at IS NULL
+UPDATE oauth_grants SET revoked_at = now(), revoked_by = $1::text, updated_at = now()
+WHERE user_id = $2 AND revoked_at IS NULL
 `
 
+type RevokeOAuthGrantsOfUserParams struct {
+	RevokedBy string
+	UserID    uuid.UUID
+}
+
 // The person's connected apps in every company (platform role policy).
-func (q *Queries) RevokeOAuthGrantsOfUser(ctx context.Context, userID uuid.UUID) (int64, error) {
-	result, err := q.db.Exec(ctx, revokeOAuthGrantsOfUser, userID)
+func (q *Queries) RevokeOAuthGrantsOfUser(ctx context.Context, arg RevokeOAuthGrantsOfUserParams) (int64, error) {
+	result, err := q.db.Exec(ctx, revokeOAuthGrantsOfUser, arg.RevokedBy, arg.UserID)
 	if err != nil {
 		return 0, err
 	}
@@ -1799,7 +1881,7 @@ func (q *Queries) TenantOwners(ctx context.Context, tenantID uuid.UUID) ([]Tenan
 }
 
 const tenantSubdomain = `-- name: TenantSubdomain :one
-SELECT id, tenant_id, hostname, kind, verified_at, is_primary, created_at, verification_token, last_checked_at, last_check_error FROM tenant_domains WHERE tenant_id = $1 AND kind = 'subdomain'
+SELECT id, tenant_id, hostname, kind, verified_at, is_primary, created_at, verification_token, last_checked_at, last_check_error, check_failing_since FROM tenant_domains WHERE tenant_id = $1 AND kind = 'subdomain'
 ORDER BY created_at LIMIT 1
 `
 
@@ -1817,6 +1899,7 @@ func (q *Queries) TenantSubdomain(ctx context.Context, tenantID uuid.UUID) (Tena
 		&i.VerificationToken,
 		&i.LastCheckedAt,
 		&i.LastCheckError,
+		&i.CheckFailingSince,
 	)
 	return i, err
 }
@@ -1860,6 +1943,15 @@ func (q *Queries) UnsuspendTenant(ctx context.Context, id uuid.UUID) (Tenant, er
 		&i.CountryChangedAt,
 	)
 	return i, err
+}
+
+const unverifyDomain = `-- name: UnverifyDomain :exec
+UPDATE tenant_domains SET verified_at = NULL, is_primary = false WHERE id = $1
+`
+
+func (q *Queries) UnverifyDomain(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, unverifyDomain, id)
+	return err
 }
 
 const updateTenant = `-- name: UpdateTenant :one

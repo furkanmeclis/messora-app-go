@@ -107,12 +107,33 @@ SELECT * FROM tenant_domains WHERE id = @id;
 -- name: ListDomainsToRecheck :many
 -- Custom domains added in the last week and still unverified, not checked
 -- in the last few minutes: the periodic check verifies them once their
--- TXT record is in place, without the admin pressing "Verify".
+-- TXT record is in place, without the admin pressing "Verify". So does one
+-- that lost its verification lately.
 SELECT id FROM tenant_domains
 WHERE kind = 'custom' AND verified_at IS NULL AND verification_token IS NOT NULL
-  AND created_at > now() - interval '7 days'
+  AND (created_at > now() - interval '7 days' OR check_failing_since > now() - interval '30 days')
   AND (last_checked_at IS NULL OR last_checked_at < now() - interval '5 minutes')
 ORDER BY last_checked_at NULLS FIRST LIMIT 50;
+
+-- name: ListVerifiedDomainsToRecheck :many
+-- Verified custom domains whose TXT record was not looked up in the last day.
+SELECT id FROM tenant_domains
+WHERE kind = 'custom' AND verified_at IS NOT NULL AND verification_token IS NOT NULL
+  AND (last_checked_at IS NULL OR last_checked_at < now() - interval '20 hours')
+ORDER BY last_checked_at NULLS FIRST LIMIT 20;
+
+-- name: RecordVerifiedDomainCheck :one
+-- The daily check of a verified domain. missing: the record is definitely
+-- not there; found: it is; neither: the lookup failed and says nothing.
+UPDATE tenant_domains SET
+    last_checked_at = now(),
+    last_check_error = CASE WHEN @found::bool THEN NULL WHEN @missing::bool THEN sqlc.narg(error) ELSE last_check_error END,
+    check_failing_since = CASE WHEN @found::bool THEN NULL WHEN @missing::bool THEN coalesce(check_failing_since, now()) ELSE check_failing_since END
+WHERE id = @id
+RETURNING *;
+
+-- name: UnverifyDomain :exec
+UPDATE tenant_domains SET verified_at = NULL, is_primary = false WHERE id = @id;
 
 -- name: PrimaryHost :one
 -- The address a tenant's links point at: its primary domain, or its
@@ -126,6 +147,7 @@ LIMIT 1;
 UPDATE tenant_domains SET
     last_checked_at = now(),
     last_check_error = sqlc.narg(error),
+    check_failing_since = CASE WHEN @verified::bool THEN NULL ELSE check_failing_since END,
     verified_at = CASE WHEN @verified::bool THEN coalesce(verified_at, now()) ELSE verified_at END
 WHERE id = @id
 RETURNING *;
@@ -208,7 +230,7 @@ WHERE id = @id;
 
 -- name: RevokeOAuthGrantsOfUser :execrows
 -- The person's connected apps in every company (platform role policy).
-UPDATE oauth_grants SET revoked_at = now(), revoked_by = 'platform', updated_at = now()
+UPDATE oauth_grants SET revoked_at = now(), revoked_by = @revoked_by::text, updated_at = now()
 WHERE user_id = @user_id AND revoked_at IS NULL;
 
 -- name: WasPlatformAdminSince :one

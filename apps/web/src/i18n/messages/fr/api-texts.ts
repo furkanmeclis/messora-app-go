@@ -1225,6 +1225,7 @@ const apiTexts: ApiTexts = {
         'domain.primary': 'Domaine principal modifié',
         'domain.remove': 'Domaine supprimé',
         'domain.verify': 'Domaine vérifié',
+        'domain.unverify': 'Domaine plus vérifié',
         'error_group.update': 'Groupe d’erreurs modifié',
         'failed_job.delete': 'Tâche en échec supprimée',
         'failed_job.retry': 'Tâche en échec relancée',

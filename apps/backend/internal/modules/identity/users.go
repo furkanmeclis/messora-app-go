@@ -152,10 +152,28 @@ func (s *Service) CreateInvitation(ctx context.Context, actor *principal.Princip
 
 // invite creates an invitation into the connection's workspace (also used
 // by the platform admin panel for owners) and e-mails it.
+//
+// The e-mailed link and the returned one carry different tokens: the inviter
+// sees the returned one, so only the e-mailed one proves that the invited
+// person has the address (AcceptInvitation).
 func (s *Service) invite(ctx context.Context, actor *principal.Principal, email, role string) (api.InvitationCreated, error) {
-	token, err := crypto.NewToken(inviteTokenPrefix)
+	mailed, err := crypto.NewToken(inviteTokenPrefix)
 	if err != nil {
 		return api.InvitationCreated{}, err
+	}
+	shown, err := crypto.NewToken(inviteTokenPrefix)
+	if err != nil {
+		return api.InvitationCreated{}, err
+	}
+	proof, linkHash := crypto.HashToken(mailed), crypto.HashToken(shown)
+	switch {
+	case !s.mail.Enabled(ctx):
+		// Nobody can be asked to confirm an address here: the link counts.
+		proof, linkHash = linkHash, nil
+	case s.companyMail(ctx):
+		// The company's own server carries the e-mail, so the link in it
+		// proves no more than the shown one.
+		mailed = shown
 	}
 	var invitedBy *uuid.UUID
 	inviter := ""
@@ -184,7 +202,7 @@ func (s *Service) invite(ctx context.Context, actor *principal.Principal, email,
 			}
 		}
 		row, err = q.CreateInvitation(ctx, db.CreateInvitationParams{
-			Email: email, RoleKey: role, TokenHash: crypto.HashToken(token), InvitedBy: invitedBy, ExpiresAt: s.now().Add(invitationTTL),
+			Email: email, RoleKey: role, TokenHash: proof, LinkTokenHash: linkHash, InvitedBy: invitedBy, ExpiresAt: s.now().Add(invitationTTL),
 		})
 		if err != nil {
 			if strings.Contains(err.Error(), "user_invitations_open_email_idx") {
@@ -202,7 +220,6 @@ func (s *Service) invite(ctx context.Context, actor *principal.Principal, email,
 	if err != nil {
 		return api.InvitationCreated{}, err
 	}
-	link := w.link("/invite", "token", token)
 	// The invitee's language is unknown: an existing account has one,
 	// otherwise the workspace's default.
 	locale := "en"
@@ -217,7 +234,7 @@ func (s *Service) invite(ctx context.Context, actor *principal.Principal, email,
 	}
 	sent := s.sendTo(ctx, w, email, locale, templates.Invitation, templates.InvitationData{
 		Common: w.common(""), InviterName: inviter, WorkspaceName: w.Name, Role: roleLabel(role, locale), RoleKey: role,
-		AcceptURL: link, ExpiresIn: invitationTTL,
+		AcceptURL: w.link("/invite", "token", mailed), ExpiresIn: invitationTTL,
 	})
 	var by *string
 	if actor != nil {
@@ -225,7 +242,7 @@ func (s *Service) invite(ctx context.Context, actor *principal.Principal, email,
 	}
 	return api.InvitationCreated{
 		Invitation: api.Invitation{Id: row.ID, Email: row.Email, Role: roleRef(role), InvitedBy: by, CreatedAt: row.CreatedAt, ExpiresAt: row.ExpiresAt, Status: api.InvitationStatusPending},
-		AcceptUrl:  link,
+		AcceptUrl:  w.link("/invite", "token", shown),
 		EmailSent:  sent,
 	}, nil
 }
@@ -322,6 +339,11 @@ var errAlreadyMember = apperr.Conflict("USER_EXISTS", "You are already a member 
 // AcceptInvitation adds the invited person to the workspace and signs them
 // in: a new account with name and password, or, when the address already
 // has an account, after checking that account's password.
+//
+// An address no one has proven yet (the link shown to the inviter was used,
+// not the e-mailed one) is confirmed first: the person joins, gets the
+// verification e-mail and signs in after it (EMAIL_NOT_VERIFIED). Until then
+// the account has no session, so nothing can be set up in it.
 func (s *Service) AcceptInvitation(ctx context.Context, req api.AcceptInvitationRequest) (api.SessionCreated, error) {
 	if !strings.HasPrefix(req.Token, inviteTokenPrefix) {
 		return api.SessionCreated{}, errInvitationInvalid
@@ -375,8 +397,9 @@ func (s *Service) AcceptInvitation(ctx context.Context, req api.AcceptInvitation
 		return api.SessionCreated{}, err
 	}
 	var (
-		out   api.SessionCreated
-		alert *newSignIn
+		out        api.SessionCreated
+		alert      *newSignIn
+		unverified *db.User
 	)
 	err = s.tx(ctx, func(q *db.Queries) error {
 		n, err := q.AcceptInvitation(ctx, inv.ID)
@@ -407,9 +430,13 @@ func (s *Service) AcceptInvitation(ctx context.Context, req api.AcceptInvitation
 				return err
 			}
 			// Following the e-mailed link proves the address.
-			now := s.now()
+			var verifiedAt *time.Time
+			if inv.ProvesAddress {
+				now := s.now()
+				verifiedAt = &now
+			}
 			u, err = q.CreateUser(ctx, db.CreateUserParams{Email: inv.Email, Name: strings.TrimSpace(*req.Name), PasswordHash: hash,
-				Locale: st.DefaultLocale, Timezone: st.DefaultTimezone, EmailVerifiedAt: &now, Country: country})
+				Locale: st.DefaultLocale, Timezone: st.DefaultTimezone, EmailVerifiedAt: verifiedAt, Country: country})
 			if err != nil {
 				if strings.Contains(err.Error(), "users_email_key") {
 					return apperr.Conflict("USER_EXISTS", "An account with this e-mail address already exists")
@@ -418,7 +445,7 @@ func (s *Service) AcceptInvitation(ctx context.Context, req api.AcceptInvitation
 			}
 		} else if u, err = q.GetUserForUpdate(ctx, u.ID); err != nil { // locked before the membership refers to it
 			return err
-		} else if u.EmailVerifiedAt == nil {
+		} else if u.EmailVerifiedAt == nil && inv.ProvesAddress {
 			if _, err := q.MarkEmailVerified(ctx, u.ID); err != nil {
 				return err
 			}
@@ -437,14 +464,27 @@ func (s *Service) AcceptInvitation(ctx context.Context, req api.AcceptInvitation
 		if u, err = q.GetUserByID(ctx, u.ID); err != nil {
 			return err
 		}
+		if u.EmailVerifiedAt == nil {
+			unverified = &u
+			return nil
+		}
 		out, alert, err = s.createSession(ctx, q, u)
 		return err
 	})
-	if err == nil {
-		s.alertNewSignIn(ctx, alert)
-		s.signedIn(ctx, out.User.Id)
+	if err != nil {
+		return api.SessionCreated{}, err
 	}
-	return out, err
+	if unverified != nil {
+		tenantID, token, err := s.newVerification(ctx, *unverified, tenant.ID(ctx))
+		if err != nil {
+			return api.SessionCreated{}, err
+		}
+		s.sendVerification(ctx, tenantID, *unverified, token)
+		return api.SessionCreated{}, errNotVerified
+	}
+	s.alertNewSignIn(ctx, alert)
+	s.signedIn(ctx, out.User.Id)
+	return out, nil
 }
 
 // checkInviteCode asks an existing account that accepts an invitation for

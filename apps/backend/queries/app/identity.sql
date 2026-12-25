@@ -198,8 +198,8 @@ WHERE user_id = @user_id AND code_hash = @code_hash AND used_at IS NULL;
 -- ── Invitations ─────────────────────────────────────────────────────────────
 
 -- name: CreateInvitation :one
-INSERT INTO user_invitations (email, role_id, token_hash, invited_by, expires_at)
-SELECT @email, r.id, @token_hash, @invited_by, @expires_at FROM roles r WHERE r.key = @role_key
+INSERT INTO user_invitations (email, role_id, token_hash, link_token_hash, invited_by, expires_at)
+SELECT @email, r.id, @token_hash, sqlc.narg(link_token_hash), @invited_by, @expires_at FROM roles r WHERE r.key = @role_key
 RETURNING id, email, created_at, expires_at;
 
 -- name: ExpireStaleInvitation :exec
@@ -216,10 +216,11 @@ WHERE i.accepted_at IS NULL AND i.revoked_at IS NULL
 ORDER BY i.created_at DESC;
 
 -- name: GetOpenInvitationByTokenHash :one
-SELECT i.id, i.email, i.expires_at, i.invited_by, r.key AS role_key, r.name AS role_name, inviter.name AS invited_by_name
+-- By the e-mailed token, which proves the address, or by the shown link's.
+SELECT (i.token_hash = @token_hash)::bool AS proves_address, i.id, i.email, i.expires_at, i.invited_by, r.key AS role_key, r.name AS role_name, inviter.name AS invited_by_name
 FROM user_invitations i JOIN roles r ON r.id = i.role_id
 LEFT JOIN users inviter ON inviter.id = i.invited_by
-WHERE i.token_hash = @token_hash AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at > now();
+WHERE (i.token_hash = @token_hash OR i.link_token_hash = @token_hash) AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at > now();
 
 -- name: AcceptInvitation :execrows
 UPDATE user_invitations SET accepted_at = now()

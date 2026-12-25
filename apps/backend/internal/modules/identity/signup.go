@@ -445,8 +445,34 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 
 func (s *Service) sendVerification(ctx context.Context, tenantID uuid.UUID, u db.User, token string) {
 	s.sendToUser(ctx, tenantID, u, templates.VerifyEmail, func(w workspace) templates.Data {
-		return templates.VerifyEmailData{Common: w.common(u.Name), VerifyURL: w.link("/verify-email", "token", token), ExpiresIn: verificationTTL}
+		return templates.VerifyEmailData{Common: w.common(u.Name), VerifyURL: w.accountLink("/verify-email", "token", token), ExpiresIn: verificationTTL}
 	})
+}
+
+// newVerification makes a verification token for u; older ones stop working.
+// The workspace is the one of an earlier token (their own sign-up's), else
+// tenantID; without both (uuid.Nil) there is nothing to verify (no rows).
+func (s *Service) newVerification(ctx context.Context, u db.User, tenantID uuid.UUID) (uuid.UUID, string, error) {
+	pctx := tenant.Platform(ctx)
+	token, err := crypto.NewToken(verifyTokenPrefix)
+	if err != nil {
+		return uuid.Nil, "", err
+	}
+	err = s.platformTx(ctx, func(q *db.Queries) error {
+		latest, err := q.LatestVerificationTenant(pctx, u.ID)
+		switch {
+		case err == nil:
+			tenantID = latest
+		case !isNoRows(err) || tenantID == uuid.Nil:
+			return err
+		}
+		if err := q.UseEmailVerification(pctx, u.ID); err != nil {
+			return err
+		}
+		return q.CreateEmailVerification(pctx, db.CreateEmailVerificationParams{UserID: u.ID, TenantID: tenantID,
+			TokenHash: crypto.HashToken(token), ExpiresAt: s.now().Add(verificationTTL)})
+	})
+	return tenantID, token, err
 }
 
 // VerifyEmail confirms the address of a sign-up and welcomes the owner.
@@ -491,12 +517,15 @@ func (s *Service) VerifyEmail(ctx context.Context, token string) (api.VerifyEmai
 	if err != nil {
 		return api.VerifyEmailResult{}, err
 	}
-	if u, err := s.q.GetUserByID(pctx, row.UserID); err == nil {
+	// A member who joined with an invitation's link has nothing to set up.
+	role, err := s.q.GetUserRole(tenant.WithID(ctx, row.TenantID), row.UserID)
+	owner := err == nil && role.RoleKey == "owner"
+	if u, err := s.q.GetUserByID(pctx, row.UserID); err == nil && owner {
 		s.sendTo(ctx, w, u.Email, u.Locale, templates.Welcome, templates.WelcomeData{Common: w.common(u.Name),
 			DashboardURL: w.link("/"), ConnectWhatsAppURL: w.link("/settings/phone-numbers"), ImportContactsURL: w.link("/contacts"),
 			NewCampaignURL: w.link("/campaigns/new")})
 	}
-	out := api.VerifyEmailResult{Email: row.Email, LoginUrl: w.link("/login", "verified", "1")}
+	out := api.VerifyEmailResult{Email: row.Email, LoginUrl: w.accountLink("/login", "verified", "1")}
 	out.Tenant.Slug, out.Tenant.Name = row.Slug, w.Name
 	return out, nil
 }
@@ -525,24 +554,9 @@ func (s *Service) ResendVerification(ctx context.Context, raw string) error {
 	if err != nil {
 		return err
 	}
-	token, err := crypto.NewToken(verifyTokenPrefix)
-	if err != nil {
-		return err
-	}
-	var tenantID uuid.UUID
-	err = s.platformTx(ctx, func(q *db.Queries) error {
-		var err error
-		if tenantID, err = q.LatestVerificationTenant(pctx, u.ID); err != nil {
-			return err
-		}
-		if err := q.UseEmailVerification(pctx, u.ID); err != nil { // older links stop working
-			return err
-		}
-		return q.CreateEmailVerification(pctx, db.CreateEmailVerificationParams{UserID: u.ID, TenantID: tenantID,
-			TokenHash: crypto.HashToken(token), ExpiresAt: s.now().Add(verificationTTL)})
-	})
+	tenantID, token, err := s.newVerification(ctx, u, uuid.Nil)
 	if isNoRows(err) {
-		return nil // not a sign-up (an invited account is verified by its link)
+		return nil // never asked to confirm the address
 	}
 	if err != nil {
 		return err

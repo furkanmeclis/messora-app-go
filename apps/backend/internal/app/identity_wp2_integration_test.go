@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"mime/multipart"
+	"net"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -566,7 +567,7 @@ func TestPlatformTenantsDomainsAndSuspension(t *testing.T) {
 
 	// The owner accepts at the shared host, naming the workspace.
 	kappa := h.at(sharedHost, uuid.MustParse(id))
-	invTok := linkToken(inv["accept_url"].(string))
+	_, invTok := h.mailTo("boss@kappa.example")
 	r = kappa.do(kappa.hint(call{method: "POST", path: "/api/v1/invitations/accept", body: map[string]any{"token": invTok, "name": "Boss", "password": ownerPassword}}))
 	h.expect(r, 201, "")
 	boss := r.data()["session_token"].(string)
@@ -671,6 +672,59 @@ func TestPlatformTenantsDomainsAndSuspension(t *testing.T) {
 	}
 	if n, _ := h.svc.platform.RecheckPendingDomains(context.Background()); n != 0 {
 		t.Fatalf("recheck verified %d again", n)
+	}
+	// A verified domain is looked up once a day. A failed lookup changes
+	// nothing; a record missing for days ends it, and the next check with
+	// the record brings it back.
+	const www = "www.kappa-example.com"
+	recheck := func(want int) {
+		t.Helper()
+		if _, err := h.owner.Exec(context.Background(), `UPDATE tenant_domains SET last_checked_at = now() - interval '1 day' WHERE hostname = $1`, www); err != nil {
+			t.Fatal(err)
+		}
+		if gone, err := h.svc.platform.RecheckVerifiedDomains(context.Background()); err != nil || len(gone) != want {
+			t.Fatalf("dropped %v, want %d (%v)", gone, want, err)
+		}
+	}
+	since := func() int {
+		return h.countRows(`SELECT count(*) FROM tenant_domains WHERE hostname = $1 AND check_failing_since IS NOT NULL`, www)
+	}
+	record := txt["_messora."+www]
+	h.expect(h.admin(admin, "POST", "/domains/"+dom2["id"].(string)+"/primary", nil), 200, "")
+	h.svc.platform.SetLookupTXT(func(context.Context, string) ([]string, error) { return nil, &net.DNSError{IsTimeout: true} })
+	recheck(0)
+	if since() != 0 {
+		t.Fatal("a timeout counted as a missing record")
+	}
+	h.svc.platform.SetLookupTXT(func(_ context.Context, name string) ([]string, error) { return txt[name], nil })
+	delete(txt, "_messora."+www)
+	recheck(0)
+	if since() != 1 {
+		t.Fatal("the missing record was not noted")
+	}
+	txt["_messora."+www] = record
+	recheck(0)
+	if since() != 0 {
+		t.Fatal("the record is back, but still noted as missing")
+	}
+	delete(txt, "_messora."+www)
+	recheck(0)
+	if _, err := h.owner.Exec(context.Background(), `UPDATE tenant_domains SET check_failing_since = now() - interval '4 days' WHERE hostname = $1`, www); err != nil {
+		t.Fatal(err)
+	}
+	recheck(1)
+	if code, _ := h.rawAt(www, "GET", "/api/v1/me", "", true); code != 404 {
+		t.Fatalf("a dropped domain answers: %d", code)
+	}
+	if h.countRows(`SELECT count(*) FROM tenant_domains WHERE tenant_id = $1 AND is_primary AND verified_at IS NOT NULL AND hostname <> $2`, id, www) != 1 {
+		t.Fatal("no other main address")
+	}
+	txt["_messora."+www] = record
+	if _, err := h.owner.Exec(context.Background(), `UPDATE tenant_domains SET last_checked_at = now() - interval '1 day', created_at = now() - interval '60 days' WHERE hostname = $1`, www); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := h.svc.platform.RecheckPendingDomains(context.Background()); err != nil || n != 1 {
+		t.Fatalf("verified again %d, %v", n, err)
 	}
 	for _, d := range []map[string]any{dom2, dom, dom2} {
 		r = h.admin(admin, "POST", "/domains/"+d["id"].(string)+"/primary", nil)

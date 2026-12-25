@@ -555,7 +555,7 @@ func (s *Service) UpdateMe(ctx context.Context, p *principal.Principal, req api.
 var errSupportForbidden = apperr.Forbidden("SUPPORT_SESSION", "Support sessions cannot change the account of the person signed in")
 
 // ChangePassword verifies the current password, sets a new one and ends
-// every other session in every workspace.
+// every other session in every workspace and every connected app.
 func (s *Service) ChangePassword(ctx context.Context, p *principal.Principal, req api.ChangePasswordRequest) error {
 	if p.Support != nil {
 		return errSupportForbidden
@@ -588,18 +588,21 @@ func (s *Service) ChangePassword(ctx context.Context, p *principal.Principal, re
 	}); err != nil {
 		return err
 	}
-	if err := s.revokeEverywhere(ctx, u.ID, uuidPtr(p.SessionID)); err != nil {
+	apps, err := s.revokeEverywhere(ctx, u.ID, uuidPtr(p.SessionID), "user")
+	if err != nil {
 		return err
 	}
-	s.notifyPasswordChanged(ctx, u)
+	s.notifyPasswordChanged(ctx, u, apps)
 	return nil
 }
 
-// notifyPasswordChanged sends the password_changed security notice.
-func (s *Service) notifyPasswordChanged(ctx context.Context, u db.User) {
+// notifyPasswordChanged sends the password_changed security notice; apps is
+// how many connected apps the change disconnected.
+func (s *Service) notifyPasswordChanged(ctx context.Context, u db.User, apps int64) {
 	ip, ua := requestOrigin(ctx)
 	s.sendToUser(ctx, tenant.ID(ctx), u, templates.PasswordChanged, func(w workspace) templates.Data {
-		d := templates.PasswordChangedData{Common: w.common(u.Name), ChangedAt: s.now(), SecureURL: w.link("/forgot-password")}
+		d := templates.PasswordChangedData{Common: w.common(u.Name), ChangedAt: s.now(), AppsDisconnected: apps > 0,
+			SecureURL: w.accountLink("/forgot-password")}
 		if ip != nil {
 			d.IP = ip.String()
 		}
@@ -678,7 +681,7 @@ func (s *Service) sendPasswordReset(ctx context.Context, u db.User) (bool, error
 	}
 	ip, _ := requestOrigin(ctx)
 	return s.sendToUser(ctx, tenant.ID(ctx), u, templates.PasswordReset, func(w workspace) templates.Data {
-		d := templates.PasswordResetData{Common: w.common(u.Name), ResetURL: w.link("/reset-password", "token", token), ExpiresIn: passwordResetTTL}
+		d := templates.PasswordResetData{Common: w.common(u.Name), ResetURL: w.accountLink("/reset-password", "token", token), ExpiresIn: passwordResetTTL}
 		if ip != nil && !tenant.IsPlatform(ctx) {
 			d.IP = ip.String()
 		}
@@ -698,7 +701,7 @@ func (s *Service) SendPasswordResetIn(ctx context.Context, tenantID uuid.UUID, u
 }
 
 // ResetPassword sets a new password with a reset token and ends every
-// session in every workspace.
+// session in every workspace and every connected app.
 func (s *Service) ResetPassword(ctx context.Context, req api.ResetPasswordRequest) error {
 	invalid := apperr.Forbidden("RESET_TOKEN_INVALID", "This reset link is invalid or has expired. Request a new one.")
 	if !strings.HasPrefix(req.Token, resetTokenPrefix) {
@@ -743,10 +746,11 @@ func (s *Service) ResetPassword(ctx context.Context, req api.ResetPasswordReques
 	if err != nil {
 		return err
 	}
-	if err := s.revokeEverywhere(ctx, u.ID, nil); err != nil {
+	apps, err := s.revokeEverywhere(ctx, u.ID, nil, "user")
+	if err != nil {
 		return err
 	}
-	s.notifyPasswordChanged(ctx, u)
+	s.notifyPasswordChanged(ctx, u, apps)
 	return nil
 }
 

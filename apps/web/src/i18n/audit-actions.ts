@@ -509,6 +509,11 @@ const ACTIONS: [string, string, string][] = [
     ],
     ['domain.remove', 'Domain removed', 'Alan adı kaldırıldı'],
     ['domain.verify', 'Domain verified', 'Alan adı doğrulandı'],
+    [
+        'domain.unverify',
+        'Domain no longer verified',
+        'Alan adının doğrulaması düştü',
+    ],
     ['error_group.update', 'Error group changed', 'Hata grubu değiştirildi'],
     [
         'extension.admin_grant',

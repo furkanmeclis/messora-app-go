@@ -30,7 +30,7 @@ func (s *Service) notifySecurity(ctx context.Context, u db.User, d templates.Acc
 		return
 	}
 	s.sendToUser(ctx, tenant.ID(ctx), u, templates.AccountSecurity, func(w workspace) templates.Data {
-		d.Common, d.SecureURL = w.common(u.Name), w.link("/forgot-password")
+		d.Common, d.SecureURL = w.common(u.Name), w.accountLink("/forgot-password")
 		return d
 	})
 }
