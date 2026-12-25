@@ -186,6 +186,8 @@ const inbox: Messages['inbox'] = {
             'Der Kunde hat in den letzten 24 Stunden nicht geschrieben. Senden Sie stattdessen eine genehmigte Vorlage; freie Nachrichten sind wieder möglich, sobald er antwortet.',
         label: 'Antwort',
         attach: 'Datei anhängen',
+        tooLong:
+            'Der Text ist zu lang: WhatsApp erlaubt höchstens {max} Zeichen, der Rest wurde nicht eingefügt.',
         captionPlaceholder: 'Bildunterschrift hinzufügen (optional) …',
         placeholder: 'Antwort schreiben. Mit / Schnellantworten öffnen.',
         sendHint: 'Senden (Enter). Neue Zeile: Umschalt+Enter',

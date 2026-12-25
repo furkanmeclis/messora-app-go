@@ -28,6 +28,7 @@ const quickReplies = {
     deleted: 'Quick reply deleted.',
     readOnly: 'Only owners, admins and managers can change quick replies.',
     pickerLabel: 'Quick replies',
+    manage: 'Edit quick replies',
     pickerNone: 'No quick reply starts with "/{query}".',
     pickerManage: 'Manage quick replies',
     truncated:

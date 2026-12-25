@@ -135,7 +135,7 @@ export function matchesQuery(query: string, ...texts: string[]): boolean {
 // ── Rows ───────────────────────────────────────────────────────────────────
 
 export type SectionKey =
-    'recent' | SearchType | 'actions' | 'pages' | 'settings';
+    'recent' | 'best' | SearchType | 'actions' | 'pages' | 'settings';
 
 /**
  * What Messora offers every company, not the company's own records. These
@@ -147,10 +147,11 @@ const OFFERED: readonly SearchType[] = ['extensions', 'help_articles'];
 /** Sections in display order; the palette renders only non-empty ones. */
 export const SECTION_ORDER: readonly SectionKey[] = [
     'recent',
+    'best',
     ...SEARCH_TYPES.filter((t) => !OFFERED.includes(t)),
-    'actions',
     'pages',
     'settings',
+    'actions',
     ...OFFERED,
 ];
 
@@ -161,6 +162,21 @@ export type Row<T = unknown> = {
     payload: T;
 };
 export type Section<T = unknown> = { key: SectionKey; rows: Row<T>[] };
+
+/**
+ * How well a page's or action's own name answers what was typed: 2 when it
+ * is the name, 1 when most of the name is typed, 0 otherwise. Such a row
+ * comes before the records, so that Enter opens what the person named.
+ */
+export function namedBy(query: string, label: string): 0 | 1 | 2 {
+    const q = fold(query).trim();
+    const name = fold(label).trim();
+    if (!q) return 0;
+    if (q === name) return 2;
+    return q.length >= 4 && name.startsWith(q) && q.length * 2 >= name.length
+        ? 1
+        : 0;
+}
 
 /** Flattens sections, in SECTION_ORDER, into the navigable row list. */
 export function flatten<T>(sections: Section<T>[]): Row<T>[] {

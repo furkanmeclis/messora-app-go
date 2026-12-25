@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import {
     AlertTriangle,
     ArrowLeft,
+    CalendarClock,
     CalendarX,
     HelpCircle,
     Pause,
@@ -588,14 +589,23 @@ function Controls({
                                 c.id,
                                 null,
                                 newIdempotencyKey(),
+                                c.updated_at,
                             ),
                         );
-                        if (r.ok) router.refresh();
+                        if (r.ok || r.code === 'CAMPAIGN_CHANGED')
+                            router.refresh();
                         return r;
                     }}
                 >
                     <StartForecast campaign={c} />
                 </ConfirmButton>
+            )}
+            {c.status === 'draft' && perms.edit && perms.start && (
+                <Button variant="outline" asChild>
+                    <Link href={`/campaigns/${c.id}/edit?step=review`}>
+                        <CalendarClock /> {t('campaigns.wizard.schedule')}
+                    </Link>
+                </Button>
             )}
             {c.status === 'scheduled' && perms.pause && (
                 <ConfirmButton

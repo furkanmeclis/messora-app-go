@@ -15,6 +15,8 @@ const errors = {
     ACCOUNT_LOCKED: 'Too many failed attempts. Try again later.',
     API_KEY_INVALID: 'The API key is invalid.',
     CAMPAIGN_ACTIVE: 'The campaign is running. Pause it first.',
+    CAMPAIGN_CHANGED:
+        'Somebody else changed this campaign while you were looking at it. Reload the page and check it again; nothing was sent.',
     CAMPAIGN_STARTED: 'The campaign has already started.',
     CAPTCHA_FAILED: 'Could not verify that you are human. Please try again.',
     CHANNEL_FORBIDDEN: 'You cannot use this channel.',

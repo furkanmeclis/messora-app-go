@@ -73,6 +73,8 @@ export async function startCampaignAction(
     id: string,
     scheduledAt: string | null,
     idempotencyKey: string,
+    /** The state the person saw; a newer one is not sent. */
+    unchangedSince?: string,
 ): Promise<ActionResult<Campaign>> {
     check(id);
     const t = await getT();
@@ -90,7 +92,12 @@ export async function startCampaignAction(
             (
                 await api<Campaign>(`/campaigns/${id}/start`, {
                     method: 'POST',
-                    body: scheduledAt ? { scheduled_at: scheduledAt } : {},
+                    body: {
+                        ...(scheduledAt ? { scheduled_at: scheduledAt } : {}),
+                        ...(unchangedSince
+                            ? { unchanged_since: unchangedSince }
+                            : {}),
+                    },
                     idempotencyKey,
                 })
             ).data,

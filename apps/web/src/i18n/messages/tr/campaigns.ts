@@ -369,6 +369,9 @@ const campaigns: Messages['campaigns'] = {
             chooseDateTime: 'Bir tarih ve saat seçin.',
             futureTime: 'İleri bir zaman seçin.',
         },
+        saveChanges: 'Değişiklikleri kaydet',
+        savedScheduled:
+            'Kaydedildi. Kampanya zamanlanmış durumda, {date} tarihinde gönderilecek.',
         draftSaved: 'Taslak kaydedildi.',
         noPhoneNumber: 'Bağlı telefon numarası yok',
         notSaved: 'Kampanya kaydedilmedi',

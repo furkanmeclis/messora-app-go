@@ -365,6 +365,9 @@ const campaigns = {
             chooseDateTime: 'Choose a date and time.',
             futureTime: 'Choose a time in the future.',
         },
+        saveChanges: 'Save changes',
+        savedScheduled:
+            'Saved. The campaign is still scheduled and goes out on {date}.',
         draftSaved: 'Draft saved.',
         noPhoneNumber: 'No phone number connected',
         notSaved: 'The campaign was not saved',

@@ -32,6 +32,7 @@ const quickReplies: Messages['quickReplies'] = {
     readOnly:
         'Solo propietarios, administradores y gerentes pueden cambiar las respuestas rápidas.',
     pickerLabel: 'Respuestas rápidas',
+    manage: 'Editar las respuestas rápidas',
     pickerNone: 'Ninguna respuesta rápida empieza por "/{query}".',
     pickerManage: 'Gestionar respuestas rápidas',
     truncated:

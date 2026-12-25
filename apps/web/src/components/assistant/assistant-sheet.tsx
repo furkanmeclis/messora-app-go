@@ -33,7 +33,8 @@ export function AssistantSheet({
 }) {
     const t = useT();
     const router = useRouter();
-    const onPage = usePathname() === '/assistant';
+    const path = usePathname();
+    const onPage = path === '/assistant';
     const beside = useBeside();
     const [pinned, setPinned] = useStoredFlag('messora:assistant-open', false);
     const [covering, setCovering] = useState(false);
@@ -42,7 +43,8 @@ export function AssistantSheet({
     // page loads with it open.
     const [asked, setAsked] = useState(false);
     const [el, setEl] = useState<HTMLElement | null>(null);
-    useDock('assistant', el, true);
+    // The inbox shows a list, a chat and the customer: too much to squeeze.
+    useDock('assistant', el, true, path.startsWith('/inbox') ? 960 : undefined);
 
     // The full page has the assistant already.
     const open = !locked && !onPage && (beside ? pinned : covering);

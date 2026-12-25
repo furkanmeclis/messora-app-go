@@ -9,6 +9,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 )
 
 // People imported from a phone do not count towards the plan's contacts
@@ -194,7 +196,7 @@ func TestCampaignStartNeedsOneConnection(t *testing.T) {
 	defer conns()
 	ctx, cancel := context.WithTimeout(h.ctx(), 10*time.Second)
 	defer cancel()
-	if _, err := h.svc.campaigns.Start(ctx, uuid.MustParse(id), nil, nil); err != nil {
+	if _, err := h.svc.campaigns.Start(ctx, uuid.MustParse(id), campaigns.StartOptions{}, nil); err != nil {
 		t.Fatal(err)
 	}
 }

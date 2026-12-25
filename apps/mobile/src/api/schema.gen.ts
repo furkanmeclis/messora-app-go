@@ -14334,6 +14334,11 @@ export interface components {
             template_language?: string;
             template_name?: string;
             template_params?: components["schemas"]["CampaignParams"];
+            /**
+             * Format: date-time
+             * @description The campaign's `updated_at` as the caller saw it. If the campaign changed since, nothing happens and the answer is 409 CAMPAIGN_CHANGED.
+             */
+            unchanged_since?: string;
             window_size?: number;
         };
         /**
@@ -16407,6 +16412,11 @@ export interface operations {
                 "application/json": {
                     /** Format: date-time */
                     scheduled_at?: string;
+                    /**
+                     * Format: date-time
+                     * @description The campaign's `updated_at` as the caller saw it. If the campaign changed since, nothing happens and the answer is 409 CAMPAIGN_CHANGED.
+                     */
+                    unchanged_since?: string;
                 };
             };
         };

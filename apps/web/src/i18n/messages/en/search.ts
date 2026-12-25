@@ -5,6 +5,7 @@ const search = {
         'That record was not found. It may have been deleted, or you cannot see it.',
     sections: {
         recent: 'Recent searches',
+        best: 'Best match',
         contacts: 'Contacts',
         conversations: 'Conversations',
         messages: 'Messages',
@@ -56,6 +57,7 @@ const search = {
         language: 'language locale',
         logout: 'logout sign out exit',
         settingsPages: {
+            'quick-replies': 'canned response saved reply shortcut snippet',
             privacy:
                 'data request export anonymize delete erase personal data gdpr kvkk download privacy',
             referrals:

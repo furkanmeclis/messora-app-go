@@ -19,6 +19,8 @@ const errors: Messages['errors'] = {
         'Demasiados intentos fallidos. Inténtelo de nuevo más tarde.',
     API_KEY_INVALID: 'La clave de API no es válida.',
     CAMPAIGN_ACTIVE: 'La campaña está en curso. Páusela primero.',
+    CAMPAIGN_CHANGED:
+        'Otra persona ha cambiado esta campaña mientras la consultaba. Recargue la página y revísela de nuevo; no se ha enviado nada.',
     CAMPAIGN_STARTED: 'La campaña ya ha empezado.',
     CAPTCHA_FAILED:
         'No se ha podido verificar que es usted una persona. Inténtelo de nuevo.',

@@ -5,6 +5,7 @@ import {
     SECTION_ORDER,
     contextActions,
     flatten,
+    namedBy,
     isExternal,
     initialState,
     jumpSection,
@@ -117,6 +118,16 @@ test('flatten orders sections; jumpSection moves between their first rows', () =
     assert.equal(jumpSection(rows, 3, -1), 2);
     assert.equal(jumpSection(rows, 0, -1), 3); // wraps backwards
     assert.equal(jumpSection([], 0, 1), 0);
+});
+
+test('namedBy: a page or action that was typed by name', () => {
+    assert.equal(namedBy('yeni kampanya', 'Yeni kampanya'), 2);
+    assert.equal(namedBy('SABLONLAR', 'Şablonlar'), 2);
+    assert.equal(namedBy('şablon', 'Şablonlar'), 1);
+    // Too short, or only a part: a person may be meant.
+    assert.equal(namedBy('kam', 'Kampanyalar'), 0);
+    assert.equal(namedBy('kampanya', 'Yeni kampanya'), 0);
+    assert.equal(namedBy('', 'Yeni kampanya'), 0);
 });
 
 test('reducer: typing, stale answers, failures and keyboard moves', () => {
@@ -332,9 +343,9 @@ test('every type can be asked for at once and has its own section', () => {
     // Typing a command or a page and pressing Enter must not open something
     // Messora offers: the company's records come first, these last.
     assert.deepEqual(SECTION_ORDER.slice(-5), [
-        'actions',
         'pages',
         'settings',
+        'actions',
         'extensions',
         'help_articles',
     ]);

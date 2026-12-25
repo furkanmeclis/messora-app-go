@@ -289,6 +289,9 @@ type HeaderMedia struct {
 
 // Input creates or edits a campaign.
 type Input struct {
+	// UnchangedSince (edits) refuses the change when somebody else saved the
+	// campaign after this moment.
+	UnchangedSince   *time.Time
 	Name             *string
 	PhoneNumberID    *uuid.UUID
 	TemplateName     *string
@@ -518,6 +521,9 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in Input) (db.Campai
 	}
 	var c db.Campaign
 	err := s.tx(ctx, func(_ pgx.Tx, q *db.Queries) error {
+		if err := unchanged(ctx, q, id, in.UnchangedSince); err != nil {
+			return err
+		}
 		var err error
 		c, err = q.UpdateCampaignDraft(ctx, p)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -674,10 +680,40 @@ func (s *Service) publishAs(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.
 	return realtime.PublishCampaign(ctx, tx, ev)
 }
 
+// unchanged locks the campaign and refuses when it was saved after since:
+// nobody may send a text they have not seen.
+func unchanged(ctx context.Context, q *db.Queries, id uuid.UUID, since *time.Time) error {
+	if since == nil {
+		return nil
+	}
+	cur, err := q.LockCampaign(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return apperr.NotFound("Campaign not found.")
+	}
+	if err != nil {
+		return err
+	}
+	if !cur.UpdatedAt.Equal(*since) {
+		return apperr.Conflict("CAMPAIGN_CHANGED", "Somebody changed the campaign in the meantime; look at it again.")
+	}
+	return nil
+}
+
+// StartOptions says when a campaign starts (nil: now) and which state of it
+// the person saw.
+type StartOptions struct {
+	At             *time.Time
+	UnchangedSince *time.Time
+}
+
 // Start begins sending now, or schedules the campaign for later.
-func (s *Service) Start(ctx context.Context, id uuid.UUID, at *time.Time, actor *uuid.UUID) (db.Campaign, error) {
+func (s *Service) Start(ctx context.Context, id uuid.UUID, o StartOptions, actor *uuid.UUID) (db.Campaign, error) {
+	at := o.At
 	var c db.Campaign
 	err := s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+		if err := unchanged(ctx, q, id, o.UnchangedSince); err != nil {
+			return err
+		}
 		cur, err := q.GetCampaign(ctx, id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return apperr.NotFound("Campaign not found.")

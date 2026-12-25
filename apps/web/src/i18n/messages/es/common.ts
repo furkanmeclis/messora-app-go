@@ -23,6 +23,9 @@ const common: Messages['common'] = {
     guard: {
         offline:
             'Sin conexión, todavía no se ha enviado. Lo que ha escrito se conserva y se enviará al recuperar la conexión.',
+        offlinePage:
+            'Sin conexión. Lo que ha escrito se conserva; la página se actualizará al recuperar la conexión.',
+        onlinePage: 'Conexión recuperada.',
         online: 'Conexión recuperada, enviando.',
         title: 'Su sesión ha terminado',
         body: 'Su última acción no se guardó; lo que ha escrito sigue en esta página. Inicie sesión en una pestaña nueva y vuelva aquí para enviarlo de nuevo.',

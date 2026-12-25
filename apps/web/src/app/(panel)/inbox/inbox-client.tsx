@@ -2137,6 +2137,8 @@ function ReplyBox({
     const [file, setFile] = useState<File | null>(null);
     // After an attachment is chosen: write the caption, or Enter sends.
     const toBox = () => setTimeout(() => textarea.current?.focus(), 50);
+    /** A file was just chosen in the attach menu. */
+    const picked = useRef(false);
     const [asset, setAsset] = useState<MediaAsset | null>(null);
     const [uploading, setUploading] = useState(false);
 
@@ -2370,6 +2372,13 @@ function ReplyBox({
                                 align="start"
                                 className="w-80 p-2"
                                 aria-label={t('inbox.reply.attach')}
+                                // With a file chosen the caption is next.
+                                onCloseAutoFocus={(e) => {
+                                    if (!picked.current) return;
+                                    picked.current = false;
+                                    e.preventDefault();
+                                    toBox();
+                                }}
                             >
                                 <MediaLibraryPicker
                                     kinds={[
@@ -2386,12 +2395,14 @@ function ReplyBox({
                                     onFile={(f) => {
                                         setFile(f);
                                         setAsset(null);
+                                        picked.current = true;
                                         setAttachOpen(false);
                                         toBox();
                                     }}
                                     onAsset={(a) => {
                                         setAsset(a);
                                         setFile(null);
+                                        picked.current = true;
                                         setAttachOpen(false);
                                         toBox();
                                     }}
@@ -2479,6 +2490,13 @@ function ReplyBox({
                                             </button>
                                         ))
                                     )}
+                                    <Link
+                                        href="/settings/quick-replies"
+                                        tabIndex={-1}
+                                        className="sticky -bottom-1 block border-t bg-popover px-2 py-1.5 text-xs text-muted-foreground hover:text-foreground"
+                                    >
+                                        {t('quickReplies.manage')}
+                                    </Link>
                                 </div>
                             )}
                             {(file || asset) && (
@@ -2521,6 +2539,19 @@ function ReplyBox({
                                 ref={textarea}
                                 value={text}
                                 maxLength={file || asset ? 1024 : 4096}
+                                onPaste={(e) => {
+                                    const max = file || asset ? 1024 : 4096;
+                                    const el = e.currentTarget;
+                                    const rest =
+                                        el.value.length -
+                                        (el.selectionEnd - el.selectionStart);
+                                    const add =
+                                        e.clipboardData.getData('text').length;
+                                    if (rest + add > max)
+                                        toast.warning(
+                                            t('inbox.reply.tooLong', { max }),
+                                        );
+                                }}
                                 rows={2}
                                 className="max-h-48 min-h-10 resize-none"
                                 placeholder={

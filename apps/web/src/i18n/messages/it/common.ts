@@ -23,6 +23,9 @@ const common: Messages['common'] = {
     guard: {
         offline:
             'Nessuna connessione, non ancora inviato. Quanto ha scritto resta qui e sarà inviato appena torna la connessione.',
+        offlinePage:
+            'Nessuna connessione. Quanto ha scritto resta; la pagina si aggiorna appena torna la connessione.',
+        onlinePage: 'Connessione ripristinata.',
         online: 'Connessione ripristinata, invio in corso.',
         title: 'La sessione è scaduta',
         body: 'L’ultima azione non è stata salvata; quanto ha scritto è ancora in questa pagina. Acceda in una nuova scheda, poi torni qui e invii di nuovo.',

@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button';
 import { useT } from '@/i18n/client';
 import { guardedFetch } from '@/lib/action-guard';
 
-const WAITING = 'offline-save';
+const WAITING = { save: 'offline-save', page: 'offline-page' };
 
 /** Whether this browser is signed in as the person whose page this is. */
 async function sameSession(identity: string): Promise<boolean> {
@@ -39,11 +39,13 @@ export function ActionGuard({ identity }: { identity: string }) {
     const [wrong, setWrong] = useState(false);
     // Saves that wait for the same sign-in.
     const waiting = useRef<((again: boolean) => void)[]>([]);
-    const texts = useRef({ offline: '', back: '' });
+    const texts = useRef({ save: '', page: '', back: '', pageBack: '' });
     useEffect(() => {
         texts.current = {
-            offline: t('common.guard.offline'),
+            save: t('common.guard.offline'),
+            page: t('common.guard.offlinePage'),
             back: t('common.guard.online'),
+            pageBack: t('common.guard.onlinePage'),
         };
     }, [t]);
 
@@ -57,19 +59,21 @@ export function ActionGuard({ identity }: { identity: string }) {
         const guarded = guardedFetch({
             fetch: (...a) => original.apply(window, a),
             online: () => navigator.onLine,
-            whenOnline: () =>
+            whenOnline: (kind) =>
                 new Promise((resolve) => {
-                    toast.warning(texts.current.offline, {
-                        id: WAITING,
+                    toast.warning(texts.current[kind], {
+                        id: WAITING[kind],
                         duration: Infinity,
                     });
                     window.addEventListener(
                         'online',
                         () => {
-                            toast.success(texts.current.back, {
-                                id: WAITING,
-                                duration: 3000,
-                            });
+                            toast.success(
+                                kind === 'save'
+                                    ? texts.current.back
+                                    : texts.current.pageBack,
+                                { id: WAITING[kind], duration: 3000 },
+                            );
                             resolve();
                         },
                         { once: true },

@@ -68,6 +68,7 @@ import { visibleNav } from '@/lib/navigation';
 import {
     contextActions,
     flatten,
+    namedBy,
     initialState,
     isExternal,
     matchesQuery,
@@ -584,6 +585,23 @@ export function CommandPalette({
                     })),
             );
         if (q) add('actions', actions);
+        if (q) {
+            let best: { row: PaletteRow; score: number } | null = null;
+            for (const key of ['pages', 'settings', 'actions'])
+                for (const row of sections.find((x) => x.key === key)?.rows ??
+                    []) {
+                    const p = row.payload;
+                    if (p.kind !== 'link' && p.kind !== 'run') continue;
+                    const score = namedBy(q, p.label);
+                    if (score > (best?.score ?? 0)) best = { row, score };
+                }
+            if (best) {
+                const { row } = best;
+                for (const x of sections)
+                    x.rows = x.rows.filter((y) => y !== row);
+                add('best', [row]);
+            }
+        }
         return flatten(sections);
     }, [
         q,
@@ -704,12 +722,12 @@ export function CommandPalette({
     const sectionLabel = (k: SectionKey) =>
         t(`search.sections.${k}` as MessageKey);
     const loading = s.status === 'loading' && !!q;
-    const hitCount = rows.filter((r) => r.payload.kind === 'hit').length;
     const engineLimited = !!q && s.results?.engine === 'database';
     const showNoResults =
         !!q &&
         s.status === 'done' &&
-        hitCount === 0 &&
+        // The assistant is always offered; it is no result.
+        rows.every((r) => r.id === 'qa:assistant') &&
         s.results?.query.trim() === q;
     const optionId = (i: number) => `palette-option-${i}`;
     return (
