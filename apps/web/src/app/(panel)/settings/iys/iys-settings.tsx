@@ -162,9 +162,14 @@ export function IysSettingsForm({
                     verified_at: new Date().toISOString(),
                 }));
             } else {
+                const key = `iys.settings.testErrors.${r.data.error_code}`;
+                const text = t(key as MessageKey);
                 toast.error(
                     t('iys.settings.testFailed', {
-                        message: r.data.message ?? r.data.error_code ?? '',
+                        message:
+                            text === key
+                                ? t('iys.settings.testErrors.other')
+                                : text,
                     }),
                 );
             }

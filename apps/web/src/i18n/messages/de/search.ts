@@ -30,6 +30,7 @@ const search: Messages['search'] = {
         actions: 'Schnellaktionen',
         pages: 'Seiten',
         settings: 'Einstellungen',
+        assistant: 'KI-Assistent',
     },
     quick: {
         askAssistant: 'Assistenten fragen: „{q}“',
@@ -63,6 +64,8 @@ const search: Messages['search'] = {
                 'datenanfrage export anonymisieren löschen personenbezogene daten dsgvo gdpr kvkk herunterladen datenschutz',
             referrals:
                 'empfehlung einladung code link prämie belohnung weiterempfehlen freunde programm',
+            billing:
+                'abo abonnement kündigen kündigung rechnung karte zahlung verlängern upgrade guthaben preis',
         },
     },
     context: {
@@ -85,7 +88,7 @@ const search: Messages['search'] = {
         inactive: 'Inaktiv',
         installed: 'Installiert',
     },
-    locked: 'Nicht in Ihrem Tarif',
+    locked: 'Noch nicht aktiv',
     copied: 'Kopiert',
     loading: 'Suche läuft …',
     error: 'Die Suche ist gerade nicht verfügbar. Seiten und Aktionen funktionieren weiterhin.',

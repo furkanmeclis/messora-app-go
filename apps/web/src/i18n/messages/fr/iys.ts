@@ -83,6 +83,16 @@ const iys: Messages['iys'] = {
         addPhrases: 'Ajouter les expressions turques suggérées',
         phrasesAdded: 'Expressions ajoutées à vos mots d’arrêt',
         openConsent: 'Ouvrir les réglages de consentement',
+        testErrors: {
+            not_configured:
+                'choisissez d’abord votre intégrateur İYS, saisissez ses identifiants et enregistrez.',
+            auth: 'l’intégrateur a refusé les identifiants, l’accès API est désactivé ou la marque İYS n’est pas active.',
+            rate_limited:
+                'l’intégrateur signale trop de demandes ; réessayez dans une minute.',
+            invalid:
+                'l’intégrateur a refusé la demande ; vérifiez le code İYS et le code de marque.',
+            other: 'l’intégrateur est injoignable ; réessayez plus tard.',
+        },
     },
     field: {
         api_key: 'Clé API',

@@ -65,6 +65,7 @@ const departments: Messages['departments'] = {
             tooManySpans: 'Como máximo 3 tramos al día.',
             overlap: 'Los tramos de un día se solapan.',
         },
+        always: 'Las 24 horas',
     },
     roles: {
         member: 'Miembro',
@@ -93,6 +94,12 @@ const departments: Messages['departments'] = {
             'Solo se puede eliminar un departamento que nunca tuvo conversaciones ni tickets.',
         deleteConfirm: '¿Eliminar {name} definitivamente?',
         deleted: 'Departamento eliminado.',
+        confirmTo:
+            'Las conversaciones y los tickets abiertos pasan a {target}; sus responsables no cambian. Puede restaurar el departamento más adelante, pero lo movido se queda allí.',
+        confirmEmpty:
+            'No ha elegido a dónde pasa el trabajo abierto: solo funciona si aquí no hay nada abierto. Puede restaurar el departamento más adelante.',
+        chooseTarget:
+            'Este departamento aún tiene trabajo abierto. Elija el destino en el campo junto al botón y archive de nuevo.',
     },
     settingsTitle: 'Ajustes de la empresa',
     defaultDepartment: 'Departamento predeterminado',
@@ -361,6 +368,7 @@ const departments: Messages['departments'] = {
         minutes: '{minutes} min',
         until: 'Vuelve a las {time}',
         saved: 'Estado actualizado.',
+        hint: 'Las conversaciones nuevas solo se le asignan automáticamente mientras está disponible.',
     },
     wizard: {
         steps: {
@@ -398,6 +406,14 @@ const departments: Messages['departments'] = {
         pending: '{pending} se siguen asignando en segundo plano.',
         done: 'Los departamentos están activos.',
         openDepartments: 'Abrir departamentos',
+        notInIt: 'No está en este',
+        missing: {
+            departments:
+                'Dé a cada departamento un nombre y un código de al menos dos caracteres, o quite el vacío.',
+            members:
+                'Elija un responsable para cada departamento para continuar.',
+            default: 'Elija el departamento predeterminado para continuar.',
+        },
     },
     newHint: 'Los miembros se añaden en el paso siguiente.',
     noDepartmentsHint:
@@ -415,9 +431,10 @@ const departments: Messages['departments'] = {
     },
     assignmentHint: {
         pool: 'Las conversaciones esperan a que un miembro las tome.',
-        round_robin: 'Cada conversación va al siguiente miembro disponible.',
+        round_robin:
+            'Cada conversación va al siguiente miembro disponible. «Disponible» es el estado que cada uno elige en su menú de perfil; si nadie lo está, las conversaciones esperan en la cola común.',
         least_busy:
-            'Va al miembro disponible con menos conversaciones abiertas.',
+            'Va al miembro disponible con menos conversaciones abiertas. «Disponible» es el estado que cada uno elige en su menú de perfil; si nadie lo está, las conversaciones esperan en la cola común.',
     },
     noMembers: 'Aún no hay miembros',
     noMembersHint: 'Sin miembros nadie ve las conversaciones que llegan aquí.',

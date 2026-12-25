@@ -135,7 +135,7 @@ export function matchesQuery(query: string, ...texts: string[]): boolean {
 // ── Rows ───────────────────────────────────────────────────────────────────
 
 export type SectionKey =
-    'recent' | SearchType | 'actions' | 'pages' | 'settings';
+    'recent' | SearchType | 'actions' | 'pages' | 'settings' | 'assistant';
 
 /**
  * What Messora offers every company, not the company's own records. These
@@ -152,6 +152,7 @@ export const SECTION_ORDER: readonly SectionKey[] = [
     'pages',
     'settings',
     ...OFFERED,
+    'assistant',
 ];
 
 export type Row<T = unknown> = {

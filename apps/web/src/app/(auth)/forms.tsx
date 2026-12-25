@@ -269,6 +269,11 @@ export function VerifyForm({ next }: { next: string }) {
                     error={f.errorFor('recovery_code')}
                 />
             ) : (
+                <p className="text-sm text-muted-foreground">
+                    {t('auth.verify.description')}
+                </p>
+            )}
+            {!recovery && (
                 <OtpInput
                     key="code"
                     name="code"

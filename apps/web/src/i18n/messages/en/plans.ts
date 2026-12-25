@@ -18,7 +18,7 @@ const plans = {
     },
     usageTitle: 'Usage',
     usageHint:
-        'API calls and AI credits reset every month (UTC). Over a limit nothing stops, but nothing more can be added.',
+        'API calls and AI credits start again every month (UTC). At a limit nothing you already have is switched off, but you cannot add more. Once the monthly API calls or AI credits are used up, API requests and AI replies pause until the next month.',
     unlimited: 'Unlimited',
     fairUse: 'Unlimited (fair use)',
     of: '{used} of {limit}',
@@ -52,7 +52,7 @@ const plans = {
     apiCallsNone: 'The public API is not part of this plan.',
     credits: {
         title: 'AI credits this month',
-        hint: 'AI with Messora’s keys uses credits; your own keys (Enterprise) do not.',
+        hint: 'Every AI request spends credits; longer conversations spend more. At zero, AI replies stop and conversations go to your team.',
         remaining: '{remaining} of {granted} credits left',
         usedThisMonth: '{used} credits used this month',
         resets: 'Resets on {date}',
@@ -168,9 +168,9 @@ const plans = {
     yourPlan: 'Your plan',
     change: {
         button: 'Change plan',
-        title: 'Change plan',
+        title: 'Request a plan change',
         description:
-            'Tell us which plan you want. Messora contacts you and switches the plan; self-service billing comes later.',
+            'Tell us which plan you want or what you need; we will get back to you. You can also choose and pay for a plan yourself under Billing.',
         plan: 'Plan',
         cycle: 'Billing',
         message: 'Message (optional)',
@@ -179,12 +179,13 @@ const plans = {
         submit: 'Send request',
         sent: 'Request sent. We will get back to you shortly.',
         open: 'Plan change requested: {plan} ({cycle}) on {date}. We will get back to you shortly.',
+        ask: 'Send a request',
     },
     upgrade: {
         title: 'Not in your plan',
         hint: '{feature} is not part of your plan.',
         link: 'See plans',
-        limit: 'Your plan allows {limit} {resource}; you have {current}.',
+        limit: 'Your plan’s limit for {resource} is reached: {current} of {limit}.',
         limitAdded: 'New contacts in this campaign: {added}.',
         limitShort: 'Your plan’s limit for {resource} is reached.',
         market: 'Install from the Market',
@@ -226,6 +227,8 @@ const plans = {
         lastFailure:
             'Your SMTP server failed on {date} ({error}); the e-mail was sent from Messora’s sender.',
         saved: 'E-mail settings saved.',
+        replyToInvalid:
+            'Enter a full e-mail address, for example info@example.com.',
     },
     ai: {
         storedUnused:
@@ -303,6 +306,9 @@ const plans = {
             grantNote: 'Reason',
             granted_: 'Credits granted.',
             submitGrant: 'Grant',
+            assignTitle: 'Change the plan from {from} to {to}?',
+            assignText:
+                'The new limits and features apply at once. The current period, a running trial and open proformas stay as they are; the new price counts from the next proforma. The change is written to the company’s audit log.',
         },
         limits: {
             title: 'Own limits',
@@ -382,6 +388,8 @@ const plans = {
             none: 'None',
             settingsSaved: 'AI settings saved.',
             example: 'Example: a call costing $0.002 = {credits} credits.',
+            noneWarning:
+                'Without a default provider, AI replies stay off in every workspace.',
         },
         email: {
             title: 'E-mail sender',
@@ -432,6 +440,10 @@ const plans = {
             resolved: 'Request closed.',
         },
     },
+    installable: 'Included, not installed',
+    installLink: 'Install in the Market',
+    apiCallsNotInstalled:
+        'The public API is included in your plan. Install it in the Market to use it.',
 };
 
 export default plans;

@@ -76,6 +76,8 @@ const market: Messages['market'] = {
             free: 'Kostenlos',
             manage: 'Im Market verwalten',
         },
+        upgradePlans:
+            'Ihr Tarif enthält diese Erweiterung nicht. Enthalten ist sie in: {plans}.',
     },
     package: {
         count: '{count} Teile',
@@ -215,6 +217,10 @@ const market: Messages['market'] = {
         openItem: 'Öffnen',
         missing: 'Entfernt',
         reused: 'vorhanden',
+        introPlain:
+            'Diese Funktion wird für den ganzen Arbeitsbereich eingeschaltet. Es werden keine Einträge angelegt und niemand erhält etwas. Sie können sie jederzeit entfernen.',
+        open: 'Zu {page}',
+        needs: 'Diese Erweiterung arbeitet mit {list} zusammen. Installieren Sie zuerst das und kommen Sie dann zurück.',
     },
     uninstall: {
         button: 'Entfernen',

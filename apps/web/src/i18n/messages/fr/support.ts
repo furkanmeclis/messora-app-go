@@ -337,6 +337,8 @@ const support: Messages['support'] = {
             feedback: 'Créée à partir d’un retour',
             back: 'Boîte de réception du support',
             locale: 'Langue du client : {locale}',
+            noteSaved: 'Note enregistrée. Le client ne la voit pas.',
+            statusMail: 'Le client reçoit un e-mail quand le statut change.',
         },
         feedback: {
             title: 'Retours',

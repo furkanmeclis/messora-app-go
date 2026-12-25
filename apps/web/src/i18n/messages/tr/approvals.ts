@@ -3,7 +3,7 @@ import type { Messages } from '../en';
 const approvals: Messages['approvals'] = {
     title: 'Onaylar',
     description:
-        'Yönetici ve liderlerin oluşturduğu şablonlar, sahip ya da yönetici onaylayana kadar burada bekler.',
+        'Müdürlerin oluşturduğu mesaj şablonları, sahip ya da yönetici onaylayana kadar burada bekler. Başka hiçbir işlem onay gerektirmez.',
     pending: 'Bekleyen',
     decided: 'Karara bağlanan',
     nonePending: 'Bekleyen talep yok',

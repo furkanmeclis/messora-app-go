@@ -22,8 +22,9 @@ const billing: Messages['billing'] = {
         noPeriod: 'Aucune période payée pour le moment',
         nextRenewal: 'Proforma de renouvellement le {date}',
         trialUntil: 'Essai jusqu’au {date}',
-        graceUntil: 'Délai de grâce jusqu’au {date}',
-        pending: 'Passage à {plan} · {cycle} au prochain renouvellement.',
+        graceUntil:
+            'Délai de grâce jusqu’au {date} ; sans paiement, l’espace passe en lecture seule',
+        pending: 'Passage à {plan} · {cycle} le {date}.',
         pendingCancel: 'Conserver le forfait actuel',
         pendingCanceled: 'Le changement programmé a été annulé.',
         accountCredit: 'Avoir du compte',
@@ -32,6 +33,11 @@ const billing: Messages['billing'] = {
         priceIncluded: '{price} par {per}, {tax} comprise',
         accountCreditTry: 'Avoir issu de paiements en livres turques',
         accountCreditUsd: 'Avoir issu de paiements en dollars américains',
+        priceUntaxed: '{price} / {per}',
+        stopTrial:
+            'Vous n’avez pas besoin de résilier l’essai : rien n’est prélevé automatiquement. Si vous ne choisissez aucun forfait, l’espace de travail passe en lecture seule à la fin de l’essai et vos données sont conservées.',
+        stopPaid:
+            'Pour arrêter, désactivez le renouvellement automatique et ne payez pas le renouvellement. L’espace de travail fonctionne jusqu’à la fin de la période payée et du délai supplémentaire, puis passe en lecture seule ; vos données sont conservées.',
     },
     alert: {
         readOnlyTitle: 'L’espace de travail est en lecture seule',
@@ -73,10 +79,13 @@ const billing: Messages['billing'] = {
         custom: 'Prix sur devis',
         contact: 'Demander un devis',
         proforma:
-            'La facture proforma {number} est prête : payez {total} avec la référence ci-dessous.',
+            'La facture proforma {number} est prête : {total}. Vous pouvez la payer sous « Factures proforma en attente ». Rien ne change avant le paiement et vous pouvez l’y annuler.',
         scheduled:
             'Enregistré : le changement s’applique au prochain renouvellement.',
         included: '{tax} comprise',
+        trying: 'En cours d’essai',
+        planned: 'Prévu',
+        compare: 'Comparer le contenu des forfaits',
     },
     buy: {
         packs: 'Packs de crédits IA',
@@ -125,6 +134,7 @@ const billing: Messages['billing'] = {
             paid: 'Payée',
             void: 'Annulée',
         },
+        what: 'Une facture proforma est une demande de paiement. La facture officielle est émise après votre paiement.',
     },
     profile: {
         title: 'Informations de facturation',
@@ -167,6 +177,8 @@ const billing: Messages['billing'] = {
         invoiceState: { pending: 'En cours d’émission', issued: 'Émise' },
         official: 'Facture n° {number}',
         download: 'Télécharger',
+        invoicesHint:
+            'Nous émettons la facture officielle après votre paiement. Dès qu’elle est prête, vous pouvez la télécharger ici.',
     },
     banner: {
         readOnly:
@@ -384,6 +396,22 @@ const billing: Messages['billing'] = {
             rate: 'Taux (livres turques par dollar)',
             convertHint:
                 'Tout l’avoir en livres turques de l’entreprise est converti en dollars à ce taux. Les deux montants et le taux sont inscrits dans ses mouvements de compte ; l’opération est définitive.',
+            actionHints: {
+                extend_days:
+                    'Un essai en cours est prolongé d’autant de jours et reste un essai. Sinon, la période payée est prolongée et l’entreprise devient active.',
+                comp_months:
+                    'Des mois offerts, comptés comme payés : l’entreprise devient active aussitôt et l’essai en cours s’arrête. Les mois suivent l’essai ou la période actuelle.',
+                set_cycle:
+                    'À partir du prochain renouvellement, l’entreprise paie par mois ou par an. La période en cours ne change pas.',
+                set_status:
+                    'Prend effet aussitôt. En lecture seule, l’entreprise peut consulter mais pas envoyer ; aucune donnée n’est supprimée.',
+                set_custom_price:
+                    'Prix propre à l’entreprise dès la prochaine facture proforma. Laissez vide pour le prix du forfait.',
+                adjust_account_credit:
+                    'Augmente le crédit du compte de l’entreprise, ou le diminue avec un signe moins. Les factures proforma ouvertes l’utilisent aussitôt.',
+                convert_account_credit:
+                    'Convertit le crédit du compte dans l’autre devise au taux saisi.',
+            },
         },
         tryRate: {
             title: 'Taux des prix en TL',

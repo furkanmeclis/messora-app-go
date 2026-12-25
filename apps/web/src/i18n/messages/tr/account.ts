@@ -70,6 +70,9 @@ const account: Messages['account'] = {
         browserOn: '{os} üzerinde {browser}',
         ended: 'Oturum kapatıldı.',
         othersEnded: 'Diğer tüm oturumlar kapatıldı.',
+        signOutOthersTitle: 'Diğer tüm oturumlar kapatılsın mı?',
+        signOutOthersText:
+            'Bu cihazda oturumunuz açık kalır. Diğer tüm cihazlarda yeniden giriş yapmak gerekir.',
     },
     devices: {
         title: 'Mobil uygulama',
@@ -106,6 +109,14 @@ const account: Messages['account'] = {
         recoveryWarning: 'Bu kodlar bir daha gösterilmeyecek.',
         recoveryCopied: 'Kurtarma kodları kopyalandı',
         savedThem: 'Kaydettim',
+        enterCode: 'Uygulamanın şu an gösterdiği kodu girin:',
+        newCodesTitle: 'Yeni kurtarma kodları oluşturulsun mu?',
+        newCodesText:
+            'Daha önce kaydettiğiniz kodlar hemen geçersiz olur. Yeni kodları hemen saklayın; yalnızca bir kez gösterilir.',
+        turnOffTitle: 'İki adımlı doğrulama kapatılsın mı?',
+        turnOffText:
+            'Bundan sonra giriş için yalnızca şifreniz yeterli olur. Firmanız iki adımlı doğrulamayı zorunlu tutuyorsa hemen yeniden kurmanız gerekir.',
+        recoveryTitle: 'İki adımlı doğrulama açık. Kurtarma kodlarınız',
     },
     reauth: {
         title: 'Kimliğinizi doğrulayın',

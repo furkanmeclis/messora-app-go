@@ -65,7 +65,7 @@ const settingsNav: Messages['settingsNav'] = {
         },
         billing: {
             title: 'Faturalama',
-            description: 'Abonelik, ödemeler, faturalar ve mesaj cüzdanı.',
+            description: 'Abonelik, proformalar, ödemeler ve faturalar.',
         },
         meta: {
             title: 'WhatsApp bağlantısı',
@@ -143,6 +143,6 @@ const settingsNav: Messages['settingsNav'] = {
     unsavedTitle: 'Kaydetmeden çıkılsın mı?',
     unsavedBody: 'Bu sayfadaki değişiklikler henüz kaydedilmedi.',
     leave: 'Çık',
-    stay: 'Kal',
+    stay: 'Sayfada kal',
 };
 export default settingsNav;

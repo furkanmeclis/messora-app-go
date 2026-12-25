@@ -109,9 +109,9 @@ export function adminRows(
     });
 }
 
-/** The "{n} things wait for you" number: info rows never count. */
+/** The "{n} things wait for you" number: every row the card lists. */
 export function adminWaitingCount(attention: Attention[]): number {
-    return attention.filter((a) => a.level !== 'info').length;
+    return attention.length;
 }
 
 /**

@@ -21,7 +21,7 @@ const plans: Messages['plans'] = {
     },
     usageTitle: 'Utilisation',
     usageHint:
-        'Les appels API et les crédits IA sont remis à zéro chaque mois (UTC). Au-delà d’une limite, rien ne s’arrête, mais plus rien ne peut être ajouté.',
+        'Les appels API et les crédits IA repartent à zéro chaque mois (UTC). Une fois une limite atteinte, rien de ce qui existe n’est désactivé, mais vous ne pouvez plus rien ajouter. Quand les appels API ou les crédits IA du mois sont épuisés, les requêtes API et les réponses IA s’arrêtent jusqu’au mois suivant.',
     unlimited: 'Illimité',
     fairUse: 'Illimité (usage raisonnable)',
     of: '{used} sur {limit}',
@@ -55,7 +55,7 @@ const plans: Messages['plans'] = {
     apiCallsNone: 'L’API publique n’est pas incluse dans ce forfait.',
     credits: {
         title: 'Crédits IA ce mois-ci',
-        hint: 'L’IA utilisant les clés de Messora consomme des crédits ; vos propres clés (Enterprise) non.',
+        hint: 'Chaque demande à l’IA dépense des crédits, davantage pour les longues conversations. À zéro, les réponses IA s’arrêtent et les conversations passent à votre équipe.',
         remaining: '{remaining} crédits restants sur {granted}',
         usedThisMonth: '{used} crédits utilisés ce mois-ci',
         resets: 'Remise à zéro le {date}',
@@ -171,9 +171,9 @@ const plans: Messages['plans'] = {
     yourPlan: 'Votre forfait',
     change: {
         button: 'Changer de forfait',
-        title: 'Changer de forfait',
+        title: 'Demander un changement de forfait',
         description:
-            'Indiquez-nous le forfait souhaité. Messora vous contacte et change le forfait ; la facturation en libre-service arrivera plus tard.',
+            'Dites-nous quel forfait vous souhaitez ou ce dont vous avez besoin ; nous vous répondrons. Vous pouvez aussi choisir et payer un forfait vous-même dans Facturation.',
         plan: 'Forfait',
         cycle: 'Facturation',
         message: 'Message (facultatif)',
@@ -182,12 +182,13 @@ const plans: Messages['plans'] = {
         submit: 'Envoyer la demande',
         sent: 'Demande envoyée. Nous vous recontactons rapidement.',
         open: 'Changement de forfait demandé : {plan} ({cycle}) le {date}. Nous vous recontactons rapidement.',
+        ask: 'Envoyer une demande',
     },
     upgrade: {
         title: 'Non inclus dans votre forfait',
         hint: '{feature} n’est pas inclus dans votre forfait.',
         link: 'Voir les forfaits',
-        limit: 'Votre forfait autorise {limit} {resource} ; vous en avez {current}.',
+        limit: 'La limite de votre forfait est atteinte ({resource} : {current} sur {limit}).',
         limitAdded: 'Nouveaux contacts dans cette campagne : {added}.',
         limitShort: 'La limite de votre forfait pour {resource} est atteinte.',
         market: 'Installer depuis le Market',
@@ -230,6 +231,8 @@ const plans: Messages['plans'] = {
         lastFailure:
             'Votre serveur SMTP a échoué le {date} ({error}) ; l’e-mail a été envoyé depuis l’expéditeur de Messora.',
         saved: 'Paramètres e-mail enregistrés.',
+        replyToInvalid:
+            'Saisissez une adresse e-mail complète, par exemple info@example.com.',
     },
     ai: {
         storedUnused:
@@ -313,6 +316,9 @@ const plans: Messages['plans'] = {
             grantNote: 'Motif',
             granted_: 'Crédits attribués.',
             submitGrant: 'Attribuer',
+            assignTitle: 'Passer l’offre de {from} à {to} ?',
+            assignText:
+                'Les nouvelles limites et fonctions s’appliquent tout de suite. La période en cours, l’essai et les proformas ouvertes ne changent pas ; le nouveau prix vaut dès la prochaine proforma. Le changement est inscrit au journal d’audit de l’entreprise.',
         },
         limits: {
             title: 'Limites propres',
@@ -392,6 +398,8 @@ const plans: Messages['plans'] = {
             none: 'Aucun',
             settingsSaved: 'Paramètres IA enregistrés.',
             example: 'Exemple : un appel coûtant 0,002 $ = {credits} crédits.',
+            noneWarning:
+                'Sans fournisseur par défaut, les réponses de l’IA restent désactivées dans tous les espaces.',
         },
         email: {
             title: 'Expéditeur e-mail',
@@ -443,6 +451,10 @@ const plans: Messages['plans'] = {
             resolved: 'Demande clôturée.',
         },
     },
+    installable: 'Inclus, non installé',
+    installLink: 'Installer depuis le Market',
+    apiCallsNotInstalled:
+        'L’API publique est incluse dans votre forfait. Installez-la depuis le Market pour l’utiliser.',
 };
 
 export default plans;

@@ -5,7 +5,7 @@ const common: Messages['common'] = {
     saving: 'Kaydediliyor…',
     saved: 'Kaydedildi',
     unsaved: 'Kaydedilmemiş değişiklikler',
-    discard: 'Vazgeç',
+    discard: 'Geri al',
     cancel: 'Vazgeç',
     close: 'Kapat',
     pinPanel: 'Yanda sabitle',
@@ -92,5 +92,21 @@ const common: Messages['common'] = {
     appDescription: 'WhatsApp Business Cloud API platformu',
     previousMonth: 'Önceki ay',
     nextMonth: 'Sonraki ay',
+    offline: {
+        title: 'Bağlantı yok',
+        body: 'Yazdıklarınız kaybolmadı. Bu sayfayı açık tutun: bağlantı gelince değişikliğiniz kaydedilir.',
+    },
+    skipToContent: 'İçeriğe geç',
+    download: 'İndir',
+    noAccess: {
+        title: 'Rolünüz bu sayfayı kapsamıyor',
+        description:
+            'İşiniz için gerekiyorsa firmanızdaki bir sahibe veya yöneticiye başvurun.',
+    },
+    signedOut: {
+        title: 'Oturumunuz kapandı',
+        body: 'Yazdıklarınız duruyor. Bu sayfayı açık bırakıp yeni sekmede yeniden giriş yapın; değişikliğiniz ardından kaydedilir.',
+        action: 'Giriş yap',
+    },
 };
 export default common;

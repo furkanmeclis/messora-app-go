@@ -54,10 +54,24 @@ export function offerBadge(free: boolean, o: Offer): OfferBadge {
         case 'owned':
             return { kind: 'owned' };
         case 'purchasable':
-            return { kind: 'purchasable', price: o.price ?? null };
+            return needsHigherPlan(o)
+                ? { kind: 'upgrade' }
+                : { kind: 'purchasable', price: o.price ?? null };
         default:
             return free ? { kind: 'free' } : { kind: 'included' };
     }
+}
+
+/** Whether only another plan gives the extension: the plan does not offer
+ * it, or sells it without a price while other plans include it. */
+export function needsHigherPlan(o: Offer): boolean {
+    if (o.state === 'hidden') return true;
+    return (
+        o.state === 'purchasable' &&
+        !o.price &&
+        trialOffer(o) === null &&
+        o.included_in.length > 0
+    );
 }
 
 /** The trial a member can start now (days), or null. */

@@ -73,6 +73,8 @@ const market = {
             free: 'Free',
             manage: 'Manage in the Market',
         },
+        upgradePlans:
+            'Your plan does not include this extension. It comes with: {plans}.',
     },
     package: {
         count: '{count} parts',
@@ -211,6 +213,10 @@ const market = {
         openItem: 'Open',
         missing: 'Removed',
         reused: 'existing',
+        introPlain:
+            'This feature is switched on for the whole workspace. It adds no records and sends nothing to anyone. You can remove it at any time.',
+        open: 'Go to {page}',
+        needs: 'This extension works together with {list}. Install that first, then come back here.',
     },
     uninstall: {
         button: 'Remove',

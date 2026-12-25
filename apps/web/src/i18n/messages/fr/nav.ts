@@ -16,7 +16,7 @@ const nav: Messages['nav'] = {
     channels: 'Canaux',
     automations: 'Automatisations',
     market: 'Marché',
-    users: 'Utilisateurs',
+    users: 'Équipe',
     partner: 'Mes clients',
     apiKeys: 'Clés API',
     audit: 'Journal d’audit',
@@ -38,5 +38,6 @@ const nav: Messages['nav'] = {
     sidebar: 'Menu',
     sidebarHint: 'Les pages du panneau.',
     userMenu: 'Menu du compte : {name}',
+    main: 'Menu principal',
 };
 export default nav;

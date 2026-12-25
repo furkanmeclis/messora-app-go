@@ -1,5 +1,6 @@
 'use client';
 
+import { useUnsaved } from '@/components/unsaved-guard';
 import { useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -125,6 +126,8 @@ export function ProfileEditor({
                 handoff: { ...saved.handoff, on_critical_intents: [] },
             }) || intents !== saved.handoff.on_critical_intents.join(', ');
 
+    useUnsaved(dirty && !saving);
+
     const setHandoff = (h: Partial<Handoff>) =>
         setV({ ...v, handoff: { ...v.handoff, ...h } });
     const setData = (d: Partial<Data>) =>
@@ -147,9 +150,14 @@ export function ProfileEditor({
                     on_critical_intents: parseIntents(intents),
                 },
             };
-            const r = await saveProfileAction(profile?.id ?? null, body);
+            const r = await saveProfileAction(
+                profile?.id ?? null,
+                body,
+                profile?.updated_at,
+            );
             if (notify(r)) {
                 setErrors({});
+                setIntents(parseIntents(intents).join(', '));
                 if (!profile) router.push(`/ai-profiles/${r.data.id}`);
                 else router.refresh();
             } else if (!r.ok) setErrors(r.fieldErrors ?? {});
@@ -212,6 +220,13 @@ export function ProfileEditor({
                     </div>
                 )}
             </div>
+            {data.settings.enabled && !data.settings.system_ai_available && (
+                <Alert>
+                    <AlertDescription>
+                        {t('ai.system.unavailable')}
+                    </AlertDescription>
+                </Alert>
+            )}
             {!data.settings.enabled && (
                 <Alert>
                     <AlertDescription>
@@ -345,7 +360,11 @@ export function ProfileEditor({
                             }
                         />
                         <div className="flex justify-between text-xs text-muted-foreground">
-                            <span>{err('system_prompt')}</span>
+                            <span>
+                                {err('system_prompt') ??
+                                    (!v.system_prompt.trim() &&
+                                        t('ai.profiles.promptEmpty'))}
+                            </span>
                             <span data-testid="ai-prompt-tokens">
                                 {t('ai.profiles.tokens', {
                                     count: tokens.toLocaleString(locale),

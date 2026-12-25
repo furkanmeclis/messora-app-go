@@ -94,7 +94,7 @@ function safeHref(href: string): string | null {
 }
 
 const INLINE =
-    /(`[^`]+`)|(\*\*[^*]+\*\*)|(\*[^*]+\*|_[^_]+_)|(\[[^\]]+\]\([^)\s]+\))/g;
+    /(`[^`]+`)|(\*\*[^*]+\*\*)|(\*[^*]+\*|(?<![\p{L}\p{N}_])_[^_]+_(?![\p{L}\p{N}_]))|(\[[^\]]+\]\([^)\s]+\))/gu;
 
 function inline(text: string): ReactNode[] {
     const out: ReactNode[] = [];

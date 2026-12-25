@@ -16,4 +16,9 @@ test('parseIntents normalises to unique snake_case', () => {
         ['complaint', 'refund_request', 'x_y'],
     );
     assert.deepEqual(parseIntents(''), []);
+    // Letters of other languages keep their base letter.
+    assert.deepEqual(
+        parseIntents('Şikayet, para iadesi, İPTAL, Kırık ürün, réclamation'),
+        ['sikayet', 'para_iadesi', 'iptal', 'kirik_urun', 'reclamation'],
+    );
 });

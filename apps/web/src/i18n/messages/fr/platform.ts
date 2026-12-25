@@ -380,7 +380,7 @@ const platform: Messages['platform'] = {
         forceReset: 'Exiger un nouveau mot de passe',
         forceResetTitle: 'Exiger un nouveau mot de passe ?',
         forceResetBody:
-            'Toutes les sessions prennent fin et un lien de réinitialisation est envoyé à la personne. La connexion refonctionne une fois le nouveau mot de passe défini.',
+            'Toutes les sessions se ferment et un lien de réinitialisation est envoyé. La connexion fonctionne de nouveau avec le nouveau mot de passe. La double authentification reste active : cela n’aide pas une personne qui a perdu son appareil d’authentification.',
         done: 'Terminé.',
     },
     support: {

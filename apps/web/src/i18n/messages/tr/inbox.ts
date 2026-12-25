@@ -339,7 +339,7 @@ const inbox: Messages['inbox'] = {
             transferred: '{from} departmanından {to} departmanına aktarıldı.',
             ai_profile_changed: '{to} departmanının AI profili devraldı.',
             automation_refused:
-                'Bir otomasyon görüşmeyi departman dışından birine atamak istedi; değişiklik yapılmadı.',
+                'Bir otomasyon konuşmayı departman dışından birine atamak istedi; değişiklik yapılmadı.',
             profile_completed:
                 'AI, yeni müşterinin zorunlu bilgilerini topladı.',
             field_invalid:

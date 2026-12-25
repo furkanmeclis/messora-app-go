@@ -14,7 +14,8 @@ const editor: Messages['editor'] = {
     },
     toolbar: {
         label: 'Metin biçimlendirme',
-        focusHint: 'Alt+F10 biçimlendirme araç çubuğunu açar.',
+        focusHint:
+            'Tab tuşu düzenleyiciden çıkar. Listedeyken önce Escape tuşuna basın. Alt+F10 biçimlendirme araç çubuğunu açar.',
         bold: 'Kalın',
         italic: 'İtalik',
         strikethrough: 'Üstü çizili',

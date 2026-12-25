@@ -77,7 +77,9 @@ export function LinkedAccountsCard({
                     <Link2 className="size-5" />
                 </span>
                 <div className="min-w-0 space-y-1.5">
-                    <CardTitle>{t('signin.linked.title')}</CardTitle>
+                    <CardTitle role="heading" aria-level={2}>
+                        {t('signin.linked.title')}
+                    </CardTitle>
                     <CardDescription>
                         {t('signin.linked.description')}
                     </CardDescription>

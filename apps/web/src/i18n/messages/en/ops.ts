@@ -26,7 +26,7 @@ const ops = {
         description:
             'Every component of the installation, the queues, failed jobs and the uptime monitor.',
         refresh: 'Refresh',
-        healthy: 'All components healthy',
+        healthy: 'Everything that is monitored works',
         attention: 'Attention needed',
         checkedAt: 'Checked {time}',
         ok: 'OK',
@@ -88,6 +88,7 @@ const ops = {
         publicTitle: 'Status page',
         publicDescription: 'What customers see on the public status page.',
         overall: 'Overall',
+        skipped: '{count} check is not set up|{count} checks are not set up',
     },
     incidents: {
         title: 'Status page',
@@ -261,6 +262,7 @@ const ops = {
             failed: 'Failed',
         },
         recovered: 'Recovered',
+        recipientsEmpty: 'No address is entered, so no alert e-mail is sent.',
     },
     errors: {
         title: 'Errors',

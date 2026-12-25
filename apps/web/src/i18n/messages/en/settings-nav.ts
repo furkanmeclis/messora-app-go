@@ -63,8 +63,7 @@ const settingsNav = {
         },
         billing: {
             title: 'Billing',
-            description:
-                'Subscription, payments, invoices and the message wallet.',
+            description: 'Subscription, proformas, payments and invoices.',
         },
         meta: {
             title: 'WhatsApp connection',
@@ -141,6 +140,6 @@ const settingsNav = {
     unsavedTitle: 'Leave without saving?',
     unsavedBody: 'Changes on this page are not saved yet.',
     leave: 'Leave',
-    stay: 'Stay',
+    stay: 'Stay on the page',
 };
 export default settingsNav;

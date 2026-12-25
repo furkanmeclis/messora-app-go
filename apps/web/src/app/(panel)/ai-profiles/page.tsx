@@ -9,6 +9,7 @@ import { can, requirePermission } from '@/lib/server/auth';
 import type { Schemas } from '@/lib/types';
 import { hasFeature } from '@/lib/plan';
 import { FeatureLockedPage } from '@/components/feature-intro';
+import { UpgradeHint } from '@/components/plan-hint';
 import { planCatalog } from '@/lib/server/plan-catalog';
 import { PageHeading } from '../panel-header';
 import { ProfilesTable } from './profiles-client';
@@ -52,7 +53,18 @@ export default async function AIProfilesPage() {
                     )
                 }
             />
-            {!settings.data.enabled && (
+            {!included && (
+                <div className="mb-4">
+                    <UpgradeHint
+                        testId="ai-agents-locked"
+                        feature="ai_agents"
+                        states={me.tenant?.plan?.extensions}
+                    >
+                        {t('ai.profiles.locked')}
+                    </UpgradeHint>
+                </div>
+            )}
+            {included && !settings.data.enabled && (
                 <Alert className="mb-4">
                     <AlertDescription>
                         {t('ai.profiles.aiOff')}{' '}
@@ -62,7 +74,24 @@ export default async function AIProfilesPage() {
                     </AlertDescription>
                 </Alert>
             )}
-            <ProfilesTable profiles={profiles.data} canManage={canManage} />
+            {included &&
+                settings.data.enabled &&
+                !settings.data.system_ai_available && (
+                    <Alert className="mb-4">
+                        <AlertDescription>
+                            {t('ai.system.unavailable')}
+                        </AlertDescription>
+                    </Alert>
+                )}
+            <ProfilesTable
+                profiles={profiles.data}
+                canManage={canManage}
+                working={
+                    included &&
+                    settings.data.enabled &&
+                    settings.data.system_ai_available
+                }
+            />
         </>
     );
 }

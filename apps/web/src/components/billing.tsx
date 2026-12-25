@@ -139,20 +139,27 @@ function Line({
     value,
     copy,
     mono,
+    wrap,
     testId,
 }: {
     label: string;
     value: string;
     copy?: string;
     mono?: boolean;
+    /** Shown in full on as many lines as it needs (an IBAN, a company). */
+    wrap?: boolean;
     testId?: string;
 }) {
     return (
         <div className="flex items-center justify-between gap-3 py-1.5 text-sm">
-            <span className="text-muted-foreground">{label}</span>
+            <span className="shrink-0 text-muted-foreground">{label}</span>
             <span className="flex min-w-0 items-center gap-1">
                 <span
-                    className={cn('truncate font-medium', mono && 'font-mono')}
+                    className={cn(
+                        'font-medium',
+                        wrap ? 'text-right break-words' : 'truncate',
+                        mono && 'font-mono',
+                    )}
                     data-testid={testId}
                 >
                     {value}
@@ -316,12 +323,14 @@ export function ProformaPayCard({
                                 label={t('billing.proforma.holder')}
                                 value={b.account_holder || holderFallback}
                                 copy={b.account_holder || holderFallback}
+                                wrap
                             />
                             <Line
                                 label={t('billing.proforma.iban')}
                                 value={formatIBAN(b.iban ?? '')}
                                 copy={(b.iban ?? '').replace(/\s+/g, '')}
                                 mono
+                                wrap
                                 testId="bank-iban"
                             />
                         </div>

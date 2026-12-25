@@ -84,6 +84,7 @@ import {
     type Section,
     type SectionKey,
 } from '@/lib/search-palette';
+import { leavePage } from '@/components/unsaved-guard';
 import { cn } from '@/lib/utils';
 import { paletteSettings } from '@/lib/settings-nav';
 import { openAssistant } from '@/components/assistant/events';
@@ -373,7 +374,7 @@ export function CommandPalette({
                 return;
             }
             onOpenChange(false);
-            router.push(href);
+            leavePage(() => router.push(href));
         },
         [onOpenChange, router],
     );
@@ -445,7 +446,8 @@ export function CommandPalette({
                   payload: {
                       kind: 'link',
                       label: quickLabel(a),
-                      href: a.locked ? '/settings/plan' : a.url,
+                      // The page itself says whether to install or to upgrade.
+                      href: a.url,
                       icon: QUICK_ICONS[a.key] ?? Zap,
                       locked: a.locked,
                   },
@@ -507,7 +509,7 @@ export function CommandPalette({
                   },
               ];
         add('actions', [
-            ...assistant,
+            ...(q ? [] : assistant),
             ...server,
             ...client
                 .filter(
@@ -560,6 +562,9 @@ export function CommandPalette({
                         },
                     })),
             );
+        // Last: what was typed names a page or a person more often than a
+        // question, and Enter runs the first row.
+        if (q) add('assistant', assistant);
         return flatten(sections);
     }, [
         q,
@@ -680,12 +685,11 @@ export function CommandPalette({
     const sectionLabel = (k: SectionKey) =>
         t(`search.sections.${k}` as MessageKey);
     const loading = s.status === 'loading' && !!q;
-    const hitCount = rows.filter((r) => r.payload.kind === 'hit').length;
     const engineLimited = !!q && s.results?.engine === 'database';
     const showNoResults =
         !!q &&
         s.status === 'done' &&
-        hitCount === 0 &&
+        !rows.some((r) => r.section !== 'assistant') &&
         s.results?.query.trim() === q;
     const optionId = (i: number) => `palette-option-${i}`;
     return (

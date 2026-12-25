@@ -14,7 +14,7 @@ const nav = {
     channels: 'Channels',
     automations: 'Automations',
     market: 'Market',
-    users: 'Users',
+    users: 'Team',
     partner: 'My customers',
     apiKeys: 'API keys',
     audit: 'Audit log',
@@ -36,5 +36,6 @@ const nav = {
     sidebar: 'Menu',
     sidebarHint: 'The pages of the panel.',
     userMenu: 'Account menu: {name}',
+    main: 'Main menu',
 };
 export default nav;

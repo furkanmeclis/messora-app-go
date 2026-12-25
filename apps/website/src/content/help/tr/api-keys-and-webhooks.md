@@ -28,13 +28,13 @@ Messora'yı mağazanıza, CRM'inize ya da kendi yazılımınıza iki yoldan bağ
 
 ## API anahtarları
 
-API anahtarlarını **Ayarlar** → **Geliştirici** → **API anahtarları** sayfasında yönetirsiniz. Sayfayı API anahtarı yönetme yetkisi olan roller (varsayılan olarak **Sahip** ve **Yönetici**) açabilir. API erişimi Büyüme ve üstü planlarda vardır; planınız içermiyorsa sayfa kilitli görünür.
+API anahtarlarını **Ayarlar** → **Bağlantılar** → **API anahtarları** sayfasında yönetirsiniz. Sayfayı API anahtarı yönetme yetkisi olan roller (varsayılan olarak **Sahip** ve **Yönetici**) açabilir. API erişimi Büyüme ve üstü planlarda vardır. Önce **Market**'ten **Public API** eklentisini kurun; o zamana kadar sayfa kilitli görünür ve sizi oraya yönlendirir.
 
 {{shot:api-keys|API anahtarları sayfası: çalışma alanının API adresi ve anahtar listesi.}}
 
 ### API adresiniz
 
-Sayfanın üstündeki **API adresiniz** kartı, çalışma alanınızın kendi API taban adresini gösterir. Bir çalışma alanının anahtarları yalnızca o adreste çalışır; başka bir adreste `401` yanıtı alırlar. **Taban adresi kopyala** ile adresi alabilirsiniz.
+Sayfanın üstündeki **API adresiniz** kartı, çalışma alanınızın kendi API taban adresini gösterir. İsteklerinizi bu adrese gönderin. Bir anahtar yalnızca kendi çalışma alanını açar; başka bir firmanın adresinde `401` yanıtı alır. **Taban adresi kopyala** ile adresi alabilirsiniz.
 
 ### Anahtar oluşturma
 
@@ -63,7 +63,7 @@ Bütün uç noktalar, istek ve yanıt örnekleri ve kod parçalarıyla etkileşi
 
 ## Webhook'lar
 
-Webhook'ları **Ayarlar** → **Geliştirici** → **Webhook'lar** sayfasında yönetirsiniz (webhook yönetme yetkisi gerekir). Messora, seçtiğiniz her olay için adresinize imzalı bir HTTPS `POST` isteği gönderir.
+Webhook'ları **Ayarlar** → **Bağlantılar** → **Webhook'lar** sayfasında yönetirsiniz (webhook yönetme yetkisi gerekir). Messora, seçtiğiniz her olay için adresinize imzalı bir HTTPS `POST` isteği gönderir.
 
 {{shot:webhooks|Webhook'lar sayfası: uç nokta listesi, olaylar ve durum sütunları.}}
 

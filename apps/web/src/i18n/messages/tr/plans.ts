@@ -19,7 +19,7 @@ const plans: Messages['plans'] = {
     },
     usageTitle: 'Kullanım',
     usageHint:
-        'API çağrıları ve AI kredisi her ay (UTC) sıfırlanır. Limit aşıldığında hiçbir şey durmaz, ama yenisi eklenemez.',
+        'API çağrıları ve AI kredisi her ay (UTC) yeniden başlar. Limite ulaşınca mevcut olanlar çalışmaya devam eder, yalnızca yenisi eklenemez. Aylık API çağrısı ya da AI kredisi bitince API istekleri ve AI yanıtları sonraki aya kadar durur.',
     unlimited: 'Sınırsız',
     fairUse: 'Sınırsız (adil kullanım)',
     of: '{used} / {limit}',
@@ -53,7 +53,7 @@ const plans: Messages['plans'] = {
     apiCallsNone: 'Public API bu plana dahil değil.',
     credits: {
         title: 'Bu ayki AI kredisi',
-        hint: 'Messora’nın anahtarlarıyla yapılan AI istekleri kredi harcar; kendi anahtarlarınız (Kurumsal) harcamaz.',
+        hint: 'Her yapay zekâ isteği kredi harcar; uzun konuşmalar daha çok harcar. Kredi bitince AI yanıtları durur, konuşmalar ekibinize geçer.',
         remaining: '{granted} krediden {remaining} kredi kaldı',
         usedThisMonth: 'Bu ay {used} kredi kullanıldı',
         resets: '{date} tarihinde yenilenir',
@@ -169,9 +169,9 @@ const plans: Messages['plans'] = {
     yourPlan: 'Planınız',
     change: {
         button: 'Planı değiştir',
-        title: 'Planı değiştir',
+        title: 'Plan değişikliği talebi',
         description:
-            'Hangi planı istediğinizi yazın; Messora sizinle iletişime geçip planı değiştirir. Kendi kendine ödeme daha sonra gelecek.',
+            'Hangi planı istediğinizi ya da neye ihtiyacınız olduğunu yazın, size dönüş yapalım. Planı Faturalama sayfasından kendiniz seçip ödeyebilirsiniz de.',
         plan: 'Plan',
         cycle: 'Ödeme dönemi',
         message: 'Mesaj (isteğe bağlı)',
@@ -180,12 +180,13 @@ const plans: Messages['plans'] = {
         submit: 'Talebi gönder',
         sent: 'Talebiniz alındı. En kısa sürede dönüş yapacağız.',
         open: 'Plan değişikliği talep edildi: {plan} ({cycle}), {date}. En kısa sürede dönüş yapacağız.',
+        ask: 'Talep gönder',
     },
     upgrade: {
         title: 'Planınıza dahil değil',
         hint: '{feature} planınıza dahil değil.',
         link: 'Planları gör',
-        limit: 'Planınız en fazla {limit} {resource} kullanmanıza izin veriyor; şu an {current}.',
+        limit: 'Planınızın sınırına ulaştınız ({resource}: {current}/{limit}).',
         limitAdded: 'Bu kampanyada {added} yeni kişi var.',
         limitShort: 'Planınızın {resource} sınırına ulaşıldı.',
         market: 'Market’ten kurun',
@@ -227,6 +228,8 @@ const plans: Messages['plans'] = {
         lastFailure:
             'SMTP sunucunuz {date} tarihinde hata verdi ({error}); e-posta Messora’nın göndericisinden gönderildi.',
         saved: 'E-posta ayarları kaydedildi.',
+        replyToInvalid:
+            'Tam bir e-posta adresi girin, örneğin info@example.com.',
     },
     ai: {
         storedUnused:
@@ -303,6 +306,9 @@ const plans: Messages['plans'] = {
             grantNote: 'Gerekçe',
             granted_: 'Kredi verildi.',
             submitGrant: 'Ver',
+            assignTitle: 'Plan {from} yerine {to} olsun mu?',
+            assignText:
+                'Yeni limitler ve özellikler hemen geçerli olur. Mevcut dönem, süren deneme ve açık proformalar değişmez; yeni fiyat bir sonraki proformadan itibaren uygulanır. Değişiklik firmanın denetim kaydına yazılır.',
         },
         limits: {
             title: 'Özel limitler',
@@ -382,6 +388,8 @@ const plans: Messages['plans'] = {
             none: 'Yok',
             settingsSaved: 'AI ayarları kaydedildi.',
             example: 'Örnek: 0,002 $ tutan bir istek = {credits} kredi.',
+            noneWarning:
+                'Varsayılan sağlayıcı seçilmezse yapay zekâ yanıtları hiçbir firmada çalışmaz.',
         },
         email: {
             title: 'E-posta gönderici',
@@ -435,6 +443,10 @@ const plans: Messages['plans'] = {
             resolved: 'Talep kapatıldı.',
         },
     },
+    installable: 'Dahil, kurulu değil',
+    installLink: 'Market’ten kurun',
+    apiCallsNotInstalled:
+        'Public API planınıza dahil. Kullanmak için Market’ten kurun.',
 };
 
 export default plans;

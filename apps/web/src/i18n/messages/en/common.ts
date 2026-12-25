@@ -90,5 +90,21 @@ const common = {
     appDescription: 'WhatsApp Business Cloud API platform',
     previousMonth: 'Previous month',
     nextMonth: 'Next month',
+    offline: {
+        title: 'No connection',
+        body: 'Nothing is lost. Keep this page open: your change is saved as soon as you are online again.',
+    },
+    skipToContent: 'Skip to content',
+    download: 'Download',
+    noAccess: {
+        title: 'Your role does not include this page',
+        description:
+            'If you need it for your work, ask an owner or admin of your company.',
+    },
+    signedOut: {
+        title: 'You are signed out',
+        body: 'Nothing is lost. Keep this page open and sign in again in a new tab; your change is then saved.',
+        action: 'Sign in',
+    },
 };
 export default common;

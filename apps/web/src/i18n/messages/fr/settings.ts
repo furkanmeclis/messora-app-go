@@ -148,5 +148,11 @@ const settings: Messages['settings'] = {
             'Non concernés : les réponses de la boîte de réception, les réponses de l’IA dans les conversations, les confirmations de consentement et les messages envoyés via l’API.',
         saved: 'Heures de silence enregistrées',
     },
+    form: {
+        regionalHint:
+            'La langue et les formats sont des valeurs par défaut pour les nouveaux membres, qui peuvent choisir les leurs. Le fuseau horaire détermine aussi les heures calmes.',
+    },
+    changedElsewhere:
+        'Ce réglage a été modifié ailleurs après l’ouverture de la page ; rien n’a été enregistré. Rechargez la page pour voir la valeur actuelle.',
 };
 export default settings;

@@ -283,6 +283,7 @@ export function UsageClient({
         ),
     }));
     const rate = summary.handoff_rate;
+    const reply = byPurpose.find((g) => g.key === 'reply');
 
     return (
         <div className="space-y-6" data-testid="ai-usage">
@@ -312,7 +313,15 @@ export function UsageClient({
                     icon={Sparkles}
                     label={t('ai.usage.credits')}
                     value={credits(s.credits)}
-                    hint={t('ai.usage.creditsHint')}
+                    hint={
+                        reply && reply.requests > 0
+                            ? t('ai.usage.perReply', {
+                                  credits: credits(
+                                      reply.credits / reply.requests,
+                                  ),
+                              })
+                            : t('ai.usage.creditsHint')
+                    }
                     testId="ai-usage-credits"
                 />
                 <Kpi

@@ -66,6 +66,9 @@ const apiTexts: ApiTexts = {
         'Search is limited to 100 characters.':
             'Die Suche ist auf 100 Zeichen begrenzt.',
         'Enter your name': 'Geben Sie Ihren Namen ein',
+        'Enter a name.': 'Geben Sie einen Namen ein.',
+        'Enter a valid phone number.':
+            'Geben Sie eine gültige Telefonnummer ein.',
         'Enter a valid e-mail address':
             'Geben Sie eine gültige E-Mail-Adresse ein',
         'This is already your e-mail address':
@@ -1521,6 +1524,8 @@ const apiTexts: ApiTexts = {
             'Geben Sie ein gültiges Datum ein.',
         'string doesn\'t match the format "date-time"%s':
             'Geben Sie ein gültiges Datum mit Uhrzeit ein.',
+        'value doesn\'t match any schema from "%s"':
+            'Dieser Wert ist nicht gültig.',
         "string doesn't match the %s": 'Das Format ist ungültig.',
         'value must be an integer': 'Geben Sie eine ganze Zahl ein.',
         'value must be a number': 'Geben Sie eine Zahl ein.',

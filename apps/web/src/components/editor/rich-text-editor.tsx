@@ -464,6 +464,23 @@ function Surface({
         }
     };
 
+    // Tab must be able to leave the editor. It indents only inside a list or
+    // code; there, Escape first lets the next Tab leave too.
+    const leaving = useRef(false);
+    const onKeyDownCapture = (e: React.KeyboardEvent<HTMLDivElement>) => {
+        if (e.key === 'Escape') {
+            leaving.current = true;
+            return;
+        }
+        if (e.key === 'Tab') {
+            const block = editor.api.block()?.[0] as
+                { listStyleType?: string } | undefined;
+            const indents = Boolean(block?.listStyleType) || inCode;
+            if (leaving.current || !indents) e.stopPropagation();
+        }
+        if (e.key !== 'Shift') leaving.current = false;
+    };
+
     const files = (list: FileList | null | undefined) =>
         list ? Array.from(list) : [];
 
@@ -489,6 +506,7 @@ function Surface({
                     )}
                 >
                     <PlateContent
+                        onKeyDownCapture={onKeyDownCapture}
                         id={id}
                         data-testid={testId}
                         aria-label={ariaLabel}

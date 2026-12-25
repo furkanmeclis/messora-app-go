@@ -82,7 +82,19 @@ export async function PaymentResultPage({
                 </p>
             )}
             <Button asChild className="mx-auto">
-                <Link href="/settings/billing">{t('cards.result.back')}</Link>
+                <Link
+                    href={
+                        state === 'failed'
+                            ? '/settings/billing#open-proformas'
+                            : '/settings/billing'
+                    }
+                >
+                    {t(
+                        state === 'failed'
+                            ? 'cards.result.again'
+                            : 'cards.result.back',
+                    )}
+                </Link>
             </Button>
         </div>
     );

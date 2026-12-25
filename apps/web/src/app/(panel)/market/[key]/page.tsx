@@ -14,7 +14,9 @@ import {
 import { getLocale, getT } from '@/i18n/server';
 import type { MessageKey } from '@/i18n/translate';
 import { byKind, categoryKey } from '@/lib/market';
+import { needsHigherPlan } from '@/lib/extension-offer';
 import { isFolded } from '@/lib/market-package';
+import { planCatalog } from '@/lib/server/plan-catalog';
 import { ApiError, api } from '@/lib/server/api';
 import { can, requirePermission } from '@/lib/server/auth';
 import type { Schemas } from '@/lib/types';
@@ -131,6 +133,12 @@ export default async function ExtensionPage({ params }: Params) {
     const parts = await packageParts(key, catalogue, locale);
     const isPackage = parts.length > 0;
     const p = ext.privacy;
+    const planNames =
+        !isPackage && needsHigherPlan(ext.offer)
+            ? (await planCatalog())
+                  .filter((x) => ext.offer.included_in.includes(x.key))
+                  .map((x) => (locale === 'tr' ? x.name_tr : x.name_en))
+            : [];
     const canPurchase = can(me, 'settings.update') && !me.support;
     const connections =
         ext.installation && ext.connection
@@ -283,9 +291,14 @@ export default async function ExtensionPage({ params }: Params) {
                         </Card>
                     )}
                 </div>
-                <div className="space-y-6">
+                {/* On a phone the button comes before the long guide. */}
+                <div className="space-y-6 max-lg:order-first">
                     {!isPackage && (
-                        <PurchasePanel main={ext} canPurchase={canPurchase} />
+                        <PurchasePanel
+                            main={ext}
+                            canPurchase={canPurchase}
+                            plans={planNames}
+                        />
                     )}
                     {(!isPackage || ext.items.length > 0) && (
                         <InstallPanel
@@ -296,6 +309,15 @@ export default async function ExtensionPage({ params }: Params) {
                             workspaceLanguage={ext.workspace_language}
                             installation={ext.installation ?? null}
                             itemCount={ext.items.length}
+                            entitled={
+                                ext.offer.state === 'included' ||
+                                ext.offer.state === 'owned'
+                            }
+                            missing={catalogue.filter(
+                                (e) =>
+                                    ext.offer.requires.includes(e.key) &&
+                                    !e.installed,
+                            )}
                         />
                     )}
                     {isPackage && guide}

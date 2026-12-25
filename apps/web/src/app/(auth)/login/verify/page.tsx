@@ -24,7 +24,6 @@ export default async function VerifyPage({
         <AuthCard
             icon={ShieldCheck}
             title={t('auth.verify.title')}
-            description={t('auth.verify.description')}
             footer={
                 <AuthLink href="/logout" prefetch={false}>
                     {t('auth.verify.backToSignIn')}

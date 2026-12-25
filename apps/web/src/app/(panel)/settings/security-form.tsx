@@ -37,7 +37,11 @@ export function SecurityForm({
 
     const save = (patch: Record<string, unknown>) =>
         start(async () => {
-            const r = await saveSettingsAction(patch);
+            const r = await saveSettingsAction(patch, undefined, {
+                mfa_required_roles: savedRoles,
+                session_idle_hours: savedSessions.idle,
+                session_lifetime_days: savedSessions.life,
+            });
             if (notify(r)) {
                 setSavedRoles(r.data.mfa_required_roles);
                 setRoles(r.data.mfa_required_roles);

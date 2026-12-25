@@ -338,6 +338,8 @@ const support: Messages['support'] = {
             feedback: 'Geri bildirimden oluşturuldu',
             back: 'Destek kutusu',
             locale: 'Müşterinin dili: {locale}',
+            noteSaved: 'Not kaydedildi. Müşteri bunu görmez.',
+            statusMail: 'Durum değişince müşteriye e-posta gider.',
         },
         feedback: {
             title: 'Geri bildirim',

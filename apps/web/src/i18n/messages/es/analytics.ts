@@ -330,18 +330,21 @@ const analytics: Messages['analytics'] = {
     settings: {
         title: 'Protección de campañas',
         description:
-            'Pausa automáticamente las campañas en curso cuando las señales agregadas de spam y calidad de Meta superan estos umbrales.',
+            'Pausa automáticamente una campaña en curso cuando Meta informa de spam o de una bajada de calidad, para que su número no quede restringido.',
         enabled: 'Proteger las campañas en curso',
-        stop131048: 'Detener de inmediato ante 131048 (límite de spam)',
+        stop131048:
+            'Detener de inmediato cuando Meta limite los envíos por denuncias de spam (código 131048)',
         stopRestriction: 'Detener cuando Meta restrinja la cuenta',
-        window: 'Ventana (últimos envíos)',
-        minAttempts: 'Envíos mínimos antes de calcular tasas',
-        ecosystemRate: 'Tasa de 131049 + 131050 superior a (%)',
-        optOutRate: 'Tasa de bajas superior a (%)',
+        window: 'Número de últimos mensajes que se revisan',
+        minAttempts:
+            'Mensajes enviados antes de que cuenten las tasas siguientes',
+        ecosystemRate:
+            'Detener cuando Meta retenga más de esta proporción como marketing no deseado (%, códigos 131049 y 131050)',
+        optOutRate: 'Detener cuando se dé de baja más de esta proporción (%)',
         qualityStop: 'Detener cuando la calidad baje a',
         quality: { red: 'Roja', yellow: 'Amarilla o roja', off: 'Nunca' },
         templatePaused: 'Detener cuando Meta pause o desactive la plantilla',
-        attribution: 'Ventana de atribución (días)',
+        attribution: 'Días en que una respuesta aún cuenta para la campaña',
         attributionHint:
             'Las respuestas y bajas cuentan para la última campaña que llegó al cliente, hasta que lo alcance la siguiente campaña o pasen estos días.',
         save: 'Guardar',

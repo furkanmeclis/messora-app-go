@@ -331,12 +331,13 @@ test('every type can be asked for at once and has its own section', () => {
     );
     // Typing a command or a page and pressing Enter must not open something
     // Messora offers: the company's records come first, these last.
-    assert.deepEqual(SECTION_ORDER.slice(-5), [
+    assert.deepEqual(SECTION_ORDER.slice(-6), [
         'actions',
         'pages',
         'settings',
         'extensions',
         'help_articles',
+        'assistant',
     ]);
     for (const k of [
         'groups',

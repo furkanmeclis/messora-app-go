@@ -76,6 +76,8 @@ const market: Messages['market'] = {
             free: 'Ücretsiz',
             manage: 'Market’te yönet',
         },
+        upgradePlans:
+            'Planınız bu eklentiyi içermiyor. Dahil olduğu planlar: {plans}.',
     },
     package: {
         count: '{count} parça',
@@ -214,6 +216,10 @@ const market: Messages['market'] = {
         openItem: 'Aç',
         missing: 'Silinmiş',
         reused: 'mevcut',
+        introPlain:
+            'Bu özellik tüm çalışma alanı için açılır. Hiçbir kayıt eklenmez, hiç kimseye bir şey gönderilmez. İstediğiniz zaman kaldırabilirsiniz.',
+        open: '{page} sayfasına git',
+        needs: 'Bu eklenti şununla birlikte çalışır: {list}. Önce onu kurun, sonra buraya dönün.',
     },
     uninstall: {
         button: 'Kaldır',

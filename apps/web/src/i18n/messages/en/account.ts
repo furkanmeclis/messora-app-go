@@ -72,6 +72,9 @@ const account = {
         browserOn: '{browser} on {os}',
         ended: 'Session ended.',
         othersEnded: 'All other sessions were signed out.',
+        signOutOthersTitle: 'Sign out all other sessions?',
+        signOutOthersText:
+            'You stay signed in here. Every other device has to sign in again.',
     },
     devices: {
         title: 'Mobile app',
@@ -108,6 +111,14 @@ const account = {
         recoveryWarning: 'They will not be shown again.',
         recoveryCopied: 'Recovery codes copied',
         savedThem: 'I saved them',
+        enterCode: 'Enter the code the app shows now:',
+        newCodesTitle: 'Create new recovery codes?',
+        newCodesText:
+            'The codes you saved before stop working at once. Save the new ones right away: they are shown only once.',
+        turnOffTitle: 'Turn two-factor authentication off?',
+        turnOffText:
+            'Your password alone will then be enough to sign in. If your company requires two-factor authentication, you have to set it up again at once.',
+        recoveryTitle: 'Two-step sign-in is on. Your recovery codes',
     },
     reauth: {
         title: 'Confirm it is you',

@@ -379,7 +379,7 @@ const platform: Messages['platform'] = {
         forceReset: 'Exigir una contraseña nueva',
         forceResetTitle: '¿Exigir una contraseña nueva?',
         forceResetBody:
-            'Todas las sesiones terminan y se envía un enlace de restablecimiento a la persona. Podrá volver a iniciar sesión cuando establezca una contraseña nueva.',
+            'Se cierran todas las sesiones y la persona recibe un enlace de restablecimiento. Podrá entrar de nuevo con la contraseña nueva. La verificación en dos pasos sigue activa: esto no ayuda a quien perdió su dispositivo de autenticación.',
         done: 'Hecho.',
     },
     support: {

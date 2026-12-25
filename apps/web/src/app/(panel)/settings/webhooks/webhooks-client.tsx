@@ -4,6 +4,7 @@ import {
     Fragment,
     useCallback,
     useEffect,
+    useRef,
     useState,
     useTransition,
 } from 'react';
@@ -614,19 +615,28 @@ function DeliveryLog({
         if (open) load();
     }, [open, load]);
 
+    const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
+    useEffect(() => () => clearTimeout(settle.current), []);
     const redeliver = (d: Delivery) =>
         startRedeliver(async () => {
             setBusyId(d.id);
             const r = await redeliverWebhookAction(d.id);
             setBusyId(null);
-            if (notify(r)) update((x) => (x.id === r.data.id ? r.data : x));
+            if (notify(r)) {
+                update((x) => (x.id === r.data.id ? r.data : x));
+                // The new attempt runs in the background: its result shows
+                // without a press on "refresh".
+                clearTimeout(settle.current);
+                settle.current = setTimeout(load, 2500);
+            }
         });
     const hasDetails = (d: Delivery) =>
         Boolean(d.last_error || d.last_response_body);
 
+    // Over the page, not beside it: the table needs the width.
     return (
-        <Sheet open={open} onOpenChange={onOpenChange}>
-            <SheetContent className="w-full overflow-y-auto sm:max-w-4xl">
+        <Sheet modal open={open} onOpenChange={onOpenChange}>
+            <SheetContent className="w-full overflow-y-auto data-[side=right]:sm:max-w-5xl">
                 <SheetHeader>
                     <SheetTitle>{t('webhooks.log.title')}</SheetTitle>
                     <SheetDescription className="truncate font-mono text-xs">

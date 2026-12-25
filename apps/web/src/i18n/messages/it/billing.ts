@@ -22,8 +22,9 @@ const billing: Messages['billing'] = {
         noPeriod: 'Nessun periodo pagato',
         nextRenewal: 'Proforma di rinnovo il {date}',
         trialUntil: 'Prova fino al {date}',
-        graceUntil: 'Periodo di tolleranza fino al {date}',
-        pending: 'Passa a {plan} · {cycle} al prossimo rinnovo.',
+        graceUntil:
+            'Periodo di tolleranza fino al {date}; senza pagamento lo spazio passa in sola lettura',
+        pending: 'Passa a {plan} · {cycle} il {date}.',
         pendingCancel: 'Mantieni il piano attuale',
         pendingCanceled: 'La modifica pianificata è stata annullata.',
         accountCredit: 'Credito sul conto',
@@ -32,6 +33,11 @@ const billing: Messages['billing'] = {
         priceIncluded: '{price} al {per}, {tax} inclusa',
         accountCreditTry: 'Credito da pagamenti in lire turche',
         accountCreditUsd: 'Credito da pagamenti in dollari USA',
+        priceUntaxed: '{price} / {per}',
+        stopTrial:
+            'Non occorre disdire la prova: nulla viene addebitato da solo. Se non sceglie un piano, alla fine della prova lo spazio di lavoro diventa di sola lettura e i Suoi dati restano.',
+        stopPaid:
+            'Per interrompere, disattivi il rinnovo automatico e non paghi il rinnovo. Lo spazio di lavoro funziona fino alla fine del periodo pagato e dei giorni extra, poi diventa di sola lettura; i Suoi dati restano.',
     },
     alert: {
         readOnlyTitle: 'Lo spazio di lavoro è in sola lettura',
@@ -73,9 +79,12 @@ const billing: Messages['billing'] = {
         custom: 'Prezzo su offerta',
         contact: 'Richiedi un’offerta',
         proforma:
-            'La proforma {number} è pronta: paghi {total} con il riferimento qui sotto.',
+            'La proforma {number} è pronta: {total}. Può pagarla in «Proforma aperte». Finché non è pagata non cambia nulla e può annullarla lì.',
         scheduled: 'Salvato: la modifica si applica al prossimo rinnovo.',
         included: '{tax} inclusa',
+        trying: 'In prova ora',
+        planned: 'Previsto',
+        compare: 'Confronta il contenuto dei piani',
     },
     buy: {
         packs: 'Pacchetti di crediti IA',
@@ -124,6 +133,7 @@ const billing: Messages['billing'] = {
             paid: 'Pagata',
             void: 'Annullata',
         },
+        what: 'La proforma è una richiesta di pagamento. La fattura ufficiale viene emessa dopo il pagamento.',
     },
     profile: {
         title: 'Dati di fatturazione',
@@ -165,6 +175,8 @@ const billing: Messages['billing'] = {
         invoiceState: { pending: 'In emissione', issued: 'Emessa' },
         official: 'Fattura n. {number}',
         download: 'Scarica',
+        invoicesHint:
+            'Emettiamo la fattura ufficiale dopo il pagamento. Appena è pronta può scaricarla qui.',
     },
     banner: {
         readOnly:
@@ -379,6 +391,22 @@ const billing: Messages['billing'] = {
             rate: 'Cambio (lire turche per dollaro)',
             convertHint:
                 'Tutto il credito in lire turche dell’azienda viene convertito in dollari a questo cambio. Entrambi gli importi e il cambio restano nei movimenti del conto; l’operazione non è reversibile.',
+            actionHints: {
+                extend_days:
+                    'Una prova in corso si allunga di questi giorni e resta una prova. Altrimenti si allunga il periodo pagato e l’azienda diventa attiva.',
+                comp_months:
+                    'Mesi gratuiti che valgono come pagati: l’azienda diventa subito attiva e la prova in corso termina. I mesi seguono la prova o il periodo attuale.',
+                set_cycle:
+                    'Dal prossimo rinnovo l’azienda paga ogni mese o ogni anno. Il periodo in corso non cambia.',
+                set_status:
+                    'Ha effetto subito. In sola lettura l’azienda può consultare ma non inviare; nessun dato viene eliminato.',
+                set_custom_price:
+                    'Prezzo proprio dell’azienda dalla prossima fattura proforma. Lasci vuoto per il prezzo del piano.',
+                adjust_account_credit:
+                    'Aumenta il credito dell’azienda, o lo riduce con il segno meno. Le fatture proforma aperte lo usano subito.',
+                convert_account_credit:
+                    'Converte il credito dell’azienda nell’altra valuta al cambio inserito.',
+            },
         },
         tryRate: {
             title: 'Cambio dei prezzi in TL',

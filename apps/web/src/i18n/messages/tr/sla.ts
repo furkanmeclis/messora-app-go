@@ -1,8 +1,8 @@
 import type { Messages } from '../en';
 
 const sla: Messages['sla'] = {
-    title: 'SLA',
-    policies: 'Hizmet hedefleri',
+    title: 'Hizmet hedefleri',
+    policies: 'Hedefler',
     policiesHint: 'Çalışma saatleri içinde dakika. Boş: hedef yok.',
     conversations: 'Konuşmalar ve her öncelik',
     firstResponse: 'İlk yanıt',
@@ -22,6 +22,8 @@ const sla: Messages['sla'] = {
     paused: '{kind} duraklatıldı',
     window: 'Pencere {when} kapanır',
     windowClosed: 'Pencere kapalı',
-    open: 'SLA hedefleri',
+    open: 'Hizmet hedefleri',
+    whoIsTold:
+        'Hedef dolmadan önce konuşmanın ya da talebin sorumlusuna, beş dakika sonra departman liderlerine haber verilir. Hedef aşılınca ikisine de bildirilir; sorumlu yoksa yalnızca liderlere. Hedefler, siz belirledikten sonra gelen mesaj ve talepler için sayılır.',
 };
 export default sla;
