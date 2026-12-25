@@ -194,7 +194,7 @@ var defs = []Def{
 		TR: Words{Title: "Kişi içe aktarma bitti: {file}", Body: "{created} yeni, {updated} güncellendi, {skipped} zaten vardı, {failed} hatalı"},
 		EN: Words{Title: "Contact import finished: {file}", Body: "{created} new, {updated} updated, {skipped} already existed, {failed} failed"},
 		DE: Words{Title: "Kontaktimport abgeschlossen: {file}", Body: "{created} neu, {updated} aktualisiert, {skipped} bereits vorhanden, {failed} fehlerhaft"},
-		ES: Words{Title: "Importación de contactos terminada: {file}", Body: "{created} nuevos, {updated} actualizados, {skipped} ya existían, {failed} con errores"},
+		ES: Words{Title: "Importación de contactos terminada: {file}", Body: "{created} nuevos, {updated} actualizados, {skipped} ya existían, {failed} con errores"}, //nolint:misspell // Spanish
 		FR: Words{Title: "Import de contacts terminé : {file}", Body: "{created} nouveaux, {updated} mis à jour, {skipped} déjà existants, {failed} en erreur"},
 		IT: Words{Title: "Importazione dei contatti terminata: {file}", Body: "{created} nuovi, {updated} aggiornati, {skipped} già presenti, {failed} con errori"}},
 	{Kind: AutomationFailed, Category: "automations", Defaults: Channels{true, false, false, true}, Coalesce: time.Hour,

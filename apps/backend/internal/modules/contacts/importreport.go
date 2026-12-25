@@ -109,7 +109,7 @@ var rowReasons = map[string]map[string]string{
 		reasonEmail:        "dirección de correo electrónico no válida",
 		reasonVar:          "la variable %d supera los 500 caracteres",
 		reasonTag:          "una etiqueta supera los 60 caracteres",
-		reasonLimit:        "se alcanzó el límite de contactos del plan (%d de %d en este período)",
+		reasonLimit:        "se alcanzó el límite de contactos del plan (%d de %d en este período)", //nolint:misspell // Spanish
 		reasonStored:       "ya guardado como «%s»",
 		reasonStoredNoName: "ya guardado, sin nombre",
 		reasonRepeated:     "este número ya aparece antes en el archivo (línea %d)",

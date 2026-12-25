@@ -32,6 +32,7 @@ DROP INDEX CONCURRENTLY IF EXISTS contacts_import_idx;
 CREATE INDEX CONCURRENTLY contacts_import_idx ON contacts (tenant_id, import_id) WHERE import_id IS NOT NULL;
 
 SET lock_timeout = '5s';
+-- squawk-ignore ban-drop-constraint
 ALTER TABLE contacts DROP CONSTRAINT IF EXISTS contacts_import_id_fkey;
 -- squawk-ignore ban-concurrent-index-creation-in-transaction
 DROP INDEX CONCURRENTLY IF EXISTS contact_imports_tenant_id_id_key;
@@ -39,10 +40,12 @@ DROP INDEX CONCURRENTLY IF EXISTS contact_imports_tenant_id_id_key;
 CREATE UNIQUE INDEX CONCURRENTLY contact_imports_tenant_id_id_key ON contact_imports (tenant_id, id);
 ALTER TABLE contacts ADD CONSTRAINT contacts_import_id_fkey FOREIGN KEY (tenant_id, import_id)
     REFERENCES contact_imports (tenant_id, id) ON DELETE SET NULL (import_id) NOT VALID;
+-- squawk-ignore constraint-missing-not-valid
 ALTER TABLE contacts VALIDATE CONSTRAINT contacts_import_id_fkey;
 RESET lock_timeout;
 
 -- +goose Down
+-- squawk-ignore ban-drop-constraint
 ALTER TABLE contacts DROP CONSTRAINT IF EXISTS contacts_import_id_fkey;
 -- squawk-ignore ban-concurrent-index-creation-in-transaction
 DROP INDEX CONCURRENTLY IF EXISTS contact_imports_tenant_id_id_key;
@@ -50,4 +53,5 @@ DROP INDEX CONCURRENTLY IF EXISTS contact_imports_tenant_id_id_key;
 DROP INDEX CONCURRENTLY IF EXISTS contacts_import_idx;
 -- squawk-ignore ban-drop-column
 ALTER TABLE contacts DROP COLUMN IF EXISTS import_id;
+-- squawk-ignore ban-drop-function
 DROP FUNCTION IF EXISTS fold_text(text);
