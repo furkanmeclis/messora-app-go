@@ -230,6 +230,7 @@ export function LoginForm({
                     {canReset && (
                         <Link
                             href="/forgot-password"
+                            onClick={(e) => carryEmail(e.currentTarget)}
                             className="inline-flex min-h-11 items-center rounded-md text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                         >
                             {t('auth.login.forgot')}
@@ -395,6 +396,20 @@ export function AcceptInvitationForm({
     );
 }
 
+const CARRIED_EMAIL = 'messora_forgot_email';
+
+/** Takes the address typed at sign-in along to "forgot password". */
+function carryEmail(link: HTMLElement) {
+    const input = link
+        .closest('form')
+        ?.querySelector<HTMLInputElement>('input[name="email"]');
+    try {
+        sessionStorage.setItem(CARRIED_EMAIL, input?.value ?? '');
+    } catch {
+        // Storage is off: the address is typed again.
+    }
+}
+
 export function ForgotPasswordForm({
     turnstileSitekey,
 }: {
@@ -405,6 +420,19 @@ export function ForgotPasswordForm({
     const r = useCommonRules();
     const f = useAuthForm(forgotPasswordAction, { email: r.email });
     const [retry, setRetry] = useState<unknown>(null);
+    // Not in the address bar: an e-mail address does not belong in logs.
+    useEffect(() => {
+        const input = document.querySelector<HTMLInputElement>(
+            'form input[name="email"]',
+        );
+        try {
+            const email = sessionStorage.getItem(CARRIED_EMAIL);
+            sessionStorage.removeItem(CARRIED_EMAIL);
+            if (input && !input.value && email) input.value = email;
+        } catch {
+            // Storage is off.
+        }
+    }, []);
     if (f.state?.ok && retry !== f.state) {
         return (
             <div className="flex flex-col items-start gap-5">

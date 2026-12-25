@@ -286,7 +286,9 @@ export function Wizard({
                             tabIndex={-1}
                             className="text-2xl font-semibold tracking-tight outline-none"
                         >
-                            {t(`wizard.${step}.title`)}
+                            {step === 'whatsapp' && hasWhatsApp
+                                ? t('wizard.whatsapp.titleConnected')
+                                : t(`wizard.${step}.title`)}
                         </h1>
                         {/* Connected: how to connect is history. */}
                         {(step !== 'whatsapp' || !hasWhatsApp) && (
@@ -675,8 +677,15 @@ function TeamStep({
                 toast.error(r.message);
                 return;
             }
-            const sent = r.data.filter((x) => x.ok).length;
-            if (sent) toast.success(t('wizard.team.invited', { count: sent }));
+            const sent = r.data.filter((x) => x.ok);
+            if (sent.length)
+                // The addresses, so that a typing mistake is noticed.
+                toast.success(
+                    t('wizard.team.invited', { count: sent.length }),
+                    {
+                        description: sent.map((x) => x.email).join(', '),
+                    },
+                );
             if (r.data.every((x) => x.ok && x.emailSent)) return onNext();
             // Links to pass on, or addresses to put right.
             setResults(r.data);

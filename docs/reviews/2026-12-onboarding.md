@@ -10,27 +10,31 @@ research and say little about real willingness to pay.
 
 ## Result
 
-Four fresh testers repeated the hardest roles on the fixed flow. Score and
-steps until the first answered customer:
+Six fresh testers repeated the hardest roles on the fixed flow: four in a second
+round, two in a third, after more fixes. Score and steps until the first
+answered customer:
 
 | Tester | Score | Signed in | WhatsApp connected | First message |
 |---|---|---|---|---|
-| Estate agent | 5 → **7** | 77 → 65 | 113 → 85 | 136 → 101 |
-| German shop owner | 5 → **7** | 60 → 63 | 101 → 80 | 141 → 111 |
-| Hairdresser | 4 → **5** | 32 → 51 | 83 → 72 | 102 → 95 |
-| Keyboard and screen reader | 6 → **6** | 106 → 80 | 214 → 164 | 284 → 248 |
+| Estate agent (round 2) | 5 → **7** | 77 → 65 | 113 → 85 | 136 → 101 |
+| German shop owner (round 2) | 5 → **7** | 60 → 63 | 101 → 80 | 141 → 111 |
+| Keyboard and screen reader (round 2) | 6 → **6** | 106 → 80 | 214 → 164 | 284 → 248 |
+| Hairdresser (round 2) | 4 → 5 | 32 → 51 | 83 → 72 | 102 → 95 |
+| Hairdresser (round 3) | 4 → **6** | 32 → 26 | 83 → 47 | 102 → 65 |
+| Person who makes mistakes (round 3) | 6 → **7** | 129 → 114 | 184 → 153 | 209 → 213 |
 
-The average of these four rose from **5.0** to **6.3**. From signing in to a
-connected number it is now 17–21 steps instead of 36–51 (keyboard: 84 instead
-of 108).
+With each role's last run, the average of these five rose from **5.2** to **6.6**.
 
-- The hairdresser and the German owner lost 10 or more steps at sign-up to the
-  rate limit, which other testers on the same machine had used up. Its hidden
-  message was a real fault and is fixed.
-- Nobody would pay yet. Two of four name the same reason: their number has to
+- In round two the hairdresser and the German owner lost 10 or more steps to the
+  sign-up rate limit, which other runs on the same machine had used up. Its
+  hidden message was a real fault and is fixed.
+- The person who makes mistakes lost about 40 steps to the test tool's connection
+  switch. They recovered from every
+  mistake except a lost connection in the inbox (see "For other areas").
+- Nobody would clearly pay yet. The main reason stays the same: the number has to
   leave the WhatsApp app.
-- What round two found was fixed after it (second table below) and checked by
-  tests and by hand, **not by another tester round**.
+- What round three found was fixed after it and checked by tests, **not by
+  another tester**.
 
 ## Before: ten testers
 
@@ -64,7 +68,7 @@ the code. B = blocks, S = slows, A = annoys.
 | Connected, but the page looks unfinished and the PIN is small grey text | 9 | S | A result with the number, the PIN first, the payment method next; the connect form is gone |
 | Setup asks for things already known (company, language, date) or unclear (two-factor) | 8 | S | Seven steps became three: number, sector, team. Date format and time zone follow the country |
 | Sector step of 1,400–1,600 px with three buttons | 8 | S | Two to three ticked templates and one button |
-| Ticked templates were never created | 2 | S | Created as drafts when the step is saved |
+| Ticked templates were never created | 2 | S | Created and sent to Meta's review when the step is saved |
 | E-mail not filled in after verification; "Welcome back" for new people | 9 | A | Address known, focus on the password, right greeting |
 | Contact import refuses 05xx numbers, ignores the consent column, gives no reason per row | 5 | B | National numbers by the company's country, consent column, clear reasons |
 | No way to write to a contact from their page | 2 | B | "Write message" with an approved template |
@@ -93,6 +97,17 @@ Round two found more, fixed afterwards:
 | The trial's end leaves the home page after the first message | Stays for the whole trial; the waiting customer's name opens the chat |
 | Menu does not name the current page to a screen reader; field hints are not tied to their fields | Both added |
 
+Round three:
+
+| Finding | Fix |
+|---|---|
+| The number warning comes only after signing up | One sentence on the website's home page as well |
+| After an invitation nothing says who it went to; on a phone the button to cancel it is out of sight | The address in the confirmation; the finished step leads to the team page, where the row fits a phone |
+| "Davetler" in the settings is the referral programme, not the invitations | Now "Tavsiye programı" (only the Turkish name was ambiguous) |
+| Example texts name a shop in Kadıköy to a florist in Eskişehir | The setup says that names, places and products are examples |
+| "Forgot password" asks for the address again | Taken along from the sign-in form |
+| Title still says "Connect your number" once it is connected | Says that it is connected |
+
 Found on the way and fixed too: an empty page when an owner made two-factor
 mandatory for their own role; a "done" tick on setup steps that were only
 skipped; seven filters above an empty contact list; no way on from an empty
@@ -110,8 +125,9 @@ template list; the storage figures on the website.
 
 **Inbox**
 
-- High: when the connection drops while sending, the whole page turns into an
-  error and the typed text is gone.
+- **High:** when the connection drops while sending, the whole page turns into an
+  error, the typed text is gone and nothing says that it was not sent. Two of
+  two attempts in round three; fix this first.
 - The unread count is missing from the names of the inbox and notification links.
 - "Sorumlu yok" and "Atanmamış" mean the same; the assign list shows only "Me";
   an agent cannot take or close a conversation and is not told why.
@@ -119,14 +135,17 @@ template list; the storage figures on the website.
 - On a phone: template bubble too wide, the "Ctrl+Enter" hint.
 - A keyboard user hears neither who wrote a message nor that one arrived or was
   sent: the reason the tester's score stayed at 6.
-
+- Nothing in a chat says "reminder"; blanks are called "Gövde {{1}}".
 - Template names look like code (`randevu_hatirlatma`) in the list and the picker.
 
-**Contacts, notifications, Market**
+**Contacts, notifications, Market, automations**
 
 - Seven contact filters at once. An import's "city" column is not kept unless a
   custom field is chosen by hand.
 - Most page changes in the panel put no focus on the new page.
+- The automation canvas scares people who are not technical; an appointment
+  reminder needs a simple form.
+- The plan table is cut off on a phone, with no hint that it scrolls.
 - The notification settings are long for an agent; single-letter shortcuts surprise.
 - Sharing conversations out automatically hides behind "Departments" in the Market.
 - Failure notices of campaigns and automations carry Meta's raw English reason.
@@ -139,7 +158,10 @@ Bunlar ürün, fiyat ya da hukuk kararıdır; değiştirilmedi.
 
 | Konu | Öneri |
 |---|---|
-| Telefondaki WhatsApp uygulamasıyla birlikte kullanım (coexistence) kapalı. İlk turda on testçinin sekizi, ikinci turda dördün ikisi numarasını kaybetmekten çekindi. | Açılması için Meta tarafındaki hazırlığı öne alın; en büyük engel bu. |
+| Telefondaki WhatsApp uygulamasıyla birlikte kullanım (coexistence) kapalı. İlk turda on testçinin sekizi, sonraki turlarda altı testçinin dördü numarasını kaybetmekten çekindi. | Açılması için Meta tarafındaki hazırlığı öne alın; en büyük engel bu. |
+| Randevu hatırlatması kendiliğinden gitmiyor; kuaför testçisi iki turda da en çok bunu istedi. | Sohbete basit bir "Randevu hatırlat" ekleyin: ad, gün, saat; bir gün önce kendiliğinden gitsin. |
+| Tek mesaj gönderirken Meta ücreti görünmüyor; site "göndermeden önce görürsünüz" diyor. | Şablon gönderme penceresinde tahmini ücreti gösterin. |
+| Şirketin e-posta gönderen adı, şifre sıfırlamada da şirketin kendi adı; sahibi bunu dolandırıcılık sanabilir. | Şifre e-postalarında gönderen adı "Messora" olsun. |
 | Sitede Pro seçilse de deneme, Büyüme sınırlarıyla (5 kullanıcı) açılıyor. | Deneme, tıklanan planın sınırlarıyla açılsın. |
 | Koşullar ve gizlilik metinlerinde şirket bilgileri yer tutucu olarak duruyor. | İlk müşteriden önce yönetim panelinde Ayarlar → Faturalama'dan doldurun. |
 | Koşullar §4.2, deneme bittikten 30 gün sonra verilerin silineceğini söylüyor; otomatik silme yok. | Ya otomatik silmeyi ekleyin ya da metni "talep üzerine" olarak değiştirin. |

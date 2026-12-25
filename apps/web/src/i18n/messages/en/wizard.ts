@@ -14,7 +14,7 @@ const wizard = {
     industry: {
         title: 'Your sector',
         bodyConnected:
-            'We send ready-made templates for it to Meta for approval. No customer gets one until you send it.',
+            'We send ready-made templates for it to Meta for approval. No customer gets one until you send it. The names, places and products in them are examples.',
         body: 'We add a few ready-made message templates for it. None is sent until you send it.',
     },
     whatsappMethod: {
@@ -33,6 +33,7 @@ const wizard = {
     whatsapp: {
         bodyMeta:
             'Sign in with Facebook, pick your number and enter the code you receive. It takes a few minutes.',
+        titleConnected: 'Your WhatsApp number is connected',
         title: 'Connect your WhatsApp number',
         body: 'Add your WhatsApp Business account from Meta. You need the WABA ID and a permanent access token.',
         connected: '{name} is connected.',

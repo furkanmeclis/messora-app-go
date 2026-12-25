@@ -16,7 +16,7 @@ const wizard: Messages['wizard'] = {
     industry: {
         title: 'Su sector',
         bodyConnected:
-            'Enviamos a Meta plantillas de mensaje ya preparadas para su aprobación. Ningún cliente recibe una hasta que usted la envía.',
+            'Enviamos a Meta plantillas de mensaje ya preparadas para su aprobación. Ningún cliente recibe una hasta que usted la envía. Los nombres, lugares y productos son ejemplos.',
         body: 'Añadimos algunas plantillas de mensaje listas para usar. Nada se envía hasta que usted lo envíe.',
     },
     whatsappMethod: {
@@ -35,6 +35,7 @@ const wizard: Messages['wizard'] = {
     whatsapp: {
         bodyMeta:
             'Inicie sesión con Facebook, elija su número e introduzca el código que reciba. Lleva unos minutos.',
+        titleConnected: 'Su número de WhatsApp está conectado',
         title: 'Conecte su número de WhatsApp',
         body: 'Añada su cuenta de WhatsApp Business de Meta. Necesita el ID de WABA y un token de acceso permanente.',
         connected: '{name} está conectada.',

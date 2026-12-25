@@ -19,7 +19,7 @@ const settingsNav: Messages['settingsNav'] = {
         team: 'Ekip ve roller',
         plan: 'Plan ve kullanım',
         billing: 'Faturalama',
-        referrals: 'Davetler',
+        referrals: 'Tavsiye programı',
         meta: 'WhatsApp bağlantısı',
         'phone-numbers': 'Numaralar',
         'meta-rates': 'Meta ücretleri',
@@ -118,7 +118,7 @@ const settingsNav: Messages['settingsNav'] = {
                 'Çalışma alanınızın e-postalarının göndereni ve kendi SMTP sunucunuz.',
         },
         referrals: {
-            title: 'Davetler',
+            title: 'Tavsiye programı',
             description:
                 'Bağlantınızla firma davet edin, ödeme yaptıklarında ödül kazanın.',
         },

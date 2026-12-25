@@ -465,16 +465,23 @@ export function InvitationList({ invitations }: { invitations: Invitation[] }) {
                     header: t('users.invite.email'),
                     hideable: false,
                     sortValue: (i) => i.email,
-                    cell: (i) => <span className="font-medium">{i.email}</span>,
+                    cell: (i) => (
+                        <span className="font-medium max-sm:text-sm max-sm:break-all max-sm:whitespace-normal">
+                            {i.email}
+                        </span>
+                    ),
                 },
                 {
                     id: 'role',
+                    className: 'max-sm:hidden',
                     header: t('users.columns.role'),
                     sortValue: (i) => RANK[i.role.key] ?? 99,
                     cell: (i) => roleLabel(t, i.role),
                 },
                 {
                     id: 'invitedBy',
+                    // On a phone the row ends with its button in sight.
+                    className: 'max-sm:hidden',
                     header: t('users.invitation.invitedBy'),
                     sortValue: (i) => i.invited_by,
                     cell: (i) => (
@@ -485,6 +492,7 @@ export function InvitationList({ invitations }: { invitations: Invitation[] }) {
                 },
                 {
                     id: 'expires',
+                    className: 'max-sm:hidden',
                     header: t('users.invitation.expires'),
                     sortValue: (i) => i.expires_at,
                     cell: (i) => (

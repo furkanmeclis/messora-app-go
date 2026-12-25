@@ -16,7 +16,7 @@ const wizard: Messages['wizard'] = {
     industry: {
         title: 'Votre secteur',
         bodyConnected:
-            'Nous envoyons à Meta des modèles de message prêts à l’emploi pour validation. Aucun client n’en reçoit avant votre envoi.',
+            'Nous envoyons à Meta des modèles de message prêts à l’emploi pour validation. Aucun client n’en reçoit avant votre envoi. Les noms, lieux et produits y sont des exemples.',
         body: 'Nous ajoutons quelques modèles de message prêts à l’emploi. Rien ne part sans que vous l’envoyiez.',
     },
     whatsappMethod: {
@@ -35,6 +35,7 @@ const wizard: Messages['wizard'] = {
     whatsapp: {
         bodyMeta:
             'Connectez-vous avec Facebook, choisissez votre numéro et saisissez le code reçu. Cela prend quelques minutes.',
+        titleConnected: 'Votre numéro WhatsApp est connecté',
         title: 'Connectez votre numéro WhatsApp',
         body: 'Ajoutez votre compte WhatsApp Business depuis Meta. Vous avez besoin de l’ID WABA et d’un jeton d’accès permanent.',
         connected: '{name} est connecté.',

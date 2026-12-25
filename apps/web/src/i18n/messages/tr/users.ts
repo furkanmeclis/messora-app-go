@@ -45,7 +45,7 @@ const users: Messages['users'] = {
         expires: 'Son geçerlilik',
         unknown: 'bilinmiyor',
         expired: 'Süresi doldu',
-        revoke: 'İptal et',
+        revoke: 'Daveti iptal et',
         revokedMany: '{count} davet iptal edildi.',
     },
     invitationRevoked: 'Davet iptal edildi.',

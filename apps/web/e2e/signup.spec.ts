@@ -88,6 +88,8 @@ test('sign-up, e-mail verification and the first sign-in at the shared host', as
         .getByRole('textbox', { name: 'E-mail address' })
         .fill(`mate+${RUN}@example.com`);
     await page.getByRole('button', { name: 'Invite and finish' }).click();
+    // It says to whom, so that a typing mistake is noticed.
+    await expect(page.getByText(`mate+${RUN}@example.com`)).toBeVisible();
     await expect(
         page.getByRole('heading', { name: homeHeading('Sam') }),
     ).toBeVisible();
@@ -101,6 +103,11 @@ test('sign-up, e-mail verification and the first sign-in at the shared host', as
     await expect(page.getByTestId('home-trial')).toBeVisible();
     const first = (key: string) => page.getByTestId(`first-step-${key}`);
     await expect(first('team')).toHaveAttribute('data-done', 'true');
+    // A finished step still leads to its page.
+    await expect(first('team').getByRole('link')).toHaveAttribute(
+        'href',
+        '/settings/team',
+    );
     for (const key of ['number', 'message', 'contacts', 'campaign'])
         await expect(first(key)).toHaveAttribute('data-done', 'false');
     await expect(page.getByTestId('trend-figure')).toHaveCount(0);

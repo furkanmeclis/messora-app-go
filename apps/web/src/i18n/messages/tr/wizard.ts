@@ -16,7 +16,7 @@ const wizard: Messages['wizard'] = {
     industry: {
         title: 'Sektörünüz',
         bodyConnected:
-            'Hazır mesaj şablonlarını Meta onayına gönderelim. Siz göndermeden hiçbiri müşteriye gitmez.',
+            'Hazır mesaj şablonlarını Meta onayına gönderelim. Siz göndermeden hiçbiri müşteriye gitmez. Metinlerdeki ad, yer ve ürünler örnektir.',
         body: 'Seçiminize göre birkaç hazır mesaj şablonu ekleyelim. Hiçbiri siz göndermeden gitmez.',
     },
     whatsappMethod: {
@@ -35,6 +35,7 @@ const wizard: Messages['wizard'] = {
     whatsapp: {
         bodyMeta:
             'Facebook ile giriş yapın, numaranızı seçin ve gelen kodu girin. Birkaç dakika sürer.',
+        titleConnected: 'WhatsApp numaranız bağlandı',
         title: 'WhatsApp numaranızı bağlayın',
         body: "Meta'daki WhatsApp Business hesabınızı ekleyin. WABA ID ve kalıcı erişim token'ı gerekir.",
         connected: '{name} bağlandı.',

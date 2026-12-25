@@ -5,8 +5,21 @@ import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/i18n/client';
-import { firstStepsCookie, type FirstStepsState } from '@/lib/first-steps';
+import {
+    firstStepsCookie,
+    type FirstStepKey,
+    type FirstStepsState,
+} from '@/lib/first-steps';
 import { cn } from '@/lib/utils';
+
+/** Where a finished step leads: to look at it or put it right. */
+const DONE_HREF: Record<FirstStepKey, string> = {
+    number: '/settings/phone-numbers',
+    message: '/inbox',
+    contacts: '/contacts',
+    team: '/settings/team',
+    campaign: '/campaigns',
+};
 
 /**
  * What a new company does first, in order: the next step has the button,
@@ -92,8 +105,19 @@ export function FirstSteps({
                                         s.done && 'text-muted-foreground',
                                     )}
                                 >
-                                    {t(
-                                        `overview.home.start.steps.${s.key}.title`,
+                                    {s.done ? (
+                                        <Link
+                                            href={DONE_HREF[s.key]}
+                                            className="after:absolute after:inset-0"
+                                        >
+                                            {t(
+                                                `overview.home.start.steps.${s.key}.title`,
+                                            )}
+                                        </Link>
+                                    ) : (
+                                        t(
+                                            `overview.home.start.steps.${s.key}.title`,
+                                        )
                                     )}
                                     {s.done && (
                                         <span className="sr-only">

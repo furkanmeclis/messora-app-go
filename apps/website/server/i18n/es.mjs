@@ -1317,6 +1317,7 @@ export default {
  "Create your account": "Cree su cuenta",
  "Sign up at app.messora.tech and try it free for 14 days, no card needed.": "Regístrese en app.messora.tech y pruébelo gratis 14 días, sin tarjeta.",
  "Connect your Meta account": "Conecte su cuenta de Meta",
+ "A number works in one place only: once connected here, it leaves the WhatsApp app on your phone. To keep the app, connect a second number.": "Un número funciona en un solo lugar: una vez conectado aquí, deja la app de WhatsApp de su teléfono. Para conservar la app, conecte un segundo número.",
  "With your own Meta app, following the wizard. One-click connection (Embedded Signup) is coming soon.": "Con su propia app de Meta, siguiendo el asistente. La conexión en un clic (Embedded Signup) llegará pronto.",
  "Submit your templates": "Envíe sus plantillas",
  "Build them in the template builder and send them to Meta; the approval status updates in the panel.": "Créelas en el editor de plantillas y envíelas a Meta; el estado de aprobación se actualiza en el panel.",
