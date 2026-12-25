@@ -27,10 +27,13 @@ export const tryMe = cache(async (): Promise<MeResult> => {
     } catch (err) {
         if (
             err instanceof ApiError &&
-            (err.status === 401 || err.code === 'TENANT_SUSPENDED')
+            (err.status === 401 ||
+                err.code === 'TENANT_SUSPENDED' ||
+                err.code === 'TENANT_NOT_FOUND')
         ) {
             // A suspended workspace signs everyone out; its sign-in page
-            // says why.
+            // says why. A deleted one does too: the proxy's own page for an
+            // unknown address follows once its answer is 30 seconds old.
             return { me: null, reason: 'invalid' };
         }
         return { me: null, reason: 'error', error: err };
